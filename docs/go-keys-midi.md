@@ -148,6 +148,17 @@ The GO:KEYS takes the JUNO-DS's full patch map. [GO Tone Bridge](https://github.
 | `02 00 40 02` | Fixed velocity, 0 = play by touch | Taken out of the app |
 | `02 00 40 03` | Touch curve, light/medium/heavy | Taken out of the app |
 
+## What the keyboard sends (listened to, November 2026)
+
+A listen-only script logged everything it sent over Bluetooth for a minute of playing, pressing the performance pads, and starting Loop Mix:
+- **Notes go out on each sounding part's channel:** part n on channel n. A key in a layered range is sent once per part (a chord over four layered parts came out on channels 1 to 4, within about 15 ms); a key in only part 2's range, on channel 2 alone. So what's played can be told apart by part.
+- **No MIDI clock,** ever, not even while Loop Mix plays. Loop Mix sends **Start** when it begins and **Stop** when it ends.
+- **Loop Mix's parts are 8, 9 and 11–16:** choosing a set sends bank select (MSB 86–87, LSB 64–71) and a program change on each, and its patterns go out as notes (channels 11 and 12 heard). So Loop Mix rewrites those parts' sounds when it starts.
+- **Performance pads:** the pitch/modulation pad sends a sweep of CC 1 (to 76) and pitch bend on every playing part's channel. The other pads send only a reset (CC 1 = 0, bend centred), the same whatever the pad, or nothing: their effects stay inside the keyboard. **A pad can't be told apart from another over MIDI,** so none can start and stop a looper.
+
+- **Parts 9–12 play notes sent on channels 9–12 (checked):** a C–E–G sent on each, with nothing written first, sounded as four instruments (an electric guitar, a drum kit, another guitar, a piano-like sound: what Loop Mix left there). Their zones were off and parts 11 and 12's key range was 0–0, so **neither the zone switch nor its key range filters notes from MIDI:** they only decide what the keys play.
+- **Part offsets `00` and `01` are the receive channel (0–15) and the receive switch,** as on the JUNO-DS: parts 9–12 read 8–11 and 1.
+
 ## Loop Mix (from GO:Plus, not used)
 
 GO:Plus drives Loop Mix with NRPNs on channel 16:
