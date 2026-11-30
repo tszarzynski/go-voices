@@ -114,6 +114,20 @@ impl Shell {
         self.handle(effects);
     }
 
+    /// The keyboard's link drops, and the app connects it again.
+    fn reconnect_keyboard(&mut self) {
+        let mut connect = self.connects.remove("go").expect("connected");
+        let effects = self.core.resolve(&mut connect, Connection::Lost).unwrap();
+        self.handle(effects);
+        let mut connect = self.connects.remove("go").expect("reconnects");
+        let effects = self
+            .core
+            .resolve(&mut connect, Connection::Connected)
+            .unwrap();
+        self.connects.insert("go".into(), connect);
+        self.handle(effects);
+    }
+
     /// The keyboard sends these bytes.
     fn receive(&mut self, bytes: Vec<u8>) {
         let mut connect = self.connects.remove("go").expect("connected");
@@ -697,6 +711,7 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
             go_keys::setting(Scope::Part(1), Control::Octave, -1)
         )]
     );
+    assert_eq!(shell.view().layout.zones[0].octave, -1);
     let play = &shell.view().editor.unwrap().groups[1];
     assert_eq!(play.controls[0].label, "Octave");
     assert_eq!(play.controls[0].text, "−1");
@@ -710,6 +725,8 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
     };
     let split = shell.sent.last().unwrap().1.clone();
     assert!(contains(&split, &go_keys::zone(1, upper)), "{split:02X?}");
+    let zones = shell.view().layout.zones;
+    assert_eq!((zones[0].octave, zones[1].octave), (-1, 0));
 }
 
 #[test]
@@ -917,7 +934,7 @@ fn edits_survive_a_relaunch() {
 }
 
 #[test]
-fn a_part_added_splits_the_part_being_edited_and_one_removed_gives_its_keys_back() {
+fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     let mut shell = Shell::with_settings(None);
     shell.connect_keyboard();
     let piano = shell.id_of("JUNO Piano 1");
@@ -928,8 +945,8 @@ fn a_part_added_splits_the_part_being_edited_and_one_removed_gives_its_keys_back
     });
     shell.sent.clear();
 
-    // C2–C7 split in the middle: the new part 2 plays F#4 up, with the
-    // same sound and settings, and is edited next.
+    // The new part 2 plays every key, over part 1, with the same sound and
+    // settings, and is edited next; part 1 keeps its keys.
     shell.send(Event::AddPart);
     let mut expected = go_keys::part_patch(2, &patch("JUNO Piano 1"));
     let mut settings = Control::part_controls()
@@ -938,20 +955,8 @@ fn a_part_added_splits_the_part_being_edited_and_one_removed_gives_its_keys_back
         .collect::<Edits>();
     settings.insert(Control::Level, 90);
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
-    expected.extend(go_keys::zone(
-        1,
-        Zone {
-            high: 65,
-            ..Zone::FULL
-        },
-    ));
-    expected.extend(go_keys::zone(
-        2,
-        Zone {
-            low: 66,
-            ..Zone::FULL
-        },
-    ));
+    expected.extend(go_keys::zone(1, Zone::FULL));
+    expected.extend(go_keys::zone(2, Zone::FULL));
     assert_eq!(shell.sent, [("go".to_string(), expected)]);
     let layout = shell.view().layout;
     assert_eq!(
@@ -960,7 +965,7 @@ fn a_part_added_splits_the_part_being_edited_and_one_removed_gives_its_keys_back
             .iter()
             .map(|z| (z.part, z.keys.as_str(), z.editing))
             .collect::<Vec<_>>(),
-        [(0, "Up to F4", false), (1, "From F#4", true)]
+        [(0, "All keys", false), (1, "All keys", true)]
     );
 
     // Up to four, then no more.
@@ -971,13 +976,13 @@ fn a_part_added_splits_the_part_being_edited_and_one_removed_gives_its_keys_back
     shell.send(Event::AddPart);
     assert_eq!(shell.view().layout.zones.len(), 4);
 
-    // Part 2 taken away: part 1 takes its keys back, and parts 3 and 4
-    // move down to 2 and 3, written again.
+    // Part 2 taken away: parts 3 and 4 move down to 2 and 3, written
+    // again.
     shell.sent.clear();
     shell.send(Event::RemovePart(1));
     let zones = shell.view().layout.zones;
     assert_eq!(zones.len(), 3);
-    assert_eq!(zones[0].high, 80, "part 1 now ends where part 2 did");
+    assert_eq!((zones[0].low, zones[0].high), (0, 127));
     assert!(contains(
         &shell.sent[0].1,
         &go_keys::part_patch(3, &patch("JUNO Piano 1"))
@@ -1879,16 +1884,26 @@ fn a_solo_of_a_layer_that_isn_t_there_does_nothing() {
 }
 
 #[test]
-fn a_part_of_one_key_can_t_be_split() {
+fn a_part_added_to_a_split_leaves_the_split_alone() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SetKeys {
-        part: 0,
-        low: 60,
-        high: 60,
-    });
-    assert!(!shell.view().layout.can_add);
+    shell.send(Event::StartLayout(Layout::Split));
+    let before: Vec<(u8, u8)> = shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .map(|z| (z.low, z.high))
+        .collect();
     shell.send(Event::AddPart);
-    assert_eq!(shell.view().layout.zones.len(), 1);
+    let after: Vec<(u8, u8)> = shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .map(|z| (z.low, z.high))
+        .collect();
+    assert_eq!(after[..2], before[..]);
+    assert_eq!(after[2], (0, 127));
 }
 
 #[test]
@@ -2044,4 +2059,56 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
     });
     shell.send(Event::ResetEditor);
     assert!(!shell.view().editor.unwrap().edited);
+}
+
+#[test]
+fn a_muted_part_stays_silent_until_unmuted_and_keeps_its_level() {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    let level = |value| go_keys::setting(Scope::Part(1), Control::Level, value);
+
+    shell.sent.clear();
+    shell.send(Event::MutePart(0));
+    assert!(shell.view().layout.zones[0].muted);
+    assert_eq!(shell.sent, [("go".to_string(), level(0))]);
+
+    // Its level changes, but the keyboard isn't told while it's muted.
+    shell.sent.clear();
+    shell.send(Event::ToggleEditor);
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 80,
+    });
+    assert_eq!(shell.sent, []);
+
+    // A new sound: the level the part has, then 0 again.
+    shell.send(Event::Open(Place::All));
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    let mut expected = JUNO_PIANO_ON_1.to_vec();
+    expected.extend(level(80));
+    expected.extend(level(0));
+    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+
+    // Unmuted, it's back at its level.
+    shell.sent.clear();
+    shell.send(Event::MutePart(0));
+    assert!(!shell.view().layout.zones[0].muted);
+    assert_eq!(shell.sent, [("go".to_string(), level(80))]);
+}
+
+#[test]
+fn a_muted_part_stays_muted_when_the_keyboard_reconnects() {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    shell.send(Event::MutePart(0));
+    shell.sent.clear();
+    shell.reconnect_keyboard();
+    let level = go_keys::setting(Scope::Part(1), Control::Level, 0);
+    assert!(
+        shell
+            .sent
+            .iter()
+            .any(|(_, bytes)| bytes.windows(level.len()).any(|window| window == level))
+    );
 }

@@ -233,8 +233,12 @@ pub struct ZoneView {
     pub high: u8,
     /// `Up to B3`, `All keys`.
     pub keys: String,
+    /// Its octave shift, −3 to 3 (0: none).
+    pub octave: i8,
     /// The part being edited.
     pub editing: bool,
+    /// It's muted (`MutePart`).
+    pub muted: bool,
 }
 
 /// A key marked under the zone map.
@@ -911,7 +915,9 @@ fn layout_view(model: &Model) -> LayoutView {
                     low: part.low,
                     high: part.high,
                     keys: go_keys::keys_text(part.low, part.high),
+                    octave: part.octave(),
                     editing: index == editing,
+                    muted: part.muted,
                 }
             })
             .collect(),

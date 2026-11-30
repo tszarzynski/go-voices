@@ -126,11 +126,13 @@ pub enum Event {
     StartLayout(Layout),
     /// Which part a pick (or Next, Previous) and the Edit panel change.
     EditPart(u8),
-    /// Split the part being edited at its middle key: a new part takes
-    /// the upper half.
+    /// Add a part on every key, layered over the others, which stay as
+    /// they are.
     AddPart,
     /// Take a part away: a neighbour takes over its keys.
     RemovePart(u8),
+    /// Silence a part (from 0), or let it sound again.
+    MutePart(u8),
     /// Set a part's lowest and highest keys (MIDI notes), on its own: other
     /// parts stay where they are. At the keyboard's ends, every key past
     /// them too.
@@ -533,6 +535,7 @@ impl App for GoVoices {
             | Event::RemovePart(_)
             | Event::SetKeys { .. } => edit_parts(model, &event),
             Event::SetSeamless(on) => set_seamless(model, on),
+            Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::RecallPreset(id) => recall(model, id),
             Event::SavePreset { .. }
             | Event::UpdatePreset(_)
@@ -647,7 +650,10 @@ fn set_control(model: &mut Model, control: Control, value: i16) -> Command<Effec
         edits.insert(control, value);
     }
     let target = model.target(control);
-    let bytes = if control.target() == Target::Scale {
+    let bytes = if control == Control::Level && model.edited().muted {
+        // Kept for when it's unmuted.
+        Vec::new()
+    } else if control.target() == Target::Scale {
         // The temperament and its key tune the notes together.
         let both = [Control::Temperament, Control::TuningKey]
             .map(|control| (control, model.value(control)));
@@ -665,10 +671,37 @@ fn reset_part(model: &mut Model) -> Command<Effect, Event> {
         .into_keys()
         .map(|control| (control, control.default(parts::scope(index))))
         .collect();
-    commit(
-        model,
-        go_keys::settings(Scope::Part(model.part(index)), &defaults),
-    )
+    let mut bytes = go_keys::settings(Scope::Part(model.part(index)), &defaults);
+    if model.parts[index].muted {
+        bytes.extend(level(model, index));
+    }
+    commit(model, bytes)
+}
+
+/// Mutes part `index`, or unmutes it: its level on the keyboard goes to 0,
+/// or back to its setting.
+fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
+    let Some(part) = model.parts.get_mut(index) else {
+        return Command::done();
+    };
+    part.muted = !part.muted;
+    let bytes = level(model, index);
+    look(model, bytes)
+}
+
+/// Part `index`'s level as the keyboard should have it: 0 while it's
+/// muted, else its setting.
+fn level(model: &Model, index: usize) -> Vec<u8> {
+    let part = &model.parts[index];
+    let value = if part.muted {
+        0
+    } else {
+        part.edits
+            .get(&Control::Level)
+            .copied()
+            .unwrap_or_else(|| Control::Level.default(parts::scope(index)))
+    };
+    go_keys::setting(Scope::Part(part.playing), Control::Level, value)
 }
 
 /// Picks a patch for the part being edited: sends it to every connected
@@ -830,6 +863,10 @@ fn every_keyboard_setting(model: &Model) -> Edits {
 fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: &Edits) -> Vec<u8> {
     let mut bytes = patch;
     bytes.extend(go_keys::settings(Scope::Part(model.part(index)), settings));
+    // After the settings: a muted part stays silent whatever its level.
+    if model.parts[index].muted {
+        bytes.extend(level(model, index));
+    }
     let layers = model.parts[index].layers.bytes();
     if !layers.is_empty() {
         bytes.extend(go_keys::sound_bytes(model.part(index), &layers));

@@ -713,7 +713,8 @@ private struct TargetBar: View {
             }
             .background {
                 // ↑ and ↓, or ⌘← and ⌘→, step the selected part's sound
-                // through the list; ⌘1 to ⌘4 pick a part. No buttons.
+                // through the list; ⌘1 to ⌘4 pick a part, ⌥⌘1 to ⌥⌘4 mute
+                // or unmute it. No buttons.
                 ZStack {
                     step(.previous, key: .upArrow, modifiers: [])
                     step(.next, key: .downArrow, modifiers: [])
@@ -726,6 +727,13 @@ private struct TargetBar: View {
                             .opacity(0)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
+                        Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") {
+                            send(.mutePart(zone.part))
+                        }
+                        .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: [.command, .option])
+                        .opacity(0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
                 }
             }

@@ -226,6 +226,14 @@ go-voices/
 - [x] Tried and kept as they were: the sampled red #D82D19 (back to #E0242B), a quieter wine, wine for the inactive lanes {#look-trials}
 - [x] New README screenshot of the lanes layout {#readme-shot}
 
+### Mute (2026-11-28)
+- [x] A round button on each part's lane (Edit's outline style, filled while muted) mutes it: its level 0 on the keyboard, written after its settings so a new sound or reconnecting keeps it silent; its own level kept for unmuting; faded lane; in its menu too; not kept between launches or in presets {#mute}
+- [x] Add part adds a part on every key, layered over the others, which keep their keys (it used to split the selected part) {#add-full}
+- [x] Just the speaker icon, no circle, on the other parts' lanes {#mute-icon}
+- [x] ⌥⌘1 to ⌥⌘4 mute or unmute a part on the Mac, without selecting it; in Help's shortcuts and the speaker's tooltip {#mute-shortcut}
+- [x] A lane shows its part's octave shift after its keys (`From C4 · Oct +1`), when it has one {#lane-octave}
+- [ ] Hardware: mute and unmute parts of a split while playing {#mute-hardware}
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

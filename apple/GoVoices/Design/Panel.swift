@@ -669,8 +669,8 @@ struct ZoneMap: View {
     }
 }
 
-/// `+ Add part`, an empty lane under the parts: splits the selected part
-/// in two.
+/// `+ Add part`, an empty lane under the parts: adds a part on every key,
+/// over the others.
 private struct AddPartLane: View {
     let send: (Event) -> Void
 
@@ -690,8 +690,8 @@ private struct AddPartLane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Add a part: splits the selected part in two")
-        .accessibilityHint("Splits the selected part in two")
+        .help("Add a part on every key, over the others")
+        .accessibilityHint("Adds a part on every key, over the others")
     }
 }
 
@@ -767,6 +767,7 @@ private struct ZoneLane: View {
         .help("\(zone.title): click to pick its sound, double-click to edit it. Drag an end to set its keys, or the middle to move them.")
         .contextMenu {
             Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
+            Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
             if let remove = zone.remove {
                 Button(remove, role: .destructive) { send(.removePart(zone.part)) }
             }
@@ -777,6 +778,7 @@ private struct ZoneLane: View {
         .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
+        .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
     }
 
     private func band(in size: CGSize) -> some View {
@@ -797,6 +799,8 @@ private struct ZoneLane: View {
         }
         .frame(width: max(to - from, 4), height: size.height)
         .clipped()
+        // Muted: faded, so it reads as off at a glance.
+        .opacity(zone.muted ? 0.55 : 1)
         .offset(x: from)
     }
 
@@ -823,11 +827,12 @@ private struct ZoneLane: View {
                         }
                     }
                 }
-                Text(zone.keys)
+                Text(keys)
                     .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            muteButton(pad)
             Button { send(.toggleEditor) } label: {
                 Text(caps: "Edit").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
             }
@@ -840,6 +845,14 @@ private struct ZoneLane: View {
         .padding(.leading, GoKeys.page)
         // Clear of the end's grip.
         .padding(.trailing, GoKeys.page + GoKeys.tight)
+    }
+
+    /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
+    private var keys: String {
+        switch zone.octave {
+        case 0: zone.keys
+        case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
+        }
     }
 
     /// Its number, `[1]`: the key that selects it.
@@ -859,13 +872,42 @@ private struct ZoneLane: View {
             }
             Spacer(minLength: 0)
             // The core's words for its keys, updated as it moves.
-            Text(zone.keys)
+            Text(keys)
                 .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
                 .lineLimit(1)
                 .layoutPriority(dragging == nil ? 0 : 3)
+            muteIcon(pad)
         }
-        .padding(.horizontal, GoKeys.gap)
+        .padding(.leading, GoKeys.gap)
+        // Clear of the end's grip.
+        .padding(.trailing, GoKeys.gap)
     }
+
+    /// Mutes the part, or unmutes it: a round outline like Edit's, filled
+    /// while it's muted.
+    private func muteButton(_ pad: Pad) -> some View {
+        Button { send(.mutePart(zone.part)) } label: {
+            Image(systemName: speaker).font(.system(size: GoKeys.t(14), weight: .semibold))
+        }
+        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.muted))
+        .mute(zone)
+    }
+
+    /// The same on another part's line: just the speaker, lit while muted.
+    private func muteIcon(_ pad: Pad) -> some View {
+        Button { send(.mutePart(zone.part)) } label: {
+            Image(systemName: speaker)
+                .font(.system(size: GoKeys.t(12), weight: .semibold))
+                .foregroundStyle(zone.muted ? pad.text : pad.dim)
+                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .mute(zone)
+    }
+
+    private var speaker: String { zone.muted ? "speaker.slash.fill" : "speaker.wave.2.fill" }
 
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
@@ -1187,5 +1229,13 @@ private struct CardLabelStyle: LabelStyle {
             if hasIcon { configuration.icon }
             configuration.title
         }
+    }
+}
+
+private extension View {
+    /// A mute button's tooltip and VoiceOver label.
+    func mute(_ zone: ZoneView) -> some View {
+        help("\(zone.muted ? "Unmute" : "Mute") \(zone.title) (⌥⌘\(zone.part + 1))")
+            .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
     }
 }

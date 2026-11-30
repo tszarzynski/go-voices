@@ -42,6 +42,9 @@ pub struct Part {
     pub layers: Layers,
     /// The keyboard part it plays on now: its own, or its spare.
     pub playing: u8,
+    /// Silenced: its level is 0 on the keyboard, whatever its setting.
+    /// Not kept between launches or in presets.
+    pub muted: bool,
 }
 
 impl Part {
@@ -54,6 +57,7 @@ impl Part {
             edits: Edits::new(),
             layers: Layers::default(),
             playing: number(index),
+            muted: false,
         }
     }
 
@@ -119,17 +123,9 @@ pub fn idle(model: &Model, index: usize) -> u8 {
 /// Where Split starts the upper part: C4.
 pub const SPLIT: u8 = 60;
 
-/// A part's keys as the keyboard has them: its ends past the keyboard's
-/// brought back to them.
-fn on_keyboard(part: &Part) -> (u8, u8) {
-    (part.low.max(go_keys::FIRST), part.high.min(go_keys::LAST))
-}
-
-/// Whether `AddPart` can add one: there's room for another, and the part
-/// being edited has two keys or more to split.
-pub fn can_add(model: &Model) -> bool {
-    let (low, high) = on_keyboard(model.edited());
-    model.parts.len() < MOST && high > low
+/// Whether `AddPart` can add one: there's room for another.
+pub const fn can_add(model: &Model) -> bool {
+    model.parts.len() < MOST
 }
 
 /// Starts again from one of the layouts, keeping the part being edited's
@@ -165,21 +161,19 @@ pub fn start(model: &mut Model, layout: Layout) {
     renumber(model);
 }
 
-/// Splits the part being edited at its middle key: a new part, with the
-/// same sound and settings, takes the upper half and is edited next. False
-/// if there's no room for one.
+/// Adds a part on every key, layered over the others, which stay as they
+/// are: with the part being edited's sound and settings, and edited next.
+/// False if there's no room for one.
 pub fn add(model: &mut Model) -> bool {
     if !can_add(model) {
         return false;
     }
-    let editing = model.editing();
-    let (low, high) = on_keyboard(&model.parts[editing]);
-    let middle = low + (high - low).div_ceil(2);
     let index = model.parts.len();
-    let mut new = model.parts[editing].clone();
-    new.low = middle;
+    let mut new = model.parts[model.editing()].clone();
+    new.low = 0;
+    new.high = 127;
     new.playing = number(index);
-    model.parts[editing].high = middle - 1;
+    new.muted = false;
     model.parts.push(new);
     model.editing = index;
     true
