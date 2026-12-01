@@ -291,6 +291,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 [[package]]
 name = "crux-midi"
 version = "0.2.0"
+source = "git+https://github.com/tszarzynski/crux-midi?tag=v0.2.0#14e239b25117915e9f7745e5435229b77012abb9"
 dependencies = [
  "crux_core",
  "crux_time",
