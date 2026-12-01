@@ -1,0 +1,153 @@
+import App
+import SwiftUI
+
+/// All sounds, Favourites and Recent, then each bank, which opens to show
+/// its categories. Tapping a place lists it; `opened` follows.
+struct PlaceTree: View {
+    let view: ViewModel
+    let send: (Event) -> Void
+    let opened: () -> Void
+
+    /// Banks shown open.
+    @State private var expanded: Set<Place> = []
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(view.places, id: \.place) { place in
+                    TreeRow(place: place, icon: place.place.icon) { open(place) }
+                }
+                // As the list's category headings: small dim capitals, low
+                // in a row's height, close to what they head.
+                Text(caps: "Banks")
+                    .goKeys(.label, color: GoKeys.dim)
+                    .frame(height: GoKeys.row, alignment: .bottom)
+                    .padding(.horizontal, GoKeys.page)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(view.banks, id: \.bank.place) { node in
+                    let bank = node.bank.place
+                    let isOpen = expanded.contains(bank)
+                    TreeRow(place: node.bank, disclosure: isOpen) {
+                        open(node.bank)
+                        expanded.insert(bank)
+                    } toggle: {
+                        if isOpen { expanded.remove(bank) } else { expanded.insert(bank) }
+                    }
+                    if isOpen {
+                        ForEach(node.categories, id: \.place) { category in
+                            TreeRow(place: category, depth: 1) { open(category) }
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, GoKeys.page)
+        }
+        .background(GoKeys.panel)
+        .onAppear { expandSelection() }
+        .onChange(of: view.banks.map(\.holdsSelection)) { _, _ in expandSelection() }
+    }
+
+    private func open(_ place: PlaceView) {
+        send(.open(place.place))
+        opened()
+    }
+
+    /// The bank holding what the list shows stays open.
+    private func expandSelection() {
+        for node in view.banks where node.holdsSelection {
+            expanded.insert(node.bank.place)
+        }
+    }
+}
+
+/// One row of the tree: a disclosure arrow for a bank, or an icon; the
+/// name; the count. The place the list shows is filled lighter.
+struct TreeRow: View {
+    let place: PlaceView
+    var icon: String?
+    /// For a bank: whether it's open.
+    var disclosure: Bool?
+    var depth = 0
+    let action: () -> Void
+    var toggle: (() -> Void)?
+
+    /// A category's indent: its name lines up with its bank's, past the
+    /// disclosure arrow.
+    private static var indent: CGFloat { GoKeys.s(22) }
+
+    var body: some View {
+        HStack(spacing: GoKeys.tight) {
+            if let disclosure {
+                Button { toggle?() } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: GoKeys.t(9), weight: .bold))
+                        .rotationEffect(.degrees(disclosure ? 90 : 0))
+                        .frame(width: GoKeys.s(16), height: GoKeys.s(24))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(GoKeys.dim)
+                .accessibilityLabel(disclosure ? "Close \(place.label)" : "Open \(place.label)")
+            } else if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: GoKeys.t(11)))
+                    .frame(width: GoKeys.s(16))
+                    .foregroundStyle(place.selected ? GoKeys.selectedText : GoKeys.dim)
+            }
+            Button(action: action) {
+                HStack {
+                    Text(place.label)
+                        .goKeys(.row, color: place.selected ? GoKeys.selectedText : GoKeys.text)
+                        .lineLimit(1)
+                    Spacer(minLength: GoKeys.gap)
+                    Text(place.count).goKeys(.readout, color: GoKeys.dim)
+                }
+                .frame(height: GoKeys.row)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(place.selected ? .isSelected : [])
+        }
+        .padding(.leading, GoKeys.page + CGFloat(depth) * Self.indent)
+        .padding(.trailing, PatchRow.scrollBarInset) // clear of the scroll bar
+        .selectedRim(place.selected)
+    }
+}
+
+extension Place {
+    /// The tree's icon for the top places.
+    var icon: String? {
+        switch self {
+        case .all: "music.note.list"
+        case .favourites: "star"
+        case .recent: "clock"
+        case .presets: "square.stack"
+        case .bank, .category: nil
+        }
+    }
+}
+
+/// Above the list: where it is and how many it holds; on a narrow screen,
+/// a way back to the tree.
+struct PlaceHeader: View {
+    let view: ViewModel
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.tight) {
+            Button(action: back) {
+                Image(systemName: "chevron.left").font(.system(size: GoKeys.t(12), weight: .semibold))
+                    .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(GoKeys.text)
+            .accessibilityLabel("Places")
+            Text(caps: view.placeTitle).goKeys(.label).lineLimit(1)
+            Spacer(minLength: GoKeys.gap)
+        }
+        .padding(.horizontal, GoKeys.page)
+        .frame(minHeight: GoKeys.row)
+        .background(GoKeys.panel)
+    }
+}

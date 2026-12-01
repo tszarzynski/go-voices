@@ -1,10 +1,11 @@
 //! The Crux app: browse the sounds, send the one picked.
 
-use alloc::{
-    collections::BTreeSet,
-    string::{String, ToString},
-    vec::Vec,
-};
+#![allow(
+    clippy::wildcard_imports,
+    reason = "one module, its parts in files: each sees the others as its own"
+)]
+
+use alloc::{collections::BTreeSet, string::String, vec::Vec};
 use core::ops::RangeInclusive;
 
 use catalogue::{Bank, Catalogue, Category, Patch, Waves};
@@ -14,89 +15,41 @@ use crux_core::{
     render::{RenderOperation, render},
 };
 use crux_midi::{
-    Connections, MidiEvent, Notice, Update,
+    Connections, MidiEvent, Notice, Paced, Update,
     effects::{
-        self as midi, ConnectMidi, DisconnectMidi, ForgetDevice, MidiDevice, OpenBluetoothSettings,
-        ScanBluetooth, SendMidi, StopBluetoothScan, WatchDevices,
+        ConnectMidi, DisconnectMidi, ForgetDevice, MidiDevice, MidiMessage, OpenBluetoothSettings,
+        ScanBluetooth, StopBluetoothScan, TransmitMidi, WatchDevices,
     },
+    wire::Wire,
 };
+use crux_time::operation::{ClearTimer, NotifyAfter};
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     browse::{self, BankTree, Filters},
     go_keys,
-    layer::{self, LayerControl},
+    layer::{self, LayerControl, Section},
     layers::{self, Tab},
     part::{Control, Edits, Scope, Target},
     parts::{self, Layout, Part},
-    settings::{self, LoadSettings, Preset, SaveSettings, Settings, StoredSettings},
-    view::{self, ViewModel},
+    settings::{self, LoadSettings, Preset, SaveSettings, Settings, Setup, StoredSettings},
+    view::{self, ShowTexts, ViewModel},
 };
+
+mod outgoing;
+mod places;
+mod update;
+
+use outgoing::*;
+pub use places::*;
+use update::*;
 
 /// How many picks the Recent tab keeps.
 pub const RECENTS: usize = 20;
 
 /// The MIDI channels.
 pub const CHANNELS: RangeInclusive<u8> = 1..=16;
-
-/// Where the app runs: it decides how Bluetooth keyboards are paired.
-#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[repr(C)]
-pub enum Platform {
-    /// Paired in Audio MIDI Setup.
-    #[default]
-    Mac,
-    /// Paired in the system's Bluetooth MIDI sheet, opened from the app.
-    Ios,
-    /// Scanned for and connected in the app.
-    Android,
-}
-
-/// A place in the sidebar tree: which patches the list holds before
-/// searching.
-#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[repr(C)]
-pub enum Place {
-    /// The whole catalogue.
-    #[default]
-    All,
-    /// Starred patches.
-    Favourites,
-    /// The last patches picked, most recent first.
-    Recent,
-    /// The presets: the list shows them instead of sounds.
-    Presets,
-    /// One bank.
-    Bank(Bank),
-    /// One category of one bank.
-    Category {
-        /// The bank.
-        bank: Bank,
-        /// The category.
-        category: Category,
-    },
-}
-
-impl Place {
-    /// The bank it's in, if it's in one.
-    #[must_use]
-    pub const fn bank(self) -> Option<Bank> {
-        match self {
-            Self::Bank(bank) | Self::Category { bank, .. } => Some(bank),
-            Self::All | Self::Favourites | Self::Recent | Self::Presets => None,
-        }
-    }
-
-    /// Its category, if it's one.
-    #[must_use]
-    pub const fn category(self) -> Option<Category> {
-        match self {
-            Self::Category { category, .. } => Some(category),
-            _ => None,
-        }
-    }
-}
 
 /// What the shells tell the core, and what effects answer with.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -178,10 +131,17 @@ pub enum Event {
     },
     /// Put the selected layer's setting back as the sound had it.
     ResetLayerControl(LayerControl),
-    /// Put a layer back as the sound had it, or with `None`, every layer.
-    ResetLayers(Option<u8>),
+    /// Put this layer's own settings (from 0) back as the sound had them.
+    ResetLayer(u8),
     /// Play one layer alone, or with `None`, all of them again.
     SoloLayer(Option<u8>),
+    /// Show this part of the layer in the Layers tab.
+    ShowSection(Section),
+    /// Edit every layer that plays at once (true), or only the selected
+    /// one: a knob moves each by the same amount, a choice sets each alike.
+    EditAllLayers(bool),
+    /// This layer (0–3) follows the red pad's modulation, or stops.
+    ToggleFollowsModulation(u8),
     /// Edit this layer and switch it on, or off.
     ToggleLayer(u8),
     /// Set the selected layer's lowest and highest keys (MIDI notes) at
@@ -251,11 +211,21 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     Loaded(#[facet(opaque)] StoredSettings),
+    /// A keyboard's gap after a message has passed: its next one.
+    #[serde(skip)]
+    #[facet(skip)]
+    Paced(#[facet(opaque)] Paced),
 }
 
 impl From<MidiEvent> for Event {
     fn from(event: MidiEvent) -> Self {
         Self::Midi(event)
+    }
+}
+
+impl From<Paced> for Event {
+    fn from(paced: Paced) -> Self {
+        Self::Paced(paced)
     }
 }
 
@@ -279,26 +249,25 @@ pub enum Effect {
     StopBluetoothScan(StopBluetoothScan),
     /// See [`OpenBluetoothSettings`].
     OpenBluetoothSettings(OpenBluetoothSettings),
-    /// See [`SendMidi`].
-    SendMidi(SendMidi),
+    /// See [`TransmitMidi`].
+    TransmitMidi(TransmitMidi),
+    /// A timer, pacing what goes to a keyboard.
+    NotifyAfter(NotifyAfter),
+    /// A timer no longer wanted.
+    ClearTimer(ClearTimer),
     /// See [`LoadSettings`].
     LoadSettings(LoadSettings),
     /// See [`SaveSettings`].
     SaveSettings(SaveSettings),
-}
-
-/// Where the settings kept are.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stored {
-    /// Not read yet.
-    Loading,
-    /// Read, or there were none: changes are saved.
-    Read,
-    /// Kept, but not in a form this build reads.
-    Unreadable,
+    /// See [`ShowTexts`].
+    ShowTexts(ShowTexts),
 }
 
 /// The app's state, between events.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things showing or switched on: the editor, the keyboard sheet, seamless switching, editing every layer"
+)]
 pub struct Model {
     pub(crate) catalogue: Catalogue,
     /// The sidebar's banks and categories with their counts: the catalogue
@@ -315,6 +284,10 @@ pub struct Model {
     pub(crate) editing: usize,
     /// The whole keyboard's changed settings.
     pub(crate) system: Edits,
+    /// The keyboard's settings the app has written since launch, so they're
+    /// written again on connect even back at their defaults: the keyboard
+    /// may still have the app's earlier value.
+    pub(crate) touched: BTreeSet<Control>,
     /// The Edit panel is showing.
     pub(crate) editor: bool,
     /// Whether the keyboard sheet is open: its settings are only built
@@ -329,6 +302,10 @@ pub struct Model {
     pub(crate) layer: u8,
     /// The layer playing alone, if one is.
     pub(crate) solo: Option<u8>,
+    /// Every playing layer is edited at once (`EditAllLayers`).
+    pub(crate) all_layers: bool,
+    /// The part of the layer the Layers tab shows (`ShowSection`).
+    pub(crate) section: Section,
     /// The layer copied, if one is. Kept across sounds, not relaunches.
     pub(crate) copied: Option<layers::Copied>,
     /// The waves a layer can have.
@@ -337,10 +314,15 @@ pub struct Model {
     pub(crate) wave_query: Option<String>,
     /// New sounds go to a spare part, taking turns with the part's own.
     pub(crate) seamless: bool,
+    /// The sound reads asked of the keyboard, their replies still to come.
+    pub(crate) reads: layers::Reads,
     /// The presets, in the order they were saved.
     pub(crate) presets: Vec<Preset>,
     /// The preset recalled or saved last, which Save updates.
     pub(crate) loaded: Option<u32>,
+    /// The loaded preset differs from what's playing: worked out once a
+    /// change, not every render.
+    pub(crate) preset_edited: bool,
     pub(crate) favourites: BTreeSet<usize>,
     /// Most recent first.
     pub(crate) recents: Vec<usize>,
@@ -362,18 +344,23 @@ impl Default for Model {
             parts: Vec::from([Part::new(0, None)]),
             editing: 0,
             system: Edits::new(),
+            touched: BTreeSet::new(),
             editor: false,
             keyboard_sheet: false,
             stored: Stored::Loading,
-            tab: Tab::Sound,
+            tab: Tab::Part,
             layer: 0,
             solo: None,
+            all_layers: false,
+            section: Section::Wave,
             copied: None,
             waves: Waves::builtin(),
             wave_query: None,
             seamless: false,
+            reads: layers::Reads::default(),
             presets: Vec::new(),
             loaded: None,
+            preset_edited: false,
             favourites: BTreeSet::new(),
             recents: Vec::new(),
             channel: 1,
@@ -463,7 +450,16 @@ impl Model {
     /// changed since.
     pub(crate) fn loaded(&self) -> Option<(&Preset, bool)> {
         let preset = self.presets.iter().find(|p| Some(p.id) == self.loaded)?;
-        Some((preset, preset.setup != settings::setup(self)))
+        Some((preset, self.preset_edited))
+    }
+
+    /// Whether the loaded preset differs from `setup`, what's playing.
+    fn note_preset_edited(&mut self, setup: &Setup) {
+        self.preset_edited = self
+            .presets
+            .iter()
+            .find(|p| Some(p.id) == self.loaded)
+            .is_some_and(|preset| preset.setup != *setup);
     }
 
     /// The presets the list shows: those whose name matches the search.
@@ -496,15 +492,7 @@ impl App for GoVoices {
 
     fn update(&self, event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
-            Event::Start { platform } => {
-                model.platform = platform;
-                model.midi.auto_connect_only(is_go_keys);
-                Command::all([
-                    settings::load().then_send(Event::Loaded),
-                    model.midi.start(platform == Platform::Android),
-                    render(),
-                ])
-            }
+            Event::Start { platform } => start(model, platform),
             Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref()),
             Event::Search(query) => {
                 model.filters.query = query;
@@ -548,13 +536,16 @@ impl App for GoVoices {
             | Event::ShowTab(_)
             | Event::SelectLayer(_)
             | Event::SoloLayer(_)
+            | Event::EditAllLayers(_)
+            | Event::ShowSection(_)
             | Event::CopyLayer(_)
             | Event::SearchWaves(_) => show(model, event),
             Event::SetLayerControl { .. }
             | Event::ResetLayerControl(_)
-            | Event::ResetLayers(_)
+            | Event::ResetLayer(_)
             | Event::PasteLayer(_)
             | Event::ToggleLayer(_)
+            | Event::ToggleFollowsModulation(_)
             | Event::SetLayerKeys { .. }
             | Event::ResetLayerKeys
             | Event::StepWave(_)
@@ -564,8 +555,11 @@ impl App for GoVoices {
                 let value = model.default_value(control);
                 set_control(model, control, value)
             }
-            Event::ResetEditor if model.tab == Tab::Layers => {
-                edit_layers(model, &Event::ResetLayers(None))
+            Event::ResetEditor if matches!(model.tab, Tab::Sound | Tab::Layers) => {
+                // Each tab's Reset: what it shows.
+                let sound = model.tab == Tab::Sound;
+                let bytes = layers::reset_where(model, |place| layer::in_sound_tab(place) == sound);
+                commit(model, bytes)
             }
             Event::ResetEditor => reset_part(model),
             Event::ToggleDevice { device_id } => {
@@ -588,492 +582,11 @@ impl App for GoVoices {
                 let update = model.midi.update(event);
                 apply(model, update)
             }
+            Event::Paced(paced) => model.midi.paced(paced),
         }
     }
 
     fn view(&self, model: &Model) -> ViewModel {
         view::view_model(model)
-    }
-}
-
-/// Stars a patch, or unstars it.
-fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, Event> {
-    if model.patch(id).is_none() {
-        return Command::done();
-    }
-    if !model.favourites.remove(&id) {
-        model.favourites.insert(id);
-    }
-    model.refresh();
-    commit(model, Vec::new())
-}
-
-/// Changes the parts on the zone map: starts again from a layout, adds or
-/// takes away a part, or moves a part's keys.
-fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    if let Event::SetKeys { part, low, high } = *event {
-        if !parts::set_keys(model, usize::from(part), low, high) {
-            return Command::done();
-        }
-        return commit(model, parts::zones(model));
-    }
-    // A solo ends on the part it's on, before parts move.
-    let mut bytes = layers::end_solo(model);
-    match *event {
-        Event::StartLayout(layout) => {
-            parts::start(model, layout);
-            bytes.extend(everything(model));
-        }
-        Event::AddPart if parts::add(model) => {
-            bytes.extend(whole_part(model, model.editing()));
-            bytes.extend(parts::zones(model));
-        }
-        Event::RemovePart(part) if parts::remove(model, usize::from(part)) => {
-            bytes.extend(everything(model));
-        }
-        _ => {}
-    }
-    commit(model, bytes)
-}
-
-/// Changes a setting and sends it, so it's heard straight away.
-fn set_control(model: &mut Model, control: Control, value: i16) -> Command<Effect, Event> {
-    let value = control.clamp(value);
-    if value == model.value(control) {
-        return Command::done();
-    }
-    let default = model.default_value(control);
-    let edits = model.edits_for_mut(control);
-    if value == default {
-        edits.remove(&control);
-    } else {
-        edits.insert(control, value);
-    }
-    let target = model.target(control);
-    let bytes = if control == Control::Level && model.edited().muted {
-        // Kept for when it's unmuted.
-        Vec::new()
-    } else if control.target() == Target::Scale {
-        // The temperament and its key tune the notes together.
-        let both = [Control::Temperament, Control::TuningKey]
-            .map(|control| (control, model.value(control)));
-        go_keys::settings(target, &Edits::from(both))
-    } else {
-        go_keys::setting(target, control, value)
-    };
-    commit(model, bytes)
-}
-
-/// Puts every setting of the part being edited back to the keyboard's own.
-fn reset_part(model: &mut Model) -> Command<Effect, Event> {
-    let index = model.editing();
-    let defaults: Edits = core::mem::take(&mut model.edited_mut().edits)
-        .into_keys()
-        .map(|control| (control, control.default(parts::scope(index))))
-        .collect();
-    let mut bytes = go_keys::settings(Scope::Part(model.part(index)), &defaults);
-    if model.parts[index].muted {
-        bytes.extend(level(model, index));
-    }
-    commit(model, bytes)
-}
-
-/// Mutes part `index`, or unmutes it: its level on the keyboard goes to 0,
-/// or back to its setting.
-fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
-    let Some(part) = model.parts.get_mut(index) else {
-        return Command::done();
-    };
-    part.muted = !part.muted;
-    let bytes = level(model, index);
-    look(model, bytes)
-}
-
-/// Part `index`'s level as the keyboard should have it: 0 while it's
-/// muted, else its setting.
-fn level(model: &Model, index: usize) -> Vec<u8> {
-    let part = &model.parts[index];
-    let value = if part.muted {
-        0
-    } else {
-        part.edits
-            .get(&Control::Level)
-            .copied()
-            .unwrap_or_else(|| Control::Level.default(parts::scope(index)))
-    };
-    go_keys::setting(Scope::Part(part.playing), Control::Level, value)
-}
-
-/// Picks a patch for the part being edited: sends it to every connected
-/// keyboard and puts it first in the recents.
-fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
-    if model.patch(id).is_none() {
-        return Command::done();
-    }
-    let index = model.editing();
-    model.edited_mut().sound = Some(id);
-    // A new sound: its layers are the keyboard's again.
-    model.solo = None;
-    model.edited_mut().layers.forget();
-    model.recents.retain(|&recent| recent != id);
-    model.recents.insert(0, id);
-    model.recents.truncate(RECENTS);
-    // Recent reorders; elsewhere the list stays as it is.
-    if model.filters.place == Place::Recent {
-        model.refresh();
-    }
-    if !model.seamless {
-        return commit(model, sound(model, index));
-    }
-    // The spare takes over: notes still sounding on the other part ring on.
-    model.parts[index].playing = parts::idle(model, index);
-    let mut bytes = whole_part(model, index);
-    bytes.extend(parts::zones(model));
-    commit(model, bytes)
-}
-
-/// Saves, updates, renames or deletes a preset.
-fn edit_presets(model: &mut Model, event: Event) -> Command<Effect, Event> {
-    let setup = settings::setup(model);
-    match event {
-        Event::SavePreset { name } => {
-            let id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
-            // Without a name, the one Save new suggests.
-            let name = match name.trim() {
-                "" => view::preset_name(model),
-                name => name.into(),
-            };
-            model.presets.push(Preset { id, name, setup });
-            model.loaded = Some(id);
-        }
-        Event::UpdatePreset(id) => {
-            if let Some(preset) = model.presets.iter_mut().find(|p| p.id == id) {
-                preset.setup = setup;
-                model.loaded = Some(id);
-            }
-        }
-        Event::RenamePreset { id, name } => {
-            let name = name.trim();
-            if let Some(preset) = model.presets.iter_mut().find(|p| p.id == id)
-                && !name.is_empty()
-            {
-                preset.name = name.into();
-            }
-        }
-        Event::DeletePreset(id) => {
-            model.presets.retain(|p| p.id != id);
-            if model.loaded == Some(id) {
-                model.loaded = None;
-            }
-        }
-        _ => return Command::done(),
-    }
-    commit(model, Vec::new())
-}
-
-/// Plays the next (or previous) preset listed, wrapping around.
-fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
-    let ids: Vec<u32> = model.listed_presets().map(|p| p.id).collect();
-    browse::step(&ids, model.loaded, forward).map_or_else(Command::done, |id| recall(model, id))
-}
-
-/// Plays a preset. Every setting is written, so nothing is left from
-/// before; with seamless switching it goes to the spare parts.
-fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
-    let Some(setup) = model
-        .presets
-        .iter()
-        .find(|preset| preset.id == id)
-        .map(|preset| preset.setup.clone())
-    else {
-        return Command::done();
-    };
-    // A solo ends on the sound it's on, before that sound goes.
-    let mut bytes = layers::end_solo(model);
-    let was_playing: Vec<u8> = model.parts.iter().map(|part| part.playing).collect();
-    settings::apply(model, &setup);
-    model.loaded = Some(id);
-    if model.seamless {
-        // Each part goes to whichever of its two it isn't sounding on.
-        for (part, &playing) in model.parts.iter_mut().zip(&was_playing) {
-            part.playing = playing;
-        }
-        for index in 0..model.parts.len() {
-            model.parts[index].playing = parts::idle(model, index);
-        }
-    }
-    bytes.extend(everything(model));
-    bytes.extend(go_keys::settings(
-        Scope::Keyboard,
-        &every_keyboard_setting(model),
-    ));
-    commit(model, bytes)
-}
-
-/// Turns seamless switching on or off. Off, each part goes back to its own
-/// part, with its sound and settings, and the spares' keys go off.
-fn set_seamless(model: &mut Model, on: bool) -> Command<Effect, Event> {
-    if on == model.seamless {
-        return Command::done();
-    }
-    model.seamless = on;
-    if on {
-        return commit(model, Vec::new());
-    }
-    let mut bytes = Vec::new();
-    for index in 0..model.parts.len() {
-        if model.part(index) != parts::number(index) {
-            model.parts[index].playing = parts::number(index);
-            bytes.extend(whole_part(model, index));
-        }
-    }
-    bytes.extend(parts::zones(model));
-    bytes.extend(parts::others_off(model));
-    commit(model, bytes)
-}
-
-/// Every setting of part `index`, changed or the keyboard's own; not its
-/// octave, which is in its zone and goes with the keys.
-fn every_setting(model: &Model, index: usize) -> Edits {
-    let edits = &model.parts[index].edits;
-    Control::part_controls()
-        .filter(|&control| control != Control::Octave)
-        .map(|control| {
-            let value = edits
-                .get(&control)
-                .copied()
-                .unwrap_or_else(|| control.default(parts::scope(index)));
-            (control, value)
-        })
-        .collect()
-}
-
-/// Every setting of the whole keyboard: changed, or its own.
-fn every_keyboard_setting(model: &Model) -> Edits {
-    Control::KEYBOARD_GROUPS
-        .iter()
-        .flat_map(|group| group.controls.iter().copied())
-        .map(|control| (control, model.value(control)))
-        .collect()
-}
-
-/// A part's sound (as `patch`), these settings, then its changed layers,
-/// written to the part it plays on now. The settings go after the sound:
-/// the keyboard may reset a part's settings when its patch changes.
-fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: &Edits) -> Vec<u8> {
-    let mut bytes = patch;
-    bytes.extend(go_keys::settings(Scope::Part(model.part(index)), settings));
-    // After the settings: a muted part stays silent whatever its level.
-    if model.parts[index].muted {
-        bytes.extend(level(model, index));
-    }
-    let layers = model.parts[index].layers.bytes();
-    if !layers.is_empty() {
-        bytes.extend(go_keys::sound_bytes(model.part(index), &layers));
-    }
-    bytes
-}
-
-/// A part's sound and every one of its settings, written to the part it
-/// plays on now, which may have been left with another sound's.
-fn whole_part(model: &Model, index: usize) -> Vec<u8> {
-    let patch = model
-        .sound(index)
-        .map(|patch| go_keys::part_patch(model.part(index), patch))
-        .unwrap_or_default();
-    part_bytes(model, index, patch, &every_setting(model, index))
-}
-
-/// A part's new sound and its changed settings. The first part's sound goes
-/// as bank select and program change on the channel, which reaches part 1;
-/// with more parts, or with seamless switching, it's written to its part
-/// directly, like the others.
-fn sound(model: &Model, index: usize) -> Vec<u8> {
-    let mut patch = Vec::new();
-    if let Some(sound) = model.sound(index) {
-        if index == 0 && !model.seamless {
-            patch.extend(sound.select_bytes(model.channel));
-        }
-        if model.parts.len() > 1 || model.seamless {
-            patch.extend(go_keys::part_patch(model.part(index), sound));
-        }
-    }
-    part_bytes(model, index, patch, &model.parts[index].edits)
-}
-
-/// After parts move: every part's sound and settings where it plays now,
-/// the keys, and every other part off.
-fn everything(model: &Model) -> Vec<u8> {
-    let mut bytes: Vec<u8> = (0..model.parts.len())
-        .flat_map(|index| whole_part(model, index))
-        .collect();
-    bytes.extend(parts::zones(model));
-    bytes.extend(parts::others_off(model));
-    bytes
-}
-
-/// Everything a keyboard needs to play as the app has it: every part and
-/// every setting, as they may have changed while it was away, and every
-/// other part off, as it may still be split from before.
-fn state(model: &Model) -> Vec<u8> {
-    let mut bytes = everything(model);
-    bytes.extend(go_keys::settings(
-        Scope::Keyboard,
-        &every_keyboard_setting(model),
-    ));
-    bytes
-}
-
-/// Sends these bytes, if any, to these devices.
-fn send<'a>(devices: impl Iterator<Item = &'a str>, bytes: &[u8]) -> Command<Effect, Event> {
-    if bytes.is_empty() {
-        return Command::done();
-    }
-    Command::all(devices.map(|device| midi::send(device.to_string(), bytes.to_vec()).build()))
-}
-
-/// After a change: keeps the settings, sends these bytes (if any) to every
-/// connected keyboard and redraws.
-/// Also asks for the sound the Layers tab shows, if it needs reading.
-fn commit(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
-    bytes.extend(layers::reads(model));
-    let save = if model.stored == Stored::Read {
-        settings::save(&settings::snapshot(model)).build()
-    } else {
-        Command::done()
-    };
-    save.and(send(model.midi.connected(), &bytes)).and(render())
-}
-
-/// The settings kept, read at launch: none the first time. Unreadable,
-/// they're left as they are, for a later build to read.
-fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
-    let Some(json) = json else {
-        model.stored = Stored::Read;
-        return render();
-    };
-    let Some(settings) = Settings::from_json(json) else {
-        model.stored = Stored::Unreadable;
-        return render();
-    };
-    model.stored = Stored::Read;
-    settings::restore(model, &settings);
-    // A keyboard may have connected while they loaded.
-    send(model.midi.connected(), &state(model)).and(render())
-}
-
-/// Lists `place`.
-fn open(model: &mut Model, place: Place) -> Command<Effect, Event> {
-    model.filters.place = place;
-    model.refresh();
-    render()
-}
-
-/// After a change only of what's shown: sends these bytes (if any), asks
-/// for the sound the Layers tab shows if it needs reading, and redraws.
-fn look(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
-    bytes.extend(layers::reads(model));
-    send(model.midi.connected(), &bytes).and(render())
-}
-
-/// Changes what the Edit panel shows (and plays, for a solo). A solo
-/// ends when the panel shows something else.
-fn show(model: &mut Model, event: Event) -> Command<Effect, Event> {
-    let bytes = match event {
-        Event::EditPart(part) | Event::OpenEditor(part) => {
-            let bytes = layers::end_solo(model);
-            model.editing = usize::from(part).min(model.parts.len() - 1);
-            model.editor |= matches!(event, Event::OpenEditor(_));
-            bytes
-        }
-        Event::ToggleEditor => {
-            let bytes = layers::end_solo(model);
-            model.editor = !model.editor;
-            bytes
-        }
-        Event::ShowTab(tab) => {
-            let bytes = layers::end_solo(model);
-            model.tab = tab;
-            bytes
-        }
-        Event::ShowKeyboard(open) => {
-            model.keyboard_sheet = open;
-            Vec::new()
-        }
-        Event::SelectLayer(layer) => {
-            model.layer = layer.min(layer::LAYERS - 1);
-            Vec::new()
-        }
-        Event::SoloLayer(layer) => layers::solo(model, layer),
-        Event::CopyLayer(layer) => {
-            layers::copy(model, layer);
-            Vec::new()
-        }
-        Event::SearchWaves(query) => {
-            model.wave_query = query;
-            Vec::new()
-        }
-        _ => Vec::new(),
-    };
-    look(model, bytes)
-}
-
-/// Changes the selected layer, and keeps the change.
-fn edit_layers(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    let bytes = match *event {
-        Event::SetLayerControl { control, value } => layers::set(model, control, value),
-        Event::ResetLayerControl(control) => layers::reset(model, control),
-        Event::ResetLayers(layer) => layers::reset_layers(model, layer),
-        Event::PasteLayer(layer) => layers::paste(model, layer),
-        Event::ToggleLayer(layer) => layers::toggle(model, layer),
-        Event::SetLayerKeys { low, high } => layers::set_keys(model, low, high),
-        Event::ResetLayerKeys => layers::reset_keys(model),
-        Event::StepWave(forward) => layers::step_wave(model, forward),
-        Event::SetWave { group, number } => layers::set_wave(model, group, number),
-        _ => return Command::done(),
-    };
-    commit(model, bytes)
-}
-
-/// Whether a MIDI device is a GO:KEYS, which the app connects to by itself:
-/// `GO:KEYS MIDI` over Bluetooth, `GO:KEYS` over USB. Other gear is only
-/// connected from the keyboards sheet.
-fn is_go_keys(device: &MidiDevice) -> bool {
-    device.name.to_ascii_uppercase().contains("GO:KEYS")
-}
-
-/// Acts on what happened to the devices: a keyboard that connects gets the
-/// sounds (and the split or layer). Redraws if anything shown changed.
-/// What a keyboard sends back (the sounds the Layers tab asked for) is
-/// read in.
-fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command<Effect, Event> {
-    let Update {
-        command,
-        mut changed,
-        notices,
-    } = update;
-    let mut connected = Vec::new();
-    for notice in &notices {
-        match notice {
-            Notice::Connected(device_id) => {
-                // Anything asked for before is asked again.
-                layers::forget_reads(model);
-                connected.push(device_id.as_str());
-            }
-            Notice::Bytes { bytes, .. } => changed |= layers::receive(model, bytes),
-            Notice::Released(_) => layers::forget_reads(model),
-        }
-    }
-    let command = if connected.is_empty() {
-        command
-    } else {
-        let mut bytes = state(model);
-        bytes.extend(layers::reads(model));
-        command.and(send(connected.into_iter(), &bytes))
-    };
-    if changed {
-        command.and(render())
-    } else {
-        command
     }
 }

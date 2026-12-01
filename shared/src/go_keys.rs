@@ -14,7 +14,7 @@ use core::ops::RangeInclusive;
 use catalogue::Patch;
 
 use crate::{
-    layer::{self, Bytes, MIX_SIZE, TONE_SIZE},
+    layer::{self, Bytes},
     part::{self, Control, Edits, Scope, Target},
 };
 
@@ -91,7 +91,9 @@ pub fn keys_text(low: u8, high: u8) -> String {
 
 /// The Roland checksum of an address and its data or size.
 fn checksum(bytes: impl IntoIterator<Item = u8>) -> u8 {
-    let sum = bytes.into_iter().fold(0u8, |sum, byte| (sum + byte) & 0x7F);
+    let sum = bytes
+        .into_iter()
+        .fold(0u8, |sum, byte| sum.wrapping_add(byte) & 0x7F);
     (128 - sum) & 0x7F
 }
 
@@ -131,20 +133,73 @@ pub fn writes(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
         .collect()
 }
 
+/// A value as four 4-bit bytes, highest first, as the keyboard writes a
+/// wave number or an effect's parameter.
+pub(crate) fn nibbles4(value: u16) -> [u8; 4] {
+    [12, 8, 4, 0].map(|shift| u8::try_from(value >> shift & 0x0F).unwrap_or_default())
+}
+
+/// A whole MIDI message, and what it sets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Message {
+    /// Its bytes, with its status byte.
+    pub bytes: Vec<u8>,
+    /// For a data set, where it writes; `None` otherwise.
+    pub place: Option<WritePlace>,
+}
+
+/// Where a data set (DT1) writes: its address, then its length (high byte
+/// first). Two with the same write the same bytes.
+pub type WritePlace = [u8; 6];
+
+/// MIDI bytes as whole messages, each with what it sets.
+///
+/// A data set (DT1) is keyed by its address and length, so a newer one for
+/// the same place can replace it while it waits to be sent; anything else
+/// has no key. A `SysEx` runs from `F0` to `F7`, a channel message has its
+/// data; anything else is skipped.
+#[must_use]
+pub fn messages(bytes: &[u8]) -> Vec<Message> {
+    crux_midi::wire::split(bytes)
+        .into_iter()
+        .map(|bytes| Message {
+            place: place_of(&bytes),
+            bytes,
+        })
+        .collect()
+}
+
+/// Where a data set writes; `None` for any other message.
+fn place_of(message: &[u8]) -> Option<WritePlace> {
+    let rest = message
+        .strip_prefix(&HEADER)?
+        .strip_prefix(&MODEL_ID)?
+        .strip_prefix(&[DT1])?;
+    let [a, b, c, d] = *rest.first_chunk::<4>()?;
+    let [high, low] = u16::try_from(message.len()).ok()?.to_be_bytes();
+    Some([a, b, c, d, high, low])
+}
+
 /// Where part `part`'s sound (its temporary patch) starts: `11 00 00 00`,
 /// then `00 20 00 00` on for each part.
 const fn sound_address(part: u8) -> [u8; 4] {
     [0x11 + (part - 1) / 4, ((part - 1) % 4) * 0x20, 0, 0]
 }
 
-/// Where a block of a sound starts: the tone mix table at `00 10 00`, tone
-/// n at `00 20 00` + 2(n − 1).
+/// Where a block of a sound starts: the common settings at `00 00 00`, the
+/// tone mix table at `00 10 00`, tone n at `00 20 00` + 2(n − 1).
 const fn block_offset(block: u8) -> u8 {
-    if block == 0 {
-        0x10
-    } else {
-        0x20 + 2 * (block - 1)
+    match block {
+        0 => 0x10,
+        layer::COMMON => 0x00,
+        tone => 0x20 + 2 * (tone - 1),
     }
+}
+
+/// A sound's blocks, in the order [`read_sound`] asks for them: the tone
+/// mix table, the tones, the common settings.
+pub fn sound_blocks() -> impl Iterator<Item = u8> {
+    (0..=layer::LAYERS).chain([layer::COMMON])
 }
 
 /// The address of `index` in `block` of part `part`'s sound.
@@ -155,7 +210,8 @@ fn sound_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
     [a, b, block_offset(block) + high, low]
 }
 
-/// Asks for part `part`'s sound: its tone mix table and four tones.
+/// Asks for part `part`'s sound: its tone mix table, four tones and common
+/// settings.
 ///
 /// # Panics
 ///
@@ -163,11 +219,8 @@ fn sound_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
 #[must_use]
 pub fn read_sound(part: u8) -> Vec<u8> {
     assert!((1..=16).contains(&part), "part {part}");
-    (0..=layer::LAYERS)
-        .flat_map(|block| {
-            let size = if block == 0 { MIX_SIZE } else { TONE_SIZE };
-            rq1(sound_byte(part, block, 0), size)
-        })
+    sound_blocks()
+        .flat_map(|block| rq1(sound_byte(part, block, 0), layer::block_size(block)))
         .collect()
 }
 
@@ -178,10 +231,10 @@ pub fn in_sound(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
     if [a, b] != sound_address(part)[..2] {
         return None;
     }
-    (0..=layer::LAYERS).find_map(|block| {
+    sound_blocks().find_map(|block| {
         let index = usize::from(offset.checked_sub(block_offset(block))?) * 128 + usize::from(low);
-        let size = if block == 0 { MIX_SIZE } else { TONE_SIZE };
-        (index < size && offset < block_offset(block) + 2).then_some((block, index))
+        (index < layer::block_size(block) && offset < block_offset(block) + 2)
+            .then_some((block, index))
     })
 }
 
@@ -243,21 +296,31 @@ pub fn part_patch(part: u8, patch: &Patch) -> Vec<u8> {
 /// keyboard, or the setting is the temperament or its key.
 #[must_use]
 pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
-    let data = control.data(value);
+    dt1(address(scope, control), &control.data(value))
+}
+
+/// Where `control` is written for `scope`.
+///
+/// # Panics
+///
+/// As [`setting`].
+fn address(scope: Scope, control: Control) -> [u8; 4] {
     match (control.target(), scope) {
-        (Target::Keyboard(address), _) => dt1(address, &data),
+        (Target::Keyboard(address), _) => address,
         (Target::Part(offset), Scope::Part(part)) => {
             assert!((1..=16).contains(&part), "part {part}");
-            dt1(part_address(part, offset), &data)
+            part_address(part, offset)
         }
         (Target::Zone(offset), Scope::Part(part)) => {
             assert!((1..=16).contains(&part), "part {part}");
-            dt1(zone_address(part, offset), &data)
+            zone_address(part, offset)
         }
         (Target::Part(_) | Target::Zone(_) | Target::Scale, Scope::Keyboard) => {
             panic!("{control:?} is a part's setting")
         }
-        (Target::Scale, Scope::Part(_)) => panic!("{control:?} goes with `settings`"),
+        (Target::Scale | Target::Reverb | Target::Chorus, _) => {
+            panic!("{control:?} goes with `settings`")
+        }
     }
 }
 
@@ -270,27 +333,120 @@ pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
 /// As [`setting`], or if the temperament is written for the whole keyboard.
 #[must_use]
 pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
-    let mut bytes: Vec<u8> = edits
+    let value = |control: Control| {
+        edits
+            .get(&control)
+            .copied()
+            .unwrap_or_else(|| control.default(scope))
+    };
+    let any = |target: Target| edits.keys().any(|control| control.target() == target);
+    // Settings side by side go as one data set: fewer messages to pace.
+    let mut writes: Vec<([u8; 4], Vec<u8>)> = edits
         .iter()
-        .filter(|&(control, _)| control.target() != Target::Scale)
-        .flat_map(|(&control, &value)| setting(scope, control, value))
+        .filter(|&(control, _)| !control.written_together())
+        .map(|(&control, &value)| (address(scope, control), control.data(value)))
         .collect();
-    if edits
-        .keys()
-        .any(|control| control.target() == Target::Scale)
-    {
+    writes.sort_unstable_by_key(|&(address, _)| address);
+    let mut runs: Vec<([u8; 4], Vec<u8>)> = Vec::new();
+    for (address, data) in writes {
+        match runs.last_mut() {
+            Some((start, run))
+                if start[..3] == address[..3]
+                    && usize::from(start[3]) + run.len() == usize::from(address[3]) =>
+            {
+                run.extend(data);
+            }
+            _ => runs.push((address, data)),
+        }
+    }
+    let mut bytes: Vec<u8> = runs
+        .into_iter()
+        .flat_map(|(address, data)| dt1(address, &data))
+        .collect();
+    if any(Target::Scale) {
         let Scope::Part(part) = scope else {
             panic!("the temperament is a part's setting");
-        };
-        let value = |control: Control| {
-            edits
-                .get(&control)
-                .copied()
-                .unwrap_or_else(|| control.default(scope))
         };
         let offsets = part::scale(value(Control::Temperament), value(Control::TuningKey));
         bytes.extend(scale(part, offsets));
     }
+    if any(Target::Reverb) {
+        bytes.extend(reverb(
+            value(Control::ReverbType),
+            value(Control::ReverbTime),
+            value(Control::ReverbFeedback),
+        ));
+    }
+    if any(Target::Chorus) {
+        bytes.extend(chorus(
+            value(Control::ChorusType),
+            value(Control::ChorusDepth),
+            value(Control::ChorusRate),
+            value(Control::ChorusFeedback),
+        ));
+    }
+    bytes
+}
+
+/// Where the keyboard's chorus is (the performance's).
+const CHORUS: [u8; 3] = [0x10, 0x00, 0x04];
+
+/// Writes the keyboard's chorus: its own GM2 CHORUS (`kind` 0), its
+/// parameters in Roland's GS/GM2 order: pre-LPF, level, feedback,
+/// pre-delay, rate, depth, send to reverb (a GO:KEYS read 0, 64, 8, 80, 3,
+/// 19, 0: that order's defaults); or the JUNO-DS's CHORUS (`kind` 1) as
+/// heard: its first 7 parameters 0, 8, 20, 10, 127, 90, 0 (which is its
+/// rate and depth is unknown).
+fn chorus(kind: i16, depth: i16, rate: i16, feedback: i16) -> Vec<u8> {
+    // Roland's chorus type: 1 CHORUS, 3 GM2 CHORUS.
+    let (roland_type, parameters) = if kind == 1 {
+        (1, [0, 8, 20, 10, 127, 90, 0])
+    } else {
+        (3, [0, 64, feedback, 80, rate, depth, 0])
+    };
+    let mut bytes = dt1([CHORUS[0], CHORUS[1], CHORUS[2], 0x00], &[roland_type]);
+    bytes.extend(dt1(
+        [CHORUS[0], CHORUS[1], CHORUS[2], 0x04],
+        &effect_parameters(&parameters),
+    ));
+    bytes
+}
+
+/// An effect's parameters as written: each 4 bytes of 4 bits, its value
+/// plus 32768 (the JUNO-DS MIDI Implementation).
+fn effect_parameters(values: &[i16]) -> Vec<u8> {
+    values
+        .iter()
+        // Plus 32768: the sign bit flipped.
+        .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000))
+        .collect()
+}
+
+/// Where the keyboard's reverb is (the performance's).
+const REVERB: [u8; 3] = [0x10, 0x00, 0x06];
+
+/// The keyboard's own reverb's type and first 4 parameters, as read from a
+/// GO:KEYS: SRV HALL; pre-delay, time, size and high cut.
+const OWN_REVERB: (u8, [i16; 4]) = (3, [10, 64, 7, 19]);
+
+/// Writes the keyboard's reverb: its own (`kind` 0), or Roland's REVERB with
+/// character `kind` − 1 (Room 1 … Pan delay), with this time and, for the
+/// delays, feedback. A reverb parameter is 4 bytes of 4 bits, its value
+/// plus 32768 (the JUNO-DS MIDI Implementation); REVERB's are its
+/// character, time, HF damp and delay feedback (the Parameter Guide, p. 58).
+fn reverb(kind: i16, time: i16, feedback: i16) -> Vec<u8> {
+    let (roland_type, parameters) = match kind.clamp(0, 8) {
+        0 => (
+            OWN_REVERB.0,
+            [OWN_REVERB.1[0], time, OWN_REVERB.1[2], OWN_REVERB.1[3]],
+        ),
+        // Roland's REVERB, its character from 0; HF damp 13: damping above
+        // about 4 kHz.
+        character => (1, [character - 1, time, 13, feedback]),
+    };
+    let data = effect_parameters(&parameters);
+    let mut bytes = dt1([REVERB[0], REVERB[1], REVERB[2], 0x00], &[roland_type]);
+    bytes.extend(dt1([REVERB[0], REVERB[1], REVERB[2], 0x03], &data));
     bytes
 }
 
@@ -357,6 +513,47 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    #[test]
+    fn settings_side_by_side_go_as_one_data_set() {
+        let edits = Edits::from([
+            (Control::Level, 80),
+            (Control::Pan, 30),
+            (Control::CoarseTune, 2),
+        ]);
+        let bytes = settings(Scope::Part(1), &edits);
+        assert_eq!(
+            writes(&bytes),
+            [([0x10, 0x00, 0x20, 0x07], Vec::from([80, 30, 66]))],
+            "level, pan and coarse tune: 07, 08, 09"
+        );
+    }
+
+    #[test]
+    fn messages_are_keyed_by_where_a_data_set_writes() {
+        let write = dt1([0x11, 0x00, 0x20, 0x49], &[90]);
+        let longer = dt1([0x11, 0x00, 0x20, 0x49], &[90, 1]);
+        let mut bytes = Vec::from([0xC0, 4]);
+        bytes.extend(&write);
+        bytes.extend([0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]); // GM on: not a data set
+        bytes.extend(&longer);
+        bytes.extend([0xB0, 1]); // cut short
+        let messages = messages(&bytes);
+        let places: Vec<Option<WritePlace>> =
+            messages.iter().map(|message| message.place).collect();
+        assert_eq!(messages.len(), 4);
+        assert_eq!(messages[1].bytes, write);
+        assert_eq!(
+            places,
+            [
+                None,
+                Some([0x11, 0x00, 0x20, 0x49, 0, 15]),
+                None,
+                Some([0x11, 0x00, 0x20, 0x49, 0, 16]),
+            ],
+            "the same place, by length too"
+        );
+    }
 
     // Fixtures from goplus.py's construct_dt1_command, model "GK".
 
@@ -550,9 +747,17 @@ mod tests {
 
     #[test]
     fn reads_and_writes_a_parts_sound() {
-        // goplus: RQ1 for part 1's tone 1 (154 bytes) and part 3's mix table.
+        // goplus: RQ1 for part 1's tone 1 (154 bytes) and part 3's mix table;
+        // then part 1's common settings (80 bytes) last.
         let read = read_sound(1);
-        assert_eq!(read.len(), 5 * 18);
+        assert_eq!(read.len(), 6 * 18);
+        assert_eq!(
+            read[5 * 18..],
+            [
+                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x3C, 0x11, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x00, 0x50, 0x1F, 0xF7
+            ]
+        );
         assert_eq!(
             read[18..36],
             [
@@ -599,7 +804,12 @@ mod tests {
         assert_eq!(in_sound(2, found[0].0), Some((3, 133)));
         assert_eq!(in_sound(1, found[0].0), None);
         assert_eq!(in_sound(1, [0x11, 0x00, 0x10, 0x05]), Some((0, 5)));
-        assert_eq!(in_sound(1, [0x11, 0x00, 0x00, 0x05]), None, "patch common");
+        assert_eq!(
+            in_sound(1, [0x11, 0x00, 0x00, 0x05]),
+            Some((layer::COMMON, 5)),
+            "patch common"
+        );
+        assert_eq!(in_sound(1, [0x11, 0x00, 0x02, 0x00]), None, "MFX");
         let mut bad = reply;
         bad[13] ^= 1;
         assert_eq!(writes(&bad), []);

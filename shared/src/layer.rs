@@ -6,7 +6,12 @@
 //! keyboard ([`Sound`]) and writes changes back, byte by byte. Each setting
 //! the editor offers is described here once: where it is, how it's encoded,
 //! its range and its words. The layout is the JUNO-DS MIDI Implementation's
-//! "Patch TMT" and "Patch Tone".
+//! "Patch Common" (for its modulation routes), "Patch TMT" and "Patch Tone".
+
+#![allow(
+    clippy::wildcard_imports,
+    reason = "one module, its parts in files: each sees the others as its own"
+)]
 
 use alloc::{
     collections::BTreeMap,
@@ -18,7 +23,22 @@ use alloc::{
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
+use strum::IntoEnumIterator;
+
+use crate::codec::{self, Choices, Encoding};
+
+mod ui;
+pub use ui::{Section, WHOLE_SOUND_GROUPS, in_sound_tab, velocity_text};
+
 use crate::go_keys;
+
+mod envelope;
+mod routes;
+mod wave;
+
+pub use envelope::*;
+pub use routes::*;
+pub use wave::*;
 
 /// How many layers a sound has.
 pub const LAYERS: u8 = 4;
@@ -29,8 +49,50 @@ pub const MIX_SIZE: usize = 0x29;
 /// The size of one tone, in bytes (`01 1A` in Roland's 7-bit addresses).
 pub const TONE_SIZE: usize = 128 + 0x1A;
 
-/// Where a byte of a sound is: the tone mix table (block 0) or a tone
-/// (blocks 1–4), and its index in the block.
+/// The block of a sound's common settings (its name, its modulation
+/// routes …), after the tone mix table (0) and the tones (1–4).
+pub const COMMON: u8 = 5;
+
+/// The size of the common settings, in bytes.
+pub const COMMON_SIZE: usize = 0x50;
+
+/// The size of block `block`, in bytes.
+#[must_use]
+pub const fn block_size(block: u8) -> usize {
+    match block {
+        0 => MIX_SIZE,
+        COMMON => COMMON_SIZE,
+        _ => TONE_SIZE,
+    }
+}
+
+/// Where a sound's 4 modulation routes (Roland's matrix controls) start in
+/// its common settings: each a source, then 4 targets with their amounts.
+const ROUTES: u8 = 0x2B;
+
+/// The source the GO:KEYS's own sounds give their modulation route, which
+/// CC 1 (the keyboard's red modulation pad) drives: checked on the keyboard.
+const PAD_SOURCE: u8 = 98;
+
+/// CC 1, as a route's source.
+pub const CC1_SOURCE: u8 = 1;
+
+/// Where in a tone its switches for the routes start: 4 per route, one per
+/// target (0 off, 1 on, 2 reversed).
+const ROUTE_SWITCHES: u8 = 0x17;
+
+/// How many modulation routes (matrix controls) a sound has.
+pub const ROUTE_COUNT: u8 = 4;
+
+/// How many targets a route has, each with a switch on every layer.
+pub const ROUTE_TARGETS: u8 = 4;
+
+/// A route's bytes: its source, then each target with its amount.
+const ROUTE_SIZE: u8 = 1 + 2 * ROUTE_TARGETS;
+
+/// Where a byte of a sound is: the tone mix table (block 0), a tone
+/// (blocks 1–4) or the common settings ([`COMMON`]), and its index in the
+/// block.
 pub type Place = (u8, u8);
 
 /// Bytes of a sound, by place.
@@ -43,6 +105,8 @@ pub struct Sound {
     pub mix: [u8; MIX_SIZE],
     /// The four tones.
     pub tones: [[u8; TONE_SIZE]; LAYERS as usize],
+    /// The common settings.
+    pub common: [u8; COMMON_SIZE],
 }
 
 impl Default for Sound {
@@ -50,6 +114,7 @@ impl Default for Sound {
         Self {
             mix: [0; MIX_SIZE],
             tones: [[0; TONE_SIZE]; LAYERS as usize],
+            common: [0; COMMON_SIZE],
         }
     }
 }
@@ -61,6 +126,7 @@ impl Sound {
         let index = usize::from(index);
         match block {
             0 => self.mix.get(index).copied(),
+            COMMON => self.common.get(index).copied(),
             tone => self.tones.get(usize::from(tone) - 1)?.get(index).copied(),
         }
     }
@@ -69,6 +135,7 @@ impl Sound {
     pub fn fill(&mut self, block: u8, index: usize, data: &[u8]) {
         let target: &mut [u8] = match block {
             0 => &mut self.mix,
+            COMMON => &mut self.common,
             tone => {
                 let Some(tone) = self.tones.get_mut(usize::from(tone) - 1) else {
                     return;
@@ -84,7 +151,18 @@ impl Sound {
 
 /// One layer setting.
 #[derive(
-    Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash,
+    Facet,
+    Serialize,
+    Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    strum::EnumIter,
 )]
 #[repr(C)]
 pub enum LayerControl {
@@ -172,84 +250,298 @@ pub enum LayerControl {
     VelocityFadeLow,
     /// Velocities above the hardest over which it fades out.
     VelocityFadeHigh,
+    /// How much the cutoff rises with the keys, in tens: 10 opens it an
+    /// octave's worth per octave.
+    CutoffKeyfollow,
+    /// How much harder playing opens the filter.
+    CutoffVelocity,
+    /// How much harder playing raises the resonance.
+    ResonanceVelocity,
+    /// How much harder playing raises the level.
+    AmpVelocity,
+    /// The layer follows the sound's modulation route, or not.
+    FollowsModulation,
+    /// What the sound's modulation route moves first: a target number
+    /// (Roland's destination).
+    ModTarget1,
+    /// How far it moves it.
+    ModAmount1,
+    /// Its second target.
+    ModTarget2,
+    /// How far.
+    ModAmount2,
+    /// Its third target.
+    ModTarget3,
+    /// How far.
+    ModAmount3,
+    /// Its fourth target.
+    ModTarget4,
+    /// How far.
+    ModAmount4,
+    /// How far each note's pitch strays, at random: an index into
+    /// [`RANDOM_CENTS`].
+    RandomPitch,
+    /// The wave cross-modulates itself (FXM), or not.
+    FxmSwitch,
+    /// FXM's colour, 0–3 (Roland's 1–4).
+    FxmColor,
+    /// How much FXM.
+    FxmDepth,
+    /// When LFO 1 fades: in or out, on a note or on its release.
+    Lfo1FadeMode,
+    /// How long LFO 1 takes to fade.
+    Lfo1FadeTime,
+    /// When LFO 2 fades.
+    Lfo2FadeMode,
+    /// How long LFO 2 takes to fade.
+    Lfo2FadeTime,
+    /// The step LFO's steps: jumps, or slopes between them.
+    StepType,
+    /// The step LFO's step 1.
+    Step1,
+    /// The step LFO's step 2.
+    Step2,
+    /// The step LFO's step 3.
+    Step3,
+    /// The step LFO's step 4.
+    Step4,
+    /// The step LFO's step 5.
+    Step5,
+    /// The step LFO's step 6.
+    Step6,
+    /// The step LFO's step 7.
+    Step7,
+    /// The step LFO's step 8.
+    Step8,
+    /// The step LFO's step 9.
+    Step9,
+    /// The step LFO's step 10.
+    Step10,
+    /// The step LFO's step 11.
+    Step11,
+    /// The step LFO's step 12.
+    Step12,
+    /// The step LFO's step 13.
+    Step13,
+    /// The step LFO's step 14.
+    Step14,
+    /// The step LFO's step 15.
+    Step15,
+    /// The step LFO's step 16.
+    Step16,
+    /// The whole sound's analog feel: slight drift, as an old synth's.
+    AnalogFeel,
+    /// How layers 1 and 2 combine (Roland's structure type), 0–9.
+    Structure12,
+    /// The booster between layers 1 and 2: 0, +6, +12 or +18 dB.
+    Booster12,
+    /// How layers 3 and 4 combine.
+    Structure34,
+    /// The booster between layers 3 and 4.
+    Booster34,
+    /// How velocity picks the layers: off, by their velocity ranges, at
+    /// random, or in turn (Roland's TMT velocity control).
+    VelocityControl,
+    /// The sound's stretched tuning, as a piano's: off, or 1–3.
+    StretchTune,
+    /// The pitch envelope's second decay time (Time 3).
+    PitchTime3,
+    /// Its level after the first decay (Level 2).
+    PitchLevel2,
+    /// The filter envelope's second decay time (Time 3).
+    FilterTime3,
+    /// Its level at the start (Level 0).
+    FilterLevel0,
+    /// Its level after the attack (Level 1).
+    FilterLevel1,
+    /// Its level after the first decay (Level 2).
+    FilterLevel2,
+    /// Its level after the release (Level 4).
+    FilterLevel4,
+    /// The amp envelope's second decay time (Time 3).
+    AmpTime3,
+    /// Its level after the attack (Level 1).
+    AmpLevel1,
+    /// Its level after the first decay (Level 2).
+    AmpLevel2,
+    /// Whether a held note sustains, or dies away.
+    EnvMode,
+    /// In legato, each new note restarts the sound, or only changes pitch.
+    LegatoRetrigger,
+    /// When the sound glides: always, or only between joined notes.
+    PortamentoMode,
+    /// How a glide's time is counted: by its distance, or fixed.
+    PortamentoType,
+    /// Where a glide starts when a new note comes mid-glide.
+    PortamentoStart,
+    /// The wave's gain: −6, 0, +6 or +12 dB.
+    WaveGain,
+    /// How the pitch follows the keys, in tens: 10 as a keyboard.
+    PitchKeyfollow,
+    /// The pitch envelope's level at the start.
+    PitchLevel0,
+    /// Its level after the attack.
+    PitchLevel1,
+    /// Its level while the note is held.
+    PitchLevel3,
+    /// Its level after the release.
+    PitchLevel4,
+    /// Its release time.
+    PitchRelease,
+    /// How much harder playing deepens the pitch envelope.
+    PitchVelocity,
+    /// How the pitch envelope's times follow the keys, in tens.
+    PitchTimeKeyfollow,
+    /// The curve harder playing opens the filter by.
+    CutoffVelocityCurve,
+    /// How much harder playing deepens the filter envelope.
+    FilterEnvVelocity,
+    /// Its curve.
+    FilterEnvVelocityCurve,
+    /// How much harder playing quickens the filter's attack.
+    FilterAttackVelocity,
+    /// How the filter envelope's times follow the keys, in tens.
+    FilterTimeKeyfollow,
+    /// The curve harder playing raises the level by.
+    AmpVelocityCurve,
+    /// How much harder playing quickens the amp's attack.
+    AmpAttackVelocity,
+    /// How the amp envelope's times follow the keys, in tens.
+    AmpTimeKeyfollow,
+    /// How the pan follows the keys, in tens.
+    PanKeyfollow,
+    /// How far each note's pan strays, at random.
+    RandomPan,
+    /// How far notes alternate left and right.
+    AlternatePan,
+    /// How the level changes away from the bias key, in tens.
+    BiasLevel,
+    /// The bias key.
+    BiasPosition,
+    /// Which way from it the bias works.
+    BiasDirection,
+    /// When the layer starts: after a delay, or on release.
+    DelayMode,
+    /// How long before the layer starts: past 127, in note values.
+    DelayTime,
+    /// How much LFO 1's rate varies from note to note.
+    Lfo1RateDetune,
+    /// How LFO 1's delay follows the keys, in tens.
+    Lfo1DelayKeyfollow,
+    /// LFO 1 starts again with each note.
+    Lfo1KeyTrigger,
+    /// Where LFO 1 swings around: −100 to +100.
+    Lfo1Offset,
+    /// LFO 2's rate detune.
+    Lfo2RateDetune,
+    /// LFO 2's delay key follow.
+    Lfo2DelayKeyfollow,
+    /// LFO 2's key trigger.
+    Lfo2KeyTrigger,
+    /// LFO 2's offset.
+    Lfo2Offset,
 }
 
-/// How a setting is written.
+/// Where a setting is in a sound, whichever layer or route it's for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Encoding {
-    /// One byte, as it is.
-    Byte,
-    /// One byte, offset by 64.
-    Signed,
-    /// Two bytes of four bits each, high then low.
-    Nibbles,
+enum At {
+    /// In the tone mix table's head (structures, boosters, velocity
+    /// layers).
+    Mix(u8),
+    /// In each layer's row of the tone mix table (switch, keys,
+    /// velocities): its place in layer 1's, each later layer's 9 on.
+    Row(u8),
+    /// In each layer's tone.
+    Tone(u8),
+    /// In the common settings.
+    Common(u8),
+    /// The red pad's route's target `n` (from 0).
+    Target(u8),
+    /// That target's amount.
+    Amount(u8),
+    /// Each layer's four switches for the red pad's route: on (1) if any
+    /// is, written all alike.
+    Switches,
 }
 
-/// The editor's groups, in order: a heading and its settings.
-pub const GROUPS: [(&str, &[LayerControl]); 9] = {
-    use LayerControl as C;
-    [
-        ("Layer", &[C::Level, C::Pan, C::Coarse, C::Fine]),
-        (
-            "Keys",
-            &[C::KeyLow, C::KeyHigh, C::KeyFadeLow, C::KeyFadeHigh],
-        ),
-        (
-            "Velocity",
-            &[
-                C::VelocityLow,
-                C::VelocityHigh,
-                C::VelocityFadeLow,
-                C::VelocityFadeHigh,
-            ],
-        ),
-        (
-            "Pitch envelope",
-            &[C::PitchDepth, C::PitchAttack, C::PitchDecay],
-        ),
-        (
-            "Filter",
-            &[C::FilterType, C::Cutoff, C::Resonance, C::FilterDepth],
-        ),
-        (
-            "Filter envelope",
-            &[
-                C::FilterAttack,
-                C::FilterDecay,
-                C::FilterSustain,
-                C::FilterRelease,
-            ],
-        ),
-        (
-            "Amp envelope",
-            &[C::AmpAttack, C::AmpDecay, C::AmpSustain, C::AmpRelease],
-        ),
-        (
-            "LFO 1",
-            &[
-                C::Lfo1Wave,
-                C::Lfo1Rate,
-                C::Lfo1Delay,
-                C::Lfo1Pitch,
-                C::Lfo1Filter,
-                C::Lfo1Amp,
-                C::Lfo1Pan,
-            ],
-        ),
-        (
-            "LFO 2",
-            &[
-                C::Lfo2Wave,
-                C::Lfo2Rate,
-                C::Lfo2Delay,
-                C::Lfo2Pitch,
-                C::Lfo2Filter,
-                C::Lfo2Amp,
-                C::Lfo2Pan,
-            ],
-        ),
-    ]
-};
+/// The note values a rate or time takes past 127, in order (the JUNO-DS
+/// Parameter Guide, p. 4): T a triplet, D dotted.
+const NOTE_VALUES: [&str; 22] = [
+    "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32D", "1/16", "1/8T", "1/16D", "1/8", "1/4T",
+    "1/8D", "1/4", "1/2T", "1/4D", "1/2", "1/1T", "1/2D", "1/1", "2/1T", "1/1D", "2/1",
+];
+
+/// Random pitch's depths, in cents, by index.
+pub const RANDOM_CENTS: [u16; 31] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600,
+    700, 800, 900, 1000, 1100, 1200,
+];
+
+/// Where a layer's step LFO steps start: `01 0A`.
+const STEP_FIRST: u8 = 128 + 0x0A;
+
+/// What a modulation route can move, by Roland's destination number.
+const MOD_TARGETS: [&str; 34] = [
+    "Off",
+    "Pitch",
+    "Cutoff",
+    "Resonance",
+    "Level",
+    "Pan",
+    "Dry level",
+    "Chorus",
+    "Reverb",
+    "Vibrato (LFO 1)",
+    "LFO 2 pitch",
+    "Wah (LFO 1)",
+    "LFO 2 filter",
+    "Tremolo (LFO 1)",
+    "LFO 2 amp",
+    "Auto-pan (LFO 1)",
+    "LFO 2 pan",
+    "LFO 1 rate",
+    "LFO 2 rate",
+    "Pitch attack",
+    "Pitch decay",
+    "Pitch release",
+    "Filter attack",
+    "Filter decay",
+    "Filter release",
+    "Amp attack",
+    "Amp decay",
+    "Amp release",
+    "Layer switch",
+    "FXM",
+    // The JUNO-DS's multi-effect, which the GO:KEYS doesn't have.
+    "Not on GO:KEYS",
+    "Not on GO:KEYS",
+    "Not on GO:KEYS",
+    "Not on GO:KEYS",
+];
+
+/// How a pair of layers combines, Roland's 10 structures: as the menu
+/// lists them (numbered, as the keyboard does), and short. As the JUNO-DS
+/// Parameter Guide describes them; "dry": the second layer's own sound
+/// mixed in.
+const STRUCTURES: [(&str, &str); 10] = [
+    ("1 Separate", "Separate"),
+    ("2 Stacked filters", "Stacked filters"),
+    ("3 Mixed, boosted", "Mixed, boosted"),
+    ("4 Boosted, 2 filters", "Boosted, 2 filters"),
+    ("5 Ring, 2 filters", "Ring, 2 filters"),
+    ("6 Ring + dry, stacked", "Ring + dry, stacked"),
+    ("7 Filter, then ring", "Filter, then ring"),
+    ("8 Ring + dry, filtered", "Ring + dry, filtered"),
+    ("9 Filters, then ring", "Filters, then ring"),
+    ("10 Filters, ring + dry", "Filters, ring + dry"),
+];
+
+/// The targets offered, in the menu's order; one set otherwise still shows
+/// by its name.
+const OFFERED_TARGETS: [i16; 12] = [0, 1, 2, 3, 4, 5, 9, 11, 13, 17, 7, 8];
+
+/// The LFO wave that plays the step LFO's pattern, in [`LFO_WAVES`].
+pub const STEP_WAVE: i16 = 12;
 
 const LFO_WAVES: [&str; 13] = [
     "Sine",
@@ -268,67 +560,327 @@ const LFO_WAVES: [&str; 13] = [
 ];
 
 impl LayerControl {
-    /// Where it is for layer `layer` (0–3), and how it's written.
-    fn place(self, layer: u8) -> (Place, Encoding) {
-        use Encoding::{Byte, Nibbles, Signed};
-        let tone = |index: u8, encoding| ((layer + 1, index), encoding);
+    /// A setting of which keys or velocities a layer plays: each layer
+    /// keeps its own, even when every layer is edited at once.
+    #[must_use]
+    pub const fn is_range(self) -> bool {
+        matches!(
+            self,
+            Self::KeyLow
+                | Self::KeyHigh
+                | Self::KeyFadeLow
+                | Self::KeyFadeHigh
+                | Self::VelocityLow
+                | Self::VelocityHigh
+                | Self::VelocityFadeLow
+                | Self::VelocityFadeHigh
+        )
+    }
+
+    /// One for the whole sound, not one a layer: written once, even with
+    /// every layer edited at once. (Which tab shows it is
+    /// [`in_sound_tab`]'s.)
+    #[must_use]
+    pub const fn is_whole_sound(self) -> bool {
+        matches!(
+            self,
+            Self::AnalogFeel
+                | Self::Structure12
+                | Self::Booster12
+                | Self::Structure34
+                | Self::Booster34
+                | Self::VelocityControl
+                | Self::StretchTune
+                | Self::LegatoRetrigger
+                | Self::PortamentoMode
+                | Self::PortamentoType
+                | Self::PortamentoStart
+        ) || self.is_modulation()
+    }
+
+    /// Which of the route's targets it is (from 0), for a target.
+    #[must_use]
+    pub const fn target(self) -> Option<u8> {
         match self {
-            Self::Switch => ((0, 5 + 9 * layer), Byte),
-            Self::KeyLow => ((0, 6 + 9 * layer), Byte),
-            Self::KeyHigh => ((0, 7 + 9 * layer), Byte),
-            Self::VelocityLow => ((0, 10 + 9 * layer), Byte),
-            Self::VelocityHigh => ((0, 11 + 9 * layer), Byte),
-            Self::KeyFadeLow => ((0, 8 + 9 * layer), Byte),
-            Self::KeyFadeHigh => ((0, 9 + 9 * layer), Byte),
-            Self::VelocityFadeLow => ((0, 12 + 9 * layer), Byte),
-            Self::VelocityFadeHigh => ((0, 13 + 9 * layer), Byte),
-            Self::Level => tone(0x00, Byte),
-            Self::Coarse => tone(0x01, Signed),
-            Self::Fine => tone(0x02, Signed),
-            Self::Pan => tone(0x04, Byte),
-            Self::PitchDepth => tone(0x3A, Signed),
-            Self::PitchAttack => tone(0x3F, Byte),
-            Self::PitchDecay => tone(0x40, Byte),
-            Self::FilterType => tone(0x48, Byte),
-            Self::Cutoff => tone(0x49, Byte),
-            Self::Resonance => tone(0x4D, Byte),
-            Self::FilterDepth => tone(0x4F, Signed),
-            Self::FilterAttack => tone(0x55, Byte),
-            Self::FilterDecay => tone(0x56, Byte),
-            Self::FilterRelease => tone(0x58, Byte),
-            Self::FilterSustain => tone(0x5C, Byte),
-            Self::AmpAttack => tone(0x66, Byte),
-            Self::AmpDecay => tone(0x67, Byte),
-            Self::AmpRelease => tone(0x69, Byte),
-            Self::AmpSustain => tone(0x6C, Byte),
-            Self::Lfo1Wave => tone(0x6D, Byte),
-            Self::Lfo1Rate => tone(0x6E, Nibbles),
-            Self::Lfo1Delay => tone(0x72, Byte),
-            Self::Lfo1Pitch => tone(0x77, Signed),
-            Self::Lfo1Filter => tone(0x78, Signed),
-            Self::Lfo1Amp => tone(0x79, Signed),
-            Self::Lfo1Pan => tone(0x7A, Signed),
-            Self::Lfo2Wave => tone(0x7B, Byte),
-            Self::Lfo2Rate => tone(0x7C, Nibbles),
-            // From 01 00: 128 on.
-            Self::Lfo2Delay => tone(128, Byte),
-            Self::Lfo2Pitch => tone(128 + 5, Signed),
-            Self::Lfo2Filter => tone(128 + 6, Signed),
-            Self::Lfo2Amp => tone(128 + 7, Signed),
-            Self::Lfo2Pan => tone(128 + 8, Signed),
+            Self::ModTarget1 => Some(0),
+            Self::ModTarget2 => Some(1),
+            Self::ModTarget3 => Some(2),
+            Self::ModTarget4 => Some(3),
+            _ => None,
         }
+    }
+
+    /// A knob whose values move evenly: the same step means the same
+    /// change, so every layer can be moved by it at once. Not a rate or
+    /// time that turns into note values past 127, nor random pitch, whose
+    /// steps grow.
+    #[must_use]
+    pub const fn is_linear(self) -> bool {
+        !matches!(
+            self,
+            Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime | Self::RandomPitch
+        )
+    }
+
+    /// A setting shown in tens: a key follow (+10 is +100: an octave's
+    /// worth per octave) or the bias.
+    #[must_use]
+    pub const fn in_tens(self) -> bool {
+        matches!(
+            self,
+            Self::CutoffKeyfollow
+                | Self::PitchKeyfollow
+                | Self::PitchTimeKeyfollow
+                | Self::FilterTimeKeyfollow
+                | Self::AmpTimeKeyfollow
+                | Self::PanKeyfollow
+                | Self::BiasLevel
+                | Self::Lfo1DelayKeyfollow
+                | Self::Lfo2DelayKeyfollow
+        )
+    }
+
+    /// One of the step LFO's steps.
+    #[must_use]
+    pub const fn is_step(self) -> bool {
+        matches!(
+            self,
+            Self::Step1
+                | Self::Step2
+                | Self::Step3
+                | Self::Step4
+                | Self::Step5
+                | Self::Step6
+                | Self::Step7
+                | Self::Step8
+                | Self::Step9
+                | Self::Step10
+                | Self::Step11
+                | Self::Step12
+                | Self::Step13
+                | Self::Step14
+                | Self::Step15
+                | Self::Step16
+        )
+    }
+
+    /// A setting of the sound's modulation route.
+    #[must_use]
+    pub const fn is_modulation(self) -> bool {
+        matches!(
+            self,
+            Self::FollowsModulation
+                | Self::ModTarget1
+                | Self::ModAmount1
+                | Self::ModTarget2
+                | Self::ModAmount2
+                | Self::ModTarget3
+                | Self::ModAmount3
+                | Self::ModTarget4
+                | Self::ModAmount4
+        )
+    }
+
+    /// Where it is and how it's written: the one table of where each
+    /// setting lives, whichever layer or route it's for.
+    #[expect(clippy::too_many_lines, reason = "a table: one line for each setting")]
+    const fn spec(self) -> (At, Encoding) {
+        use Encoding::{Byte, Nibbles, Signed};
+        match self {
+            Self::Switch => (At::Row(5), Byte),
+            Self::KeyLow => (At::Row(6), Byte),
+            Self::KeyHigh => (At::Row(7), Byte),
+            Self::VelocityLow => (At::Row(10), Byte),
+            Self::VelocityHigh => (At::Row(11), Byte),
+            Self::KeyFadeLow => (At::Row(8), Byte),
+            Self::KeyFadeHigh => (At::Row(9), Byte),
+            Self::VelocityFadeLow => (At::Row(12), Byte),
+            Self::VelocityFadeHigh => (At::Row(13), Byte),
+            Self::Level => (At::Tone(0x00), Byte),
+            Self::Coarse => (At::Tone(0x01), Signed),
+            Self::Fine => (At::Tone(0x02), Signed),
+            Self::Pan => (At::Tone(0x04), Byte),
+            Self::PitchDepth => (At::Tone(0x3A), Signed),
+            Self::PitchAttack => (At::Tone(0x3F), Byte),
+            Self::PitchDecay => (At::Tone(0x40), Byte),
+            Self::FilterType => (At::Tone(0x48), Byte),
+            Self::Cutoff => (At::Tone(0x49), Byte),
+            Self::Resonance => (At::Tone(0x4D), Byte),
+            Self::FilterDepth => (At::Tone(0x4F), Signed),
+            Self::FilterAttack => (At::Tone(0x55), Byte),
+            Self::FilterDecay => (At::Tone(0x56), Byte),
+            Self::FilterRelease => (At::Tone(0x58), Byte),
+            Self::FilterSustain => (At::Tone(0x5C), Byte),
+            Self::AmpAttack => (At::Tone(0x66), Byte),
+            Self::AmpDecay => (At::Tone(0x67), Byte),
+            Self::AmpRelease => (At::Tone(0x69), Byte),
+            Self::AmpSustain => (At::Tone(0x6C), Byte),
+            Self::Lfo1Wave => (At::Tone(0x6D), Byte),
+            Self::Lfo1Rate => (At::Tone(0x6E), Nibbles),
+            Self::Lfo1Delay => (At::Tone(0x72), Byte),
+            Self::Lfo1Pitch => (At::Tone(0x77), Signed),
+            Self::Lfo1Filter => (At::Tone(0x78), Signed),
+            Self::Lfo1Amp => (At::Tone(0x79), Signed),
+            Self::Lfo1Pan => (At::Tone(0x7A), Signed),
+            Self::Lfo2Wave => (At::Tone(0x7B), Byte),
+            Self::Lfo2Rate => (At::Tone(0x7C), Nibbles),
+            // From 01 00: 128 on.
+            Self::Lfo2Delay => (At::Tone(128), Byte),
+            Self::Lfo2Pitch => (At::Tone(128 + 5), Signed),
+            Self::Lfo2Filter => (At::Tone(128 + 6), Signed),
+            Self::Lfo2Amp => (At::Tone(128 + 7), Signed),
+            Self::Lfo2Pan => (At::Tone(128 + 8), Signed),
+            Self::CutoffKeyfollow => (At::Tone(0x4A), Signed),
+            Self::CutoffVelocity => (At::Tone(0x4C), Signed),
+            Self::ResonanceVelocity => (At::Tone(0x4E), Signed),
+            Self::AmpVelocity => (At::Tone(0x62), Signed),
+            Self::FollowsModulation => (At::Switches, Byte),
+            Self::ModTarget1 => (At::Target(0), Byte),
+            Self::ModAmount1 => (At::Amount(0), Signed),
+            Self::ModTarget2 => (At::Target(1), Byte),
+            Self::ModAmount2 => (At::Amount(1), Signed),
+            Self::ModTarget3 => (At::Target(2), Byte),
+            Self::ModAmount3 => (At::Amount(2), Signed),
+            Self::ModTarget4 => (At::Target(3), Byte),
+            Self::ModAmount4 => (At::Amount(3), Signed),
+            Self::RandomPitch => (At::Tone(0x03), Byte),
+            Self::FxmSwitch => (At::Tone(0x35), Byte),
+            Self::FxmColor => (At::Tone(0x36), Byte),
+            Self::FxmDepth => (At::Tone(0x37), Byte),
+            Self::Lfo1FadeMode => (At::Tone(0x74), Byte),
+            Self::Lfo1FadeTime => (At::Tone(0x75), Byte),
+            Self::Lfo2FadeMode => (At::Tone(128 + 2), Byte),
+            Self::Lfo2FadeTime => (At::Tone(128 + 3), Byte),
+            Self::StepType => (At::Tone(128 + 9), Byte),
+            Self::Step1 => (At::Tone(STEP_FIRST), Signed),
+            Self::Step2 => (At::Tone(STEP_FIRST + 1), Signed),
+            Self::Step3 => (At::Tone(STEP_FIRST + 2), Signed),
+            Self::Step4 => (At::Tone(STEP_FIRST + 3), Signed),
+            Self::Step5 => (At::Tone(STEP_FIRST + 4), Signed),
+            Self::Step6 => (At::Tone(STEP_FIRST + 5), Signed),
+            Self::Step7 => (At::Tone(STEP_FIRST + 6), Signed),
+            Self::Step8 => (At::Tone(STEP_FIRST + 7), Signed),
+            Self::Step9 => (At::Tone(STEP_FIRST + 8), Signed),
+            Self::Step10 => (At::Tone(STEP_FIRST + 9), Signed),
+            Self::Step11 => (At::Tone(STEP_FIRST + 10), Signed),
+            Self::Step12 => (At::Tone(STEP_FIRST + 11), Signed),
+            Self::Step13 => (At::Tone(STEP_FIRST + 12), Signed),
+            Self::Step14 => (At::Tone(STEP_FIRST + 13), Signed),
+            Self::Step15 => (At::Tone(STEP_FIRST + 14), Signed),
+            Self::Step16 => (At::Tone(STEP_FIRST + 15), Signed),
+            Self::AnalogFeel => (At::Common(0x15), Byte),
+            Self::Structure12 => (At::Mix(0x00), Byte),
+            Self::Booster12 => (At::Mix(0x01), Byte),
+            Self::Structure34 => (At::Mix(0x02), Byte),
+            Self::Booster34 => (At::Mix(0x03), Byte),
+            Self::VelocityControl => (At::Mix(0x04), Byte),
+            Self::StretchTune => (At::Common(0x14), Byte),
+            Self::PitchTime3 => (At::Tone(0x41), Byte),
+            Self::PitchLevel2 => (At::Tone(0x45), Signed),
+            Self::FilterTime3 => (At::Tone(0x57), Byte),
+            Self::FilterLevel0 => (At::Tone(0x59), Byte),
+            Self::FilterLevel1 => (At::Tone(0x5A), Byte),
+            Self::FilterLevel2 => (At::Tone(0x5B), Byte),
+            Self::FilterLevel4 => (At::Tone(0x5D), Byte),
+            Self::AmpTime3 => (At::Tone(0x68), Byte),
+            Self::AmpLevel1 => (At::Tone(0x6A), Byte),
+            Self::AmpLevel2 => (At::Tone(0x6B), Byte),
+            Self::EnvMode => (At::Tone(0x08), Byte),
+            Self::LegatoRetrigger => (At::Common(0x18), Byte),
+            Self::PortamentoMode => (At::Common(0x1A), Byte),
+            Self::PortamentoType => (At::Common(0x1B), Byte),
+            Self::PortamentoStart => (At::Common(0x1C), Byte),
+            Self::WaveGain => (At::Tone(0x34), Byte),
+            Self::PitchKeyfollow => (At::Tone(0x39), Signed),
+            Self::PitchLevel0 => (At::Tone(0x43), Signed),
+            Self::PitchLevel1 => (At::Tone(0x44), Signed),
+            Self::PitchLevel3 => (At::Tone(0x46), Signed),
+            Self::PitchLevel4 => (At::Tone(0x47), Signed),
+            Self::PitchRelease => (At::Tone(0x42), Byte),
+            Self::PitchVelocity => (At::Tone(0x3B), Signed),
+            Self::PitchTimeKeyfollow => (At::Tone(0x3E), Signed),
+            Self::CutoffVelocityCurve => (At::Tone(0x4B), Byte),
+            Self::FilterEnvVelocity => (At::Tone(0x51), Signed),
+            Self::FilterEnvVelocityCurve => (At::Tone(0x50), Byte),
+            Self::FilterAttackVelocity => (At::Tone(0x52), Signed),
+            Self::FilterTimeKeyfollow => (At::Tone(0x54), Signed),
+            Self::AmpVelocityCurve => (At::Tone(0x61), Byte),
+            Self::AmpAttackVelocity => (At::Tone(0x63), Signed),
+            Self::AmpTimeKeyfollow => (At::Tone(0x65), Signed),
+            Self::PanKeyfollow => (At::Tone(0x05), Signed),
+            Self::RandomPan => (At::Tone(0x06), Byte),
+            Self::AlternatePan => (At::Tone(0x07), Signed),
+            Self::BiasLevel => (At::Tone(0x5E), Signed),
+            Self::BiasPosition => (At::Tone(0x5F), Byte),
+            Self::BiasDirection => (At::Tone(0x60), Byte),
+            Self::DelayMode => (At::Tone(0x09), Byte),
+            Self::DelayTime => (At::Tone(0x0A), Nibbles),
+            Self::Lfo1RateDetune => (At::Tone(0x71), Byte),
+            Self::Lfo1DelayKeyfollow => (At::Tone(0x73), Signed),
+            Self::Lfo1KeyTrigger => (At::Tone(0x76), Byte),
+            Self::Lfo1Offset => (At::Tone(0x70), Byte),
+            Self::Lfo2RateDetune => (At::Tone(0x7F), Byte),
+            Self::Lfo2DelayKeyfollow => (At::Tone(128 + 1), Signed),
+            Self::Lfo2KeyTrigger => (At::Tone(128 + 4), Byte),
+            Self::Lfo2Offset => (At::Tone(0x7E), Byte),
+        }
+    }
+
+    /// Where it is for layer `layer` (0–3) and modulation route `route`
+    /// (0–3), and how it's written.
+    const fn place(self, layer: u8, route: u8) -> (Place, Encoding) {
+        let (at, encoding) = self.spec();
+        let (_, source) = route_source(route);
+        let place = match at {
+            At::Mix(index) => (0, index),
+            At::Row(index) => (0, index + 9 * layer),
+            At::Tone(index) => (layer + 1, index),
+            At::Common(index) => (COMMON, index),
+            At::Target(n) => (COMMON, source + 1 + 2 * n),
+            At::Amount(n) => (COMMON, source + 2 + 2 * n),
+            At::Switches => (layer + 1, ROUTE_SWITCHES + ROUTE_TARGETS * route),
+        };
+        (place, encoding)
     }
 
     /// The lowest and highest values.
     #[must_use]
     pub const fn range(self) -> (i16, i16) {
         match self {
-            Self::Switch => (0, 1),
-            Self::Coarse => (-48, 48),
-            Self::Fine => (-50, 50),
-            Self::PitchDepth => (-12, 12),
-            Self::FilterType => (0, 6),
-            Self::FilterDepth
+            Self::Switch
+            | Self::FollowsModulation
+            | Self::FxmSwitch
+            | Self::StepType
+            | Self::Lfo1KeyTrigger
+            | Self::Lfo2KeyTrigger
+            | Self::EnvMode
+            | Self::LegatoRetrigger
+            | Self::PortamentoMode
+            | Self::PortamentoType
+            | Self::PortamentoStart => (0, 1),
+            Self::RandomPitch => (0, 30),
+            Self::WaveGain
+            | Self::BiasDirection
+            | Self::DelayMode
+            | Self::FxmColor
+            | Self::Lfo1FadeMode
+            | Self::Lfo2FadeMode
+            | Self::Booster12
+            | Self::Booster34
+            | Self::VelocityControl
+            | Self::StretchTune => (0, 3),
+            Self::PitchKeyfollow | Self::CutoffKeyfollow => (-20, 20),
+            Self::PitchLevel0
+            | Self::PitchLevel2
+            | Self::PitchLevel1
+            | Self::PitchLevel3
+            | Self::PitchLevel4
+            | Self::PitchVelocity
+            | Self::FilterEnvVelocity
+            | Self::FilterAttackVelocity
+            | Self::AmpAttackVelocity
+            | Self::AlternatePan
+            | Self::FilterDepth
             | Self::Lfo1Pitch
             | Self::Lfo1Filter
             | Self::Lfo1Amp
@@ -336,55 +888,65 @@ impl LayerControl {
             | Self::Lfo2Pitch
             | Self::Lfo2Filter
             | Self::Lfo2Amp
-            | Self::Lfo2Pan => (-63, 63),
+            | Self::Lfo2Pan
+            | Self::CutoffVelocity
+            | Self::ResonanceVelocity
+            | Self::AmpVelocity
+            | Self::ModAmount1
+            | Self::ModAmount2
+            | Self::ModAmount3
+            | Self::ModAmount4 => (-63, 63),
+            Self::PitchTimeKeyfollow
+            | Self::FilterTimeKeyfollow
+            | Self::AmpTimeKeyfollow
+            | Self::PanKeyfollow
+            | Self::BiasLevel
+            | Self::Lfo1DelayKeyfollow
+            | Self::Lfo2DelayKeyfollow => (-10, 10),
+            Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
+                (0, 7)
+            }
+            Self::RandomPan => (0, 63),
+            Self::DelayTime | Self::Lfo1Rate | Self::Lfo2Rate => (0, 149),
+            Self::Lfo1Offset | Self::Lfo2Offset => (0, 4),
+            Self::FxmDepth => (0, 16),
+            Self::Structure12 | Self::Structure34 => (0, 9),
+            Self::Step1
+            | Self::Step2
+            | Self::Step3
+            | Self::Step4
+            | Self::Step5
+            | Self::Step6
+            | Self::Step7
+            | Self::Step8
+            | Self::Step9
+            | Self::Step10
+            | Self::Step11
+            | Self::Step12
+            | Self::Step13
+            | Self::Step14
+            | Self::Step15
+            | Self::Step16 => (-36, 36),
+            Self::Coarse => (-48, 48),
+            Self::Fine => (-50, 50),
+            Self::PitchDepth => (-12, 12),
+            Self::FilterType => (0, 6),
+            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => (0, 33),
             Self::Lfo1Wave | Self::Lfo2Wave => (0, 12),
-            Self::Lfo1Rate | Self::Lfo2Rate => (0, 149),
             Self::VelocityLow | Self::VelocityHigh => (1, 127),
             _ => (0, 127),
         }
     }
 
-    /// What the editor calls it.
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Switch => "On",
-            Self::Level => "Level",
-            Self::Pan => "Pan",
-            Self::Coarse => "Coarse",
-            Self::Fine => "Fine",
-            Self::FilterType => "Type",
-            Self::Cutoff => "Cutoff",
-            Self::Resonance => "Resonance",
-            Self::FilterDepth => "Envelope",
-            Self::FilterAttack | Self::AmpAttack | Self::PitchAttack => "Attack",
-            Self::FilterDecay | Self::AmpDecay | Self::PitchDecay => "Decay",
-            Self::FilterSustain | Self::AmpSustain => "Sustain",
-            Self::FilterRelease | Self::AmpRelease => "Release",
-            Self::PitchDepth => "Depth",
-            Self::Lfo1Wave | Self::Lfo2Wave => "Wave",
-            Self::Lfo1Rate | Self::Lfo2Rate => "Rate",
-            Self::Lfo1Delay | Self::Lfo2Delay => "Delay",
-            Self::Lfo1Pitch | Self::Lfo2Pitch => "Vibrato",
-            Self::Lfo1Filter | Self::Lfo2Filter => "Wah",
-            Self::Lfo1Amp | Self::Lfo2Amp => "Tremolo",
-            Self::Lfo1Pan | Self::Lfo2Pan => "Auto-pan",
-            Self::KeyLow => "Lowest",
-            Self::KeyHigh => "Highest",
-            Self::VelocityLow => "Softest",
-            Self::VelocityHigh => "Hardest",
-            Self::KeyFadeLow | Self::VelocityFadeLow => "Fade below",
-            Self::KeyFadeHigh | Self::VelocityFadeHigh => "Fade above",
-        }
-    }
-
     /// The choices, for a setting that's a choice rather than a knob.
     #[must_use]
-    pub fn choices(self) -> Vec<(i16, &'static str)> {
-        let named = |names: &[&'static str]| (0..).zip(names.iter().copied()).collect();
+    pub const fn choices(self) -> Choices {
+        use Choices::Named;
         match self {
-            Self::Switch => named(&["Off", "On"]),
-            Self::FilterType => named(&[
+            Self::Switch | Self::FxmSwitch | Self::Lfo1KeyTrigger | Self::Lfo2KeyTrigger => {
+                Named(&["Off", "On"])
+            }
+            Self::FilterType => Named(&[
                 "Off",
                 "Low pass",
                 "Band pass",
@@ -393,16 +955,75 @@ impl LayerControl {
                 "Low pass 2",
                 "Low pass 3",
             ]),
-            Self::Lfo1Wave | Self::Lfo2Wave => named(&LFO_WAVES),
-            _ => Vec::new(),
+            Self::Lfo1Wave | Self::Lfo2Wave => Named(&LFO_WAVES),
+            Self::FollowsModulation => Named(&["Ignores", "Follows"]),
+            Self::Lfo1FadeMode | Self::Lfo2FadeMode => Named(&[
+                "In on note",
+                "Out on note",
+                "In on release",
+                "Out on release",
+            ]),
+            Self::StepType => Named(&["Jumps", "Slopes"]),
+            Self::VelocityControl => Named(&["Off", "On", "Random", "Cycle"]),
+            // Roland's depths, 1–3: no names that would add a meaning.
+            Self::StretchTune => Named(&["Off", "1", "2", "3"]),
+            Self::EnvMode => Named(&["Dies away", "Sustains"]),
+            Self::LegatoRetrigger => Named(&["Off", "On"]),
+            Self::PortamentoMode => Named(&["Always", "Legato"]),
+            Self::PortamentoType => Named(&["Rate", "Time"]),
+            Self::PortamentoStart => Named(&["Pitch", "Note"]),
+            Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
+            Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
+                Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])
+            }
+            Self::BiasDirection => Named(&["Below", "Above", "Both sides", "All keys"]),
+            Self::DelayMode => Named(&["Normal", "Hold", "On release", "Release decay"]),
+            Self::Lfo1Offset | Self::Lfo2Offset => Named(&["−100", "−50", "0", "+50", "+100"]),
+            Self::Booster12 | Self::Booster34 => Named(&["0 dB", "+6 dB", "+12 dB", "+18 dB"]),
+            Self::Structure12 | Self::Structure34 => Choices::Listed(STRUCTURES.len(), |n| {
+                (i16::try_from(n).unwrap_or_default(), STRUCTURES[n].0)
+            }),
+            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => {
+                Choices::Listed(OFFERED_TARGETS.len(), |n| {
+                    let target = OFFERED_TARGETS[n];
+                    (target, MOD_TARGETS[target.unsigned_abs() as usize])
+                })
+            }
+            _ => Choices::None,
         }
+    }
+
+    /// A value in words, short, for a summary: a structure without its
+    /// number (`Ring + dry, stacked`), an LFO target without its LFO
+    /// (`Vibrato`); anything else as [`Self::text`].
+    #[must_use]
+    pub fn short_text(self, value: i16) -> String {
+        let structure = || {
+            usize::try_from(value)
+                .ok()
+                .and_then(|index| STRUCTURES.get(index))
+                .map(|&(_, short)| short)
+        };
+        let target = || match value {
+            9 => Some("Vibrato"),
+            11 => Some("Wah"),
+            13 => Some("Tremolo"),
+            15 => Some("Auto-pan"),
+            _ => None,
+        };
+        let short = match self {
+            Self::Structure12 | Self::Structure34 => structure(),
+            _ if self.target().is_some() => target(),
+            _ => None,
+        };
+        short.map_or_else(|| self.text(value), Into::into)
     }
 
     /// A value in words: `C`, `L20`, `+7`, `Low pass`, `1/8 note`.
     #[must_use]
     pub fn text(self, value: i16) -> String {
-        if let Some((_, label)) = self.choices().into_iter().find(|&(v, _)| v == value) {
-            return label.into();
+        if let Some(name) = self.choices().name(value) {
+            return name.into();
         }
         match (self, value) {
             (Self::KeyLow | Self::KeyHigh, v) => {
@@ -415,136 +1036,127 @@ impl LayerControl {
                 | Self::VelocityFadeHigh,
                 0,
             ) => "Off".into(),
-            (Self::Pan, 64) => "C".into(),
-            (Self::Pan, v) if v < 64 => format!("L{}", 64 - v),
-            (Self::Pan, v) => format!("R{}", v - 64),
-            // Above 127, the rate follows the tempo.
-            (Self::Lfo1Rate | Self::Lfo2Rate, v) if v > 127 => format!("Tempo {}", v - 127),
-            (_, v) if self.place(0).1 == Encoding::Signed && v > 0 => format!("+{v}"),
-            (_, v) if v < 0 => format!("−{}", -v),
-            (_, v) => v.to_string(),
+            (Self::Pan, v) => codec::pan(v),
+            (Self::AlternatePan, v) => codec::pan_offset(v),
+            // Above 127, a note value of the tempo.
+            (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > 127 => {
+                usize::try_from(v - 128)
+                    .ok()
+                    .and_then(|i| NOTE_VALUES.get(i))
+                    .map_or_else(|| v.to_string(), |&note| note.into())
+            }
+            (Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4, v) => {
+                usize::try_from(v)
+                    .ok()
+                    .and_then(|v| MOD_TARGETS.get(v))
+                    .map_or_else(|| v.to_string(), |&name| name.into())
+            }
+            (Self::RandomPitch, v) => usize::try_from(v)
+                .ok()
+                .and_then(|v| RANDOM_CENTS.get(v))
+                .map_or_else(
+                    || v.to_string(),
+                    |&cents| match cents {
+                        0 => "Off".into(),
+                        cents => format!("±{cents}¢"),
+                    },
+                ),
+            (Self::FxmColor, v) => (v + 1).to_string(),
+            // In tens: 10 is an octave's worth per octave.
+            (control, v) if control.in_tens() && v > 0 => format!("+{}", v * 10),
+            (control, v) if control.in_tens() && v < 0 => format!("−{}", -v * 10),
+            (Self::BiasPosition, v) => go_keys::note_name(u8::try_from(v).unwrap_or_default()),
+            (_, v) => codec::number(v, self.spec().1 == Encoding::Signed),
         }
+    }
+
+    /// Its bytes' places for layer `layer` and modulation route `route`.
+    pub fn places(self, layer: u8, route: u8) -> impl Iterator<Item = Place> {
+        let ((block, index), encoding) = self.place(layer, route);
+        let size = if self.spec().0 == At::Switches {
+            ROUTE_TARGETS
+        } else {
+            encoding.size()
+        };
+        (index..index + size).map(move |index| (block, index))
     }
 
     /// Its value for layer `layer`, from the sound's bytes.
     #[must_use]
     pub fn value(self, layer: u8, byte: impl Fn(Place) -> u8) -> i16 {
-        let ((block, index), encoding) = self.place(layer);
-        let first = i16::from(byte((block, index)));
-        match encoding {
-            Encoding::Byte => first,
-            Encoding::Signed => first - 64,
-            Encoding::Nibbles => (first & 0x0F) << 4 | i16::from(byte((block, index + 1)) & 0x0F),
+        let route = if self.is_modulation() {
+            modulation_route(&byte).unwrap_or_default()
+        } else {
+            0
+        };
+        let ((block, index), encoding) = self.place(layer, route);
+        if self.spec().0 == At::Switches {
+            return i16::from(
+                (index..index + ROUTE_TARGETS).any(|index| byte((block, index)) != 0),
+            );
         }
+        encoding.decode(|offset| byte((block, index + offset)))
     }
 
-    /// The bytes that write `value` for layer `layer`, by place.
+    /// The bytes that write `value` for layer `layer`, by place: for any
+    /// setting but the red pad's ([`Self::is_modulation`]), whose place
+    /// depends on the sound ([`Self::bytes_in`]).
     #[must_use]
     pub fn bytes(self, layer: u8, value: i16) -> Vec<(Place, u8)> {
+        self.bytes_at(layer, 0, value)
+    }
+
+    /// The bytes that write `value` for layer `layer`, given the sound's
+    /// bytes: for the red pad's settings, at its route, nothing if the
+    /// sound has none, and a route that was off given CC 1 as its source.
+    #[must_use]
+    pub fn bytes_in(self, layer: u8, value: i16, sound: impl Fn(Place) -> u8) -> Vec<(Place, u8)> {
+        if !self.is_modulation() {
+            return self.bytes(layer, value);
+        }
+        let Some(route) = modulation_route(&sound) else {
+            return Vec::new();
+        };
+        let mut bytes = self.bytes_at(layer, route, value);
+        let source = route_source(route);
+        if bytes.iter().any(|&((block, _), _)| block == COMMON) && sound(source) == 0 {
+            bytes.push((source, CC1_SOURCE));
+        }
+        bytes
+    }
+
+    /// The bytes that write `value` for layer `layer` at route `route`.
+    fn bytes_at(self, layer: u8, route: u8, value: i16) -> Vec<(Place, u8)> {
         let (low, high) = self.range();
         let value = value.clamp(low, high);
-        let ((block, index), encoding) = self.place(layer);
-        let byte = |value: i16| u8::try_from(value).unwrap_or_default();
-        match encoding {
-            Encoding::Byte => Vec::from([((block, index), byte(value))]),
-            Encoding::Signed => Vec::from([((block, index), byte(value + 64))]),
-            Encoding::Nibbles => Vec::from([
-                ((block, index), byte(value >> 4)),
-                ((block, index + 1), byte(value & 0x0F)),
-            ]),
+        let ((block, index), encoding) = self.place(layer, route);
+        let bytes = encoding.encode(value);
+        if self.spec().0 == At::Switches {
+            return (index..index + ROUTE_TARGETS)
+                .map(|index| ((block, index), bytes[0]))
+                .collect();
         }
+        (index..)
+            .zip(bytes)
+            .map(|(index, byte)| ((block, index), byte))
+            .collect()
     }
 }
 
-/// How hard a layer must be played, in words; empty for any velocity.
+/// Whether `place` is one of layer `layer`'s own settings: its, and not
+/// which routes of the red pad it follows (the Red pad's). What a layer's
+/// Reset puts back, and its changed mark.
 #[must_use]
-pub fn velocity_text(low: u8, high: u8) -> String {
-    if low <= 1 && high >= 127 {
-        String::new()
-    } else {
-        format!("Velocity {low}–{high}")
-    }
+pub fn is_own_setting(layer: u8, place: Place) -> bool {
+    owns(layer, place) && !in_modulation(place)
 }
 
 /// Whether `place` belongs to layer `layer`: its tone, or its row of the
-/// mix table (switch and ranges).
+/// mix table (switch and ranges). The common settings belong to none.
 #[must_use]
 pub fn owns(layer: u8, (block, index): Place) -> bool {
     let row = 5 + 9 * layer;
     block == layer + 1 || (block == 0 && (row..row + 9).contains(&index))
-}
-
-/// Where a layer's wave is: the group type (internal), the group and the
-/// left and right wave numbers, each four 4-bit bytes.
-const WAVE_GROUP_TYPE: u8 = 0x27;
-const WAVE_GROUP: u8 = 0x28;
-const WAVE_LEFT: u8 = 0x2C;
-const WAVE_RIGHT: u8 = 0x30;
-
-fn nibbles4(value: u16) -> [u8; 4] {
-    [12, 8, 4, 0].map(|shift| u8::try_from(value >> shift & 0x0F).unwrap_or_default())
-}
-
-/// A layer's wave: its group and its (left) number, from the sound's bytes.
-#[must_use]
-pub fn wave(layer: u8, byte: impl Fn(Place) -> u8) -> (u16, u16) {
-    let read = |index: u8| {
-        (0..4).fold(0u16, |value, i| {
-            value << 4 | u16::from(byte((layer + 1, index + i)) & 0x0F)
-        })
-    };
-    (read(WAVE_GROUP), read(WAVE_LEFT))
-}
-
-/// The bytes that give layer `layer` this wave: the group, the left number,
-/// and the right one for a stereo pair (0 for none).
-#[must_use]
-pub fn wave_bytes(layer: u8, group: u16, left: u16, right: u16) -> Vec<(Place, u8)> {
-    let tone = layer + 1;
-    let at = |start: u8, value: u16| {
-        nibbles4(value)
-            .into_iter()
-            .zip(start..)
-            .map(move |(byte, index)| ((tone, index), byte))
-    };
-    core::iter::once(((tone, WAVE_GROUP_TYPE), 0))
-        .chain(at(WAVE_GROUP, group))
-        .chain(at(WAVE_LEFT, left))
-        .chain(at(WAVE_RIGHT, right))
-        .collect()
-}
-
-/// An envelope's shape, as points from 0 to 1000 across and up, for the
-/// filter (`amp` false) or amp envelope of layer `layer`. Times take a
-/// share of the width each; the sustain holds for a fixed share.
-#[must_use]
-pub fn envelope(layer: u8, amp: bool, byte: impl Fn(Place) -> u8) -> Vec<(u16, u16)> {
-    let at = |index: u8| u32::from(byte((layer + 1, index)));
-    let scale = |value: u32, to: u32| u16::try_from(value * to / 127).unwrap_or_default();
-    // Times T1–T4, then levels L0–L4.
-    let (times, levels) = if amp {
-        (
-            [0x66, 0x67, 0x68, 0x69],
-            [None, Some(0x6A), Some(0x6B), Some(0x6C), None],
-        )
-    } else {
-        (
-            [0x55, 0x56, 0x57, 0x58],
-            [Some(0x59), Some(0x5A), Some(0x5B), Some(0x5C), Some(0x5D)],
-        )
-    };
-    let level = |i: usize| levels[i].map_or(0, |index| scale(at(index), 1000));
-    // Four times of up to 200 each; the sustain takes the rest.
-    let width = |i: usize| scale(at(times[i]), 200);
-    let mut x = 0;
-    let mut points = Vec::from([(0, level(0))]);
-    for i in 0..3 {
-        x += width(i);
-        points.push((x, level(i + 1)));
-    }
-    points.push((1000 - width(3), level(3)));
-    points.push((1000, level(4)));
-    points
 }
 
 #[cfg(test)]
@@ -570,7 +1182,9 @@ mod tests {
         );
         assert_eq!(LayerControl::Coarse.value(1, byte), 7);
         assert_eq!(LayerControl::Lfo1Rate.value(1, byte), 140);
-        assert_eq!(LayerControl::Lfo1Rate.text(140), "Tempo 13");
+        assert_eq!(LayerControl::Lfo1Rate.text(140), "1/4");
+        assert_eq!(LayerControl::DelayTime.text(149), "2/1");
+        assert_eq!(LayerControl::AlternatePan.text(-20), "L20");
 
         assert_eq!(LayerControl::Cutoff.bytes(0, 110), [((1, 0x49), 110)]);
         assert_eq!(LayerControl::FilterDepth.bytes(3, -10), [((4, 0x4F), 54)]);
@@ -612,14 +1226,215 @@ mod tests {
 
     #[test]
     fn every_setting_is_in_one_group() {
-        let mut all: Vec<LayerControl> = GROUPS
-            .iter()
+        let mut all: Vec<LayerControl> = Section::iter()
+            .flat_map(Section::groups)
+            .chain(&WHOLE_SOUND_GROUPS)
             .flat_map(|(_, controls)| controls.iter().copied())
             .collect();
         let count = all.len();
         all.sort();
         all.dedup();
         assert_eq!(all.len(), count);
-        assert_eq!(count, 42 - 1, "every setting but the switch");
+        assert_eq!(
+            count,
+            LayerControl::iter().count() - 2,
+            "every setting but the switches: the layer's, and whether it follows the red pad"
+        );
+    }
+
+    #[test]
+    fn key_follow_and_velocity_are_written_to_the_tone() {
+        // In tens: +100 is byte 74, −200 byte 44.
+        assert_eq!(
+            LayerControl::CutoffKeyfollow.bytes(0, 10),
+            [((1, 0x4A), 74)]
+        );
+        assert_eq!(
+            LayerControl::CutoffKeyfollow.bytes(1, -20),
+            [((2, 0x4A), 44)]
+        );
+        assert_eq!(LayerControl::CutoffKeyfollow.text(10), "+100");
+        assert_eq!(LayerControl::CutoffKeyfollow.text(-20), "−200");
+        assert_eq!(LayerControl::CutoffVelocity.bytes(0, 30), [((1, 0x4C), 94)]);
+        assert_eq!(
+            LayerControl::ResonanceVelocity.bytes(0, -5),
+            [((1, 0x4E), 59)]
+        );
+        assert_eq!(LayerControl::AmpVelocity.bytes(3, 20), [((4, 0x62), 84)]);
+    }
+
+    #[test]
+    fn the_sound_modelling_settings_are_where_roland_puts_them() {
+        let bytes = |control: LayerControl, value| control.bytes(1, value);
+        assert_eq!(bytes(LayerControl::RandomPitch, 13), [((2, 0x03), 13)]);
+        assert_eq!(LayerControl::RandomPitch.text(13), "±40¢");
+        assert_eq!(LayerControl::RandomPitch.text(0), "Off");
+        assert_eq!(bytes(LayerControl::FxmSwitch, 1), [((2, 0x35), 1)]);
+        assert_eq!(bytes(LayerControl::FxmColor, 2), [((2, 0x36), 2)]);
+        assert_eq!(LayerControl::FxmColor.text(2), "3");
+        assert_eq!(bytes(LayerControl::FxmDepth, 12), [((2, 0x37), 12)]);
+        assert_eq!(bytes(LayerControl::Lfo1FadeTime, 110), [((2, 0x75), 110)]);
+        assert_eq!(bytes(LayerControl::Lfo2FadeMode, 2), [((2, 128 + 2), 2)]);
+        assert_eq!(bytes(LayerControl::StepType, 1), [((2, 128 + 9), 1)]);
+        assert_eq!(bytes(LayerControl::Step1, -36), [((2, 128 + 0x0A), 28)]);
+        assert_eq!(bytes(LayerControl::Step16, 36), [((2, 128 + 0x19), 100)]);
+        assert_eq!(
+            bytes(LayerControl::AnalogFeel, 127),
+            [((COMMON, 0x15), 127)]
+        );
+        assert_eq!(bytes(LayerControl::Booster34, 3), [((0, 0x03), 3)]);
+        assert!(
+            !in_modulation((COMMON, 0x15)),
+            "analog feel is the Layers tab's"
+        );
+        assert!(in_modulation((COMMON, 0x2B)));
+    }
+
+    #[test]
+    fn the_rest_of_a_tone_is_where_roland_puts_it() {
+        let bytes = |control: LayerControl, value| control.bytes(0, value);
+        assert_eq!(bytes(LayerControl::WaveGain, 3), [((1, 0x34), 3)]);
+        assert_eq!(LayerControl::WaveGain.text(3), "+12 dB");
+        // Key follows in tens: 0 is byte 64, +100 is 74.
+        assert_eq!(bytes(LayerControl::PitchKeyfollow, 0), [((1, 0x39), 64)]);
+        assert_eq!(bytes(LayerControl::PanKeyfollow, 10), [((1, 0x05), 74)]);
+        assert_eq!(LayerControl::AmpTimeKeyfollow.text(-5), "−50");
+        assert_eq!(bytes(LayerControl::PitchLevel4, -10), [((1, 0x47), 54)]);
+        assert_eq!(bytes(LayerControl::PitchRelease, 40), [((1, 0x42), 40)]);
+        assert_eq!(
+            bytes(LayerControl::FilterEnvVelocity, 20),
+            [((1, 0x51), 84)]
+        );
+        assert_eq!(LayerControl::CutoffVelocityCurve.text(0), "Fixed");
+        assert_eq!(bytes(LayerControl::AlternatePan, 63), [((1, 0x07), 127)]);
+        assert_eq!(bytes(LayerControl::BiasPosition, 60), [((1, 0x5F), 60)]);
+        assert_eq!(LayerControl::BiasPosition.text(60), "C4");
+        assert_eq!(bytes(LayerControl::DelayMode, 1), [((1, 0x09), 1)]);
+        // The delay time is two 4-bit bytes.
+        assert_eq!(
+            bytes(LayerControl::DelayTime, 0x50),
+            [((1, 0x0A), 5), ((1, 0x0B), 0)]
+        );
+        assert_eq!(bytes(LayerControl::Lfo1KeyTrigger, 1), [((1, 0x76), 1)]);
+        assert_eq!(bytes(LayerControl::Lfo2Offset, 4), [((1, 0x7E), 4)]);
+        assert_eq!(bytes(LayerControl::Lfo2KeyTrigger, 1), [((1, 128 + 4), 1)]);
+        assert_eq!(LayerControl::ModTarget1.text(30), "Not on GO:KEYS");
+    }
+
+    #[test]
+    fn whole_envelopes_and_glide_are_where_roland_puts_them() {
+        let bytes = |control: LayerControl, value| control.bytes(0, value);
+        // Time 3 and Level 2 of each envelope, the filter's other levels.
+        assert_eq!(bytes(LayerControl::PitchTime3, 30), [((1, 0x41), 30)]);
+        assert_eq!(bytes(LayerControl::PitchLevel2, -10), [((1, 0x45), 54)]);
+        assert_eq!(bytes(LayerControl::FilterTime3, 30), [((1, 0x57), 30)]);
+        assert_eq!(bytes(LayerControl::FilterLevel0, 5), [((1, 0x59), 5)]);
+        assert_eq!(bytes(LayerControl::FilterLevel4, 0), [((1, 0x5D), 0)]);
+        assert_eq!(bytes(LayerControl::AmpTime3, 30), [((1, 0x68), 30)]);
+        assert_eq!(bytes(LayerControl::AmpLevel1, 127), [((1, 0x6A), 127)]);
+        assert_eq!(bytes(LayerControl::AmpLevel2, 90), [((1, 0x6B), 90)]);
+        assert_eq!(LayerControl::AmpTime3.label(), "Decay 2");
+        assert_eq!(LayerControl::FilterLevel2.label(), "Break");
+        assert_eq!(bytes(LayerControl::EnvMode, 0), [((1, 0x08), 0)]);
+        assert_eq!(LayerControl::EnvMode.text(0), "Dies away");
+        // The sound's: legato retrigger and how it glides.
+        assert_eq!(
+            bytes(LayerControl::LegatoRetrigger, 0),
+            [((COMMON, 0x18), 0)]
+        );
+        assert_eq!(
+            bytes(LayerControl::PortamentoMode, 1),
+            [((COMMON, 0x1A), 1)]
+        );
+        assert_eq!(
+            bytes(LayerControl::PortamentoType, 1),
+            [((COMMON, 0x1B), 1)]
+        );
+        assert_eq!(
+            bytes(LayerControl::PortamentoStart, 1),
+            [((COMMON, 0x1C), 1)]
+        );
+        assert!(LayerControl::PortamentoMode.is_whole_sound());
+        assert!(in_sound_tab((COMMON, 0x1A)));
+        assert!(!in_modulation((COMMON, 0x18)), "the Layers tab's");
+        assert_eq!(bytes(LayerControl::StretchTune, 2), [((COMMON, 0x14), 2)]);
+        assert_eq!(LayerControl::StretchTune.text(0), "Off");
+        assert!(LayerControl::StretchTune.is_whole_sound());
+        assert!(!in_sound_tab((0, 0x00)), "the mix: the Layers tab's");
+        assert!(
+            !in_sound_tab((COMMON, 0x2C)),
+            "the red pad: the Layers tab's"
+        );
+    }
+
+    /// A sound's common settings with these 4 route sources.
+    fn routes(sources: [u8; 4]) -> [u8; COMMON_SIZE] {
+        let mut common = [0u8; COMMON_SIZE];
+        for (route, source) in sources.into_iter().enumerate() {
+            common[0x2B + 9 * route] = source;
+        }
+        common
+    }
+
+    #[test]
+    fn the_modulation_route_is_the_pad_s_or_cc_1_s_or_a_free_one() {
+        let route = |sources| {
+            let common = routes(sources);
+            modulation_route(|(_, i): Place| common[usize::from(i)])
+        };
+        assert_eq!(route([99, 1, 98, 0]), Some(2), "the pad's first");
+        assert_eq!(route([99, 0, 1, 101]), Some(2), "then CC 1");
+        assert_eq!(route([99, 100, 0, 0]), Some(2), "then the first off");
+        assert_eq!(route([99, 100, 101, 103]), None);
+    }
+
+    #[test]
+    fn the_step_wave_is_step() {
+        assert_eq!(LayerControl::Lfo1Wave.text(STEP_WAVE), "Step");
+    }
+
+    #[test]
+    fn modulation_settings_are_written_to_its_route() {
+        // Route 2 is the pad's.
+        let common = routes([99, 98, 100, 101]);
+        let sound = |(block, i): Place| match block {
+            COMMON => common[usize::from(i)],
+            _ => 0,
+        };
+        // Its second target, then its amount: 2B + 9 + 1 + 2, and after.
+        assert_eq!(
+            LayerControl::ModTarget2.bytes_in(0, 2, sound),
+            [((COMMON, 0x37), 2)]
+        );
+        assert_eq!(
+            LayerControl::ModAmount2.bytes_in(0, 40, sound),
+            [((COMMON, 0x38), 104)]
+        );
+        // Layer 3 follows it: its 4 switches for route 2.
+        assert_eq!(
+            LayerControl::FollowsModulation.bytes_in(2, 1, sound),
+            (0x1B..0x1F).map(|i| ((3, i), 1)).collect::<Vec<_>>()
+        );
+        assert_eq!(LayerControl::ModTarget1.text(9), "Vibrato (LFO 1)");
+        assert_eq!(LayerControl::ModTarget1.text(25), "Amp attack");
+
+        // A free route is given CC 1 as its source.
+        let common = routes([99, 100, 0, 0]);
+        let sound = |(block, i): Place| match block {
+            COMMON => common[usize::from(i)],
+            _ => 0,
+        };
+        assert_eq!(
+            LayerControl::ModTarget1.bytes_in(0, 2, sound),
+            [((COMMON, 0x2B + 18 + 1), 2), ((COMMON, 0x2B + 18), 1)]
+        );
+
+        // None free: nothing.
+        let common = routes([99, 100, 101, 103]);
+        let sound = |(block, i): Place| match block {
+            COMMON => common[usize::from(i)],
+            _ => 0,
+        };
+        assert_eq!(LayerControl::ModTarget1.bytes_in(0, 2, sound), []);
     }
 }

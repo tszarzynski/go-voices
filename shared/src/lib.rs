@@ -14,6 +14,7 @@ extern crate alloc;
 
 mod app;
 mod browse;
+pub mod codec;
 /// The GO:KEYS' SysEx: sounds, keys and settings.
 pub mod go_keys;
 /// A sound's layers, which the Layers editor changes.
@@ -31,12 +32,13 @@ pub use catalogue::{Bank, Category};
 pub use crux_core::Core;
 /// MIDI and Bluetooth operations, from [`crux_midi`].
 pub use crux_midi::effects as midi;
+pub use crux_midi::wire as midi_wire;
 pub use layers::Tab;
 pub use parts::Layout;
 pub use view::{
-    BankNode, BluetoothView, ChoiceView, ConnectionView, ControlView, CurrentView, DeviceState,
-    DeviceView, EditorView, GroupView, KeyRangeView, KeysView, LayerCardView, LayersStatus,
-    LayersView, LayoutView, LoadedView, NoteTick, PasteView, PlaceView, PointView, PresetView,
-    RowView, SectionView, Setting, TabView, ViewModel, WavePickerView, WaveRowView, WaveView,
-    ZoneView,
+    BankNode, BlockText, BlockView, BluetoothView, ChoiceView, ConnectionView, ControlView,
+    CurrentView, DeviceState, DeviceView, EditorView, FollowView, GroupView, KeyRangeView,
+    KeysView, LayerCardView, LayersStatus, LayersView, LayoutView, LoadedView, NoteTick, PasteView,
+    PlaceView, PointView, PresetView, RowView, SectionView, Setting, SettingText, ShowTexts,
+    SoundView, TabView, ViewModel, WavePickerView, WaveRowView, WaveView, ZoneView,
 };

@@ -1,0 +1,305 @@
+import App
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// The arrangement, the screen's centre: one lane per part across the
+/// keyboard's keys, each part a band from its lowest to its highest key,
+/// the selected one lit and twice as tall, with its sound's star and Edit. Tap a band
+/// to pick sounds for that part, double-tap to edit it; drag either end to
+/// move that end, or the middle to move the whole band. Each part's keys
+/// move on their own: overlapping bands are layered.
+struct ZoneMap: View {
+    let layout: LayoutView
+    /// The selected part's sound.
+    let current: CurrentView?
+    /// The Edit panel is open.
+    let editorOpen: Bool
+    let send: (Event) -> Void
+
+    private var keyboard: KeyAxis { KeyAxis(first: layout.first, last: layout.last) }
+
+    // Every row (the lanes, Add part and the keyboard) a row high, a gap
+    // apart.
+    var body: some View {
+        VStack(spacing: GoKeys.gap) {
+            ForEach(layout.zones, id: \.part) { zone in
+                ZoneLane(zone: zone, current: zone.editing ? current : nil, editorOpen: editorOpen, keyboard: keyboard, send: send)
+            }
+            if layout.canAdd {
+                AddPartLane(send: send)
+            }
+            // Right under the lanes, so their ends line up with keys.
+            KeyRuler(ticks: layout.ticks, keyboard: keyboard)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// `+ Add part`, an empty lane under the parts: adds a part on every key,
+/// over the others.
+struct AddPartLane: View {
+    let send: (Event) -> Void
+
+    var body: some View {
+        Button { send(.addPart) } label: {
+            HStack(spacing: GoKeys.tight) {
+                Image(systemName: "plus").font(.system(size: GoKeys.t(10), weight: .bold))
+                Text("Add part").font(GoKeysText.name.font)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(GoKeys.dim)
+            .padding(.horizontal, GoKeys.gap)
+            .frame(maxWidth: .infinity, minHeight: GoKeys.row, maxHeight: GoKeys.row)
+            .overlay {
+                DottedOutline()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(tip("A new part, on every key, over the others.", "Click to add it."))
+        .accessibilityHint("Adds a part on every key, over the others")
+    }
+}
+
+/// The octaves marked under the lanes, drawn on a keyboard.
+struct KeyRuler: View {
+    let ticks: [NoteTick]
+    let keyboard: KeyAxis
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let key = keyboard.keyWidth(width)
+            ZStack(alignment: .topLeading) {
+                Rectangle().fill(GoKeys.keys)
+                // Black keys over the white.
+                ForEach(keyboard.first ... keyboard.last, id: \.self) { note in
+                    if [1, 3, 6, 8, 10].contains(note % 12) {
+                        Rectangle().fill(GoKeys.keysBlack)
+                            .frame(width: key, height: proxy.size.height * 0.5)
+                            .offset(x: keyboard.x(note, width: width))
+                    }
+                }
+                // Under the black keys; the last kept inside the end.
+                ForEach(ticks, id: \.note) { tick in
+                    Text(tick.label)
+                        .goKeys(.tick, color: GoKeys.keysBlack)
+                        .fixedSize()
+                        .offset(
+                            x: min(keyboard.x(Int(tick.note), width: width) + 2, width - GoKeys.t(18)),
+                            y: proxy.size.height * 0.52
+                        )
+                }
+            }
+        }
+        .frame(height: GoKeys.row)
+        .clipShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+        .accessibilityHidden(true)
+    }
+}
+
+/// One part's lane: its band, over the keys it plays.
+struct ZoneLane: View {
+    let zone: ZoneView
+    /// Its sound, if it's the selected part's.
+    let current: CurrentView?
+    let editorOpen: Bool
+    let keyboard: KeyAxis
+    let send: (Event) -> Void
+    @AppStorage(Look.key) private var look = Look.red
+
+    /// What's being dragged, and the key it's on, while dragging.
+    @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
+    /// When the band was last tapped, for a double tap.
+    @State private var tapped: Date?
+
+    private var range: RangeGrip { RangeGrip(keyboard: keyboard, low: zone.low, high: zone.high) }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack(alignment: .topLeading) {
+                // Keys the part doesn't play: nothing drawn, still a drag
+                // target.
+                Color.clear
+                band(in: size)
+            }
+            .contentShape(Rectangle())
+            .gesture(drag(in: size))
+            .rangeCursor { range.grab(at: $0, width: size.width) }
+        }
+        // The selected part twice as tall: its sound on two lines, and Edit.
+        .frame(height: zone.editing ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
+        .help(tip(
+            "\(zone.title): \(zone.sound) · \(zone.keys).",
+            "Click to pick its sound; double-click to edit it. Drag an end to set its keys, or the middle to move them."
+        ))
+        .contextMenu {
+            Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
+            Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
+            if let remove = zone.remove {
+                Button(remove, role: .destructive) { send(.removePart(zone.part)) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(zone.title), \(zone.sound)")
+        .accessibilityValue(zone.keys)
+        .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { send(.editPart(zone.part)) }
+        .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
+        .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
+    }
+
+    private func band(in size: CGSize) -> some View {
+        let (from, to) = range.edges(width: size.width)
+        // The selected part lit, as the keyboard's display; the others in
+        // its silver pads.
+        let pad: Pad = zone.editing ? look.lit : .silver
+        let text = pad.text
+        let dim = pad.dim
+        return ZStack(alignment: .leading) {
+            PadFill(pad: pad)
+            if zone.editing {
+                selected(pad)
+            } else {
+                line(pad)
+            }
+            GripMarks(color: dim)
+        }
+        .frame(width: max(to - from, 4), height: size.height)
+        .clipped()
+        // Muted: faded, so it reads as off at a glance.
+        .opacity(zone.muted ? 0.55 : 1)
+        .offset(x: from)
+    }
+
+    /// The selected part: its sound, category and star over its keys; Edit
+    /// at its end.
+    private func selected(_ pad: Pad) -> some View {
+        HStack(spacing: GoKeys.gap) {
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
+                HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                    Text(number).goKeys(.readout, color: pad.dim)
+                    // The strips' own type, larger: it leads, without
+                    // competing with the preset's title.
+                    Text(zone.sound)
+                        .font(.ui(21, weight: .semibold, relativeTo: .title3))
+                        .foregroundStyle(pad.text)
+                        .lineLimit(1)
+                        .layoutPriority(2)
+                    if !zone.category.isEmpty {
+                        Text(zone.category).goKeys(.detail, color: pad.dim).lineLimit(1)
+                    }
+                    if let current {
+                        StarButton(on: current.favourite, color: current.favourite ? pad.text : pad.dim) {
+                            send(.toggleFavourite(current.id))
+                        }
+                    }
+                }
+                Text(keys)
+                    .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            muteButton(pad)
+            Button { send(.toggleEditor) } label: {
+                Text(caps: "Edit").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+            }
+            .buttonStyle(OutlineButtonStyle(pad: pad, on: editorOpen))
+            .keyboardShortcut("e", modifiers: .command)
+            .help(editorOpen
+                ? tip("The Edit panel, open for this part.", "Click, or press ⌘E, to close it.")
+                : tip("This part's settings, its sound's and its layers'.", "Click, or press ⌘E, to edit them."))
+            .accessibilityLabel("Edit")
+            .accessibilityAddTraits(editorOpen ? .isSelected : [])
+        }
+        .padding(.leading, GoKeys.page)
+        // Clear of the end's grip.
+        .padding(.trailing, GoKeys.page + GoKeys.tight)
+    }
+
+    /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
+    private var keys: String {
+        switch zone.octave {
+        case 0: zone.keys
+        case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
+        }
+    }
+
+    /// Its number, `[1]`: the key that selects it.
+    private var number: String { "[\(zone.part + 1)]" }
+
+    /// Another part, on one line: its sound and category, and its keys.
+    private func line(_ pad: Pad) -> some View {
+        HStack(spacing: GoKeys.gap) {
+            Text(number).goKeys(.readout, color: pad.dim)
+            Text(zone.sound)
+                .font(GoKeysText.name.font)
+                .foregroundStyle(pad.text)
+                .lineLimit(1)
+                .layoutPriority(2)
+            if !zone.category.isEmpty {
+                Text(zone.category).goKeys(.detail, color: pad.dim).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            // The core's words for its keys, updated as it moves.
+            Text(keys)
+                .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
+                .lineLimit(1)
+                .layoutPriority(dragging == nil ? 0 : 3)
+            muteIcon(pad)
+        }
+        .padding(.leading, GoKeys.gap)
+        // Clear of the end's grip.
+        .padding(.trailing, GoKeys.gap)
+    }
+
+    /// Mutes the part, or unmutes it: a round outline like Edit's, filled
+    /// while it's muted.
+    private func muteButton(_ pad: Pad) -> some View {
+        Button { send(.mutePart(zone.part)) } label: {
+            Image(systemName: speaker).font(.system(size: GoKeys.t(14), weight: .semibold))
+        }
+        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.muted))
+        .mute(zone)
+    }
+
+    /// The same on another part's line: just the speaker, lit while muted.
+    private func muteIcon(_ pad: Pad) -> some View {
+        Button { send(.mutePart(zone.part)) } label: {
+            Image(systemName: speaker)
+                .font(.system(size: GoKeys.t(12), weight: .semibold))
+                .foregroundStyle(zone.muted ? pad.text : pad.dim)
+                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .mute(zone)
+    }
+
+    private var speaker: String { zone.muted ? "speaker.slash.fill" : "speaker.wave.2.fill" }
+
+    private func drag(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { gesture in
+                guard let step = range.step(gesture, width: size.width, held: dragging, rule: .init(endsWait: true)) else { return }
+                dragging = step
+                let (low, high) = range.ends(step.grip, at: step.at, low: Int(zone.low), high: Int(zone.high))
+                send(.setKeys(part: zone.part, low: UInt8(low), high: UInt8(high)))
+            }
+            .onEnded { _ in
+                defer { dragging = nil }
+                guard dragging == nil else { return }
+                if let tapped, Date().timeIntervalSince(tapped) < 0.35 {
+                    self.tapped = nil
+                    send(.openEditor(zone.part))
+                } else {
+                    tapped = Date()
+                    send(.editPart(zone.part))
+                }
+            }
+    }
+}

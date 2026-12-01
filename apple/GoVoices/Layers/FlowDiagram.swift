@@ -1,0 +1,137 @@
+import App
+import SwiftUI
+
+/// How the sound flows, in three sections joined by arrows: the layer
+/// picker (a pad per layer, and All); the layer picked's own blocks, its
+/// path (wave → pitch → filter → amp) with what moves it beneath; and
+/// the whole sound's, the mix and the red pad, where the path runs on to.
+/// Pads and blocks alike are silver, lit in the lane's colour when picked.
+/// Click a block to show its settings.
+struct FlowDiagram: View {
+    let layers: LayersView
+    let send: (Event) -> Void
+
+    private var gap: CGFloat { FlowGrid.gap }
+    private var inset: CGFloat { FlowSection.inset }
+    /// The diagram's width, for its columns.
+    @State private var width: CGFloat = 0
+
+    /// The whole sound's column, inside its border: as wide as a block of
+    /// the layer's, five columns across the diagram's two sections.
+    private var column: CGFloat {
+        max((width - 4 * inset - 4 * gap) / 5, GoKeys.s(100))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                // On the blocks' grid: a layer's pad over each block of the
+                // path, All over the whole sound's column.
+                HStack(spacing: 0) {
+                    HStack(spacing: gap) {
+                        ForEach(layers.cards, id: \.layer) { card in
+                            LayerTab(card: card, paste: layers.paste, send: send)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    AllTab(on: layers.all, send: send)
+                        .frame(width: column)
+                        .padding(.leading, 2 * inset + gap)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .flowSection()
+                .transformAnchorPreference(key: BlockBounds.self, value: .bounds) { $0["picker"] = $1 }
+            }
+            HStack(alignment: .top, spacing: 0) {
+                LayerFrame(layers: layers, send: send)
+                    .flowSection()
+                    // Added to its blocks' bounds, not in place of them.
+                    .transformAnchorPreference(key: BlockBounds.self, value: .bounds) { $0["frame"] = $1 }
+                // The amp's way on, level with the path's blocks.
+                Wire()
+                    .frame(width: gap, height: BlockType.height + 2 * GoKeys.page)
+                    .padding(.top, inset)
+                VStack(alignment: .leading, spacing: FlowGrid.rows) {
+                    if let mix = layers.shared.first(where: { $0.section == .mix }) {
+                        BlockButton(block: mix, height: BlockType.height, send: send)
+                    }
+                    if let pad = layers.shared.first(where: { $0.section == .redPad }) {
+                        BlockButton(block: pad, height: BlockType.height, send: send)
+                    }
+                }
+                .frame(width: column)
+                .flowSection()
+            }
+            .padding(.top, gap)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .overlayPreferenceValue(BlockBounds.self) { bounds in
+            GeometryReader { proxy in
+                arrow(bounds: bounds, in: proxy)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(layers.flow)
+    }
+
+    /// From the picker down into the layer's blocks, border to border, in
+    /// the blocks' middle.
+    private func arrow(bounds: [String: Anchor<CGRect>], in proxy: GeometryProxy) -> some View {
+        let from = bounds["picker"].map { proxy[$0] }
+        let to = bounds["frame"].map { proxy[$0] }
+        return Group {
+            if let from, let to {
+                FlowArrow(
+                    from: CGPoint(x: to.midX, y: from.maxY + 2),
+                    to: CGPoint(x: to.midX, y: to.minY - 2)
+                )
+            }
+        }
+    }
+}
+
+/// The diagram's grid: one gap between every block, pad and section,
+/// across and down (an arrow's length).
+enum FlowGrid {
+    static var gap: CGFloat { GoKeys.s(22) }
+    /// Between the two rows of blocks: as far apart as the picker's pads
+    /// are from the first row, across the two borders between them.
+    static var rows: CGFloat { gap + 2 * FlowSection.inset }
+}
+
+/// The layer picker's type and size: each pad led by its wave, as a part
+/// lane by its sound, every pad (All too) as tall.
+enum PickerType {
+    static var wave: Font { .ui(15, weight: .semibold, relativeTo: .headline) }
+    static var height: CGFloat { GoKeys.s(56) }
+}
+
+/// One of the diagram's three sections (the layer picker, the layer's
+/// blocks, the whole sound's): a little inset, in a light dotted border.
+struct FlowSection: ViewModifier {
+    static var inset: CGFloat { GoKeys.s(10) }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(Self.inset)
+            .overlay {
+                RoundedRectangle(cornerRadius: GoKeys.radius * 2)
+                    .stroke(GoKeys.dim.opacity(0.55), style: Dotted.style)
+            }
+    }
+}
+
+extension View {
+    func flowSection() -> some View { modifier(FlowSection()) }
+}
+
+/// The diagram's lines, every one dotted as the sections' borders: the
+/// sound's way (grey) and what moves it (amber).
+enum Dotted {
+    static let width: CGFloat = 1.5
+    static var style: StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: [0.1, 4]) }
+    static var line: Color { GoKeys.dim.opacity(0.8) }
+}

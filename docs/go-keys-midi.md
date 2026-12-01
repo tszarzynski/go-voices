@@ -128,6 +128,17 @@ The GO:KEYS takes the JUNO-DS's full patch map. [GO Tone Bridge](https://github.
 
   Lounge Kit's electric piano also switches by velocity: a harder sample above 121. The full ranges run C-1 to G9 (MIDI 0–127), past the keyboard's 61 keys.
 - **The app's Layers editor** (reading the patch, then writing waves, filter, envelopes, pitch envelope, LFOs and tone switches) works on the keyboard: checked by hand.
+- **Playing response (listened to, 30 November 2026, on part 2, Pulstar Ld; everything restored after):**
+  - **Matrix control works.** Common `2B + 9r` is route r's source, then 4 × (destination, sens ±63 as 1–127). A tone follows route r's destination m only if its Tone Control switch (tone `17 + 4r + m`) is 1 (ON).
+    - Both sounds read (JupiterLead2, Pulstar Ld) use all four routes. None has source 1 (CC 1) or 0 (off).
+    - **Route 1's source is 98,** and it carries the modulation: vibrato (PIT-LFO1) +10, in Pulstar Ld also LFO 1 rate +10.
+    - **What 98 is:** a matrix source is OFF (0), CC 1–31 (1–31), CC 32–95 (32–95), Bend (96), Aftertouch (97), SYS CTRL 1–4 (98–101), Velocity (102), Key follow (103), Tempo (104), LFO 1 and 2 (105–106), and the pitch, filter and amp envelopes (107–109). So 98 is SYS CTRL 1. The JUNO-DS Parameter Guide (pp. 13 and 34) says the system controls are set per keyboard. This one's System Common `02 00 00 18`–`1B` read 1, 97, 2, 4: SYS CTRL 1 is CC 1 (the red pad), 2 aftertouch, 3 CC 2, 4 CC 4.
+    - Sending CC 1 sweeps on the part's channel moved the vibrato (as is). With CUT +63 added to route 1's free destination and the layer's switch on, it also opened and closed the filter. **So source 98 is what CC 1, the red modulation pad, drives.**
+    - Other routes' sources: 99, 100, 101 and 103 (not tested; going by the list in Roland's table, SYS2–4, velocity and the like).
+  - **Cutoff key follow** (tone `4A`, 44–84 for −200…+200): +200 made C6 much brighter than C2, −200 darker.
+  - **Velocity:**
+    - cutoff velocity sens (tone `4C`) at +63: soft notes dark, hard notes bright;
+    - level velocity sens (tone `62`) at +63: soft notes (velocity 20) all but silent, so a usable amount is well below the maximum.
 
 ## Setup (`01 00 00 xx`)
 
@@ -154,7 +165,59 @@ A listen-only script logged everything it sent over Bluetooth for a minute of pl
 - **Notes go out on each sounding part's channel:** part n on channel n. A key in a layered range is sent once per part (a chord over four layered parts came out on channels 1 to 4, within about 15 ms); a key in only part 2's range, on channel 2 alone. So what's played can be told apart by part.
 - **No MIDI clock,** ever, not even while Loop Mix plays. Loop Mix sends **Start** when it begins and **Stop** when it ends.
 - **Loop Mix's parts are 8, 9 and 11–16:** choosing a set sends bank select (MSB 86–87, LSB 64–71) and a program change on each, and its patterns go out as notes (channels 11 and 12 heard). So Loop Mix rewrites those parts' sounds when it starts.
-- **Performance pads:** the pitch/modulation pad sends a sweep of CC 1 (to 76) and pitch bend on every playing part's channel. The other pads send only a reset (CC 1 = 0, bend centred), the same whatever the pad, or nothing: their effects stay inside the keyboard. **A pad can't be told apart from another over MIDI,** so none can start and stop a looper.
+- **Performance pads:** the two modulation pads send CC 1 and pitch bend (which pad sends which is below). The other performance pads send only a reset (CC 1 = 0, bend centred), the same whatever the pad, or nothing: their effects stay inside the keyboard. **Those can't be told apart from each other over MIDI,** so none can start and stop a looper.
+- **More sound settings (listened to, 30 November 2026, on part 2, Pulstar Ld; everything restored after):**
+  - **Work:**
+    - random pitch (tone `03`, index 13 = ±40 cents): repeated notes each slightly out of tune;
+    - FXM (tone `35` on, `36` colour, `37` depth): grittier;
+    - structure (mix table `00`): type 5 ring modulation, and type 3 with booster `01` +18 dB, both audibly different from type 1, with layers 1 and 2 on the same wave a fifth apart;
+    - the step LFO (LFO wave 12, steps at tone `01 0A`–`01 19`, ±36 as 28–100): a stepped pattern;
+    - LFO fade (tone `74` mode 0 "in", `75` time): vibrato swelling in.
+  - **Analog feel** (common `15`, 127): heard, though subtle.
+  - **More, one at a time, on part 1, JupiterLead2:**
+    - **tone delay** (tone `09` Hold, time `0A`–`0B`): at 80 hard to tell, at 127 the note didn't start within 4 s, so the useful times are in between;
+    - **wave pitch key follow** (`39`, 64 = 0): five rising notes at one pitch;
+    - **alternate pan** (`07`, +63): notes left and right in turn;
+    - **LFO key trigger** (`76`): a slow filter sweep restarting with each note;
+    - **wave gain** (`34`, −6 against +12 dB): louder.
+
+    The rest of the tone's envelope, velocity and key follow bytes are built the same way and taken on trust.
+  - **Multi-byte values can't be read or written in part:** an RQ1 for the second byte of a wave number (tone `28`–`2B`) gets no answer. A DT1 of LFO 1's rate low byte alone (tone `6F`) was ignored, while both bytes (`6E`–`6F`) together were taken (checked). The app keeps and writes them whole: the delay time `0A`, the wave group and numbers `28`–`33`, the LFO rates `6E` and `7C`.
+  - **Delay through the chorus: not heard.** The performance chorus (`10 00 04 00`) takes type 2 (Delay) and keeps it, but its 8 parameters (`04`–`23`, 4 nibbles of value + 32768 each) aren't reset with the type. The JUNO-DS Parameter Guide (p. 58) gives the Delay's parameters as Delay Left, Right and Center (0–1000 ms), Center Feedback (−98…+98 %), HF Damp, then Left, Right and Center Level. That is the layout the test used (300/450/600 ms, levels 127, the part's chorus send at 127), and no echo was heard. So the GO:KEYS likely doesn't run its chorus as a delay. **The reverb's DELAY works (heard):** with the setup's reverb switch on (`01 00 00 0E`), the performance reverb (`10 00 06 00`) set to type 1 (REVERB), level 127, and its parameters from `03` (4 nibbles of value + 32768 each) as 1 Type 6 (DELAY; 0–7 are ROOM1, ROOM2, STAGE1, STAGE2, HALL1, HALL2, DELAY, PAN-DELAY), 2 Time 90, 4 Delay Feedback 90. With part 1's reverb send (`10 00 20 1E`) at 127, short notes echoed. The reverb switch was off on this keyboard, and its reverb was type 3 (SRV HALL). Note that a part's chorus send (`10 00 2n 1D`) was 0 by default.
+  - **Structure types,** from the JUNO-DS Parameter Guide (pp. 6–7), for tones 1 & 2 (and 3 & 4):
+    1. separate;
+    2. the two filters stacked;
+    3. mixed, filtered, then boosted;
+    4. boosted, then the two filters;
+    5. ring-modulated, then the two filters;
+    6. ring-modulated with tone 2 mixed in, the filters stacked;
+    7. tone 1 filtered, then ring-modulated with tone 2;
+    8. both filtered through the ring modulator, tone 2 mixed in, then filtered;
+    9. each filtered, then ring-modulated;
+    10. as 9, with tone 2 mixed in.
+
+    Tone 1's level sets the balance (and the booster's or ring's depth). If one tone of the pair doesn't sound (off, or out of its key or velocity range), the other plays as type 1.
+- **SysEx sent too fast is lost (checked, 30 November 2026, over Bluetooth).** A burst of DT1s rewriting parts 1–4's settings unchanged, then a marker (part 4's pan) at the end:
+  - with no gaps, 2.6 KB arrived whole, but at 7.8 KB and 15.5 KB the marker was lost;
+  - in batches of up to 256 bytes 20 ms apart (as Roland's own keyboards send), it was still lost;
+  - **one message every 10 ms lost nothing, even at 15.5 KB.**
+
+  The app queues each keyboard's messages and sends one every 10 ms (crux-midi's `Connections::send`, paced with crux_time timers; the shell only transmits). A reconnect with four parts is about 1.6 KB, in 105 messages.
+- **The chorus (read and listened to, 30 November 2026):**
+  - The setup's chorus switch was on, and the performance chorus was type 3 (GM2 CHORUS) at level 127.
+  - Its parameters from `04` (4 nibbles each, value + 32768) read 0, 64, 8, 80, 3, 19, 0.
+  - **Corrected:** that is Roland's GS/GM2 chorus order and its defaults: pre-LPF 0, level 64, feedback 8, **pre-delay 80, rate 3, depth 19**, send to reverb 0. The Parameter Guide's list (p. 58) leaves out the pre-delay.
+  - The first reading (no pre-delay) took rate 3 for depth. The "depth 127" test actually set the rate to 127, a fast warble, which is why it was so clearly heard. Until fixed, the app's Rate and Depth knobs wrote the pre-delay and the rate.
+  - The parts' chorus sends (`10 00 2n 1D`) were 0, except where set.
+  - **The JUNO-DS's own CHORUS (type 1) works, and is much clearer** (heard twice, on part 2 with its send at 127): level 127, parameters from `04` filter off (0), cutoff 8, pre-delay 20, rate 10, depth 127, phase 90, feedback 0 (the Parameter Guide's order, p. 58).
+    - Unknown: the value scales of pre-delay (0.0–100.0 ms) and rate (0.05–10.00 Hz, or note). Its 4th parameter at 2 against 100 made no clear difference, so it may not be the rate, or its scale is different.
+    - Raising GM2 CHORUS's own level (its 2nd parameter) from 64 to 127 made no clear difference.
+- **Tempo (read, 30 November 2026):**
+  - The note values that a rate or delay past 127 takes (1/64T … 2/1) follow the keyboard's tempo. On the JUNO-DS that's the performance's ("Recommended Tempo", Performance Controller `10 00 60 54`–`55`, two 4-bit bytes, 20–250). This GO:KEYS read 120.
+  - Untested: writing it, whether Loop Mix uses the same tempo, and whether the GO:KEYS follows incoming MIDI clock (the JUNO-DS does as a "slave").
+- **The two modulation pads (listened to, 30 November 2026),** red and silver, unlabelled. Both send smoothly changing values on every playing part's channel, not just on and off:
+  - **Red:** CC 1 (modulation) from 0 to 100, with some pitch bend downwards as the finger moves. This is what a sound's modulation route (source 98) follows, and what the app's Modulation settings set.
+  - **Silver:** pitch bend downwards only. CC 1 stays at 0.
 
 - **Parts 9–12 play notes sent on channels 9–12 (checked):** a C–E–G sent on each, with nothing written first, sounded as four instruments (an electric guitar, a drum kit, another guitar, a piano-like sound: what Loop Mix left there). Their zones were off and parts 11 and 12's key range was 0–0, so **neither the zone switch nor its key range filters notes from MIDI:** they only decide what the keys play.
 - **Part offsets `00` and `01` are the receive channel (0–15) and the receive switch,** as on the JUNO-DS: parts 9–12 read 8–11 and 1.

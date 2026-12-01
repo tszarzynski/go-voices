@@ -7,9 +7,14 @@ import AppKit
 
 let midiLog = Logger(subsystem: "com.tszarzynski.govoices", category: "midi")
 
-/// The core's effects, over CoreMIDI and `UserDefaults`. Adapted from
-/// chord-detector's `MidiShell`; it adds sending, pairing on iOS and
+/// The core's effects, over CoreMIDI, timers and `UserDefaults`. Adapted
+/// from chord-detector's `MidiShell`; it adds sending, pairing on iOS and
 /// settings.
+///
+/// It only moves packets: what arrives goes to the core as raw Universal
+/// MIDI Packet words, and what the core transmits is UMP words already,
+/// sent as they are. Framing, reassembly, merging and pacing are the
+/// core's (crux-midi), paced with the timers here.
 ///
 /// USB and Bluetooth LE keyboards are both ordinary CoreMIDI devices once
 /// paired (macOS: Audio MIDI Setup; iOS: the system sheet `Pairing`
@@ -27,8 +32,10 @@ final class MidiShell: EffectHandler {
     private var devicesSink: EffectSink<MidiDevices>?
     /// Open connections, each with the stream the core reads it from.
     private var connections: [MIDIUniqueID: EffectSink<Connection>] = [:]
-    /// SysEx arriving in several packets, by source, until its end.
-    private var incoming: [MIDIUniqueID: [UInt8]] = [:]
+    /// Where each connection sends to, found once when it connects.
+    private var destinations: [MIDIUniqueID: MIDIEndpointRef] = [:]
+    /// The core's timers still running, to cancel when cleared.
+    private var timers: [TimerId: Task<Void, Never>] = [:]
     private let pairing: Pairing
     private let defaults: UserDefaults
 
@@ -42,19 +49,17 @@ final class MidiShell: EffectHandler {
             Task { @MainActor in self?.setupChanged() }
         }
         Self.check(created, "MIDI client")
-        // The core reads the keyboard's settings, which come back as SysEx;
-        // that is all that's passed on (the keys and the panel aren't needed).
-        // Each source is connected with its unique id as the reference.
+        // What arrives goes to the core as it is: its words. Each source is
+        // connected with its unique id as the reference.
         let inputCreated = MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &input) { @Sendable [weak self] list, reference in
             let source = MIDIUniqueID(truncatingIfNeeded: Int(bitPattern: reference))
-            var packets: [(status: UInt32, data: [UInt8])] = []
+            var words: [UInt32] = []
             for packet in list.unsafeSequence() {
                 let count = Int(packet.pointee.wordCount)
-                let words = withUnsafeBytes(of: packet.pointee.words) { Array($0.bindMemory(to: UInt32.self).prefix(count)) }
-                packets += Self.sysExPackets(words)
+                words += withUnsafeBytes(of: packet.pointee.words) { Array($0.bindMemory(to: UInt32.self).prefix(count)) }
             }
-            guard !packets.isEmpty else { return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.received(packets, from: source) } }
+            guard !words.isEmpty else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.connections[source]?.send(.words(words)) } }
         }
         Self.check(inputCreated, "MIDI input port")
         Self.check(MIDIOutputPortCreate(client, "Output" as CFString, &output), "MIDI output port")
@@ -83,7 +88,7 @@ final class MidiShell: EffectHandler {
         MainActor.assumeIsolated {
             guard let uid = MIDIUniqueID(operation.deviceId) else { return }
             connections.removeValue(forKey: uid)
-            incoming.removeValue(forKey: uid)
+            destinations.removeValue(forKey: uid)
             if let source = source(uid) {
                 MIDIPortDisconnectSource(input, source)
             }
@@ -111,8 +116,25 @@ final class MidiShell: EffectHandler {
         }
     }
 
-    nonisolated func sendMidi(_ operation: SendMidi) {
-        MainActor.assumeIsolated { send(operation.bytes, to: operation.deviceId) }
+    nonisolated func transmitMidi(_ operation: TransmitMidi) {
+        MainActor.assumeIsolated { transmit(operation.data, to: operation.deviceId) }
+    }
+
+    // MARK: - EffectHandler: timers
+
+    /// Answers once `duration` has passed (or the timer is cleared).
+    nonisolated func notifyAfter(_ operation: NotifyAfter) async -> TimerId {
+        let nanoseconds = operation.duration.nanos
+        let task = Task { _ = try? await Task.sleep(nanoseconds: nanoseconds) }
+        await MainActor.run { timers[operation.id] = task }
+        await task.value
+        _ = await MainActor.run { timers.removeValue(forKey: operation.id) }
+        return operation.id
+    }
+
+    nonisolated func clearTimer(_ operation: ClearTimer) async -> TimerId {
+        await MainActor.run { timers.removeValue(forKey: operation.id)?.cancel() }
+        return operation.id
     }
 
     // MARK: - EffectHandler: settings
@@ -126,6 +148,13 @@ final class MidiShell: EffectHandler {
 
     nonisolated func saveSettings(_ operation: SaveSettings) {
         MainActor.assumeIsolated { defaults.set(operation.value, forKey: Self.settingsKey) }
+    }
+
+    // MARK: - EffectHandler: texts
+
+    /// The editor's tooltips, sent once at start.
+    nonisolated func showTexts(_ operation: ShowTexts) {
+        MainActor.assumeIsolated { Texts.shared.take(operation) }
     }
 
     // MARK: - Private
@@ -144,7 +173,7 @@ final class MidiShell: EffectHandler {
         guard let uid = MIDIUniqueID(id), let source = source(uid) else {
             return sink.send(.failed(.notFound))
         }
-        guard destination(for: source) != nil else {
+        guard let destination = destination(for: source) else {
             return sink.send(.failed(.other("This device can't receive sounds")))
         }
         let status = MIDIPortConnectSource(input, source, UnsafeMutableRawPointer(bitPattern: Int(uid)))
@@ -153,52 +182,35 @@ final class MidiShell: EffectHandler {
             return sink.send(.failed(.other("Couldn't connect (\(status))")))
         }
         connections[uid] = sink
+        destinations[uid] = destination
         sink.send(.connected)
     }
 
-    /// SysEx packets from a source: whole messages go to its connection.
-    private func received(_ packets: [(status: UInt32, data: [UInt8])], from source: MIDIUniqueID) {
-        for (status, data) in packets {
-            switch status {
-            case 0: deliver(data, from: source) // complete in one packet
-            case 1: incoming[source] = data // start
-            case 2: incoming[source]?.append(contentsOf: data) // continue
-            default: // end
-                guard let start = incoming.removeValue(forKey: source) else { continue }
-                deliver(start + data, from: source)
-            }
-        }
-    }
-
-    private func deliver(_ data: [UInt8], from source: MIDIUniqueID) {
-        connections[source]?.send(.bytes([0xF0] + data + [0xF7]))
-    }
-
-    private func send(_ bytes: [UInt8], to id: String) {
-        guard let uid = MIDIUniqueID(id), connections[uid] != nil,
-              let source = source(uid), let destination = destination(for: source) else {
+    /// Sends one message the core encoded, now: UMP words as one event
+    /// packet to the device's destination.
+    private func transmit(_ data: WireData, to id: String) {
+        guard let uid = MIDIUniqueID(id), let destination = destinations[uid] else {
             midiLog.error("send to \(id, privacy: .public): not connected")
             return
         }
-        let messages = Self.umpMessages(bytes)
-        guard !messages.isEmpty else { return }
-        // Room for every message: a list header, then per packet a
-        // timestamp, a word count and the words.
-        let size = 64 + messages.reduce(0) { $0 + 16 + 4 * $1.count }
+        guard case var .ump(words) = data, !words.isEmpty else {
+            midiLog.error("send to \(id, privacy: .public): not UMP")
+            return
+        }
+        // A list header, then a timestamp, a word count and the words.
+        let size = 64 + 16 + 4 * words.count
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
         defer { buffer.deallocate() }
         let list = buffer.bindMemory(to: MIDIEventList.self, capacity: 1)
-        var packet: UnsafeMutablePointer<MIDIEventPacket>? = MIDIEventListInit(list, ._1_0)
-        for var words in messages {
-            guard let current = packet else { break }
-            packet = MIDIEventListAdd(list, size, current, 0, words.count, &words)
-        }
-        guard packet != nil else {
-            midiLog.error("send to \(id, privacy: .public): \(bytes.count) bytes didn't fit")
+        let packet = MIDIEventListInit(list, ._1_0)
+        // Nil (the list full) comes back as an unwrapped pointer.
+        let added: UnsafeMutablePointer<MIDIEventPacket>? = MIDIEventListAdd(list, size, packet, 0, words.count, &words)
+        guard added != nil else {
+            midiLog.error("send to \(id, privacy: .public): \(words.count) words didn't fit")
             return
         }
         let status = MIDISendEventList(output, destination, list)
-        midiLog.debug("sent \(bytes.count) bytes to \(id, privacy: .public) status \(status)")
+        midiLog.debug("sent \(words.count) words to \(id, privacy: .public) status \(status)")
     }
 
     /// A device was added or removed. The new list goes first: the core ends
@@ -209,6 +221,7 @@ final class MidiShell: EffectHandler {
         let present = Set(devices.compactMap { MIDIUniqueID($0.id) })
         for (uid, sink) in connections where !present.contains(uid) {
             connections.removeValue(forKey: uid)
+            destinations.removeValue(forKey: uid)
             sink.send(.lost)
         }
     }
@@ -257,83 +270,5 @@ final class MidiShell: EffectHandler {
         if driver.contains("bluetooth") || driver.contains("ble") { return .bluetooth }
         if driver.contains("usb") { return .usb }
         return .other
-    }
-
-    /// MIDI 1.0 bytes (whole messages, no running status, as the core sends
-    /// them) as Universal MIDI Packets, group 0, one array of words per
-    /// packet: channel-voice messages as one word each, and system
-    /// exclusive (`F0 … F7`) as 7-bit SysEx packets of two words carrying
-    /// up to six data bytes. Anything else is dropped.
-    static func umpMessages(_ bytes: [UInt8]) -> [[UInt32]] {
-        var messages: [[UInt32]] = []
-        var index = 0
-        while index < bytes.count {
-            let status = bytes[index]
-            if status == 0xF0 {
-                guard let end = bytes[index...].firstIndex(of: 0xF7) else { break } // cut short
-                messages += sysEx(Array(bytes[(index + 1)..<end]))
-                index = end + 1
-                continue
-            }
-            guard (0x80...0xEF).contains(status) else {
-                index += 1
-                continue
-            }
-            let length = (0xC0...0xDF).contains(status) ? 1 : 2
-            guard index + length < bytes.count else { break } // cut short
-            let data1 = UInt32(bytes[index + 1] & 0x7F)
-            let data2 = length == 2 ? UInt32(bytes[index + 2] & 0x7F) : 0
-            messages.append([0x2000_0000 | UInt32(status) << 16 | data1 << 8 | data2])
-            index += 1 + length
-        }
-        return messages
-    }
-
-    /// The 7-bit SysEx packets in UMP words (two words each): each one's
-    /// status (0 complete, 1 start, 2 continue, 3 end) and data bytes.
-    /// Anything else is skipped.
-    nonisolated static func sysExPackets(_ words: [UInt32]) -> [(status: UInt32, data: [UInt8])] {
-        var packets: [(status: UInt32, data: [UInt8])] = []
-        var index = 0
-        while index < words.count {
-            let first = words[index]
-            // A message's length in words, by its type.
-            let length = switch first >> 28 {
-            case 0x3, 0x4: 2
-            case 0x5: 4
-            default: 1
-            }
-            if first >> 28 == 0x3, index + 1 < words.count {
-                let second = words[index + 1]
-                let count = Int(min(first >> 16 & 0xF, 6))
-                let bytes = [first >> 8, first, second >> 24, second >> 16, second >> 8, second].map { UInt8($0 & 0x7F) }
-                packets.append((first >> 20 & 0xF, Array(bytes.prefix(count))))
-            }
-            index += length
-        }
-        return packets
-    }
-
-    /// A SysEx message's data (without `F0` and `F7`) as UMP 7-bit SysEx
-    /// packets: complete, or start, continue … end.
-    static func sysEx(_ data: [UInt8]) -> [[UInt32]] {
-        let chunks = stride(from: 0, to: max(data.count, 1), by: 6).map {
-            Array(data[$0..<min($0 + 6, data.count)])
-        }
-        return chunks.enumerated().map { number, chunk in
-            let status: UInt32 = switch (number == 0, number == chunks.count - 1) {
-            case (true, true): 0 // complete in one packet
-            case (true, false): 1 // start
-            case (false, false): 2 // continue
-            case (false, true): 3 // end
-            }
-            var payload = [UInt8](repeating: 0, count: 6)
-            for (offset, byte) in chunk.enumerated() { payload[offset] = byte & 0x7F }
-            let first = 0x3000_0000 | status << 20 | UInt32(chunk.count) << 16
-                | UInt32(payload[0]) << 8 | UInt32(payload[1])
-            let second = UInt32(payload[2]) << 24 | UInt32(payload[3]) << 16
-                | UInt32(payload[4]) << 8 | UInt32(payload[5])
-            return [first, second]
-        }
     }
 }

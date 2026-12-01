@@ -1,0 +1,168 @@
+import App
+import SwiftUI
+
+/// The one screen: the title bar; the arrangement, a lane per part across
+/// the keys; then the browser picking sounds (and presets) for the selected
+/// part (the tree beside the list; on a narrow screen, one at
+/// a time), with the Edit panel beside it while it's open (a sheet on a
+/// narrow screen).
+/// Everything it shows comes from the core's view model; taps become events.
+struct BrowserScreen: View {
+    let view: ViewModel
+    let send: (Event) -> Void
+
+    /// iPhone: the keyboard sheet waits for the Edit sheet to close, as
+    /// one sheet can't open over another from the same screen.
+    @State private var devicesAfterEditor = false
+    /// iPhone and narrow iPad: the Edit panel is a sheet.
+    @State private var editorIsSheet = false
+    /// Narrow screens: the list is showing, rather than the tree.
+    @State private var showingList = false
+    /// The search field has the keyboard: ⌘← and ⌘→ move its cursor then,
+    /// rather than stepping sounds.
+    @FocusState private var searching: Bool
+    /// The frame's colour, from the View menu.
+    @AppStorage(Look.key) private var look = Look.red
+
+    /// Below this width (iPhone, narrow iPad), the tree and the list take
+    /// turns.
+    private static let splitWidth: CGFloat = 620
+    /// From this width (iPad), the Edit panel sits beside the list.
+    private static let inspectorWidth: CGFloat = 900
+
+    /// The tree beside the list, and the Edit panel beside them while
+    /// open. The Mac always uses it (its window is
+    /// kept wide enough): swapping layouts while resizing tears the list's
+    /// table view down mid-layout, which AppKit flags as reentrant and can
+    /// crash.
+    private func split(inspector: Bool) -> some View {
+        HStack(spacing: GoKeys.frame) {
+            // The tree at a fixed width; the list takes what the Edit panel
+            // leaves.
+            PlaceTree(view: view, send: send) {}
+                .frame(width: GoKeys.tree)
+                .panel()
+            VStack(spacing: 0) {
+                TargetBar(view: view, searching: $searching, send: send)
+                ListColumn(view: view, send: send)
+            }
+            .frame(minWidth: GoKeys.s(300), maxWidth: .infinity)
+            .panel()
+            if inspector, let editor = view.editor {
+                // Three fifths of the window while it's open: room for the
+                // Layers tab's diagram and the cards.
+                EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
+                    .containerRelativeFrame(.horizontal, count: 5, span: 3, spacing: GoKeys.frame)
+                    .panel()
+            }
+        }
+    }
+
+    var body: some View {
+        // Panels set into the keyboard's red body, as its black panel is (or
+        // into a dark one).
+        VStack(spacing: GoKeys.frame) {
+            Arrangement(view: view, send: send, openDevices: openDevices)
+                .panel()
+            #if os(macOS)
+            split(inspector: true)
+            #else
+            GeometryReader { proxy in
+                let inspector = proxy.size.width >= Self.inspectorWidth
+                Group {
+                    if proxy.size.width >= Self.splitWidth {
+                        split(inspector: inspector)
+                    } else {
+                        VStack(spacing: 0) {
+                            TargetBar(view: view, searching: $searching, send: send)
+                            if showingList {
+                                PlaceHeader(view: view) { showingList = false }
+                                ListColumn(view: view, send: send)
+                            } else {
+                                PlaceTree(view: view, send: send) { showingList = true }
+                            }
+                        }
+                        .panel()
+                    }
+                }
+                .onChange(of: inspector, initial: true) { _, inspector in editorIsSheet = !inspector }
+                .sheet(isPresented: Binding(
+                    get: { !inspector && view.editor != nil },
+                    // Closed by the person, not by the window growing past
+                    // the width where the panel sits beside the list.
+                    set: { if !$0, view.editor != nil, !inspector { send(.toggleEditor) } }
+                ), onDismiss: {
+                    if devicesAfterEditor {
+                        devicesAfterEditor = false
+                        send(.showKeyboard(true))
+                    }
+                }) {
+                    if let editor = view.editor {
+                        EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
+                            .presentationDetents([.medium, .large])
+                            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    }
+                }
+            }
+            #endif
+        }
+        .padding(GoKeys.frame)
+        // Under the Mac's hidden title bar too: the traffic lights sit on
+        // the frame.
+        .background(look.frame.ignoresSafeArea())
+        .tint(GoKeys.accent)
+        .onChange(of: view.query) { _, query in
+            // Typing on the tree shows what it finds.
+            if !query.isEmpty { showingList = true }
+        }
+        .sheet(isPresented: Binding(
+            get: { view.keyboard != nil },
+            set: { if !$0, view.keyboard != nil { send(.showKeyboard(false)) } }
+        )) {
+            DevicesSheet(view: view, send: send) { send(.showKeyboard(false)) }
+        }
+    }
+
+    /// Opens the keyboard sheet; on iPhone, once the Edit sheet has closed.
+    private func openDevices() {
+        if editorIsSheet, view.editor != nil {
+            devicesAfterEditor = true
+            send(.toggleEditor)
+        } else {
+            send(.showKeyboard(true))
+        }
+    }
+}
+
+// MARK: - Keyboard button
+
+/// Which keyboard sounds go to, with its LED; opens the keyboards sheet.
+struct KeyboardButton: View {
+    let connection: ConnectionView
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: GoKeys.tight) {
+                LedDot(color: connection.state.led)
+                Text(connection.label)
+            }
+        }
+        .buttonStyle(FlatButtonStyle(compact: true))
+        .help(tip("The keyboard: its connection, MIDI channel, seamless switching and effects.", "Click to open its settings."))
+        .accessibilityLabel("Keyboard: \(connection.label)")
+    }
+}
+
+extension DeviceState {
+    /// The LED colour for a connection.
+    var led: Color {
+        switch self {
+        case .connected: GoKeys.green
+        case .connecting: GoKeys.amber
+        case .disconnected: GoKeys.red
+        }
+    }
+}
+
+// MARK: - Tree

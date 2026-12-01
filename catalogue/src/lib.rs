@@ -21,7 +21,7 @@ pub use patch::{Bank, Patch, PatchError};
 pub use search::Query;
 pub use wave::{Wave, Waves};
 
-use alloc::vec::Vec;
+use alloc::{collections::BTreeMap, vec::Vec};
 
 /// The patches in `data/patches.tsv`, in the keyboard's order.
 const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
@@ -30,6 +30,8 @@ const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Catalogue {
     patches: Vec<Patch>,
+    /// Each patch's id by its bank select (MSB, LSB) and program.
+    ids: BTreeMap<(u8, u8, u8), usize>,
 }
 
 impl Catalogue {
@@ -51,13 +53,18 @@ impl Catalogue {
     ///
     /// The first bad line's number (from 1) and what's wrong with it.
     pub fn parse(tsv: &str) -> Result<Self, (usize, PatchError)> {
-        let patches = tsv
+        let patches: Vec<Patch> = tsv
             .lines()
             .enumerate()
             .filter(|(_, line)| !line.is_empty())
             .map(|(i, line)| line.parse().map_err(|e| (i + 1, e)))
             .collect::<Result<_, _>>()?;
-        Ok(Self { patches })
+        // The first of any that share one, as a search would find.
+        let mut ids = BTreeMap::new();
+        for (id, patch) in patches.iter().enumerate() {
+            ids.entry((patch.msb, patch.lsb, patch.pc)).or_insert(id);
+        }
+        Ok(Self { patches, ids })
     }
 
     /// Every patch, in catalogue order.
@@ -70,6 +77,12 @@ impl Catalogue {
     #[must_use]
     pub fn get(&self, id: usize) -> Option<&Patch> {
         self.patches.get(id)
+    }
+
+    /// The id of the patch with this bank select (MSB, LSB) and program.
+    #[must_use]
+    pub fn id(&self, msb: u8, lsb: u8, pc: u8) -> Option<usize> {
+        self.ids.get(&(msb, lsb, pc)).copied()
     }
 }
 

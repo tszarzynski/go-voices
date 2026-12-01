@@ -1,0 +1,580 @@
+//! What the shells draw: the view model's types, as they cross to Swift.
+
+#[allow(
+    clippy::wildcard_imports,
+    reason = "the parent's imports and siblings, as one module"
+)]
+use super::*;
+
+/// Everything a shell draws.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct ViewModel {
+    /// The keyboard the sounds go to.
+    pub connection: ConnectionView,
+    /// The top of the tree: All sounds, Favourites, Recent.
+    pub places: Vec<PlaceView>,
+    /// The rest of the tree: each bank, and its categories.
+    pub banks: Vec<BankNode>,
+    /// Where the list is, e.g. `JUNO-DS › Organ`.
+    pub place_title: String,
+    /// What's typed in the search field.
+    pub query: String,
+    /// The search field's placeholder, e.g. `Search Organ`.
+    pub search_prompt: String,
+    /// The list, in sections.
+    pub sections: Vec<SectionView>,
+    /// In Presets, the list: the presets instead of sounds.
+    pub presets: Option<Vec<PresetView>>,
+    /// What to call a new preset, to start from: its sounds' names.
+    pub preset_name: String,
+    /// The preset recalled or saved last, which Save updates.
+    pub loaded: Option<LoadedView>,
+    /// How many are listed, e.g. `1,383 sounds`, `12 matches`.
+    pub count: String,
+    /// What to say when the list is empty.
+    pub empty: Option<String>,
+    /// The selected part's sound, if it has one: where the next pick goes.
+    pub current: Option<CurrentView>,
+    /// The parts on the zone map.
+    pub layout: LayoutView,
+    /// The Edit panel, while it's showing beside the sound list.
+    pub editor: Option<EditorView>,
+    /// Settings shared by every part, while the keyboard sheet is open.
+    pub keyboard: Option<Vec<GroupView>>,
+    /// The wave picker, while it's showing.
+    pub waves: Option<WavePickerView>,
+    /// The MIDI channel sounds go on.
+    pub channel: u8,
+    /// For `SetChannel`: every channel.
+    pub channels: Vec<u8>,
+    /// Seamless switching is on (`SetSeamless`).
+    pub seamless: bool,
+    /// Listed devices, then [`BluetoothView::found`] ones being connected.
+    pub devices: Vec<DeviceView>,
+    /// Pairing or scanning for Bluetooth keyboards.
+    pub bluetooth: BluetoothView,
+    /// Why the last connection or scan failed, until `DismissStatus` or
+    /// the next attempt.
+    pub status: Option<MidiError>,
+}
+
+/// Where a device's connection is.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum DeviceState {
+    /// Not connected.
+    #[default]
+    Disconnected,
+    /// Connecting, or pairing.
+    Connecting,
+    /// Connected: sounds go to it.
+    Connected,
+}
+
+/// The connection badge in the toolbar.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct ConnectionView {
+    /// The best state of any device.
+    pub state: DeviceState,
+    /// The connected keyboards' names, `Connecting…` or `No keyboard`.
+    pub label: String,
+}
+
+/// One place in the tree.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PlaceView {
+    /// For `Open`.
+    pub place: Place,
+    /// `All sounds`, `JUNO-DS`, `Acoustic piano` …
+    pub label: String,
+    /// How many patches it holds, `1,383`.
+    pub count: String,
+    /// Whether the list shows it.
+    pub selected: bool,
+}
+
+/// A bank in the tree, with its categories under it.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct BankNode {
+    /// The bank itself.
+    pub bank: PlaceView,
+    /// Its categories, in the keyboard's order.
+    pub categories: Vec<PlaceView>,
+    /// Whether the place the list shows is in this bank, so a shell can
+    /// show it open.
+    pub holds_selection: bool,
+}
+
+/// A run of the list under one heading.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct SectionView {
+    /// The category's name, or `Best matches`, `Recent`.
+    pub title: String,
+    /// The patches.
+    pub rows: Vec<RowView>,
+}
+
+/// One patch in the list.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct RowView {
+    /// For `Select` and `ToggleFavourite`. Stable while the app runs.
+    pub id: u32,
+    /// The patch's name.
+    pub name: String,
+    /// Its address, `87·64·004`.
+    pub address: String,
+    /// Its category's name, `Acoustic piano`, where the list isn't
+    /// grouped by category (search results, Recent); otherwise empty.
+    pub category: String,
+    /// Starred.
+    pub favourite: bool,
+}
+
+/// The selected part's sound: marked in the list, starred on its lane.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CurrentView {
+    /// For `ToggleFavourite`, and to find it in the list.
+    pub id: u32,
+    /// Starred.
+    pub favourite: bool,
+}
+
+/// One preset in the list.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PresetView {
+    /// For the preset events.
+    pub id: u32,
+    /// What the user called it.
+    pub name: String,
+    /// What it plays: `Split C4 · Fretless / JUNO Piano 1`,
+    /// `3 parts · …`.
+    pub detail: String,
+    /// The one loaded: recalled or saved last.
+    pub current: bool,
+    /// Loaded, and what's playing has changed since.
+    pub edited: bool,
+    /// Its parts' keys, in part order, for a small zone map.
+    pub zones: Vec<KeysView>,
+}
+
+/// A part's keys, for a small zone map.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KeysView {
+    /// Its lowest key (0: every key down).
+    pub low: u8,
+    /// Its highest key (127: every key up).
+    pub high: u8,
+}
+
+/// The preset recalled or saved last.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct LoadedView {
+    /// For `UpdatePreset`.
+    pub id: u32,
+    /// Its name.
+    pub name: String,
+    /// What's playing has changed since: there's something to save.
+    pub edited: bool,
+}
+
+/// The zone map: the parts and their keys.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct LayoutView {
+    /// One lane per part, in order.
+    pub zones: Vec<ZoneView>,
+    /// The keyboard's first key, to draw.
+    pub first: u8,
+    /// Its last key.
+    pub last: u8,
+    /// `AddPart` can add one.
+    pub can_add: bool,
+    /// The octaves marked under the map: each C's key and name.
+    pub ticks: Vec<NoteTick>,
+}
+
+/// One part on the zone map.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ZoneView {
+    /// For `EditPart`, `RemovePart` and `SetKeys`, from 0.
+    pub part: u8,
+    /// `Part 1`.
+    pub title: String,
+    /// `Remove part 1`, if it can be taken away (not the only one).
+    pub remove: Option<String>,
+    /// Its sound's name, or `—`.
+    pub sound: String,
+    /// Its sound's category, `Acoustic piano`, or empty.
+    pub category: String,
+    /// Its lowest key (0: every key down).
+    pub low: u8,
+    /// Its highest key (127: every key up).
+    pub high: u8,
+    /// `Up to B3`, `All keys`.
+    pub keys: String,
+    /// Its octave shift, −3 to 3 (0: none).
+    pub octave: i8,
+    /// The part being edited.
+    pub editing: bool,
+    /// It's muted (`MutePart`).
+    pub muted: bool,
+}
+
+/// A key marked under the zone map.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct NoteTick {
+    /// The MIDI note.
+    pub note: u8,
+    /// `C4`.
+    pub label: String,
+}
+
+/// The Edit panel: the settings of the part being edited.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct EditorView {
+    /// The tab showing, what it edits: `Part · Part 2 · Fretless`,
+    /// `Sound · Fretless`.
+    pub title: String,
+    /// What the tab's changes belong to, and whether a new sound keeps
+    /// them: `Part 2 · kept when you pick another sound`.
+    pub scope: String,
+    /// Mix, Play … for the part being edited.
+    pub groups: Vec<GroupView>,
+    /// Anything in the tab showing to reset (`ResetEditor`).
+    pub edited: bool,
+    /// For `ShowTab`: Sound, Layers.
+    pub tabs: Vec<TabView>,
+    /// In the Layers tab, the sound's layers.
+    pub layers: Option<LayersView>,
+    /// In the Sound tab, the whole sound and what the red pad moves.
+    pub sound: Option<SoundView>,
+}
+
+/// One tab of the Edit panel.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct TabView {
+    /// For `ShowTab`.
+    pub tab: Tab,
+    /// Showing.
+    pub selected: bool,
+}
+
+/// The Layers tab: a sound's four layers, and the selected one's settings.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct LayersView {
+    /// Why there's nothing to edit yet.
+    pub status: Option<LayersStatus>,
+    /// The layers, for `SelectLayer` and `SoloLayer`. Empty until read.
+    pub cards: Vec<LayerCardView>,
+    /// The selected layer's wave.
+    pub wave: Option<WaveView>,
+    /// Every playing layer is edited at once (`EditAllLayers`).
+    pub all: bool,
+    /// Over the diagram: `Layer 2 · how the sound flows`.
+    pub flow: String,
+    /// The sound's path through the layer: wave, pitch, filter, amp.
+    pub path: Vec<BlockView>,
+    /// What moves it, and its range: the LFOs, the step LFO, the keys.
+    pub movers: Vec<BlockView>,
+    /// Where the layers meet, the whole sound's: the mix, then the red
+    /// pad.
+    pub shared: Vec<BlockView>,
+    /// The part shown (`ShowSection`).
+    pub section: Section,
+    /// Why the part shown has no settings, if it hasn't: a layer's range
+    /// with every layer edited at once. Empty otherwise.
+    pub note: String,
+    /// The part shown's settings, in groups. With every layer edited at
+    /// once, not the keys and velocities (each layer's own).
+    pub groups: Vec<GroupView>,
+    /// With the red pad shown, the sound's layers, for
+    /// `ToggleFollowsModulation`; empty otherwise, or if the sound has no
+    /// route for the red pad.
+    pub follows: Vec<FollowView>,
+    /// The layer `PasteLayer` would paste.
+    pub paste: Option<PasteView>,
+    /// The keyboard's first key, to draw layers' keys on.
+    pub first: u8,
+    /// Its last key.
+    pub last: u8,
+}
+
+/// A block of the Layers tab's diagram: a part of the layer, summed up.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct BlockView {
+    /// For `ShowSection`.
+    pub section: Section,
+    /// `Filter`.
+    pub name: String,
+    /// Its main settings: `Low pass · 86`.
+    pub summary: String,
+    /// More of them: `reso 39 · env +33`.
+    pub detail: String,
+    /// What moves it (`moved by LFO 2`) or what it moves (`moves Pitch ·
+    /// Filter`); may be empty.
+    pub link: String,
+    /// The blocks it moves, for the diagram's lines: an LFO's targets (its
+    /// pan moves the amp), or the LFOs that play the step LFO.
+    pub targets: Vec<Section>,
+    /// The part shown.
+    pub selected: bool,
+    /// Changed from the sound's.
+    pub edited: bool,
+}
+
+/// The Sound tab: the whole sound's character, how its layers combine,
+/// and its glide.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct SoundView {
+    /// Why there's nothing to edit yet.
+    pub status: Option<LayersStatus>,
+    /// Its settings, in groups.
+    pub whole: Vec<GroupView>,
+}
+
+/// One layer, following the red pad or not.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct FollowView {
+    /// 0–3, for `ToggleFollowsModulation`.
+    pub layer: u8,
+    /// `Layer 1`.
+    pub label: String,
+    /// Its wave's name.
+    pub wave: String,
+    /// It follows the red pad.
+    pub on: bool,
+    /// It plays (switched on).
+    pub plays: bool,
+}
+
+/// Why the Layers tab has nothing to edit yet.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum LayersStatus {
+    /// A drum kit: no layers to edit here.
+    Drums,
+    /// No keyboard to read the sound from.
+    NotConnected,
+    /// Reading the sound from the keyboard.
+    Reading,
+}
+
+/// A layer copied, to paste onto another.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PasteView {
+    /// Its layer, from 0.
+    pub layer: u8,
+    /// Its sound's name, if it had one.
+    pub sound: Option<String>,
+}
+
+/// One layer, in the row of layers.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "four independent things a card shows"
+)]
+pub struct LayerCardView {
+    /// 0–3, for `SelectLayer` and `SoloLayer`.
+    pub layer: u8,
+    /// `Layer 1`.
+    pub label: String,
+    /// Its wave's name.
+    pub wave: String,
+    /// It plays.
+    pub on: bool,
+    /// Its level, `100`.
+    pub level: String,
+    /// It follows the red pad.
+    pub follows: bool,
+    /// An edit reaches it: the one being edited, or with every layer at
+    /// once, each that plays.
+    pub selected: bool,
+    /// The one picked to edit (not with every layer at once): its pad lit.
+    pub chosen: bool,
+    /// Playing alone.
+    pub soloed: bool,
+    /// Changed from the sound's.
+    pub edited: bool,
+    /// The lowest key it plays (a MIDI note, may be past the keyboard's
+    /// end).
+    pub low: u8,
+    /// The highest key it plays.
+    pub high: u8,
+    /// Which keys, and how hard it must be played if not at any velocity:
+    /// `Up to B3 · Velocity 122–127`, `All keys`.
+    pub detail: String,
+}
+
+/// The selected layer's keys, to drag on a keyboard: `SetLayerControl`
+/// with `KeyLow` or `KeyHigh`.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KeyRangeView {
+    /// The lowest key.
+    pub low: ControlView,
+    /// The highest key.
+    pub high: ControlView,
+    /// Keys below the lowest it fades in over.
+    pub fade_low: u8,
+    /// Keys above the highest it fades out over.
+    pub fade_high: u8,
+    /// `Up to B3`.
+    pub text: String,
+}
+
+/// The selected layer's wave.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct WaveView {
+    /// `Fng.EB1 mf A`.
+    pub name: String,
+    /// `Group 1 · 291`, `Group 1 · 1–2 stereo`.
+    pub detail: String,
+}
+
+/// The wave picker: every wave a layer can have, as searched.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct WavePickerView {
+    /// What's typed.
+    pub query: String,
+    /// `Search 1,045 waves`.
+    pub prompt: String,
+    /// The waves listed, for `SetWave`.
+    pub rows: Vec<WaveRowView>,
+    /// What to say when none match.
+    pub empty: Option<String>,
+}
+
+/// One wave in the picker.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct WaveRowView {
+    /// For `SetWave`.
+    pub group: u16,
+    /// For `SetWave`.
+    pub number: u16,
+    /// `Fng.EB1 mf A`.
+    pub name: String,
+    /// `1 · 291`.
+    pub detail: String,
+    /// The selected layer's.
+    pub current: bool,
+}
+
+/// A point of an envelope's shape: 0–1000 across and up.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PointView {
+    /// Across: time.
+    pub x: u16,
+    /// Up: level.
+    pub y: u16,
+}
+
+/// A row of settings under a heading.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct GroupView {
+    /// `Mix`, `Play`.
+    pub title: String,
+    /// What the settings do, where the title doesn't say. May be empty.
+    pub note: String,
+    /// The settings.
+    pub controls: Vec<ControlView>,
+    /// For an envelope, its shape. Empty otherwise.
+    pub envelope: Vec<PointView>,
+    /// For a layer's keys, the range to drag (its controls are the rest).
+    pub keys: Option<KeyRangeView>,
+    /// For the step LFO, its steps in order, drawn as bars to drag (its
+    /// controls are the rest). Empty otherwise.
+    pub steps: Vec<ControlView>,
+}
+
+/// Which setting a control changes.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum Setting {
+    /// A part's or the keyboard's: `SetControl`, `ResetControl`.
+    Part(Control),
+    /// The selected layer's: `SetLayerControl`, `ResetLayerControl`.
+    Layer(LayerControl),
+}
+
+/// One setting: a knob, or with `choices`, a choice.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ControlView {
+    /// What it changes.
+    pub setting: Setting,
+    /// `Level`, `Pan`.
+    pub label: String,
+    /// The value in words: `100`, `L20`, `Sound`.
+    pub text: String,
+    /// The value.
+    pub value: i16,
+    /// The lowest value.
+    pub min: i16,
+    /// The highest value.
+    pub max: i16,
+    /// Changed from the keyboard's own.
+    pub edited: bool,
+    /// For a choice: its options, in order. Empty for a knob.
+    pub choices: Vec<ChoiceView>,
+}
+
+/// The editor's words that don't change: what each setting does to the
+/// sound and what each block of the Layers diagram is, for their
+/// tooltips. Sent to the shell once, at start, so no render carries them.
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(notify)]
+pub struct ShowTexts {
+    /// Each setting's.
+    pub settings: Vec<SettingText>,
+    /// Each block's, by its name (`Filter`).
+    pub blocks: Vec<BlockText>,
+}
+
+/// What a setting does to the sound.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct SettingText {
+    /// Which.
+    pub setting: Setting,
+    /// What it does.
+    pub help: String,
+}
+
+/// What a block of the Layers diagram is.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct BlockText {
+    /// Its name, as its `BlockView`'s.
+    pub name: String,
+    /// What it does to the sound.
+    pub what: String,
+}
+
+/// One option of a choice.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ChoiceView {
+    /// For `SetControl`.
+    pub value: i16,
+    /// `Sound`, `Poly`, `Mono`.
+    pub label: String,
+}
+
+/// One row of the device list.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DeviceView {
+    /// For `ToggleDevice`.
+    pub id: String,
+    /// What to call it.
+    pub name: String,
+    /// How it's attached.
+    pub transport: Transport,
+    /// Where its connection is: `ToggleDevice` connects, cancels or
+    /// disconnects.
+    pub state: DeviceState,
+}
+
+/// Finding Bluetooth keyboards.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct BluetoothView {
+    /// Whether a scan is running: `StopBluetoothScan` stops it, and
+    /// `StartBluetoothScan` scans or, where the system pairs, opens that.
+    pub scanning: bool,
+    /// Devices found by the scan that aren't listed (or being connected).
+    pub found: Vec<DeviceView>,
+}

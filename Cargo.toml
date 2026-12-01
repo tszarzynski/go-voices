@@ -25,8 +25,19 @@ boltffi = "=0.30.1"
 # (redbadger/crux#627, branch spike/no-std). Move it with chord-detector's.
 crux_core = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false, features = ["crux_macros"] }
 # Shared with chord-detector: github.com/tszarzynski/crux-midi.
+# Its timers: crux-midi paces sending with them.
+crux_time = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false }
 crux_midi = { package = "crux-midi", git = "https://github.com/tszarzynski/crux-midi", tag = "v0.1.1", default-features = false }
+# The lists of every setting and part (`EnumIter`), no_std.
+strum = { version = "0.27", default-features = false, features = ["derive"] }
 facet = { version = "=0.46.5", default-features = false, features = ["alloc"] }
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "derive"] }
+# Settings read leniently: a field the app can't read is its default, a
+# list keeps what it can.
+serde_with = { version = "3", default-features = false, features = ["alloc", "macros"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 catalogue = { path = "catalogue", default-features = false }
+
+# Until crux-midi 0.2.0 (keyed sends) is tagged: the local checkout.
+[patch."https://github.com/tszarzynski/crux-midi"]
+crux-midi = { path = "../crux-midi" }

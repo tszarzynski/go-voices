@@ -1,0 +1,554 @@
+//! The fake shell the tests drive the core through, and their fixtures.
+
+pub use std::collections::{BTreeMap, VecDeque};
+
+pub use strum::IntoEnumIterator;
+
+pub use crux_core::{Core, Request};
+pub use shared::{
+    Bank, BlockView, Category, ControlView, Effect, Event, GoVoices, GroupView, LayersStatus,
+    LayersView, Layout, PasteView, Place, Platform, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    go_keys::{self, Zone},
+    layer::{self, LayerControl, Section},
+    midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
+    midi_wire::{Reassembler, WireData},
+    part::{Control, Edits, Scope},
+    settings::{LoadSettings, PartSetup, Settings, Setup, StoredSettings},
+};
+
+/// A shell that keeps every open request and records what was sent.
+pub struct Shell {
+    pub core: Core<GoVoices>,
+    pub load: Option<Request<LoadSettings>>,
+    pub watch: Option<Request<WatchDevices>>,
+    pub connects: BTreeMap<String, Request<ConnectMidi>>,
+    /// What was transmitted: device and bytes, a run for each device per
+    /// event, its timers run at once.
+    pub sent: Vec<(String, Vec<u8>)>,
+    /// Each device's UMP turned back into bytes.
+    pub wires: BTreeMap<String, Reassembler>,
+    /// The last `SaveSettings`.
+    pub saved: Option<Settings>,
+    /// The tooltips, from `ShowTexts`.
+    pub texts: Option<ShowTexts>,
+}
+
+impl Shell {
+    pub fn start() -> Self {
+        let mut shell = Self {
+            core: Core::new(),
+            load: None,
+            watch: None,
+            connects: BTreeMap::new(),
+            sent: Vec::new(),
+            wires: BTreeMap::new(),
+            saved: None,
+            texts: None,
+        };
+        shell.send(Event::Start {
+            platform: Platform::Ios,
+        });
+        assert!(shell.texts.is_some(), "ShowTexts sent at start");
+        assert!(shell.load.is_some(), "LoadSettings requested at start");
+        assert!(shell.watch.is_some(), "WatchDevices requested at start");
+        shell
+    }
+
+    /// Starts, and answers the settings request with `stored`.
+    pub fn with_settings(stored: Option<Settings>) -> Self {
+        let mut shell = Self::start();
+        let mut load = shell.load.take().unwrap();
+        let effects = shell
+            .core
+            .resolve(&mut load, StoredSettings(stored.map(|s| s.to_json())))
+            .unwrap();
+        shell.handle(effects);
+        shell
+    }
+
+    pub fn send(&mut self, event: Event) {
+        let effects = self.core.process_event(event);
+        self.handle(effects);
+    }
+
+    /// Takes the core's effects. Its sends, a message each, are kept as
+    /// one run of bytes for each device per event, as the core wrote them.
+    pub fn handle(&mut self, effects: Vec<Effect>) {
+        let mut sent: Vec<(String, Vec<u8>)> = Vec::new();
+        let mut effects: VecDeque<Effect> = effects.into();
+        while let Some(effect) = effects.pop_front() {
+            match effect {
+                Effect::LoadSettings(request) => self.load = Some(request),
+                Effect::SaveSettings(request) => {
+                    self.saved = Settings::from_json(&request.operation.0);
+                }
+                Effect::WatchDevices(request) => self.watch = Some(request),
+                Effect::ShowTexts(request) => self.texts = Some(request.operation),
+                Effect::ConnectMidi(request) => {
+                    self.connects
+                        .insert(request.operation.device_id.clone(), request);
+                }
+                Effect::TransmitMidi(request) => {
+                    let op = request.operation;
+                    let bytes = match op.data {
+                        WireData::Midi1(bytes) => bytes,
+                        WireData::Ump(words) => self
+                            .wires
+                            .entry(op.device_id.clone())
+                            .or_default()
+                            .push(&words),
+                    };
+                    match sent.iter_mut().find(|(device, _)| *device == op.device_id) {
+                        Some((_, sent)) => sent.extend(bytes),
+                        None => sent.push((op.device_id, bytes)),
+                    }
+                }
+                // Paced sending: each gap passes at once.
+                Effect::NotifyAfter(mut request) => {
+                    let id = request.operation.id;
+                    effects.extend(self.core.resolve(&mut request, id).unwrap());
+                }
+                Effect::ClearTimer(mut request) => {
+                    let id = request.operation.id;
+                    effects.extend(self.core.resolve(&mut request, id).unwrap());
+                }
+                Effect::Render(_)
+                | Effect::DisconnectMidi(_)
+                | Effect::ForgetDevice(_)
+                | Effect::ScanBluetooth(_)
+                | Effect::StopBluetoothScan(_)
+                | Effect::OpenBluetoothSettings(_) => {}
+            }
+        }
+        self.sent.extend(sent);
+    }
+
+    pub fn view(&self) -> ViewModel {
+        self.core.view()
+    }
+
+    /// Lists the GO:KEYS and has it connect.
+    pub fn connect_keyboard(&mut self) {
+        self.connect_keyboards(&["go"]);
+    }
+
+    /// Lists GO:KEYS links by these ids (one keyboard over Bluetooth and
+    /// USB, say) and has each connect.
+    pub fn connect_keyboards(&mut self, ids: &[&str]) {
+        let mut watch = self.watch.take().unwrap();
+        let keyboards = ids
+            .iter()
+            .map(|&id| MidiDevice {
+                id: id.into(),
+                name: "GO:KEYS MIDI".into(),
+                transport: Transport::Bluetooth,
+            })
+            .collect();
+        let effects = self
+            .core
+            .resolve(&mut watch, MidiDevices(keyboards))
+            .unwrap();
+        self.watch = Some(watch);
+        self.handle(effects);
+        for &id in ids {
+            let mut connect = self.connects.remove(id).expect("connects by itself");
+            let effects = self
+                .core
+                .resolve(&mut connect, Connection::Connected)
+                .unwrap();
+            self.connects.insert(id.into(), connect);
+            self.handle(effects);
+        }
+    }
+
+    /// The keyboard's link drops, and the app connects it again.
+    pub fn reconnect_keyboard(&mut self) {
+        let mut connect = self.connects.remove("go").expect("connected");
+        let effects = self.core.resolve(&mut connect, Connection::Lost).unwrap();
+        self.handle(effects);
+        let mut connect = self.connects.remove("go").expect("reconnects");
+        let effects = self
+            .core
+            .resolve(&mut connect, Connection::Connected)
+            .unwrap();
+        self.connects.insert("go".into(), connect);
+        self.handle(effects);
+    }
+
+    /// The keyboard sends these bytes.
+    pub fn receive(&mut self, bytes: Vec<u8>) {
+        self.receive_from("go", bytes);
+    }
+
+    /// The keyboard sends these bytes over link `id`.
+    pub fn receive_from(&mut self, id: &str, bytes: Vec<u8>) {
+        let mut connect = self.connects.remove(id).expect("connected");
+        let effects = self
+            .core
+            .resolve(&mut connect, Connection::Bytes(bytes))
+            .unwrap();
+        self.connects.insert(id.into(), connect);
+        self.handle(effects);
+    }
+
+    /// The ids listed, in order.
+    pub fn listed(&self) -> Vec<u32> {
+        self.view()
+            .sections
+            .iter()
+            .flat_map(|s| s.rows.iter().map(|r| r.id))
+            .collect()
+    }
+
+    pub fn id_of(&self, name: &str) -> u32 {
+        self.view()
+            .sections
+            .iter()
+            .flat_map(|s| &s.rows)
+            .find(|r| r.name == name)
+            .unwrap_or_else(|| panic!("{name} listed"))
+            .id
+    }
+}
+
+/// `JUNO Piano 1` is JUNO-DS 87·64·004.
+pub const JUNO_PIANO_ON_1: [u8; 8] = [0xB0, 0, 87, 0xB0, 32, 64, 0xC0, 3];
+
+/// Parts `from` to 8 switched off.
+pub fn off_from(from: u8) -> Vec<u8> {
+    (from..=8)
+        .flat_map(|part| go_keys::zone(part, Zone::OFF))
+        .collect()
+}
+
+/// The catalogue's patch with this name, for building expected bytes.
+pub fn patch(name: &str) -> catalogue::Patch {
+    catalogue::Catalogue::builtin()
+        .patches()
+        .iter()
+        .find(|p| p.name == name)
+        .unwrap_or_else(|| panic!("{name} in the catalogue"))
+        .clone()
+}
+
+/// Every part setting at part `own`'s value, written to `part`; not the
+/// octave, which goes with the keys.
+pub fn part_defaults(part: u8, own: u8) -> Vec<u8> {
+    let every: Edits = Control::part_controls()
+        .filter(|&control| control != Control::Octave)
+        .map(|control| (control, control.default(Scope::Part(own))))
+        .collect();
+    go_keys::settings(Scope::Part(part), &every)
+}
+
+/// The upper part from `split` (part 1), the lower below it (part 2).
+pub fn split_zones(split: u8) -> Vec<u8> {
+    let mut bytes = go_keys::zone(
+        1,
+        Zone {
+            low: split,
+            ..Zone::FULL
+        },
+    );
+    bytes.extend(go_keys::zone(
+        2,
+        Zone {
+            high: split - 1,
+            ..Zone::FULL
+        },
+    ));
+    bytes
+}
+
+pub fn contains(bytes: &[u8], part: &[u8]) -> bool {
+    bytes.windows(part.len()).any(|w| w == part)
+}
+
+/// Seamless switching on, with the GO:KEYS connected and nothing sent yet.
+pub fn seamless() -> Shell {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    shell.send(Event::SetSeamless(true));
+    shell.sent.clear();
+    shell
+}
+
+/// A split of 88StageGrand below JUNO Piano 1, the upper level at 80, saved
+/// as "Gig".
+pub fn with_a_preset() -> (Shell, u32) {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.send(Event::StartLayout(Layout::Split));
+    let grand = shell.id_of("88StageGrand");
+    shell.send(Event::Select(grand));
+    shell.send(Event::EditPart(0));
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 80,
+    });
+    assert_eq!(shell.view().preset_name, "88StageGrand / JUNO Piano 1");
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    shell.send(Event::Open(Place::Presets));
+    let presets = shell.view().presets.unwrap();
+    assert_eq!(presets.len(), 1);
+    let id = presets[0].id;
+    (shell, id)
+}
+
+/// A made-up sound, as part `part` would send it back: four layers on, each
+/// at level 100 with cutoff 40, waves 1·291 … 1·294 ("Fng.EB1 …"); its
+/// modulation routes as the GO:KEYS's own sounds have them (see
+/// [`sound_replies_with`]).
+pub fn sound_replies(part: u8) -> Vec<u8> {
+    sound_replies_with(part, [98, 99, 100, 101])
+}
+
+/// The same, with these 4 route sources. Route 1 moves vibrato (+10), and
+/// each layer follows it there.
+pub fn sound_replies_with(part: u8, sources: [u8; 4]) -> Vec<u8> {
+    sound_replies_tweaked(part, sources, |_, _| {})
+}
+
+/// The same, with each layer's tone changed by `tweak` (its layer from 0).
+pub fn sound_replies_tweaked(
+    part: u8,
+    sources: [u8; 4],
+    tweak: impl Fn(u8, &mut [u8; 154]),
+) -> Vec<u8> {
+    let base = [0x11 + (part - 1) / 4, ((part - 1) % 4) * 0x20];
+    let mut mix = [0u8; 0x29];
+    for layer in 0..4 {
+        // On, every key, every velocity.
+        mix[5 + 9 * layer..10 + 9 * layer].copy_from_slice(&[1, 0, 127, 0, 0]);
+        mix[10 + 9 * layer..12 + 9 * layer].copy_from_slice(&[1, 127]);
+    }
+    let mut bytes = go_keys::dt1([base[0], base[1], 0x10, 0], &mix);
+    for layer in 0..4u8 {
+        let mut tone = [64u8; 154];
+        tone[0x00] = 100;
+        tone[0x27] = 0;
+        let wave = 291 + u16::from(layer);
+        tone[0x28..0x34].copy_from_slice(&[
+            0,
+            0,
+            0,
+            1,
+            0,
+            (wave >> 8) as u8,
+            (wave >> 4 & 15) as u8,
+            (wave & 15) as u8,
+            0,
+            0,
+            0,
+            0,
+        ]);
+        tone[0x49] = 40;
+        tone[0x17..0x27].fill(0);
+        tone[0x17] = 1;
+        tweak(layer, &mut tone);
+        bytes.extend(go_keys::dt1([base[0], base[1], 0x20 + 2 * layer, 0], &tone));
+    }
+    let mut common = [0u8; 0x50];
+    common[..12].copy_from_slice(b"Test Sound  ");
+    for (route, source) in sources.into_iter().enumerate() {
+        let at = 0x2B + 9 * route;
+        common[at] = source;
+        // Each target off, at +0.
+        for n in 0..4 {
+            common[at + 2 + 2 * n] = 64;
+        }
+    }
+    common[0x2C..0x2E].copy_from_slice(&[9, 74]);
+    bytes.extend(go_keys::dt1([base[0], base[1], 0x00, 0], &common));
+    bytes
+}
+
+/// Connected, JUNO Piano 1 playing, the Layers tab open and read.
+pub fn layers_read() -> Shell {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.send(Event::ToggleEditor);
+    shell.sent.clear();
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(shell.sent, [("go".to_string(), go_keys::read_sound(1))]);
+    let layers = shell.view().editor.unwrap().layers.unwrap();
+    assert_eq!(layers.status, Some(LayersStatus::Reading));
+    shell.receive(sound_replies(1));
+    shell.sent.clear();
+    shell
+}
+
+pub fn layers(shell: &Shell) -> LayersView {
+    shell.view().editor.unwrap().layers.unwrap()
+}
+
+/// The tab showing.
+pub fn tab(shell: &Shell) -> Tab {
+    shell
+        .view()
+        .editor
+        .unwrap()
+        .tabs
+        .into_iter()
+        .find(|tab| tab.selected)
+        .unwrap()
+        .tab
+}
+
+/// The part of the layer `control` is shown in.
+/// The part of the Layers tab's diagram that shows `control`, if one does.
+pub fn section_in(control: LayerControl) -> Option<Section> {
+    Section::iter().find(|section| {
+        section
+            .groups()
+            .iter()
+            .any(|(_, controls)| controls.contains(&control))
+    })
+}
+
+/// A layer setting as shown: the whole sound's in the Sound tab, a layer's
+/// in its part of the Layers tab (shown for the look, then the tab put
+/// back).
+pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
+    let was = tab(shell);
+    let section = section_in(control);
+    let wanted = if section.is_some() {
+        Tab::Layers
+    } else {
+        Tab::Sound
+    };
+    if was != wanted {
+        shell.send(Event::ShowTab(wanted));
+    }
+    if let Some(section) = section {
+        shell.send(Event::ShowSection(section));
+    }
+    let editor = shell.view().editor.unwrap();
+    let found = editor
+        .layers
+        .map(|layers| layers.groups)
+        .into_iter()
+        .chain(editor.sound.map(|sound| sound.whole))
+        .flatten()
+        .flat_map(|group| group.controls)
+        .find(|c| c.setting == Setting::Layer(control))
+        .unwrap();
+    if was != wanted {
+        shell.send(Event::ShowTab(was));
+    }
+    found
+}
+
+/// Connected, JUNO Piano 1 playing, the Modulation tab open, the sound
+/// read from it, with these 4 modulation route sources.
+pub fn modulation_read_with(sources: [u8; 4]) -> Shell {
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.send(Event::ToggleEditor);
+    shell.sent.clear();
+    show_red_pad(&mut shell);
+    assert_eq!(shell.sent, [("go".to_string(), go_keys::read_sound(1))]);
+    shell.receive(sound_replies_with(1, sources));
+    shell.sent.clear();
+    shell
+}
+
+/// The Layers tab, showing the red pad.
+pub fn show_red_pad(shell: &mut Shell) {
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.send(Event::ShowSection(Section::RedPad));
+}
+
+pub fn modulation(shell: &Shell) -> LayersView {
+    shell.view().editor.unwrap().layers.unwrap()
+}
+
+pub fn modulation_group(shell: &Shell) -> GroupView {
+    modulation(shell)
+        .groups
+        .into_iter()
+        .find(|group| group.title == "Moves")
+        .unwrap()
+}
+
+pub fn follows(shell: &Shell) -> Vec<bool> {
+    modulation(shell).follows.iter().map(|f| f.on).collect()
+}
+
+/// Whether `sent` writes every byte the data sets in `expected` write,
+/// however they're split into messages.
+pub fn sets(sent: &[u8], expected: &[u8]) -> bool {
+    let written: BTreeMap<[u8; 4], u8> = go_keys::writes(sent)
+        .into_iter()
+        .flat_map(|(address, data)| bytes_at(address, &data))
+        .collect();
+    let wanted = go_keys::writes(expected);
+    !wanted.is_empty()
+        && wanted
+            .into_iter()
+            .flat_map(|(address, data)| bytes_at(address, &data))
+            .all(|(address, byte)| written.get(&address) == Some(&byte))
+}
+
+/// Each byte of a write, by its own address.
+pub fn bytes_at(address: [u8; 4], data: &[u8]) -> Vec<([u8; 4], u8)> {
+    let [a, b, c, d] = address;
+    let start = usize::from(c) * 128 + usize::from(d);
+    data.iter()
+        .enumerate()
+        .map(|(i, &byte)| {
+            let at = start + i;
+            let byte_of = |n: usize| u8::try_from(n).unwrap();
+            ([a, b, byte_of(at / 128), byte_of(at % 128)], byte)
+        })
+        .collect()
+}
+
+/// A setting of the sound as written to the keyboard: the bytes of these
+/// places, as one write each run.
+pub fn written(places: &[((u8, u8), u8)]) -> Vec<u8> {
+    go_keys::sound_bytes(1, &places.iter().copied().collect())
+}
+
+pub fn sent_contains(shell: &Shell, part: &[u8]) -> bool {
+    shell.sent.iter().any(|(_, bytes)| contains(bytes, part))
+}
+
+/// The part playing `sound`, selected.
+pub fn zone_for(shell: &mut Shell, sound: &str) -> ZoneView {
+    let part = shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .find(|zone| zone.sound == sound)
+        .map(|zone| zone.part)
+        .expect("a part plays it");
+    shell.send(Event::EditPart(part));
+    editing(&shell.view())
+}
+
+/// The selected part's lane.
+pub fn editing(view: &ViewModel) -> ZoneView {
+    view.layout
+        .zones
+        .iter()
+        .find(|zone| zone.editing)
+        .cloned()
+        .expect("a part is selected")
+}
+
+/// The selected part's octave, as the Edit panel shows it.
+pub fn octave(shell: &mut Shell) -> String {
+    let part = editing(&shell.view()).part;
+    shell.send(Event::OpenEditor(part));
+    let play = &shell.view().editor.unwrap().groups[1];
+    assert_eq!(play.controls[0].label, "Octave");
+    play.controls[0].text.clone()
+}

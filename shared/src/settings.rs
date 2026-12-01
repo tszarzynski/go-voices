@@ -13,8 +13,9 @@ use crux_core::{
     macros::Operation,
 };
 use facet::Facet;
-use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use serde_with::{DefaultOnError, VecSkipError, serde_as};
 
 use catalogue::Patch;
 
@@ -32,29 +33,30 @@ use crate::{
 /// Kept as JSON ([`Settings::to_json`]) so that they survive the app
 /// changing: a field added later takes its default when older settings
 /// lack it, and a setting the app no longer has is skipped.
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Settings {
     /// Starred patches.
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub favourites: Vec<String>,
     /// Patches picked, most recent first.
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub recents: Vec<String>,
     /// The MIDI channel to send on, 1–16.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub channel: u8,
     /// Seamless switching is on.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub seamless: bool,
     /// What's playing.
     #[serde(flatten)]
     pub setup: Setup,
     /// The presets, in the order they were saved.
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub presets: Vec<Preset>,
     /// The preset recalled or saved last.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub loaded: Option<u32>,
 }
 
@@ -72,24 +74,28 @@ pub struct Setup {
 }
 
 /// One part: its sound, keys, and changes.
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct PartSetup {
     /// Its sound.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub sound: Option<String>,
     /// Its lowest key (0: every key down).
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub low: u8,
     /// Its highest key (127: every key up).
     #[serde(deserialize_with = "or_high")]
     pub high: u8,
     /// Its changed settings.
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub edits: Vec<Edit>,
     /// Its sound's changed layers.
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub layers: Vec<LayerEdit>,
+    /// It's muted: silent on the keyboard, its level kept.
+    #[serde_as(as = "DefaultOnError")]
+    pub muted: bool,
 }
 
 impl Default for PartSetup {
@@ -100,34 +106,36 @@ impl Default for PartSetup {
             high: 127,
             edits: Vec::new(),
             layers: Vec::new(),
+            muted: false,
         }
     }
 }
 
 /// A setup as read: parts, or the halves of older settings.
+#[serde_as]
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct RawSetup {
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     parts: Vec<PartSetup>,
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     system_edits: Vec<Edit>,
     /// Before parts: `Single`, `Split` or `Layer`.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     mode: String,
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     upper: Option<String>,
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     lower: Option<String>,
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     split: Option<u8>,
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     upper_edits: Vec<Edit>,
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     lower_edits: Vec<Edit>,
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     upper_layers: Vec<LayerEdit>,
-    #[serde(deserialize_with = "known")]
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     lower_layers: Vec<LayerEdit>,
 }
 
@@ -176,7 +184,7 @@ impl From<RawSetup> for Setup {
 /// One changed byte of a sound's layers.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayerEdit {
-    /// The tone mix table (0) or a tone (1–4).
+    /// The tone mix table (0), a tone (1–4) or the common settings (5).
     pub block: u8,
     /// Where in it.
     pub index: u8,
@@ -187,14 +195,15 @@ pub struct LayerEdit {
 }
 
 /// A setup kept under a name, to bring back with one tap.
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Preset {
     /// For the preset events. Never reused while it's kept.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub id: u32,
     /// What the user called it.
-    #[serde(deserialize_with = "or_default")]
+    #[serde_as(as = "DefaultOnError")]
     pub name: String,
     /// What it plays.
     #[serde(flatten)]
@@ -240,6 +249,7 @@ pub(crate) fn setup(model: &Model) -> Setup {
                 sound: key(part.sound),
                 low: part.low,
                 high: part.high,
+                muted: part.muted,
                 edits: part::to_list(&part.edits),
                 layers: part
                     .layers
@@ -305,13 +315,23 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
                 (part.low, part.high) = go_keys::to_ends(kept.low, kept.high);
             }
             part.edits = part::from_list(&kept.edits, parts::scope(index));
+            part.muted = kept.muted;
             part.layers = Layers::default();
-            part.layers.edits = kept
-                .layers
-                .iter()
-                .filter(|edit| edit.block <= layer::LAYERS && edit.value != edit.was)
-                .map(|edit| ((edit.block, edit.index), (edit.value, edit.was)))
-                .collect();
+            part.layers.restore(
+                kept.layers
+                    .iter()
+                    // A byte as it was stays with a value of several bytes
+                    // changed elsewhere: those are written whole. Only bytes
+                    // in their block, of 7 bits (corrupt ones dropped).
+                    .filter(|edit| {
+                        edit.block <= layer::COMMON
+                            && usize::from(edit.index) < layer::block_size(edit.block)
+                            && edit.value < 0x80
+                            && edit.was < 0x80
+                    })
+                    .map(|edit| ((edit.block, edit.index), (edit.value, edit.was)))
+                    .collect(),
+            );
             part
         })
         .collect();
@@ -337,11 +357,7 @@ fn id(model: &Model, key: &str) -> Option<usize> {
     else {
         return None;
     };
-    model
-        .catalogue
-        .patches()
-        .iter()
-        .position(|patch| (patch.msb, patch.lsb, patch.pc) == (msb, lsb, pc))
+    model.catalogue.id(msb, lsb, pc)
 }
 
 /// How settings name a patch: its address, e.g. `87.64.4`.
@@ -349,31 +365,10 @@ fn key(patch: &Patch) -> String {
     format!("{}.{}.{}", patch.msb, patch.lsb, patch.pc)
 }
 
-/// A value, or its default if the app no longer knows it.
-fn or_default<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(
-    deserializer: D,
-) -> Result<T, D::Error> {
-    let value = Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(value).unwrap_or_default())
-}
-
 /// A part's highest key, or every key up if it can't be read.
 fn or_high<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u8, D::Error> {
     let value = Value::deserialize(deserializer)?;
     Ok(serde_json::from_value(value).unwrap_or(127))
-}
-
-/// The items the app still knows; none if it isn't a list at all.
-fn known<'de, D: Deserializer<'de>, T: DeserializeOwned>(
-    deserializer: D,
-) -> Result<Vec<T>, D::Error> {
-    let Value::Array(values) = Value::deserialize(deserializer)? else {
-        return Ok(Vec::new());
-    };
-    Ok(values
-        .into_iter()
-        .filter_map(|value| serde_json::from_value(value).ok())
-        .collect())
 }
 
 /// The answer to [`LoadSettings`]: what [`SaveSettings`] kept, nothing on

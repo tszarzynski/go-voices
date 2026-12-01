@@ -1,145 +1,115 @@
 import App
 import SwiftUI
 
-/// The Layers tab: the sound's four layers as cards (tap one to edit it,
-/// switch it on or off, play it alone), its wave, then its settings in
-/// groups, with each envelope drawn above its knobs.
-struct LayersContent: View {
-    let layers: LayersView
-    /// The octaves marked on the keys.
-    let ticks: [NoteTick]
+/// The step LFO's steps as bars up or down from a centre line, as a step
+/// sequencer draws them: drag across them to draw a pattern.
+struct StepBars: View {
+    let steps: [ControlView]
     let send: (Event) -> Void
-
-    private var keyboard: KeyAxis { KeyAxis(first: layers.first, last: layers.last) }
-
-    var body: some View {
-        if let status = layers.status {
-            EmptyMessage(text: status.message)
-        } else {
-            VStack(alignment: .leading, spacing: GoKeys.section) {
-                // Two by two, however narrow: a card fits half a sheet.
-                Grid(horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.page) {
-                    ForEach(Array(stride(from: 0, to: layers.cards.count, by: 2)), id: \.self) { row in
-                        GridRow {
-                            ForEach(layers.cards[row ..< min(row + 2, layers.cards.count)], id: \.layer) { card in
-                                LayerCard(card: card, keyboard: keyboard, paste: layers.paste, send: send)
-                            }
-                        }
-                    }
-                }
-                if let wave = layers.wave {
-                    WaveRow(wave: wave, send: send)
-                }
-                ControlGrid(groups: layers.groups, keyboard: keyboard, ticks: ticks, send: send)
-            }
-        }
-    }
-}
-
-/// One layer, in a dark well: its number and level, its wave, the keys it
-/// plays as a bar, and what else limits it; the dotted outline while it's
-/// the one edited, as a selection in the lists; dimmed while it's off. Its
-/// pads switch it on or off and play it alone; its menu copies it, pastes
-/// a layer copied onto it, and resets it.
-private struct LayerCard: View {
-    let card: LayerCardView
-    let keyboard: KeyAxis
-    /// The layer copied, to paste onto this one.
-    let paste: PasteView?
-    let send: (Event) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GoKeys.gap) {
-            HStack(spacing: GoKeys.tight) {
-                Text(caps: card.label).goKeys(.label, color: GoKeys.dim)
-                if card.edited {
-                    Text("•").goKeys(.label, color: GoKeys.accent)
-                        .accessibilityLabel("Changed")
-                }
-                Spacer(minLength: 0)
-                Text(card.level).goKeys(.readout, color: GoKeys.dim)
-                    .accessibilityLabel("Level \(card.level)")
-            }
-            Group {
-                Text(card.wave).goKeys(.name).lineLimit(1)
-                KeyBar(low: Int(card.low), high: Int(card.high), keyboard: keyboard)
-                Text(card.detail).goKeys(.readout, color: GoKeys.dim)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .opacity(card.on ? 1 : GoKeys.disabled)
-            ToggleGroup {
-                Button(card.on ? "On" : "Off") { send(.toggleLayer(card.layer)) }
-                    .buttonStyle(FlatButtonStyle(on: card.on, compact: true))
-                    .help(card.on ? "Switch this layer off" : "Switch this layer on")
-                    .accessibilityLabel(card.on ? "Switch \(card.label) off" : "Switch \(card.label) on")
-                Button("Solo") { send(.soloLayer(card.soloed ? nil : card.layer)) }
-                    .buttonStyle(FlatButtonStyle(on: card.soloed, compact: true))
-                    .help(card.soloed ? "Play every layer again" : "Play this layer alone")
-                    .accessibilityAddTraits(card.soloed ? .isSelected : [])
-            }
-        }
-        .padding(GoKeys.gap)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GoKeys.background, in: RoundedRectangle(cornerRadius: GoKeys.radius))
-        .overlay { if card.selected { DottedOutline() } }
-        .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
-        .onTapGesture { send(.selectLayer(card.layer)) }
-        .help("\(card.label): click to edit it; right-click to copy, paste or reset it")
-        .contextMenu {
-            Button("Copy \(card.label)") { send(.copyLayer(card.layer)) }
-            Button(paste.map { "Paste \($0.label)" } ?? "Paste") { send(.pasteLayer(card.layer)) }
-                .disabled(paste == nil)
-            Divider()
-            Button("Reset \(card.label)") { send(.resetLayers(card.layer)) }
-                .disabled(!card.edited)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(card.selected ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-/// Which of the keyboard's keys a layer plays: a key-grey stretch of a
-/// dark bar, as a preset's parts in the list.
-private struct KeyBar: View {
-    let low: Int
-    let high: Int
-    let keyboard: KeyAxis
 
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            let from = keyboard.x(keyboard.clamp(low), width: width)
-            let to = keyboard.x(keyboard.clamp(high) + 1, width: width)
-            ZStack(alignment: .leading) {
-                Capsule().fill(GoKeys.control)
-                Capsule().fill(GoKeys.keys)
-                    .frame(width: max(0, to - from))
-                    .offset(x: from)
+            let size = proxy.size
+            let width = size.width / CGFloat(max(steps.count, 1))
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.background)
+                Rectangle().fill(GoKeys.dim.opacity(0.4))
+                    .frame(height: 1)
+                    .offset(y: size.height / 2)
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    let share = CGFloat(step.value) / CGFloat(max(step.max, 1))
+                    let height = abs(share) * (size.height / 2 - GoKeys.tight)
+                    Rectangle()
+                        .fill(step.edited ? GoKeys.text : GoKeys.keys)
+                        .frame(width: max(width - 3, 1), height: max(height, 1))
+                        .offset(
+                            x: CGFloat(index) * width + 1.5,
+                            y: share >= 0 ? size.height / 2 - height : size.height / 2
+                        )
+                }
             }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                // Floored: a drag just left of the bars is no step.
+                let index = Int((drag.location.x / width).rounded(.down))
+                guard steps.indices.contains(index) else { return }
+                let step = steps[index]
+                let share = (size.height / 2 - drag.location.y) / (size.height / 2)
+                let value = Int16((share * CGFloat(step.max)).rounded())
+                let clamped = min(max(value, step.min), step.max)
+                if clamped != step.value { send(step.set(clamped)) }
+            })
         }
-        .frame(height: GoKeys.s(5))
-        .accessibilityHidden(true)
+        .frame(height: GoKeys.s(110))
+        .help(tip(
+            "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
+            "Drag across them to draw a pattern."
+        ))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Steps")
+        .accessibilityValue(steps.map { $0.text }.joined(separator: ", "))
+    }
+}
+
+/// The Sound tab: the whole sound's character, how its layers combine and
+/// its glide. (What the red pad moves is a block of the Layers tab's
+/// diagram, with the LFOs.)
+struct SoundContent: View {
+    let sound: SoundView
+    let send: (Event) -> Void
+
+    var body: some View {
+        if let status = sound.status {
+            EmptyMessage(text: status.message)
+        } else {
+            ControlGrid(groups: sound.whole, send: send)
+        }
+    }
+}
+
+/// A layer, following the red pad or not: a pad to switch it, its name
+/// and its wave; dimmed while the layer doesn't play.
+struct FollowRow: View {
+    let follow: FollowView
+    let send: (Event) -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Button(follow.on ? "Follows" : "Ignores") { send(.toggleFollowsModulation(follow.layer)) }
+                .buttonStyle(EditPadStyle(on: follow.on))
+                .help(follow.on
+                    ? tip("\(follow.label) follows the red pad: pressing it moves this layer.", "Click so it ignores it.")
+                    : tip("\(follow.label) ignores the red pad.", "Click so it follows it."))
+                .accessibilityLabel(follow.label)
+                .accessibilityValue(follow.on ? "Follows the red pad" : "Ignores the red pad")
+            Text(caps: follow.label).goKeys(.label, color: GoKeys.dim)
+            Text(follow.wave).goKeys(.name).lineLimit(1)
+            if !follow.plays {
+                Text("off").goKeys(.detail, color: GoKeys.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .opacity(follow.plays ? 1 : GoKeys.disabled)
     }
 }
 
 /// The selected layer's wave: step through waves with ‹ ›, or choose one
 /// from the list.
-private struct WaveRow: View {
+struct WaveRow: View {
     let wave: WaveView
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: "Wave") {
+        Card(title: "Waveform") {
             HStack(spacing: GoKeys.gap) {
                 ToggleGroup {
                     Button { send(.stepWave(false)) } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(FlatButtonStyle())
-                        .help("Previous wave")
+                        .buttonStyle(EditPadStyle(icon: true))
+                        .help(tip("The wave before, in the list.", "Click to use it."))
                         .accessibilityLabel("Previous wave")
                     Button { send(.stepWave(true)) } label: { Image(systemName: "chevron.right") }
-                        .buttonStyle(FlatButtonStyle())
-                        .help("Next wave")
+                        .buttonStyle(EditPadStyle(icon: true))
+                        .help(tip("The next wave, in the list.", "Click to use it."))
                         .accessibilityLabel("Next wave")
                 }
                 .fixedSize()
@@ -149,8 +119,8 @@ private struct WaveRow: View {
                 }
                 Spacer(minLength: GoKeys.gap)
                 Button("Choose…") { send(.searchWaves("")) }
-                    .buttonStyle(FlatButtonStyle())
-                    .help("Choose from every wave, by name")
+                    .buttonStyle(EditPadStyle())
+                    .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
             }
             .padding(GoKeys.page)
         }
@@ -301,7 +271,10 @@ struct KeyRangeStrip: View {
             KeyRuler(ticks: ticks, keyboard: keyboard)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .help("The layer's keys: drag an end to set it, or the middle to move both. Double-click to put them back.")
+        .help(tip(
+            "The keys this layer plays.",
+            "Drag an end to set it, or the middle to move both. Double-click to put them back."
+        ))
         .contextMenu { Button("Reset keys", action: reset) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Keys")
@@ -353,27 +326,15 @@ struct KeyRangeStrip: View {
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
-                let width = size.width
-                let held: RangeGrip.Grip
-                if let dragging {
-                    held = dragging.grip
-                } else if let found = grip.grab(at: gesture.startLocation.x, width: width) {
-                    held = found
-                } else {
-                    // Off the pad: the nearer end comes to the key.
-                    held = gesture.startLocation.x < grip.edges(width: width).from ? .low : .high
-                }
                 // Off the pad or on an end, the end comes at once; the band
                 // only once it's dragged a key.
-                if dragging == nil, case .band = held, !grip.moves(held, by: gesture.translation.width, width: width) { return }
-                let at = grip.target(held, at: gesture.location.x, moved: gesture.translation.width, width: width)
-                guard at != dragging?.at else { return }
-                dragging = (held, at)
-                switch held {
-                case .low: send(.setLayerControl(control: .keyLow, value: Int16(at)))
-                case .high: send(.setLayerControl(control: .keyHigh, value: Int16(at)))
+                guard let step = grip.step(gesture, width: size.width, held: dragging, rule: .init(offBandTakesNearerEnd: true)) else { return }
+                dragging = step
+                switch step.grip {
+                case .low: send(.setLayerControl(control: .keyLow, value: Int16(step.at)))
+                case .high: send(.setLayerControl(control: .keyHigh, value: Int16(step.at)))
                 // Both ends in one change, so neither holds the other back.
-                case let .band(from, to): send(.setLayerKeys(low: UInt8(from + at), high: UInt8(to + at)))
+                case let .band(from, to): send(.setLayerKeys(low: UInt8(from + step.at), high: UInt8(to + step.at)))
                 }
             }
             .onEnded { _ in dragging = nil }

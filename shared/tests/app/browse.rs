@@ -1,0 +1,130 @@
+//! The sound browser: lists, search, banks, favourites and recents.
+
+use crate::shell::*;
+
+#[test]
+fn lists_every_sound_by_category() {
+    let shell = Shell::with_settings(None);
+    let view = shell.view();
+    assert_eq!(view.count, "1,383 sounds");
+    assert_eq!(view.search_prompt, "Search all sounds");
+    assert_eq!(view.sections[0].title, "Acoustic piano");
+    assert_eq!(view.sections[0].rows[0].name, "88StageGrand");
+    assert_eq!(view.sections[0].rows[0].address, "87·64·001");
+    assert_eq!(view.connection.label, "No keyboard");
+}
+
+#[test]
+fn searches_names_and_categories() {
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::Search("warm pad".into()));
+    let view = shell.view();
+    assert_eq!(view.sections.len(), 1);
+    assert_eq!(view.sections[0].title, "Best matches");
+    let names: Vec<&str> = view.sections[0]
+        .rows
+        .iter()
+        .map(|r| r.name.as_str())
+        .collect();
+    assert!(names[0].to_lowercase().starts_with("warm pad"), "{names:?}");
+    assert!(names.iter().all(|n| n.to_lowercase().contains("warm")));
+
+    shell.send(Event::Search("zzzz".into()));
+    let view = shell.view();
+    assert_eq!(view.count, "0 matches");
+    assert_eq!(view.empty.as_deref(), Some("No sounds match “zzzz”"));
+}
+
+#[test]
+fn the_tree_lists_banks_and_their_categories_with_counts() {
+    let mut shell = Shell::with_settings(None);
+    let view = shell.view();
+    let places: Vec<(&str, &str, bool)> = view
+        .places
+        .iter()
+        .map(|p| (p.label.as_str(), p.count.as_str(), p.selected))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            ("All sounds", "1,383", true),
+            ("Favourites", "0", false),
+            ("Recent", "0", false),
+            ("Presets", "0", false)
+        ]
+    );
+    let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
+    assert_eq!(banks, ["JUNO-DS", "GM2", "GM2 Drums"]);
+    let drums = &view.banks[2];
+    assert_eq!(drums.bank.count, "2"); // a drum kit and an SFX kit
+    assert!(!drums.holds_selection);
+
+    let organ = Place::Category {
+        bank: Bank::JunoDs,
+        category: Category::Organ,
+    };
+    shell.send(Event::Open(organ));
+    let view = shell.view();
+    assert_eq!(view.place_title, "JUNO-DS › Organ");
+    assert_eq!(view.search_prompt, "Search Organ");
+    assert!(view.banks[0].holds_selection);
+    let node = view.banks[0]
+        .categories
+        .iter()
+        .find(|c| c.place == organ)
+        .unwrap();
+    assert!(node.selected);
+    assert_eq!(node.label, "Organ");
+    assert_eq!(view.count, format!("{} sounds", node.count));
+    assert_eq!(view.sections.len(), 1);
+    assert_eq!(view.sections[0].title, "", "the place header names it");
+    assert_eq!(
+        view.sections[0].rows[0].category, "",
+        "grouped: no category"
+    );
+    shell.send(Event::Search("organ".into()));
+    assert_eq!(shell.view().sections[0].rows[0].category, "Organ");
+    shell.send(Event::Search(String::new()));
+
+    shell.send(Event::Open(Place::Bank(Bank::Gm2Drums)));
+    assert_eq!(shell.view().count, "2 sounds");
+}
+
+#[test]
+fn next_and_previous_step_through_the_list_and_wrap() {
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::Search("grand".into()));
+    let ids = shell.listed();
+    assert!(ids.len() > 2);
+
+    shell.send(Event::Next);
+    assert_eq!(shell.view().current.unwrap().id, ids[0]);
+    shell.send(Event::Next);
+    assert_eq!(shell.view().current.unwrap().id, ids[1]);
+    shell.send(Event::Previous);
+    shell.send(Event::Previous);
+    assert_eq!(shell.view().current.unwrap().id, *ids.last().unwrap());
+}
+
+#[test]
+fn favourites_and_recents_have_their_tabs() {
+    let mut shell = Shell::with_settings(None);
+    let piano = shell.id_of("JUNO Piano 1");
+    let grand = shell.id_of("88StageGrand");
+    shell.send(Event::ToggleFavourite(piano));
+    shell.send(Event::Select(grand));
+    shell.send(Event::Select(piano));
+
+    shell.send(Event::Open(Place::Favourites));
+    assert_eq!(shell.listed(), [piano]);
+    shell.send(Event::Open(Place::Recent));
+    assert_eq!(shell.listed(), [piano, grand], "most recent first");
+
+    shell.send(Event::ToggleFavourite(piano));
+    shell.send(Event::Open(Place::Favourites));
+    assert_eq!(shell.listed(), [0_u32; 0]);
+    assert_eq!(
+        shell.view().empty.as_deref(),
+        Some("Star a sound to keep it here")
+    );
+}

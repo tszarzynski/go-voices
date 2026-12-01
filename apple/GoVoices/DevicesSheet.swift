@@ -98,7 +98,7 @@ struct DevicesSheet: View {
             CardRow(title: Wording.seamless, hint: Wording.seamlessHint) {
                 Button(view.seamless ? "On" : "Off") { send(.setSeamless(!view.seamless)) }
                     .buttonStyle(FlatButtonStyle(on: view.seamless))
-                    .help("\(Wording.seamless): \(Wording.tap.lowercased()) to switch")
+                    .help(tip("\(Wording.seamless): \(Wording.seamlessHint)", "\(Wording.tap) to switch it \(view.seamless ? "off" : "on")."))
                     .accessibilityLabel(Wording.seamless)
                     .accessibilityValue(view.seamless ? "On" : "Off")
             }

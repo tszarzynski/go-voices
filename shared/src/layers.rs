@@ -5,7 +5,17 @@
 //! with them. Changes belong to the sound: picking another one forgets them,
 //! as the keyboard does.
 
-use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
+#![allow(
+    clippy::wildcard_imports,
+    reason = "one module, its parts in files: each sees the others as its own"
+)]
+
+use alloc::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    format,
+    string::String,
+    vec::Vec,
+};
 
 use catalogue::{Category, Wave};
 use facet::Facet;
@@ -14,17 +24,28 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::Model,
     browse, go_keys,
-    layer::{self, Bytes, LAYERS, LayerControl, Place, Sound},
+    layer::{self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, Sound},
 };
+
+mod edit;
+mod reads;
+mod waves;
+
+pub use edit::*;
+pub use reads::*;
+pub use waves::*;
 
 /// The Edit panel's tabs.
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]
 pub enum Tab {
-    /// The part's and the keyboard's settings.
+    /// The part's settings, kept with it when its sound changes.
     #[default]
+    Part,
+    /// The whole sound's character and glide.
     Sound,
-    /// The sound's layers.
+    /// The sound's layers, a part of one at a time as the sound flows,
+    /// and where they meet: the mix and the red pad.
     Layers,
 }
 
@@ -35,11 +56,18 @@ pub struct Layers {
     read: Option<Sound>,
     /// Coming back: what has so far, and which blocks are whole.
     incoming: Sound,
-    received: [bool; LAYERS as usize + 1],
+    /// By block: the tone mix table, the tones, the common settings.
+    received: [bool; layer::COMMON as usize + 1],
     /// Asked for from this keyboard part, not all back yet.
     reading: Option<u8>,
+    /// Which read it asked for ([`Reads`]): a reply to any other is
+    /// another sound's.
+    read_id: u32,
     /// Bytes changed: each one's value, and what it was.
     pub(crate) edits: BTreeMap<Place, (u8, u8)>,
+    /// Some change holds only part of a value ([`Self::restore`]), until
+    /// the sound is read and it's made whole.
+    partial: bool,
 }
 
 impl Layers {
@@ -56,40 +84,155 @@ impl Layers {
         self.byte(place).unwrap_or_default()
     }
 
+    /// The sound as it is now, a byte at a time (0 where unknown): what
+    /// settings are read from.
+    pub(crate) fn sound(&self) -> impl Fn(Place) -> u8 + Copy + '_ {
+        move |place| self.byte_or_zero(place)
+    }
+
     /// Read from the keyboard: there's something to edit.
     pub(crate) const fn ready(&self) -> bool {
         self.read.is_some()
     }
 
-    /// The changed bytes, to write after the sound.
+    /// The changed bytes, to write after the sound: each value whole. A
+    /// part of one (from settings saved before values were kept whole) the
+    /// keyboard would ignore: it waits for the sound's read to be made
+    /// whole ([`Self::partial`]).
     pub(crate) fn bytes(&self) -> Bytes {
         self.edits
             .iter()
+            .filter(|&(&place, _)| !self.partial || self.is_whole(place))
             .map(|(&place, &(value, _))| (place, value))
             .collect()
     }
 
-    /// A new sound: nothing read, nothing changed.
+    /// Changes kept from before (settings saved): some may hold part of a
+    /// value, from a build before values were kept whole.
+    pub(crate) fn restore(&mut self, edits: BTreeMap<Place, (u8, u8)>) {
+        self.edits = edits;
+        self.partial = self.edits.keys().any(|&place| !self.is_whole(place));
+    }
+
+    /// Whether every byte of `place`'s value is among the changes.
+    fn is_whole(&self, place: Place) -> bool {
+        layer::whole_value(place)
+            .iter()
+            .all(|place| self.edits.contains_key(place))
+    }
+
+    /// Some change holds only part of a value: the sound must be read to
+    /// make it whole. Known when changes are restored, until healed.
+    pub(crate) const fn partial(&self) -> bool {
+        self.partial
+    }
+
+    /// These bytes, each with the rest of its value as it is now: the
+    /// keyboard takes a value of several bytes only whole.
+    fn whole(&self, bytes: &[(Place, u8)]) -> Bytes {
+        bytes
+            .iter()
+            .flat_map(|&(place, _)| layer::whole_value(place))
+            .filter_map(|place| Some((place, self.byte(place)?)))
+            .chain(bytes.iter().copied())
+            .collect()
+    }
+
+    /// A new sound: nothing read, nothing changed. Replies still to come
+    /// answer a read it no longer waits for.
     pub(crate) fn forget(&mut self) {
         *self = Self::default();
     }
 
-    /// Changes these bytes, remembering what each was. A byte back at what
-    /// it was is no longer a change.
+    /// Bytes of values of several bytes that a change (from settings saved
+    /// before they were kept whole) holds only part of, now the sound is
+    /// read: the rest as the sound has them, kept and to be written.
+    fn heal(&mut self) -> Vec<(Place, u8)> {
+        let Some(read) = &self.read else {
+            return Vec::new();
+        };
+        let missing: Vec<(Place, u8)> = self
+            .edits
+            .keys()
+            .flat_map(|&place| layer::whole_value(place))
+            .filter(|place| !self.edits.contains_key(place))
+            .filter_map(|place| Some((place, read.get(place)?)))
+            .collect();
+        for &(place, byte) in &missing {
+            self.edits.insert(place, (byte, byte));
+        }
+        self.partial = false;
+        // Each such value whole, as changed.
+        self.whole(&missing).into_iter().collect()
+    }
+
+    /// Changes these bytes, remembering what each was. A value back at what
+    /// it was is no longer a change. A value of several bytes is kept
+    /// whole while any of its bytes is changed, so it's written whole.
     fn change(&mut self, bytes: &[(Place, u8)]) {
         for &(place, value) in bytes {
-            let was = self
-                .edits
-                .get(&place)
-                .map(|&(_, was)| was)
-                .or_else(|| self.read.as_ref()?.get(place));
-            let Some(was) = was else { continue };
-            if value == was {
-                self.edits.remove(&place);
-            } else {
-                self.edits.insert(place, (value, was));
+            let Some(was) = self.was(place) else { continue };
+            self.edits.insert(place, (value, was));
+        }
+        let touched: BTreeSet<Vec<Place>> = bytes
+            .iter()
+            .map(|&(place, _)| layer::whole_value(place))
+            .collect();
+        for value in touched {
+            let changed = value
+                .iter()
+                .any(|place| self.edits.get(place).is_some_and(|&(now, was)| now != was));
+            for &place in &value {
+                if changed {
+                    if let Some(was) = self.was(place) {
+                        self.edits.entry(place).or_insert((was, was));
+                    }
+                } else {
+                    self.edits.remove(&place);
+                }
             }
         }
+    }
+
+    /// A route given CC 1 as its source that's no longer used for anything
+    /// changed (a target or amount, or a layer's switch turned on): its
+    /// source back as it was, and the switches turned off when it was
+    /// given it.
+    fn stale_routes(&self) -> Vec<(Place, u8)> {
+        let changed = |place: Place| {
+            self.edits
+                .get(&place)
+                .filter(|&&(now, was)| now != was)
+                .copied()
+        };
+        (0..ROUTE_COUNT)
+            .flat_map(|route| {
+                let source = layer::route_source(route);
+                let Some((_, was)) = changed(source) else {
+                    return Vec::new();
+                };
+                let used = layer::route_places(route).any(|place| {
+                    changed(place).is_some_and(|(now, _)| place.0 == COMMON || now != 0)
+                });
+                if used {
+                    return Vec::new();
+                }
+                core::iter::once((source, was))
+                    .chain(
+                        layer::route_places(route)
+                            .filter_map(|place| Some((place, changed(place)?.1))),
+                    )
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// What a byte was before any change.
+    fn was(&self, place: Place) -> Option<u8> {
+        self.edits
+            .get(&place)
+            .map(|&(_, was)| was)
+            .or_else(|| self.read.as_ref()?.get(place))
     }
 
     /// What these bytes were before any change.
@@ -103,12 +246,7 @@ impl Layers {
     /// Part of the sound came back. True once all of it has.
     fn receive(&mut self, block: u8, index: usize, data: &[u8]) -> bool {
         self.incoming.fill(block, index, data);
-        let size = if block == 0 {
-            layer::MIX_SIZE
-        } else {
-            layer::TONE_SIZE
-        };
-        if index + data.len() >= size {
+        if index + data.len() >= layer::block_size(block) {
             self.received[usize::from(block)] = true;
         }
         if self.received.iter().all(|&whole| whole) {
@@ -149,291 +287,6 @@ pub fn drums(model: &Model) -> bool {
 }
 
 /// The Layers tab is showing.
-pub fn showing(model: &Model) -> bool {
-    model.editor && model.tab == Tab::Layers
-}
-
-/// Asks for the part being edited's sound, if the Layers tab shows it and
-/// it isn't read or being read.
-pub fn reads(model: &mut Model) -> Vec<u8> {
-    let connected = model.midi.connected().next().is_some();
-    let part = model.part(model.editing());
-    if !showing(model) || !connected || drums(model) {
-        return Vec::new();
-    }
-    let layers = current_mut(model);
-    // Asked for already, from the part it plays on now.
-    if layers.ready() || layers.reading == Some(part) {
-        return Vec::new();
-    }
-    layers.reading = Some(part);
-    layers.incoming = Sound::default();
-    layers.received = Default::default();
-    go_keys::read_sound(part)
-}
-
-/// Takes what a keyboard sent: parts of the sounds asked for. True if a
-/// sound is now whole.
-pub fn receive(model: &mut Model, bytes: &[u8]) -> bool {
-    let mut whole = false;
-    for (address, data) in go_keys::writes(bytes) {
-        let reading = model
-            .parts
-            .iter_mut()
-            .filter(|part| part.layers.reading == Some(part.playing));
-        for part in reading {
-            if let Some((block, index)) = go_keys::in_sound(part.playing, address) {
-                whole |= part.layers.receive(block, index, &data);
-            }
-        }
-    }
-    whole
-}
-
-/// Forgets what was asked for, so it's asked again: the keyboard went, or
-/// a new one came.
-pub fn forget_reads(model: &mut Model) {
-    for part in &mut model.parts {
-        part.layers.reading = None;
-    }
-}
-
-/// The selected layer's setting, as it is now.
-pub fn value(model: &Model, control: LayerControl) -> Option<i16> {
-    let layers = current(model);
-    layers
-        .ready()
-        .then(|| control.value(model.layer, |place| layers.byte_or_zero(place)))
-}
-
-/// The selected layer's setting, as the sound had it.
-pub fn original(model: &Model, control: LayerControl) -> Option<i16> {
-    let layers = current(model);
-    let read = layers.read.as_ref()?;
-    Some(control.value(model.layer, |place| {
-        layers
-            .edits
-            .get(&place)
-            .map_or_else(|| read.get(place).unwrap_or_default(), |&(_, was)| was)
-    }))
-}
-
-/// Writes these bytes of the part being edited's sound, keeping them as
-/// changes.
-fn write(model: &mut Model, bytes: &[(Place, u8)]) -> Vec<u8> {
-    let part = model.part(model.editing());
-    current_mut(model).change(bytes);
-    go_keys::sound_bytes(part, &bytes.iter().copied().collect())
-}
-
-/// Changes the selected layer's setting.
-pub fn set(model: &mut Model, control: LayerControl, value: i16) -> Vec<u8> {
-    if !current(model).ready() {
-        return Vec::new();
-    }
-    let value = in_range(model, control, value);
-    let mut bytes = end_solo(model);
-    let changes = control.bytes(model.layer, value);
-    bytes.extend(write(model, &changes));
-    bytes
-}
-
-/// A range's ends can't cross; a key range reaching the keyboard's end
-/// takes in every key past it, as the sounds' own ranges do.
-fn in_range(model: &Model, control: LayerControl, value: i16) -> i16 {
-    let other = |control| value_of(model, control);
-    let key = u8::try_from(value.clamp(0, 127)).unwrap_or_default();
-    match control {
-        LayerControl::KeyLow if key <= go_keys::FIRST => i16::from(go_keys::to_ends(key, key).0),
-        LayerControl::KeyHigh if key >= go_keys::LAST => i16::from(go_keys::to_ends(key, key).1),
-        LayerControl::KeyLow => value.min(other(LayerControl::KeyHigh)),
-        LayerControl::KeyHigh => value.max(other(LayerControl::KeyLow)),
-        LayerControl::VelocityLow => value.min(other(LayerControl::VelocityHigh)),
-        LayerControl::VelocityHigh => value.max(other(LayerControl::VelocityLow)),
-        _ => value,
-    }
-}
-
-fn value_of(model: &Model, control: LayerControl) -> i16 {
-    value(model, control).unwrap_or_default()
-}
-
-/// Puts the selected layer's setting back as the sound had it.
-pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
-    original(model, control).map_or_else(Vec::new, |value| set(model, control, value))
-}
-
-/// Edits `layer`, and switches it on or off.
-pub fn toggle(model: &mut Model, layer: u8) -> Vec<u8> {
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    model.layer = layer;
-    let on = value_of(model, LayerControl::Switch) == 1;
-    set(model, LayerControl::Switch, i16::from(!on))
-}
-
-/// Sets the selected layer's keys, both ends in one write so neither is
-/// held back by the other: in order, and at the keyboard's ends taking in
-/// every key past them.
-pub fn set_keys(model: &mut Model, low: u8, high: u8) -> Vec<u8> {
-    let (low, high) = (low.min(high).min(127), high.max(low).min(127));
-    let (low, high) = go_keys::to_ends(low, high);
-    write_keys(model, i16::from(low), i16::from(high))
-}
-
-/// Puts the selected layer's keys back as the sound had them: both ends
-/// at once, so neither is held back by the other's changed end.
-pub fn reset_keys(model: &mut Model) -> Vec<u8> {
-    original(model, LayerControl::KeyLow)
-        .zip(original(model, LayerControl::KeyHigh))
-        .map_or_else(Vec::new, |(low, high)| write_keys(model, low, high))
-}
-
-/// Writes the selected layer's two key ends together.
-fn write_keys(model: &mut Model, low: i16, high: i16) -> Vec<u8> {
-    if !current(model).ready() {
-        return Vec::new();
-    }
-    let mut bytes = end_solo(model);
-    let changes: Vec<(Place, u8)> = [(LayerControl::KeyLow, low), (LayerControl::KeyHigh, high)]
-        .into_iter()
-        .flat_map(|(control, value)| control.bytes(model.layer, value))
-        .collect();
-    bytes.extend(write(model, &changes));
-    bytes
-}
-
-/// Puts a layer (or, with `None`, every layer) back as the sound had it.
-pub fn reset_layers(model: &mut Model, layer: Option<u8>) -> Vec<u8> {
-    let mut bytes = end_solo(model);
-    let layers = current(model);
-    let places = layers
-        .edits
-        .keys()
-        .copied()
-        .filter(|&place| layer.is_none_or(|layer| layer::owns(layer, place)));
-    let originals = layers.originals(places);
-    bytes.extend(write(model, &originals));
-    bytes
-}
-
-/// Copies a layer as it is now, to paste later.
-pub fn copy(model: &mut Model, layer: u8) {
-    let layers = current(model);
-    if !layers.ready() || layer >= LAYERS {
-        return;
-    }
-    let mut tone = [0; layer::TONE_SIZE];
-    for (index, byte) in (0u8..).zip(&mut tone) {
-        *byte = layers.byte((layer + 1, index)).unwrap_or_default();
-    }
-    let sound = model.sound(model.editing()).map(|patch| patch.name.clone());
-    model.copied = Some(Copied { tone, layer, sound });
-}
-
-/// Pastes the layer copied onto `layer`, switched on: its wave and every
-/// setting, as changes.
-pub fn paste(model: &mut Model, layer: u8) -> Vec<u8> {
-    let Some(tone) = model.copied.as_ref().map(|copied| copied.tone) else {
-        return Vec::new();
-    };
-    if !current(model).ready() || layer >= LAYERS {
-        return Vec::new();
-    }
-    let mut bytes = end_solo(model);
-    let mut changes: Vec<(Place, u8)> = (0u8..)
-        .zip(tone)
-        .map(|(index, byte)| ((layer + 1, index), byte))
-        .collect();
-    changes.extend(LayerControl::Switch.bytes(layer, 1));
-    bytes.extend(write(model, &changes));
-    bytes
-}
-
-/// Plays one layer alone (`Some`), or every one again (`None`), without
-/// changing the sound.
-pub fn solo(model: &mut Model, layer: Option<u8>) -> Vec<u8> {
-    let mut bytes = end_solo(model);
-    let part = model.part(model.editing());
-    let Some(layer) = layer.filter(|&layer| layer < LAYERS && current(model).ready()) else {
-        return bytes;
-    };
-    model.solo = Some(layer);
-    let switches: Bytes = (0..LAYERS)
-        .flat_map(|other| LayerControl::Switch.bytes(other, i16::from(other == layer)))
-        .collect();
-    bytes.extend(go_keys::sound_bytes(part, &switches));
-    bytes
-}
-
-/// Ends a solo: each layer's switch back as it is.
-pub fn end_solo(model: &mut Model) -> Vec<u8> {
-    if model.solo.take().is_none() {
-        return Vec::new();
-    }
-    let part = model.part(model.editing());
-    let layers = current(model);
-    let switches: Bytes = (0..LAYERS)
-        .flat_map(|layer| {
-            let on = LayerControl::Switch.value(layer, |place| layers.byte_or_zero(place));
-            LayerControl::Switch.bytes(layer, on)
-        })
-        .collect();
-    go_keys::sound_bytes(part, &switches)
-}
-
-/// The selected layer's wave: its group and number.
-pub fn wave(model: &Model) -> Option<(u16, u16)> {
-    let layers = current(model);
-    layers
-        .ready()
-        .then(|| layer::wave(model.layer, |place| layers.byte_or_zero(place)))
-}
-
-/// The waves a layer can be given: each stereo pair once, by its left wave.
-pub fn choosable(model: &Model) -> impl Iterator<Item = &Wave> {
-    model.waves.all().iter().filter(|wave| !wave.is_right())
-}
-
-/// Gives the selected layer a wave, and its right one for a stereo pair.
-pub fn set_wave(model: &mut Model, group: u16, number: u16) -> Vec<u8> {
-    let Some(wave) = model.waves.get(group, number).copied() else {
-        return Vec::new();
-    };
-    if !current(model).ready() {
-        return Vec::new();
-    }
-    let right = model.waves.right_of(&wave).map_or(0, |right| right.number);
-    let mut bytes = end_solo(model);
-    let changes = layer::wave_bytes(model.layer, group, number, right);
-    bytes.extend(write(model, &changes));
-    bytes
-}
-
-/// The next (or previous) wave for the selected layer, wrapping around.
-pub fn step_wave(model: &mut Model, forward: bool) -> Vec<u8> {
-    let Some(now) = wave(model) else {
-        return Vec::new();
-    };
-    let waves: Vec<(u16, u16)> = choosable(model).map(|w| (w.group, w.number)).collect();
-    browse::step(&waves, Some(now), forward)
-        .map_or_else(Vec::new, |(group, number)| set_wave(model, group, number))
-}
-
-/// The waves the picker lists, for its search.
-pub fn listed_waves<'a>(model: &'a Model, query: &str) -> impl Iterator<Item = &'a Wave> {
-    let query = query.trim().to_lowercase();
-    choosable(model).filter(move |wave| wave.name.to_lowercase().contains(&query))
-}
-
-/// A layer's wave name, from the sound as it is now.
-pub fn wave_name(model: &Model, layer: u8) -> String {
-    let layers = current(model);
-    let (group, number) = layer::wave(layer, |place| layers.byte_or_zero(place));
-    match model.waves.get(group, number) {
-        Some(wave) => wave.shown_name().into(),
-        None if number == 0 => "No wave".into(),
-        None => format!("Wave {group}·{number}"),
-    }
+pub const fn showing(model: &Model) -> bool {
+    model.editor && matches!(model.tab, Tab::Sound | Tab::Layers)
 }

@@ -186,9 +186,14 @@ struct HelpView: View {
         ]),
         Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
-            point("Sound:", "level, pan, octave, tuning, tone, envelope, vibrato and effect sends."),
-            point("Layers:", "the sound itself, up to four layers, each with its wave, keys, velocities, filter, envelopes and LFOs. Solo one to hear it alone."),
-            point("Changed settings", "show a red ring; Reset puts the tab back as the sound has it."),
+            point("Part:", "level, pan, octave, tuning, offsets on the sound's filter, envelope and vibrato, and effect sends. Kept when you pick another sound."),
+            point("Sound:", "the whole sound, reset when you pick another (a preset keeps it): its character and its glide."),
+            point("Layers:", "a pad for each layer, since each has its own wave, pitch, filter and amp, its own LFOs, step LFO and range: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. Click a block to show its settings below."),
+            point("Whole sound:", "the Mix (how the layers combine: in pairs, through the booster or ring modulation, or picked by velocity) and the Red pad (what pressing it moves)."),
+            point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
+            point("Hover over a knob", "to see what it does to the sound."),
+            point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play."),
+            point("Changed settings", "show a red ring; Reset puts the tab back as it was."),
         ]),
         Topic(icon: "square.stack", title: "Presets", points: [
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),
@@ -196,7 +201,7 @@ struct HelpView: View {
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
         ]),
         Topic(icon: "gearshape", title: "The keyboard sheet", points: [
-            point("Keyboards", "to connect, the MIDI channel, and the reverb and chorus every part shares."),
+            point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), and the tempo that synced LFOs follow."),
             point("Seamless switching:", "notes you're holding keep their sound when you pick another."),
         ]),
     ]

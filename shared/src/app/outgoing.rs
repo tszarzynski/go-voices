@@ -1,0 +1,163 @@
+//! What goes to the keyboards: a part's sound and settings, the whole state, and sending it, paced.
+
+use super::*;
+
+/// Every setting of part `index`, changed or the keyboard's own; not its
+/// octave, which is in its zone and goes with the keys.
+pub(super) fn every_setting(model: &Model, index: usize) -> Edits {
+    let edits = &model.parts[index].edits;
+    Control::part_controls()
+        .filter(|&control| control != Control::Octave)
+        .map(|control| {
+            let value = edits
+                .get(&control)
+                .copied()
+                .unwrap_or_else(|| control.default(parts::scope(index)));
+            (control, value)
+        })
+        .collect()
+}
+
+/// The whole keyboard's settings to write: every one (`all`, a preset
+/// recalled: the last one's may be on the keyboard), or on connect, the
+/// tempo and the reverb's and chorus's types and settings only if changed
+/// or written since launch (the keyboard keeps its own otherwise).
+pub(super) fn keyboard_settings(model: &Model, all: bool) -> Edits {
+    Control::KEYBOARD_GROUPS
+        .iter()
+        .flat_map(|group| group.controls.iter().copied())
+        .filter(|&control| {
+            all || matches!(control.target(), Target::Keyboard(_)) && control != Control::Tempo
+                || model.value(control) != model.default_value(control)
+                || model.touched.contains(&control)
+        })
+        .map(|control| (control, model.value(control)))
+        .collect()
+}
+
+/// A part's sound (as `patch`), these settings, then its changed layers,
+/// written to the part it plays on now. The settings go after the sound:
+/// the keyboard may reset a part's settings when its patch changes.
+pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: &Edits) -> Vec<u8> {
+    let mut bytes = patch;
+    bytes.extend(go_keys::settings(Scope::Part(model.part(index)), settings));
+    // After the settings: a muted part stays silent whatever its level.
+    if model.parts[index].muted {
+        bytes.extend(level(model, index));
+    }
+    let layers = model.parts[index].layers.bytes();
+    if !layers.is_empty() {
+        bytes.extend(go_keys::sound_bytes(model.part(index), &layers));
+    }
+    bytes.extend(layers::solo_again(model, index));
+    bytes
+}
+
+/// A part's sound and every one of its settings, written to the part it
+/// plays on now, which may have been left with another sound's.
+pub(super) fn whole_part(model: &Model, index: usize) -> Vec<u8> {
+    let patch = model
+        .sound(index)
+        .map(|patch| go_keys::part_patch(model.part(index), patch))
+        .unwrap_or_default();
+    part_bytes(model, index, patch, &every_setting(model, index))
+}
+
+/// A part's new sound and its changed settings. The first part's sound goes
+/// as bank select and program change on the channel, which reaches part 1;
+/// with more parts, or with seamless switching, it's written to its part
+/// directly, like the others.
+pub(super) fn sound(model: &Model, index: usize) -> Vec<u8> {
+    let mut patch = Vec::new();
+    if let Some(sound) = model.sound(index) {
+        if index == 0 && !model.seamless {
+            patch.extend(sound.select_bytes(model.channel));
+        }
+        if model.parts.len() > 1 || model.seamless {
+            patch.extend(go_keys::part_patch(model.part(index), sound));
+        }
+    }
+    part_bytes(model, index, patch, &model.parts[index].edits)
+}
+
+/// After parts move: every part's sound and settings where it plays now,
+/// the keys, and every other part off.
+pub(super) fn everything(model: &Model) -> Vec<u8> {
+    let mut bytes: Vec<u8> = (0..model.parts.len())
+        .flat_map(|index| whole_part(model, index))
+        .collect();
+    bytes.extend(parts::zones(model));
+    bytes.extend(parts::others_off(model));
+    bytes
+}
+
+/// Everything a keyboard needs to play as the app has it: every part and
+/// every setting, as they may have changed while it was away, and every
+/// other part off, as it may still be split from before.
+pub(super) fn state(model: &Model) -> Vec<u8> {
+    let mut bytes = everything(model);
+    bytes.extend(go_keys::settings(
+        Scope::Keyboard,
+        &keyboard_settings(model, false),
+    ));
+    bytes
+}
+
+/// The time between messages to a keyboard: a GO:KEYS loses `SysEx` sent
+/// faster (checked: a few KB at once lost messages; one every 10 ms lost
+/// none of 16 KB).
+pub(super) const GAP: core::time::Duration = core::time::Duration::from_millis(10);
+
+/// Sends these bytes, if any, to every connected keyboard.
+pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
+    let devices: Vec<String> = model.midi.connected().map(String::from).collect();
+    send_to(model, &devices, bytes)
+}
+
+/// Sends these bytes, if any, to these keyboards: whole messages, each data
+/// set keyed by where it writes, so a newer one for the same place replaces
+/// it while it waits its turn.
+pub(super) fn send_to(
+    model: &mut Model,
+    devices: &[String],
+    bytes: &[u8],
+) -> Command<Effect, Event> {
+    if bytes.is_empty() {
+        return Command::done();
+    }
+    let messages: Vec<MidiMessage> = go_keys::messages(bytes)
+        .into_iter()
+        .map(|message| MidiMessage {
+            bytes: message.bytes,
+            key: message.place.map(Vec::from),
+        })
+        .collect();
+    Command::all(
+        devices
+            .iter()
+            .map(|device| model.midi.send(device, messages.iter().cloned()))
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// After a change: keeps the settings, sends these bytes (if any) to every
+/// connected keyboard and redraws.
+/// Also asks for the sound the Layers tab shows, if it needs reading.
+pub(super) fn commit(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
+    bytes.extend(layers::reads(model));
+    let snapshot = settings::snapshot(model);
+    model.note_preset_edited(&snapshot.setup);
+    let save = if model.stored == Stored::Read {
+        settings::save(&snapshot).build()
+    } else {
+        Command::done()
+    };
+    save.and(send(model, &bytes)).and(render())
+}
+
+/// After a change only of what's shown: sends these bytes (if any), asks
+/// for the sound the Layers tab shows if it needs reading, and redraws.
+pub(super) fn look(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
+    bytes.extend(layers::reads(model));
+    send(model, &bytes).and(render())
+}

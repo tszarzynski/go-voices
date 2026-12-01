@@ -1,0 +1,72 @@
+//! Where the app runs, and the browser's places.
+
+use super::*;
+
+/// Where the app runs: it decides how Bluetooth keyboards are paired.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum Platform {
+    /// Paired in Audio MIDI Setup.
+    #[default]
+    Mac,
+    /// Paired in the system's Bluetooth MIDI sheet, opened from the app.
+    Ios,
+    /// Scanned for and connected in the app.
+    Android,
+}
+
+/// A place in the sidebar tree: which patches the list holds before
+/// searching.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum Place {
+    /// The whole catalogue.
+    #[default]
+    All,
+    /// Starred patches.
+    Favourites,
+    /// The last patches picked, most recent first.
+    Recent,
+    /// The presets: the list shows them instead of sounds.
+    Presets,
+    /// One bank.
+    Bank(Bank),
+    /// One category of one bank.
+    Category {
+        /// The bank.
+        bank: Bank,
+        /// The category.
+        category: Category,
+    },
+}
+
+impl Place {
+    /// The bank it's in, if it's in one.
+    #[must_use]
+    pub const fn bank(self) -> Option<Bank> {
+        match self {
+            Self::Bank(bank) | Self::Category { bank, .. } => Some(bank),
+            Self::All | Self::Favourites | Self::Recent | Self::Presets => None,
+        }
+    }
+
+    /// Its category, if it's one.
+    #[must_use]
+    pub const fn category(self) -> Option<Category> {
+        match self {
+            Self::Category { category, .. } => Some(category),
+            _ => None,
+        }
+    }
+}
+
+/// Where the settings kept are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stored {
+    /// Not read yet.
+    Loading,
+    /// Read, or there were none: changes are saved.
+    Read,
+    /// Kept, but not in a form this build reads.
+    Unreadable,
+}

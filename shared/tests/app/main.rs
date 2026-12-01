@@ -1,0 +1,19 @@
+//! The core, driven through `crux_core::Core` by a fake shell that records
+//! what it was asked to do.
+
+#![allow(
+    clippy::wildcard_imports,
+    reason = "the tests share one harness: each module sees it as its own"
+)]
+
+mod shell;
+
+mod browse;
+mod keyboard;
+mod layers;
+mod parts;
+mod persistence;
+mod presets;
+mod reads;
+mod red_pad;
+mod seamless;

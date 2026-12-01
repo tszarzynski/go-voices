@@ -1,0 +1,250 @@
+import App
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
+
+/// The one dotted outline: on the selected layer card, and on Add part.
+struct DottedOutline: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: GoKeys.radius)
+            .strokeBorder(Pad.silver.base, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, 4]))
+    }
+}
+
+extension View {
+    /// A panel set into the red body: its corners rounded.
+    func panel() -> some View {
+        clipShape(RoundedRectangle(cornerRadius: GoKeys.s(12)))
+    }
+}
+
+/// The mark on what's selected in a list: a lighter fill behind it, its
+/// text brighter (as the rows set it).
+struct SelectedRim: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content.background {
+            if on {
+                RoundedRectangle(cornerRadius: GoKeys.radius)
+                    .fill(GoKeys.control)
+                    .padding(.horizontal, GoKeys.tight)
+            }
+        }
+    }
+}
+
+extension View {
+    /// A lighter fill while `on`.
+    func selectedRim(_ on: Bool) -> some View { modifier(SelectedRim(on: on)) }
+}
+
+/// A pad button, as the keyboard's: small caps on a dotted pad, silver
+/// when `on` (selected), wine-red otherwise. `compact` makes it shorter.
+struct FlatButtonStyle: ButtonStyle {
+    var on = false
+    var compact = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, GoKeys.gap)
+            .frame(minHeight: GoKeys.s(compact ? 22 : 28))
+            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed))
+    }
+}
+
+/// The editor's one pad: every pad in the Edit panel (tabs, Reset,
+/// switches, choices, Solo, Follows) is this size, as tall as a menu
+/// (`EditPad.height`) and at least `EditPad.width` wide, so they line up
+/// as one row of keyboard pads. An `icon` pad is square.
+struct EditPadStyle: ButtonStyle {
+    var on = false
+    var icon = false
+
+    static var height: CGFloat { GoKeys.s(30) }
+    static var width: CGFloat { GoKeys.s(64) }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, icon ? 0 : GoKeys.gap)
+            .frame(minWidth: icon ? Self.height : Self.width, minHeight: Self.height)
+            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed))
+    }
+}
+
+/// A pad's face: its caps, its colour and its dotted fill.
+struct PadFace: ViewModifier {
+    let pad: Pad
+    let pressed: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .font(GoKeysText.label.font)
+            .tracking(GoKeysText.label.tracking)
+            .textCase(.uppercase)
+            .foregroundStyle(pad.text)
+            .lineLimit(1)
+            .background { PadFill(pad: pad).brightness(pressed ? 0.08 : 0) }
+            .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+            .focusEffectDisabled()
+    }
+}
+
+/// A round button drawn on a pad, as printed on a display: an outline in
+/// the pad's text colour; `on`, filled with it.
+struct OutlineButtonStyle: ButtonStyle {
+    let pad: Pad
+    var on = false
+
+    private var size: CGFloat { GoKeys.s(40) }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(on ? pad.base : pad.text)
+            .frame(width: size, height: size)
+            .background {
+                Circle().fill(on ? pad.text : .clear)
+                Circle().strokeBorder(pad.text, lineWidth: 2)
+            }
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Circle())
+            .focusEffectDisabled()
+    }
+}
+
+/// A small LED.
+struct LedDot: View {
+    let color: Color
+
+    private var size: CGFloat { GoKeys.s(7) }
+
+    var body: some View {
+        // A light rim so it shows on the wine pads too.
+        Circle().fill(color)
+            .overlay { Circle().strokeBorder(GoKeys.text.opacity(0.5), lineWidth: 1) }
+            .frame(width: size, height: size)
+    }
+}
+
+/// A value with choices, as a readout in a dark well like the search
+/// field, in the knobs' values' type: click it for the menu.
+struct FlatMenu<Content: View>: View {
+    let title: String
+    /// What it sets, for VoiceOver.
+    let label: String
+    /// Its tooltip, if more than its name.
+    var help: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            HStack(spacing: GoKeys.tight) {
+                Text(title)
+                    .goKeys(.readout, color: GoKeys.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: GoKeys.t(8), weight: .bold))
+                    .foregroundStyle(GoKeys.dim)
+            }
+            .padding(.horizontal, GoKeys.gap)
+            // Wide enough to read a value whole; as wide as its cell.
+            .frame(minWidth: GoKeys.s(120), maxWidth: .infinity, minHeight: EditPadStyle.height)
+            .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+            .overlay { RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.control, lineWidth: 1) }
+            .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        // At least wide enough to read, as wide as its cell; a very long
+        // value shrinks, then is cut in the middle.
+        .fixedSize(horizontal: false, vertical: true)
+        .help(help ?? tip("\(label).", "Click to choose."))
+        .accessibilityLabel("\(label): \(title)")
+    }
+}
+
+/// A menu item, ticked when it's the one in use.
+struct MenuChoice: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if selected {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
+            }
+        }
+    }
+}
+
+/// A star: filled when the sound is starred.
+struct StarButton: View {
+    let on: Bool
+    var color: Color = GoKeys.dim
+    /// A larger tap target, for list rows.
+    var target: CGFloat?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: on ? "star.fill" : "star")
+                .font(.system(size: GoKeys.t(12)))
+                .foregroundStyle(color)
+                .frame(width: target, height: target)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(on
+            ? tip("In Favourites.", "Click to take it out.")
+            : tip("Not in Favourites.", "Click to keep it there."))
+        .accessibilityLabel(on ? "Unstar" : "Star")
+    }
+}
+
+/// An error, on a wine pad, with a button to dismiss it.
+struct StatusLine: View {
+    let status: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: GoKeys.t(11)))
+                .foregroundStyle(Pad.wine.dim)
+            Text(status).goKeys(.row, color: Pad.wine.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: GoKeys.tight)
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: GoKeys.t(10), weight: .bold))
+                    .foregroundStyle(Pad.wine.dim)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, GoKeys.page)
+        .padding(.vertical, GoKeys.gap)
+        .frame(minHeight: GoKeys.row)
+        .background { PadFill(pad: .wine) }
+    }
+}
+
+/// Pads side by side, a little apart, as one control: as the keyboard's
+/// row of pads.
+struct ToggleGroup<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: GoKeys.joined) { content }
+    }
+}

@@ -7,14 +7,11 @@
 //! The addresses and encodings are GO:Plus's (`goplus.py`: `PART_MODEL`,
 //! `SYS_CTRL_MODEL`).
 
-use alloc::{
-    collections::BTreeMap,
-    format,
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use facet::Facet;
+
+use crate::codec::{self, Choices, Encoding};
 use serde::{Deserialize, Serialize};
 
 /// One setting the app can change.
@@ -78,7 +75,43 @@ pub enum Control {
     Temperament,
     /// The key a temperament is in: 0 is C, 11 is B.
     TuningKey,
+    /// The keyboard's reverb: its own (0), or a character of Roland's
+    /// REVERB, from Room 1 to Pan delay (1–8).
+    ReverbType,
+    /// The reverb's time, or a delay's.
+    ReverbTime,
+    /// A delay's feedback: how many echoes.
+    ReverbFeedback,
+    /// The keyboard's tempo, which rates and times set to note values
+    /// follow: 20–250.
+    Tempo,
+    /// The keyboard's chorus: its own (GM2 CHORUS, 0), or the JUNO-DS's
+    /// CHORUS (1).
+    ChorusType,
+    /// The keyboard's own chorus: how deep it swirls.
+    ChorusDepth,
+    /// How fast.
+    ChorusRate,
+    /// How much of it is fed back: a metallic, flanging edge.
+    ChorusFeedback,
 }
+
+/// The reverb's types: the keyboard's own, then Roland's REVERB's
+/// characters in its order (the JUNO-DS Parameter Guide, p. 58).
+pub const REVERB_TYPES: [&str; 9] = [
+    "Keyboard's",
+    "Room 1",
+    "Room 2",
+    "Stage 1",
+    "Stage 2",
+    "Hall 1",
+    "Hall 2",
+    "Delay",
+    "Pan delay",
+];
+
+/// The reverb types that are delays, whose feedback sets how many echoes.
+const REVERB_DELAYS: [i16; 2] = [7, 8];
 
 /// The temperaments: name, and each note's offset in cents, C first.
 ///
@@ -148,23 +181,18 @@ pub enum Target {
     Scale,
     /// At this address: the whole keyboard.
     Keyboard([u8; 4]),
-}
-
-/// How a value is written.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Encoding {
-    /// One byte, as it is.
-    Byte,
-    /// Two bytes of four bits each, high then low (values up to 255).
-    Nibbles,
-    /// One byte, offset by 64: an offset from the sound's own, 0 at 64.
-    Signed,
+    /// The keyboard's reverb, its type and settings written together:
+    /// what each setting means depends on the type.
+    Reverb,
+    /// The keyboard's chorus, its type and settings written together.
+    Chorus,
 }
 
 impl Control {
     /// The Edit panel's groups for the part being edited, in order.
     pub const GROUPS: [Group; 7] = [
-        group("Mix", &[Self::Level, Self::Pan]),
+        // Not "Mix": that's how a sound's layers combine.
+        group("Level & pan", &[Self::Level, Self::Pan]),
         group(
             "Play",
             &[
@@ -186,8 +214,12 @@ impl Control {
                 Self::BendRange,
             ],
         ),
-        group("Tone", &[Self::Cutoff, Self::Resonance]),
-        group("Envelope", &[Self::Attack, Self::Decay, Self::Release]),
+        // Offsets on the sound's own (Roland's "part modify").
+        group("Filter offset", &[Self::Cutoff, Self::Resonance]),
+        group(
+            "Envelope offset",
+            &[Self::Attack, Self::Decay, Self::Release],
+        ),
         group(
             "Vibrato",
             &[Self::VibratoRate, Self::VibratoDepth, Self::VibratoDelay],
@@ -196,16 +228,72 @@ impl Control {
     ];
 
     /// The Edit panel's groups for the whole keyboard: every part.
-    pub const KEYBOARD_GROUPS: [Group; 1] = [Group {
-        title: "Effects",
-        note: "One reverb and one chorus, shared by every part.",
-        controls: &[
-            Self::ReverbSwitch,
-            Self::ReverbLevel,
-            Self::ChorusSwitch,
-            Self::ChorusLevel,
-        ],
-    }];
+    pub const KEYBOARD_GROUPS: [Group; 3] = [
+        // Each effect as an effect unit reads: on, what kind, how much,
+        // then its kind's own settings.
+        Group {
+            title: "Reverb",
+            note: "Shared by every part. For echoes, set its Type to Delay or Pan delay: then Feedback sets how many.",
+            controls: &[
+                Self::ReverbSwitch,
+                Self::ReverbType,
+                Self::ReverbLevel,
+                Self::ReverbTime,
+                Self::ReverbFeedback,
+            ],
+        },
+        Group {
+            title: "Chorus",
+            note: "Shared by every part. Depth, rate and feedback are the Keyboard's chorus's; the JUNO-DS Chorus has its own.",
+            controls: &[
+                Self::ChorusSwitch,
+                Self::ChorusType,
+                Self::ChorusLevel,
+                Self::ChorusDepth,
+                Self::ChorusRate,
+                Self::ChorusFeedback,
+            ],
+        },
+        Group {
+            title: "Tempo",
+            note: "For LFO rates and layer delays set to note values.",
+            controls: &[Self::Tempo],
+        },
+    ];
+
+    /// Whether it does anything with the settings as they are (`value`):
+    /// the reverb's feedback only for its delays; the chorus's depth, rate
+    /// and feedback only for the keyboard's own chorus (Roland's Chorus is
+    /// written with its own).
+    #[must_use]
+    pub fn applies(self, value: impl Fn(Self) -> i16) -> bool {
+        match self {
+            Self::ReverbFeedback => REVERB_DELAYS.contains(&value(Self::ReverbType)),
+            Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
+                value(Self::ChorusType) == 0
+            }
+            _ => true,
+        }
+    }
+
+    /// Written with the others of its target, as they go together: the
+    /// temperament and its key; an effect's type and settings.
+    #[must_use]
+    pub const fn written_together(self) -> bool {
+        matches!(
+            self.target(),
+            Target::Scale | Target::Reverb | Target::Chorus
+        )
+    }
+
+    /// The settings written together with those of `target`.
+    pub fn together_with(target: Target) -> impl Iterator<Item = Self> {
+        Self::GROUPS
+            .iter()
+            .chain(&Self::KEYBOARD_GROUPS)
+            .flat_map(|group| group.controls.iter().copied())
+            .filter(move |control| control.target() == target)
+    }
 
     /// The part settings, in the Edit panel's order.
     pub fn part_controls() -> impl Iterator<Item = Self> {
@@ -218,7 +306,7 @@ impl Control {
     #[must_use]
     pub const fn scope(self, part: u8) -> Scope {
         match self.target() {
-            Target::Keyboard(_) => Scope::Keyboard,
+            Target::Keyboard(_) | Target::Reverb | Target::Chorus => Scope::Keyboard,
             Target::Part(_) | Target::Zone(_) | Target::Scale => Scope::Part(part),
         }
     }
@@ -256,6 +344,13 @@ impl Control {
             // GO:Plus, read and written on a GO:KEYS.
             Self::ChorusLevel => Target::Keyboard([0x10, 0x00, 0x04, 0x01]),
             Self::ReverbLevel => Target::Keyboard([0x10, 0x00, 0x06, 0x01]),
+            Self::ReverbType | Self::ReverbTime | Self::ReverbFeedback => Target::Reverb,
+            // The performance's tempo (Performance Controller `54`): taken
+            // when written (checked).
+            Self::Tempo => Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
+            Self::ChorusType | Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
+                Target::Chorus
+            }
         }
     }
 
@@ -263,7 +358,7 @@ impl Control {
     #[must_use]
     pub const fn encoding(self) -> Encoding {
         match self {
-            Self::GlideTime => Encoding::Nibbles,
+            Self::GlideTime | Self::Tempo => Encoding::Nibbles,
             Self::VelocitySens
             | Self::Cutoff
             | Self::Resonance
@@ -289,8 +384,15 @@ impl Control {
             | Self::ReverbSend
             | Self::ChorusSend
             | Self::ReverbLevel
-            | Self::ChorusLevel => (0, 127),
-            Self::ReverbSwitch | Self::ChorusSwitch => (0, 1),
+            | Self::ChorusLevel
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback => (0, 127),
+            Self::ReverbSwitch | Self::ChorusSwitch | Self::ChorusType => (0, 1),
+            Self::ReverbType => (0, 8),
+            Self::Tempo => (20, 250),
             Self::Octave => (-3, 3),
             Self::CoarseTune => (-48, 48),
             Self::FineTune => (-50, 50),
@@ -320,11 +422,20 @@ impl Control {
     pub const fn default(self, scope: Scope) -> i16 {
         match self {
             Self::Level => 100,
-            Self::Pan => 64,
+            Self::Pan | Self::ReverbTime => 64,
             // The sound's own setting; a bend of 2 semitones.
             Self::Mono | Self::Legato | Self::BendRange => 2,
             Self::ReverbSwitch | Self::ChorusSwitch => 1,
             Self::ReverbLevel => 24,
+            // The keyboard's own reverb, as read from a GO:KEYS: SRV HALL,
+            // time 64.
+            Self::ReverbFeedback => 40,
+            // The keyboard's own chorus, as read from a GO:KEYS (GS/GM2's
+            // defaults).
+            Self::ChorusDepth => 19,
+            Self::ChorusRate => 3,
+            Self::ChorusFeedback => 8,
+            Self::Tempo => 120,
             Self::ChorusLevel => 127,
             Self::ReverbSend => match scope {
                 Scope::Part(1) => 50,
@@ -348,7 +459,89 @@ impl Control {
             | Self::CoarseTune
             | Self::FineTune
             | Self::Temperament
-            | Self::TuningKey => 0,
+            | Self::TuningKey
+            | Self::ReverbType
+            | Self::ChorusType => 0,
+        }
+    }
+
+    /// What it does to the sound, for its tooltip.
+    #[must_use]
+    pub const fn help(self) -> &'static str {
+        match self {
+            Self::Level => "How loud this part is against the others.",
+            Self::Pan => "Where this part sits between the left and right speakers.",
+            Self::Mono => {
+                "Poly plays chords; Mono one note at a time, like a classic lead synth. \
+                 Sound keeps the sound's own."
+            }
+            Self::Legato => {
+                "In Mono, a note played before you let go of the last carries the sound on \
+                 without starting it again: smooth lead lines."
+            }
+            Self::Glide => {
+                "Portamento: the pitch slides from one note to the next instead of jumping."
+            }
+            Self::GlideTime => "How long a glide takes: higher is a slower slide.",
+            Self::VelocitySens => {
+                "How much louder this part plays when you play harder, on top of the sound's own."
+            }
+            Self::Cutoff => {
+                "Brighter (up) or darker (down) than the sound's own filter, for every layer."
+            }
+            Self::Resonance => {
+                "More (up) or less (down) of the ringing peak at the filter's cutoff than the \
+                 sound's own."
+            }
+            Self::Attack => "Notes start slower (up) or faster (down) than the sound's own.",
+            Self::Decay => {
+                "The fall after a note's start is longer (up) or shorter (down) than the sound's own."
+            }
+            Self::Release => "Notes ring on longer (up) or stop sooner (down) after you let go.",
+            Self::VibratoRate => "Faster (up) or slower (down) vibrato than the sound's own.",
+            Self::VibratoDepth => "Deeper (up) or shallower (down) vibrato than the sound's own.",
+            Self::VibratoDelay => {
+                "Vibrato comes in later (up) or sooner (down) after a note starts."
+            }
+            Self::ReverbSend => "How much of this part goes to the reverb: the room around it.",
+            Self::ChorusSend => {
+                "How much of this part goes to the chorus: a wider, shimmering sound."
+            }
+            Self::ReverbSwitch => "The keyboard's reverb, on or off, for every part.",
+            Self::ChorusSwitch => "The keyboard's chorus, on or off, for every part.",
+            Self::ReverbLevel => "How loud the reverb is, for every part.",
+            Self::ReverbType => {
+                "The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right). Turn up a part's Reverb send to hear it."
+            }
+            Self::ReverbTime => "How long the reverb rings, or the time between a delay's echoes.",
+            Self::ReverbFeedback => "For Delay and Pan delay: how many echoes, from one to many.",
+            Self::Tempo => {
+                "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
+            }
+            Self::ChorusType => {
+                "The chorus, for every part: the keyboard's own (GM2), gentle and set by Depth, Rate and Feedback; or Chorus, the JUNO-DS's own, deep and slow, much clearer. A part hears either only with its Chorus send up."
+            }
+            Self::ChorusDepth => {
+                "How wide the keyboard's own chorus swirls: its own is 19; try 60 to 100 for a clearer chorus. Not for Chorus, whose settings are fixed for now."
+            }
+            Self::ChorusRate => {
+                "How fast the keyboard's own chorus swirls: its own is a slow 3. Not for Chorus."
+            }
+            Self::ChorusFeedback => {
+                "How much of the keyboard's own chorus is fed back into it: more gives a metallic, flanging edge. Not for Chorus."
+            }
+            Self::ChorusLevel => "How loud the chorus is, for every part.",
+            Self::Octave => "Moves this part's notes up or down by octaves.",
+            Self::CoarseTune => "Transposes this part in semitones.",
+            Self::FineTune => {
+                "Tunes this part a little sharp or flat, in cents (hundredths of a semitone)."
+            }
+            Self::BendRange => "How far the silver pad bends the pitch, in semitones.",
+            Self::Temperament => {
+                "How the 12 notes are tuned: Equal, as today; Just, Pythagorean or Werckmeister \
+                 for purer chords in one key."
+            }
+            Self::TuningKey => "The key a tuning other than Equal is pure in.",
         }
     }
 
@@ -369,15 +562,21 @@ impl Control {
             Self::Attack => "Attack",
             Self::Decay => "Decay",
             Self::Release => "Release",
-            Self::VibratoRate => "Rate",
-            Self::VibratoDepth => "Depth",
+            Self::VibratoRate | Self::ChorusRate => "Rate",
+            Self::VibratoDepth | Self::ChorusDepth => "Depth",
             Self::VibratoDelay => "Delay",
-            Self::ReverbSend | Self::ReverbSwitch => "Reverb",
-            Self::ChorusSend | Self::ChorusSwitch => "Chorus",
+            Self::ReverbSend => "Reverb",
+            Self::ChorusSend => "Chorus",
+            // In its own card, Reverb or Chorus.
+            Self::ReverbSwitch | Self::ChorusSwitch => "Switch",
             Self::Octave => "Octave",
             Self::CoarseTune => "Coarse",
             Self::FineTune => "Fine",
             Self::BendRange => "Bend range",
+            Self::ReverbType | Self::ChorusType => "Type",
+            Self::ReverbTime => "Time",
+            Self::ReverbFeedback | Self::ChorusFeedback => "Feedback",
+            Self::Tempo => "BPM",
             Self::Temperament => "Scale", // Roland's "Scale Tune Type"
             Self::TuningKey => "Key",
         }
@@ -386,12 +585,15 @@ impl Control {
     /// The choices, for a setting that's a choice rather than a knob, in
     /// the panel's order.
     #[must_use]
-    pub fn choices(self) -> Vec<(i16, &'static str)> {
+    pub const fn choices(self) -> Choices {
         match self {
-            Self::Mono => Vec::from([(2, "Sound"), (1, "Poly"), (0, "Mono")]),
-            Self::Legato | Self::Glide => Vec::from([(2, "Sound"), (0, "Off"), (1, "On")]),
-            Self::ReverbSwitch | Self::ChorusSwitch => Vec::from([(0, "Off"), (1, "On")]),
-            Self::Octave => Vec::from([
+            // "Sound's": as the sound has it.
+            Self::Mono => Choices::Valued(&[(2, "Sound's"), (1, "Poly"), (0, "Mono")]),
+            Self::Legato | Self::Glide => Choices::Valued(&[(2, "Sound's"), (0, "Off"), (1, "On")]),
+            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
+            Self::ReverbType => Choices::Named(&REVERB_TYPES),
+            Self::ChorusType => Choices::Named(&["Keyboard's", "Chorus"]),
+            Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),
                 (-1, "−1"),
@@ -400,26 +602,24 @@ impl Control {
                 (2, "+2"),
                 (3, "+3"),
             ]),
-            Self::Temperament => (0..).zip(TEMPERAMENTS.map(|(name, _)| name)).collect(),
-            Self::TuningKey => (0..).zip(crate::go_keys::NOTE_NAMES).collect(),
-            _ => Vec::new(),
+            Self::Temperament => Choices::Listed(TEMPERAMENTS.len(), |n| {
+                (i16::try_from(n).unwrap_or_default(), TEMPERAMENTS[n].0)
+            }),
+            Self::TuningKey => Choices::Named(&crate::go_keys::NOTE_NAMES),
+            _ => Choices::None,
         }
     }
 
     /// A value in words: `C`, `L20`, `Sound`, `Off`.
     #[must_use]
     pub fn text(self, value: i16) -> String {
-        if let Some((_, label)) = self.choices().into_iter().find(|&(v, _)| v == value) {
-            return label.into();
+        if let Some(name) = self.choices().name(value) {
+            return name.into();
         }
         match (self, value) {
-            (Self::Pan, 64) => "C".into(),
-            (Self::Pan, v) if v < 64 => format!("L{}", 64 - v),
-            (Self::Pan, v) => format!("R{}", v - 64),
-            (Self::GlideTime, 128) => "Sound".into(),
-            (_, v) if self.encoding() == Encoding::Signed && v > 0 => format!("+{v}"),
-            (_, v) if v < 0 => format!("−{}", -v),
-            (_, v) => v.to_string(),
+            (Self::Pan, v) => codec::pan(v),
+            (Self::GlideTime, 128) => "Sound's".into(),
+            (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }
     }
 
@@ -433,13 +633,7 @@ impl Control {
     /// The bytes that write `value`.
     #[must_use]
     pub fn data(self, value: i16) -> Vec<u8> {
-        let value = self.clamp(value);
-        let byte = |value: i16| u8::try_from(value).unwrap_or_default();
-        match self.encoding() {
-            Encoding::Byte => Vec::from([byte(value)]),
-            Encoding::Nibbles => Vec::from([byte(value >> 4), byte(value & 0x0F)]),
-            Encoding::Signed => Vec::from([byte(value + 64)]),
-        }
+        self.encoding().encode(self.clamp(value))
     }
 }
 
@@ -488,7 +682,23 @@ mod tests {
         assert_eq!(Control::Pan.text(44), "L20");
         assert_eq!(Control::Pan.text(84), "R20");
         assert_eq!(Control::Mono.text(0), "Mono");
-        assert_eq!(Control::GlideTime.text(128), "Sound");
+        assert_eq!(Control::GlideTime.text(128), "Sound's");
+    }
+
+    #[test]
+    fn an_effect_shows_only_what_its_type_uses() {
+        let set = |reverb: i16, chorus: i16| {
+            move |control: Control| match control {
+                Control::ReverbType => reverb,
+                Control::ChorusType => chorus,
+                _ => 0,
+            }
+        };
+        assert!(!Control::ReverbFeedback.applies(set(3, 0)), "a stage");
+        assert!(Control::ReverbFeedback.applies(set(7, 0)), "the delay");
+        assert!(Control::ReverbTime.applies(set(0, 0)));
+        assert!(Control::ChorusDepth.applies(set(0, 0)), "the keyboard's");
+        assert!(!Control::ChorusRate.applies(set(0, 1)), "Roland's own");
         assert_eq!(Control::GlideTime.text(40), "40");
         assert_eq!(Control::Cutoff.text(12), "+12");
         assert_eq!(Control::Cutoff.text(-12), "−12");
