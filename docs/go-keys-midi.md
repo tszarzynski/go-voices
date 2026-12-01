@@ -31,7 +31,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
 | `0A` | Fine tune | ±50 cents, +64 | 0 |
 | `0B` | Mono/poly | 0 mono, 1 poly, 2 the sound's own | 2 |
 | `0C` | Legato | 0 off, 1 on, 2 the sound's own | 2 |
-| `0D` | Bend range | 0–24 semitones | 2 |
+| `0D` | Bend range | 0–24 semitones; 25 the sound's own (Parameter Guide p. 21: PAT), not yet heard on the GO:KEYS | 2 |
 | `0E` | Glide (portamento) | 0 off, 1 on, 2 the sound's own | **0** (GO:Plus says 2) |
 | `0F–10` | Glide time | 0–127, 128 the sound's own; two 4-bit bytes | **0** (GO:Plus says 128) |
 | `11` | Cutoff offset | ±64, +64 | 0 |

@@ -52,6 +52,11 @@ pub(super) fn set_control(
     if value == model.value(control) {
         return Command::done();
     }
+    // A setting of the sound's own, on a part whose sound the app didn't
+    // pick (the keyboard's at start): there'd be no sound to come back to.
+    if control.sound_s().is_some() && model.sound(model.editing()).is_none() {
+        return Command::done();
+    }
     let default = model.default_value(control);
     if model.scope(control) == Scope::Keyboard {
         model.touched.insert(control);
@@ -63,7 +68,9 @@ pub(super) fn set_control(
         edits.insert(control, value);
     }
     let target = model.target(control);
-    let bytes = if control == Control::Level && model.edited().muted {
+    let bytes = if !control.written(value) {
+        sound_again(model, model.editing())
+    } else if control == Control::Level && model.edited().muted {
         // Kept for when it's unmuted.
         Vec::new()
     } else if control.written_together() {
@@ -79,6 +86,26 @@ pub(super) fn set_control(
     commit(model, bytes)
 }
 
+/// Part `index`'s sound written again, so a setting of its own the
+/// keyboard can't be told to leave (Sound's) comes back as it's made; then
+/// every setting of the part, its layer edits and its octave (in its zone),
+/// as `whole_part` leaves the keys alone.
+fn sound_again(model: &Model, index: usize) -> Vec<u8> {
+    let mut bytes = outgoing::whole_part(model, index);
+    let octave = Control::Octave;
+    let value = model.parts[index]
+        .edits
+        .get(&octave)
+        .copied()
+        .unwrap_or_else(|| octave.default(parts::scope(index)));
+    bytes.extend(go_keys::setting(
+        Scope::Part(model.part(index)),
+        octave,
+        value,
+    ));
+    bytes
+}
+
 /// Puts every setting of the part being edited back to the keyboard's own.
 pub(super) fn reset_part(model: &mut Model) -> Command<Effect, Event> {
     let index = model.editing();
@@ -86,6 +113,11 @@ pub(super) fn reset_part(model: &mut Model) -> Command<Effect, Event> {
         .into_keys()
         .map(|control| (control, control.default(parts::scope(index))))
         .collect();
+    // A setting of the sound's own set: the sound again, as it's made.
+    if defaults.keys().any(|control| control.sound_s().is_some()) {
+        let bytes = sound_again(model, index);
+        return commit(model, bytes);
+    }
     let mut bytes = go_keys::settings(Scope::Part(model.part(index)), &defaults);
     if model.parts[index].muted {
         bytes.extend(level(model, index));

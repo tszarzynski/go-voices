@@ -285,7 +285,7 @@ struct ZoneLane: View {
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
-                guard let step = range.step(gesture, width: size.width, held: dragging, rule: .init(endsWait: true)) else { return }
+                guard let step = range.step(from: gesture.startLocation.x, to: gesture.location.x, width: size.width, held: dragging) else { return }
                 dragging = step
                 let (low, high) = range.ends(step.grip, at: step.at, low: Int(zone.low), high: Int(zone.high))
                 send(.setKeys(part: zone.part, low: UInt8(low), high: UInt8(high)))

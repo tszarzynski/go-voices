@@ -87,10 +87,9 @@ extension LayersStatus {
 extension Tab {
     var label: String {
         switch self {
-        // The part's settings, kept with it; the sound's own, reset with
-        // each new sound: its character, and its layers with what moves them.
+        // How you play the part, kept with it; the sound's layers, reset
+        // with each new sound.
         case .part: "Part"
-        case .sound: "Sound"
         case .layers: "Layers"
         }
     }
@@ -98,8 +97,7 @@ extension Tab {
     /// What the tab holds, for its tooltip.
     var help: String {
         switch self {
-        case .part: "Part: level, play, tuning, offsets and effect sends. Kept when you pick another sound."
-        case .sound: "Sound: the whole sound's character and glide. Reset when you pick another sound."
+        case .part: "Part: how you play this part. Level, play, mono and glide, tuning, offsets and effect sends. Kept when you pick another sound; Sound's leaves a setting to the sound."
         case .layers: "Layers (Roland's tones): each layer's own path, wave to amp, and what moves it; how they mix and the keys each plays, and the modulation (the red pad). Reset when you pick another sound."
         }
     }

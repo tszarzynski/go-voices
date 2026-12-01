@@ -51,48 +51,6 @@ struct StepBars: View {
     }
 }
 
-/// The Sound tab: the whole sound's character, how its layers combine and
-/// its glide. (What the red pad moves is a block of the Layers tab's
-/// diagram, with the LFOs.)
-struct SoundContent: View {
-    let sound: SoundView
-    let send: (Event) -> Void
-
-    var body: some View {
-        if let status = sound.status {
-            EmptyMessage(text: status.message)
-        } else {
-            ControlGrid(groups: sound.whole, send: send)
-        }
-    }
-}
-
-/// A layer, following the red pad or not: a pad to switch it, its name
-/// and its wave; dimmed while the layer doesn't play.
-struct FollowRow: View {
-    let follow: FollowView
-    let send: (Event) -> Void
-
-    var body: some View {
-        HStack(spacing: GoKeys.gap) {
-            Button(follow.on ? "Follows" : "Ignores") { send(.toggleFollowsModulation(follow.layer)) }
-                .buttonStyle(EditPadStyle(on: follow.on))
-                .help(follow.on
-                    ? tip("\(follow.label) follows the modulation: pressing the red pad moves this layer.", "Click so it ignores it.")
-                    : tip("\(follow.label) ignores the modulation (the red pad).", "Click so it follows it."))
-                .accessibilityLabel(follow.label)
-                .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")
-            Text(caps: follow.label).goKeys(.label, color: GoKeys.dim)
-            Text(follow.wave).goKeys(.name).lineLimit(1)
-            if !follow.plays {
-                Text("off").goKeys(.detail, color: GoKeys.dim)
-            }
-            Spacer(minLength: 0)
-        }
-        .opacity(follow.plays ? 1 : GoKeys.disabled)
-    }
-}
-
 /// The selected layer's wave: step through waves with ‹ ›, or choose one
 /// from the list.
 struct WaveRow: View {
@@ -131,6 +89,10 @@ struct WaveRow: View {
 /// filled below.
 struct EnvelopeShape: View {
     let points: [PointView]
+    /// Its line; filled faintly below.
+    var color = Pad.silver.base
+    /// In its own dark inset, as a card draws it; bare in a block.
+    var framed = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -153,12 +115,13 @@ struct EnvelopeShape: View {
                     path.addLine(to: CGPoint(x: 0, y: size.height))
                     path.closeSubpath()
                 }
-                .fill(Pad.silver.base.opacity(0.15))
-                line.stroke(Pad.silver.base, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                // Filled in a card; a bare line in a block.
+                .fill(color.opacity(framed ? 0.15 : 0))
+                line.stroke(color, style: StrokeStyle(lineWidth: framed ? 2 : 1.5, lineJoin: .round))
             }
         }
-        .padding(GoKeys.gap)
-        .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+        .padding(framed ? GoKeys.gap : 0)
+        .background(framed ? GoKeys.inset : .clear, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .accessibilityHidden(true)
     }
 }
@@ -247,8 +210,9 @@ extension WaveRowView {
 /// The mix's lanes: each layer's keys and the velocities it plays at, as
 /// the part lanes show parts. Drag an end, or the middle to move both; a
 /// lane's fades taper its ends. Pairs of layers sit under how they combine;
-/// an off layer's lane says so, with its switch. Click a lane to pick its
-/// layer, whose fades and exact values are in the cards below.
+/// an off layer's lane says so, with its switch. Keys outside the part's
+/// are shaded: a layer sounds only where both meet. Click a lane to pick
+/// its layer, whose fades and exact values are in the cards below.
 struct LayerRanges: View {
     let cards: [LayerCardView]
     let keyboard: KeyAxis
@@ -257,7 +221,9 @@ struct LayerRanges: View {
     /// faded, as they count for nothing.
     let velocityLayers: Bool
     /// How layers 1 & 2, then 3 & 4, combine.
-    let pairs: [String]
+    let pairs: [PairView]
+    /// The part's keys.
+    let part: KeysView
     let send: (Event) -> Void
 
     private static var velocities: KeyAxis { KeyAxis(first: 1, last: 127) }
@@ -269,9 +235,18 @@ struct LayerRanges: View {
             ForEach(0 ..< 2, id: \.self) { pair in
                 // The pair's heading; the velocity lanes' over the first.
                 HStack(spacing: GoKeys.page) {
-                    Text(caps: "\(pair == 0 ? "1 & 2" : "3 & 4") · \(pairs.indices.contains(pair) ? pairs[pair] : "")")
-                        .goKeys(.label, color: GoKeys.dim)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: GoKeys.gap) {
+                        let combines = pairs.indices.contains(pair) ? pairs[pair] : nil
+                        Text(caps: "\(pair == 0 ? "1 & 2" : "3 & 4") · \(combines?.label ?? "")")
+                            .goKeys(.label, color: GoKeys.dim)
+                        if combines?.partlyApart == true {
+                            Text("Plays as Separate where only one of them sounds")
+                                .goKeys(.detail, color: GoKeys.dim)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Text(caps: pair == 0 ? "Velocity" : "")
                         .goKeys(.label, color: GoKeys.dim)
                         .frame(width: Self.velocityWidth)
@@ -279,7 +254,7 @@ struct LayerRanges: View {
                 .padding(.top, pair == 0 ? 0 : GoKeys.gap)
                 ForEach(cards.filter { $0.layer / 2 == UInt8(pair) }, id: \.layer) { card in
                     LayerLane(card: card, keyboard: keyboard, velocities: Self.velocities,
-                              velocityLayers: velocityLayers, number: Self.number,
+                              velocityLayers: velocityLayers, part: part, number: Self.number,
                               velocityWidth: Self.velocityWidth, send: send)
                 }
             }
@@ -304,6 +279,7 @@ private struct LayerLane: View {
     let keyboard: KeyAxis
     let velocities: KeyAxis
     let velocityLayers: Bool
+    let part: KeysView
     let number: CGFloat
     let velocityWidth: CGFloat
     let send: (Event) -> Void
@@ -319,6 +295,8 @@ private struct LayerLane: View {
                 RangeBand(
                     axis: keyboard, low: card.low, high: card.high,
                     fadeLow: card.fadeLow, fadeHigh: card.fadeHigh, pad: pad,
+                    text: card.keys,
+                    within: (Int(part.low), Int(part.high)),
                     change: { low, high in
                         pick()
                         send(.setLayerKeys(low: UInt8(low), high: UInt8(high)))
@@ -329,10 +307,11 @@ private struct LayerLane: View {
                         send(.resetLayerKeys)
                     }
                 )
-                .help(tip("The keys \(card.label) plays.", "Drag an end, or the middle to move both. Double-click to put them back."))
+                .help(tip("The keys \(card.label) plays. Shaded keys are outside the part's: no layer sounds there.", "Drag an end, or the middle to move both. Double-click to put them back."))
                 RangeBand(
                     axis: velocities, low: card.velocityLow, high: card.velocityHigh,
                     fadeLow: card.velocityFadeLow, fadeHigh: card.velocityFadeHigh, pad: pad,
+                    text: "\(card.velocityLow)–\(card.velocityHigh)",
                     change: { low, high in
                         pick()
                         // The end moving away first, so neither holds the
@@ -390,6 +369,10 @@ private struct RangeBand: View {
     let fadeLow: UInt8
     let fadeHigh: UInt8
     let pad: Pad
+    /// Its range in words, on the band where it fits: `Up to B3`, `1–127`.
+    var text = ""
+    /// Values outside these are shaded: out of play.
+    var within: (low: Int, high: Int)?
     let change: (Int, Int) -> Void
     let tap: () -> Void
     /// Double-click: the range put back, if it can be.
@@ -421,12 +404,26 @@ private struct RangeBand: View {
                 GripMarks(color: pad.dim)
                     .frame(width: max(to - from, 4))
                     .offset(x: from)
+                Text(text).goKeys(.readout, color: pad.text)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, GoKeys.gap)
+                    .frame(width: max(to - from, 4), height: GoKeys.s(18), alignment: .leading)
+                    .clipped()
+                    .offset(x: from)
+                    .allowsHitTesting(false)
+                if let within {
+                    let left = x(within.low)
+                    let right = x(within.high + 1)
+                    GoKeys.panel.opacity(0.7).frame(width: max(left, 0))
+                    GoKeys.panel.opacity(0.7).frame(width: max(width - right, 0)).offset(x: right)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { gesture in
-                        guard let step = grip.step(gesture, width: width, held: dragging, rule: .init(endsWait: true)) else { return }
+                        guard let step = grip.step(from: gesture.startLocation.x, to: gesture.location.x, width: width, held: dragging) else { return }
                         dragging = step
                         let ends = grip.ends(step.grip, at: step.at, low: grip.low, high: grip.high)
                         change(ends.low, ends.high)
@@ -440,5 +437,117 @@ private struct RangeBand: View {
             .rangeCursor { grip.grab(at: $0, width: width) }
         }
         .frame(height: GoKeys.s(18))
+    }
+}
+
+/// One of the sound's other routes: what drives it, then each thing it
+/// moves, how far and on which layers (only sources the GO:KEYS sends).
+struct RouteRow: View {
+    let route: RouteView
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
+            Text(route.source).goKeys(.name)
+            ForEach(Array(route.moves.enumerated()), id: \.offset) { _, move in
+                Text("→ \(move.target) \(signed(move.amount)) · \(layers(move.layers))")
+                    .goKeys(.readout, color: GoKeys.dim)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func signed(_ amount: Int16) -> String {
+        amount > 0 ? "+\(amount)" : "−\(-amount)"
+    }
+
+    private func layers(_ layers: [UInt8]) -> String {
+        switch layers.count {
+        case 0: "no layer follows"
+        case 4: "every layer"
+        case 1: "layer \(layers[0] + 1)"
+        default: "layers " + layers.map { String($0 + 1) }.joined(separator: ", ")
+        }
+    }
+}
+
+/// What the red pad moves, as a table across the card: a column for each
+/// of its four targets, `Target` and `Amount` named once at the left; then
+/// the layers that follow it, by name and wave, as pads to switch. Its note
+/// under them.
+struct ModulationCard: View {
+    let groups: [GroupView]
+    let follows: [FollowView]
+    let send: (Event) -> Void
+
+    private static var labels: CGFloat { GoKeys.s(80) }
+
+    var body: some View {
+        ForEach(groups, id: \.title) { group in
+            let targets = stride(from: 0, to: group.controls.count - 1, by: 2).map {
+                (number: $0 / 2 + 1, target: group.controls[$0], amount: group.controls[$0 + 1])
+            }
+            Card(title: group.title) {
+                VStack(alignment: .leading, spacing: GoKeys.page) {
+                    if !targets.isEmpty {
+                        Grid(alignment: .leading, horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.gap) {
+                            GridRow {
+                                Color.clear.frame(width: Self.labels, height: 1)
+                                ForEach(targets, id: \.number) { column in
+                                    Text("\(column.number)").goKeys(.readout, color: GoKeys.dim)
+                                        .frame(maxWidth: .infinity)
+                                }
+                            }
+                            GridRow {
+                                CellLabel(text: "Target")
+                                ForEach(targets, id: \.number) { column in
+                                    ChoiceCell(control: column.target, labelled: false) { send(column.target.set($0)) }
+                                        .opacity(column.target.active ? 1 : GoKeys.disabled)
+                                }
+                            }
+                            GridRow {
+                                CellLabel(text: "Amount")
+                                ForEach(targets, id: \.number) { column in
+                                    Knob(control: column.amount, labelled: false) {
+                                        send(column.amount.set($0))
+                                    } reset: {
+                                        send(column.amount.reset)
+                                    }
+                                    .opacity(column.amount.active ? 1 : GoKeys.disabled)
+                                }
+                            }
+                        }
+                    }
+                    if !follows.isEmpty {
+                        HStack(spacing: GoKeys.page) {
+                            CellLabel(text: "Following")
+                                .frame(width: Self.labels, alignment: .leading)
+                            ForEach(follows, id: \.layer) { follow in
+                                Button {
+                                    send(.toggleFollowsModulation(follow.layer))
+                                } label: {
+                                    Text("\(follow.layer + 1) · \(follow.plays ? follow.wave : "off")")
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(EditPadStyle(on: follow.on))
+                                .opacity(follow.plays ? 1 : GoKeys.disabled)
+                                .help(follow.on
+                                    ? tip("\(follow.label) (\(follow.wave)) follows the red pad: pressing it moves this layer.", "Click so it ignores it.")
+                                    : tip("\(follow.label) (\(follow.wave)) ignores the red pad.", "Click so it follows it."))
+                                .accessibilityLabel(follow.label)
+                                .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")
+                            }
+                        }
+                    }
+                    if !group.note.isEmpty {
+                        Text(group.note).goKeys(.detail, color: GoKeys.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(GoKeys.page)
+            }
+        }
     }
 }

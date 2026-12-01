@@ -70,3 +70,20 @@ targets:
         CFBundleName: Go:Voices
         LSApplicationCategoryType: public.app-category.music
         NSBluetoothAlwaysUsageDescription: Go:Voices sends sounds to your Bluetooth MIDI keyboard.
+    scheme:
+      management:
+        shared: true
+      testTargets: [GoVoicesTests-macOS]
+  # The shell's own logic: the core's is tested in Rust.
+  GoVoicesTests-macOS:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources: [GoVoicesTests]
+    dependencies:
+      - target: GoVoices-macOS
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: com.tszarzynski.govoices.tests
+      TEST_HOST: $(BUILT_PRODUCTS_DIR)/GoVoices.app/Contents/MacOS/GoVoices
+      BUNDLE_LOADER: $(TEST_HOST)

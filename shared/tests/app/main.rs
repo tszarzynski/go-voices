@@ -17,3 +17,4 @@ mod presets;
 mod reads;
 mod red_pad;
 mod seamless;
+mod sound_settings;

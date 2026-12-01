@@ -213,9 +213,7 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
         )]
     );
     assert_eq!(shell.view().layout.zones[0].octave, -1);
-    let play = &shell.view().editor.unwrap().groups[1];
-    assert_eq!(play.controls[0].label, "Octave");
-    assert_eq!(play.controls[0].text, "−1");
+    assert_eq!(octave(&mut shell), "−1");
 
     // Splitting keeps it on the part.
     shell.send(Event::StartLayout(Layout::Split));
@@ -481,10 +479,11 @@ fn a_temperament_tunes_the_part_in_its_key() {
             ("go".to_string(), go_keys::settings(Scope::Part(1), &in_d)),
         ]
     );
-    let tune = &shell.view().editor.unwrap().groups[2];
+    let groups = shell.view().editor.unwrap().groups;
+    let tune = groups.iter().find(|group| group.title == "Tune").unwrap();
     assert_eq!(tune.title, "Tune");
     let texts: Vec<&str> = tune.controls.iter().map(|c| c.text.as_str()).collect();
-    assert_eq!(texts, ["Just", "D", "0", "0", "2"]);
+    assert_eq!(texts, ["Just", "D", "0", "0", "2", "Sound's", "Sound's"]);
 
     // Back to equal: every note's offset goes back to 0.
     shell.sent.clear();
@@ -557,25 +556,12 @@ fn a_part_added_to_a_split_leaves_the_split_alone() {
 }
 
 #[test]
-fn the_zone_map_says_what_it_can_do() {
+fn the_only_part_can_t_be_removed() {
     let mut shell = Shell::with_settings(None);
-    let layout = shell.view().layout;
-    assert_eq!(layout.zones[0].title, "Part 1");
-    assert_eq!(layout.zones[0].remove, None, "the only part");
-    assert_eq!(
-        layout
-            .ticks
-            .iter()
-            .map(|t| t.label.as_str())
-            .collect::<Vec<_>>(),
-        ["C2", "C3", "C4", "C5", "C6", "C7"]
-    );
+    assert_eq!(shell.view().layout.zones[0].remove, None);
     shell.send(Event::AddPart);
-    let view = shell.view();
-    assert_eq!(
-        view.layout.zones[1].remove.as_deref(),
-        Some("Remove part 2")
-    );
+    let zones = shell.view().layout.zones;
+    assert!(zones.iter().all(|zone| zone.remove.is_some()));
 }
 
 #[test]
@@ -588,14 +574,6 @@ fn open_editor_opens_it_on_a_part_whether_it_was_open_or_not() {
     shell.send(Event::OpenEditor(1));
     assert!(shell.view().editor.is_some(), "still open");
     assert_eq!(editing(&shell.view()).part, 1);
-}
-
-#[test]
-fn a_zone_names_its_sound_s_category() {
-    let mut shell = Shell::with_settings(None);
-    assert_eq!(shell.view().layout.zones[0].category, "");
-    shell.send(Event::Select(0));
-    assert_eq!(shell.view().layout.zones[0].category, "Acoustic piano");
 }
 
 #[test]

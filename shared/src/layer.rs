@@ -28,7 +28,7 @@ use strum::IntoEnumIterator;
 use crate::codec::{self, Choices, Encoding};
 
 mod ui;
-pub use ui::{Section, WHOLE_SOUND_GROUPS, in_sound_tab, velocity_text};
+pub use ui::{Section, velocity_text};
 
 use crate::go_keys;
 
@@ -542,6 +542,8 @@ const OFFERED_TARGETS: [i16; 12] = [0, 1, 2, 3, 4, 5, 9, 11, 13, 17, 7, 8];
 
 /// The LFO wave that plays the step LFO's pattern, in [`LFO_WAVES`].
 pub const STEP_WAVE: i16 = 12;
+/// The LFO wave that ignores the rate, in [`LFO_WAVES`].
+const CHAOS_WAVE: i16 = 10;
 
 const LFO_WAVES: [&str; 13] = [
     "Sine",
@@ -578,8 +580,9 @@ impl LayerControl {
     }
 
     /// One for the whole sound, not one a layer: written once, even with
-    /// every layer edited at once. (Which tab shows it is
-    /// [`in_sound_tab`]'s.)
+    /// every layer edited at once. (Analog feel, stretch tuning, legato
+    /// retrigger and the glide's are the Part tab's, through
+    /// [`crate::part::Target::Sound`].)
     #[must_use]
     pub const fn is_whole_sound(self) -> bool {
         matches!(
@@ -1081,6 +1084,80 @@ impl LayerControl {
         (index..index + size).map(move |index| (block, index))
     }
 
+    /// Whether layer `layer`'s setting changes the sound, with the sound's
+    /// other settings as they are (the Parameter Guide, pp. 6–11): the
+    /// booster only for structures 3 and 4; a filter's settings while it's
+    /// on, and its resonance but for Low pass 2 and 3; FXM's colour and
+    /// depth with FXM on; an LFO's rate but for Chaos, and its detune but
+    /// for note values; the step LFO's pattern while an LFO plays it; the
+    /// bias's key and direction with a bias; the first layer of a pair's
+    /// pan and pan moves only while the pair is apart (else the second's count);
+    /// velocity ranges with Velocity layers On.
+    #[must_use]
+    pub fn applies(self, layer: u8, byte: impl Fn(Place) -> u8) -> bool {
+        let value = |control: Self| control.value(layer, &byte);
+        let boosts = |structure: Self| matches!(value(structure), 2 | 3);
+        let rated = |wave: Self| value(wave) != CHAOS_WAVE;
+        let pair = if layer < 2 {
+            Self::Structure12
+        } else {
+            Self::Structure34
+        };
+        match self {
+            Self::Booster12 => boosts(Self::Structure12),
+            Self::Booster34 => boosts(Self::Structure34),
+            Self::Resonance | Self::ResonanceVelocity => {
+                !matches!(value(Self::FilterType), 0 | 5 | 6)
+            }
+            Self::Cutoff
+            | Self::CutoffKeyfollow
+            | Self::CutoffVelocity
+            | Self::CutoffVelocityCurve
+            | Self::FilterDepth
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::FilterEnvVelocity
+            | Self::FilterEnvVelocityCurve
+            | Self::FilterAttackVelocity
+            | Self::FilterTimeKeyfollow
+            | Self::Lfo1Filter
+            | Self::Lfo2Filter => value(Self::FilterType) != 0,
+            Self::FxmColor | Self::FxmDepth => value(Self::FxmSwitch) == 1,
+            Self::Lfo1Rate => rated(Self::Lfo1Wave),
+            Self::Lfo2Rate => rated(Self::Lfo2Wave),
+            Self::Lfo1RateDetune => rated(Self::Lfo1Wave) && value(Self::Lfo1Rate) <= 127,
+            Self::Lfo2RateDetune => rated(Self::Lfo2Wave) && value(Self::Lfo2Rate) <= 127,
+            step if step == Self::StepType || step.is_step() => [Self::Lfo1Wave, Self::Lfo2Wave]
+                .into_iter()
+                .any(|wave| value(wave) == STEP_WAVE),
+            Self::BiasPosition | Self::BiasDirection => value(Self::BiasLevel) != 0,
+            Self::Pan
+            | Self::PanKeyfollow
+            | Self::RandomPan
+            | Self::AlternatePan
+            | Self::Lfo1Pan
+            | Self::Lfo2Pan => layer % 2 == 1 || value(pair) == 0,
+            Self::VelocityLow
+            | Self::VelocityHigh
+            | Self::VelocityFadeLow
+            | Self::VelocityFadeHigh => value(Self::VelocityControl) == 1,
+            _ => true,
+        }
+    }
+
+    /// Where a setting of the sound's common settings is (the same for
+    /// every layer).
+    pub(crate) const fn common_place(self) -> Place {
+        self.place(0, 0).0
+    }
+
     /// Its value for layer `layer`, from the sound's bytes.
     #[must_use]
     pub fn value(self, layer: u8, byte: impl Fn(Place) -> u8) -> i16 {
@@ -1226,10 +1303,16 @@ mod tests {
 
     #[test]
     fn every_setting_is_in_one_group() {
+        // The Part tab's sound settings, with the Layers tab's.
+        let part =
+            crate::part::Control::part_controls().filter_map(|control| match control.target() {
+                crate::part::Target::Sound(setting) => Some(setting),
+                _ => None,
+            });
         let mut all: Vec<LayerControl> = Section::iter()
             .flat_map(Section::groups)
-            .chain(&WHOLE_SOUND_GROUPS)
             .flat_map(|(_, controls)| controls.iter().copied())
+            .chain(part)
             .collect();
         let count = all.len();
         all.sort();
@@ -1355,16 +1438,10 @@ mod tests {
             [((COMMON, 0x1C), 1)]
         );
         assert!(LayerControl::PortamentoMode.is_whole_sound());
-        assert!(in_sound_tab((COMMON, 0x1A)));
-        assert!(!in_modulation((COMMON, 0x18)), "the Layers tab's");
+        assert!(!in_modulation((COMMON, 0x18)), "not the red pad's");
         assert_eq!(bytes(LayerControl::StretchTune, 2), [((COMMON, 0x14), 2)]);
         assert_eq!(LayerControl::StretchTune.text(0), "Off");
         assert!(LayerControl::StretchTune.is_whole_sound());
-        assert!(!in_sound_tab((0, 0x00)), "the mix: the Layers tab's");
-        assert!(
-            !in_sound_tab((COMMON, 0x2C)),
-            "the red pad: the Layers tab's"
-        );
     }
 
     /// A sound's common settings with these 4 route sources.
@@ -1436,5 +1513,14 @@ mod tests {
             _ => 0,
         };
         assert_eq!(LayerControl::ModTarget1.bytes_in(0, 2, sound), []);
+    }
+
+    #[test]
+    fn route_sources_are_named_and_unknown_ones_said_so() {
+        assert_eq!(source_name(102), "Velocity");
+        assert_eq!(source_name(109), "Amp envelope");
+        assert_eq!(source_name(120), "Source 120");
+        assert!(source_sent(64), "a pedal's controller");
+        assert!(!source_sent(97), "aftertouch: the keys don't send it");
     }
 }

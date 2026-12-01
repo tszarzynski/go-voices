@@ -58,6 +58,18 @@ generate-project:
 # generates types, builds shared package, and regenerates Xcode project
 generate: typegen package generate-project
 
+# runs the shell's own tests on the Mac (generates first)
+test: generate
+    @echo '{{ style("command") }}test:{{ NORMAL }}'
+    xcodebuild \
+        -project GoVoices.xcodeproj \
+        -scheme GoVoices-macOS \
+        -configuration Debug \
+        -destination 'platform=macOS' \
+        ONLY_ACTIVE_ARCH=YES \
+        -skipPackagePluginValidation \
+        test
+
 # builds the Mac app and the iOS app for the simulator (generates first)
 build: generate
     @echo '{{ style("command") }}build:{{ NORMAL }}'
@@ -77,11 +89,6 @@ build: generate
         CODE_SIGNING_ALLOWED=NO \
         -skipPackagePluginValidation \
         build
-
-# runs tests
-test:
-    @echo '{{ style("command") }}test:{{ NORMAL }}'
-    @echo "  Tests require generated packages — run 'just build' first"
 
 # cleans build artifacts
 clean:

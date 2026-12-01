@@ -34,18 +34,24 @@ struct LayersContent: View {
                     if layers.section == .mix {
                         Card(title: "Layers' ranges") {
                             LayerRanges(cards: layers.cards, keyboard: keyboard, ticks: ticks,
-                                        velocityLayers: layers.velocityLayers, pairs: layers.pairs, send: send)
+                                        velocityLayers: layers.velocityLayers, pairs: layers.pairs, part: layers.part, send: send)
                                 .padding(GoKeys.page)
                         }
                     }
-                    ControlGrid(groups: layers.groups, send: send)
-                    if !layers.follows.isEmpty {
-                        Card(title: "Layers following") {
+                    if layers.section == .modulation {
+                        ModulationCard(groups: layers.groups, follows: layers.follows, send: send)
+                    } else {
+                        ControlGrid(groups: layers.groups, send: send)
+                    }
+                    // What else moves the sound, as it is: not edited here.
+                    if !layers.routes.isEmpty {
+                        Card(title: "Also moving this sound") {
                             VStack(alignment: .leading, spacing: GoKeys.gap) {
-                                ForEach(layers.follows, id: \.layer) { follow in
-                                    FollowRow(follow: follow, send: send)
+                                ForEach(Array(layers.routes.enumerated()), id: \.offset) { _, route in
+                                    RouteRow(route: route)
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(GoKeys.page)
                         }
                     }

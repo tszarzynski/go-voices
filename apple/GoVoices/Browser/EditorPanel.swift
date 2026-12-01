@@ -47,8 +47,6 @@ struct EditorPanel: View {
                 Group {
                     if let layers = editor.layers {
                         LayersContent(layers: layers, ticks: ticks, send: send)
-                    } else if let sound = editor.sound {
-                        SoundContent(sound: sound, send: send).settingsRule()
                     } else {
                         ControlGrid(groups: editor.groups, send: send).settingsRule()
                     }

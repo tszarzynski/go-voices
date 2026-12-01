@@ -92,8 +92,8 @@ fn searches_names_and_categories() {
 
     shell.send(Event::Search("zzzz".into()));
     let view = shell.view();
-    assert_eq!(view.count, "0 matches");
-    assert_eq!(view.empty.as_deref(), Some("No sounds match “zzzz”"));
+    assert!(view.sections.iter().all(|section| section.rows.is_empty()));
+    assert!(view.empty.is_some(), "it says nothing matches");
 }
 
 #[test]

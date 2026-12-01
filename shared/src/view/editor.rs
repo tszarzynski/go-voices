@@ -19,7 +19,6 @@ pub fn texts() -> ShowTexts {
         });
     let layer = Section::iter()
         .flat_map(Section::groups)
-        .chain(&layer::WHOLE_SOUND_GROUPS)
         .flat_map(|&(_, controls)| controls)
         .map(|&control| SettingText {
             setting: Setting::Layer(control),
@@ -39,6 +38,12 @@ pub fn texts() -> ShowTexts {
 pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     let value = model.value(control);
     let (min, max) = control.range();
+    let sound = control.sound_value();
+    // A knob's Sound's sits past its values: not one to turn to.
+    let max = match sound {
+        Some(at) if at == max && control.choices().is_empty() => max - 1,
+        _ => max,
+    };
     ControlView {
         setting: Setting::Part(control),
         label: control.label().into(),
@@ -47,6 +52,10 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
         min,
         max,
         edited: value != model.default_value(control),
+        // The sound's own settings need the part's sound to come back to.
+        active: control.active(|other| model.value(other))
+            && (control.sound_s().is_none() || model.sound(model.editing()).is_some()),
+        sound_value: sound,
         choices: choices(control.choices()),
     }
 }
@@ -73,8 +82,16 @@ pub(super) fn layer_control_view(model: &Model, control: LayerControl) -> Contro
         min,
         max,
         edited: edited(model, control),
+        active: layer_active(model, control),
+        sound_value: None,
         choices: choices(control.choices()),
     }
+}
+
+/// Whether the selected layer's setting changes the sound, by the sound's
+/// other settings.
+fn layer_active(model: &Model, control: LayerControl) -> bool {
+    control.applies(model.layer, model.edited().layers.sound())
 }
 
 /// Whether the selected layer's setting is changed from the sound's.
@@ -95,6 +112,7 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
     groups
         .iter()
         .map(|&(title, controls)| GroupView {
+            lines: Vec::new(),
             title: title.into(),
             note: group_note(
                 controls,
@@ -102,13 +120,19 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
                 LayerControl::VelocityControl.value(0, byte),
             )
             .into(),
-            // The keys' ends are dragged on the mix's lanes, not turned; the
-            // modulation route's settings only if the sound has one.
+            // The keys' and velocities' ends are dragged on the mix's lanes,
+            // not turned; the modulation route's settings only if the sound
+            // has one.
             controls: controls
                 .iter()
                 .filter(|&&control| {
-                    !matches!(control, LayerControl::KeyLow | LayerControl::KeyHigh)
-                        && !control.is_step()
+                    !matches!(
+                        control,
+                        LayerControl::KeyLow
+                            | LayerControl::KeyHigh
+                            | LayerControl::VelocityLow
+                            | LayerControl::VelocityHigh
+                    ) && !control.is_step()
                         && (route.is_some() || !control.is_modulation())
                 })
                 .map(|&control| layer_control_view(model, control))
@@ -163,10 +187,8 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
     ) {
         (false, _) => "",
         (true, Some(_)) => {
-            "The keyboard's two pads: the red one is modulation (CC 1). Pressing it moves \
-             each target here by its amount, on the layers that follow it. The silver one \
-             bends the pitch down instead, as far as Bend range in the Part tab: it isn't \
-             set here."
+            "The red pad (modulation, CC 1) moves these on the layers that follow; the silver \
+             pad bends the pitch (Part › Bend range)."
         }
         (true, None) => "This sound uses all four of its modulation routes for other things.",
     }
@@ -182,19 +204,6 @@ pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
         Some(LayersStatus::NotConnected)
     } else {
         Some(LayersStatus::Reading)
-    }
-}
-
-/// The Sound tab.
-pub(super) fn sound_view(model: &Model) -> SoundView {
-    let status = sound_status(model);
-    SoundView {
-        whole: if status.is_some() {
-            Vec::new()
-        } else {
-            groups_of(model, &layer::WHOLE_SOUND_GROUPS)
-        },
-        status,
     }
 }
 
@@ -214,10 +223,6 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             format!("Part · {part} · {sound}"),
             format!("{part} · kept when you pick another sound"),
         ),
-        Tab::Sound => (
-            format!("Sound · {whose}"),
-            format!("{whose} · the whole sound · reset when you pick another sound"),
-        ),
         Tab::Layers => (
             format!("Layers · {whose}"),
             format!("{whose} · its layers · reset when you pick another sound"),
@@ -227,8 +232,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
     let edited = match model.tab {
         Tab::Part => Control::part_controls()
             .any(|control| model.value(control) != model.default_value(control)),
-        Tab::Sound => edits.keys().any(|&place| layer::in_sound_tab(place)),
-        Tab::Layers => edits.keys().any(|&place| !layer::in_sound_tab(place)),
+        Tab::Layers => !edits.is_empty(),
     };
     EditorView {
         title,
@@ -239,7 +243,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             Vec::new()
         },
         edited,
-        tabs: [Tab::Part, Tab::Sound, Tab::Layers]
+        tabs: [Tab::Part, Tab::Layers]
             .into_iter()
             .map(|tab| TabView {
                 tab,
@@ -247,7 +251,6 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             })
             .collect(),
         layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
-        sound: (model.tab == Tab::Sound).then(|| sound_view(model)),
     }
 }
 
@@ -258,6 +261,11 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
         .map(|group| GroupView {
             title: group.title.into(),
             note: group.note.into(),
+            lines: group
+                .lines
+                .iter()
+                .map(|&control| Setting::Part(control))
+                .collect(),
             // Only those that do something as the others are set.
             controls: group
                 .controls

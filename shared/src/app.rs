@@ -556,10 +556,8 @@ impl App for GoVoices {
                 let value = model.default_value(control);
                 set_control(model, control, value)
             }
-            Event::ResetEditor if matches!(model.tab, Tab::Sound | Tab::Layers) => {
-                // Each tab's Reset: what it shows.
-                let sound = model.tab == Tab::Sound;
-                let bytes = layers::reset_where(model, |place| layer::in_sound_tab(place) == sound);
+            Event::ResetEditor if model.tab == Tab::Layers => {
+                let bytes = layers::reset_where(model, |_| true);
                 commit(model, bytes)
             }
             Event::ResetEditor => reset_part(model),

@@ -245,8 +245,6 @@ pub struct EditorView {
     pub tabs: Vec<TabView>,
     /// In the Layers tab, the sound's layers.
     pub layers: Option<LayersView>,
-    /// In the Sound tab, the whole sound and what the red pad moves.
-    pub sound: Option<SoundView>,
 }
 
 /// One tab of the Edit panel.
@@ -290,11 +288,17 @@ pub struct LayersView {
     /// `ToggleFollowsModulation`; empty otherwise, or if the sound has no
     /// route for the red pad.
     pub follows: Vec<FollowView>,
+    /// While the Modulation block is shown: the sound's other routes, as
+    /// they are (not edited here).
+    pub routes: Vec<RouteView>,
     /// The sound picks its layers by velocity (the mix's Velocity layers
     /// on): their velocity ranges count.
     pub velocity_layers: bool,
-    /// How each pair of layers combines, 1 & 2 then 3 & 4: `Separate`.
-    pub pairs: Vec<String>,
+    /// How each pair of layers combines, 1 & 2 then 3 & 4.
+    pub pairs: Vec<PairView>,
+    /// The part's keys: a layer sounds only where they and its own meet
+    /// (the Parameter Guide, p. 20).
+    pub part: KeysView,
     /// The layer `PasteLayer` would paste.
     pub paste: Option<PasteView>,
     /// The keyboard's first key, to draw layers' keys on.
@@ -320,20 +324,45 @@ pub struct BlockView {
     /// The blocks it moves, for the diagram's lines: an LFO's targets (its
     /// pan moves the amp), or the LFOs that play the step LFO.
     pub targets: Vec<Section>,
+    /// For the amp, its envelope's shape, drawn small (as its card draws
+    /// it). Empty otherwise.
+    pub shape: Vec<PointView>,
     /// The part shown.
     pub selected: bool,
     /// Changed from the sound's.
     pub edited: bool,
 }
 
-/// The Sound tab: the whole sound's character, how its layers combine,
-/// and its glide.
+/// How a pair of layers combines.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct SoundView {
-    /// Why there's nothing to edit yet.
-    pub status: Option<LayersStatus>,
-    /// Its settings, in groups.
-    pub whole: Vec<GroupView>,
+pub struct PairView {
+    /// Its structure, short: `Separate`, `Ring, 2 filters`.
+    pub label: String,
+    /// It combines (a structure of 2 to 10), yet some notes reach only one
+    /// of its layers (one off, or their keys apart, or their velocities
+    /// while they count): those play as Separate (the Parameter Guide,
+    /// p. 7).
+    pub partly_apart: bool,
+}
+
+/// A route of the sound's other than the red pad's.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct RouteView {
+    /// What drives it: `Velocity`, `LFO 1`.
+    pub source: String,
+    /// What it moves.
+    pub moves: Vec<MoveView>,
+}
+
+/// One target of a route.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct MoveView {
+    /// `Cutoff`.
+    pub target: String,
+    /// How far, ±63: negative the other way.
+    pub amount: i16,
+    /// The layers that follow it there (from 0).
+    pub layers: Vec<u8>,
 }
 
 /// One layer, following the red pad or not.
@@ -405,6 +434,8 @@ pub struct LayerCardView {
     pub low: u8,
     /// The highest key it plays.
     pub high: u8,
+    /// Its keys in words, for its lane: `Up to B3`, `All keys`.
+    pub keys: String,
     /// Keys below its lowest it fades in over (0 none).
     pub fade_low: u8,
     /// Keys above its highest it fades out over.
@@ -471,6 +502,8 @@ pub struct PointView {
 /// A row of settings under a heading.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct GroupView {
+    /// The settings that start a new line in its card.
+    pub lines: Vec<Setting>,
     /// `Mix`, `Play`.
     pub title: String,
     /// What the settings do, where the title doesn't say. May be empty.
@@ -511,6 +544,14 @@ pub struct ControlView {
     pub max: i16,
     /// Changed from the keyboard's own.
     pub edited: bool,
+    /// It changes the sound with the other settings as they are: shown
+    /// dimmed when not, still to be set (a booster without a structure that
+    /// boosts, a filter's settings while it's off …).
+    pub active: bool,
+    /// The value that leaves it to the sound ("Sound's"), if it has one:
+    /// a knob keeps it apart from its values (its `max` the last real one)
+    /// and offers it on its own.
+    pub sound_value: Option<i16>,
     /// For a choice: its options, in order. Empty for a knob.
     pub choices: Vec<ChoiceView>,
 }

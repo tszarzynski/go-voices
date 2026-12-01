@@ -214,6 +214,11 @@ struct BlockButton: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
+                // The amp's envelope, drawn small, as its card draws it.
+                if !block.shape.isEmpty {
+                    EnvelopeShape(points: block.shape, color: pad.dim, framed: false)
+                        .frame(height: GoKeys.s(18))
+                }
                 Spacer(minLength: 0)
                 if !block.link.isEmpty {
                     Label(block.link, systemImage: "arrow.turn.down.right")

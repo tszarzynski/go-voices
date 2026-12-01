@@ -2,6 +2,7 @@
 #
 #   just               check + test (run before committing)
 #   just apple build   iPhone/iPad and Mac app (apple/Justfile)
+#   just apple test    the shell's own tests, on the Mac
 
 mod apple
 

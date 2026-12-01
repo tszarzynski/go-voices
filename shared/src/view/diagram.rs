@@ -25,6 +25,31 @@ pub(super) fn follows(model: &Model) -> Vec<FollowView> {
         .collect()
 }
 
+/// While the Modulation block is shown, the sound's routes but the red
+/// pad's.
+fn routes(model: &Model) -> Vec<RouteView> {
+    if model.section != Section::Modulation {
+        return Vec::new();
+    }
+    layer::other_routes(model.edited().layers.sound())
+        .into_iter()
+        // Only what can move: a source the GO:KEYS never sends does nothing.
+        .filter(|route| layer::source_sent(route.source))
+        .map(|route| RouteView {
+            source: layer::source_name(route.source),
+            moves: route
+                .moves
+                .into_iter()
+                .map(|(target, amount, layers)| MoveView {
+                    target: layer::target_name(target).into(),
+                    amount,
+                    layers,
+                })
+                .collect(),
+        })
+        .collect()
+}
+
 /// The sound's layers, for the chips over the Layers tab's diagram.
 pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
     let reached = layers::reached(model);
@@ -50,6 +75,10 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
                 .any(|&place| layer::is_own_setting(layer, place)),
             low: key(LayerControl::KeyLow, layer),
             high: key(LayerControl::KeyHigh, layer),
+            keys: go_keys::keys_text(
+                key(LayerControl::KeyLow, layer),
+                key(LayerControl::KeyHigh, layer),
+            ),
             fade_low: key(LayerControl::KeyFadeLow, layer),
             fade_high: key(LayerControl::KeyFadeHigh, layer),
             velocity_low: key(LayerControl::VelocityLow, layer),
@@ -74,6 +103,54 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
         .collect()
 }
 
+/// How each pair of layers combines, and whether only one of it plays
+/// some notes.
+fn pairs(model: &Model) -> Vec<PairView> {
+    let byte = model.edited().layers.sound();
+    let value = |control: LayerControl, layer| control.value(layer, byte);
+    let velocities = value(LayerControl::VelocityControl, 0) == 1;
+    // Where a layer plays: its keys within the part's (a note sounds only
+    // where both meet), its velocities if they count; `None` if nowhere.
+    let part = part_keys(model);
+    let plays = |layer| {
+        let range = |low, high| (value(low, layer), value(high, layer));
+        let (low, high) = range(LayerControl::KeyLow, LayerControl::KeyHigh);
+        let keys = (low.max(i16::from(part.low)), high.min(i16::from(part.high)));
+        (value(LayerControl::Switch, layer) == 1 && keys.0 <= keys.1).then(|| {
+            let velocity = if velocities {
+                range(LayerControl::VelocityLow, LayerControl::VelocityHigh)
+            } else {
+                (0, 0)
+            };
+            (keys, velocity)
+        })
+    };
+    [
+        (LayerControl::Structure12, 0),
+        (LayerControl::Structure34, 2),
+    ]
+    .map(|(structure, first)| {
+        let combines = value(structure, first);
+        let (one, other) = (plays(first), plays(first + 1));
+        PairView {
+            label: structure.short_text(combines),
+            partly_apart: combines != 0 && (one.is_some() || other.is_some()) && one != other,
+        }
+    })
+    .into()
+}
+
+/// The keys of the part edited.
+fn part_keys(model: &Model) -> KeysView {
+    model
+        .parts
+        .get(model.editing())
+        .map_or(KeysView { low: 0, high: 127 }, |part| KeysView {
+            low: part.low,
+            high: part.high,
+        })
+}
+
 /// The Layers tab.
 pub(super) fn layers_view(model: &Model) -> LayersView {
     let status = sound_status(model);
@@ -91,8 +168,10 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
             note: String::new(),
             groups: Vec::new(),
             follows: Vec::new(),
+            routes: Vec::new(),
             velocity_layers: false,
             pairs: Vec::new(),
+            part: part_keys(model),
             paste: None,
             first: go_keys::FIRST,
             last: go_keys::LAST,
@@ -136,7 +215,6 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         })
         .collect();
     let byte = model.edited().layers.sound();
-    let short = |control: LayerControl| control.short_text(control.value(model.layer, byte));
     let (path, movers, shared) = blocks(model);
     LayersView {
         status: None,
@@ -160,9 +238,9 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         },
         groups,
         velocity_layers: LayerControl::VelocityControl.value(0, byte) == 1,
-        pairs: [LayerControl::Structure12, LayerControl::Structure34]
-            .map(short)
-            .into(),
+        pairs: pairs(model),
+        part: part_keys(model),
+        routes: routes(model),
         follows: if section == Section::Modulation {
             follows(model)
         } else {
@@ -237,22 +315,38 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             format!("moved by {}", names.join(" · "))
         }
     };
-    let block =
-        |section: Section, summary: String, detail: String, link: String, targets| BlockView {
-            section,
-            name: section.title().into(),
-            summary,
-            detail,
-            link,
-            targets,
-            selected: model.section == section,
-            edited: edited(section),
-        };
-    let fxm = if value(LayerControl::FxmSwitch) == 1 {
-        "on"
-    } else {
-        "off"
+    // One main value, then at most two more (the most telling first).
+    let block = |section: Section,
+                 summary: String,
+                 details: Vec<String>,
+                 link: String,
+                 targets: Vec<Section>| BlockView {
+        section,
+        name: section.title().into(),
+        summary,
+        detail: details.into_iter().take(2).collect::<Vec<_>>().join(" · "),
+        link,
+        targets,
+        shape: Vec::new(),
+        selected: model.section == section,
+        edited: edited(section),
     };
+    // Only what isn't neutral: `name value` for each setting not at `plain`.
+    let notable = |settings: &[(&str, LayerControl, &str)]| -> Vec<String> {
+        settings
+            .iter()
+            .map(|&(name, control, plain)| (name, text(control), plain))
+            .filter(|(_, shown, plain)| shown != plain)
+            .map(|(name, shown, _)| format!("{name} {shown}"))
+            .collect()
+    };
+    let drawn = |points: Vec<(u16, u16)>| -> Vec<PointView> {
+        points
+            .into_iter()
+            .map(|(x, y)| PointView { x, y })
+            .collect()
+    };
+    let (coarse, fine) = (text(LayerControl::Coarse), text(LayerControl::Fine));
     let path = Vec::from([
         block(
             Section::Wave,
@@ -261,57 +355,59 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             } else {
                 layers::wave_name(model, layer)
             },
-            format!("gain {} · FXM {fxm}", text(LayerControl::WaveGain)),
+            notable(&[("Gain", LayerControl::WaveGain, "0 dB")])
+                .into_iter()
+                .chain((value(LayerControl::FxmSwitch) == 1).then(|| "FXM on".into()))
+                .collect(),
             String::new(),
             Vec::new(),
         ),
         block(
             Section::Pitch,
-            format!(
-                "Coarse {} · Fine {}",
-                text(LayerControl::Coarse),
-                text(LayerControl::Fine)
-            ),
-            format!(
-                "env {} · follow {}",
-                text(LayerControl::PitchDepth),
-                text(LayerControl::PitchKeyfollow)
-            ),
+            // The main line: in tune, or how far it's tuned off (fine,
+            // when coarse isn't: then fine leads the rest).
+            match (coarse.as_str(), fine.as_str()) {
+                ("0", "0") => "In tune".into(),
+                ("0", _) => format!("Fine {fine}"),
+                _ => format!("Coarse {coarse}"),
+            },
+            (coarse != "0" && fine != "0")
+                .then(|| format!("Fine {fine}"))
+                .into_iter()
+                .chain(notable(&[
+                    ("Env", LayerControl::PitchDepth, "0"),
+                    ("Key follow", LayerControl::PitchKeyfollow, "+100"),
+                ]))
+                .collect(),
             moved_by(Section::Pitch),
             Vec::new(),
         ),
         block(
             Section::Filter,
-            format!(
-                "{} · {}",
-                text(LayerControl::FilterType),
-                text(LayerControl::Cutoff)
-            ),
-            format!(
-                "reso {} · env {}",
-                text(LayerControl::Resonance),
-                text(LayerControl::FilterDepth)
-            ),
+            text(LayerControl::FilterType),
+            if value(LayerControl::FilterType) == 0 {
+                Vec::new()
+            } else {
+                notable(&[
+                    ("Cutoff", LayerControl::Cutoff, ""),
+                    ("Reso", LayerControl::Resonance, "0"),
+                    ("Env", LayerControl::FilterDepth, "0"),
+                ])
+            },
             moved_by(Section::Filter),
             Vec::new(),
         ),
-        block(
-            Section::Amp,
-            format!(
-                "Level {} · Pan {}",
-                text(LayerControl::Level),
-                text(LayerControl::Pan)
-            ),
-            format!(
-                "A{} D{} S{} R{}",
-                text(LayerControl::AmpAttack),
-                text(LayerControl::AmpDecay),
-                text(LayerControl::AmpSustain),
-                text(LayerControl::AmpRelease)
-            ),
-            moved_by(Section::Amp),
-            Vec::new(),
-        ),
+        // Its envelope drawn: what A·D·S·R numbers say less plainly.
+        BlockView {
+            shape: drawn(layer::envelope(layer, true, byte)),
+            ..block(
+                Section::Amp,
+                format!("Level {}", text(LayerControl::Level)),
+                notable(&[("Pan", LayerControl::Pan, "C")]),
+                moved_by(Section::Amp),
+                Vec::new(),
+            )
+        },
     ]);
     let lfo_block = |lfo: &Lfo| {
         let names: Vec<&str> = DEPTH_NAMES
@@ -322,10 +418,10 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             .collect();
         block(
             lfo.section,
-            format!("{} · rate {}", text(lfo.wave), text(lfo.rate)),
-            String::new(),
+            text(lfo.wave),
+            notable(&[("Rate", lfo.rate, "")]),
             if names.is_empty() {
-                "moves nothing yet".into()
+                String::new()
             } else {
                 format!("moves {}", names.join(" · "))
             },
@@ -337,21 +433,45 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
         .iter()
         .filter(|lfo| value(lfo.wave) == layer::STEP_WAVE)
         .collect();
+    // The step LFO's pattern, drawn: each step held (Jumps) or sloping to
+    // the next (Slopes), −36 to +36 bottom to top.
+    let steps: Vec<i16> = LayerControl::iter()
+        .filter(|control| control.is_step())
+        .map(value)
+        .collect();
+    let height = |step: i16| u16::try_from((i32::from(step) + 36) * 1000 / 72).unwrap_or_default();
+    let jumps = value(LayerControl::StepType) == 0;
+    let pattern: Vec<(u16, u16)> = steps
+        .iter()
+        .enumerate()
+        .flat_map(|(n, &step)| {
+            let at = |x: usize| u16::try_from(x * 1000 / 16).unwrap_or_default();
+            let y = height(step);
+            if jumps {
+                Vec::from([(at(n), y), (at(n + 1), y)])
+            } else {
+                Vec::from([(at(n) + 31, y)])
+            }
+        })
+        .collect();
     let movers = LFOS
         .iter()
         .map(lfo_block)
-        .chain([block(
-            Section::Step,
-            format!("16 steps · {}", text(LayerControl::StepType)),
-            String::new(),
-            if stepping.is_empty() {
-                "no LFO plays it".into()
-            } else {
-                let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
-                format!("played by {}", names.join(" and "))
-            },
-            stepping.iter().map(|lfo| lfo.section).collect(),
-        )])
+        .chain([BlockView {
+            shape: drawn(pattern),
+            ..block(
+                Section::Step,
+                text(LayerControl::StepType),
+                Vec::from(["16 steps".into()]),
+                if stepping.is_empty() {
+                    String::new()
+                } else {
+                    let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
+                    format!("played by {}", names.join(" and "))
+                },
+                stepping.iter().map(|lfo| lfo.section).collect(),
+            )
+        }])
         .collect();
     // Where the layers meet: the mix, and the red pad (its targets with an
     // amount, and the layers that follow it).
@@ -375,11 +495,19 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
         block(
             Section::Mix,
             format!("1 & 2 {}", short(LayerControl::Structure12)),
-            format!("3 & 4 {}", short(LayerControl::Structure34)),
-            format!(
-                "velocity layers {}",
-                text(LayerControl::VelocityControl).to_lowercase()
-            ),
+            // How layers are picked, unless they all play.
+            core::iter::once(format!("3 & 4 {}", short(LayerControl::Structure34)))
+                .chain(
+                    match value(LayerControl::VelocityControl) {
+                        1 => Some("By velocity"),
+                        2 => Some("Random layer"),
+                        3 => Some("Layers in turn"),
+                        _ => None,
+                    }
+                    .map(Into::into),
+                )
+                .collect(),
+            String::new(),
             Vec::new(),
         ),
         block(
@@ -393,9 +521,9 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             } else {
                 format!("Layers {} follow", following.join(" · "))
             },
-            String::new(),
+            Vec::new(),
             if pad_targets.is_empty() {
-                "moves nothing yet".into()
+                String::new()
             } else {
                 format!("moves {}", pad_targets.join(" · "))
             },

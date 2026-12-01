@@ -12,6 +12,7 @@ use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use facet::Facet;
 
 use crate::codec::{self, Choices, Encoding};
+use crate::layer::LayerControl;
 use serde::{Deserialize, Serialize};
 
 /// One setting the app can change.
@@ -94,6 +95,21 @@ pub enum Control {
     ChorusRate,
     /// How much of it is fed back: a metallic, flanging edge.
     ChorusFeedback,
+    // The sound's own playing settings, in its common settings: the part's
+    // here, its value written after each new sound, or the sound's own
+    // (`SOUND_S`) left alone.
+    /// The sound's analog feel: a slight drift in pitch, 0–127.
+    AnalogFeel,
+    /// The sound's stretched tuning: off, or 1–3.
+    StretchTune,
+    /// In Mono with Legato, whether each joined note starts again.
+    LegatoRetrigger,
+    /// When the glide happens: always, or between joined notes only.
+    GlideMode,
+    /// The glide by rate (longer for further) or in a set time.
+    GlideType,
+    /// Where a glide interrupted starts from: the pitch, or the note.
+    GlideStart,
 }
 
 /// The reverb's types: the keyboard's own, then Roland's REVERB's
@@ -150,6 +166,9 @@ pub struct Group {
     pub note: &'static str,
     /// The settings, in order.
     pub controls: &'static [Control],
+    /// Those that start a new line: a switch and its own setting first,
+    /// then the finer ones under them.
+    pub lines: &'static [Control],
 }
 
 const fn group(title: &'static str, controls: &'static [Control]) -> Group {
@@ -157,6 +176,7 @@ const fn group(title: &'static str, controls: &'static [Control]) -> Group {
         title,
         note: "",
         controls,
+        lines: &[],
     }
 }
 
@@ -181,6 +201,9 @@ pub enum Target {
     Scale,
     /// At this address: the whole keyboard.
     Keyboard([u8; 4]),
+    /// In the part's sound's common settings, where this sound setting is:
+    /// a new sound brings its own.
+    Sound(LayerControl),
     /// The keyboard's reverb, its type and settings written together:
     /// what each setting means depends on the type.
     Reverb,
@@ -190,20 +213,24 @@ pub enum Target {
 
 impl Control {
     /// The Edit panel's groups for the part being edited, in order.
-    pub const GROUPS: [Group; 7] = [
+    pub const GROUPS: [Group; 9] = [
         // Not "Mix": that's how a sound's layers combine.
         group("Level & pan", &[Self::Level, Self::Pan]),
-        group(
-            "Play",
-            &[
-                Self::Octave,
-                Self::Mono,
-                Self::Legato,
+        group("Play", &[Self::VelocitySens, Self::Octave]),
+        group("Mono", &[Self::Mono, Self::Legato, Self::LegatoRetrigger]),
+        Group {
+            title: "Glide",
+            note: "",
+            controls: &[
                 Self::Glide,
                 Self::GlideTime,
-                Self::VelocitySens,
+                Self::GlideMode,
+                Self::GlideType,
+                Self::GlideStart,
             ],
-        ),
+            // On or off and how long; then when, by what, from where.
+            lines: &[Self::GlideMode],
+        },
         group(
             "Tune",
             &[
@@ -212,6 +239,8 @@ impl Control {
                 Self::CoarseTune,
                 Self::FineTune,
                 Self::BendRange,
+                Self::StretchTune,
+                Self::AnalogFeel,
             ],
         ),
         // Offsets on the sound's own (Roland's "part modify").
@@ -241,6 +270,7 @@ impl Control {
                 Self::ReverbTime,
                 Self::ReverbFeedback,
             ],
+            lines: &[],
         },
         Group {
             title: "Chorus",
@@ -253,18 +283,45 @@ impl Control {
                 Self::ChorusRate,
                 Self::ChorusFeedback,
             ],
+            lines: &[],
         },
         Group {
             title: "Tempo",
             note: "For LFO rates and layer delays set to note values.",
             controls: &[Self::Tempo],
+            lines: &[],
         },
     ];
 
-    /// Whether it does anything with the settings as they are (`value`):
-    /// the reverb's feedback only for its delays; the chorus's depth, rate
-    /// and feedback only for the keyboard's own chorus (Roland's Chorus is
-    /// written with its own).
+    /// Whether it changes anything with the settings as they are
+    /// (`value`), so it's shown dimmed when not: legato only in Mono (or
+    /// the sound's), the glide's time with a glide, the scale's key for a
+    /// scale other than equal, an effect's settings with it on.
+    #[must_use]
+    pub fn active(self, value: impl Fn(Self) -> i16) -> bool {
+        match self {
+            Self::Legato => value(Self::Mono) != 1,
+            Self::LegatoRetrigger => value(Self::Mono) != 1 && value(Self::Legato) != 0,
+            Self::GlideTime | Self::GlideMode | Self::GlideType | Self::GlideStart => {
+                value(Self::Glide) != 0
+            }
+            Self::TuningKey => value(Self::Temperament) != 0,
+            Self::ReverbType | Self::ReverbLevel | Self::ReverbTime | Self::ReverbFeedback => {
+                value(Self::ReverbSwitch) == 1
+            }
+            Self::ChorusType
+            | Self::ChorusLevel
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback => value(Self::ChorusSwitch) == 1,
+            _ => true,
+        }
+    }
+
+    /// Whether it belongs to the settings as they are (`value`), so it's
+    /// shown at all: the reverb's feedback only for its delays; the
+    /// chorus's depth, rate and feedback only for the keyboard's own chorus
+    /// (Roland's Chorus is written with its own).
     #[must_use]
     pub fn applies(self, value: impl Fn(Self) -> i16) -> bool {
         match self {
@@ -307,7 +364,9 @@ impl Control {
     pub const fn scope(self, part: u8) -> Scope {
         match self.target() {
             Target::Keyboard(_) | Target::Reverb | Target::Chorus => Scope::Keyboard,
-            Target::Part(_) | Target::Zone(_) | Target::Scale => Scope::Part(part),
+            Target::Part(_) | Target::Zone(_) | Target::Scale | Target::Sound(_) => {
+                Scope::Part(part)
+            }
         }
     }
 
@@ -351,7 +410,53 @@ impl Control {
             Self::ChorusType | Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
                 Target::Chorus
             }
+            Self::AnalogFeel => Target::Sound(LayerControl::AnalogFeel),
+            Self::StretchTune => Target::Sound(LayerControl::StretchTune),
+            Self::LegatoRetrigger => Target::Sound(LayerControl::LegatoRetrigger),
+            Self::GlideMode => Target::Sound(LayerControl::PortamentoMode),
+            Self::GlideType => Target::Sound(LayerControl::PortamentoType),
+            Self::GlideStart => Target::Sound(LayerControl::PortamentoStart),
         }
+    }
+
+    /// For a setting of the sound's own, the value that leaves it to the
+    /// sound ("Sound's", one past its own): nothing is written, and the
+    /// sound plays as it's made. The keyboard has no such value for these.
+    #[must_use]
+    pub const fn sound_s(self) -> Option<i16> {
+        match self {
+            Self::AnalogFeel => Some(128),
+            Self::StretchTune => Some(4),
+            Self::LegatoRetrigger | Self::GlideMode | Self::GlideType | Self::GlideStart => Some(2),
+            _ => None,
+        }
+    }
+
+    /// The value that means "as the sound has it" (Roland's PAT, or the
+    /// app's for the sound's own settings), if it has one.
+    #[must_use]
+    pub const fn sound_value(self) -> Option<i16> {
+        match self {
+            Self::Mono | Self::Legato | Self::Glide => Some(2),
+            Self::GlideTime => Some(128),
+            Self::BendRange => Some(25),
+            _ => self.sound_s(),
+        }
+    }
+
+    /// Where the sound's own settings the Part tab sets are, in a sound.
+    pub fn sound_places() -> impl Iterator<Item = crate::layer::Place> {
+        Self::part_controls().filter_map(|control| match control.target() {
+            Target::Sound(setting) => Some(setting.common_place()),
+            _ => None,
+        })
+    }
+
+    /// Whether `value` is one the keyboard is written: not "Sound's" for a
+    /// setting of the sound's own.
+    #[must_use]
+    pub fn written(self, value: i16) -> bool {
+        self.sound_s() != Some(value)
     }
 
     /// How it's written.
@@ -396,7 +501,8 @@ impl Control {
             Self::Octave => (-3, 3),
             Self::CoarseTune => (-48, 48),
             Self::FineTune => (-50, 50),
-            Self::BendRange => (0, 24),
+            // 25: the sound's own, each layer's bend range.
+            Self::BendRange => (0, 25),
             Self::Temperament => (0, 3), // TEMPERAMENTS' indices
 
             Self::TuningKey => (0, 11),
@@ -409,8 +515,16 @@ impl Control {
             | Self::VibratoRate
             | Self::VibratoDepth
             | Self::VibratoDelay => (-64, 63),
-            Self::Mono | Self::Legato | Self::Glide => (0, 2),
-            Self::GlideTime => (0, 128),
+            // 2: the sound's own.
+            Self::Mono
+            | Self::Legato
+            | Self::Glide
+            | Self::LegatoRetrigger
+            | Self::GlideMode
+            | Self::GlideType
+            | Self::GlideStart => (0, 2),
+            Self::GlideTime | Self::AnalogFeel => (0, 128),
+            Self::StretchTune => (0, 4),
         }
     }
 
@@ -423,8 +537,15 @@ impl Control {
         match self {
             Self::Level => 100,
             Self::Pan | Self::ReverbTime => 64,
-            // The sound's own setting; a bend of 2 semitones.
-            Self::Mono | Self::Legato | Self::BendRange => 2,
+            // The sound's own setting (for the sound's settings, nothing
+            // written); a bend of 2 semitones.
+            Self::Mono
+            | Self::Legato
+            | Self::BendRange
+            | Self::LegatoRetrigger
+            | Self::GlideMode
+            | Self::GlideType
+            | Self::GlideStart => 2,
             Self::ReverbSwitch | Self::ChorusSwitch => 1,
             Self::ReverbLevel => 24,
             // The keyboard's own reverb, as read from a GO:KEYS: SRV HALL,
@@ -437,6 +558,9 @@ impl Control {
             Self::ChorusFeedback => 8,
             Self::Tempo => 120,
             Self::ChorusLevel => 127,
+            // The sound's own: nothing written.
+            Self::AnalogFeel => 128,
+            Self::StretchTune => 4,
             Self::ReverbSend => match scope {
                 Scope::Part(1) => 50,
                 Scope::Part(2) => 60,
@@ -467,6 +591,7 @@ impl Control {
 
     /// What it does to the sound, for its tooltip.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "a sentence or two for each setting")]
     pub const fn help(self) -> &'static str {
         match self {
             Self::Level => "How loud this part is against the others.",
@@ -482,7 +607,9 @@ impl Control {
             Self::Glide => {
                 "Portamento: the pitch slides from one note to the next instead of jumping."
             }
-            Self::GlideTime => "How long a glide takes: higher is a slower slide.",
+            Self::GlideTime => {
+                "How long a glide takes: higher is a slower slide. Sound's (from its menu): the sound's own time."
+            }
             Self::VelocitySens => {
                 "How much louder this part plays when you play harder, on top of the sound's own."
             }
@@ -537,7 +664,36 @@ impl Control {
                 "Tunes this part a little sharp or flat, in cents (hundredths of a semitone)."
             }
             Self::BendRange => {
-                "How far the keyboard's silver pad bends the pitch down, in semitones. (The red pad is modulation: what it moves is set in Layers, Modulation.)"
+                "How far the keyboard's silver pad bends the pitch down, in semitones. Sound's (from its menu): as far as the sound itself sets, layer by layer. (The red pad is modulation: what it moves is set in Layers, Modulation.)"
+            }
+            Self::AnalogFeel => {
+                "Slight, ever-changing drift in pitch and tone, as an old analogue synth's. \
+                 Sound's: as the sound is made. Set, it's kept with every sound you pick on \
+                 this part."
+            }
+            Self::StretchTune => {
+                "Tunes the low notes a little flat and the high ones a little sharp, as pianos \
+                 are tuned, so octaves across the keyboard sound in tune: 1 to 3 stretch more; \
+                 Off is exact equal tuning. Sound's: as the sound is made (pianos often \
+                 stretch). Set, it's kept with every sound."
+            }
+            Self::LegatoRetrigger => {
+                "In Mono with Legato, On starts each joined note again (its attack heard); Off \
+                 only changes the pitch, for smooth wind and string lines. For big jumps, \
+                 Roland suggests On. Sound's: as the sound is made."
+            }
+            Self::GlideMode => {
+                "When the glide happens: Always, or only between joined notes (Legato), played \
+                 before you let go of the last. Sound's: as the sound is made."
+            }
+            Self::GlideType => {
+                "Rate: a longer jump glides for longer. Time: every glide takes the same time, \
+                 however far. Sound's: as the sound is made."
+            }
+            Self::GlideStart => {
+                "A new note in the middle of a glide: Pitch starts the next glide from wherever \
+                 the pitch is; Note from where the last glide was heading. Sound's: as the \
+                 sound is made."
             }
             Self::Temperament => {
                 "How the 12 notes are tuned: Equal, as today; Just, Pythagorean or Werckmeister \
@@ -581,6 +737,12 @@ impl Control {
             Self::Tempo => "BPM",
             Self::Temperament => "Scale", // Roland's "Scale Tune Type"
             Self::TuningKey => "Key",
+            Self::AnalogFeel => "Analog feel",
+            Self::StretchTune => "Stretch tuning",
+            Self::LegatoRetrigger => "Retrigger",
+            Self::GlideMode => "Glide when",
+            Self::GlideType => "Glide by",
+            Self::GlideStart => "Glide from",
         }
     }
 
@@ -591,7 +753,9 @@ impl Control {
         match self {
             // "Sound's": as the sound has it.
             Self::Mono => Choices::Valued(&[(2, "Sound's"), (1, "Poly"), (0, "Mono")]),
-            Self::Legato | Self::Glide => Choices::Valued(&[(2, "Sound's"), (0, "Off"), (1, "On")]),
+            Self::Legato | Self::Glide | Self::LegatoRetrigger => {
+                Choices::Valued(&[(2, "Sound's"), (0, "Off"), (1, "On")])
+            }
             Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
             Self::ReverbType => Choices::Named(&REVERB_TYPES),
             Self::ChorusType => Choices::Named(&["Keyboard's", "Chorus"]),
@@ -608,6 +772,12 @@ impl Control {
                 (i16::try_from(n).unwrap_or_default(), TEMPERAMENTS[n].0)
             }),
             Self::TuningKey => Choices::Named(&crate::go_keys::NOTE_NAMES),
+            Self::StretchTune => {
+                Choices::Valued(&[(4, "Sound's"), (0, "Off"), (1, "1"), (2, "2"), (3, "3")])
+            }
+            Self::GlideMode => Choices::Valued(&[(2, "Sound's"), (0, "Always"), (1, "Legato")]),
+            Self::GlideType => Choices::Valued(&[(2, "Sound's"), (0, "Rate"), (1, "Time")]),
+            Self::GlideStart => Choices::Valued(&[(2, "Sound's"), (0, "Pitch"), (1, "Note")]),
             _ => Choices::None,
         }
     }
@@ -620,7 +790,7 @@ impl Control {
         }
         match (self, value) {
             (Self::Pan, v) => codec::pan(v),
-            (Self::GlideTime, 128) => "Sound's".into(),
+            (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => "Sound's".into(),
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }
     }
@@ -685,6 +855,11 @@ mod tests {
         assert_eq!(Control::Pan.text(84), "R20");
         assert_eq!(Control::Mono.text(0), "Mono");
         assert_eq!(Control::GlideTime.text(128), "Sound's");
+        // Past 24, the sound's own bend, its layers' (Parameter Guide p. 21).
+        assert_eq!(Control::BendRange.range(), (0, 25));
+        assert_eq!(Control::BendRange.text(25), "Sound's");
+        assert_eq!(Control::BendRange.data(25), [25], "Roland's PAT, written");
+        assert_eq!(Control::BendRange.text(12), "12");
     }
 
     #[test]

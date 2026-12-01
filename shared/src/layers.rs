@@ -42,8 +42,6 @@ pub enum Tab {
     /// The part's settings, kept with it when its sound changes.
     #[default]
     Part,
-    /// The whole sound's character and glide.
-    Sound,
     /// The sound's layers, a part of one at a time as the sound flows,
     /// and where they meet: the mix and the red pad.
     Layers,
@@ -109,7 +107,13 @@ impl Layers {
 
     /// Changes kept from before (settings saved): some may hold part of a
     /// value, from a build before values were kept whole.
-    pub(crate) fn restore(&mut self, edits: BTreeMap<Place, (u8, u8)>) {
+    /// Not those the Part tab now sets (analog feel, stretch tuning, legato
+    /// retrigger, the glide's): kept as layer edits by older builds, they'd
+    /// be written over the part's.
+    pub(crate) fn restore(&mut self, mut edits: BTreeMap<Place, (u8, u8)>) {
+        for place in crate::part::Control::sound_places() {
+            edits.remove(&place);
+        }
         self.edits = edits;
         self.partial = self.edits.keys().any(|&place| !self.is_whole(place));
     }
@@ -288,5 +292,5 @@ pub fn drums(model: &Model) -> bool {
 
 /// The Layers tab is showing.
 pub const fn showing(model: &Model) -> bool {
-    model.editor && matches!(model.tab, Tab::Sound | Tab::Layers)
+    model.editor && matches!(model.tab, Tab::Layers)
 }

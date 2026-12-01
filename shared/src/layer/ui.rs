@@ -7,7 +7,7 @@ use alloc::{format, string::String};
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
-use super::{LayerControl, Place};
+use super::LayerControl;
 
 /// A part of a layer, as the sound flows through it: what the Layers tab
 /// shows one at a time.
@@ -276,7 +276,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Ranges",
+                    "Fades",
                     &[
                         C::KeyLow,
                         C::KeyHigh,
@@ -305,24 +305,6 @@ impl Section {
         }
     }
 }
-
-/// The whole sound's groups in the Sound tab: its character, and its
-/// glide.
-pub const WHOLE_SOUND_GROUPS: [(&str, &[LayerControl]); 2] = {
-    use LayerControl as C;
-    [
-        ("Character", &[C::AnalogFeel, C::StretchTune]),
-        (
-            "Mono & glide",
-            &[
-                C::LegatoRetrigger,
-                C::PortamentoMode,
-                C::PortamentoType,
-                C::PortamentoStart,
-            ],
-        ),
-    ]
-};
 
 impl LayerControl {
     /// What it does to the sound, for its tooltip.
@@ -705,18 +687,4 @@ pub fn velocity_text(low: u8, high: u8) -> String {
     } else {
         format!("Velocity {low}–{high}")
     }
-}
-
-/// Whether `place` is the Sound tab's, everything else being the Layers
-/// tab's.
-///
-/// A place of a setting in [`WHOLE_SOUND_GROUPS`], the one table of what
-/// that tab shows. (The mix and the red pad, the whole sound's too,
-/// are blocks of the Layers tab's diagram.)
-#[must_use]
-pub fn in_sound_tab(place: Place) -> bool {
-    WHOLE_SOUND_GROUPS
-        .iter()
-        .flat_map(|&(_, controls)| controls)
-        .any(|control| control.places(0, 0).any(|each| each == place))
 }

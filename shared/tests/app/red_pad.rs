@@ -218,9 +218,9 @@ fn a_free_route_s_layers_don_t_follow_until_it_has_a_source() {
 #[test]
 fn the_red_pad_block_edits_the_pad_s_route() {
     let mut shell = layers_read();
-    // A whole-sound change, which the Layers tab's Reset leaves alone.
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::AnalogFeel,
+    // A part setting, which the Layers tab's Reset leaves alone.
+    shell.send(Event::SetControl {
+        control: Control::AnalogFeel,
         value: 100,
     });
     show_red_pad(&mut shell);
@@ -230,7 +230,7 @@ fn the_red_pad_block_edits_the_pad_s_route() {
     assert_eq!(modulation(&shell).shared[1].summary, "All layers follow");
     let group = modulation_group(&shell);
     assert!(
-        group.note.contains("red one") && group.note.contains("silver one"),
+        group.note.contains("red pad") && group.note.contains("silver"),
         "both pads explained: {}",
         group.note
     );
@@ -305,7 +305,7 @@ fn the_red_pad_block_edits_the_pad_s_route() {
     assert_eq!(modulation(&shell).shared[1].link, "moves Vibrato · Cutoff");
 
     // The Layers tab's Reset: the modulation back as the sound had it; the
-    // whole sound's analog feel stays.
+    // part's analog feel stays.
     shell.send(Event::ResetEditor);
     assert!(!shell.view().editor.unwrap().edited);
     assert_eq!(
@@ -313,12 +313,8 @@ fn the_red_pad_block_edits_the_pad_s_route() {
         "Off"
     );
     assert_eq!(follows(&shell), [true; 4]);
-    shell.send(Event::ShowTab(Tab::Sound));
+    shell.send(Event::ShowTab(Tab::Part));
     assert!(shell.view().editor.unwrap().edited);
-    assert_eq!(
-        layer_control(&mut shell, LayerControl::AnalogFeel).text,
-        "100"
-    );
 }
 
 #[test]
@@ -333,8 +329,8 @@ fn the_red_pad_is_the_layers_tab_s() {
         layers(&shell).cards.iter().all(|card| !card.edited),
         "no one layer's"
     );
-    // Not the Sound tab's: its Reset leaves it.
-    shell.send(Event::ShowTab(Tab::Sound));
+    // Not the Part tab's: its Reset leaves it.
+    shell.send(Event::ShowTab(Tab::Part));
     assert!(!shell.view().editor.unwrap().edited);
     shell.send(Event::ResetEditor);
     show_red_pad(&mut shell);
@@ -380,4 +376,58 @@ fn a_free_route_is_given_cc_1() {
             go_keys::sound_bytes(1, &BTreeMap::from([((layer::COMMON, 0x36), 94)]))
         )]
     );
+}
+
+/// A route's target, amount and following layers, as shown.
+type Move = (String, i16, Vec<u8>);
+
+#[test]
+fn the_sound_s_other_routes_are_shown_as_they_are() {
+    // Route 2 on velocity: cutoff +30, on layers 1 and 2. Route 3 on
+    // aftertouch, which the GO:KEYS doesn't send: level −20, on every layer.
+    // Route 4 on CC 64, the hold pedal's: reverb +30, on no layer.
+    let replies = sound_replies_routed(
+        1,
+        [98, 102, 97, 64],
+        |layer, tone| {
+            if layer < 2 {
+                tone[0x17 + 4] = 1;
+            }
+            tone[0x17 + 8] = 1;
+        },
+        |common| {
+            common[0x2B + 9 + 1..0x2B + 9 + 3].copy_from_slice(&[2, 64 + 30]);
+            common[0x2B + 18 + 1..0x2B + 18 + 3].copy_from_slice(&[4, 64 - 20]);
+            common[0x2B + 27 + 1..0x2B + 27 + 3].copy_from_slice(&[8, 64 + 30]);
+        },
+    );
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::ToggleEditor);
+    show_red_pad(&mut shell);
+    shell.receive(replies);
+    let routes = modulation(&shell).routes;
+    let seen: Vec<(String, Vec<Move>)> = routes
+        .into_iter()
+        .map(|route| {
+            let moves = route
+                .moves
+                .into_iter()
+                .map(|m| (m.target, m.amount, m.layers))
+                .collect();
+            (route.source, moves)
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("Velocity".into(), vec![("Cutoff".into(), 30, vec![0, 1])]),
+            ("CC 64".into(), vec![("Reverb".into(), 30, vec![])]),
+        ],
+        "the red pad's own route is the block's; aftertouch, which the GO:KEYS never sends, isn't shown; a pedal's CC is"
+    );
+    // Not in the other blocks.
+    shell.send(Event::ShowSection(Section::Mix));
+    assert_eq!(modulation(&shell).routes, []);
 }

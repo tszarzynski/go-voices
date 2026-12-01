@@ -317,6 +317,17 @@ pub fn sound_replies_tweaked(
     sources: [u8; 4],
     tweak: impl Fn(u8, &mut [u8; 154]),
 ) -> Vec<u8> {
+    sound_replies_routed(part, sources, tweak, |_| {})
+}
+
+/// The same, with the common settings changed by `routes` too (the
+/// routes' targets and amounts).
+pub fn sound_replies_routed(
+    part: u8,
+    sources: [u8; 4],
+    tweak: impl Fn(u8, &mut [u8; 154]),
+    routes: impl Fn(&mut [u8; 0x50]),
+) -> Vec<u8> {
     let base = [0x11 + (part - 1) / 4, ((part - 1) % 4) * 0x20];
     let mut mix = [0u8; 0x29];
     for layer in 0..4 {
@@ -361,6 +372,7 @@ pub fn sound_replies_tweaked(
         }
     }
     common[0x2C..0x2E].copy_from_slice(&[9, 74]);
+    routes(&mut common);
     bytes.extend(go_keys::dt1([base[0], base[1], 0x00, 0], &common));
     bytes
 }
@@ -410,21 +422,15 @@ pub fn section_in(control: LayerControl) -> Option<Section> {
     })
 }
 
-/// A layer setting as shown: the whole sound's in the Sound tab, a layer's
-/// in its part of the Layers tab (shown for the look, then the tab put
-/// back).
+/// A layer setting as shown, in its part of the Layers tab (shown for the
+/// look, then the tab put back).
 pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
     let was = tab(shell);
-    let section = section_in(control);
-    let wanted = if section.is_some() {
-        Tab::Layers
-    } else {
-        Tab::Sound
-    };
+    let wanted = Tab::Layers;
     if was != wanted {
         shell.send(Event::ShowTab(wanted));
     }
-    if let Some(section) = section {
+    if let Some(section) = section_in(control) {
         shell.send(Event::ShowSection(section));
     }
     let editor = shell.view().editor.unwrap();
@@ -432,7 +438,6 @@ pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
         .layers
         .map(|layers| layers.groups)
         .into_iter()
-        .chain(editor.sound.map(|sound| sound.whole))
         .flatten()
         .flat_map(|group| group.controls)
         .find(|c| c.setting == Setting::Layer(control))
@@ -548,7 +553,14 @@ pub fn editing(view: &ViewModel) -> ZoneView {
 pub fn octave(shell: &mut Shell) -> String {
     let part = editing(&shell.view()).part;
     shell.send(Event::OpenEditor(part));
-    let play = &shell.view().editor.unwrap().groups[1];
-    assert_eq!(play.controls[0].label, "Octave");
-    play.controls[0].text.clone()
+    shell
+        .view()
+        .editor
+        .unwrap()
+        .groups
+        .into_iter()
+        .flat_map(|group| group.controls)
+        .find(|c| c.setting == Setting::Part(Control::Octave))
+        .unwrap()
+        .text
 }

@@ -85,35 +85,22 @@ struct RangeGrip {
         return true
     }
 
-    /// How a drag of a range goes where it's drawn: the lanes, where a tap
-    /// picks the part, so even an end waits for a drag; or a layer's strip,
-    /// where a drag starting off the band brings the nearer end.
-    struct Rule {
-        var endsWait = false
-        var offBandTakesNearerEnd = false
-    }
-
-    /// A drag's next step under `rule`, from `held` (what it took, and the
-    /// key or keys it was at): what's held and where now, or nil if nothing
-    /// changes. The one range drag the lanes and the strips share.
-    func step(_ gesture: DragGesture.Value, width: CGFloat, held: (grip: Grip, at: Int)?, rule: Rule) -> (grip: Grip, at: Int)? {
+    /// A drag's next step, from `start` to `x`, and from `held` (what it
+    /// took, and the key or keys it was at): what's held and where now, or
+    /// nil if nothing changes. A tap picks what the band is (a part, a
+    /// layer), so nothing moves until the drag goes past the slop. The one
+    /// range drag the lanes share.
+    func step(from start: CGFloat, to x: CGFloat, width: CGFloat, held: (grip: Grip, at: Int)?) -> (grip: Grip, at: Int)? {
+        let moved = x - start
         let grip: Grip
         if let held {
             grip = held.grip
-        } else if let found = grab(at: gesture.startLocation.x, width: width) {
+        } else if let found = grab(at: start, width: width), moves(found, by: moved, width: width) {
             grip = found
-        } else if rule.offBandTakesNearerEnd {
-            grip = gesture.startLocation.x < edges(width: width).from ? .low : .high
         } else {
             return nil
         }
-        if held == nil {
-            let isBand = if case .band = grip { true } else { false }
-            if (isBand || rule.endsWait), !moves(grip, by: gesture.translation.width, width: width) {
-                return nil
-            }
-        }
-        let at = target(grip, at: gesture.location.x, moved: gesture.translation.width, width: width)
+        let at = target(grip, at: x, moved: moved, width: width)
         return at == held?.at ? nil : (grip, at)
     }
 

@@ -296,6 +296,9 @@ pub fn part_patch(part: u8, patch: &Patch) -> Vec<u8> {
 /// keyboard, or the setting is the temperament or its key.
 #[must_use]
 pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
+    if !control.written(value) {
+        return Vec::new();
+    }
     dt1(address(scope, control), &control.data(value))
 }
 
@@ -315,7 +318,12 @@ fn address(scope: Scope, control: Control) -> [u8; 4] {
             assert!((1..=16).contains(&part), "part {part}");
             zone_address(part, offset)
         }
-        (Target::Part(_) | Target::Zone(_) | Target::Scale, Scope::Keyboard) => {
+        (Target::Sound(setting), Scope::Part(part)) => {
+            assert!((1..=16).contains(&part), "part {part}");
+            let (block, index) = setting.common_place();
+            sound_byte(part, block, usize::from(index))
+        }
+        (Target::Part(_) | Target::Zone(_) | Target::Scale | Target::Sound(_), Scope::Keyboard) => {
             panic!("{control:?} is a part's setting")
         }
         (Target::Scale | Target::Reverb | Target::Chorus, _) => {
@@ -343,7 +351,8 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
     // Settings side by side go as one data set: fewer messages to pace.
     let mut writes: Vec<([u8; 4], Vec<u8>)> = edits
         .iter()
-        .filter(|&(control, _)| !control.written_together())
+        // "Sound's" leaves a sound's own setting alone.
+        .filter(|&(control, &value)| !control.written_together() && control.written(value))
         .map(|(&control, &value)| (address(scope, control), control.data(value)))
         .collect();
     writes.sort_unstable_by_key(|&(address, _)| address);

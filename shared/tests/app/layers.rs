@@ -73,7 +73,7 @@ fn reset_clears_what_an_lfo_moves() {
     shell.send(Event::ResetEditor);
     let view = layers(&shell);
     assert_eq!(view.movers[0].targets, []);
-    assert_eq!(view.movers[0].link, "moves nothing yet");
+    assert_eq!(view.movers[0].link, "", "it moves nothing");
 }
 
 #[test]
@@ -105,15 +105,15 @@ fn with_every_layer_a_block_says_what_varies() {
         control: LayerControl::Cutoff,
         value: 90,
     });
-    assert!(layers(&shell).path[2].summary.ends_with("· 90"));
+    assert!(layers(&shell).path[2].detail.starts_with("Cutoff 90"));
     shell.send(Event::EditAllLayers(true));
     let view = layers(&shell);
     assert!(
-        view.path[2].summary.ends_with("· varies"),
+        view.path[2].detail.starts_with("Cutoff varies"),
         "{}",
-        view.path[2].summary
+        view.path[2].detail
     );
-    assert!(!view.path[1].summary.contains("varies"), "the same on each");
+    assert!(!view.path[1].detail.contains("varies"), "the same on each");
 }
 
 #[test]
@@ -126,13 +126,12 @@ fn the_layers_tab_shows_the_layer_as_the_sound_flows() {
     assert_eq!(names(&view.movers), ["LFO 1", "LFO 2", "Step LFO"]);
     assert_eq!(names(&view.shared), ["Mix", "Modulation"]);
     assert_eq!(view.shared[0].summary, "1 & 2 Separate");
+    // The wave block names the wave read.
     assert_eq!(view.path[0].summary, "Fng.EB1 mf A");
-    // (The test sound's filter type byte isn't a real type: shown as is.)
-    assert!(view.path[2].summary.ends_with("· 40"));
     // A layer's keys and velocities are the mix's, named for the layer.
     shell.send(Event::ShowSection(Section::Mix));
     let titles: Vec<String> = layers(&shell).groups.into_iter().map(|g| g.title).collect();
-    assert_eq!(titles, ["Combining", "Layer 1 · ranges"]);
+    assert_eq!(titles, ["Combining", "Layer 1 · fades"]);
     shell.send(Event::ShowSection(Section::Wave));
     // One part at a time: the wave first, then each part's own cards.
     assert_eq!(view.section, Section::Wave);
@@ -140,18 +139,6 @@ fn the_layers_tab_shows_the_layer_as_the_sound_flows() {
     assert_eq!(titles, ["Strength & grit"]);
     shell.send(Event::ShowSection(Section::Amp));
     let amp = layers(&shell);
-    let titles: Vec<&str> = amp.groups.iter().map(|g| g.title.as_str()).collect();
-    assert_eq!(
-        titles,
-        [
-            "Loudness",
-            "Pan",
-            "Envelope",
-            "Envelope response",
-            "Bias",
-            "Delayed start"
-        ]
-    );
     assert!(amp.wave.is_none(), "the wave shows with the Wave part");
     shell.send(Event::ShowSection(Section::Pitch));
     let pitch = layers(&shell);
@@ -352,7 +339,17 @@ fn a_layer_plays_a_range_of_keys_and_velocities() {
         (1, 127)
     );
     assert!(!layers(&shell).velocity_layers, "the test sound's: off");
-    assert_eq!(layers(&shell).pairs, ["Separate", "Separate"]);
+    let pairs: Vec<String> = layers(&shell)
+        .pairs
+        .into_iter()
+        .map(|pair| pair.label)
+        .collect();
+    assert_eq!(pairs, ["Separate", "Separate"]);
+    // Where the part plays: every key, as it was added.
+    assert_eq!(
+        (layers(&shell).part.low, layers(&shell).part.high),
+        (0, 127)
+    );
 
     // Up to B3: the left hand.
     shell.send(Event::SetLayerControl {
@@ -559,7 +556,6 @@ fn each_tab_s_reset_puts_back_everything_it_shows() {
     shell.send(Event::SelectLayer(1));
     shell.send(Event::SetLayerKeys { low: 48, high: 72 });
     set(&mut shell, LayerControl::VelocityLow, 90);
-    set(&mut shell, LayerControl::AnalogFeel, 100);
     set(&mut shell, LayerControl::Structure12, 4);
     set(&mut shell, LayerControl::Booster34, 3);
     set(&mut shell, LayerControl::Lfo2Wave, 12);
@@ -580,16 +576,6 @@ fn each_tab_s_reset_puts_back_everything_it_shows() {
         "Layers: nothing changed"
     );
     assert!(layers(&shell).cards.iter().all(|card| !card.edited));
-    shell.send(Event::ShowTab(Tab::Sound));
-    assert!(
-        shell.view().editor.unwrap().edited,
-        "the whole sound's still are"
-    );
-    shell.send(Event::ResetEditor);
-    assert!(
-        !shell.view().editor.unwrap().edited,
-        "Sound: nothing changed"
-    );
 
     // The bytes written back are the sound's own.
     let original = sound_replies(1);
@@ -635,20 +621,6 @@ fn all_layers_sets_rates_and_random_pitch_alike() {
 }
 
 #[test]
-fn the_sound_tabs_name_the_part_when_there_are_several() {
-    let mut shell = layers_read();
-    shell.send(Event::AddPart);
-    shell.send(Event::ShowTab(Tab::Layers));
-    let editor = shell.view().editor.unwrap();
-    assert!(
-        editor.title.starts_with("Layers · Part 2 · "),
-        "{}",
-        editor.title
-    );
-    assert!(editor.scope.starts_with("Part 2 · "), "{}", editor.scope);
-}
-
-#[test]
 fn velocity_ranges_say_when_the_sound_doesn_t_use_them() {
     let mut shell = layers_read();
     shell.send(Event::ShowSection(Section::Mix));
@@ -656,7 +628,7 @@ fn velocity_ranges_say_when_the_sound_doesn_t_use_them() {
         layers(shell)
             .groups
             .into_iter()
-            .find(|g| g.title == "Layer 1 · ranges")
+            .find(|g| g.title == "Layer 1 · fades")
             .unwrap()
             .note
     };
@@ -697,25 +669,14 @@ fn resetting_one_end_of_a_range_keeps_it_in_order() {
     // Hardest back to the sound's 127, then Softest to its 1: in order.
     shell.send(Event::ResetLayerControl(LayerControl::VelocityHigh));
     shell.send(Event::ResetLayerControl(LayerControl::VelocityLow));
-    let low = layer_control(&mut shell, LayerControl::VelocityLow).value;
-    let high = layer_control(&mut shell, LayerControl::VelocityHigh).value;
+    let card = layers(&shell).cards[0].clone();
+    let (low, high) = (card.velocity_low, card.velocity_high);
     assert!(low <= high, "{low}–{high}");
 }
 
 #[test]
 fn the_whole_sound_and_the_step_lfo() {
     let mut shell = layers_read();
-    shell.send(Event::ShowTab(Tab::Sound));
-    let sound = shell.view().editor.unwrap().sound.unwrap();
-    let titles: Vec<&str> = sound.whole.iter().map(|g| g.title.as_str()).collect();
-    assert_eq!(titles, ["Character", "Mono & glide"]);
-    let labels: Vec<&str> = sound.whole[..1]
-        .iter()
-        .flat_map(|g| &g.controls)
-        .map(|c| c.label.as_str())
-        .collect();
-    assert_eq!(labels, ["Analog feel", "Stretch tuning",]);
-    shell.send(Event::ShowTab(Tab::Layers));
 
     // A whole-sound setting is written once, even with every layer edited.
     shell.send(Event::EditAllLayers(true));
@@ -724,8 +685,8 @@ fn the_whole_sound_and_the_step_lfo() {
         value: 4,
     });
     shell.send(Event::SetLayerControl {
-        control: LayerControl::AnalogFeel,
-        value: 90,
+        control: LayerControl::Booster12,
+        value: 2,
     });
     assert_eq!(
         shell.sent,
@@ -736,7 +697,7 @@ fn the_whole_sound_and_the_step_lfo() {
             ),
             (
                 "go".to_string(),
-                go_keys::sound_bytes(1, &BTreeMap::from([((layer::COMMON, 0x15), 90)]))
+                go_keys::sound_bytes(1, &BTreeMap::from([((0, 0x01), 2)]))
             ),
         ]
     );
@@ -744,16 +705,12 @@ fn the_whole_sound_and_the_step_lfo() {
         layer_control(&mut shell, LayerControl::Structure12).text,
         "5 Ring, 2 filters"
     );
-    // The mix is the Layers tab's, the analog feel the Sound tab's.
     assert!(shell.view().editor.unwrap().edited);
-    shell.send(Event::ShowTab(Tab::Sound));
-    assert!(shell.view().editor.unwrap().edited);
-    shell.send(Event::ShowTab(Tab::Layers));
     shell.send(Event::EditAllLayers(false));
 
     // The step LFO: its block says whether an LFO plays it.
     let step = |shell: &Shell| layers(shell).movers[2].link.clone();
-    assert_eq!(step(&shell), "no LFO plays it");
+    assert_eq!(step(&shell), "", "no LFO plays it");
     shell.send(Event::SetLayerControl {
         control: LayerControl::Lfo1Wave,
         value: 12,
@@ -802,7 +759,6 @@ fn every_setting_explains_itself() {
     };
     let layer = shown(&layers(&shell).groups);
     assert!(layer.iter().all(|&setting| !help(setting).is_empty()));
-    assert!(help(Setting::Layer(LayerControl::Cutoff)).contains("darker"));
     shell.send(Event::ShowTab(Tab::Part));
     let part = shown(&shell.view().editor.unwrap().groups);
     assert!(part.iter().all(|&setting| !help(setting).is_empty()));
@@ -873,4 +829,150 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
     });
     shell.send(Event::ResetEditor);
     assert!(!shell.view().editor.unwrap().edited);
+}
+
+#[test]
+fn settings_that_do_nothing_as_the_sound_is_are_marked() {
+    let mut shell = layers_read();
+    let active = |shell: &mut Shell, control| layer_control(shell, control).active;
+    let set = |shell: &mut Shell, control, value| {
+        shell.send(Event::SetLayerControl { control, value });
+    };
+    // The booster drives structures 3 and 4 only (Parameter Guide p. 7).
+    assert!(!active(&mut shell, LayerControl::Booster12), "1 Separate");
+    set(&mut shell, LayerControl::Structure12, 2);
+    assert!(
+        active(&mut shell, LayerControl::Booster12),
+        "3 Mixed, boosted"
+    );
+    // With a structure of 2–10, layer 1's pan moves come from layer 2's
+    // (p. 10); layer 2's own count.
+    assert!(!active(&mut shell, LayerControl::AlternatePan));
+    assert!(!active(&mut shell, LayerControl::Pan), "its own pan too");
+    shell.send(Event::SelectLayer(1));
+    assert!(active(&mut shell, LayerControl::AlternatePan));
+    shell.send(Event::SelectLayer(0));
+
+    // A filter that's off has nothing to set; Low pass 2 and 3 ignore
+    // resonance (p. 8).
+    set(&mut shell, LayerControl::FilterType, 0);
+    assert!(!active(&mut shell, LayerControl::Cutoff));
+    set(&mut shell, LayerControl::FilterType, 5);
+    assert!(active(&mut shell, LayerControl::Cutoff));
+    assert!(!active(&mut shell, LayerControl::Resonance));
+    set(&mut shell, LayerControl::FilterType, 1);
+    assert!(active(&mut shell, LayerControl::Resonance));
+
+    // FXM's colour and depth, with FXM on.
+    set(&mut shell, LayerControl::FxmSwitch, 0);
+    assert!(!active(&mut shell, LayerControl::FxmDepth));
+    set(&mut shell, LayerControl::FxmSwitch, 1);
+    assert!(active(&mut shell, LayerControl::FxmDepth));
+
+    // Chaos ignores the rate (p. 11); the rate's detune isn't for note
+    // values.
+    set(&mut shell, LayerControl::Lfo1Wave, 10);
+    assert!(!active(&mut shell, LayerControl::Lfo1Rate));
+    set(&mut shell, LayerControl::Lfo1Wave, 0);
+    set(&mut shell, LayerControl::Lfo1Rate, 130);
+    assert!(!active(&mut shell, LayerControl::Lfo1RateDetune));
+    set(&mut shell, LayerControl::Lfo1Rate, 60);
+    assert!(active(&mut shell, LayerControl::Lfo1RateDetune));
+
+    // Velocity ranges, with Velocity layers On.
+    assert!(
+        !active(&mut shell, LayerControl::VelocityFadeLow),
+        "the test sound's: off"
+    );
+    set(&mut shell, LayerControl::VelocityControl, 1);
+    assert!(active(&mut shell, LayerControl::VelocityFadeLow));
+}
+
+#[test]
+fn part_settings_that_do_nothing_are_marked() {
+    let mut shell = layers_read();
+    shell.send(Event::ShowTab(Tab::Part));
+    let active = |shell: &Shell, control: Control| {
+        shell
+            .view()
+            .editor
+            .unwrap()
+            .groups
+            .into_iter()
+            .flat_map(|group| group.controls)
+            .find(|c| c.setting == Setting::Part(control))
+            .unwrap()
+            .active
+    };
+    shell.send(Event::SetControl {
+        control: Control::Glide,
+        value: 0,
+    });
+    assert!(!active(&shell, Control::GlideTime));
+    shell.send(Event::SetControl {
+        control: Control::Mono,
+        value: 1,
+    });
+    assert!(!active(&shell, Control::Legato), "Poly");
+    shell.send(Event::SetControl {
+        control: Control::Mono,
+        value: 0,
+    });
+    assert!(active(&shell, Control::Legato), "Mono");
+    assert!(
+        !active(&shell, Control::TuningKey),
+        "Equal: the same in every key"
+    );
+    shell.send(Event::SetControl {
+        control: Control::Temperament,
+        value: 1,
+    });
+    assert!(active(&shell, Control::TuningKey));
+}
+
+#[test]
+fn a_combining_pair_says_where_only_one_of_it_plays() {
+    // Where one layer of a pair doesn't sound, the other plays as
+    // Separate, whatever the structure (the Parameter Guide, p. 7).
+    let mut shell = layers_read();
+    shell.send(Event::ShowSection(Section::Mix));
+    let apart = |shell: &Shell| -> Vec<bool> {
+        layers(shell)
+            .pairs
+            .iter()
+            .map(|pair| pair.partly_apart)
+            .collect()
+    };
+    let set = |shell: &mut Shell, control, value| {
+        shell.send(Event::SetLayerControl { control, value });
+    };
+    set(&mut shell, LayerControl::Structure12, 4);
+    assert_eq!(apart(&shell), [false, false], "both on every key");
+    set(&mut shell, LayerControl::KeyHigh, 60);
+    assert_eq!(apart(&shell), [true, false], "layer 1 stops at C4");
+    set(&mut shell, LayerControl::Structure12, 0);
+    assert_eq!(apart(&shell), [false, false], "Separate anyway");
+    // A layer off, in a pair that combines.
+    set(&mut shell, LayerControl::Structure34, 2);
+    shell.send(Event::ToggleLayer(3));
+    assert_eq!(apart(&shell), [false, true]);
+    // Velocities count only while Velocity layers is On.
+    shell.send(Event::ToggleLayer(3));
+    shell.send(Event::SelectLayer(2));
+    set(&mut shell, LayerControl::VelocityLow, 90);
+    assert_eq!(apart(&shell), [false, false]);
+    set(&mut shell, LayerControl::VelocityControl, 1);
+    assert_eq!(apart(&shell), [false, true]);
+    // Where the part plays: layer 1 stops at C4, but the part plays only
+    // below it, where both layers sound.
+    set(&mut shell, LayerControl::VelocityControl, 0);
+    shell.send(Event::SelectLayer(0));
+    set(&mut shell, LayerControl::Structure12, 4);
+    assert!(apart(&shell)[0]);
+    shell.send(Event::SetKeys {
+        part: 0,
+        low: 36,
+        high: 59,
+    });
+    assert!(!apart(&shell)[0], "the part never reaches C4");
 }

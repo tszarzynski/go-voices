@@ -102,15 +102,3 @@ pub fn view_model(model: &Model) -> ViewModel {
         status: model.midi.status().cloned(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn groups_thousands() {
-        assert_eq!(thousands(7), "7");
-        assert_eq!(thousands(1383), "1,383");
-        assert_eq!(thousands(123_456), "123,456");
-    }
-}

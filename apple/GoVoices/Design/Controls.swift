@@ -9,6 +9,8 @@ import AppKit
 /// every 40 ms, so a Bluetooth keyboard isn't flooded, then the final value.
 struct Knob: View {
     let control: ControlView
+    /// Its label over it; off in a table, whose column says it.
+    var labelled = true
     let set: (Int16) -> Void
     let reset: () -> Void
 
@@ -22,17 +24,27 @@ struct Knob: View {
 
     var body: some View {
         VStack(spacing: GoKeys.tight) {
-            CellLabel(text: control.label)
+            if labelled { CellLabel(text: control.label) }
             dial
                 .frame(width: Self.size, height: Self.size)
                 .contentShape(Circle())
                 .gesture(drag)
                 .onTapGesture(count: 2, perform: reset)
-                .contextMenu { Button("Reset", action: reset) }
+                .contextMenu {
+                    Button("Reset", action: reset)
+                    // Leaving it to the sound: a choice of its own, not a turn.
+                    if let sound = control.soundValue, !isSound {
+                        Button("Sound's") { set(sound) }
+                    }
+                }
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .help(control.tooltip("Drag up or down to change it. Double-click to put it back."))
+        .help(control.tooltip(isSound
+                ? "Drag up or down to set your own. Double-click to put it back."
+                : control.soundValue == nil
+                ? "Drag up or down to change it. Double-click to put it back."
+                : "Drag up or down to change it. Double-click to put it back; right-click for Sound's."))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -46,7 +58,13 @@ struct Knob: View {
         }
     }
 
-    private var shown: Double { turning ?? Double(control.value) }
+    /// At Sound's: the sound decides, so it shows no value of its own.
+    private var isSound: Bool { control.soundValue == control.value }
+
+    /// Where it turns from: at Sound's, its lowest value, as it shows none.
+    private var base: Double { isSound ? Double(control.min) : Double(control.value) }
+
+    private var shown: Double { turning ?? base }
 
     /// How far round, 0 to 1.
     private var fraction: Double {
@@ -67,8 +85,9 @@ struct Knob: View {
                 .stroke(control.edited ? GoKeys.accent : GoKeys.dim,
                         style: StrokeStyle(lineWidth: GoKeys.s(4), lineCap: .round))
                 .rotationEffect(.degrees(135))
+            // At Sound's, no value of its own: no pointer.
             Capsule()
-                .fill(GoKeys.text)
+                .fill(isSound && turning == nil ? Color.clear : GoKeys.text)
                 .frame(width: GoKeys.s(2.5), height: Self.size * 0.3)
                 .offset(y: -Self.size * 0.17)
                 .rotationEffect(.degrees(-135 + 270 * fraction))
@@ -80,7 +99,7 @@ struct Knob: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 1)
             .onChanged { gesture in
-                if turning == nil { start = Double(control.value) }
+                if turning == nil { start = base }
                 let span = Double(control.max) - Double(control.min)
                 let value = (start - gesture.translation.height / Self.travel * span)
                     .clamped(Double(control.min), Double(control.max))
@@ -115,12 +134,16 @@ struct CellLabel: View {
 /// cells of a row line up.
 struct ChoiceCell: View {
     let control: ControlView
+    /// Its label over it; off in a table, whose column says it.
+    var labelled = true
     let set: (Int16) -> Void
 
     var body: some View {
         VStack(spacing: GoKeys.tight) {
-            CellLabel(text: control.label)
-            if let toggle = control.toggle {
+            if labelled { CellLabel(text: control.label) }
+            if control.isSteps {
+                stepper
+            } else if let toggle = control.toggle {
                 // Two choices: one pad that switches between them, silver
                 // on the second (On), as the keyboard's buttons.
                 Button { set(toggle.next) } label: {
@@ -153,6 +176,28 @@ struct ChoiceCell: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(control.label)
+    }
+
+    /// A run of numbers (an octave): − and + either side of the value, as
+    /// the keyboard's own buttons step it.
+    private var stepper: some View {
+        let at = control.choices.firstIndex { $0.value == control.value }
+        let step = { (by: Int) in
+            guard let at, control.choices.indices.contains(at + by) else { return }
+            set(control.choices[at + by].value)
+        }
+        return HStack(spacing: GoKeys.gap) {
+            Button("−") { step(-1) }
+                .buttonStyle(EditPadStyle())
+                .disabled(at == control.choices.startIndex)
+            Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
+                .frame(minWidth: GoKeys.s(24))
+            Button("+") { step(1) }
+                .buttonStyle(EditPadStyle())
+                .disabled(at == control.choices.index(before: control.choices.endIndex))
+        }
+        .help(control.tooltip("Click − or + to step it."))
+        .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
     }
 }
 
@@ -234,17 +279,22 @@ struct ControlGrid: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    /// A group's controls and its steps, as grid cells.
+    /// A group's controls and its steps, as grid cells. One that does
+    /// nothing as the sound is set is dimmed, still to be set.
     @ViewBuilder
     private func cells(_ group: GroupView) -> some View {
         ForEach(group.controls, id: \.setting) { control in
             if control.choices.isEmpty {
                 Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
+                    .opacity(control.active ? 1 : GoKeys.disabled)
+                    .layoutValue(key: GridLineStart.self, value: group.lines.contains(control.setting))
             } else {
                 // A menu takes two cells, room for its value and label; a
                 // two-way pad one.
                 ChoiceCell(control: control) { send(control.set($0)) }
-                    .layoutValue(key: GridSpan.self, value: control.toggle == nil ? 2 : 1)
+                    .opacity(control.active ? 1 : GoKeys.disabled)
+                    .layoutValue(key: GridSpan.self, value: control.span)
+                    .layoutValue(key: GridLineStart.self, value: group.lines.contains(control.setting))
             }
         }
         if !group.steps.isEmpty {
@@ -265,7 +315,24 @@ extension ControlView {
     @MainActor
     func tooltip(_ how: String) -> String {
         let help = Texts.shared.settings[setting] ?? ""
-        return tip(help.isEmpty ? "\(label)." : "\(label): \(help)", how)
+        let what = help.isEmpty ? "\(label)." : "\(label): \(help)"
+        return tip(active ? what : "\(what)\n\nDoes nothing with the settings as they are now.", how)
+    }
+
+    /// Its choices are a run of numbers (−3 … +3): stepped, not picked.
+    var isSteps: Bool {
+        choices.count > 5 && choices.allSatisfy { Int($0.label.replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: "+", with: "")) != nil }
+    }
+
+    /// How many grid cells it takes: a few short choices side by side (as
+    /// joined buttons), else a menu or a stepper; a two-way pad one.
+    var span: Int {
+        if toggle != nil { return 1 }
+        // Three short choices, or four very short: joined buttons in three
+        // cells. More: a menu, as wide as any other.
+        let letters = choices.map(\.label.count).reduce(0, +)
+        if !isSteps, choices.count == 3 || (choices.count == 4 && letters <= 16) { return 3 }
+        return 2
     }
 
     /// For a setting of two choices (Off / On): whether it's on the second,
@@ -275,6 +342,11 @@ extension ControlView {
         let on = value == choices[1].value
         return (on, on ? choices[0].value : choices[1].value)
     }
+}
+
+/// Whether a `GridLayout` cell starts a new line, whatever room is left.
+struct GridLineStart: LayoutValueKey {
+    static let defaultValue = false
 }
 
 /// How many of a `GridLayout`'s columns a view takes: one, unless set.
@@ -292,8 +364,10 @@ struct GridLayout: SwiftUI.Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         // Asked how wide it could be (no width, or an infinite one): as
-        // wide as eight cells, not a column count it can't hold.
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? minCell * 8
+        // wide as its cells in one line (up to eight), so two small cards
+        // can sit side by side.
+        let cells = CGFloat(min(max(subviews.map { max($0[GridSpan.self], 1) }.reduce(0, +), 1), 8))
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? minCell * cells + gap * (cells - 1)
         return CGSize(width: width, height: frames(width: width, subviews: subviews).height)
     }
 
@@ -318,10 +392,11 @@ struct GridLayout: SwiftUI.Layout {
         let lineGap = GoKeys.gap
 
         // The line each cell starts, packing lines `wrap` columns wide.
+        let starts = subviews.map { $0[GridLineStart.self] }
         func breaks(_ wrap: Int) -> [Bool] {
             var column = 0
-            return spans.map { count in
-                let breaking = column > 0 && column + count > wrap
+            return zip(spans, starts).map { count, starts in
+                let breaking = column > 0 && (starts || column + count > wrap)
                 column = (breaking ? 0 : column) + count
                 return breaking
             }
