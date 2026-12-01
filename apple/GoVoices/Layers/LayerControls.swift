@@ -473,72 +473,23 @@ struct RouteRow: View {
 /// What the red pad moves, as a table across the card: a column for each
 /// of its four targets, `Target` and `Amount` named once at the left; then
 /// the layers that follow it, by name and wave, as pads to switch. Its note
-/// under them.
+/// under them. (In small views: a compiler can't type-check it as one.)
 struct ModulationCard: View {
     let groups: [GroupView]
     let follows: [FollowView]
     let send: (Event) -> Void
 
-    private static var labels: CGFloat { GoKeys.s(80) }
+    static var labels: CGFloat { GoKeys.s(80) }
 
     var body: some View {
         ForEach(groups, id: \.title) { group in
-            let targets = stride(from: 0, to: group.controls.count - 1, by: 2).map {
-                (number: $0 / 2 + 1, target: group.controls[$0], amount: group.controls[$0 + 1])
-            }
             Card(title: group.title) {
                 VStack(alignment: .leading, spacing: GoKeys.page) {
-                    if !targets.isEmpty {
-                        Grid(alignment: .leading, horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.gap) {
-                            GridRow {
-                                Color.clear.frame(width: Self.labels, height: 1)
-                                ForEach(targets, id: \.number) { column in
-                                    Text("\(column.number)").goKeys(.readout, color: GoKeys.dim)
-                                        .frame(maxWidth: .infinity)
-                                }
-                            }
-                            GridRow {
-                                CellLabel(text: "Target")
-                                ForEach(targets, id: \.number) { column in
-                                    ChoiceCell(control: column.target, labelled: false) { send(column.target.set($0)) }
-                                        .opacity(column.target.active ? 1 : GoKeys.disabled)
-                                }
-                            }
-                            GridRow {
-                                CellLabel(text: "Amount")
-                                ForEach(targets, id: \.number) { column in
-                                    Knob(control: column.amount, labelled: false) {
-                                        send(column.amount.set($0))
-                                    } reset: {
-                                        send(column.amount.reset)
-                                    }
-                                    .opacity(column.amount.active ? 1 : GoKeys.disabled)
-                                }
-                            }
-                        }
+                    if !group.controls.isEmpty {
+                        TargetTable(controls: group.controls, send: send)
                     }
                     if !follows.isEmpty {
-                        HStack(spacing: GoKeys.page) {
-                            CellLabel(text: "Following")
-                                .frame(width: Self.labels, alignment: .leading)
-                            ForEach(follows, id: \.layer) { follow in
-                                Button {
-                                    send(.toggleFollowsModulation(follow.layer))
-                                } label: {
-                                    Text("\(follow.layer + 1) · \(follow.plays ? follow.wave : "off")")
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(EditPadStyle(on: follow.on))
-                                .opacity(follow.plays ? 1 : GoKeys.disabled)
-                                .help(follow.on
-                                    ? tip("\(follow.label) (\(follow.wave)) follows the red pad: pressing it moves this layer.", "Click so it ignores it.")
-                                    : tip("\(follow.label) (\(follow.wave)) ignores the red pad.", "Click so it follows it."))
-                                .accessibilityLabel(follow.label)
-                                .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")
-                            }
-                        }
+                        FollowingRow(follows: follows, send: send)
                     }
                     if !group.note.isEmpty {
                         Text(group.note).goKeys(.detail, color: GoKeys.dim)
@@ -549,5 +500,97 @@ struct ModulationCard: View {
                 .padding(GoKeys.page)
             }
         }
+    }
+}
+
+/// The red pad's targets, a column each: their number, then a row of
+/// targets and a row of amounts.
+private struct TargetTable: View {
+    /// Target 1, Amount 1, Target 2 … in pairs.
+    let controls: [ControlView]
+    let send: (Event) -> Void
+
+    private struct Column: Identifiable {
+        let id: Int
+        let target: ControlView
+        let amount: ControlView
+    }
+
+    private var columns: [Column] {
+        stride(from: 0, to: controls.count - 1, by: 2).map {
+            Column(id: $0 / 2 + 1, target: controls[$0], amount: controls[$0 + 1])
+        }
+    }
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.gap) {
+            GridRow {
+                Color.clear.frame(width: ModulationCard.labels, height: 1)
+                ForEach(columns) { column in
+                    Text("\(column.id)").goKeys(.readout, color: GoKeys.dim)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            GridRow {
+                CellLabel(text: "Target")
+                ForEach(columns) { column in
+                    target(column.target)
+                }
+            }
+            GridRow {
+                CellLabel(text: "Amount")
+                ForEach(columns) { column in
+                    amount(column.amount)
+                }
+            }
+        }
+    }
+
+    private func target(_ control: ControlView) -> some View {
+        ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+            .opacity(control.active ? 1 : GoKeys.disabled)
+    }
+
+    private func amount(_ control: ControlView) -> some View {
+        Knob(control: control, labelled: false) { send(control.set($0)) } reset: { send(control.reset) }
+            .opacity(control.active ? 1 : GoKeys.disabled)
+    }
+}
+
+/// The layers that follow the red pad, by name and wave: a pad each to
+/// switch, faded while the layer's off.
+private struct FollowingRow: View {
+    let follows: [FollowView]
+    let send: (Event) -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.page) {
+            CellLabel(text: "Following")
+                .frame(width: ModulationCard.labels, alignment: .leading)
+            ForEach(follows, id: \.layer) { follow in
+                pad(follow)
+            }
+        }
+    }
+
+    private func pad(_ follow: FollowView) -> some View {
+        let name = follow.plays ? follow.wave : "off"
+        let what = "\(follow.label) (\(follow.wave))"
+        let help = follow.on
+            ? tip("\(what) follows the red pad: pressing it moves this layer.", "Click so it ignores it.")
+            : tip("\(what) ignores the red pad.", "Click so it follows it.")
+        return Button {
+            send(.toggleFollowsModulation(follow.layer))
+        } label: {
+            Text("\(follow.layer + 1) · \(name)")
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(EditPadStyle(on: follow.on))
+        .opacity(follow.plays ? 1 : GoKeys.disabled)
+        .help(help)
+        .accessibilityLabel(follow.label)
+        .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")
     }
 }

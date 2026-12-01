@@ -157,7 +157,6 @@ struct ZoneLane: View {
         // The selected part lit, as the keyboard's display; the others in
         // its silver pads.
         let pad: Pad = zone.editing ? look.lit : .silver
-        let text = pad.text
         let dim = pad.dim
         return ZStack(alignment: .leading) {
             PadFill(pad: pad)
