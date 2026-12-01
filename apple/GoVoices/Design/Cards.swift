@@ -170,3 +170,30 @@ extension View {
             .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
     }
 }
+
+/// A dotted line of the lit colour down the settings' edge, as the Layers
+/// diagram's lines: every tab's settings, the same.
+struct SettingsRule: ViewModifier {
+    @AppStorage(Look.key) private var look = Look.red
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, GoKeys.page)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Path { path in
+                        path.move(to: CGPoint(x: Dotted.width, y: Dotted.width))
+                        path.addLine(to: CGPoint(x: Dotted.width, y: proxy.size.height))
+                    }
+                    .stroke(look.lit.base, style: Dotted.style)
+                }
+                .frame(width: 2 * Dotted.width)
+                .accessibilityHidden(true)
+            }
+    }
+}
+
+extension View {
+    /// The settings' dotted edge (`SettingsRule`).
+    func settingsRule() -> some View { modifier(SettingsRule()) }
+}

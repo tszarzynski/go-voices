@@ -91,8 +91,6 @@ pub(super) fn layer_groups(model: &Model) -> Vec<GroupView> {
 pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Vec<GroupView> {
     let sounds = &model.edited().layers;
     let byte = sounds.sound();
-    let key =
-        |control: LayerControl| u8::try_from(control.value(model.layer, byte)).unwrap_or_default();
     let route = layer::modulation_route(byte);
     groups
         .iter()
@@ -104,7 +102,7 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
                 LayerControl::VelocityControl.value(0, byte),
             )
             .into(),
-            // The keys' ends are dragged on the keyboard, not turned; the
+            // The keys' ends are dragged on the mix's lanes, not turned; the
             // modulation route's settings only if the sound has one.
             controls: controls
                 .iter()
@@ -120,15 +118,6 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
                 .filter(|control| control.is_step())
                 .map(|&control| layer_control_view(model, control))
                 .collect(),
-            keys: controls
-                .contains(&LayerControl::KeyLow)
-                .then(|| KeyRangeView {
-                    low: layer_control_view(model, LayerControl::KeyLow),
-                    high: layer_control_view(model, LayerControl::KeyHigh),
-                    fade_low: key(LayerControl::KeyFadeLow),
-                    fade_high: key(LayerControl::KeyFadeHigh),
-                    text: go_keys::keys_text(key(LayerControl::KeyLow), key(LayerControl::KeyHigh)),
-                }),
             // The envelopes' groups, by their attack: drawn as a shape.
             envelope: [
                 LayerControl::FilterAttack,
@@ -174,8 +163,10 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
     ) {
         (false, _) => "",
         (true, Some(_)) => {
-            "What the keyboard's red pad (modulation, CC 1) moves as you press it, and how far. \
-             The silver pad bends the pitch instead (Bend range, in Part)."
+            "The keyboard's two pads: the red one is modulation (CC 1). Pressing it moves \
+             each target here by its amount, on the layers that follow it. The silver one \
+             bends the pitch down instead, as far as Bend range in the Part tab: it isn't \
+             set here."
         }
         (true, None) => "This sound uses all four of its modulation routes for other things.",
     }
@@ -275,7 +266,6 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
                 .map(|&control| control_view(model, control))
                 .collect(),
             envelope: Vec::new(),
-            keys: None,
             steps: Vec::new(),
         })
         .collect()

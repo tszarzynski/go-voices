@@ -123,13 +123,17 @@ fn the_layers_tab_shows_the_layer_as_the_sound_flows() {
     // The diagram: the sound's path through the layer, then what moves it.
     let names = |blocks: &[BlockView]| blocks.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
     assert_eq!(names(&view.path), ["Wave", "Pitch", "Filter", "Amp"]);
-    assert_eq!(names(&view.movers), ["LFO 1", "LFO 2", "Step LFO", "Range"]);
-    assert_eq!(names(&view.shared), ["Mix", "Red pad"]);
+    assert_eq!(names(&view.movers), ["LFO 1", "LFO 2", "Step LFO"]);
+    assert_eq!(names(&view.shared), ["Mix", "Modulation"]);
     assert_eq!(view.shared[0].summary, "1 & 2 Separate");
     assert_eq!(view.path[0].summary, "Fng.EB1 mf A");
     // (The test sound's filter type byte isn't a real type: shown as is.)
     assert!(view.path[2].summary.ends_with("· 40"));
-    assert_eq!(view.movers[3].summary, "All keys");
+    // A layer's keys and velocities are the mix's, named for the layer.
+    shell.send(Event::ShowSection(Section::Mix));
+    let titles: Vec<String> = layers(&shell).groups.into_iter().map(|g| g.title).collect();
+    assert_eq!(titles, ["Combining", "Layer 1 · ranges"]);
+    shell.send(Event::ShowSection(Section::Wave));
     // One part at a time: the wave first, then each part's own cards.
     assert_eq!(view.section, Section::Wave);
     let titles: Vec<&str> = view.groups.iter().map(|g| g.title.as_str()).collect();
@@ -338,16 +342,17 @@ fn a_layer_copies_onto_another_even_of_another_sound() {
 #[test]
 fn a_layer_plays_a_range_of_keys_and_velocities() {
     let mut shell = layers_read();
-    shell.send(Event::ShowSection(Section::Range));
+    shell.send(Event::ShowSection(Section::Mix));
     let card = |shell: &Shell| layers(shell).cards[0].clone();
     assert_eq!(card(&shell).detail, "All keys");
-    let range = layers(&shell)
-        .groups
-        .into_iter()
-        .find_map(|group| group.keys)
-        .unwrap();
     assert_eq!((layers(&shell).first, layers(&shell).last), (36, 96));
-    assert!(range.low.text == "C-1" && range.high.text == "G9");
+    assert_eq!((card(&shell).low, card(&shell).high), (0, 127));
+    assert_eq!(
+        (card(&shell).velocity_low, card(&shell).velocity_high),
+        (1, 127)
+    );
+    assert!(!layers(&shell).velocity_layers, "the test sound's: off");
+    assert_eq!(layers(&shell).pairs, ["Separate", "Separate"]);
 
     // Up to B3: the left hand.
     shell.send(Event::SetLayerControl {
@@ -404,12 +409,7 @@ fn a_layer_plays_a_range_of_keys_and_velocities() {
             go_keys::sound_bytes(1, &BTreeMap::from([((0, 8), 6)]))
         )]
     );
-    let range = layers(&shell)
-        .groups
-        .into_iter()
-        .find_map(|group| group.keys)
-        .unwrap();
-    assert_eq!(range.fade_low, 6);
+    assert_eq!(card(&shell).fade_low, 6, "drawn on its lane");
 
     // Only when played hard.
     shell.send(Event::SetLayerControl {
@@ -456,8 +456,13 @@ fn every_playing_layer_can_be_edited_at_once() {
     assert_eq!(view.flow, "All playing layers · how the sound flows");
     let selected: Vec<bool> = view.cards.iter().map(|c| c.selected).collect();
     assert_eq!(selected, [true, true, true, false], "every playing layer");
-    shell.send(Event::ShowSection(Section::Range));
-    assert_eq!(layers(&shell).groups, [], "a layer's ranges are its own");
+    shell.send(Event::ShowSection(Section::Mix));
+    let titles: Vec<String> = layers(&shell).groups.into_iter().map(|g| g.title).collect();
+    assert_eq!(
+        titles,
+        ["Combining"],
+        "a layer's keys and velocities are its own"
+    );
     shell.send(Event::ShowSection(Section::Filter));
 
     // A knob moves each by the same amount, keeping their difference.
@@ -646,12 +651,12 @@ fn the_sound_tabs_name_the_part_when_there_are_several() {
 #[test]
 fn velocity_ranges_say_when_the_sound_doesn_t_use_them() {
     let mut shell = layers_read();
-    shell.send(Event::ShowSection(Section::Range));
+    shell.send(Event::ShowSection(Section::Mix));
     let note = |shell: &Shell| {
         layers(shell)
             .groups
             .into_iter()
-            .find(|g| g.title == "Velocity")
+            .find(|g| g.title == "Layer 1 · ranges")
             .unwrap()
             .note
     };

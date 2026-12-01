@@ -100,7 +100,7 @@ extension Tab {
         switch self {
         case .part: "Part: level, play, tuning, offsets and effect sends. Kept when you pick another sound."
         case .sound: "Sound: the whole sound's character and glide. Reset when you pick another sound."
-        case .layers: "Layers: each layer's own path, wave to amp, and what moves it; how they mix, and the red pad. Reset when you pick another sound."
+        case .layers: "Layers (Roland's tones): each layer's own path, wave to amp, and what moves it; how they mix and the keys each plays, and the modulation (the red pad). Reset when you pick another sound."
         }
     }
 }

@@ -1144,7 +1144,7 @@ impl LayerControl {
 }
 
 /// Whether `place` is one of layer `layer`'s own settings: its, and not
-/// which routes of the red pad it follows (the Red pad's). What a layer's
+/// which routes of the red pad it follows (the Modulation block's). What a layer's
 /// Reset puts back, and its changed mark.
 #[must_use]
 pub fn is_own_setting(layer: u8, place: Place) -> bool {

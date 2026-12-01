@@ -43,12 +43,13 @@ pub enum Section {
     Lfo2,
     /// The step LFO's pattern.
     Step,
-    /// How the layers combine into the sound: the whole sound's.
+    /// How the layers combine into the sound, Roland's Tone Mix Table:
+    /// the whole sound's structures, boosters and velocity layers, and
+    /// each layer's keys and velocities.
     Mix,
-    /// What the red pad moves, and whether the layers follow it.
-    RedPad,
-    /// The keys and velocities it plays.
-    Range,
+    /// What the keyboard's modulation (its red pad) moves, and whether
+    /// the layers follow it.
+    Modulation,
 }
 
 impl Section {
@@ -64,8 +65,7 @@ impl Section {
             Self::Lfo2 => "LFO 2",
             Self::Step => "Step LFO",
             Self::Mix => "Mix",
-            Self::RedPad => "Red pad",
-            Self::Range => "Range",
+            Self::Modulation => "Modulation",
         }
     }
 
@@ -82,12 +82,11 @@ impl Section {
             }
             Self::Step => "a 16-step pattern an LFO plays when its wave is Step",
             Self::Mix => {
-                "how the layers combine into the sound, for the whole sound: in pairs, through the booster or ring modulation, or picked by how hard you play"
+                "how the layers combine into the sound: in pairs, through the booster or ring modulation, and which keys and how hard you play for each to sound (Roland's Tone Mix Table)"
             }
-            Self::RedPad => {
-                "what pressing the red pad moves, for the whole sound, and which layers follow it"
+            Self::Modulation => {
+                "what the keyboard's red pad (modulation) moves as you press it, for the whole sound, and which layers follow it"
             }
-            Self::Range => "which keys, and how hard you play, for this layer to sound",
         }
     }
 
@@ -262,17 +261,35 @@ impl Section {
                     C::Step16,
                 ],
             )],
-            Self::Mix => &[(
-                "Combining",
-                &[
-                    C::VelocityControl,
-                    C::Structure12,
-                    C::Booster12,
-                    C::Structure34,
-                    C::Booster34,
-                ],
-            )],
-            Self::RedPad => &[(
+            // The whole sound's, then the layer picked's keys and
+            // velocities (their ends dragged on the mix's lanes): each its
+            // own.
+            Self::Mix => &[
+                (
+                    "Combining",
+                    &[
+                        C::VelocityControl,
+                        C::Structure12,
+                        C::Booster12,
+                        C::Structure34,
+                        C::Booster34,
+                    ],
+                ),
+                (
+                    "Ranges",
+                    &[
+                        C::KeyLow,
+                        C::KeyHigh,
+                        C::KeyFadeLow,
+                        C::KeyFadeHigh,
+                        C::VelocityLow,
+                        C::VelocityHigh,
+                        C::VelocityFadeLow,
+                        C::VelocityFadeHigh,
+                    ],
+                ),
+            ],
+            Self::Modulation => &[(
                 "Moves",
                 &[
                     C::ModTarget1,
@@ -285,21 +302,6 @@ impl Section {
                     C::ModAmount4,
                 ],
             )],
-            Self::Range => &[
-                (
-                    "Keys",
-                    &[C::KeyLow, C::KeyHigh, C::KeyFadeLow, C::KeyFadeHigh],
-                ),
-                (
-                    "Velocity",
-                    &[
-                        C::VelocityLow,
-                        C::VelocityHigh,
-                        C::VelocityFadeLow,
-                        C::VelocityFadeHigh,
-                    ],
-                ),
-            ],
         }
     }
 }
@@ -413,7 +415,9 @@ impl LayerControl {
             Self::VelocityFadeHigh => {
                 "Over how much harder than its hardest the layer fades out, so it blends out rather than switching off."
             }
-            Self::FollowsModulation => "Whether this layer follows the red pad.",
+            Self::FollowsModulation => {
+                "Whether this layer follows the modulation: the keyboard's red pad."
+            }
             Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => {
                 "What the red pad moves as you press it."
             }
@@ -627,7 +631,7 @@ impl LayerControl {
             | Self::PitchVelocity
             | Self::FilterEnvVelocity => "Velocity",
             Self::ResonanceVelocity => "Reso velocity",
-            Self::FollowsModulation => "Red pad",
+            Self::FollowsModulation => "Modulation",
             // Each amount beside its target, numbered as it.
             Self::ModTarget1 => "Target 1",
             Self::ModTarget2 => "Target 2",

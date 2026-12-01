@@ -15,6 +15,67 @@ fn lists_every_sound_by_category() {
 }
 
 #[test]
+fn each_category_is_one_group_in_a_bank() {
+    // The JUNO-DS bank ends with sounds of mixed categories (87·73·031 on):
+    // each goes with its category's group, not a heading of its own.
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::Open(Place::Bank(Bank::JunoDs)));
+    let view = shell.view();
+    let mut titles: Vec<&str> = view.sections.iter().map(|s| s.title.as_str()).collect();
+    let count = titles.len();
+    titles.sort_unstable();
+    titles.dedup();
+    assert_eq!(titles.len(), count, "a heading once each");
+    let trombone = view
+        .sections
+        .iter()
+        .find(|s| s.rows.iter().any(|r| r.name == "Trombone"))
+        .unwrap();
+    assert_eq!(trombone.title, "Brass");
+    assert!(trombone.rows.len() > 1, "with the bank's other brass");
+    // Next steps through the list as shown.
+    let order: Vec<String> = view
+        .sections
+        .iter()
+        .flat_map(|s| &s.rows)
+        .map(|r| r.name.clone())
+        .collect();
+    let first = shell.id_of(&order[0]);
+    shell.send(Event::Select(first));
+    shell.send(Event::Next);
+    assert_eq!(
+        shell.view().current.unwrap().id,
+        shell
+            .view()
+            .sections
+            .iter()
+            .flat_map(|s| &s.rows)
+            .nth(1)
+            .unwrap()
+            .id
+    );
+}
+
+#[test]
+fn all_sounds_lists_each_bank_s_categories_once_from_the_start() {
+    let shell = Shell::with_settings(None);
+    let view = shell.view();
+    // A heading once in each bank (its sounds' bank select tells which).
+    let mut seen: Vec<(String, String)> = Vec::new();
+    for section in &view.sections {
+        let bank = section.rows[0]
+            .address
+            .split('·')
+            .next()
+            .unwrap()
+            .to_string();
+        let key = (bank, section.title.clone());
+        assert!(!seen.contains(&key), "{key:?} twice");
+        seen.push(key);
+    }
+}
+
+#[test]
 fn searches_names_and_categories() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::Search("warm pad".into()));

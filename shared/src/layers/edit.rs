@@ -132,7 +132,7 @@ pub(super) fn followers_of(
     if value == 0 {
         return Vec::new();
     }
-    // As the Red pad shows them following: a route with no source has
+    // As the Modulation block shows them following: a route with no source has
     // none, whatever switches are left on in it.
     (0..LAYERS)
         .filter(|&layer| layer::follows(layer, byte))
@@ -217,7 +217,7 @@ pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
             .flatten()
             // A target's switches, which setting it turned on, as they
             // were; but not a layer's made to follow the red pad, or to
-            // stop: those switches are its following, the Red pad's to
+            // stop: those switches are its following, the Modulation block's to
             // reset.
             .chain(
                 control
@@ -336,7 +336,7 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 }
 
 /// Puts a layer's own settings back as the sound had them (whether it
-/// follows the red pad is the Red pad's).
+/// follows the red pad is the Modulation block's).
 pub fn reset_layer(model: &mut Model, layer: u8) -> Vec<u8> {
     if layer >= LAYERS {
         return Vec::new();

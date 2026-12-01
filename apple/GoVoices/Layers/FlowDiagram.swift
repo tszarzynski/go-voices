@@ -56,7 +56,7 @@ struct FlowDiagram: View {
                     if let mix = layers.shared.first(where: { $0.section == .mix }) {
                         BlockButton(block: mix, height: BlockType.height, send: send)
                     }
-                    if let pad = layers.shared.first(where: { $0.section == .redPad }) {
+                    if let pad = layers.shared.first(where: { $0.section == .modulation }) {
                         BlockButton(block: pad, height: BlockType.height, send: send)
                     }
                 }

@@ -37,8 +37,8 @@ pub use layers::Tab;
 pub use parts::Layout;
 pub use view::{
     BankNode, BlockText, BlockView, BluetoothView, ChoiceView, ConnectionView, ControlView,
-    CurrentView, DeviceState, DeviceView, EditorView, FollowView, GroupView, KeyRangeView,
-    KeysView, LayerCardView, LayersStatus, LayersView, LayoutView, LoadedView, NoteTick, PasteView,
+    CurrentView, DeviceState, DeviceView, EditorView, FollowView, GroupView, KeysView,
+    LayerCardView, LayersStatus, LayersView, LayoutView, LoadedView, NoteTick, PasteView,
     PlaceView, PointView, PresetView, RowView, SectionView, Setting, SettingText, ShowTexts,
     SoundView, TabView, ViewModel, WavePickerView, WaveRowView, WaveView, ZoneView,
 };

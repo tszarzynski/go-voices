@@ -223,8 +223,12 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
         };
     }
     let mut sections: Vec<SectionView> = Vec::new();
-    for (row, &id) in rows.zip(&model.results) {
-        let title = model.patch(id).map_or("", |p| p.category.name());
+    // Each row with its own patch's category.
+    for (row, title) in model
+        .results
+        .iter()
+        .filter_map(|&id| Some((row(id)?, model.patch(id)?.category.name())))
+    {
         match sections.last_mut() {
             Some(section) if section.title == title => section.rows.push(row),
             _ => sections.push(SectionView {

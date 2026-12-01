@@ -462,7 +462,7 @@ pub fn modulation_read_with(sources: [u8; 4]) -> Shell {
 /// The Layers tab, showing the red pad.
 pub fn show_red_pad(shell: &mut Shell) {
     shell.send(Event::ShowTab(Tab::Layers));
-    shell.send(Event::ShowSection(Section::RedPad));
+    shell.send(Event::ShowSection(Section::Modulation));
 }
 
 pub fn modulation(shell: &Shell) -> LayersView {

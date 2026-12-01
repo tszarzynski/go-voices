@@ -334,7 +334,8 @@ pub struct Model {
 impl Default for Model {
     fn default() -> Self {
         let catalogue = Catalogue::builtin();
-        let results = (0..catalogue.patches().len()).collect();
+        // Listed as any refresh lists them: each bank's categories grouped.
+        let results = browse::results(&catalogue, &Filters::default(), &BTreeSet::new(), &[]);
         Self {
             tree: browse::tree(&catalogue),
             catalogue,

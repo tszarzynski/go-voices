@@ -18,10 +18,14 @@ struct LayerFrame: View {
                     BlockButton(block: block, height: BlockType.height, send: send)
                 }
             }
-            // Under the path's blocks, column by column.
+            // Under the path's blocks, column by column: every block as
+            // wide, the columns past the movers left empty.
             HStack(spacing: FlowGrid.gap) {
                 ForEach(layers.movers, id: \.name) { block in
                     BlockButton(block: block, height: BlockType.height, send: send)
+                }
+                ForEach(layers.movers.count ..< max(layers.path.count, layers.movers.count), id: \.self) { _ in
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
             }
 
@@ -170,8 +174,7 @@ extension BlockView {
         case .lfo1, .lfo2: "point.topleft.down.to.point.bottomright.curvepath"
         case .step: "chart.bar"
         case .mix: "arrow.triangle.merge"
-        case .redPad: "hand.point.up.left"
-        case .range: "pianokeys"
+        case .modulation: "hand.point.up.left"
         }
     }
 }

@@ -290,6 +290,11 @@ pub struct LayersView {
     /// `ToggleFollowsModulation`; empty otherwise, or if the sound has no
     /// route for the red pad.
     pub follows: Vec<FollowView>,
+    /// The sound picks its layers by velocity (the mix's Velocity layers
+    /// on): their velocity ranges count.
+    pub velocity_layers: bool,
+    /// How each pair of layers combines, 1 & 2 then 3 & 4: `Separate`.
+    pub pairs: Vec<String>,
     /// The layer `PasteLayer` would paste.
     pub paste: Option<PasteView>,
     /// The keyboard's first key, to draw layers' keys on.
@@ -400,25 +405,21 @@ pub struct LayerCardView {
     pub low: u8,
     /// The highest key it plays.
     pub high: u8,
+    /// Keys below its lowest it fades in over (0 none).
+    pub fade_low: u8,
+    /// Keys above its highest it fades out over.
+    pub fade_high: u8,
+    /// The softest it sounds at (1–127).
+    pub velocity_low: u8,
+    /// The hardest.
+    pub velocity_high: u8,
+    /// Velocities below its softest it fades in over.
+    pub velocity_fade_low: u8,
+    /// Velocities above its hardest it fades out over.
+    pub velocity_fade_high: u8,
     /// Which keys, and how hard it must be played if not at any velocity:
     /// `Up to B3 · Velocity 122–127`, `All keys`.
     pub detail: String,
-}
-
-/// The selected layer's keys, to drag on a keyboard: `SetLayerControl`
-/// with `KeyLow` or `KeyHigh`.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct KeyRangeView {
-    /// The lowest key.
-    pub low: ControlView,
-    /// The highest key.
-    pub high: ControlView,
-    /// Keys below the lowest it fades in over.
-    pub fade_low: u8,
-    /// Keys above the highest it fades out over.
-    pub fade_high: u8,
-    /// `Up to B3`.
-    pub text: String,
 }
 
 /// The selected layer's wave.
@@ -478,8 +479,6 @@ pub struct GroupView {
     pub controls: Vec<ControlView>,
     /// For an envelope, its shape. Empty otherwise.
     pub envelope: Vec<PointView>,
-    /// For a layer's keys, the range to drag (its controls are the rest).
-    pub keys: Option<KeyRangeView>,
     /// For the step LFO, its steps in order, drawn as bars to drag (its
     /// controls are the rest). Empty otherwise.
     pub steps: Vec<ControlView>,

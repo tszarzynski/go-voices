@@ -229,7 +229,11 @@ fn the_red_pad_block_edits_the_pad_s_route() {
     assert!(!editor.edited, "nothing of the Layers tab's changed yet");
     assert_eq!(modulation(&shell).shared[1].summary, "All layers follow");
     let group = modulation_group(&shell);
-    assert!(group.note.contains("red pad"), "{}", group.note);
+    assert!(
+        group.note.contains("red one") && group.note.contains("silver one"),
+        "both pads explained: {}",
+        group.note
+    );
     assert_eq!(
         layer_control(&mut shell, LayerControl::ModTarget1).text,
         "Vibrato (LFO 1)"

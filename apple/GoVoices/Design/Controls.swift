@@ -157,13 +157,10 @@ struct ChoiceCell: View {
 }
 
 /// Groups of settings, each a card of equal cells: a knob or a choice
-/// takes a cell; an envelope's shape takes two, a layer's keys six. Every
+/// takes a cell; an envelope's shape takes two. Every
 /// card is as wide and its cells as wide, so knobs line up down the page.
 struct ControlGrid: View {
     let groups: [GroupView]
-    /// The keyboard, to draw a layer's keys on, and its octaves.
-    var keyboard: KeyAxis?
-    var ticks: [NoteTick] = []
     /// The cards' symbol, if any.
     var icon: String?
     let send: (Event) -> Void
@@ -190,7 +187,7 @@ struct ControlGrid: View {
         }
     }
 
-    /// The groups in rows: a large one (an envelope, keys, steps, or more
+    /// The groups in rows: a large one (an envelope, steps, or more
     /// than five settings) alone, small ones in pairs.
     private var rows: [(first: GroupView, second: GroupView?)] {
         var rows: [(first: GroupView, second: GroupView?)] = []
@@ -211,7 +208,7 @@ struct ControlGrid: View {
     }
 
     private static func isLarge(_ group: GroupView) -> Bool {
-        group.controls.count > 5 || !group.envelope.isEmpty || group.keys != nil || !group.steps.isEmpty
+        group.controls.count > 5 || !group.envelope.isEmpty || !group.steps.isEmpty
     }
 
     private func card(_ group: GroupView) -> some View {
@@ -237,14 +234,9 @@ struct ControlGrid: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    /// A group's keys (first: what its fades fade from), its controls and
-    /// its steps, as grid cells.
+    /// A group's controls and its steps, as grid cells.
     @ViewBuilder
     private func cells(_ group: GroupView) -> some View {
-        if let keys = group.keys, let keyboard {
-            KeyRangeStrip(range: keys, keyboard: keyboard, ticks: ticks, send: send)
-                .layoutValue(key: GridSpan.self, value: 6)
-        }
         ForEach(group.controls, id: \.setting) { control in
             if control.choices.isEmpty {
                 Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }

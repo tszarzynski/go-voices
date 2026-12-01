@@ -50,6 +50,12 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
                 .any(|&place| layer::is_own_setting(layer, place)),
             low: key(LayerControl::KeyLow, layer),
             high: key(LayerControl::KeyHigh, layer),
+            fade_low: key(LayerControl::KeyFadeLow, layer),
+            fade_high: key(LayerControl::KeyFadeHigh, layer),
+            velocity_low: key(LayerControl::VelocityLow, layer),
+            velocity_high: key(LayerControl::VelocityHigh, layer),
+            velocity_fade_low: key(LayerControl::VelocityFadeLow, layer),
+            velocity_fade_high: key(LayerControl::VelocityFadeHigh, layer),
             detail: [
                 go_keys::keys_text(
                     key(LayerControl::KeyLow, layer),
@@ -85,6 +91,8 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
             note: String::new(),
             groups: Vec::new(),
             follows: Vec::new(),
+            velocity_layers: false,
+            pairs: Vec::new(),
             paste: None,
             first: go_keys::FIRST,
             last: go_keys::LAST,
@@ -104,14 +112,31 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
             ),
         }
     });
-    // The part shown's groups. A layer's ranges are its own: not edited
-    // for every layer at once.
+    // The part shown's groups. A layer's keys and velocities are its own:
+    // not edited for every layer at once, and named for the layer.
     let section = model.section;
-    let groups = if model.all_layers && section == Section::Range {
-        Vec::new()
-    } else {
-        layer_groups(model)
+    let ranges = |group: &GroupView| {
+        group
+            .controls
+            .iter()
+            .any(|control| control.setting == Setting::Layer(LayerControl::KeyFadeLow))
     };
+    let groups: Vec<GroupView> = layer_groups(model)
+        .into_iter()
+        .filter(|group| !(model.all_layers && ranges(group)))
+        .map(|group| {
+            if ranges(&group) {
+                GroupView {
+                    title: format!("Layer {} · {}", model.layer + 1, group.title.to_lowercase()),
+                    ..group
+                }
+            } else {
+                group
+            }
+        })
+        .collect();
+    let byte = model.edited().layers.sound();
+    let short = |control: LayerControl| control.short_text(control.value(model.layer, byte));
     let (path, movers, shared) = blocks(model);
     LayersView {
         status: None,
@@ -128,13 +153,17 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         movers,
         shared,
         section,
-        note: if model.all_layers && section == Section::Range {
-            "Each layer's own: pick a layer to set its keys and velocities.".into()
+        note: if model.all_layers && section == Section::Mix {
+            "Each layer's keys and velocities are its own: pick a layer to set them.".into()
         } else {
             String::new()
         },
         groups,
-        follows: if section == Section::RedPad {
+        velocity_layers: LayerControl::VelocityControl.value(0, byte) == 1,
+        pairs: [LayerControl::Structure12, LayerControl::Structure34]
+            .map(short)
+            .into(),
+        follows: if section == Section::Modulation {
             follows(model)
         } else {
             Vec::new()
@@ -179,7 +208,7 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             .any(|&control| edited(model, control))
             || (section == Section::Wave
                 && layer::wave_places(layer).any(|place| sounds.edits.contains_key(&place)))
-            || (section == Section::RedPad
+            || (section == Section::Modulation
                 && sounds
                     .edits
                     .keys()
@@ -308,39 +337,21 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
         .iter()
         .filter(|lfo| value(lfo.wave) == layer::STEP_WAVE)
         .collect();
-    let key = |control: LayerControl| u8::try_from(value(control)).unwrap_or_default();
-    let velocities = layer::velocity_text(
-        key(LayerControl::VelocityLow),
-        key(LayerControl::VelocityHigh),
-    );
     let movers = LFOS
         .iter()
         .map(lfo_block)
-        .chain([
-            block(
-                Section::Step,
-                format!("16 steps · {}", text(LayerControl::StepType)),
-                String::new(),
-                if stepping.is_empty() {
-                    "no LFO plays it".into()
-                } else {
-                    let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
-                    format!("played by {}", names.join(" and "))
-                },
-                stepping.iter().map(|lfo| lfo.section).collect(),
-            ),
-            block(
-                Section::Range,
-                go_keys::keys_text(key(LayerControl::KeyLow), key(LayerControl::KeyHigh)),
-                if velocities.is_empty() {
-                    "any velocity".into()
-                } else {
-                    velocities
-                },
-                String::new(),
-                Vec::new(),
-            ),
-        ])
+        .chain([block(
+            Section::Step,
+            format!("16 steps · {}", text(LayerControl::StepType)),
+            String::new(),
+            if stepping.is_empty() {
+                "no LFO plays it".into()
+            } else {
+                let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
+                format!("played by {}", names.join(" and "))
+            },
+            stepping.iter().map(|lfo| lfo.section).collect(),
+        )])
         .collect();
     // Where the layers meet: the mix, and the red pad (its targets with an
     // amount, and the layers that follow it).
@@ -372,7 +383,7 @@ pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<Bloc
             Vec::new(),
         ),
         block(
-            Section::RedPad,
+            Section::Modulation,
             if route.is_none() {
                 "No free route".into()
             } else if following.is_empty() {

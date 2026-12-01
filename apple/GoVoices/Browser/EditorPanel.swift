@@ -26,7 +26,14 @@ struct EditorPanel: View {
                 // What it edits, for VoiceOver: the lit lane shows it. On the tabs alone, so the controls keep their own names.
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(editor.title)
-                Spacer(minLength: GoKeys.gap)
+                // What the tab changes, and whether a new sound keeps it:
+                // beside the tabs, giving the settings the line.
+                Text(editor.scope).goKeys(.detail, color: GoKeys.dim)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(editor.scope)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(-1)
                 // Closed with Edit, on the lit lane.
                 Button("Reset") { send(.resetEditor) }
                 .help(tip("Puts this tab's settings back as they were.", "Click to reset them."))
@@ -36,21 +43,14 @@ struct EditorPanel: View {
             }
             .padding(GoKeys.page)
             .background(GoKeys.panel)
-            // What the tab changes, and whether a new sound keeps it.
-            Text(editor.scope).goKeys(.detail, color: GoKeys.dim)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GoKeys.page)
-                .padding(.bottom, GoKeys.gap)
             ScrollView {
                 Group {
                     if let layers = editor.layers {
                         LayersContent(layers: layers, ticks: ticks, send: send)
                     } else if let sound = editor.sound {
-                        SoundContent(sound: sound, send: send)
+                        SoundContent(sound: sound, send: send).settingsRule()
                     } else {
-                        ControlGrid(groups: editor.groups, send: send)
+                        ControlGrid(groups: editor.groups, send: send).settingsRule()
                     }
                 }
                 .padding(GoKeys.page)

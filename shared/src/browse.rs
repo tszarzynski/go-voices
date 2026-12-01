@@ -65,7 +65,25 @@ pub fn results(
         .collect();
     // Stable: equal ranks keep the place's order.
     ranked.sort_by_key(|&(rank, _)| rank);
-    ranked.into_iter().map(|(_, id)| id).collect()
+    let mut ids: Vec<usize> = ranked.into_iter().map(|(_, id)| id).collect();
+    // Listed by category (not recents, nor a search's matches): each of a
+    // bank's categories one group, where it first comes, in the keyboard's
+    // order within it. The list steps through them as shown.
+    if place != Place::Recent && !filters.searching() {
+        let group = |id: usize| {
+            catalogue
+                .get(id)
+                .map(|patch| (patch.bank(), patch.category))
+        };
+        let mut first: BTreeMap<(Option<Bank>, Category), usize> = BTreeMap::new();
+        for (at, &id) in ids.iter().enumerate() {
+            if let Some(group) = group(id) {
+                first.entry(group).or_insert(at);
+            }
+        }
+        ids.sort_by_key(|&id| group(id).and_then(|group| first.get(&group).copied()));
+    }
+    ids
 }
 
 /// A bank in the tree: the bank, its patch count, and its categories with

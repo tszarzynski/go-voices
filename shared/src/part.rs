@@ -536,7 +536,9 @@ impl Control {
             Self::FineTune => {
                 "Tunes this part a little sharp or flat, in cents (hundredths of a semitone)."
             }
-            Self::BendRange => "How far the silver pad bends the pitch, in semitones.",
+            Self::BendRange => {
+                "How far the keyboard's silver pad bends the pitch down, in semitones. (The red pad is modulation: what it moves is set in Layers, Modulation.)"
+            }
             Self::Temperament => {
                 "How the 12 notes are tuned: Equal, as today; Just, Pythagorean or Werckmeister \
                  for purer chords in one key."
