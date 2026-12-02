@@ -31,7 +31,9 @@ struct GoVoicesApp: App {
                         .ignoresSafeArea()
                 }
                 #else
-                .frame(minWidth: 860, minHeight: 600)
+                // Wide enough for the tree, list and Edit panel at the Text
+                // Size chosen.
+                .frame(minWidth: GoKeys.windowMin, minHeight: 600)
                 #endif
         }
         #if os(macOS)

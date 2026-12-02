@@ -46,13 +46,17 @@ struct BrowserScreen: View {
                 TargetBar(view: view, searching: $searching, send: send)
                 ListColumn(view: view, send: send)
             }
-            .frame(minWidth: GoKeys.s(300), maxWidth: .infinity)
+            .frame(minWidth: GoKeys.listMin, maxWidth: .infinity)
             .panel()
             if inspector, let editor = view.editor {
-                // Three fifths of the window while it's open: room for the
-                // Layers tab's diagram and the cards.
+                // Three fifths of the window while it's open, room for the
+                // Layers tab's diagram and the cards; never narrower than its
+                // tab row (the window's minimum keeps that in view).
                 EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, send: send)
-                    .containerRelativeFrame(.horizontal, count: 5, span: 3, spacing: GoKeys.frame)
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        let left = width - GoKeys.tree - GoKeys.listMin - GoKeys.frame * 4
+                        return max(min(width * 3 / 5, left), GoKeys.editorMin)
+                    }
                     .panel()
             }
         }

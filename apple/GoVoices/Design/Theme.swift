@@ -107,6 +107,14 @@ enum GoKeys {
     @MainActor static var radius: CGFloat { GoKeys.s(4) }
     /// The tree's width: 220 points at Comfortable.
     @MainActor static var tree: CGFloat { GoKeys.s(244) }
+    /// The sound list's narrowest.
+    @MainActor static var listMin: CGFloat { GoKeys.s(300) }
+    /// The Edit panel's narrowest: its tabs, Compare and the longest Reset
+    /// on one row.
+    @MainActor static var editorMin: CGFloat { GoKeys.s(560) }
+    /// The window's narrowest: the tree, the list and the Edit panel side
+    /// by side, with the frame round and between them.
+    @MainActor static var windowMin: CGFloat { tree + listMin + editorMin + frame * 4 }
     /// Round an empty list's message.
     @MainActor static var empty: CGFloat { GoKeys.s(40) }
 
