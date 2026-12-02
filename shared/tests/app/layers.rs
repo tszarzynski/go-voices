@@ -219,6 +219,28 @@ fn solo_plays_one_layer_until_the_tab_changes() {
 }
 
 #[test]
+fn a_solo_holds_while_the_layer_is_edited_until_a_layer_switches() {
+    let mut shell = layers_read();
+    shell.send(Event::SelectLayer(2));
+    shell.send(Event::SoloLayer(Some(2)));
+    shell.sent.clear();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Cutoff,
+        value: 40,
+    });
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(
+        !sets(&sent, &written(&[((0, 5), 1)])),
+        "layer 1 not switched back on"
+    );
+    assert!(layers(&shell).cards[2].soloed, "still soloed");
+
+    // Switching a layer on or off changes what plays: the solo ends.
+    shell.send(Event::ToggleLayer(0));
+    assert!(!layers(&shell).cards[2].soloed);
+}
+
+#[test]
 fn waves_step_and_come_in_stereo_pairs() {
     let mut shell = layers_read();
     shell.send(Event::StepWave(true));

@@ -115,8 +115,10 @@ fn edit_layer(
 }
 
 /// An edit of the sound being edited, the one way every edit goes: nothing
-/// until it's read; a solo ends; the bytes `changes` makes from the sound
-/// as it is are written and kept as changes.
+/// until it's read; the bytes `changes` makes from the sound as it is are
+/// written and kept as changes. A solo holds through it (you shape the
+/// layer you hear), unless the edit switches a layer on or off: then what
+/// plays is the sound's again.
 pub(super) fn edit(
     model: &mut Model,
     changes: impl FnOnce(&Model, &Layers) -> Vec<(Place, u8)>,
@@ -124,10 +126,24 @@ pub(super) fn edit(
     if !current(model).ready() {
         return Vec::new();
     }
-    let mut bytes = end_solo(model);
     let changes = changes(model, current(model));
+    let switches = changes.iter().any(|&(place, _)| is_switch(place));
+    let mut bytes = if switches {
+        end_solo(model)
+    } else {
+        Vec::new()
+    };
     bytes.extend(write(model, &changes));
     bytes
+}
+
+/// A layer's on/off switch.
+fn is_switch(place: Place) -> bool {
+    (0..LAYERS).any(|layer| {
+        LayerControl::Switch
+            .places(layer, 0)
+            .any(|switch| switch == place)
+    })
 }
 
 /// A route's target newly set: the switch for it on, for each layer that
