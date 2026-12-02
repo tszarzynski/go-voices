@@ -1,6 +1,8 @@
-# Builds the Mac app for testers: on every push to main (a workflow
-# artifact, for those signed in to GitHub) and for each v* tag (a GitHub
-# release anyone can download). The tests run in checks.yml.
+# Builds the Mac app for testers for each v* tag (a GitHub release anyone
+# can download), or by hand from the Actions tab (a workflow artifact, for
+# those signed in to GitHub), e.g. to try a build before tagging. Not on
+# every push to main: testers use the releases. The tests run in
+# checks.yml.
 #
 # The app is ad-hoc signed, not notarised (that needs a paid Apple
 # Developer account), so macOS asks testers to allow it once: see the
@@ -9,7 +11,6 @@ name: Mac app
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 

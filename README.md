@@ -8,7 +8,7 @@ The sound list comes from [GO:Plus](https://github.com/waldt/goplus)'s `GO-sound
 
 ## Download (Mac)
 
-Test builds are on the [Releases](https://github.com/tszarzynski/go-voices/releases) page (for each tagged version), and in the [Mac app workflow](https://github.com/tszarzynski/go-voices/actions/workflows/mac-app.yml)'s runs for every push to `main` (signed in to GitHub). They run on Apple silicon and Intel Macs with macOS 15 or later.
+Test builds are on the [Releases](https://github.com/tszarzynski/go-voices/releases) page, one for each tagged version. They run on Apple silicon and Intel Macs with macOS 15 or later.
 
 They aren't notarised by Apple, so macOS blocks the app the first time. Unzip it, move **GoVoices** to Applications and open it once, then in System Settings › Privacy & Security choose **Open Anyway**. Or, in Terminal:
 
@@ -77,7 +77,7 @@ just apple open      # generate, then open in Xcode
 just import-sounds   # regenerate the catalogue (needs GO:Plus cloned next to this repo)
 ```
 
-CI: `.github/workflows/checks.yml` runs `just` (formatting, lints, tests) and the `no_std` build on every push and pull request; `.github/workflows/mac-app.yml` builds the Mac app on every push to `main`, and tagging `vX.Y.Z` also publishes it as a release.
+CI: `.github/workflows/checks.yml` runs `just` (formatting, lints, tests) and the `no_std` build on every branch push and pull request; `.github/workflows/mac-app.yml` builds the Mac app and publishes it as a release when `vX.Y.Z` is tagged, or by hand from the Actions tab (Run workflow) to try a build before tagging.
 
 The Xcode project, the Swift packages and the generated types aren't committed: `just apple build` (or `just apple open`) makes them.
 

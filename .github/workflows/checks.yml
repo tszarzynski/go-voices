@@ -1,11 +1,13 @@
-# Formatting, lints and tests of the Rust core on every push and pull
-# request, and the core's no_std build. On Linux: quicker than a Mac
+# Formatting, lints and tests of the Rust core on every branch push and
+# pull request, and the core's no_std build. Not on tags: a tag's commit
+# was checked when its branch was pushed. On Linux: quicker than a Mac
 # runner, and the core doesn't need one. The Mac app is built by
 # mac-app.yml.
 name: Checks
 
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
