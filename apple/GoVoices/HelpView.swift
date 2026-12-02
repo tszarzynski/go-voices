@@ -191,7 +191,7 @@ struct HelpView: View {
             point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
             point(Wording.hover, "to see what it does to the sound."),
             point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play."),
-            point("Changed settings", "show a red ring; Reset puts the tab back as it was."),
+            point("Changed settings", "show a red ring; Reset puts the tab back as it was. In the Part tab, the Changed card at the top lists each with its value, to put back one at a time."),
         ]),
         Topic(icon: "square.stack", title: "Presets", points: [
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),

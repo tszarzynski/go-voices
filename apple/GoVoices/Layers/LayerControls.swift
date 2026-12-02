@@ -229,8 +229,13 @@ extension ControlView {
     }
 
     /// The event that puts it back.
+    var reset: Event { setting.reset }
+}
+
+extension Setting {
+    /// The event that puts it back.
     var reset: Event {
-        switch setting {
+        switch self {
         case let .part(control): .resetControl(control)
         case let .layer(control): .resetLayerControl(control)
         }

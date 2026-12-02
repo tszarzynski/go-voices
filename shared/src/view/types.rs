@@ -265,10 +265,24 @@ pub struct EditorView {
     pub groups: Vec<GroupView>,
     /// Anything in the tab showing to reset (`ResetEditor`).
     pub edited: bool,
+    /// In the Part tab, every setting of the part that's changed, in the
+    /// panel's order, each to reset on its own. Empty otherwise.
+    pub changed: Vec<ChangedView>,
     /// For `ShowTab`: Sound, Layers.
     pub tabs: Vec<TabView>,
     /// In the Layers tab, the sound's layers.
     pub layers: Option<LayersView>,
+}
+
+/// A changed setting, in the Part tab's Changed list.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ChangedView {
+    /// For `ResetControl`.
+    pub setting: Setting,
+    /// `Vibrato rate`: named whole, away from its card.
+    pub label: String,
+    /// Its value in words: `+12`.
+    pub text: String,
 }
 
 /// One tab of the Edit panel.

@@ -750,6 +750,25 @@ impl Control {
         }
     }
 
+    /// What it's called on its own, away from its group's card (the
+    /// Changed list): its label, with the group where the label alone
+    /// doesn't say.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::VibratoRate => "Vibrato rate",
+            Self::VibratoDepth => "Vibrato depth",
+            Self::VibratoDelay => "Vibrato delay",
+            Self::ReverbSend => "Reverb send",
+            Self::ChorusSend => "Chorus send",
+            Self::CoarseTune => "Coarse tune",
+            Self::FineTune => "Fine tune",
+            Self::TuningKey => "Scale key",
+            Self::LegatoRetrigger => "Legato retrigger",
+            _ => self.label(),
+        }
+    }
+
     /// The choices, for a setting that's a choice rather than a knob, in
     /// the panel's order.
     #[must_use]

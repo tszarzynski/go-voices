@@ -267,6 +267,11 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             Vec::new()
         },
         edited,
+        changed: if model.tab == Tab::Part {
+            changed(model)
+        } else {
+            Vec::new()
+        },
         tabs: [Tab::Part, Tab::Layers]
             .into_iter()
             .map(|tab| TabView {
@@ -276,6 +281,21 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             .collect(),
         layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
     }
+}
+
+/// The part being edited's changed settings, in the panel's order.
+fn changed(model: &Model) -> Vec<ChangedView> {
+    let edits = &model.edited().edits;
+    Control::part_controls()
+        .filter_map(|control| {
+            let &value = edits.get(&control)?;
+            Some(ChangedView {
+                setting: Setting::Part(control),
+                label: control.name().into(),
+                text: control.text(value),
+            })
+        })
+        .collect()
 }
 
 /// Settings in their groups.

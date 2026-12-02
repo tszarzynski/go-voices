@@ -48,7 +48,13 @@ struct EditorPanel: View {
                     if let layers = editor.layers {
                         LayersContent(layers: layers, ticks: ticks, send: send)
                     } else {
-                        ControlGrid(groups: editor.groups, send: send).settingsRule()
+                        VStack(alignment: .leading, spacing: GoKeys.section) {
+                            if !editor.changed.isEmpty {
+                                ChangedCard(rows: editor.changed, send: send)
+                            }
+                            ControlGrid(groups: editor.groups, send: send)
+                        }
+                        .settingsRule()
                     }
                 }
                 .padding(GoKeys.page)
@@ -58,5 +64,46 @@ struct EditorPanel: View {
         .sheet(isPresented: Binding(get: { waves != nil }, set: { if !$0 { send(.searchWaves(nil)) } })) {
             if let waves { WavePicker(picker: waves, send: send) }
         }
+    }
+}
+
+/// The part's changed settings, over its cards while there are any: each
+/// with its value and a button to put it back.
+struct ChangedCard: View {
+    let rows: [ChangedView]
+    let send: (Event) -> Void
+
+    var body: some View {
+        Card(title: "Changed") {
+            Rows {
+                ForEach(rows, id: \.setting) { row in
+                    ChangedRow(row: row) { send(row.setting.reset) }
+                }
+            }
+        }
+    }
+}
+
+/// One changed setting: its name, its value, and Reset.
+private struct ChangedRow: View {
+    let row: ChangedView
+    let reset: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Text(row.label).goKeys(.row)
+            Spacer(minLength: GoKeys.gap)
+            Text(row.text).goKeys(.readout, color: GoKeys.text)
+            Button(action: reset) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: GoKeys.t(11), weight: .bold))
+            }
+            .buttonStyle(EditPadStyle(icon: true))
+            .help(tip("\(row.label): \(row.text).", "\(Wording.tap) to put it back."))
+            .accessibilityLabel("Reset \(row.label)")
+        }
+        .padding(.horizontal, GoKeys.page)
+        .padding(.vertical, GoKeys.tight)
+        .frame(minHeight: GoKeys.row)
     }
 }

@@ -38,10 +38,10 @@ pub use crux_midi::wire as midi_wire;
 pub use layers::Tab;
 pub use parts::Layout;
 pub use view::{
-    BankNode, BlockText, BlockView, BluetoothView, ChoiceView, ConnectionView, ControlKind,
-    ControlView, CurrentView, DeviceState, DeviceView, EditorView, EffectView, FollowView,
-    GroupView, KeysView, LayerCardView, LayersStatus, LayersView, LayoutView, LoadedView, MoveView,
-    NoteTick, PasteView, PlaceView, PointView, PresetView, RouteView, RowView, SectionView,
-    Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView, WaveRowView, WaveView,
-    ZoneView,
+    BankNode, BlockText, BlockView, BluetoothView, ChangedView, ChoiceView, ConnectionView,
+    ControlKind, ControlView, CurrentView, DeviceState, DeviceView, EditorView, EffectView,
+    FollowView, GroupView, KeysView, LayerCardView, LayersStatus, LayersView, LayoutView,
+    LoadedView, MoveView, NoteTick, PasteView, PlaceView, PointView, PresetView, RouteView,
+    RowView, SectionView, Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView,
+    WaveRowView, WaveView, ZoneView,
 };

@@ -280,3 +280,56 @@ fn each_setting_says_how_it_is_set() {
     });
     assert_eq!(reverb(&shell), ControlKind::Toggle { on: false, next: 1 });
 }
+
+/// The Part tab's Changed list: each setting's name and value.
+fn changed(shell: &Shell) -> Vec<(String, String)> {
+    shell
+        .view()
+        .editor
+        .unwrap()
+        .changed
+        .into_iter()
+        .map(|row| (row.label, row.text))
+        .collect()
+}
+
+#[test]
+fn the_part_tab_lists_what_s_changed_and_resets_one() {
+    let mut shell = editing_piano();
+    assert_eq!(changed(&shell), [], "nothing changed");
+    for (control, value) in [
+        (Control::VibratoRate, 12),
+        (Control::Level, 80),
+        (Control::AnalogFeel, 40),
+    ] {
+        shell.send(Event::SetControl { control, value });
+    }
+    // The keyboard's own settings aren't the part's.
+    shell.send(Event::SetControl {
+        control: Control::ReverbSwitch,
+        value: 0,
+    });
+    let row = |label: &str, text: &str| (label.to_string(), text.to_string());
+    assert_eq!(
+        changed(&shell),
+        [
+            row("Level", "80"),
+            row("Analog feel", "40"),
+            row("Vibrato rate", "+12"),
+        ],
+        "in the panel's order, named whole"
+    );
+    let level = shell.view().editor.unwrap().changed[0].setting;
+    assert_eq!(level, Setting::Part(Control::Level));
+
+    shell.sent.clear();
+    shell.send(Event::ResetControl(Control::Level));
+    shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Level, 100));
+    assert_eq!(
+        changed(&shell),
+        [row("Analog feel", "40"), row("Vibrato rate", "+12")]
+    );
+
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(changed(&shell), [], "the Part tab's only");
+}
