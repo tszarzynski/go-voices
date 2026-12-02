@@ -1,8 +1,8 @@
 # Go:Voices
 
-Browse, search and pick any of the ~1,380 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches and the GM2 set), and send the pick to the keyboard over Bluetooth MIDI. Runs on iPhone (portrait), iPad and Mac.
+Browse, search and pick any of the ~1,380 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches and the GM2 set), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
 
-![Go:Voices on the Mac: four parts across the keys, the selected one (LonesomeRoad, up to F#4) lit amber with its star and EDIT, Music Bells, Space Voice and Brightness in silver above the keyboard; the tree of banks, the Soft lead sounds, and the Edit panel's Sound tab with Tune, Tone, Envelope and Vibrato](docs/images/go-voices-mac.png)
+![Go:Voices on the Mac: the preset Dorian 1 Bass with Reverb and Chorus lit beside the keyboard button; two parts above the keys, Pulstar Ld lit amber on every key and SH Sqr Lead muted up to F4; the tree of banks and the sound list; and the Edit panel's Layers tab, its layer pads over the diagram of blocks (wave, pitch, filter, amp, the LFOs, the step LFO, mix and modulation) with the filter's settings beneath](docs/images/go-voices-mac.png)
 
 The sound list comes from [GO:Plus](https://github.com/waldt/goplus)'s `GO-sounds.md` (see [Acknowledgements](#acknowledgements)). Selecting a sound sends bank select (CC 0 / CC 32) and a program change on the chosen channel (default 1).
 
