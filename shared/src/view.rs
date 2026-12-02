@@ -91,6 +91,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         empty: (listed == 0).then(|| empty_text(model)),
         current: current_view(model),
         layout: layout_view(model),
+        effects: effect_views(model),
         editor: model.editor.then(|| editor_view(model)),
         keyboard: model
             .keyboard_sheet

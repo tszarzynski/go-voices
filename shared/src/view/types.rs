@@ -44,6 +44,8 @@ pub struct ViewModel {
     pub current: Option<CurrentView>,
     /// The parts on the zone map.
     pub layout: LayoutView,
+    /// The keyboard's reverb and chorus, on or off, for the top bar.
+    pub effects: Vec<EffectView>,
     /// The Edit panel, while it's showing beside the sound list.
     pub editor: Option<EditorView>,
     /// Settings shared by every part, while the keyboard sheet is open.
@@ -224,6 +226,21 @@ pub struct ZoneView {
     pub editing: bool,
     /// It's muted (`MutePart`).
     pub muted: bool,
+}
+
+/// One of the keyboard's shared effects, on or off, in the top bar.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct EffectView {
+    /// `Reverb`, `Chorus`.
+    pub name: String,
+    /// Its switch, for `SetControl`.
+    pub control: Control,
+    /// It's on.
+    pub on: bool,
+    /// The value a click sets its switch to.
+    pub next: i16,
+    /// Its type in words: `Hall 1`, `Keyboard's`.
+    pub type_text: String,
 }
 
 /// A key marked under the zone map.

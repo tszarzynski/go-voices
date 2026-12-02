@@ -304,3 +304,41 @@ fn a_keyboard_that_connects_gets_every_setting_even_back_at_default() {
         assert!(sets(bytes, &setting), "{setting:02X?}");
     }
 }
+
+#[test]
+fn the_top_bar_shows_the_reverb_and_chorus_and_turns_them_on_or_off() {
+    let mut shell = Shell::connected();
+    let shown = |shell: &Shell| -> Vec<(String, bool, String)> {
+        shell
+            .view()
+            .effects
+            .into_iter()
+            .map(|effect| (effect.name, effect.on, effect.type_text))
+            .collect()
+    };
+    let effect = |name: &str, on, type_text: &str| (name.to_string(), on, type_text.to_string());
+    assert_eq!(
+        shown(&shell),
+        [
+            effect("Reverb", true, "Keyboard's"),
+            effect("Chorus", true, "Keyboard's")
+        ]
+    );
+    shell.send(Event::SetControl {
+        control: Control::ReverbType,
+        value: 5,
+    });
+    assert_eq!(shown(&shell)[0], effect("Reverb", true, "Hall 1"));
+
+    // A click sends the switch the core gives, its next value.
+    shell.sent.clear();
+    let reverb = shell.view().effects[0].clone();
+    assert_eq!((reverb.control, reverb.next), (Control::ReverbSwitch, 0));
+    shell.send(Event::SetControl {
+        control: reverb.control,
+        value: reverb.next,
+    });
+    shell.assert_sent(go_keys::setting(Scope::Keyboard, Control::ReverbSwitch, 0));
+    assert_eq!(shown(&shell)[0], effect("Reverb", false, "Hall 1"));
+    assert_eq!(shell.view().effects[0].next, 1, "on again next");
+}

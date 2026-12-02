@@ -202,6 +202,7 @@ struct HelpView: View {
         Topic(icon: "gearshape", title: "The keyboard sheet", points: [
             point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), and the tempo that synced LFOs follow."),
             point("Seamless switching:", "notes you're holding keep their sound when you pick another."),
+            point("Reverb and Chorus,", "beside the keyboard button, are lit with their type while on and grey while off. \(Wording.tap) one to turn it on or off; its type and level are in this sheet."),
         ]),
     ]
 

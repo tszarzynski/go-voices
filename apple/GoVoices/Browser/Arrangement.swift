@@ -14,12 +14,35 @@ struct Arrangement: View {
         VStack(alignment: .leading, spacing: GoKeys.page + GoKeys.tight) {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
+                ForEach(view.effects, id: \.name) { effect in
+                    EffectChip(effect: effect, send: send)
+                }
                 KeyboardButton(connection: view.connection, open: openDevices)
             }
             ZoneMap(layout: view.layout, current: view.current, editorOpen: view.editor != nil, send: send)
         }
         .padding(GoKeys.page)
         .background(GoKeys.panel)
+    }
+}
+
+/// The keyboard's reverb or chorus: lit with its type while it's on, grey
+/// while off. A click turns it on or off; its settings are in the keyboard
+/// sheet.
+struct EffectChip: View {
+    let effect: EffectView
+    let send: (Event) -> Void
+
+    var body: some View {
+        Button(effect.on ? "\(effect.name) · \(effect.typeText)" : effect.name) {
+            send(.setControl(control: effect.control, value: effect.next))
+        }
+        .buttonStyle(ChipStyle(on: effect.on))
+        .fixedSize()
+        .help(effect.tooltip)
+        .accessibilityLabel(effect.name)
+        .accessibilityValue(effect.state)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

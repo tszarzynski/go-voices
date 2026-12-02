@@ -90,6 +90,20 @@ extension LayersStatus {
     }
 }
 
+extension EffectView {
+    /// On or off, and its type while on: `On, Hall 1`.
+    var state: String { on ? "On, \(typeText)" : "Off" }
+
+    /// What it is, what a click does, and where its settings are: the
+    /// keyboard sheet, opened by the keyboard button beside it.
+    var tooltip: String {
+        tip(
+            on ? "\(name): \(typeText), shared by every part." : "\(name): off, for every part.",
+            "\(Wording.tap) to turn it \(on ? "off" : "on"). Change its type and level from the keyboard button beside it."
+        )
+    }
+}
+
 extension Tab {
     var label: String {
         switch self {
