@@ -30,6 +30,11 @@ enum Wording {
     /// `Channel 4`.
     static func channel(_ channel: UInt8) -> String { "Channel \(channel)" }
 
+    /// Under the step LFO's bars, and in their tooltip.
+    static var stepsHint: String {
+        "\(tap) or drag across the steps to draw them: above the line raises a step, below lowers it."
+    }
+
     static let seamless = "Seamless switching"
     static let seamlessHint = "Held notes keep their sound when you pick a new one. Uses two more of the keyboard's parts; untested with a sustain pedal."
     static let channelHint = "The keyboard listens on channel 1 unless its settings were changed."

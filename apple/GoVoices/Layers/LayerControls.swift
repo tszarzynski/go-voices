@@ -10,11 +10,22 @@ struct StepBars: View {
     @State private var throttle = Throttle()
 
     var body: some View {
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
+            graph
+            Text(Wording.stepsHint).goKeys(.detail, color: GoKeys.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The bars in a dark inset, as the envelopes' shapes. The drag is the
+    /// bars' own, inside the inset's padding: its location maps to them.
+    private var graph: some View {
         GeometryReader { proxy in
             let size = proxy.size
             let width = size.width / CGFloat(max(steps.count, 1))
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.background)
                 Rectangle().fill(GoKeys.dim.opacity(0.4))
                     .frame(height: 1)
                     .offset(y: size.height / 2)
@@ -44,10 +55,12 @@ struct StepBars: View {
                 }
                 .onEnded { _ in throttle.flush() })
         }
+        .padding(GoKeys.gap)
+        .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .frame(height: GoKeys.s(110))
         .help(tip(
             "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
-            "Drag across them to draw a pattern."
+            Wording.stepsHint
         ))
         // For VoiceOver, a step each to swipe up or down.
         .accessibilityElement(children: .contain)
