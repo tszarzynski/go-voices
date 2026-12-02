@@ -1,6 +1,7 @@
 //! Reading sounds from the keyboard: the reads asked, their replies matched per link, and asking again.
 
 use super::*;
+use crate::parts::Part;
 
 /// Every read asked of the keyboard, by link (a keyboard may be
 /// connected over Bluetooth and USB at once, answering each): each link
@@ -77,50 +78,31 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
     let mut writes = Vec::new();
     // Parts whose read lost a reply: asked again once these are taken.
     let mut again: Vec<usize> = Vec::new();
-    for (address, data) in go_keys::writes(bytes) {
-        let Some(owed) = model.reads.owed.get_mut(link) else {
-            continue;
-        };
-        // This reply's request over its link; any before it went
-        // unanswered.
-        let Some((at, (block, index))) = owed.iter().enumerate().find_map(|(at, owed)| {
-            go_keys::in_sound(owed.part, address)
-                .filter(|&(block, _)| block == owed.block)
-                .map(|place| (at, place))
-        }) else {
-            continue;
-        };
-        let asked = owed[at];
-        let unanswered: Vec<Owed> = owed.drain(..at).collect();
-        if index + data.len() >= layer::block_size(block) {
-            owed.pop_front();
-        }
-        // A read still waiting for a block it won't get now can't finish:
-        // it's asked again.
-        for lost in unanswered {
-            let waiting = model.parts.iter().position(|part| {
-                let layers = &part.layers;
-                layers.read_id == lost.read
-                    && layers.reading == Some(lost.part)
-                    && !layers.received[usize::from(lost.block)]
-            });
-            if let Some(index) = waiting.filter(|index| !again.contains(index)) {
-                again.push(index);
+    if let Some(owed) = model.reads.owed.get_mut(link) {
+        for (address, data) in go_keys::writes(bytes) {
+            let Some((asked, (block, index), unanswered)) = answer(owed, address, data.len())
+            else {
+                continue;
+            };
+            for index in waiting(&model.parts, unanswered) {
+                if !again.contains(&index) {
+                    again.push(index);
+                }
             }
-        }
-        let Some(layers) = model
-            .parts
-            .iter_mut()
-            .map(|part| &mut part.layers)
-            .find(|layers| layers.read_id == asked.read && layers.reading == Some(asked.part))
-        else {
-            continue;
-        };
-        if layers.receive(block, index, &data) {
-            whole = true;
-            let healed: Bytes = layers.heal().into_iter().collect();
-            if !healed.is_empty() {
-                writes.extend(go_keys::sound_bytes(asked.part, &healed));
+            let Some(layers) = model
+                .parts
+                .iter_mut()
+                .map(|part| &mut part.layers)
+                .find(|layers| layers.read_id == asked.read && layers.reading == Some(asked.part))
+            else {
+                continue;
+            };
+            if layers.receive(block, index, &data) {
+                whole = true;
+                let healed = layers.heal();
+                if !healed.is_empty() {
+                    writes.extend(go_keys::sound_bytes(asked.part, &healed));
+                }
             }
         }
     }
@@ -134,6 +116,41 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
         healed: writes,
         asks,
     }
+}
+
+/// The read a reply of `len` bytes at `address` answers, among those
+/// still owed over its link, and where in the sound it goes: taken off
+/// with any before it, which went unanswered (returned too). A reply
+/// that ends its block is the last its read gets of it.
+fn answer(
+    owed: &mut VecDeque<Owed>,
+    address: [u8; 4],
+    len: usize,
+) -> Option<(Owed, (u8, usize), Vec<Owed>)> {
+    let (at, (block, index)) = owed.iter().enumerate().find_map(|(at, owed)| {
+        go_keys::in_sound(owed.part, address)
+            .filter(|&(block, _)| block == owed.block)
+            .map(|place| (at, place))
+    })?;
+    let asked = owed[at];
+    let unanswered = owed.drain(..at).collect();
+    if index + len >= layer::block_size(block) {
+        owed.pop_front();
+    }
+    Some((asked, (block, index), unanswered))
+}
+
+/// The parts whose read still waits for a block one of these lost replies
+/// was to bring: it can't finish now, so it's asked again.
+fn waiting(parts: &[Part], lost: Vec<Owed>) -> impl Iterator<Item = usize> + '_ {
+    lost.into_iter().filter_map(|lost| {
+        parts.iter().position(|part| {
+            let layers = &part.layers;
+            layers.read_id == lost.read
+                && layers.reading == Some(lost.part)
+                && !layers.received[usize::from(lost.block)]
+        })
+    })
 }
 
 /// What replies did.

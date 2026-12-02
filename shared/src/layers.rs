@@ -120,9 +120,7 @@ impl Layers {
 
     /// Whether every byte of `place`'s value is among the changes.
     fn is_whole(&self, place: Place) -> bool {
-        layer::whole_value(place)
-            .iter()
-            .all(|place| self.edits.contains_key(place))
+        layer::whole_value(place).all(|place| self.edits.contains_key(&place))
     }
 
     /// Some change holds only part of a value: the sound must be read to
@@ -151,9 +149,9 @@ impl Layers {
     /// Bytes of values of several bytes that a change (from settings saved
     /// before they were kept whole) holds only part of, now the sound is
     /// read: the rest as the sound has them, kept and to be written.
-    fn heal(&mut self) -> Vec<(Place, u8)> {
+    fn heal(&mut self) -> Bytes {
         let Some(read) = &self.read else {
-            return Vec::new();
+            return Bytes::new();
         };
         let missing: Vec<(Place, u8)> = self
             .edits
@@ -167,7 +165,7 @@ impl Layers {
         }
         self.partial = false;
         // Each such value whole, as changed.
-        self.whole(&missing).into_iter().collect()
+        self.whole(&missing)
     }
 
     /// Changes these bytes, remembering what each was. A value back at what
@@ -178,15 +176,15 @@ impl Layers {
             let Some(was) = self.was(place) else { continue };
             self.edits.insert(place, (value, was));
         }
-        let touched: BTreeSet<Vec<Place>> = bytes
+        // Each value touched, by where it starts.
+        let touched: BTreeSet<Place> = bytes
             .iter()
-            .map(|&(place, _)| layer::whole_value(place))
+            .map(|&(place, _)| layer::whole_start(place).0)
             .collect();
-        for value in touched {
-            let changed = value
-                .iter()
-                .any(|place| self.edits.get(place).is_some_and(|&(now, was)| now != was));
-            for &place in &value {
+        for first in touched {
+            let changed = layer::whole_value(first)
+                .any(|place| self.edits.get(&place).is_some_and(|&(now, was)| now != was));
+            for place in layer::whole_value(first) {
                 if changed {
                     if let Some(was) = self.was(place) {
                         self.edits.entry(place).or_insert((was, was));
@@ -210,24 +208,20 @@ impl Layers {
                 .copied()
         };
         (0..ROUTE_COUNT)
-            .flat_map(|route| {
+            .filter_map(|route| {
                 let source = layer::route_source(route);
-                let Some((_, was)) = changed(source) else {
-                    return Vec::new();
-                };
+                let (_, was) = changed(source)?;
                 let used = layer::route_places(route).any(|place| {
                     changed(place).is_some_and(|(now, _)| place.0 == COMMON || now != 0)
                 });
-                if used {
-                    return Vec::new();
-                }
-                core::iter::once((source, was))
-                    .chain(
+                (!used).then(|| {
+                    core::iter::once((source, was)).chain(
                         layer::route_places(route)
                             .filter_map(|place| Some((place, changed(place)?.1))),
                     )
-                    .collect()
+                })
             })
+            .flatten()
             .collect()
     }
 
@@ -279,6 +273,7 @@ fn current(model: &Model) -> &Layers {
     &model.edited().layers
 }
 
+/// The part being edited's sound, to change.
 fn current_mut(model: &mut Model) -> &mut Layers {
     &mut model.edited_mut().layers
 }

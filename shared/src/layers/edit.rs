@@ -18,13 +18,9 @@ pub fn original(model: &Model, control: LayerControl) -> Option<i16> {
 /// Layer `layer`'s setting, as the sound had it.
 pub(super) fn original_of(model: &Model, control: LayerControl, layer: u8) -> Option<i16> {
     let layers = current(model);
-    let read = layers.read.as_ref()?;
-    Some(control.value(layer, |place| {
-        layers
-            .edits
-            .get(&place)
-            .map_or_else(|| read.get(place).unwrap_or_default(), |&(_, was)| was)
-    }))
+    layers
+        .ready()
+        .then(|| control.value(layer, |place| layers.was(place).unwrap_or_default()))
 }
 
 /// Writes these bytes of the part being edited's sound, keeping them as
@@ -96,11 +92,23 @@ pub fn set(model: &mut Model, control: LayerControl, value: i16) -> Vec<u8> {
             .chain(
                 layer::modulation_route(byte)
                     .filter(|_| control.is_modulation())
-                    .map(|route| claimed(route, None, byte))
-                    .unwrap_or_default(),
+                    .into_iter()
+                    .flat_map(|route| claimed(route, None, byte)),
             )
             .collect()
     })
+}
+
+/// An edit of layer `layer`: nothing for a layer the sound doesn't have.
+fn edit_layer(
+    model: &mut Model,
+    layer: u8,
+    changes: impl FnOnce(&Model, &Layers) -> Vec<(Place, u8)>,
+) -> Vec<u8> {
+    if layer >= LAYERS {
+        return Vec::new();
+    }
+    edit(model, changes)
 }
 
 /// An edit of the sound being edited, the one way every edit goes: nothing
@@ -179,6 +187,8 @@ pub(super) fn in_range(model: &Model, control: LayerControl, value: i16) -> i16 
     }
 }
 
+/// The selected layer's setting, as it is now, or 0 if the sound isn't
+/// read yet.
 pub(super) fn value_of(model: &Model, control: LayerControl) -> i16 {
     value(model, control).unwrap_or_default()
 }
@@ -223,7 +233,8 @@ pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
                 control
                     .target()
                     .zip(layer::modulation_route(layers.sound()))
-                    .map(|(target, route)| {
+                    .into_iter()
+                    .flat_map(|(target, route)| {
                         let was = |place| layers.was(place).unwrap_or_default();
                         layers.originals(
                             (0..LAYERS)
@@ -233,8 +244,7 @@ pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
                                 })
                                 .map(|layer| layer::route_switch(layer, route, target)),
                         )
-                    })
-                    .unwrap_or_default(),
+                    }),
             )
             .collect()
     })
@@ -242,26 +252,25 @@ pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
 
 /// Layer `layer` follows the red pad's modulation, or stops.
 pub fn toggle_follows(model: &mut Model, layer: u8) -> Vec<u8> {
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    let layers = current(model);
-    let follows = layer::follows(layer, layers.sound());
-    set_follows(model, layer, !follows)
+    write_follows(model, layer, |follows| !follows)
 }
 
-/// Layer `layer` follows the red pad's modulation (`on`), or doesn't: the
-/// one way it's written.
+/// Layer `layer` follows the red pad's modulation (`on`), or doesn't.
 pub(super) fn set_follows(model: &mut Model, layer: u8, on: bool) -> Vec<u8> {
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    edit(model, |_, layers| {
+    write_follows(model, layer, |_| on)
+}
+
+/// Layer `layer` follows the red pad's modulation, or doesn't, as `on`
+/// has it from whether it does now: the one way it's written.
+fn write_follows(model: &mut Model, layer: u8, on: impl FnOnce(bool) -> bool) -> Vec<u8> {
+    edit_layer(model, layer, |_, layers| {
         let byte = layers.sound();
         let Some(route) = layer::modulation_route(byte) else {
             return Vec::new();
         };
-        if layer::follows(layer, byte) == on {
+        let follows = layer::follows(layer, byte);
+        let on = on(follows);
+        if follows == on {
             return Vec::new();
         }
         // On: each switch as the sound had it if it was on (a reversed one
@@ -291,10 +300,7 @@ pub(super) fn set_follows(model: &mut Model, layer: u8, on: bool) -> Vec<u8> {
 /// Switches layer `layer` on or off, leaving which layer is edited (and
 /// All) as it is.
 pub fn toggle(model: &mut Model, layer: u8) -> Vec<u8> {
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    edit(model, |_, layers| {
+    edit_layer(model, layer, |_, layers| {
         let on = LayerControl::Switch.value(layer, layers.sound()) == 1;
         LayerControl::Switch.bytes(layer, i16::from(!on))
     })
@@ -338,10 +344,7 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 /// Puts a layer's own settings back as the sound had them (whether it
 /// follows the red pad is the Modulation block's).
 pub fn reset_layer(model: &mut Model, layer: u8) -> Vec<u8> {
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    edit(model, |_, layers| {
+    edit_layer(model, layer, |_, layers| {
         layers.originals(
             layers
                 .edits
@@ -358,10 +361,12 @@ pub fn copy(model: &mut Model, layer: u8) {
     if !layers.ready() || layer >= LAYERS {
         return;
     }
-    let mut tone = [0; layer::TONE_SIZE];
-    for (index, byte) in (0u8..).zip(&mut tone) {
-        *byte = layers.byte((layer + 1, index)).unwrap_or_default();
-    }
+    let tone = core::array::from_fn(|index| {
+        u8::try_from(index)
+            .ok()
+            .and_then(|index| layers.byte((layer + 1, index)))
+            .unwrap_or_default()
+    });
     let sound = model.sound(model.editing()).map(|patch| patch.name.clone());
     model.copied = Some(Copied { tone, layer, sound });
 }
@@ -372,10 +377,7 @@ pub fn paste(model: &mut Model, layer: u8) -> Vec<u8> {
     let Some(tone) = model.copied.as_ref().map(|copied| copied.tone) else {
         return Vec::new();
     };
-    if layer >= LAYERS {
-        return Vec::new();
-    }
-    edit(model, |_, _| {
+    edit_layer(model, layer, |_, _| {
         // Its own route switches stay: which routes it follows is the Red
         // pad's, and another sound's routes may be other things.
         (0u8..)
@@ -402,8 +404,14 @@ pub fn solo(model: &mut Model, layer: Option<u8>) -> Vec<u8> {
 
 /// The switches that play only `layer` of keyboard part `part`'s sound.
 pub(super) fn solo_bytes(part: u8, layer: u8) -> Vec<u8> {
+    switch_bytes(part, |other| i16::from(other == layer))
+}
+
+/// Every layer's switch of keyboard part `part`'s sound, each as `on` has
+/// it.
+fn switch_bytes(part: u8, on: impl Fn(u8) -> i16) -> Vec<u8> {
     let switches: Bytes = (0..LAYERS)
-        .flat_map(|other| LayerControl::Switch.bytes(other, i16::from(other == layer)))
+        .flat_map(|layer| LayerControl::Switch.bytes(layer, on(layer)))
         .collect();
     go_keys::sound_bytes(part, &switches)
 }
@@ -425,11 +433,7 @@ pub fn end_solo(model: &mut Model) -> Vec<u8> {
     }
     let part = model.part(model.editing());
     let layers = current(model);
-    let switches: Bytes = (0..LAYERS)
-        .flat_map(|layer| {
-            let on = LayerControl::Switch.value(layer, layers.sound());
-            LayerControl::Switch.bytes(layer, on)
-        })
-        .collect();
-    go_keys::sound_bytes(part, &switches)
+    switch_bytes(part, |layer| {
+        LayerControl::Switch.value(layer, layers.sound())
+    })
 }

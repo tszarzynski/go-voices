@@ -15,17 +15,23 @@ pub(super) fn whole_values() -> impl Iterator<Item = (u8, u8)> {
         .chain([WAVE_GROUP, WAVE_LEFT, WAVE_RIGHT].map(|first| (first, 4)))
 }
 
+/// Where the value of several bytes `place` is part of starts, and how
+/// many bytes it has: `place` and 1 if it's a byte of its own.
+#[must_use]
+pub fn whole_start((block, index): Place) -> (Place, u8) {
+    let (first, size) = (1..=LAYERS)
+        .contains(&block)
+        .then(|| whole_values().find(|&(first, size)| (first..first + size).contains(&index)))
+        .flatten()
+        .unwrap_or((index, 1));
+    ((block, first), size)
+}
+
 /// All the places of the value of several bytes `place` is part of: just
 /// `place` if it's a byte of its own.
-#[must_use]
-pub fn whole_value((block, index): Place) -> Vec<Place> {
-    whole_values()
-        .filter(|_| (1..=LAYERS).contains(&block))
-        .find(|&(first, size)| (first..first + size).contains(&index))
-        .map_or_else(
-            || Vec::from([(block, index)]),
-            |(first, size)| (first..first + size).map(|index| (block, index)).collect(),
-        )
+pub fn whole_value(place: Place) -> impl Iterator<Item = Place> {
+    let ((block, first), size) = whole_start(place);
+    (0..size).map(move |offset| (block, first + offset))
 }
 
 /// Where layer `layer`'s wave is: its group type, group, and left and
@@ -38,10 +44,13 @@ pub fn wave_places(layer: u8) -> impl Iterator<Item = Place> {
 /// left and right wave numbers, each four 4-bit bytes.
 pub(super) const WAVE_GROUP_TYPE: u8 = 0x27;
 
+/// Where a layer's wave group is.
 pub(super) const WAVE_GROUP: u8 = 0x28;
 
+/// Where a layer's (left) wave number is.
 pub(super) const WAVE_LEFT: u8 = 0x2C;
 
+/// Where a layer's right wave number is, for a stereo pair.
 pub(super) const WAVE_RIGHT: u8 = 0x30;
 
 /// A layer's wave: its group and its (left) number, from the sound's bytes.
