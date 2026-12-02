@@ -25,6 +25,9 @@ enum GoKeys {
 
     /// What's switched off or can't be used yet, faded by this.
     static let disabled = 0.4
+    /// What's off but still shown whole (an off layer's pad), faded by
+    /// this: less than what can't be used.
+    static let off = 0.55
 
     // A keyboard's keys: the ruler's white and black keys; the white is
     // also any range of keys that's played but not selected (a preset's

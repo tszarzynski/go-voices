@@ -786,6 +786,13 @@ impl Control {
         }
     }
 
+    /// Its choices are a run of numbers, stepped through as the keyboard's
+    /// own buttons step them rather than picked: the octave.
+    #[must_use]
+    pub const fn stepped(self) -> bool {
+        matches!(self, Self::Octave)
+    }
+
     /// A value in words: `C`, `L20`, `Sound`, `Off`.
     #[must_use]
     pub fn text(self, value: i16) -> String {

@@ -29,6 +29,9 @@ pub struct ViewModel {
     pub preset_name: String,
     /// The preset recalled or saved last, which Save updates.
     pub loaded: Option<LoadedView>,
+    /// A new preset's name is asked for (`Save`, `NamePreset`), to save it
+    /// with `SavePreset`.
+    pub naming: bool,
     /// How many are listed, e.g. `1,383 sounds`, `12 matches`.
     pub count: String,
     /// What to say when the list is empty.
@@ -336,6 +339,8 @@ pub struct BlockView {
 /// How a pair of layers combines.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PairView {
+    /// Its two layers, from 0.
+    pub layers: Vec<u8>,
     /// Its structure, short: `Separate`, `Ring, 2 filters`.
     pub label: String,
     /// It combines (a structure of 2 to 10), yet some notes reach only one
@@ -554,6 +559,27 @@ pub struct ControlView {
     pub sound_value: Option<i16>,
     /// For a choice: its options, in order. Empty for a knob.
     pub choices: Vec<ChoiceView>,
+    /// How it's set.
+    pub kind: ControlKind,
+}
+
+/// How a setting is set.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum ControlKind {
+    /// Turned: it has no choices.
+    Knob,
+    /// Two choices, as one pad that switches between them.
+    Toggle {
+        /// At the second choice (On).
+        on: bool,
+        /// The value a press sets.
+        next: i16,
+    },
+    /// A run of numbers (an octave), stepped with − and +.
+    Steps,
+    /// Picked from its choices.
+    Choices,
 }
 
 /// The editor's words that don't change: what each setting does to the

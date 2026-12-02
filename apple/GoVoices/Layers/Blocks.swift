@@ -8,27 +8,29 @@ struct LayerFrame: View {
     let layers: LayersView
     let send: (Event) -> Void
 
-    private var lit: Color { Color(hex: GoKeys.lit) }
+    @AppStorage(Look.key) private var look = Look.red
 
     var body: some View {
+        // Each row as tall as its tallest block, so a row lines up.
         VStack(alignment: .leading, spacing: FlowGrid.rows) {
             HStack(spacing: 0) {
                 ForEach(Array(layers.path.enumerated()), id: \.element.name) { index, block in
                     if index > 0 { Wire() }
-                    BlockButton(block: block, height: BlockType.height, send: send)
+                    BlockButton(block: block, send: send)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             // Under the path's blocks, column by column: every block as
             // wide, the columns past the movers left empty.
             HStack(spacing: FlowGrid.gap) {
                 ForEach(layers.movers, id: \.name) { block in
-                    BlockButton(block: block, height: BlockType.height, send: send)
+                    BlockButton(block: block, send: send)
                 }
                 ForEach(layers.movers.count ..< max(layers.path.count, layers.movers.count), id: \.self) { _ in
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 }
             }
-
+            .fixedSize(horizontal: false, vertical: true)
         }
         .overlayPreferenceValue(BlockBounds.self) { bounds in
             GeometryReader { proxy in
@@ -79,14 +81,15 @@ struct LayerFrame: View {
                 }
             }
         }
-        .stroke(lit.opacity(0.9), style: Dotted.style)
+        .stroke(look.lit.base.opacity(0.9), style: Dotted.style)
     }
 }
 
 /// The diagram's type: a block's main settings, larger than the rest.
 enum BlockType {
     static var summary: Font { .ui(16, weight: .semibold, relativeTo: .headline) }
-    /// Every block's height, path and movers alike, so the rows match.
+    /// Every block's least height, path and movers alike, so the rows
+    /// match; larger text makes a row taller.
     static var height: CGFloat { GoKeys.s(88) }
 }
 
@@ -180,18 +183,17 @@ extension BlockView {
 }
 
 /// One block of the diagram: its symbol and name, its summary, more of it,
-/// and what moves it or what it moves; at a fixed height so a row lines
-/// up. Plain silver, the part lanes' colour without their dots; lit in
+/// and what moves it or what it moves; at least `BlockType.height`, and as
+/// tall as its row. Plain silver, the part lanes' colour without their dots; lit in
 /// the lane's colour while it's the part shown; marked when changed.
 struct BlockButton: View {
     let block: BlockView
-    let height: CGFloat
     let send: (Event) -> Void
 
     @AppStorage(Look.key) private var look = Look.red
 
     var body: some View {
-        let pad: Pad = block.selected ? look.lit : .silver
+        let pad = Pad.picked(block.selected, look: look)
         Button { send(.showSection(block.section)) } label: {
             VStack(alignment: .leading, spacing: GoKeys.tight) {
                 HStack(spacing: GoKeys.tight) {
@@ -226,7 +228,7 @@ struct BlockButton: View {
                         .foregroundStyle(pad.text)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: BlockType.height, maxHeight: .infinity, alignment: .topLeading)
             .padding(GoKeys.page)
             .background(pad.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
             .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
@@ -236,7 +238,10 @@ struct BlockButton: View {
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [block.name: $0] }
         .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "Click to show its settings below."))
         .accessibilityLabel(block.name)
-        .accessibilityValue([block.summary, block.detail, block.link].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityValue(
+            [block.summary, block.detail, block.link, block.edited ? "Changed" : ""]
+                .filter { !$0.isEmpty }.joined(separator: ", ")
+        )
         .accessibilityAddTraits(block.selected ? .isSelected : [])
     }
 }

@@ -255,3 +255,28 @@ fn older_layer_edits_of_them_are_dropped() {
     relaunched.connect_keyboard();
     assert!(!wrote(&relaunched, 0x1A));
 }
+
+#[test]
+fn each_setting_says_how_it_is_set() {
+    let mut shell = editing_piano();
+    let kind = |shell: &Shell, control| part_control(shell, control).kind;
+    assert_eq!(kind(&shell, Control::Level), ControlKind::Knob);
+    assert_eq!(kind(&shell, Control::Octave), ControlKind::Steps);
+    assert_eq!(kind(&shell, Control::Mono), ControlKind::Choices);
+
+    // Two choices: one pad, on at the second.
+    shell.send(Event::ShowKeyboard(true));
+    let reverb = |shell: &Shell| {
+        find_control(
+            shell.view().keyboard.unwrap(),
+            Setting::Part(Control::ReverbSwitch),
+        )
+        .kind
+    };
+    assert_eq!(reverb(&shell), ControlKind::Toggle { on: true, next: 0 });
+    shell.send(Event::SetControl {
+        control: Control::ReverbSwitch,
+        value: 0,
+    });
+    assert_eq!(reverb(&shell), ControlKind::Toggle { on: false, next: 1 });
+}

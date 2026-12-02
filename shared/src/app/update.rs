@@ -191,6 +191,7 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
             };
             model.presets.push(Preset { id, name, setup });
             model.loaded = Some(id);
+            model.naming = false;
         }
         Event::UpdatePreset(id) => {
             if let Some(preset) = model.preset_mut(*id) {
@@ -215,6 +216,22 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
         _ => return Command::done(),
     }
     commit(model, Vec::new())
+}
+
+/// Updates the preset loaded if what's playing has changed from it; with
+/// none loaded, asks for a new one's name.
+pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
+    match model.loaded() {
+        Some((preset, true)) => {
+            let update = Event::UpdatePreset(preset.id);
+            edit_presets(model, &update)
+        }
+        Some(_) => Command::done(),
+        None => {
+            model.naming = true;
+            render()
+        }
+    }
 }
 
 /// Plays the next (or previous) preset listed, wrapping around.
@@ -371,6 +388,7 @@ pub(super) fn edit_layers(model: &mut Model, event: &Event) -> Command<Effect, E
         Event::ToggleFollowsModulation(layer) => layers::toggle_follows(model, layer),
         Event::SetLayerKeys { low, high } => layers::set_keys(model, low, high),
         Event::ResetLayerKeys => layers::reset_keys(model),
+        Event::SetLayerVelocities { low, high } => layers::set_velocities(model, low, high),
         Event::StepWave(forward) => layers::step_wave(model, forward),
         Event::SetWave { group, number } => layers::set_wave(model, group, number),
         _ => return Command::done(),

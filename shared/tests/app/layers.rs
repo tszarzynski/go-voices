@@ -913,3 +913,45 @@ fn a_combining_pair_says_where_only_one_of_it_plays() {
     });
     assert!(!apart(&shell)[0], "the part never reaches C4");
 }
+
+#[test]
+fn a_layer_s_velocities_move_as_one_write() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::VelocityHigh,
+        value: 30,
+    });
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::VelocityLow,
+        value: 10,
+    });
+    let velocities = |shell: &Shell| {
+        let card = layers(shell).cards[0].clone();
+        (card.velocity_low, card.velocity_high)
+    };
+
+    // Moved up past the old hardest: both ends in one write.
+    shell.sent.clear();
+    shell.send(Event::SetLayerVelocities { low: 50, high: 90 });
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((0, 10), 50), ((0, 11), 90)]),
+    ));
+    assert_eq!(velocities(&shell), (50, 90));
+
+    // Ends given the wrong way round are put in order, from 1.
+    shell.send(Event::SetLayerVelocities { low: 127, high: 0 });
+    assert_eq!(velocities(&shell), (1, 127));
+}
+
+#[test]
+fn each_pair_says_which_layers_it_combines() {
+    let mut shell = layers_read();
+    shell.send(Event::ShowSection(Section::Mix));
+    let pairs: Vec<Vec<u8>> = layers(&shell)
+        .pairs
+        .into_iter()
+        .map(|pair| pair.layers)
+        .collect();
+    assert_eq!(pairs, [[0, 1], [2, 3]]);
+}

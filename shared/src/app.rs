@@ -105,6 +105,11 @@ pub enum Event {
         /// What to call it.
         name: String,
     },
+    /// Save the preset loaded if it's changed; with none loaded, ask for a
+    /// new one's name ([`crate::ViewModel::naming`]).
+    Save,
+    /// Ask for a new preset's name, or stop asking.
+    NamePreset(bool),
     /// Play a preset (by [`crate::PresetView::id`]).
     RecallPreset(u32),
     /// Keep what's playing in a preset, in place of what it had.
@@ -155,6 +160,14 @@ pub enum Event {
     },
     /// Put the selected layer's keys back as the sound had them.
     ResetLayerKeys,
+    /// Set the selected layer's softest and hardest velocities (1–127) at
+    /// once, as when its range is moved whole.
+    SetLayerVelocities {
+        /// Its softest.
+        low: u8,
+        /// Its hardest.
+        high: u8,
+    },
     /// Copy this layer, to paste onto another.
     CopyLayer(u8),
     /// Paste the layer copied onto this one.
@@ -266,7 +279,7 @@ pub enum Effect {
 /// The app's state, between events.
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things showing or switched on: the editor, the keyboard sheet, seamless switching, editing every layer"
+    reason = "independent things showing or switched on: the editor, the keyboard sheet, a preset's name asked for, seamless switching, editing every layer"
 )]
 pub struct Model {
     pub(crate) catalogue: Catalogue,
@@ -323,6 +336,8 @@ pub struct Model {
     /// The loaded preset differs from what's playing: worked out once a
     /// change, not every render.
     pub(crate) preset_edited: bool,
+    /// A new preset's name is asked for.
+    pub(crate) naming: bool,
     pub(crate) favourites: BTreeSet<usize>,
     /// Most recent first.
     pub(crate) recents: Vec<usize>,
@@ -362,6 +377,7 @@ impl Default for Model {
             presets: Vec::new(),
             loaded: None,
             preset_edited: false,
+            naming: false,
             favourites: BTreeSet::new(),
             recents: Vec::new(),
             channel: 1,
@@ -547,6 +563,11 @@ impl App for GoVoices {
             Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::RecallPreset(id) => recall(model, id),
+            Event::Save => save(model),
+            Event::NamePreset(naming) => {
+                model.naming = naming;
+                render()
+            }
             Event::SavePreset { .. }
             | Event::UpdatePreset(_)
             | Event::RenamePreset { .. }
@@ -570,6 +591,7 @@ impl App for GoVoices {
             | Event::ToggleFollowsModulation(_)
             | Event::SetLayerKeys { .. }
             | Event::ResetLayerKeys
+            | Event::SetLayerVelocities { .. }
             | Event::StepWave(_)
             | Event::SetWave { .. } => edit_layers(model, &event),
             Event::SetControl { control, value } => set_control(model, control, value),

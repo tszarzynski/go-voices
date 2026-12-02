@@ -15,6 +15,13 @@ struct FlowDiagram: View {
     private var inset: CGFloat { FlowSection.inset }
     /// The diagram's width, for its columns.
     @State private var width: CGFloat = 0
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    /// The least width its blocks read at: narrower (an iPhone upright), it
+    /// scrolls across.
+    private static var least: CGFloat { GoKeys.s(680) }
 
     /// The whole sound's column, inside its border: as wide as a block of
     /// the layer's, five columns across the diagram's two sections.
@@ -23,6 +30,18 @@ struct FlowDiagram: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if sizeClass == .compact {
+            ScrollView(.horizontal) { diagram.frame(width: Self.least) }
+        } else {
+            diagram
+        }
+        #else
+        diagram
+        #endif
+    }
+
+    private var diagram: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
                 // On the blocks' grid: a layer's pad over each block of the
@@ -54,12 +73,13 @@ struct FlowDiagram: View {
                     .padding(.top, inset)
                 VStack(alignment: .leading, spacing: FlowGrid.rows) {
                     if let mix = layers.shared.first(where: { $0.section == .mix }) {
-                        BlockButton(block: mix, height: BlockType.height, send: send)
+                        BlockButton(block: mix, send: send)
                     }
                     if let pad = layers.shared.first(where: { $0.section == .modulation }) {
-                        BlockButton(block: pad, height: BlockType.height, send: send)
+                        BlockButton(block: pad, send: send)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(width: column)
                 .flowSection()
             }

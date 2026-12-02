@@ -7,6 +7,8 @@ struct StepBars: View {
     let steps: [ControlView]
     let send: (Event) -> Void
 
+    @State private var throttle = Throttle()
+
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
@@ -16,7 +18,7 @@ struct StepBars: View {
                 Rectangle().fill(GoKeys.dim.opacity(0.4))
                     .frame(height: 1)
                     .offset(y: size.height / 2)
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
                     let share = CGFloat(step.value) / CGFloat(max(step.max, 1))
                     let height = abs(share) * (size.height / 2 - GoKeys.tight)
                     Rectangle()
@@ -29,25 +31,39 @@ struct StepBars: View {
                 }
             }
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                // Floored: a drag just left of the bars is no step.
-                let index = Int((drag.location.x / width).rounded(.down))
-                guard steps.indices.contains(index) else { return }
-                let step = steps[index]
-                let share = (size.height / 2 - drag.location.y) / (size.height / 2)
-                let value = Int16((share * CGFloat(step.max)).rounded())
-                let clamped = min(max(value, step.min), step.max)
-                if clamped != step.value { send(step.set(clamped)) }
-            })
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { drag in
+                    // Floored: a drag just left of the bars is no step.
+                    let index = Int((drag.location.x / width).rounded(.down))
+                    guard steps.indices.contains(index) else { return }
+                    let step = steps[index]
+                    let share = (size.height / 2 - drag.location.y) / (size.height / 2)
+                    let value = Int16((share * CGFloat(step.max)).rounded())
+                    let clamped = min(max(value, step.min), step.max)
+                    if clamped != step.value { throttle { send(step.set(clamped)) } }
+                }
+                .onEnded { _ in throttle.flush() })
         }
         .frame(height: GoKeys.s(110))
         .help(tip(
             "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
             "Drag across them to draw a pattern."
         ))
-        .accessibilityElement(children: .ignore)
+        // For VoiceOver, a step each to swipe up or down.
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Steps")
-        .accessibilityValue(steps.map { $0.text }.joined(separator: ", "))
+        .accessibilityChildren {
+            HStack(spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
+                    Rectangle()
+                        .accessibilityLabel("Step \(index + 1)")
+                        .accessibilityValue(step.text)
+                        .accessibilityAdjustableAction { direction in
+                            if let value = step.adjusted(direction) { send(step.set(value)) }
+                        }
+                }
+            }
+        }
     }
 }
 
@@ -132,8 +148,15 @@ struct WavePicker: View {
     let picker: WavePickerView
     let send: (Event) -> Void
 
-    @State private var query = ""
+    /// What's typed: the core's search, so showing it sends nothing.
+    @State private var query: String
     @FocusState private var focused: Bool
+
+    init(picker: WavePickerView, send: @escaping (Event) -> Void) {
+        self.picker = picker
+        self.send = send
+        _query = State(initialValue: picker.query)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -177,7 +200,6 @@ struct WavePicker: View {
         }
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
-        .onAppear { query = picker.query }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 520)
         #endif
@@ -220,7 +242,7 @@ struct LayerRanges: View {
     /// The sound picks layers by velocity: else the velocity lanes are
     /// faded, as they count for nothing.
     let velocityLayers: Bool
-    /// How layers 1 & 2, then 3 & 4, combine.
+    /// The pairs of layers, and how each combines.
     let pairs: [PairView]
     /// The part's keys.
     let part: KeysView
@@ -232,27 +254,9 @@ struct LayerRanges: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
-            ForEach(0 ..< 2, id: \.self) { pair in
-                // The pair's heading; the velocity lanes' over the first.
-                HStack(spacing: GoKeys.page) {
-                    HStack(spacing: GoKeys.gap) {
-                        let combines = pairs.indices.contains(pair) ? pairs[pair] : nil
-                        Text(caps: "\(pair == 0 ? "1 & 2" : "3 & 4") · \(combines?.label ?? "")")
-                            .goKeys(.label, color: GoKeys.dim)
-                        if combines?.partlyApart == true {
-                            Text("Plays as Separate where only one of them sounds")
-                                .goKeys(.detail, color: GoKeys.dim)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(caps: pair == 0 ? "Velocity" : "")
-                        .goKeys(.label, color: GoKeys.dim)
-                        .frame(width: Self.velocityWidth)
-                }
-                .padding(.top, pair == 0 ? 0 : GoKeys.gap)
-                ForEach(cards.filter { $0.layer / 2 == UInt8(pair) }, id: \.layer) { card in
+            ForEach(Array(pairs.enumerated()), id: \.element.layers) { index, pair in
+                heading(pair, first: index == 0)
+                ForEach(cards.filter { pair.layers.contains($0.layer) }, id: \.layer) { card in
                     LayerLane(card: card, keyboard: keyboard, velocities: Self.velocities,
                               velocityLayers: velocityLayers, part: part, number: Self.number,
                               velocityWidth: Self.velocityWidth, send: send)
@@ -271,6 +275,28 @@ struct LayerRanges: View {
             }
         }
     }
+
+    /// A pair's heading, `1 & 2 · Separate`; the velocity lanes' over the
+    /// first.
+    private func heading(_ pair: PairView, first: Bool) -> some View {
+        HStack(spacing: GoKeys.page) {
+            HStack(spacing: GoKeys.gap) {
+                Text(caps: "\(pair.layers.map { String($0 + 1) }.joined(separator: " & ")) · \(pair.label)")
+                    .goKeys(.label, color: GoKeys.dim)
+                if pair.partlyApart {
+                    Text("Plays as Separate where only one of them sounds")
+                        .goKeys(.detail, color: GoKeys.dim)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(caps: first ? "Velocity" : "")
+                .goKeys(.label, color: GoKeys.dim)
+                .frame(width: Self.velocityWidth)
+        }
+        .padding(.top, first ? 0 : GoKeys.gap)
+    }
 }
 
 /// One layer's lane in the mix: its keys and its velocities, or Off.
@@ -285,73 +311,86 @@ private struct LayerLane: View {
     let send: (Event) -> Void
 
     @AppStorage(Look.key) private var look = Look.red
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
+
+    private var pad: Pad { Pad.picked(card.chosen, look: look) }
 
     var body: some View {
-        let pad: Pad = card.chosen ? look.lit : .silver
         HStack(spacing: GoKeys.page) {
             Text("[\(card.layer + 1)]").goKeys(.readout, color: GoKeys.dim)
                 .frame(width: number, alignment: .leading)
             if card.on {
-                RangeBand(
-                    axis: keyboard, low: card.low, high: card.high,
-                    fadeLow: card.fadeLow, fadeHigh: card.fadeHigh, pad: pad,
-                    text: card.keys,
-                    within: (Int(part.low), Int(part.high)),
-                    change: { low, high in
-                        pick()
-                        send(.setLayerKeys(low: UInt8(low), high: UInt8(high)))
-                    },
-                    tap: pick,
-                    reset: {
-                        pick()
-                        send(.resetLayerKeys)
-                    }
-                )
-                .help(tip("The keys \(card.label) plays. Shaded keys are outside the part's: no layer sounds there.", "Drag an end, or the middle to move both. Double-click to put them back."))
-                RangeBand(
-                    axis: velocities, low: card.velocityLow, high: card.velocityHigh,
-                    fadeLow: card.velocityFadeLow, fadeHigh: card.velocityFadeHigh, pad: pad,
-                    text: "\(card.velocityLow)–\(card.velocityHigh)",
-                    change: { low, high in
-                        pick()
-                        // The end moving away first, so neither holds the
-                        // other back.
-                        let ends: [(LayerControl, Int)] = low > Int(card.velocityHigh)
-                            ? [(.velocityHigh, high), (.velocityLow, low)]
-                            : [(.velocityLow, low), (.velocityHigh, high)]
-                        for (control, value) in ends {
-                            send(.setLayerControl(control: control, value: Int16(value)))
-                        }
-                    },
-                    tap: pick
-                )
-                .frame(width: velocityWidth)
-                .opacity(velocityLayers ? 1 : 0.4)
-                .help(tip(velocityLayers
-                    ? "How hard you play for \(card.label) to sound."
-                    : "Velocities count only with Velocity layers On, in Combining below.",
-                    "Drag an end, or the middle to move both."))
+                keys
+                velocityBand
             } else {
-                // Off: nothing it plays matters; its switch, here.
-                HStack(spacing: GoKeys.tight) {
-                    Button { send(.toggleLayer(card.layer)) } label: {
-                        Image(systemName: "power")
-                            .font(.system(size: GoKeys.t(11), weight: .semibold))
-                            .foregroundStyle(GoKeys.text)
-                            .frame(width: GoKeys.s(24), height: GoKeys.s(18))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(tip("\(card.label) is off.", "Click to switch it on."))
-                    Text("Off").goKeys(.readout, color: GoKeys.dim)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: GoKeys.s(18))
+                off
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(card.label)
         .accessibilityValue(card.on ? card.detail : "Off")
+    }
+
+    private var keys: some View {
+        RangeBand(
+            axis: keyboard, low: card.low, high: card.high,
+            fadeLow: card.fadeLow, fadeHigh: card.fadeHigh, pad: pad,
+            text: card.keys,
+            within: (Int(part.low), Int(part.high)),
+            change: { low, high in
+                pick()
+                send(.setLayerKeys(low: UInt8(low), high: UInt8(high)))
+            },
+            tap: pick,
+            reset: {
+                pick()
+                send(.resetLayerKeys)
+            }
+        )
+        .help(keysHelp)
+    }
+
+    private var velocityBand: some View {
+        RangeBand(
+            axis: velocities, low: card.velocityLow, high: card.velocityHigh,
+            fadeLow: card.velocityFadeLow, fadeHigh: card.velocityFadeHigh, pad: pad,
+            text: "\(card.velocityLow)–\(card.velocityHigh)",
+            change: { low, high in
+                pick()
+                send(.setLayerVelocities(low: UInt8(low), high: UInt8(high)))
+            },
+            tap: pick
+        )
+        .frame(width: velocityWidth)
+        .inactive(!velocityLayers)
+        .help(velocityHelp)
+    }
+
+    /// Off: nothing it plays matters; its switch, here.
+    private var off: some View {
+        HStack(spacing: GoKeys.tight) {
+            Button { send(.toggleLayer(card.layer)) } label: {
+                // Light on the panel, as on a wine pad.
+                PadIcon(symbol: "power", pad: .wine, on: true)
+            }
+            .buttonStyle(.plain)
+            .help(tip("\(card.label) is off.", "Click to switch it on."))
+            Text("Off").goKeys(.readout, color: GoKeys.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: GoKeys.s(height))
+    }
+
+    private var keysHelp: String {
+        tip("The keys \(card.label) plays. Shaded keys are outside the part's: no layer sounds there.",
+            "Drag an end, or the middle to move both. Double-click to put them back.")
+    }
+
+    private var velocityHelp: String {
+        tip(velocityLayers
+            ? "How hard you play for \(card.label) to sound."
+            : "Velocities count only with Velocity layers On, in Combining below.",
+            "Drag an end, or the middle to move both.")
     }
 
     /// Picks this layer, so a drag sets its ranges.
@@ -378,65 +417,84 @@ private struct RangeBand: View {
     /// Double-click: the range put back, if it can be.
     var reset: (() -> Void)?
 
-    @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
+    /// What's held and where it's got to, while dragging; put back when
+    /// the drag ends or the system cancels it.
+    @GestureState private var dragging: (grip: RangeGrip.Grip, at: Int)?
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
 
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let grip = RangeGrip(keyboard: axis, low: low, high: high)
-            let (from, to) = grip.edges(width: width)
-            let x = { (value: Int) in axis.x(axis.clamp(value), width: width) }
             ZStack(alignment: .topLeading) {
-                // Its lane, so every range reads as its own.
-                RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.dim.opacity(0.15))
-                // The fades: tapering into the band.
-                Rectangle()
-                    .fill(LinearGradient(colors: [pad.base.opacity(0), pad.base], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(from - x(Int(low) - Int(fadeLow)), 0))
-                    .offset(x: x(Int(low) - Int(fadeLow)))
-                Rectangle()
-                    .fill(LinearGradient(colors: [pad.base, pad.base.opacity(0)], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(x(Int(high) + 1 + Int(fadeHigh)) - to, 0))
-                    .offset(x: to)
-                RoundedRectangle(cornerRadius: GoKeys.radius).fill(pad.base)
-                    .frame(width: max(to - from, 4))
-                    .offset(x: from)
-                GripMarks(color: pad.dim)
-                    .frame(width: max(to - from, 4))
-                    .offset(x: from)
-                Text(text).goKeys(.readout, color: pad.text)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, GoKeys.gap)
-                    .frame(width: max(to - from, 4), height: GoKeys.s(18), alignment: .leading)
-                    .clipped()
-                    .offset(x: from)
-                    .allowsHitTesting(false)
-                if let within {
-                    let left = x(within.low)
-                    let right = x(within.high + 1)
-                    GoKeys.panel.opacity(0.7).frame(width: max(left, 0))
-                    GoKeys.panel.opacity(0.7).frame(width: max(width - right, 0)).offset(x: right)
-                }
+                band(grip: grip, width: width)
+                if let within { shade(within, width: width) }
             }
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { gesture in
-                        guard let step = grip.step(from: gesture.startLocation.x, to: gesture.location.x, width: width, held: dragging) else { return }
-                        dragging = step
-                        let ends = grip.ends(step.grip, at: step.at, low: grip.low, high: grip.high)
-                        change(ends.low, ends.high)
-                    }
-                    .onEnded { _ in
-                        if dragging == nil { tap() }
-                        dragging = nil
-                    }
-            )
+            .gesture(drag(grip: grip, width: width))
             .simultaneousGesture(TapGesture(count: 2).onEnded { reset?() })
             .rangeCursor { grip.grab(at: $0, width: width) }
         }
-        .frame(height: GoKeys.s(18))
+        .frame(height: GoKeys.s(height))
+    }
+
+    /// Where `value` is across `width`.
+    private func x(_ value: Int, width: CGFloat) -> CGFloat {
+        axis.x(axis.clamp(value), width: width)
+    }
+
+    /// Its lane, its fades tapering into it, the band and its range.
+    @ViewBuilder
+    private func band(grip: RangeGrip, width: CGFloat) -> some View {
+        let (from, to) = grip.edges(width: width)
+        let span: CGFloat = max(to - from, 4)
+        let fadeFrom: CGFloat = x(Int(low) - Int(fadeLow), width: width)
+        let fadeTo: CGFloat = x(Int(high) + 1 + Int(fadeHigh), width: width)
+        // Its lane, so every range reads as its own.
+        RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.dim.opacity(0.15))
+        Rectangle()
+            .fill(LinearGradient(colors: [pad.base.opacity(0), pad.base], startPoint: .leading, endPoint: .trailing))
+            .frame(width: max(from - fadeFrom, 0))
+            .offset(x: fadeFrom)
+        Rectangle()
+            .fill(LinearGradient(colors: [pad.base, pad.base.opacity(0)], startPoint: .leading, endPoint: .trailing))
+            .frame(width: max(fadeTo - to, 0))
+            .offset(x: to)
+        RoundedRectangle(cornerRadius: GoKeys.radius).fill(pad.base)
+            .frame(width: span)
+            .offset(x: from)
+        GripMarks(color: pad.dim)
+            .frame(width: span)
+            .offset(x: from)
+        Text(text).goKeys(.readout, color: pad.text)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, GoKeys.gap)
+            .frame(width: span, height: GoKeys.s(height), alignment: .leading)
+            .clipped()
+            .offset(x: from)
+            .allowsHitTesting(false)
+    }
+
+    /// Out of play: either side of `within`, shaded.
+    @ViewBuilder
+    private func shade(_ within: (low: Int, high: Int), width: CGFloat) -> some View {
+        let left: CGFloat = x(within.low, width: width)
+        let right: CGFloat = x(within.high + 1, width: width)
+        GoKeys.panel.opacity(0.7).frame(width: max(left, 0))
+        GoKeys.panel.opacity(0.7).frame(width: max(width - right, 0)).offset(x: right)
+    }
+
+    /// Drags an end or the band; a tap picks (a drag has picked already).
+    private func drag(grip: RangeGrip, width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($dragging) { gesture, dragging, _ in
+                guard let step = grip.step(from: gesture.startLocation.x, to: gesture.location.x, width: width, held: dragging) else { return }
+                dragging = step
+                let ends = grip.ends(step.grip, at: step.at, low: grip.low, high: grip.high)
+                change(ends.low, ends.high)
+            }
+            .onEnded { _ in tap() }
     }
 }
 
@@ -457,7 +515,11 @@ struct RouteRow: View {
     }
 
     private func signed(_ amount: Int16) -> String {
-        amount > 0 ? "+\(amount)" : "−\(-amount)"
+        switch amount {
+        case 1...: "+\(amount)"
+        case ..<0: "−\(-amount)"
+        default: "0"
+        }
     }
 
     private func layers(_ layers: [UInt8]) -> String {
@@ -482,7 +544,7 @@ struct ModulationCard: View {
     static var labels: CGFloat { GoKeys.s(80) }
 
     var body: some View {
-        ForEach(groups, id: \.title) { group in
+        ForEach(groups, id: \.key) { group in
             Card(title: group.title) {
                 VStack(alignment: .leading, spacing: GoKeys.page) {
                     if !group.controls.isEmpty {
@@ -548,12 +610,12 @@ private struct TargetTable: View {
 
     private func target(_ control: ControlView) -> some View {
         ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
-            .opacity(control.active ? 1 : GoKeys.disabled)
+            .inactive(!control.active)
     }
 
     private func amount(_ control: ControlView) -> some View {
         Knob(control: control, labelled: false) { send(control.set($0)) } reset: { send(control.reset) }
-            .opacity(control.active ? 1 : GoKeys.disabled)
+            .inactive(!control.active)
     }
 }
 
@@ -588,7 +650,7 @@ private struct FollowingRow: View {
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(EditPadStyle(on: follow.on))
-        .opacity(follow.plays ? 1 : GoKeys.disabled)
+        .inactive(!follow.plays)
         .help(help)
         .accessibilityLabel(follow.label)
         .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")

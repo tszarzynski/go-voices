@@ -16,48 +16,16 @@ struct LayerTab: View {
 
     /// Lit when it's the layer shown; with every layer at once, only All
     /// is.
-    private var pad: Pad { card.chosen ? look.lit : .silver }
+    private var pad: Pad { Pad.picked(card.chosen, look: look) }
     /// Off: faded, as a muted part lane.
-    private var fade: Double { card.on ? 1 : 0.55 }
+    private var fade: Double { card.on ? 1 : GoKeys.off }
 
     var body: some View {
         HStack(spacing: GoKeys.tight) {
-            // As a part lane: its number, then its wave; a line beneath
-            // for following the red pad. Off, faded, as a muted lane.
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
-                    Text("[\(card.layer + 1)]").goKeys(.readout, color: pad.dim)
-                    Text(card.on ? card.wave : "Off")
-                        .font(PickerType.wave)
-                        .foregroundStyle(pad.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                // Its keys, as a part lane's.
-                // Off: nothing more to say.
-                Text(card.on ? card.detail : " ").goKeys(.readout, color: pad.dim)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .opacity(fade)
+            names.opacity(fade)
             Spacer(minLength: 0)
-            Button { send(.toggleLayer(card.layer)) } label: {
-                PadIcon(symbol: "power", pad: pad, on: card.on)
-            }
-            .buttonStyle(.plain)
-            .help(card.on
-                ? tip("\(card.label) is on: it sounds.", "Click to switch it off.")
-                : tip("\(card.label) is off: it's silent.", "Click to switch it on."))
-            .accessibilityLabel(card.on ? "Switch \(card.label) off" : "Switch \(card.label) on")
-            Button { send(.soloLayer(card.soloed ? nil : card.layer)) } label: {
-                PadIcon(symbol: "headphones", pad: pad, on: card.soloed)
-            }
-            .buttonStyle(.plain)
-            .opacity(fade)
-            .help(card.soloed
-                ? tip("\(card.label) plays alone.", "Click to play every layer again.")
-                : tip("Solo: hear \(card.label) alone, without changing the sound.", "Click to play it alone."))
-            .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
+            power
+            solo.opacity(fade)
         }
         .padding(GoKeys.gap)
         .frame(maxWidth: .infinity, minHeight: PickerType.height, alignment: .leading)
@@ -70,22 +38,77 @@ struct LayerTab: View {
             "\(card.label): its own wave, pitch, filter, amp, LFOs and keys.",
             "Click to show it below. Right-click to copy, paste or reset it."
         ))
-        .contextMenu {
-            Button(card.on ? "Switch \(card.label) off" : "Switch \(card.label) on") { send(.toggleLayer(card.layer)) }
-            Divider()
-            Button("Copy \(card.label)") { send(.copyLayer(card.layer)) }
-            Button(paste.map { "Paste \($0.label)" } ?? "Paste") { send(.pasteLayer(card.layer)) }
-                .disabled(paste == nil)
-            Divider()
-            Button("Reset \(card.label)") { send(.resetLayer(card.layer)) }
-                .disabled(!card.edited)
-        }
+        .contextMenu { menu }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(card.chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityValue(card.on ? "\(card.wave), \(card.detail)" : "Off")
         // Activating it picks it, as a click does.
         .accessibilityAction { send(.selectLayer(card.layer)) }
         .accessibilityAction(named: card.on ? "Switch off" : "Switch on") { send(.toggleLayer(card.layer)) }
+    }
+
+    /// As a part lane: its number, then its wave; its keys beneath.
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
+                Text("[\(card.layer + 1)]").goKeys(.readout, color: pad.dim)
+                Text(card.on ? card.wave : "Off")
+                    .font(PickerType.wave)
+                    .foregroundStyle(pad.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            // Off: nothing more to say.
+            Text(card.on ? card.detail : " ").goKeys(.readout, color: pad.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
+    private var power: some View {
+        Button { send(.toggleLayer(card.layer)) } label: {
+            PadIcon(symbol: "power", pad: pad, on: card.on)
+        }
+        .buttonStyle(.plain)
+        .help(powerHelp)
+        .accessibilityLabel(toggleTitle)
+    }
+
+    private var solo: some View {
+        Button { send(.soloLayer(card.soloed ? nil : card.layer)) } label: {
+            PadIcon(symbol: "headphones", pad: pad, on: card.soloed)
+        }
+        .buttonStyle(.plain)
+        .help(soloHelp)
+        .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
+    }
+
+    @ViewBuilder
+    private var menu: some View {
+        Button(toggleTitle) { send(.toggleLayer(card.layer)) }
+        Divider()
+        Button("Copy \(card.label)") { send(.copyLayer(card.layer)) }
+        Button(paste.map { "Paste \($0.label)" } ?? "Paste") { send(.pasteLayer(card.layer)) }
+            .disabled(paste == nil)
+        Divider()
+        Button("Reset \(card.label)") { send(.resetLayer(card.layer)) }
+            .disabled(!card.edited)
+    }
+
+    private var toggleTitle: String {
+        card.on ? "Switch \(card.label) off" : "Switch \(card.label) on"
+    }
+
+    private var powerHelp: String {
+        card.on
+            ? tip("\(card.label) is on: it sounds.", "Click to switch it off.")
+            : tip("\(card.label) is off: it's silent.", "Click to switch it on.")
+    }
+
+    private var soloHelp: String {
+        card.soloed
+            ? tip("\(card.label) plays alone.", "Click to play every layer again.")
+            : tip("Solo: hear \(card.label) alone, without changing the sound.", "Click to play it alone.")
     }
 }
 
@@ -113,7 +136,7 @@ struct AllTab: View {
     @AppStorage(Look.key) private var look = Look.red
 
     var body: some View {
-        let pad: Pad = on ? look.lit : .silver
+        let pad = Pad.picked(on, look: look)
         Button { send(.editAllLayers(!on)) } label: {
             // As a layer's pad: the name where the wave is, a line beneath.
             VStack(alignment: .leading, spacing: 2) {

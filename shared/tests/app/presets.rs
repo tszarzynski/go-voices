@@ -271,3 +271,36 @@ fn a_preset_lists_its_parts_keys() {
     let keys: Vec<(u8, u8)> = presets[0].zones.iter().map(|z| (z.low, z.high)).collect();
     assert_eq!(keys, [(60, 127), (0, 59)]);
 }
+
+#[test]
+fn save_updates_the_preset_loaded_or_asks_for_a_name() {
+    // Nothing loaded: a name is asked for, until saved or let go.
+    let mut shell = Shell::connected();
+    shell.send(Event::Save);
+    assert!(shell.view().naming);
+    shell.send(Event::NamePreset(false));
+    assert!(!shell.view().naming);
+    shell.send(Event::Save);
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    let view = shell.view();
+    assert!(!view.naming, "saved: no longer asked");
+    let id = view.loaded.unwrap().id;
+
+    // Loaded and unchanged: nothing to save.
+    shell.saved = None;
+    shell.send(Event::Save);
+    assert!(!shell.view().naming);
+    assert_eq!(shell.saved, None, "nothing kept");
+
+    // Changed: the preset updated.
+    shell.send(Event::SetControl {
+        control: Control::Pan,
+        value: 30,
+    });
+    assert!(shell.view().loaded.unwrap().edited);
+    shell.send(Event::Save);
+    let loaded = shell.view().loaded.unwrap();
+    assert_eq!((loaded.id, loaded.edited), (id, false));
+    shell.send(Event::Open(Place::Presets));
+    assert_eq!(shell.view().presets.unwrap().len(), 1, "updated, not added");
+}

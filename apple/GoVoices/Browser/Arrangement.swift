@@ -29,14 +29,13 @@ struct ArrangementBar: View {
     let view: ViewModel
     let send: (Event) -> Void
 
-    @State private var saving = false
     @State private var renaming: UInt32?
     @State private var name = ""
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             Menu {
-                Button("Save as New Preset…", action: saveNew)
+                Button("Save as New Preset…") { send(.namePreset(true)) }
                 if let loaded = view.loaded {
                     Button("Rename…") {
                         name = loaded.name
@@ -71,7 +70,7 @@ struct ArrangementBar: View {
             .help(tip("The preset playing.", "Click to save it as a new one, rename it, or go back to one sound."))
             .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
             if let loaded = view.loaded, loaded.edited {
-                Button("Save") { send(.updatePreset(loaded.id)) }
+                Button("Save") { send(.save) }
                     .buttonStyle(FlatButtonStyle(compact: true))
                     .help(tip("\(loaded.name) is changed.", "Click, or press ⌘S, to update it with what's playing."))
                     .accessibilityHint("Updates \(loaded.name)")
@@ -79,35 +78,28 @@ struct ArrangementBar: View {
             Spacer(minLength: 0)
         }
         // The shortcuts, kept out of the menu, where they'd only work while
-        // it's open: ⌘S saves the preset loaded (or a new one if none is),
-        // ⌘⇧S always a new one.
+        // it's open: ⌘S saves (the core decides how), ⌘⇧S always a new one.
         .background {
             Group {
-                Button("Save") {
-                    if let loaded = view.loaded {
-                        if loaded.edited { send(.updatePreset(loaded.id)) }
-                    } else {
-                        saveNew()
-                    }
-                }
-                .keyboardShortcut("s", modifiers: .command)
-                Button("Save as New Preset", action: saveNew)
+                Button("Save") { send(.save) }
+                    .keyboardShortcut("s", modifiers: .command)
+                Button("Save as New Preset") { send(.namePreset(true)) }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
             }
             .hidden()
             .accessibilityHidden(true)
         }
-        .alert("Save new preset", isPresented: $saving) {
+        // A new preset's name, while the core asks for one: its sounds'
+        // names to start from.
+        .alert("Save new preset", isPresented: Binding(get: { view.naming }, set: { if !$0 { send(.namePreset(false)) } })) {
             TextField("Name", text: $name)
             Button("Save") { send(.savePreset(name: name)) }
             Button("Cancel", role: .cancel) {}
         }
+        .onChange(of: view.naming) { _, naming in
+            if naming { name = view.presetName }
+        }
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
-    }
-
-    private func saveNew() {
-        name = view.presetName
-        saving = true
     }
 }
 

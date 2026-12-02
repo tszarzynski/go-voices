@@ -29,6 +29,12 @@ enum Pad {
 
     var base: Color { Color(hex: baseHex) }
 
+    /// A pad that lights when picked (a block, a layer, a lane): in the
+    /// look's lit finish, silver otherwise.
+    static func picked(_ picked: Bool, look: Look) -> Pad {
+        picked ? look.lit : .silver
+    }
+
     /// Text on it.
     var text: Color {
         switch self {

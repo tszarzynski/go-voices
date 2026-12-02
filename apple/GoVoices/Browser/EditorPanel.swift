@@ -39,7 +39,7 @@ struct EditorPanel: View {
                 .help(tip("Puts this tab's settings back as they were.", "Click to reset them."))
                 .buttonStyle(EditPadStyle())
                 .disabled(!editor.edited)
-                .opacity(editor.edited ? 1 : GoKeys.disabled)
+                .inactive(!editor.edited)
             }
             .padding(GoKeys.page)
             .background(GoKeys.panel)

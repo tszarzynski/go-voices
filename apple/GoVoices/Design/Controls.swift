@@ -14,9 +14,10 @@ struct Knob: View {
     let set: (Int16) -> Void
     let reset: () -> Void
 
-    @State private var turning: Double?
-    @State private var start: Double = 0
-    @State private var lastSent = Date.distantPast
+    /// A turn under way: where it started and where it's at. Put back when
+    /// the drag ends or the system cancels it.
+    @GestureState private var turn: (start: Double, at: Double)?
+    @State private var throttle = Throttle()
 
     static var size: CGFloat { GoKeys.s(44) }
     /// Points of drag for the whole range.
@@ -28,7 +29,8 @@ struct Knob: View {
             dial
                 .frame(width: Self.size, height: Self.size)
                 .contentShape(Circle())
-                .gesture(drag)
+                // Before the editor's scrolling, which would take the drag.
+                .highPriorityGesture(drag)
                 .onTapGesture(count: 2, perform: reset)
                 .contextMenu {
                     Button("Reset", action: reset)
@@ -49,12 +51,7 @@ struct Knob: View {
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
         .accessibilityAdjustableAction { direction in
-            let step = max(1, Int16((Int(control.max) - Int(control.min)) / 32))
-            switch direction {
-            case .increment: set(min(control.max, control.value + step))
-            case .decrement: set(max(control.min, control.value - step))
-            @unknown default: break
-            }
+            if let value = control.adjusted(direction) { set(value) }
         }
     }
 
@@ -64,7 +61,7 @@ struct Knob: View {
     /// Where it turns from: at Sound's, its lowest value, as it shows none.
     private var base: Double { isSound ? Double(control.min) : Double(control.value) }
 
-    private var shown: Double { turning ?? base }
+    private var shown: Double { turn?.at ?? base }
 
     /// How far round, 0 to 1.
     private var fraction: Double {
@@ -87,7 +84,7 @@ struct Knob: View {
                 .rotationEffect(.degrees(135))
             // At Sound's, no value of its own: no pointer.
             Capsule()
-                .fill(isSound && turning == nil ? Color.clear : GoKeys.text)
+                .fill(isSound && turn == nil ? Color.clear : GoKeys.text)
                 .frame(width: GoKeys.s(2.5), height: Self.size * 0.3)
                 .offset(y: -Self.size * 0.17)
                 .rotationEffect(.degrees(-135 + 270 * fraction))
@@ -98,22 +95,39 @@ struct Knob: View {
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 1)
-            .onChanged { gesture in
-                if turning == nil { start = base }
+            .updating($turn) { gesture, turn, _ in
+                let start = turn?.start ?? base
                 let span = Double(control.max) - Double(control.min)
                 let value = (start - gesture.translation.height / Self.travel * span)
                     .clamped(Double(control.min), Double(control.max))
-                turning = value
-                let now = Date()
-                if now.timeIntervalSince(lastSent) >= 0.04 {
-                    lastSent = now
-                    set(Int16(value.rounded()))
-                }
+                turn = (start, value)
+                throttle { set(Int16(value.rounded())) }
             }
-            .onEnded { _ in
-                if let turning { set(Int16(turning.rounded())) }
-                turning = nil
-            }
+            .onEnded { _ in throttle.flush() }
+    }
+}
+
+/// Sends at most every 40 ms while a drag goes on, so a Bluetooth keyboard
+/// isn't flooded; `flush` sends the last one held back, when it ends.
+@MainActor
+final class Throttle {
+    private var last = Date.distantPast
+    private var held: (() -> Void)?
+
+    func callAsFunction(_ send: @escaping () -> Void) {
+        let now = Date()
+        guard now.timeIntervalSince(last) >= 0.04 else {
+            held = send
+            return
+        }
+        last = now
+        held = nil
+        send()
+    }
+
+    func flush() {
+        held?()
+        held = nil
     }
 }
 
@@ -141,19 +155,20 @@ struct ChoiceCell: View {
     var body: some View {
         VStack(spacing: GoKeys.tight) {
             if labelled { CellLabel(text: control.label) }
-            if control.isSteps {
+            switch control.kind {
+            case .steps:
                 stepper
-            } else if let toggle = control.toggle {
+            case let .toggle(on, next):
                 // Two choices: one pad that switches between them, silver
                 // on the second (On), as the keyboard's buttons.
-                Button { set(toggle.next) } label: {
+                Button { set(next) } label: {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(EditPadStyle(on: toggle.on))
+                .buttonStyle(EditPadStyle(on: on))
                 .help(control.tooltip("Click to switch."))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
-            } else {
+            case .knob, .choices:
                 ViewThatFits(in: .horizontal) {
                     ToggleGroup {
                         ForEach(control.choices, id: \.value) { choice in
@@ -179,22 +194,24 @@ struct ChoiceCell: View {
     }
 
     /// A run of numbers (an octave): − and + either side of the value, as
-    /// the keyboard's own buttons step it.
+    /// the keyboard's own buttons step it. Neither while it varies (every
+    /// layer at once): there's no value to step from.
     private var stepper: some View {
         let at = control.choices.firstIndex { $0.value == control.value }
-        let step = { (by: Int) in
-            guard let at, control.choices.indices.contains(at + by) else { return }
-            set(control.choices[at + by].value)
+        // The choice `by` from the value, if there's one.
+        let next = { (by: Int) -> ChoiceView? in
+            guard let at, control.choices.indices.contains(at + by) else { return nil }
+            return control.choices[at + by]
         }
         return HStack(spacing: GoKeys.gap) {
-            Button("−") { step(-1) }
+            Button("−") { next(-1).map { set($0.value) } }
                 .buttonStyle(EditPadStyle())
-                .disabled(at == control.choices.startIndex)
+                .disabled(next(-1) == nil)
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
                 .frame(minWidth: GoKeys.s(24))
-            Button("+") { step(1) }
+            Button("+") { next(1).map { set($0.value) } }
                 .buttonStyle(EditPadStyle())
-                .disabled(at == control.choices.index(before: control.choices.endIndex))
+                .disabled(next(1) == nil)
         }
         .help(control.tooltip("Click − or + to step it."))
         .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
@@ -212,7 +229,7 @@ struct ControlGrid: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
-            ForEach(rows, id: \.first.title) { row in
+            ForEach(rows, id: \.first.key) { row in
                 if let second = row.second {
                     // Two small cards side by side where they fit.
                     ViewThatFits(in: .horizontal) {
@@ -284,15 +301,15 @@ struct ControlGrid: View {
     @ViewBuilder
     private func cells(_ group: GroupView) -> some View {
         ForEach(group.controls, id: \.setting) { control in
-            if control.choices.isEmpty {
+            if control.kind == .knob {
                 Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
-                    .opacity(control.active ? 1 : GoKeys.disabled)
+                    .inactive(!control.active)
                     .layoutValue(key: GridLineStart.self, value: group.lines.contains(control.setting))
             } else {
                 // A menu takes two cells, room for its value and label; a
                 // two-way pad one.
                 ChoiceCell(control: control) { send(control.set($0)) }
-                    .opacity(control.active ? 1 : GoKeys.disabled)
+                    .inactive(!control.active)
                     .layoutValue(key: GridSpan.self, value: control.span)
                     .layoutValue(key: GridLineStart.self, value: group.lines.contains(control.setting))
             }
@@ -319,28 +336,40 @@ extension ControlView {
         return tip(active ? what : "\(what)\n\nDoes nothing with the settings as they are now.", how)
     }
 
-    /// Its choices are a run of numbers (−3 … +3): stepped, not picked.
-    var isSteps: Bool {
-        choices.count > 5 && choices.allSatisfy { Int($0.label.replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: "+", with: "")) != nil }
-    }
-
     /// How many grid cells it takes: a few short choices side by side (as
     /// joined buttons), else a menu or a stepper; a two-way pad one.
     var span: Int {
-        if toggle != nil { return 1 }
         // Three short choices, or four very short: joined buttons in three
         // cells. More: a menu, as wide as any other.
         let letters = choices.map(\.label.count).reduce(0, +)
-        if !isSteps, choices.count == 3 || (choices.count == 4 && letters <= 16) { return 3 }
-        return 2
+        switch kind {
+        case .toggle: return 1
+        case .choices where choices.count == 3 || (choices.count == 4 && letters <= 16): return 3
+        default: return 2
+        }
     }
 
-    /// For a setting of two choices (Off / On): whether it's on the second,
-    /// and the value a press sets.
-    var toggle: (on: Bool, next: Int16)? {
-        guard choices.count == 2 else { return nil }
-        let on = value == choices[1].value
-        return (on, on ? choices[0].value : choices[1].value)
+    /// Its value a VoiceOver swipe up or down sets: a 32nd of its range.
+    func adjusted(_ direction: AccessibilityAdjustmentDirection) -> Int16? {
+        let step = Swift.max(1, Int16((Int(max) - Int(min)) / 32))
+        switch direction {
+        case .increment: return Swift.min(max, value + step)
+        case .decrement: return Swift.max(min, value - step)
+        @unknown default: return nil
+        }
+    }
+}
+
+extension GroupView {
+    /// What tells it from the others: its first setting (titles can repeat).
+    var key: Setting? { controls.first?.setting ?? steps.first?.setting }
+}
+
+extension View {
+    /// Faded while it does nothing with the settings as they are, or can't
+    /// be used yet.
+    func inactive(_ inactive: Bool) -> some View {
+        opacity(inactive ? GoKeys.disabled : 1)
     }
 }
 

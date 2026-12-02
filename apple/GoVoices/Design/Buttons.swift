@@ -166,7 +166,8 @@ struct FlatMenu<Content: View>: View {
         // value shrinks, then is cut in the middle.
         .fixedSize(horizontal: false, vertical: true)
         .help(help ?? tip("\(label).", "Click to choose."))
-        .accessibilityLabel("\(label): \(title)")
+        .accessibilityLabel(label)
+        .accessibilityValue(title)
     }
 }
 
@@ -207,7 +208,8 @@ struct StarButton: View {
         .help(on
             ? tip("In Favourites.", "Click to take it out.")
             : tip("Not in Favourites.", "Click to keep it there."))
-        .accessibilityLabel(on ? "Unstar" : "Star")
+        .accessibilityLabel("Favourite")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

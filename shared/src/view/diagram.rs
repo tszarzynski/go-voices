@@ -136,6 +136,7 @@ fn pairs(model: &Model) -> Vec<PairView> {
         let combines = value(structure, first);
         let (one, other) = (plays(first), plays(first + 1));
         PairView {
+            layers: Vec::from([first, first + 1]),
             label: structure.short_text(combines),
             partly_apart: combines != 0 && (one.is_some() || other.is_some()) && one != other,
         }

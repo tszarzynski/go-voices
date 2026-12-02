@@ -315,6 +315,19 @@ pub fn set_keys(model: &mut Model, low: u8, high: u8) -> Vec<u8> {
     write_keys(model, i16::from(low), i16::from(high))
 }
 
+/// Sets the selected layer's velocities, both ends in one write so neither
+/// is held back by the other: in order, within 1–127.
+pub fn set_velocities(model: &mut Model, low: u8, high: u8) -> Vec<u8> {
+    let (low, high) = (low.min(high).clamp(1, 127), high.max(low).clamp(1, 127));
+    write_range(
+        model,
+        [
+            (LayerControl::VelocityLow, i16::from(low)),
+            (LayerControl::VelocityHigh, i16::from(high)),
+        ],
+    )
+}
+
 /// Puts the selected layer's keys back as the sound had them: both ends
 /// at once, so neither is held back by the other's changed end.
 pub fn reset_keys(model: &mut Model) -> Vec<u8> {
@@ -325,9 +338,16 @@ pub fn reset_keys(model: &mut Model) -> Vec<u8> {
 
 /// Writes the selected layer's two key ends together.
 pub(super) fn write_keys(model: &mut Model, low: i16, high: i16) -> Vec<u8> {
+    write_range(
+        model,
+        [(LayerControl::KeyLow, low), (LayerControl::KeyHigh, high)],
+    )
+}
+
+/// Writes both ends of one of the selected layer's ranges together.
+fn write_range(model: &mut Model, ends: [(LayerControl, i16); 2]) -> Vec<u8> {
     edit(model, |model, layers| {
-        [(LayerControl::KeyLow, low), (LayerControl::KeyHigh, high)]
-            .into_iter()
+        ends.into_iter()
             .flat_map(|(control, value)| control.bytes_in(model.layer, value, layers.sound()))
             .collect()
     })

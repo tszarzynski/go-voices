@@ -58,6 +58,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
             && (control.sound_s().is_none() || model.sound(model.editing()).is_some()),
         sound_value: sound,
         choices: choices(control.choices()),
+        kind: kind(control.choices(), value, control.stepped()),
     }
 }
 
@@ -70,6 +71,24 @@ pub(super) fn choices(choices: Choices) -> Vec<ChoiceView> {
             label: label.into(),
         })
         .collect()
+}
+
+/// How a setting with these choices, at `value`, is set: `stepped`, a run
+/// of numbers.
+fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
+    let values: Vec<i16> = choices.iter().map(|(value, _)| value).collect();
+    match values[..] {
+        [] => ControlKind::Knob,
+        _ if stepped => ControlKind::Steps,
+        [first, second] => {
+            let on = value == second;
+            ControlKind::Toggle {
+                on,
+                next: if on { first } else { second },
+            }
+        }
+        _ => ControlKind::Choices,
+    }
 }
 
 /// A setting of the selected layer.
@@ -87,6 +106,7 @@ pub(super) fn layer_control_view(model: &Model, control: LayerControl) -> Contro
         active: layer_active(model, control),
         sound_value: None,
         choices: choices(control.choices()),
+        kind: kind(control.choices(), value, false),
     }
 }
 
