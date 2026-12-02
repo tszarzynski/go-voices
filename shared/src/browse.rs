@@ -13,7 +13,10 @@ use crate::app::Place;
 /// What the list is narrowed to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Filters {
+    /// Where in the tree: every patch, a bank, a category, the favourites,
+    /// the recents or the presets.
     pub place: Place,
+    /// What's typed in the search field, as typed.
     pub query: String,
 }
 
@@ -54,13 +57,11 @@ pub fn results(
     let mut ranked: Vec<(u8, usize)> = place_ids(catalogue, place, favourites, recents)
         .into_iter()
         .filter_map(|id| {
-            let patch = catalogue.get(id)?;
-            let wanted = place.bank().is_none_or(|bank| patch.bank() == Some(bank))
-                && place.category().is_none_or(|c| patch.category == c);
-            wanted
-                .then(|| query.rank(patch))
-                .flatten()
-                .map(|rank| (rank, id))
+            let patch = catalogue.get(id).filter(|patch| {
+                place.bank().is_none_or(|bank| patch.bank() == Some(bank))
+                    && place.category().is_none_or(|c| patch.category == c)
+            })?;
+            query.rank(patch).map(|rank| (rank, id))
         })
         .collect();
     // Stable: equal ranks keep the place's order.

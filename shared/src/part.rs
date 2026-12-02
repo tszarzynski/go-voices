@@ -10,10 +10,13 @@
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use facet::Facet;
-
-use crate::codec::{self, Choices, Encoding};
-use crate::layer::LayerControl;
 use serde::{Deserialize, Serialize};
+
+use crate::{
+    codec::{self, Choices, Encoding},
+    go_keys::NOTE_NAMES,
+    layer::{LayerControl, Place},
+};
 
 /// One setting the app can change.
 #[derive(
@@ -219,17 +222,18 @@ impl Control {
         group("Play", &[Self::VelocitySens, Self::Octave]),
         group("Mono", &[Self::Mono, Self::Legato, Self::LegatoRetrigger]),
         Group {
-            title: "Glide",
-            note: "",
-            controls: &[
-                Self::Glide,
-                Self::GlideTime,
-                Self::GlideMode,
-                Self::GlideType,
-                Self::GlideStart,
-            ],
             // On or off and how long; then when, by what, from where.
             lines: &[Self::GlideMode],
+            ..group(
+                "Glide",
+                &[
+                    Self::Glide,
+                    Self::GlideTime,
+                    Self::GlideMode,
+                    Self::GlideType,
+                    Self::GlideStart,
+                ],
+            )
         },
         group(
             "Tune",
@@ -261,35 +265,35 @@ impl Control {
         // Each effect as an effect unit reads: on, what kind, how much,
         // then its kind's own settings.
         Group {
-            title: "Reverb",
             note: "Shared by every part. For echoes, set its Type to Delay or Pan delay: then Feedback sets how many.",
-            controls: &[
-                Self::ReverbSwitch,
-                Self::ReverbType,
-                Self::ReverbLevel,
-                Self::ReverbTime,
-                Self::ReverbFeedback,
-            ],
-            lines: &[],
+            ..group(
+                "Reverb",
+                &[
+                    Self::ReverbSwitch,
+                    Self::ReverbType,
+                    Self::ReverbLevel,
+                    Self::ReverbTime,
+                    Self::ReverbFeedback,
+                ],
+            )
         },
         Group {
-            title: "Chorus",
             note: "Shared by every part. Depth, rate and feedback are the Keyboard's chorus's; the JUNO-DS Chorus has its own.",
-            controls: &[
-                Self::ChorusSwitch,
-                Self::ChorusType,
-                Self::ChorusLevel,
-                Self::ChorusDepth,
-                Self::ChorusRate,
-                Self::ChorusFeedback,
-            ],
-            lines: &[],
+            ..group(
+                "Chorus",
+                &[
+                    Self::ChorusSwitch,
+                    Self::ChorusType,
+                    Self::ChorusLevel,
+                    Self::ChorusDepth,
+                    Self::ChorusRate,
+                    Self::ChorusFeedback,
+                ],
+            )
         },
         Group {
-            title: "Tempo",
             note: "For LFO rates and layer delays set to note values.",
-            controls: &[Self::Tempo],
-            lines: &[],
+            ..group("Tempo", &[Self::Tempo])
         },
     ];
 
@@ -445,7 +449,7 @@ impl Control {
     }
 
     /// Where the sound's own settings the Part tab sets are, in a sound.
-    pub fn sound_places() -> impl Iterator<Item = crate::layer::Place> {
+    pub fn sound_places() -> impl Iterator<Item = Place> {
         Self::part_controls().filter_map(|control| match control.target() {
             Target::Sound(setting) => Some(setting.common_place()),
             _ => None,
@@ -771,7 +775,7 @@ impl Control {
             Self::Temperament => Choices::Listed(TEMPERAMENTS.len(), |n| {
                 (i16::try_from(n).unwrap_or_default(), TEMPERAMENTS[n].0)
             }),
-            Self::TuningKey => Choices::Named(&crate::go_keys::NOTE_NAMES),
+            Self::TuningKey => Choices::Named(&NOTE_NAMES),
             Self::StretchTune => {
                 Choices::Valued(&[(4, "Sound's"), (0, "Off"), (1, "1"), (2, "2"), (3, "3")])
             }

@@ -32,6 +32,8 @@ pub use catalogue::{Bank, Category};
 pub use crux_core::Core;
 /// MIDI and Bluetooth operations, from [`crux_midi`].
 pub use crux_midi::effects as midi;
+/// How MIDI travels: whole messages from bytes, and the packets a shell's
+/// OS sends, from [`crux_midi`].
 pub use crux_midi::wire as midi_wire;
 pub use layers::Tab;
 pub use parts::Layout;
