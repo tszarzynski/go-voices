@@ -41,6 +41,9 @@ struct StepBars: View {
                         )
                 }
             }
+            // The whole graph takes the drag: the bars and the line alone
+            // would leave only a strip along the top to hit.
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in

@@ -200,8 +200,8 @@ extension View {
     }
 }
 
-/// A dotted line of the lit colour down the settings' edge, as the Layers
-/// diagram's lines: every tab's settings, the same.
+/// A dotted line down the settings' edge, as the Layers diagram's lines:
+/// every tab's settings, the same.
 struct SettingsRule: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -212,7 +212,7 @@ struct SettingsRule: ViewModifier {
                         path.move(to: CGPoint(x: Dotted.width, y: Dotted.width))
                         path.addLine(to: CGPoint(x: Dotted.width, y: proxy.size.height))
                     }
-                    .stroke(GoKeys.look.lit.base, style: Dotted.style)
+                    .stroke(Dotted.line, style: Dotted.style)
                 }
                 .frame(width: 2 * Dotted.width)
                 .accessibilityHidden(true)

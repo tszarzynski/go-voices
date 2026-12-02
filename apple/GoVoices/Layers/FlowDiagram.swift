@@ -62,26 +62,11 @@ struct FlowDiagram: View {
                 .flowSection()
                 .transformAnchorPreference(key: BlockBounds.self, value: .bounds) { $0["picker"] = $1 }
             }
-            HStack(alignment: .top, spacing: 0) {
-                LayerFrame(layers: layers, send: send)
-                    .flowSection()
-                    // Added to its blocks' bounds, not in place of them.
-                    .transformAnchorPreference(key: BlockBounds.self, value: .bounds) { $0["frame"] = $1 }
-                    // Room for the amp's way on, drawn with the arrow.
-                    .padding(.trailing, gap)
-                VStack(alignment: .leading, spacing: FlowGrid.rows) {
-                    if let mix = layers.shared.first(where: { $0.section == .mix }) {
-                        BlockButton(block: mix, send: send)
-                    }
-                    if let pad = layers.shared.first(where: { $0.section == .modulation }) {
-                        BlockButton(block: pad, send: send)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: column)
-                .flowSection()
-            }
-            .padding(.top, gap)
+            // Both sections' blocks in shared rows; their borders drawn
+            // round them from where the blocks are.
+            LayerFrame(layers: layers, column: column, send: send)
+                .padding(inset)
+                .padding(.top, gap)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .overlayPreferenceValue(BlockBounds.self) { bounds in
@@ -95,24 +80,39 @@ struct FlowDiagram: View {
         .accessibilityLabel(layers.flow)
     }
 
-    /// From the picker down into the layer's blocks, border to border, in
+    /// Round `blocks`, a section's border: an inset out from them.
+    private func border(_ blocks: [BlockView], bounds: [String: Anchor<CGRect>], in proxy: GeometryProxy) -> CGRect? {
+        blocks.compactMap { bounds[$0.name].map { proxy[$0] } }
+            .reduce(nil) { union, rect in union?.union(rect) ?? rect }
+            .map { $0.insetBy(dx: -inset, dy: -inset) }
+    }
+
+    /// The layer's section and the whole sound's, in their dotted borders;
+    /// from the picker down into the layer's blocks, border to border, in
     /// the blocks' middle; and the amp's way on to the whole sound's, level
     /// with the amp however tall its row grows.
     private func arrow(bounds: [String: Anchor<CGRect>], in proxy: GeometryProxy) -> some View {
         let from = bounds["picker"].map { proxy[$0] }
-        let to = bounds["frame"].map { proxy[$0] }
+        let to = border(layers.path + layers.movers, bounds: bounds, in: proxy)
+        let whole = border(layers.shared, bounds: bounds, in: proxy)
         let amp = layers.path.last.flatMap { bounds[$0.name] }.map { proxy[$0] }
         return ZStack {
+            ForEach([to, whole].compactMap(\.self), id: \.minX) { rect in
+                RoundedRectangle(cornerRadius: GoKeys.radius * 2)
+                    .stroke(Dotted.line, style: Dotted.style)
+                    .frame(width: rect.width, height: rect.height)
+                    .position(x: rect.midX, y: rect.midY)
+            }
             if let from, let to {
                 FlowArrow(
                     from: CGPoint(x: to.midX, y: from.maxY + 2),
                     to: CGPoint(x: to.midX, y: to.minY - 2)
                 )
             }
-            if let to, let amp {
+            if let to, let whole, let amp {
                 FlowArrow(
                     from: CGPoint(x: to.maxX + 2, y: amp.midY),
-                    to: CGPoint(x: to.maxX + gap - 2, y: amp.midY)
+                    to: CGPoint(x: whole.minX - 2, y: amp.midY)
                 )
             }
         }
@@ -147,7 +147,7 @@ struct FlowSection: ViewModifier {
             .padding(Self.inset)
             .overlay {
                 RoundedRectangle(cornerRadius: GoKeys.radius * 2)
-                    .stroke(GoKeys.dim.opacity(0.55), style: Dotted.style)
+                    .stroke(Dotted.line, style: Dotted.style)
             }
     }
 }
@@ -156,10 +156,12 @@ extension View {
     func flowSection() -> some View { modifier(FlowSection()) }
 }
 
-/// The diagram's lines, every one dotted as the sections' borders: the
-/// sound's way (grey) and what moves it (amber).
+/// The app's one dotted line: small silver dots, for the diagram's lines,
+/// chevrons and frames, the settings' edge, and the outlines of Add part
+/// and the picked layer.
 enum Dotted {
     static let width: CGFloat = 1.5
     static var style: StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: [0.1, 4]) }
-    static var line: Color { GoKeys.dim.opacity(0.8) }
+    /// Every dotted thing is silver: lines, chevrons, frames, outlines.
+    static var line: Color { Pad.silver.base }
 }

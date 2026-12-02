@@ -1,32 +1,46 @@
 import App
 import SwiftUI
 
-/// The layer picked's own blocks: its path (wave → pitch → filter → amp,
-/// the amp's wire running on to the mix) and, beneath, what moves it and
-/// its range, each mover joined by a dotted line to what it moves.
+/// The blocks, in two rows: the layer picked's path (wave → pitch →
+/// filter → amp) then the mix, and beneath, what moves the layer and the
+/// red pad. Each row is one row across both sections, as tall as its
+/// tallest block, so the whole sound's blocks line up with the layer's.
+/// Each mover is joined by a dotted line to what it moves.
 struct LayerFrame: View {
     let layers: LayersView
+    /// The whole sound's column: as wide as one of the layer's blocks.
+    let column: CGFloat
     let send: (Event) -> Void
 
+    /// Between the layer's section and the whole sound's: both borders'
+    /// insets and the arrow between them.
+    static var join: CGFloat { 2 * FlowSection.inset + FlowGrid.gap }
+
+    private var mix: BlockView? { layers.shared.first { $0.section == .mix } }
+    private var pad: BlockView? { layers.shared.first { $0.section == .modulation } }
+
     var body: some View {
-        // Each row as tall as its tallest block, so a row lines up.
         VStack(alignment: .leading, spacing: FlowGrid.rows) {
             HStack(spacing: 0) {
                 ForEach(Array(layers.path.enumerated()), id: \.element.name) { index, block in
                     if index > 0 { Wire() }
                     BlockButton(block: block, send: send)
                 }
+                shared(mix)
             }
             .fixedSize(horizontal: false, vertical: true)
             // Under the path's blocks, column by column: every block as
             // wide, the columns past the movers left empty.
-            HStack(spacing: FlowGrid.gap) {
-                ForEach(layers.movers, id: \.name) { block in
-                    BlockButton(block: block, send: send)
+            HStack(spacing: 0) {
+                HStack(spacing: FlowGrid.gap) {
+                    ForEach(layers.movers, id: \.name) { block in
+                        BlockButton(block: block, send: send)
+                    }
+                    ForEach(layers.movers.count ..< max(layers.path.count, layers.movers.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
                 }
-                ForEach(layers.movers.count ..< max(layers.path.count, layers.movers.count), id: \.self) { _ in
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                }
+                shared(pad)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -39,6 +53,15 @@ struct LayerFrame: View {
             .id(layers.movers.map(\.targets))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+        }
+    }
+
+    /// A block of the whole sound's, across the join from the layer's.
+    @ViewBuilder
+    private func shared(_ block: BlockView?) -> some View {
+        if let block {
+            Color.clear.frame(width: Self.join, height: 1)
+            BlockButton(block: block, send: send).frame(width: column)
         }
     }
 
@@ -79,7 +102,7 @@ struct LayerFrame: View {
                 }
             }
         }
-        .stroke(GoKeys.look.lit.base.opacity(0.9), style: Dotted.style)
+        .stroke(Dotted.line, style: Dotted.style)
     }
 }
 
@@ -128,30 +151,35 @@ struct Wire: View {
     }
 }
 
-/// Every arrow of the diagram, any way it points: a dotted line, then an
-/// open head drawn with the dots' weight.
+/// Every arrow of the diagram, any way it points: a dotted line with an
+/// open head at its middle, dotted as the line is.
 struct FlowArrow: View {
     let from: CGPoint
     let to: CGPoint
 
     var body: some View {
-        let head = GoKeys.s(4)
+        // Long enough for its dots: a dot at the tip and two along each side.
+        let head = GoKeys.s(7)
         let length = max(hypot(to.x - from.x, to.y - from.y), 1)
         // Along the arrow, and across it.
         let (ux, uy) = ((to.x - from.x) / length, (to.y - from.y) / length)
-        let base = CGPoint(x: to.x - ux * head, y: to.y - uy * head)
+        // The head's tip a little past the middle, so the chevron sits on it.
+        let tip = CGPoint(x: (from.x + to.x) / 2 + ux * head / 2, y: (from.y + to.y) / 2 + uy * head / 2)
+        let base = CGPoint(x: tip.x - ux * head, y: tip.y - uy * head)
         ZStack {
             Path { path in
                 path.move(to: from)
-                path.addLine(to: CGPoint(x: base.x - ux * 2, y: base.y - uy * 2))
+                path.addLine(to: to)
             }
             .stroke(Dotted.line, style: Dotted.style)
+            // Each side drawn from the tip, so both start on a dot there.
             Path { path in
-                path.move(to: CGPoint(x: base.x - uy * head, y: base.y + ux * head))
-                path.addLine(to: to)
+                path.move(to: tip)
+                path.addLine(to: CGPoint(x: base.x - uy * head, y: base.y + ux * head))
+                path.move(to: tip)
                 path.addLine(to: CGPoint(x: base.x + uy * head, y: base.y - ux * head))
             }
-            .stroke(Dotted.line, style: StrokeStyle(lineWidth: Dotted.width, lineCap: .round, lineJoin: .round))
+            .stroke(Dotted.line, style: Dotted.style)
         }
         .accessibilityHidden(true)
     }

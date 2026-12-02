@@ -90,7 +90,9 @@ run: generate
         -skipPackagePluginValidation \
         -quiet \
         build
+    # The running copy quits first: opening while it's still quitting fails.
     pkill -x GoVoices || true
+    while pgrep -x GoVoices >/dev/null; do sleep 0.1; done
     open build/DerivedData/Build/Products/Debug/GoVoices.app
 
 # cleans build artifacts

@@ -8,7 +8,7 @@ import AppKit
 struct DottedOutline: View {
     var body: some View {
         RoundedRectangle(cornerRadius: GoKeys.radius)
-            .strokeBorder(Pad.silver.base, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, 4]))
+            .strokeBorder(Dotted.line, style: Dotted.style)
     }
 }
 
