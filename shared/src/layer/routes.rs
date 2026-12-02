@@ -17,6 +17,16 @@ pub const fn route_source(route: u8) -> Place {
     (COMMON, ROUTES + ROUTE_SIZE * route)
 }
 
+/// Where route `route`'s target `target` is (both from 0).
+pub(super) const fn route_target(route: u8, target: u8) -> Place {
+    (COMMON, route_source(route).1 + 1 + 2 * target)
+}
+
+/// Where the amount of route `route`'s target `target` is (both from 0).
+pub(super) const fn route_amount(route: u8, target: u8) -> Place {
+    (COMMON, route_source(route).1 + 2 + 2 * target)
+}
+
 /// Where layer `layer`'s switch for route `route`'s target `target` is (all
 /// from 0).
 #[must_use]
@@ -27,7 +37,7 @@ pub const fn route_switch(layer: u8, route: u8, target: u8) -> Place {
 /// Every place of route `route` but its source: its targets and amounts,
 /// and each layer's switches for it.
 pub fn route_places(route: u8) -> impl Iterator<Item = Place> {
-    let source = ROUTES + ROUTE_SIZE * route;
+    let (_, source) = route_source(route);
     (source + 1..source + ROUTE_SIZE)
         .map(|index| (COMMON, index))
         .chain((0..LAYERS).flat_map(move |layer| {
@@ -78,19 +88,21 @@ pub fn other_routes(byte: impl Fn(Place) -> u8) -> Vec<OtherRoute> {
     (0..ROUTE_COUNT)
         .filter(|&route| Some(route) != pad)
         .filter_map(|route| {
-            let (_, at) = route_source(route);
+            let source = byte(route_source(route));
+            if source == 0 {
+                return None;
+            }
             let moves: Vec<(u8, i16, Vec<u8>)> = (0..ROUTE_TARGETS)
                 .filter_map(|target| {
-                    let to = byte((COMMON, at + 1 + 2 * target));
-                    let amount = i16::from(byte((COMMON, at + 2 + 2 * target))) - 64;
+                    let to = byte(route_target(route, target));
+                    let amount = i16::from(byte(route_amount(route, target))) - 64;
                     let layers = (0..LAYERS)
                         .filter(|&layer| byte(route_switch(layer, route, target)) != 0)
                         .collect();
                     (to != 0 && amount != 0).then_some((to, amount, layers))
                 })
                 .collect();
-            let source = byte(route_source(route));
-            (source != 0 && !moves.is_empty()).then_some(OtherRoute { source, moves })
+            (!moves.is_empty()).then_some(OtherRoute { source, moves })
         })
         .collect()
 }

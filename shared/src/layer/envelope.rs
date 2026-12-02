@@ -7,24 +7,28 @@ use super::*;
 #[must_use]
 pub fn pitch_envelope(layer: u8, byte: impl Fn(Place) -> u8) -> Vec<(u16, u16)> {
     use LayerControl as C;
-    let raw = |control: C| u32::from(byte(control.place(layer, 0).0));
+    let raw = |control| raw_byte(control, layer, &byte);
     let level = |control| {
         u16::try_from(raw(control).clamp(1, 127).saturating_sub(1) * 1000 / 126).unwrap_or(500)
     };
     let width = |control| u16::try_from(raw(control) * 200 / 127).unwrap_or_default();
-    let mut x = 0;
-    let mut points = Vec::from([(0, level(C::PitchLevel0))]);
-    for (time, to) in [
-        (C::PitchAttack, C::PitchLevel1),
-        (C::PitchDecay, C::PitchLevel2),
-        (C::PitchTime3, C::PitchLevel3),
-    ] {
-        x += width(time);
-        points.push((x, level(to)));
-    }
-    points.push((1000 - width(C::PitchRelease), level(C::PitchLevel3)));
-    points.push((1000, level(C::PitchLevel4)));
-    points
+    shape(
+        [
+            C::PitchLevel0,
+            C::PitchLevel1,
+            C::PitchLevel2,
+            C::PitchLevel3,
+            C::PitchLevel4,
+        ]
+        .map(level),
+        [
+            C::PitchAttack,
+            C::PitchDecay,
+            C::PitchTime3,
+            C::PitchRelease,
+        ]
+        .map(width),
+    )
 }
 
 /// An envelope's shape, as points from 0 to 1000 across and up, for the
@@ -33,7 +37,7 @@ pub fn pitch_envelope(layer: u8, byte: impl Fn(Place) -> u8) -> Vec<(u16, u16)> 
 #[must_use]
 pub fn envelope(layer: u8, amp: bool, byte: impl Fn(Place) -> u8) -> Vec<(u16, u16)> {
     use LayerControl as C;
-    let raw = |control: C| u32::from(byte(control.place(layer, 0).0));
+    let raw = |control| raw_byte(control, layer, &byte);
     let scale = |value: u32, to: u32| u16::try_from(value * to / 127).unwrap_or_default();
     // Times T1–T4, then levels L0–L4 (the amp's first and last are 0).
     let (times, levels) = if amp {
@@ -64,16 +68,29 @@ pub fn envelope(layer: u8, amp: bool, byte: impl Fn(Place) -> u8) -> Vec<(u16, u
             ],
         )
     };
-    let level = |i: usize| levels[i].map_or(0, |control| scale(raw(control), 1000));
-    // Four times of up to 200 each; the sustain takes the rest.
-    let width = |i: usize| scale(raw(times[i]), 200);
+    shape(
+        levels.map(|level| level.map_or(0, |control| scale(raw(control), 1000))),
+        // Four times of up to 200 each; the sustain takes the rest.
+        times.map(|time| scale(raw(time), 200)),
+    )
+}
+
+/// A setting's byte for layer `layer`, to scale for drawing.
+fn raw_byte(control: LayerControl, layer: u8, byte: impl Fn(Place) -> u8) -> u32 {
+    u32::from(byte(control.place(layer, 0).0))
+}
+
+/// An envelope's points, from its levels L0–L4 and the widths of its times
+/// T1–T4: the first three times one after another, the release ending at
+/// 1000 from the sustain's level (L3), and the last level at the end.
+fn shape(levels: [u16; 5], widths: [u16; 4]) -> Vec<(u16, u16)> {
     let mut x = 0;
-    let mut points = Vec::from([(0, level(0))]);
-    for i in 0..3 {
-        x += width(i);
-        points.push((x, level(i + 1)));
+    let mut points = Vec::from([(0, levels[0])]);
+    for (&width, &level) in widths[..3].iter().zip(&levels[1..4]) {
+        x += width;
+        points.push((x, level));
     }
-    points.push((1000 - width(3), level(3)));
-    points.push((1000, level(4)));
+    points.push((1000 - widths[3], levels[3]));
+    points.push((1000, levels[4]));
     points
 }

@@ -22,22 +22,21 @@ use alloc::{
 
 use facet::Facet;
 use serde::{Deserialize, Serialize};
-
 use strum::IntoEnumIterator;
 
-use crate::codec::{self, Choices, Encoding};
-
-mod ui;
-pub use ui::{Section, velocity_text};
-
-use crate::go_keys;
+use crate::{
+    codec::{self, Choices, Encoding},
+    go_keys,
+};
 
 mod envelope;
 mod routes;
+mod ui;
 mod wave;
 
 pub use envelope::*;
 pub use routes::*;
+pub use ui::{Section, velocity_text};
 pub use wave::*;
 
 /// How many layers a sound has.
@@ -120,28 +119,40 @@ impl Default for Sound {
 }
 
 impl Sound {
+    /// Block `block`'s bytes, if there's such a block.
+    fn block(&self, block: u8) -> Option<&[u8]> {
+        match block {
+            0 => Some(&self.mix),
+            COMMON => Some(&self.common),
+            tone => self
+                .tones
+                .get(usize::from(tone) - 1)
+                .map(<[u8; TONE_SIZE]>::as_slice),
+        }
+    }
+
+    /// Block `block`'s bytes to change, if there's such a block.
+    fn block_mut(&mut self, block: u8) -> Option<&mut [u8]> {
+        match block {
+            0 => Some(&mut self.mix),
+            COMMON => Some(&mut self.common),
+            tone => self
+                .tones
+                .get_mut(usize::from(tone) - 1)
+                .map(<[u8; TONE_SIZE]>::as_mut_slice),
+        }
+    }
+
     /// The byte at `place`, if there's one.
     #[must_use]
     pub fn get(&self, (block, index): Place) -> Option<u8> {
-        let index = usize::from(index);
-        match block {
-            0 => self.mix.get(index).copied(),
-            COMMON => self.common.get(index).copied(),
-            tone => self.tones.get(usize::from(tone) - 1)?.get(index).copied(),
-        }
+        self.block(block)?.get(usize::from(index)).copied()
     }
 
     /// Puts `data` into `block` from `index` on (what a read brings back).
     pub fn fill(&mut self, block: u8, index: usize, data: &[u8]) {
-        let target: &mut [u8] = match block {
-            0 => &mut self.mix,
-            COMMON => &mut self.common,
-            tone => {
-                let Some(tone) = self.tones.get_mut(usize::from(tone) - 1) else {
-                    return;
-                };
-                tone
-            }
+        let Some(target) = self.block_mut(block) else {
+            return;
         };
         for (slot, &byte) in target.iter_mut().skip(index).zip(data) {
             *slot = byte;
@@ -545,6 +556,7 @@ pub const STEP_WAVE: i16 = 12;
 /// The LFO wave that ignores the rate, in [`LFO_WAVES`].
 const CHAOS_WAVE: i16 = 10;
 
+/// The LFO waves, by value.
 const LFO_WAVES: [&str; 13] = [
     "Sine",
     "Triangle",
@@ -829,18 +841,23 @@ impl LayerControl {
         }
     }
 
+    /// A layer's four switches for the red pad's route, read and written
+    /// together rather than as its encoding's bytes.
+    const fn is_switches(self) -> bool {
+        matches!(self.spec().0, At::Switches)
+    }
+
     /// Where it is for layer `layer` (0–3) and modulation route `route`
     /// (0–3), and how it's written.
     const fn place(self, layer: u8, route: u8) -> (Place, Encoding) {
         let (at, encoding) = self.spec();
-        let (_, source) = route_source(route);
         let place = match at {
             At::Mix(index) => (0, index),
             At::Row(index) => (0, index + 9 * layer),
             At::Tone(index) => (layer + 1, index),
             At::Common(index) => (COMMON, index),
-            At::Target(n) => (COMMON, source + 1 + 2 * n),
-            At::Amount(n) => (COMMON, source + 2 + 2 * n),
+            At::Target(n) => route_target(route, n),
+            At::Amount(n) => route_amount(route, n),
             At::Switches => (layer + 1, ROUTE_SWITCHES + ROUTE_TARGETS * route),
         };
         (place, encoding)
@@ -914,27 +931,12 @@ impl LayerControl {
             Self::Lfo1Offset | Self::Lfo2Offset => (0, 4),
             Self::FxmDepth => (0, 16),
             Self::Structure12 | Self::Structure34 => (0, 9),
-            Self::Step1
-            | Self::Step2
-            | Self::Step3
-            | Self::Step4
-            | Self::Step5
-            | Self::Step6
-            | Self::Step7
-            | Self::Step8
-            | Self::Step9
-            | Self::Step10
-            | Self::Step11
-            | Self::Step12
-            | Self::Step13
-            | Self::Step14
-            | Self::Step15
-            | Self::Step16 => (-36, 36),
+            step if step.is_step() => (-36, 36),
             Self::Coarse => (-48, 48),
             Self::Fine => (-50, 50),
             Self::PitchDepth => (-12, 12),
             Self::FilterType => (0, 6),
-            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => (0, 33),
+            target if target.target().is_some() => (0, 33),
             Self::Lfo1Wave | Self::Lfo2Wave => (0, 12),
             Self::VelocityLow | Self::VelocityHigh => (1, 127),
             _ => (0, 127),
@@ -986,12 +988,10 @@ impl LayerControl {
             Self::Structure12 | Self::Structure34 => Choices::Listed(STRUCTURES.len(), |n| {
                 (i16::try_from(n).unwrap_or_default(), STRUCTURES[n].0)
             }),
-            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => {
-                Choices::Listed(OFFERED_TARGETS.len(), |n| {
-                    let target = OFFERED_TARGETS[n];
-                    (target, MOD_TARGETS[target.unsigned_abs() as usize])
-                })
-            }
+            target if target.target().is_some() => Choices::Listed(OFFERED_TARGETS.len(), |n| {
+                let target = OFFERED_TARGETS[n];
+                (target, MOD_TARGETS[target.unsigned_abs() as usize])
+            }),
             _ => Choices::None,
         }
     }
@@ -1001,12 +1001,7 @@ impl LayerControl {
     /// (`Vibrato`); anything else as [`Self::text`].
     #[must_use]
     pub fn short_text(self, value: i16) -> String {
-        let structure = || {
-            usize::try_from(value)
-                .ok()
-                .and_then(|index| STRUCTURES.get(index))
-                .map(|&(_, short)| short)
-        };
+        let structure = || entry(&STRUCTURES, value).map(|&(_, short)| short);
         let target = || match value {
             9 => Some("Vibrato"),
             11 => Some("Wah"),
@@ -1043,27 +1038,18 @@ impl LayerControl {
             (Self::AlternatePan, v) => codec::pan_offset(v),
             // Above 127, a note value of the tempo.
             (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > 127 => {
-                usize::try_from(v - 128)
-                    .ok()
-                    .and_then(|i| NOTE_VALUES.get(i))
-                    .map_or_else(|| v.to_string(), |&note| note.into())
+                entry(&NOTE_VALUES, v - 128).map_or_else(|| v.to_string(), |&note| note.into())
             }
-            (Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4, v) => {
-                usize::try_from(v)
-                    .ok()
-                    .and_then(|v| MOD_TARGETS.get(v))
-                    .map_or_else(|| v.to_string(), |&name| name.into())
+            (control, v) if control.target().is_some() => {
+                entry(&MOD_TARGETS, v).map_or_else(|| v.to_string(), |&name| name.into())
             }
-            (Self::RandomPitch, v) => usize::try_from(v)
-                .ok()
-                .and_then(|v| RANDOM_CENTS.get(v))
-                .map_or_else(
-                    || v.to_string(),
-                    |&cents| match cents {
-                        0 => "Off".into(),
-                        cents => format!("±{cents}¢"),
-                    },
-                ),
+            (Self::RandomPitch, v) => entry(&RANDOM_CENTS, v).map_or_else(
+                || v.to_string(),
+                |&cents| match cents {
+                    0 => "Off".into(),
+                    cents => format!("±{cents}¢"),
+                },
+            ),
             (Self::FxmColor, v) => (v + 1).to_string(),
             // In tens: 10 is an octave's worth per octave.
             (control, v) if control.in_tens() && v > 0 => format!("+{}", v * 10),
@@ -1076,7 +1062,7 @@ impl LayerControl {
     /// Its bytes' places for layer `layer` and modulation route `route`.
     pub fn places(self, layer: u8, route: u8) -> impl Iterator<Item = Place> {
         let ((block, index), encoding) = self.place(layer, route);
-        let size = if self.spec().0 == At::Switches {
+        let size = if self.is_switches() {
             ROUTE_TARGETS
         } else {
             encoding.size()
@@ -1166,12 +1152,10 @@ impl LayerControl {
         } else {
             0
         };
-        let ((block, index), encoding) = self.place(layer, route);
-        if self.spec().0 == At::Switches {
-            return i16::from(
-                (index..index + ROUTE_TARGETS).any(|index| byte((block, index)) != 0),
-            );
+        if self.is_switches() {
+            return i16::from(self.places(layer, route).any(|place| byte(place) != 0));
         }
+        let ((block, index), encoding) = self.place(layer, route);
         encoding.decode(|offset| byte((block, index + offset)))
     }
 
@@ -1208,9 +1192,10 @@ impl LayerControl {
         let value = value.clamp(low, high);
         let ((block, index), encoding) = self.place(layer, route);
         let bytes = encoding.encode(value);
-        if self.spec().0 == At::Switches {
-            return (index..index + ROUTE_TARGETS)
-                .map(|index| ((block, index), bytes[0]))
+        if self.is_switches() {
+            return self
+                .places(layer, route)
+                .map(|place| (place, bytes[0]))
                 .collect();
         }
         (index..)
@@ -1218,6 +1203,13 @@ impl LayerControl {
             .map(|(index, byte)| ((block, index), byte))
             .collect()
     }
+}
+
+/// The entry of `table` at `value`, if it's in range.
+fn entry<T>(table: &[T], value: i16) -> Option<&T> {
+    usize::try_from(value)
+        .ok()
+        .and_then(|index| table.get(index))
 }
 
 /// Whether `place` is one of layer `layer`'s own settings: its, and not
