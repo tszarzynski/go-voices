@@ -197,7 +197,7 @@ struct HelpView: View {
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),
             point("Save one", "from the menu on its name, at the top left; once it's changed, Save updates it."),
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
-            point("New,", "in the same menu, starts again from one part with no sound and every setting the keyboard's own; a sound's menu starts one with that sound. Revert to Saved throws a preset's changes away. Before you leave unsaved changes, the app asks whether to save them."),
+            point("New,", "in the same menu, starts again from one part playing 88StageGrand, every setting the keyboard's own; a sound's menu starts one with that sound. Revert to Saved throws a preset's changes away. Before you leave unsaved changes, the app asks whether to save them."),
         ]),
         Topic(icon: "gearshape", title: "The keyboard sheet", points: [
             point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), and the tempo that synced LFOs follow."),

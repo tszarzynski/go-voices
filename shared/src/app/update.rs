@@ -337,24 +337,16 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     commit(model, bytes)
 }
 
-/// Starts again from a clean slate: one part on every key, playing `sound`,
-/// every setting the keyboard's own, nothing loaded. The presets stay.
+/// Starts again from a clean slate: one part on every key, playing `sound`
+/// (picked, so put in the recents) or [`DEFAULT_SOUND`], every setting the
+/// keyboard's own, nothing loaded. The presets stay.
 fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event> {
-    let was = model.picked(0);
     let mut bytes = replace(model, &Setup::clean());
     model.editing = 0;
     model.loaded = None;
-    model.parts[0].sound = sound;
-    match sound {
-        Some(id) => played(model, id),
-        // No sound picked leaves the keyboard's: the one part 1 had is
-        // written again as it's made, so its own settings and layer edits
-        // (which only a sound written clears) go too.
-        None => {
-            if let Some(patch) = was.and_then(|id| model.patch(id)) {
-                bytes.extend(go_keys::part_patch(model.part(0), patch));
-            }
-        }
+    if let Some(id) = sound {
+        model.parts[0].sound = Some(id);
+        played(model, id);
     }
     bytes.extend(rewritten(model));
     commit(model, bytes)

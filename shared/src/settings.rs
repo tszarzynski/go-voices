@@ -20,7 +20,7 @@ use serde_with::{DefaultOnError, VecSkipError, serde_as};
 use catalogue::Patch;
 
 use crate::{
-    app::{CHANNELS, Model, RECENTS},
+    app::{CHANNELS, DEFAULT_SOUND, Model, RECENTS},
     go_keys,
     layer::{self, Place},
     layers::Layers,
@@ -75,12 +75,16 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// What the app plays on first launch, and New starts again from: one
-    /// part on every key, no sound picked, nothing changed.
+    /// What New starts again from: one part on every key playing
+    /// [`DEFAULT_SOUND`], nothing changed.
     #[must_use]
     pub fn clean() -> Self {
+        let (msb, lsb, pc) = DEFAULT_SOUND;
         Self {
-            parts: Vec::from([PartSetup::default()]),
+            parts: Vec::from([PartSetup {
+                sound: Some(format!("{msb}.{lsb}.{pc}")),
+                ..PartSetup::default()
+            }]),
             system_edits: Vec::new(),
         }
     }

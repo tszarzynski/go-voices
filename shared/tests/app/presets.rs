@@ -330,12 +330,21 @@ fn clean_slate(patch: Vec<u8>) -> Vec<u8> {
     bytes
 }
 
-/// What a fresh start keeps as playing: one part, no sound, no edits.
+/// What New keeps as playing: one part, the first sound (88StageGrand,
+/// 87·64·1), no edits.
 fn fresh() -> Setup {
     Setup {
-        parts: Vec::from([PartSetup::default()]),
+        parts: Vec::from([PartSetup {
+            sound: Some("87.64.1".into()),
+            ..PartSetup::default()
+        }]),
         system_edits: Vec::new(),
     }
+}
+
+/// The first sound, as New writes it to part 1.
+fn grand_on_1() -> Vec<u8> {
+    go_keys::part_patch(1, &patch("88StageGrand"))
 }
 
 #[test]
@@ -358,16 +367,14 @@ fn new_starts_from_a_clean_slate() {
     assert_eq!(zones.len(), 1);
     let zone = &zones[0];
     assert_eq!((zone.part, zone.low, zone.high), (0, 0, 127));
-    assert_eq!(zone.sound, "—", "no sound");
+    assert_eq!(zone.sound, "88StageGrand", "the first sound");
     assert!(zone.editing && !zone.muted);
-    assert_eq!(view.current, None, "no sound picked");
     let saved = shell.saved.clone().unwrap();
-    assert_eq!(saved.setup, fresh(), "no sound, settings or layers");
+    assert_eq!(saved.setup, fresh(), "no settings or layers");
     assert_eq!(saved.loaded, None);
     assert_eq!(saved.presets, presets, "the presets as they were");
-    // Part 1's sound written again as it's made, so its changes on the
-    // keyboard go; then every setting at the keyboard's own.
-    shell.assert_sent(clean_slate(go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+    // The first sound, then every setting at the keyboard's own.
+    shell.assert_sent(clean_slate(grand_on_1()));
 }
 
 #[test]
@@ -390,24 +397,28 @@ fn new_with_a_sound_plays_it_on_every_key() {
     assert_eq!(
         Setup {
             parts: Vec::from([PartSetup {
-                sound: None,
+                sound: Some("87.64.1".into()),
                 ..setup.parts[0].clone()
             }]),
             ..setup
         },
-        fresh()
+        fresh(),
+        "the clean slate, but for its sound"
     );
     shell.assert_sent(clean_slate(go_keys::part_patch(1, &patch("JUNO Piano 1"))));
 }
 
 #[test]
 fn new_asks_nothing_when_nothing_has_changed() {
-    // A fresh start: written at once, with no sound to write again.
+    // A fresh start, with no sound picked: written at once.
     let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved);
-    shell.assert_sent(clean_slate(Vec::new()));
+    shell.assert_sent(clean_slate(grand_on_1()));
+    // New again, unchanged: nothing to ask either.
+    shell.send(Event::NewPreset(None));
+    assert!(!shell.view().unsaved);
 
     // A preset loaded, unchanged.
     let (mut shell, _) = with_a_preset();
@@ -507,12 +518,13 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
     );
 
     // The name let go: New is let go too.
+    shell.send(Event::Select(piano));
     shell.send(Event::NewPreset(None));
     shell.send(Event::Unsaved(Answer::Save));
     shell.send(Event::NamePreset(false));
     let view = shell.view();
     assert!(!view.naming && !view.unsaved);
-    assert_eq!(view.layout.zones[0].sound, "88StageGrand", "still");
+    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "still");
     assert_eq!(shell.saved.clone().unwrap().presets.len(), 1);
     // A later save is only a save.
     shell.send(Event::SavePreset {
@@ -593,7 +605,7 @@ fn new_with_seamless_switching_goes_to_the_idle_part() {
     shell.send(Event::NewPreset(None));
     let bytes = &shell.sent[0].1;
     assert!(
-        bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))),
+        bytes.starts_with(&grand_on_1()),
         "part 1, not part 5 that's sounding"
     );
     assert!(contains(bytes, &go_keys::zone(5, Zone::OFF)));

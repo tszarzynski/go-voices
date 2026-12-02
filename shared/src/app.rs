@@ -33,7 +33,9 @@ use crate::{
     layers::{self, Tab},
     part::{Control, Edits, Scope, Target},
     parts::{self, Layout, Part},
-    settings::{self, LoadSettings, Preset, SaveSettings, Settings, Setup, StoredSettings},
+    settings::{
+        self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
+    },
     view::{self, ShowTexts, ViewModel},
 };
 
@@ -47,6 +49,10 @@ use update::*;
 
 /// How many picks the Recent tab keeps.
 pub const RECENTS: usize = 20;
+
+/// The sound New starts with, by bank (MSB, LSB) and program: the
+/// catalogue's first, 88StageGrand.
+pub const DEFAULT_SOUND: (u8, u8, u8) = (87, 64, 1);
 
 /// The MIDI channels.
 pub const CHANNELS: RangeInclusive<u8> = 1..=16;
@@ -114,8 +120,9 @@ pub enum Event {
     /// playing has unsaved changes ([`crate::ViewModel::unsaved`]).
     RecallPreset(u32),
     /// Start again from a clean slate: one part on every key, with this
-    /// sound (by [`crate::RowView::id`]) or none, every setting the
-    /// keyboard's own, nothing loaded. Asks first, as `RecallPreset` does.
+    /// sound (by [`crate::RowView::id`]) or with none, [`DEFAULT_SOUND`];
+    /// every setting the keyboard's own, nothing loaded. Asks first, as
+    /// `RecallPreset` does.
     NewPreset(Option<u32>),
     /// The answer to whether to save the changes first.
     Unsaved(Answer),
@@ -516,10 +523,18 @@ impl Model {
     }
 
     /// Whether what's playing has changes not kept in a preset: the preset
-    /// loaded is edited, or with none, it isn't the clean slate New starts.
+    /// loaded is edited, or with none, it isn't the clean slate New starts
+    /// nor the first launch's, which has no sound picked.
     pub(crate) fn unsaved(&self) -> bool {
         self.loaded().map_or_else(
-            || settings::setup(self) != Setup::clean(),
+            || {
+                let setup = settings::setup(self);
+                let first = Setup {
+                    parts: Vec::from([PartSetup::default()]),
+                    system_edits: Vec::new(),
+                };
+                setup != Setup::clean() && setup != first
+            },
             |(_, edited)| edited,
         )
     }
