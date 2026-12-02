@@ -1065,3 +1065,87 @@ fn the_changed_tab_lists_each_layer_s_settings_and_resets_one() {
     assert_eq!(changed_layers(&shell), []);
     assert!(!shell.view().editor.unwrap().edited);
 }
+
+/// The diagram's block for `section`.
+fn block(shell: &Shell, section: Section) -> BlockView {
+    let view = layers(shell);
+    view.path
+        .into_iter()
+        .chain(view.movers)
+        .chain(view.shared)
+        .find(|block| block.section == section)
+        .unwrap_or_else(|| panic!("{section:?} drawn"))
+}
+
+fn set_layer(shell: &mut Shell, control: LayerControl, value: i16) {
+    shell.send(Event::SetLayerControl { control, value });
+}
+
+#[test]
+fn a_block_s_reset_puts_back_that_block_of_the_selected_layer() {
+    let mut shell = layers_read();
+    set_layer(&mut shell, LayerControl::Cutoff, 90);
+    set_layer(&mut shell, LayerControl::Level, 50);
+    shell.send(Event::SelectLayer(1));
+    set_layer(&mut shell, LayerControl::Cutoff, 80);
+    shell.send(Event::SelectLayer(0));
+    shell.sent.clear();
+    shell.send(Event::ResetSection(Section::Filter));
+    let cutoff = LayerControl::Cutoff.places(0, 0).next().unwrap();
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(
+        sets(&sent, &written(&[(cutoff, 40)])),
+        "the cutoff written back"
+    );
+    assert!(
+        !block(&shell, Section::Filter).edited,
+        "the filter put back"
+    );
+    assert!(block(&shell, Section::Amp).edited, "the amp left alone");
+    shell.send(Event::SelectLayer(1));
+    assert!(
+        block(&shell, Section::Filter).edited,
+        "layer 2's left alone"
+    );
+}
+
+#[test]
+fn with_every_layer_a_block_s_reset_puts_back_each() {
+    let mut shell = layers_read();
+    shell.send(Event::EditAllLayers(true));
+    set_layer(&mut shell, LayerControl::Cutoff, 90);
+    shell.sent.clear();
+    shell.send(Event::ResetSection(Section::Filter));
+    assert_ne!(shell.sent, [], "sent");
+    for layer in 0..4 {
+        shell.send(Event::EditAllLayers(false));
+        shell.send(Event::SelectLayer(layer));
+        assert!(!block(&shell, Section::Filter).edited, "layer {layer}");
+    }
+}
+
+#[test]
+fn the_mix_and_modulation_reset_whole() {
+    let mut shell = layers_read();
+    set_layer(&mut shell, LayerControl::Structure12, 4);
+    shell.send(Event::SetLayerKeys { low: 48, high: 72 });
+    shell.send(Event::SelectLayer(2));
+    shell.send(Event::SetLayerKeys { low: 40, high: 60 });
+    shell.send(Event::ToggleFollowsModulation(1));
+    set_layer(&mut shell, LayerControl::Cutoff, 90);
+    assert!(block(&shell, Section::Mix).edited);
+    assert!(block(&shell, Section::Modulation).edited);
+    shell.sent.clear();
+    shell.send(Event::ResetSection(Section::Mix));
+    assert_ne!(shell.sent, [], "sent");
+    assert!(!block(&shell, Section::Mix).edited, "the mix put back");
+    let cards = layers(&shell).cards;
+    assert_eq!((cards[0].low, cards[2].low), (0, 0), "every layer's keys");
+    assert!(block(&shell, Section::Modulation).edited, "modulation left");
+    shell.send(Event::ResetSection(Section::Modulation));
+    assert!(!block(&shell, Section::Modulation).edited);
+    assert!(
+        block(&shell, Section::Filter).edited,
+        "the filter left alone"
+    );
+}

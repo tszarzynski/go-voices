@@ -24,7 +24,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::Model,
     browse, go_keys,
-    layer::{self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, Sound},
+    layer::{
+        self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, Section,
+        Sound,
+    },
 };
 
 mod edit;

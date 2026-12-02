@@ -189,6 +189,15 @@ struct BlockButton: View {
     let block: BlockView
     let send: (Event) -> Void
 
+    /// What its reset puts back: the whole sound's blocks whole, a layer's
+    /// on the layers selected.
+    private var resetScope: String {
+        switch block.section {
+        case .mix, .modulation: "it for the whole sound"
+        default: "it on the layer selected, or every one with All"
+        }
+    }
+
     var body: some View {
         let pad = Pad.picked(block.selected)
         Button { send(.showSection(block.section)) } label: {
@@ -233,7 +242,11 @@ struct BlockButton: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [block.name: $0] }
-        .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "Click to show its settings below."))
+        .contextMenu {
+            Button("Reset \(block.name)") { send(.resetSection(block.section)) }
+                .disabled(!block.edited)
+        }
+        .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
         .accessibilityLabel(block.name)
         .accessibilityValue(
             [block.summary, block.detail, block.link, block.edited ? "Changed" : ""]

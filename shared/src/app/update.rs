@@ -630,6 +630,7 @@ pub(super) fn edit_layers(model: &mut Model, event: &Event) -> Command<Effect, E
         Event::SetLayerControl { control, value } => layers::set(model, control, value),
         Event::ResetLayerControl(control) => layers::reset(model, control),
         Event::ResetLayer(layer) => layers::reset_layer(model, layer),
+        Event::ResetSection(section) => layers::reset_section(model, section),
         Event::PasteLayer(layer) => layers::paste(model, layer),
         Event::ToggleLayer(layer) => layers::toggle(model, layer),
         Event::ToggleFollowsModulation(layer) => layers::toggle_follows(model, layer),

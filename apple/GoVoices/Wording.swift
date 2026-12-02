@@ -11,10 +11,13 @@ enum Wording {
     static let doubleTap = "Double-click"
     /// How to see a control's tooltip.
     static let hover = "Hover over a knob"
+    /// How to open a context menu, mid-sentence.
+    static let menu = "right-click"
     #else
     static let tap = "Tap"
     static let doubleTap = "Double-tap"
     static let hover = "With a trackpad, hover over a knob"
+    static let menu = "touch and hold"
     #endif
 
     /// On the Mac, how the keys step through the list; the clause is empty

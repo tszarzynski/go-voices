@@ -377,6 +377,33 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
     })
 }
 
+/// Puts a block of the diagram back as the sound had it, every place its
+/// changed mark looks at: a layer's block on the layers a change to each
+/// of its settings goes to; the Mix on every layer, with the whole sound's
+/// settings; Modulation whole, its routes and which layers follow it.
+pub fn reset_section(model: &mut Model, section: Section) -> Vec<u8> {
+    let controls = section.groups().iter().flat_map(|&(_, controls)| controls);
+    let mut places: BTreeSet<Place> = controls
+        .flat_map(|&control| {
+            let layers = if section == Section::Mix {
+                (0..LAYERS).collect()
+            } else {
+                linked(model, control)
+            };
+            layers
+                .into_iter()
+                .flat_map(move |layer| control.places(layer, 0))
+        })
+        .collect();
+    if section == Section::Wave {
+        places.extend(reached(model).into_iter().flat_map(layer::wave_places));
+    }
+    let modulation = section == Section::Modulation;
+    reset_where(model, |place| {
+        places.contains(&place) || modulation && layer::in_modulation(place)
+    })
+}
+
 /// Puts a layer's own settings back as the sound had them (whether it
 /// follows the red pad is the Modulation block's).
 pub fn reset_layer(model: &mut Model, layer: u8) -> Vec<u8> {

@@ -162,6 +162,10 @@ pub enum Event {
     ResetLayerControl(LayerControl),
     /// Put this layer's own settings (from 0) back as the sound had them.
     ResetLayer(u8),
+    /// Put a block of the Layers diagram back as the sound had it: a
+    /// layer's block on the layers an edit reaches (the selected one, or
+    /// with All every playing one); the Mix or Modulation whole.
+    ResetSection(Section),
     /// Play one layer alone, or with `None`, all of them again.
     SoloLayer(Option<u8>),
     /// Show this part of the layer in the Layers tab.
@@ -695,6 +699,7 @@ impl GoVoices {
             Event::SetLayerControl { .. }
             | Event::ResetLayerControl(_)
             | Event::ResetLayer(_)
+            | Event::ResetSection(_)
             | Event::PasteLayer(_)
             | Event::ToggleLayer(_)
             | Event::ToggleFollowsModulation(_)
