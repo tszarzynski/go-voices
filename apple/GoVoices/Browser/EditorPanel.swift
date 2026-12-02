@@ -45,8 +45,10 @@ struct EditorPanel: View {
                     .accessibilityLabel("Compare")
                     .accessibilityAction { send(.compare(!editor.comparing)) }
                 // Closed with Edit, on the lit lane.
-                Button("Reset") { send(.resetEditor) }
-                .help(tip("Puts this tab's settings back as they were.", "Click to reset them."))
+                let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
+                Button(tab.resetLabel) { send(.resetEditor) }
+                .help(tip(tab.resetHelp, "Click to reset them."))
+                .accessibilityLabel(tab.resetLabel)
                 .buttonStyle(EditPadStyle())
                 .disabled(!editor.edited)
                 .inactive(!editor.edited)

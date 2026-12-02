@@ -129,7 +129,25 @@ extension Tab {
         switch self {
         case .part: "Part: how you play this part. Level, play, mono and glide, tuning, offsets and effect sends. Kept when you pick another sound; Sound's leaves a setting to the sound."
         case .layers: "Layers (Roland's tones): each layer's own path, wave to amp, and what moves it; how they mix and the keys each plays, and the modulation (the red pad). Reset when you pick another sound."
-        case .changed: "Changed: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset puts back all of them."
+        case .changed: "Changed: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset All puts back all of them."
+        }
+    }
+
+    /// The editor's Reset, named for what it puts back in this tab.
+    var resetLabel: String {
+        switch self {
+        case .part: "Reset Part"
+        case .layers: "Reset All Layers"
+        case .changed: "Reset All"
+        }
+    }
+
+    /// What Reset puts back in this tab, for its tooltip.
+    var resetHelp: String {
+        switch self {
+        case .part: "Puts this part's settings back to their defaults: level, pan, octave, mono and glide, tuning, offsets and sends. Its sound, layers and keys stay."
+        case .layers: "Puts all four layers, the mix and the modulation back as the sound was made."
+        case .changed: "Puts back everything listed: the part's settings and its layers."
         }
     }
 }
