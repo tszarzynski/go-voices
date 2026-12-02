@@ -107,6 +107,63 @@ fn sound_again(model: &Model, index: usize) -> Vec<u8> {
     bytes
 }
 
+/// Starts or ends a compare of the part being edited: while it's on, the
+/// part plays its sound as it was made. Nothing kept changes, so nothing's
+/// saved and the preset isn't edited.
+pub(super) fn compare(model: &mut Model, on: bool) -> Command<Effect, Event> {
+    let index = model.editing();
+    if !on || model.comparing.is_some_and(|comparing| comparing != index) {
+        let end = end_compare(model);
+        if !on {
+            return end.and(render());
+        }
+        return end.and(compare(model, on));
+    }
+    if model.comparing.is_some() || !model.comparable(index) {
+        return Command::done();
+    }
+    model.comparing = Some(index);
+    let bytes = as_made(model, index);
+    send(model, &bytes).and(render())
+}
+
+/// Ends a compare, if one is on: the part as it is again, its sound,
+/// settings and layers.
+pub(super) fn end_compare(model: &mut Model) -> Command<Effect, Event> {
+    match model.comparing.take() {
+        Some(index) if index < model.parts.len() => {
+            let bytes = sound_again(model, index);
+            send(model, &bytes)
+        }
+        _ => Command::done(),
+    }
+}
+
+/// Part `index`'s sound as it was made: written again, which puts its
+/// layers back as the sound's own, with every setting the keyboard's,
+/// octave too. Its keys stay, and a muted part stays silent.
+fn as_made(model: &Model, index: usize) -> Vec<u8> {
+    let Some(sound) = model.sound(index) else {
+        return Vec::new();
+    };
+    let scope = Scope::Part(model.part(index));
+    let defaults: Edits = Control::part_controls()
+        .filter(|&control| control != Control::Octave)
+        .map(|control| (control, control.default(parts::scope(index))))
+        .collect();
+    let mut bytes = go_keys::part_patch(model.part(index), sound);
+    bytes.extend(go_keys::settings(scope, &defaults));
+    if model.parts[index].muted {
+        bytes.extend(level(model, index));
+    }
+    bytes.extend(go_keys::setting(
+        scope,
+        Control::Octave,
+        Control::Octave.default(parts::scope(index)),
+    ));
+    bytes
+}
+
 /// Puts back one change the Changed tab lists.
 pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect, Event> {
     let bytes = match change {

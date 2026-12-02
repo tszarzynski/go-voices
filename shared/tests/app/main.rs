@@ -9,6 +9,7 @@
 mod shell;
 
 mod browse;
+mod compare;
 mod keyboard;
 mod layers;
 mod parts;

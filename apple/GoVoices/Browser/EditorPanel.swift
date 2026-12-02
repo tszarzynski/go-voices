@@ -36,6 +36,14 @@ struct EditorPanel: View {
                     .help(editor.scope)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .layoutPriority(-1)
+                // Held: the sound as it was made, without the edits.
+                Button("Compare") {}
+                    .buttonStyle(ComparePadStyle(on: editor.comparing) { send(.compare($0)) })
+                    .help(tip("Compare: hear the sound as it was made.", "Hold to hear it without your changes; let go to hear them again."))
+                    .disabled(!editor.compare)
+                    .inactive(!editor.compare)
+                    .accessibilityLabel("Compare")
+                    .accessibilityAction { send(.compare(!editor.comparing)) }
                 // Closed with Edit, on the lit lane.
                 Button("Reset") { send(.resetEditor) }
                 .help(tip("Puts this tab's settings back as they were.", "Click to reset them."))
@@ -131,5 +139,17 @@ private struct ChangedRow: View {
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.tight)
         .frame(minHeight: GoKeys.row)
+    }
+}
+
+/// The Compare pad: silver while it's held. Reports each press and
+/// release, a cancelled press too, as `isPressed` goes back to false.
+private struct ComparePadStyle: ButtonStyle {
+    let on: Bool
+    let pressed: (Bool) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        EditPadStyle(on: on || configuration.isPressed).makeBody(configuration: configuration)
+            .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }
     }
 }

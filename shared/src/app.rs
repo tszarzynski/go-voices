@@ -230,6 +230,10 @@ pub enum Event {
     /// Put back everything the Edit panel's tab showing changes: the part's
     /// settings, its sound's layers, or in the Changed tab both.
     ResetEditor,
+    /// Hear the part being edited's sound as it was made (true), without
+    /// its settings or layer edits, or hear them again (false). Changes
+    /// nothing kept; any other change ends it first.
+    Compare(bool),
     /// Connect to a device, or disconnect it, or stop connecting to it.
     ToggleDevice {
         /// The device's id, as the shell listed it.
@@ -364,6 +368,9 @@ pub struct Model {
     pub(crate) layer: u8,
     /// The layer playing alone, if one is.
     pub(crate) solo: Option<u8>,
+    /// The part heard as its sound was made (`Compare`), if one is: its
+    /// edits stay as they are, unsent.
+    pub(crate) comparing: Option<usize>,
     /// Every playing layer is edited at once (`EditAllLayers`).
     pub(crate) all_layers: bool,
     /// The part of the layer the Layers tab shows (`ShowSection`).
@@ -419,6 +426,7 @@ impl Default for Model {
             tab: Tab::Part,
             layer: 0,
             solo: None,
+            comparing: None,
             all_layers: false,
             section: Section::Wave,
             copied: None,
@@ -517,6 +525,16 @@ impl Model {
             .unwrap_or_else(|| control.default(parts::scope(index)))
     }
 
+    /// Part `index` has a sound of the app's and edits to compare it
+    /// without: its settings or its layers.
+    pub(crate) fn comparable(&self, index: usize) -> bool {
+        self.sound(index).is_some()
+            && self
+                .parts
+                .get(index)
+                .is_some_and(|part| !part.edits.is_empty() || !part.layers.edits.is_empty())
+    }
+
     /// The sound picked for part `index`.
     pub(crate) fn picked(&self, index: usize) -> Option<usize> {
         self.parts.get(index)?.sound
@@ -599,6 +617,24 @@ impl App for GoVoices {
     type Effect = Effect;
 
     fn update(&self, event: Event, model: &mut Model) -> Command<Effect, Event> {
+        // Anything else from the shell ends a compare first, so the
+        // keyboard has the edits again before they change.
+        let end = match event {
+            Event::Compare(on) => return compare(model, on),
+            Event::Midi(_) | Event::Loaded(_) | Event::Paced(_) => Command::done(),
+            _ => end_compare(model),
+        };
+        end.and(Self::handle(event, model))
+    }
+
+    fn view(&self, model: &Model) -> ViewModel {
+        view::view_model(model)
+    }
+}
+
+impl GoVoices {
+    /// What an event does, a compare ended.
+    fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform } => start(model, platform),
             Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref()),
@@ -695,10 +731,7 @@ impl App for GoVoices {
                 apply(model, update)
             }
             Event::Paced(paced) => model.midi.paced(paced),
+            Event::Compare(_) => Command::done(),
         }
-    }
-
-    fn view(&self, model: &Model) -> ViewModel {
-        view::view_model(model)
     }
 }

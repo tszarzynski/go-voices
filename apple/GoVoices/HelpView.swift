@@ -194,6 +194,7 @@ struct HelpView: View {
             point(Wording.hover, "to see what it does to the sound."),
             point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play."),
             point("Changed settings", "show a red ring; Reset puts the tab back as it was."),
+            point("Compare,", "beside Reset: hold it to hear the sound as it was made, without your changes; let go to hear them again."),
             point("Changed:", "every setting you've changed, of the part and of each layer (Layer 2 · Filter · Cutoff, Layer 2 · Wave), with its value, to put back one at a time; its Reset puts back all of them."),
         ]),
         Topic(icon: "square.stack", title: "Presets", points: [

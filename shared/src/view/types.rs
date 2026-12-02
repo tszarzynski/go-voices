@@ -265,6 +265,10 @@ pub struct EditorView {
     pub groups: Vec<GroupView>,
     /// Anything in the tab showing to reset (`ResetEditor`).
     pub edited: bool,
+    /// The part has a sound and edits to hear it without (`Compare`).
+    pub compare: bool,
+    /// It's heard as its sound was made, while Compare is held.
+    pub comparing: bool,
     /// For `ShowTab`: Part, Layers, Changed.
     pub tabs: Vec<TabView>,
     /// In the Layers tab, the sound's layers.

@@ -275,6 +275,8 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             Vec::new()
         },
         edited,
+        compare: model.comparable(model.editing()),
+        comparing: model.comparing == Some(model.editing()),
         tabs: [Tab::Part, Tab::Layers, Tab::Changed]
             .into_iter()
             .map(|tab| TabView {
