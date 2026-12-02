@@ -60,9 +60,3 @@ struct EditorPanel: View {
         }
     }
 }
-
-extension SectionView {
-    /// Which run of the list it is: a category can come in several runs,
-    /// so its title and first sound.
-    var key: String { "\(title)·\(rows.first?.id ?? 0)" }
-}

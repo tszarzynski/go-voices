@@ -37,6 +37,7 @@ struct KeyAxis {
 /// Dragging a range of keys drawn as a band: a part's lane, a layer's
 /// keys. Near either end, the drag moves that end; on the band, the whole
 /// range, its width kept.
+@MainActor
 struct RangeGrip {
     enum Grip: Equatable {
         case low, high

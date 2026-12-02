@@ -22,8 +22,9 @@ let midiLog = Logger(subsystem: "com.tszarzynski.govoices", category: "midi")
 /// their sources, as strings; sounds go to the destination of the same
 /// entity.
 ///
-/// The generated `Core` dispatches effects on the main actor, and CoreMIDI's
-/// callbacks hop there, so all state is main-actor isolated.
+/// The generated `Core` dispatches effects on the main actor (timers from
+/// tasks of their own, which hop there), and CoreMIDI's callbacks hop
+/// there too, so all state is main-actor isolated.
 @MainActor
 final class MidiShell: EffectHandler {
     private var client = MIDIClientRef()
@@ -34,14 +35,16 @@ final class MidiShell: EffectHandler {
     private var connections: [MIDIUniqueID: EffectSink<Connection>] = [:]
     /// Where each connection sends to, found once when it connects.
     private var destinations: [MIDIUniqueID: MIDIEndpointRef] = [:]
-    /// The core's timers still running, to cancel when cleared.
-    private var timers: [TimerId: Task<Void, Never>] = [:]
+    /// The core's timers still running, by id, to cancel when cleared.
+    private var timers: [UInt64: Task<Void, Never>] = [:]
+    /// Timers cleared before they started: the core's two requests reach
+    /// the main actor in either order. One cleared after it fired stays
+    /// here, a few bytes, as ids aren't used again.
+    private var cleared: Set<UInt64> = []
     private let pairing: Pairing
-    private let defaults: UserDefaults
 
-    init(pairing: Pairing, defaults: UserDefaults = .standard) {
+    init(pairing: Pairing) {
         self.pairing = pairing
-        self.defaults = defaults
         // Each step's status is logged: if one fails, no keyboard shows,
         // and the log says why.
         let created = MIDIClientCreateWithBlock("GoVoices" as CFString, &client) { @Sendable [weak self] notification in
@@ -81,12 +84,13 @@ final class MidiShell: EffectHandler {
     }
 
     nonisolated func connectMidi(_ operation: ConnectMidi, into sink: EffectSink<Connection>) {
-        MainActor.assumeIsolated { connect(operation.deviceId, sink) }
+        let id = operation.deviceId
+        MainActor.assumeIsolated { connect(id, sink) }
     }
 
     nonisolated func disconnectMidi(_ operation: DisconnectMidi) {
+        guard let uid = MIDIUniqueID(operation.deviceId) else { return }
         MainActor.assumeIsolated {
-            guard let uid = MIDIUniqueID(operation.deviceId) else { return }
             connections.removeValue(forKey: uid)
             destinations.removeValue(forKey: uid)
             if let source = source(uid) {
@@ -117,44 +121,64 @@ final class MidiShell: EffectHandler {
     }
 
     nonisolated func transmitMidi(_ operation: TransmitMidi) {
-        MainActor.assumeIsolated { transmit(operation.data, to: operation.deviceId) }
+        let id = operation.deviceId
+        guard case let .ump(words) = operation.data, !words.isEmpty else {
+            midiLog.error("send to \(id, privacy: .public): not UMP")
+            return
+        }
+        MainActor.assumeIsolated { transmit(words, to: id) }
     }
 
     // MARK: - EffectHandler: timers
 
-    /// Answers once `duration` has passed (or the timer is cleared).
+    /// Answers once `duration` has passed, or at once if it was cleared.
     nonisolated func notifyAfter(_ operation: NotifyAfter) async -> TimerId {
-        let nanoseconds = operation.duration.nanos
-        let task = Task { _ = try? await Task.sleep(nanoseconds: nanoseconds) }
-        await MainActor.run { timers[operation.id] = task }
-        await task.value
-        _ = await MainActor.run { timers.removeValue(forKey: operation.id) }
+        await sleep(operation.id.value, for: .nanoseconds(operation.duration.nanos))
         return operation.id
     }
 
     nonisolated func clearTimer(_ operation: ClearTimer) async -> TimerId {
-        await MainActor.run { timers.removeValue(forKey: operation.id)?.cancel() }
+        await clear(operation.id.value)
         return operation.id
+    }
+
+    /// Runs timer `id` out, unless it's cleared: before it starts, too.
+    private func sleep(_ id: UInt64, for duration: Swift.Duration) async {
+        guard cleared.remove(id) == nil else { return }
+        let task = Task { _ = try? await Task.sleep(for: duration) }
+        timers[id] = task
+        await task.value
+        timers[id] = nil
+    }
+
+    private func clear(_ id: UInt64) {
+        if let task = timers.removeValue(forKey: id) {
+            task.cancel()
+        } else {
+            cleared.insert(id)
+        }
     }
 
     // MARK: - EffectHandler: settings
 
     /// The settings, as the core wrote them (JSON).
-    private static let settingsKey = "settings.json"
+    private nonisolated static let settingsKey = "settings.json"
 
     nonisolated func loadSettings(_ operation: LoadSettings) async -> StoredSettings {
-        await MainActor.run { StoredSettings(value: defaults.string(forKey: Self.settingsKey)) }
+        StoredSettings(value: UserDefaults.standard.string(forKey: Self.settingsKey))
     }
 
     nonisolated func saveSettings(_ operation: SaveSettings) {
-        MainActor.assumeIsolated { defaults.set(operation.value, forKey: Self.settingsKey) }
+        UserDefaults.standard.set(operation.value, forKey: Self.settingsKey)
     }
 
     // MARK: - EffectHandler: texts
 
     /// The editor's tooltips, sent once at start.
     nonisolated func showTexts(_ operation: ShowTexts) {
-        MainActor.assumeIsolated { Texts.shared.take(operation) }
+        // Dispatched from the main actor, and not kept by the caller.
+        nonisolated(unsafe) let texts = operation
+        MainActor.assumeIsolated { Texts.shared.take(texts) }
     }
 
     // MARK: - Private
@@ -188,28 +212,18 @@ final class MidiShell: EffectHandler {
 
     /// Sends one message the core encoded, now: UMP words as one event
     /// packet to the device's destination.
-    private func transmit(_ data: WireData, to id: String) {
+    private func transmit(_ words: [UInt32], to id: String) {
         guard let uid = MIDIUniqueID(id), let destination = destinations[uid] else {
             midiLog.error("send to \(id, privacy: .public): not connected")
             return
         }
-        guard case var .ump(words) = data, !words.isEmpty else {
-            midiLog.error("send to \(id, privacy: .public): not UMP")
-            return
-        }
-        // A list header, then a timestamp, a word count and the words.
-        let size = 64 + 16 + 4 * words.count
-        let buffer = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
-        defer { buffer.deallocate() }
-        let list = buffer.bindMemory(to: MIDIEventList.self, capacity: 1)
-        let packet = MIDIEventListInit(list, ._1_0)
-        // Nil (the list full) comes back as an unwrapped pointer.
-        let added: UnsafeMutablePointer<MIDIEventPacket>? = MIDIEventListAdd(list, size, packet, 0, words.count, &words)
-        guard added != nil else {
+        // Room for the list's header and the words, however many.
+        let list = MIDIEventList.Builder(inProtocol: ._1_0, wordSize: MemoryLayout<MIDIEventList>.size / 4 + words.count)
+        guard list.append(timestamp: 0, words: words) != nil else {
             midiLog.error("send to \(id, privacy: .public): \(words.count) words didn't fit")
             return
         }
-        let status = MIDISendEventList(output, destination, list)
+        let status = list.withUnsafePointer { MIDISendEventList(output, destination, $0) }
         midiLog.debug("sent \(words.count) words to \(id, privacy: .public) status \(status)")
     }
 
@@ -267,7 +281,8 @@ final class MidiShell: EffectHandler {
             return .virtual // sources without an entity are created by apps
         }
         let driver = (string(device, kMIDIPropertyDriverOwner) ?? "").lowercased()
-        if driver.contains("bluetooth") || driver.contains("ble") { return .bluetooth }
+        // Apple's is com.apple.AppleMIDIBluetoothDriver.
+        if driver.contains("bluetooth") { return .bluetooth }
         if driver.contains("usb") { return .usb }
         return .other
     }

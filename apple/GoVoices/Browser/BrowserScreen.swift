@@ -21,8 +21,8 @@ struct BrowserScreen: View {
     /// The search field has the keyboard: ⌘← and ⌘→ move its cursor then,
     /// rather than stepping sounds.
     @FocusState private var searching: Bool
-    /// The frame's colour, from the View menu.
-    @AppStorage(Look.key) private var look = Look.red
+    /// iPhone and iPad: the screen's width, for its layout.
+    @State private var width: CGFloat = 0
 
     /// Below this width (iPhone, narrow iPad), the tree and the list take
     /// turns.
@@ -67,49 +67,50 @@ struct BrowserScreen: View {
             #if os(macOS)
             split(inspector: true)
             #else
-            GeometryReader { proxy in
-                let inspector = proxy.size.width >= Self.inspectorWidth
-                Group {
-                    if proxy.size.width >= Self.splitWidth {
-                        split(inspector: inspector)
-                    } else {
-                        VStack(spacing: 0) {
-                            TargetBar(view: view, searching: $searching, send: send)
-                            if showingList {
-                                PlaceHeader(view: view) { showingList = false }
-                                ListColumn(view: view, send: send)
-                            } else {
-                                PlaceTree(view: view, send: send) { showingList = true }
-                            }
+            let inspector = width >= Self.inspectorWidth
+            Group {
+                if width >= Self.splitWidth {
+                    split(inspector: inspector)
+                } else {
+                    VStack(spacing: 0) {
+                        TargetBar(view: view, searching: $searching, send: send)
+                        if showingList {
+                            PlaceHeader(view: view) { showingList = false }
+                            ListColumn(view: view, send: send)
+                        } else {
+                            PlaceTree(view: view, send: send) { showingList = true }
                         }
-                        .panel()
                     }
+                    .panel()
                 }
-                .onChange(of: inspector, initial: true) { _, inspector in editorIsSheet = !inspector }
-                .sheet(isPresented: Binding(
-                    get: { !inspector && view.editor != nil },
-                    // Closed by the person, not by the window growing past
-                    // the width where the panel sits beside the list.
-                    set: { if !$0, view.editor != nil, !inspector { send(.toggleEditor) } }
-                ), onDismiss: {
-                    if devicesAfterEditor {
-                        devicesAfterEditor = false
-                        send(.showKeyboard(true))
-                    }
-                }) {
-                    if let editor = view.editor {
-                        EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
-                            .presentationDetents([.medium, .large])
-                            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    }
+            }
+            .onChange(of: inspector, initial: true) { _, inspector in editorIsSheet = !inspector }
+            .sheet(isPresented: Binding(
+                get: { !inspector && view.editor != nil },
+                // Closed by the person, not by the window growing past the
+                // width where the panel sits beside the list.
+                set: { if !$0, view.editor != nil, !inspector { send(.toggleEditor) } }
+            ), onDismiss: {
+                if devicesAfterEditor {
+                    devicesAfterEditor = false
+                    send(.showKeyboard(true))
+                }
+            }) {
+                if let editor = view.editor {
+                    EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
+                        .presentationDetents([.medium, .large])
+                        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 }
             }
             #endif
         }
+        #if os(iOS)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #endif
         .padding(GoKeys.frame)
         // Under the Mac's hidden title bar too: the traffic lights sit on
         // the frame.
-        .background(look.frame.ignoresSafeArea())
+        .background(GoKeys.look.frame.ignoresSafeArea())
         .tint(GoKeys.accent)
         .onChange(of: view.query) { _, query in
             // Typing on the tree shows what it finds.
@@ -164,5 +165,3 @@ extension DeviceState {
         }
     }
 }
-
-// MARK: - Tree

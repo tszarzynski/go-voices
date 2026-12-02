@@ -310,10 +310,9 @@ private struct LayerLane: View {
     let velocityWidth: CGFloat
     let send: (Event) -> Void
 
-    @AppStorage(Look.key) private var look = Look.red
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
 
-    private var pad: Pad { Pad.picked(card.chosen, look: look) }
+    private var pad: Pad { Pad.picked(card.chosen) }
 
     var body: some View {
         HStack(spacing: GoKeys.page) {
@@ -371,7 +370,7 @@ private struct LayerLane: View {
         HStack(spacing: GoKeys.tight) {
             Button { send(.toggleLayer(card.layer)) } label: {
                 // Light on the panel, as on a wine pad.
-                PadIcon(symbol: "power", pad: .wine, on: true)
+                PadIcon(symbol: "power", pad: .wine, on: true, height: GoKeys.s(height))
             }
             .buttonStyle(.plain)
             .help(tip("\(card.label) is off.", "Click to switch it on."))

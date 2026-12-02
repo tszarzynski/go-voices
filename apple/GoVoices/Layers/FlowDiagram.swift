@@ -67,10 +67,8 @@ struct FlowDiagram: View {
                     .flowSection()
                     // Added to its blocks' bounds, not in place of them.
                     .transformAnchorPreference(key: BlockBounds.self, value: .bounds) { $0["frame"] = $1 }
-                // The amp's way on, level with the path's blocks.
-                Wire()
-                    .frame(width: gap, height: BlockType.height + 2 * GoKeys.page)
-                    .padding(.top, inset)
+                    // Room for the amp's way on, drawn with the arrow.
+                    .padding(.trailing, gap)
                 VStack(alignment: .leading, spacing: FlowGrid.rows) {
                     if let mix = layers.shared.first(where: { $0.section == .mix }) {
                         BlockButton(block: mix, send: send)
@@ -98,15 +96,23 @@ struct FlowDiagram: View {
     }
 
     /// From the picker down into the layer's blocks, border to border, in
-    /// the blocks' middle.
+    /// the blocks' middle; and the amp's way on to the whole sound's, level
+    /// with the amp however tall its row grows.
     private func arrow(bounds: [String: Anchor<CGRect>], in proxy: GeometryProxy) -> some View {
         let from = bounds["picker"].map { proxy[$0] }
         let to = bounds["frame"].map { proxy[$0] }
-        return Group {
+        let amp = layers.path.last.flatMap { bounds[$0.name] }.map { proxy[$0] }
+        return ZStack {
             if let from, let to {
                 FlowArrow(
                     from: CGPoint(x: to.midX, y: from.maxY + 2),
                     to: CGPoint(x: to.midX, y: to.minY - 2)
+                )
+            }
+            if let to, let amp {
+                FlowArrow(
+                    from: CGPoint(x: to.maxX + 2, y: amp.midY),
+                    to: CGPoint(x: to.maxX + gap - 2, y: amp.midY)
                 )
             }
         }
@@ -115,6 +121,7 @@ struct FlowDiagram: View {
 
 /// The diagram's grid: one gap between every block, pad and section,
 /// across and down (an arrow's length).
+@MainActor
 enum FlowGrid {
     static var gap: CGFloat { GoKeys.s(22) }
     /// Between the two rows of blocks: as far apart as the picker's pads
@@ -124,6 +131,7 @@ enum FlowGrid {
 
 /// The layer picker's type and size: each pad led by its wave, as a part
 /// lane by its sound, every pad (All too) as tall.
+@MainActor
 enum PickerType {
     static var wave: Font { .ui(15, weight: .semibold, relativeTo: .headline) }
     static var height: CGFloat { GoKeys.s(56) }

@@ -59,57 +59,56 @@ enum GoKeys {
     static let amber = Color(hex: 0xFFB020)
     static let red = Color(hex: 0xFF4D4D)
 
-    /// The size everything is drawn at on the Mac, chosen in the View
-    /// menu; kept between launches. Set before the views are drawn again.
-    nonisolated(unsafe) static var size = TextSize.saved
+    /// The frame's look, from the Mac's View menu.
+    @MainActor static var look: Look { Appearance.shared.look }
 
-    /// Spacing and sizes. On the Mac, at `size`; elsewhere, 1.
-    static var scale: CGFloat {
+    /// Spacing and sizes. On the Mac, at its Text Size; elsewhere, 1.
+    @MainActor static var scale: CGFloat {
         #if os(macOS)
-        size.scale
+        Appearance.shared.size.scale
         #else
         1
         #endif
     }
 
     /// A size in points, at `scale`.
-    static func s(_ points: CGFloat) -> CGFloat { points * scale }
+    @MainActor static func s(_ points: CGFloat) -> CGFloat { points * scale }
 
-    /// Text and icons. On the Mac, at `size`; elsewhere, 1.
-    static var textScale: CGFloat {
+    /// Text and icons. On the Mac, at its Text Size; elsewhere, 1.
+    @MainActor static var textScale: CGFloat {
         #if os(macOS)
-        size.textScale
+        Appearance.shared.size.textScale
         #else
         1
         #endif
     }
 
     /// A text or icon size in points, at `textScale`.
-    static func t(_ points: CGFloat) -> CGFloat { points * textScale }
+    @MainActor static func t(_ points: CGFloat) -> CGFloat { points * textScale }
 
     // One spacing scale: every gap and inset is one of these.
     /// Pads joined in a group.
-    static var joined: CGFloat { GoKeys.s(3) }
+    @MainActor static var joined: CGFloat { GoKeys.s(3) }
     /// An icon to its text, inside a control; a heading to its hint.
-    static var tight: CGFloat { GoKeys.s(4) }
+    @MainActor static var tight: CGFloat { GoKeys.s(4) }
     /// Between controls in a row, lanes and a card's lines; inside
     /// controls, wells and cards.
-    static var gap: CGFloat { GoKeys.s(8) }
+    @MainActor static var gap: CGFloat { GoKeys.s(8) }
     /// Every panel's edge; a heading to what it heads.
-    static var page: CGFloat { GoKeys.s(12) }
+    @MainActor static var page: CGFloat { GoKeys.s(12) }
     /// Between sections and groups.
-    static var section: CGFloat { GoKeys.s(24) }
+    @MainActor static var section: CGFloat { GoKeys.s(24) }
     /// The red between panels, and round them.
-    static var frame: CGFloat { GoKeys.s(10) }
+    @MainActor static var frame: CGFloat { GoKeys.s(10) }
     /// One row's height: a lane, Add part, the keyboard, a row of a list
     /// (and so its selection's outline).
-    static var row: CGFloat { GoKeys.s(32) }
+    @MainActor static var row: CGFloat { GoKeys.s(32) }
     /// The corners of everything inside a panel: pads, fields, readouts.
-    static var radius: CGFloat { GoKeys.s(4) }
+    @MainActor static var radius: CGFloat { GoKeys.s(4) }
     /// The tree's width: 220 points at Comfortable.
-    static var tree: CGFloat { GoKeys.s(244) }
+    @MainActor static var tree: CGFloat { GoKeys.s(244) }
     /// Round an empty list's message.
-    static var empty: CGFloat { GoKeys.s(40) }
+    @MainActor static var empty: CGFloat { GoKeys.s(40) }
 
     /// The typeface for the controls and text: rows, names, buttons.
     static let textFace = "Space Grotesk"
@@ -152,13 +151,30 @@ extension Color {
 extension Font {
     /// `family` (text unless given) at `weight`, at `GoKeys.textScale` and
     /// scaled with Dynamic Type relative to `style`.
-    static func ui(
+    @MainActor static func ui(
         _ size: CGFloat,
         weight: Font.Weight = .regular,
         relativeTo style: Font.TextStyle = .body,
         family: String = GoKeys.textFace
     ) -> Font {
         .custom(family, size: GoKeys.t(size), relativeTo: style).weight(weight)
+    }
+}
+
+/// The Mac's View menu's choices, Text Size and Theme, kept between
+/// launches. Views read them through `GoKeys`, so a change draws them
+/// again as they are, state and all.
+@MainActor
+@Observable
+final class Appearance {
+    static let shared = Appearance()
+
+    var size = TextSize(rawValue: UserDefaults.standard.string(forKey: TextSize.key) ?? "") ?? .comfortable {
+        didSet { UserDefaults.standard.set(size.rawValue, forKey: TextSize.key) }
+    }
+
+    var look = Look(rawValue: UserDefaults.standard.string(forKey: Look.key) ?? "") ?? .red {
+        didSet { UserDefaults.standard.set(look.rawValue, forKey: Look.key) }
     }
 }
 
@@ -208,10 +224,6 @@ enum TextSize: String, CaseIterable, Identifiable {
     /// Where it's kept.
     static let key = "textSize"
 
-    static var saved: TextSize {
-        UserDefaults.standard.string(forKey: key).flatMap(TextSize.init(rawValue:)) ?? .comfortable
-    }
-
     var id: Self { self }
 
     var label: String {
@@ -256,7 +268,7 @@ enum GoKeysText {
     /// The note names on the drawn keyboard.
     case tick
 
-    var font: Font {
+    @MainActor var font: Font {
         switch self {
         case .title: .ui(16, weight: .bold, relativeTo: .headline, family: GoKeys.labelFace)
         case .row: .ui(14)
@@ -282,7 +294,7 @@ extension Text {
     /// An upper-case label.
     init(caps text: String) { self.init(text.uppercased()) }
 
-    func goKeys(_ role: GoKeysText, color: Color = GoKeys.text) -> some View {
+    @MainActor func goKeys(_ role: GoKeysText, color: Color = GoKeys.text) -> some View {
         font(role.font)
             .tracking(role.tracking)
             .foregroundStyle(color)

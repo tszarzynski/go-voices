@@ -30,7 +30,7 @@ private struct DoneButton: View {
 }
 
 /// Room for the Mac's window buttons over the hidden title bar.
-private var titleBarRoom: CGFloat {
+@MainActor private var titleBarRoom: CGFloat {
     #if os(macOS)
     GoKeys.s(20)
     #else
@@ -91,9 +91,8 @@ struct AboutView: View {
                 }
 
                 Card(title: "Built on") {
-                    ForEach(Array(credits.enumerated()), id: \.element.id) { index, credit in
-                        if index > 0 { Hairline() }
-                        row(credit)
+                    Rows {
+                        ForEach(credits) { row($0) }
                     }
                 }
 
@@ -164,7 +163,7 @@ struct HelpView: View {
 
     private static func point(_ lead: String, _ text: String) -> Point { Point(lead: lead, text: text) }
 
-    private let topics: [Topic] = [
+    private static let topics: [Topic] = [
         Topic(icon: "dot.radiowaves.left.and.right", title: "Connecting", points: [
             point("Pair once.", pairing),
             point("Then it connects by itself.", "The keyboard button's light is green when connected, amber while connecting and red when not."),
@@ -182,15 +181,15 @@ struct HelpView: View {
             point("Add part", "adds a part on every key, over the others, which stay as they are: drag its ends to give it its own keys. Remove, in a lane's menu, gives its keys to a neighbour."),
             point("The speaker", "on a lane mutes its part, and unmutes it: a round button on the lit lane, just the icon on the others. Muted lanes fade. Mutes last until the app quits, and aren't kept in presets."),
             point("Back to one sound,", "in the menu on the preset's name, keeps only the selected part, on every key."),
-            point("\(Wording.tap == "Tap" ? "Double-tap" : "Double-click") a lane", "to edit its part."),
+            point("\(Wording.doubleTap) a lane", "to edit its part."),
         ]),
         Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
             point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, and effect sends. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
-            point("Layers:", "a pad for each layer (Roland calls them tones), since each has its own wave, pitch, filter and amp, its own LFOs and step LFO: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. Click a block to show its settings below."),
+            point("Layers:", "a pad for each layer (Roland calls them tones), since each has its own wave, pitch, filter and amp, its own LFOs and step LFO: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. \(Wording.tap) a block to show its settings below."),
             point("Whole sound:", "the Mix, Roland's Tone Mix Table: how the layers combine (in pairs, through the booster or ring modulation, or picked by velocity), and every layer's keys and velocities as lanes to drag, all four over one keyboard; and Modulation: what the keyboard's red pad moves as you hold it (its modulation builds up wherever you touch; the amounts set how far and which way), and which layers follow it. Both pads bend the pitch, up or down from their middle, as far as Bend range in the Part tab; holding the red one also builds up the modulation."),
             point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
-            point("Hover over a knob", "to see what it does to the sound."),
+            point(Wording.hover, "to see what it does to the sound."),
             point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play."),
             point("Changed settings", "show a red ring; Reset puts the tab back as it was."),
         ]),
@@ -213,19 +212,25 @@ struct HelpView: View {
         #endif
     }()
 
-    private let shortcuts: [([String], String)] = [
-        (["⌘", "F"], "Search"),
-        (["esc"], "Clear the search"),
-        (["↑"], "Previous sound or preset (or ⌘←)"),
-        (["↓"], "Next sound or preset (or ⌘→)"),
-        (["⌘", "1–4"], "Select a part"),
-        (["⌥", "⌘", "1–4"], "Mute or unmute a part"),
-        (["⌘", "E"], "Open or close the Edit panel"),
-        (["⌘", "S"], "Save the preset"),
-        (["⇧", "⌘", "S"], "Save as a new preset"),
-        (["⌘", "−"], "Smaller text (Compact)"),
-        (["⌘", "="], "Bigger text (Comfortable)"),
-        (["⌘", "?"], "This help"),
+    /// A shortcut: its keys, and what it does.
+    private struct Shortcut: Hashable {
+        let keys: [String]
+        let action: String
+    }
+
+    private static let shortcuts = [
+        Shortcut(keys: ["⌘", "F"], action: "Search"),
+        Shortcut(keys: ["esc"], action: "Clear the search"),
+        Shortcut(keys: ["↑"], action: "Previous sound or preset (or ⌘←)"),
+        Shortcut(keys: ["↓"], action: "Next sound or preset (or ⌘→)"),
+        Shortcut(keys: ["⌘", "1–4"], action: "Select a part"),
+        Shortcut(keys: ["⌥", "⌘", "1–4"], action: "Mute or unmute a part"),
+        Shortcut(keys: ["⌘", "E"], action: "Open or close the Edit panel"),
+        Shortcut(keys: ["⌘", "S"], action: "Save the preset"),
+        Shortcut(keys: ["⇧", "⌘", "S"], action: "Save as a new preset"),
+        Shortcut(keys: ["⌘", "−"], action: "Smaller text (Compact)"),
+        Shortcut(keys: ["⌘", "="], action: "Bigger text (Comfortable)"),
+        Shortcut(keys: ["⌘", "?"], action: "This help"),
     ]
 
     var body: some View {
@@ -240,34 +245,35 @@ struct HelpView: View {
                     Spacer(minLength: 0)
                     DoneButton()
                 }
-                ForEach(topics) { topic in
+                ForEach(Self.topics) { topic in
                     Card(title: topic.title, icon: topic.icon) {
-                        ForEach(Array(topic.points.enumerated()), id: \.offset) { index, point in
-                            if index > 0 { Hairline() }
-                            Text("\(Text(point.lead).fontWeight(.semibold).foregroundStyle(GoKeys.text)) \(point.text)")
-                                .font(GoKeysText.row.font)
-                                .foregroundStyle(GoKeys.dim)
-                                .lineSpacing(GoKeys.s(3))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, GoKeys.page)
-                                .padding(.vertical, GoKeys.page)
+                        Rows {
+                            ForEach(topic.points, id: \.self) { point in
+                                Text("\(Text(point.lead).fontWeight(.semibold).foregroundStyle(GoKeys.text)) \(point.text)")
+                                    .font(GoKeysText.row.font)
+                                    .foregroundStyle(GoKeys.dim)
+                                    .lineSpacing(GoKeys.s(3))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(GoKeys.page)
+                            }
                         }
                     }
                 }
                 #if os(macOS)
                 Card(title: "Shortcuts", icon: "command") {
-                    ForEach(Array(shortcuts.enumerated()), id: \.offset) { index, shortcut in
-                        if index > 0 { Hairline() }
-                        HStack(spacing: GoKeys.page) {
-                            HStack(spacing: GoKeys.joined) {
-                                ForEach(shortcut.0, id: \.self) { Keycap(key: $0) }
+                    Rows {
+                        ForEach(Self.shortcuts, id: \.self) { shortcut in
+                            HStack(spacing: GoKeys.page) {
+                                HStack(spacing: GoKeys.joined) {
+                                    ForEach(shortcut.keys, id: \.self) { Keycap(key: $0) }
+                                }
+                                .frame(width: GoKeys.s(84), alignment: .leading)
+                                Text(shortcut.action).goKeys(.row)
                             }
-                            .frame(width: GoKeys.s(84), alignment: .leading)
-                            Text(shortcut.1).goKeys(.row)
+                            .padding(.horizontal, GoKeys.page)
+                            .padding(.vertical, GoKeys.gap)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.horizontal, GoKeys.page)
-                        .padding(.vertical, GoKeys.gap)
-                        .accessibilityElement(children: .combine)
                     }
                 }
                 #endif

@@ -7,8 +7,14 @@ enum Wording {
     #if os(macOS)
     /// "Click" on the Mac, "Tap" elsewhere.
     static let tap = "Click"
+    /// "Double-click" on the Mac, "Double-tap" elsewhere.
+    static let doubleTap = "Double-click"
+    /// How to see a control's tooltip.
+    static let hover = "Hover over a knob"
     #else
     static let tap = "Tap"
+    static let doubleTap = "Double-tap"
+    static let hover = "With a trackpad, hover over a knob"
     #endif
 
     /// On the Mac, how the keys step through the list; the clause is empty

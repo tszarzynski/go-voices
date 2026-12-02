@@ -250,3 +250,11 @@ struct ToggleGroup<Content: View>: View {
         HStack(spacing: GoKeys.joined) { content }
     }
 }
+
+extension View {
+    /// A button there only for its keyboard shortcut: not drawn, not hit
+    /// and not read out.
+    func hiddenShortcut() -> some View {
+        opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}

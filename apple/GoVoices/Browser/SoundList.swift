@@ -20,7 +20,7 @@ struct SearchField: View {
             // ⌘F, without a visible button.
             Button("Search") { focused.wrappedValue = true }
                 .keyboardShortcut("f", modifiers: .command)
-                .hidden()
+                .hiddenShortcut()
         }
     }
 }
@@ -114,7 +114,7 @@ struct PresetList: View {
 
 /// The sounds listed. Drawn again only when what it shows changes, not on
 /// every redraw of the screen (a knob turning, a lane dragged).
-struct PatchList: View, Equatable {
+struct PatchList: View, @MainActor Equatable {
     let sections: [SectionView]
     let empty: String?
     /// The sound picked for the part selected.
@@ -189,6 +189,12 @@ struct PatchList: View, Equatable {
     }
 }
 
+extension SectionView {
+    /// Which run of the list it is: a category can come in several runs,
+    /// so its title and first sound.
+    var key: String { "\(title)·\(rows.first?.id ?? 0)" }
+}
+
 /// One sound on one line: tap to send it, star to keep it. The current one
 /// is filled lighter.
 struct PatchRow: View {
@@ -213,6 +219,7 @@ struct PatchRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(current ? .isSelected : [])
             StarButton(on: row.favourite, color: star, target: GoKeys.s(28)) { send(.toggleFavourite(row.id)) }
         }
         .frame(height: GoKeys.row)
@@ -236,5 +243,3 @@ struct PatchRow: View {
         }
     }
 }
-
-// MARK: - Arrangement

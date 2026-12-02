@@ -86,8 +86,7 @@ struct ArrangementBar: View {
                 Button("Save as New Preset") { send(.namePreset(true)) }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
             }
-            .hidden()
-            .accessibilityHidden(true)
+            .hiddenShortcut()
         }
         // A new preset's name, while the core asks for one: its sounds'
         // names to start from.
@@ -163,16 +162,12 @@ struct TargetBar: View {
                     ForEach(view.layout.zones, id: \.part) { zone in
                         Button(zone.title) { send(.editPart(zone.part)) }
                             .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: .command)
-                            .opacity(0)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                            .hiddenShortcut()
                         Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") {
                             send(.mutePart(zone.part))
                         }
                         .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: [.command, .option])
-                        .opacity(0)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                        .hiddenShortcut()
                     }
                 }
             }
@@ -182,10 +177,6 @@ struct TargetBar: View {
     private func step(_ event: Event, key: KeyEquivalent, modifiers: EventModifiers) -> some View {
         Button(event == .next ? "Next sound" : "Previous sound") { send(event) }
             .keyboardShortcut(searching.wrappedValue ? nil : KeyboardShortcut(key, modifiers: modifiers))
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .hiddenShortcut()
     }
 }
-
-// MARK: - Edit panel

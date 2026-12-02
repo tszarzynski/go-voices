@@ -283,7 +283,7 @@ struct ControlGrid: View {
             }
             // A value's line has room under its digits: a little less
             // below, so the card looks even.
-            GridLayout(minCell: GoKeys.s(70), gap: GoKeys.page) { cells(group) }
+            GridLayout(minCell: GoKeys.s(70), gap: GoKeys.page, lineGap: GoKeys.gap) { cells(group) }
                 .padding([.horizontal, .top], GoKeys.page)
                 .padding(.bottom, GoKeys.gap)
             if !group.note.isEmpty {
@@ -389,7 +389,10 @@ struct GridSpan: LayoutValueKey {
 /// on five columns as three and three, not five and one).
 struct GridLayout: SwiftUI.Layout {
     var minCell: CGFloat
+    /// Between columns.
     var gap: CGFloat
+    /// Between lines.
+    var lineGap: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         // Asked how wide it could be (no width, or an infinite one): as
@@ -418,7 +421,6 @@ struct GridLayout: SwiftUI.Layout {
         let cellHeight = zip(subviews, spans)
             .map { subview, count in subview.sizeThatFits(ProposedViewSize(width: span(count), height: nil)).height }
             .max() ?? 0
-        let lineGap = GoKeys.gap
 
         // The line each cell starts, packing lines `wrap` columns wide.
         let starts = subviews.map { $0[GridLineStart.self] }

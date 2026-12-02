@@ -93,10 +93,19 @@ struct Well<Content: View>: View {
     }
 }
 
-/// A hairline between rows in a well.
-struct Hairline: View {
+/// Rows in a well, a hairline between each.
+struct Rows<Content: View>: View {
+    @ViewBuilder let content: Content
+
     var body: some View {
-        Rectangle().fill(GoKeys.panel).frame(height: 1)
+        Group(subviews: content) { rows in
+            ForEach(rows) { row in
+                if row.id != rows.first?.id {
+                    Rectangle().fill(GoKeys.panel).frame(height: 1)
+                }
+                row
+            }
+        }
     }
 }
 
@@ -174,8 +183,6 @@ extension View {
 /// A dotted line of the lit colour down the settings' edge, as the Layers
 /// diagram's lines: every tab's settings, the same.
 struct SettingsRule: ViewModifier {
-    @AppStorage(Look.key) private var look = Look.red
-
     func body(content: Content) -> some View {
         content
             .padding(.leading, GoKeys.page)
@@ -185,7 +192,7 @@ struct SettingsRule: ViewModifier {
                         path.move(to: CGPoint(x: Dotted.width, y: Dotted.width))
                         path.addLine(to: CGPoint(x: Dotted.width, y: proxy.size.height))
                     }
-                    .stroke(look.lit.base, style: Dotted.style)
+                    .stroke(GoKeys.look.lit.base, style: Dotted.style)
                 }
                 .frame(width: 2 * Dotted.width)
                 .accessibilityHidden(true)

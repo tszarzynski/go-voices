@@ -1,8 +1,5 @@
 import App
 import SwiftUI
-#if os(macOS)
-import AppKit
-#endif
 
 /// The arrangement, the screen's centre: one lane per part across the
 /// keyboard's keys, each part a band from its lowest to its highest key,
@@ -108,7 +105,6 @@ struct ZoneLane: View {
     let editorOpen: Bool
     let keyboard: KeyAxis
     let send: (Event) -> Void
-    @AppStorage(Look.key) private var look = Look.red
 
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
@@ -150,13 +146,20 @@ struct ZoneLane: View {
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
         .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
+        .accessibilityActions {
+            if let current {
+                Button(current.favourite ? "Remove from Favourites" : "Add to Favourites") {
+                    send(.toggleFavourite(current.id))
+                }
+            }
+        }
     }
 
     private func band(in size: CGSize) -> some View {
         let (from, to) = range.edges(width: size.width)
         // The selected part lit, as the keyboard's display; the others in
         // its silver pads.
-        let pad: Pad = zone.editing ? look.lit : .silver
+        let pad: Pad = zone.editing ? GoKeys.look.lit : .silver
         let dim = pad.dim
         return ZStack(alignment: .leading) {
             PadFill(pad: pad)
@@ -170,7 +173,7 @@ struct ZoneLane: View {
         .frame(width: max(to - from, 4), height: size.height)
         .clipped()
         // Muted: faded, so it reads as off at a glance.
-        .opacity(zone.muted ? 0.55 : 1)
+        .opacity(zone.muted ? GoKeys.off : 1)
         .offset(x: from)
     }
 
@@ -279,6 +282,16 @@ struct ZoneLane: View {
         .mute(zone)
     }
 
+    /// How soon a second tap makes a double tap: on the Mac, its own
+    /// double-click speed.
+    private static var doubleTap: TimeInterval {
+        #if os(macOS)
+        NSEvent.doubleClickInterval
+        #else
+        0.35
+        #endif
+    }
+
     private var speaker: String { zone.muted ? "speaker.slash.fill" : "speaker.wave.2.fill" }
 
     private func drag(in size: CGSize) -> some Gesture {
@@ -292,7 +305,7 @@ struct ZoneLane: View {
             .onEnded { _ in
                 defer { dragging = nil }
                 guard dragging == nil else { return }
-                if let tapped, Date().timeIntervalSince(tapped) < 0.35 {
+                if let tapped, Date().timeIntervalSince(tapped) < Self.doubleTap {
                     self.tapped = nil
                     send(.openEditor(zone.part))
                 } else {

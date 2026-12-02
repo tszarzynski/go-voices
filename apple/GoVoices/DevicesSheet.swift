@@ -33,12 +33,13 @@ struct DevicesSheet: View {
                     #if os(iOS)
                     // The Mac has these in its menus.
                     Card(title: "Go:Voices", icon: "info.circle") {
-                        CardRow(title: "How it works") {
-                            Button("Help") { showing = .help }.buttonStyle(FlatButtonStyle())
-                        }
-                        Hairline()
-                        CardRow(title: "Version and credits") {
-                            Button("About") { showing = .about }.buttonStyle(FlatButtonStyle())
+                        Rows {
+                            CardRow(title: "How it works") {
+                                Button("Help") { showing = .help }.buttonStyle(FlatButtonStyle())
+                            }
+                            CardRow(title: "Version and credits") {
+                                Button("About") { showing = .about }.buttonStyle(FlatButtonStyle())
+                            }
                         }
                     }
                     #endif
@@ -64,26 +65,25 @@ struct DevicesSheet: View {
     /// found).
     private var keyboards: some View {
         Card(title: "Keyboards", icon: "pianokeys") {
-            if view.devices.isEmpty {
-                Text(Wording.devicesHint)
-                    .goKeys(.row, color: GoKeys.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(GoKeys.page)
-                Hairline()
-            }
-            ForEach(view.devices, id: \.id) { device in
-                DeviceRow(device: device) { send(.toggleDevice(deviceId: device.id)) }
-                Hairline()
-            }
-            ForEach(view.bluetooth.found, id: \.id) { device in
-                DeviceRow(device: device) { send(.toggleDevice(deviceId: device.id)) }
-                Hairline()
-            }
-            CardRow(title: "Bluetooth", hint: Wording.bluetoothHint) {
-                Button(Wording.bluetoothAction) {
-                    send(view.bluetooth.scanning ? .stopBluetoothScan : .startBluetoothScan)
+            Rows {
+                if view.devices.isEmpty {
+                    Text(Wording.devicesHint)
+                        .goKeys(.row, color: GoKeys.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(GoKeys.page)
                 }
-                .buttonStyle(FlatButtonStyle(on: view.bluetooth.scanning))
+                ForEach(view.devices, id: \.id) { device in
+                    DeviceRow(device: device) { send(.toggleDevice(deviceId: device.id)) }
+                }
+                ForEach(view.bluetooth.found, id: \.id) { device in
+                    DeviceRow(device: device) { send(.toggleDevice(deviceId: device.id)) }
+                }
+                CardRow(title: "Bluetooth", hint: Wording.bluetoothHint) {
+                    Button(Wording.bluetoothAction) {
+                        send(view.bluetooth.scanning ? .stopBluetoothScan : .startBluetoothScan)
+                    }
+                    .buttonStyle(FlatButtonStyle(on: view.bluetooth.scanning))
+                }
             }
         }
     }
@@ -91,16 +91,17 @@ struct DevicesSheet: View {
     /// How sounds are played: the channel, and seamless switching.
     private var playing: some View {
         Card(title: "Playing", icon: "music.note") {
-            CardRow(title: "MIDI channel", hint: Wording.channelHint) {
-                ChannelMenu(view: view, send: send).fixedSize()
-            }
-            Hairline()
-            CardRow(title: Wording.seamless, hint: Wording.seamlessHint) {
-                Button(view.seamless ? "On" : "Off") { send(.setSeamless(!view.seamless)) }
-                    .buttonStyle(FlatButtonStyle(on: view.seamless))
-                    .help(tip("\(Wording.seamless): \(Wording.seamlessHint)", "\(Wording.tap) to switch it \(view.seamless ? "off" : "on")."))
-                    .accessibilityLabel(Wording.seamless)
-                    .accessibilityValue(view.seamless ? "On" : "Off")
+            Rows {
+                CardRow(title: "MIDI channel", hint: Wording.channelHint) {
+                    ChannelMenu(view: view, send: send).fixedSize()
+                }
+                CardRow(title: Wording.seamless, hint: Wording.seamlessHint) {
+                    Button(view.seamless ? "On" : "Off") { send(.setSeamless(!view.seamless)) }
+                        .buttonStyle(FlatButtonStyle(on: view.seamless))
+                        .help(tip("\(Wording.seamless): \(Wording.seamlessHint)", "\(Wording.tap) to switch it \(view.seamless ? "off" : "on")."))
+                        .accessibilityLabel(Wording.seamless)
+                        .accessibilityValue(view.seamless ? "On" : "Off")
+                }
             }
         }
     }

@@ -43,20 +43,17 @@ struct PlaceTree: View {
             .padding(.vertical, GoKeys.page)
         }
         .background(GoKeys.panel)
-        .onAppear { expandSelection() }
-        .onChange(of: view.banks.map(\.holdsSelection)) { _, _ in expandSelection() }
+        // The bank holding what the list shows stays open.
+        .onChange(of: view.banks.map(\.holdsSelection), initial: true) {
+            for node in view.banks where node.holdsSelection {
+                expanded.insert(node.bank.place)
+            }
+        }
     }
 
     private func open(_ place: PlaceView) {
         send(.open(place.place))
         opened()
-    }
-
-    /// The bank holding what the list shows stays open.
-    private func expandSelection() {
-        for node in view.banks where node.holdsSelection {
-            expanded.insert(node.bank.place)
-        }
     }
 }
 

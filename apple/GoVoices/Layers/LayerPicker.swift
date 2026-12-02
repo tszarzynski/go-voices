@@ -12,11 +12,9 @@ struct LayerTab: View {
     let paste: PasteView?
     let send: (Event) -> Void
 
-    @AppStorage(Look.key) private var look = Look.red
-
     /// Lit when it's the layer shown; with every layer at once, only All
     /// is.
-    private var pad: Pad { Pad.picked(card.chosen, look: look) }
+    private var pad: Pad { Pad.picked(card.chosen) }
     /// Off: faded, as a muted part lane.
     private var fade: Double { card.on ? 1 : GoKeys.off }
 
@@ -117,12 +115,14 @@ struct PadIcon: View {
     let symbol: String
     let pad: Pad
     let on: Bool
+    /// Its tap target's height: a lane's, where it's in one.
+    var height = GoKeys.s(24)
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: GoKeys.t(11), weight: .semibold))
             .foregroundStyle(on ? pad.text : pad.dim.opacity(0.6))
-            .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+            .frame(width: GoKeys.s(24), height: height)
             .contentShape(Rectangle())
     }
 }
@@ -133,10 +133,8 @@ struct AllTab: View {
     let on: Bool
     let send: (Event) -> Void
 
-    @AppStorage(Look.key) private var look = Look.red
-
     var body: some View {
-        let pad = Pad.picked(on, look: look)
+        let pad = Pad.picked(on)
         Button { send(.editAllLayers(!on)) } label: {
             // As a layer's pad: the name where the wave is, a line beneath.
             VStack(alignment: .leading, spacing: 2) {

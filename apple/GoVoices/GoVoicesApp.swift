@@ -5,10 +5,8 @@ import SwiftUI
 struct GoVoicesApp: App {
     @State private var core: Core
     @State private var pairing: Pairing
-    /// The Mac's Text Size; every window is drawn again when it changes.
-    @AppStorage(TextSize.key) private var textSize = TextSize.comfortable
-    /// The Mac's Theme: the frame red or dark.
-    @AppStorage(Look.key) private var look = Look.red
+    /// The Mac's Text Size and Theme.
+    @State private var appearance = Appearance.shared
 
     init() {
         let pairing = Pairing()
@@ -34,7 +32,6 @@ struct GoVoicesApp: App {
                 }
                 #else
                 .frame(minWidth: 860, minHeight: 600)
-                .id(textSize)
                 #endif
         }
         #if os(macOS)
@@ -42,18 +39,18 @@ struct GoVoicesApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .toolbar) {
-                Picker("Text Size", selection: Binding(get: { textSize }, set: resize)) {
+                Picker("Text Size", selection: $appearance.size) {
                     ForEach(TextSize.allCases) { Text($0.label).tag($0) }
                 }
-                Button("Smaller") { resize(.compact) }
+                Button("Smaller") { appearance.size = .compact }
                     .keyboardShortcut("-", modifiers: .command)
-                    .disabled(textSize == .compact)
-                Button("Bigger") { resize(.comfortable) }
+                    .disabled(appearance.size == .compact)
+                Button("Bigger") { appearance.size = .comfortable }
                     // ⌘= and ⌘+ alike, as in other Mac apps.
                     .keyboardShortcut("=", modifiers: .command)
-                    .disabled(textSize == .comfortable)
+                    .disabled(appearance.size == .comfortable)
                 Divider()
-                Picker("Theme", selection: $look) {
+                Picker("Theme", selection: $appearance.look) {
                     ForEach(Look.allCases) { Text($0.label).tag($0) }
                 }
                 Divider()
@@ -69,7 +66,6 @@ struct GoVoicesApp: App {
         #if os(macOS)
         Window("About Go:Voices", id: "about") {
             AboutView()
-                .id(textSize)
                 .frame(width: 440, height: 600)
                 .preferredColorScheme(.dark)
         }
@@ -78,20 +74,12 @@ struct GoVoicesApp: App {
 
         Window("Go:Voices Help", id: "help") {
             HelpView()
-                .id(textSize)
                 .frame(minWidth: 480, minHeight: 480)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 608, height: 760)
         .windowStyle(.hiddenTitleBar)
         #endif
-    }
-
-    /// Sizes are read as the views are drawn: the new one is set before
-    /// they're drawn again.
-    private func resize(_ size: TextSize) {
-        GoKeys.size = size
-        textSize = size
     }
 }
 

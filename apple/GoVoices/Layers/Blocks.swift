@@ -8,8 +8,6 @@ struct LayerFrame: View {
     let layers: LayersView
     let send: (Event) -> Void
 
-    @AppStorage(Look.key) private var look = Look.red
-
     var body: some View {
         // Each row as tall as its tallest block, so a row lines up.
         VStack(alignment: .leading, spacing: FlowGrid.rows) {
@@ -81,11 +79,12 @@ struct LayerFrame: View {
                 }
             }
         }
-        .stroke(look.lit.base.opacity(0.9), style: Dotted.style)
+        .stroke(GoKeys.look.lit.base.opacity(0.9), style: Dotted.style)
     }
 }
 
 /// The diagram's type: a block's main settings, larger than the rest.
+@MainActor
 enum BlockType {
     static var summary: Font { .ui(16, weight: .semibold, relativeTo: .headline) }
     /// Every block's least height, path and movers alike, so the rows
@@ -190,10 +189,8 @@ struct BlockButton: View {
     let block: BlockView
     let send: (Event) -> Void
 
-    @AppStorage(Look.key) private var look = Look.red
-
     var body: some View {
-        let pad = Pad.picked(block.selected, look: look)
+        let pad = Pad.picked(block.selected)
         Button { send(.showSection(block.section)) } label: {
             VStack(alignment: .leading, spacing: GoKeys.tight) {
                 HStack(spacing: GoKeys.tight) {
