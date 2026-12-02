@@ -69,6 +69,12 @@ impl Part {
             .unwrap_or_default()
     }
 
+    /// Plays every key.
+    const fn play_every_key(&mut self) {
+        self.low = 0;
+        self.high = 127;
+    }
+
     /// Its zone: on, its keys and its octave shift.
     fn zone(&self) -> Zone {
         Zone {
@@ -135,8 +141,7 @@ pub fn start(model: &mut Model, layout: Layout) {
     let editing = model.editing();
     let mut first = model.parts.swap_remove(editing);
     let second = model.parts.drain(..).next();
-    first.low = 0;
-    first.high = 127;
+    first.play_every_key();
     model.parts.push(first);
     if layout != Layout::One {
         // Another part kept, or the same sound with its own settings.
@@ -146,8 +151,7 @@ pub fn start(model: &mut Model, layout: Layout) {
             copy.layers = Layers::default();
             copy
         });
-        other.low = 0;
-        other.high = 127;
+        other.play_every_key();
         if layout == Layout::Split {
             // The kept part from C4 up, the other below.
             model.parts[0].low = SPLIT;
@@ -170,8 +174,7 @@ pub fn add(model: &mut Model) -> bool {
     }
     let index = model.parts.len();
     let mut new = model.parts[model.editing()].clone();
-    new.low = 0;
-    new.high = 127;
+    new.play_every_key();
     new.playing = number(index);
     new.muted = false;
     model.parts.push(new);
@@ -241,9 +244,9 @@ pub fn zones(model: &Model) -> Vec<u8> {
         .flat_map(|part| go_keys::zone(part.playing, part.zone()))
         .collect();
     if model.seamless {
-        for index in 0..model.parts.len() {
-            bytes.extend(go_keys::zone(idle(model, index), Zone::OFF));
-        }
+        bytes.extend(
+            (0..model.parts.len()).flat_map(|index| go_keys::zone(idle(model, index), Zone::OFF)),
+        );
     }
     bytes
 }

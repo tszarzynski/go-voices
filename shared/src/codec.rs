@@ -2,7 +2,11 @@
 //! encoding a part's settings ([`crate::part`]) and a sound's
 //! ([`crate::layer`]) share, and their words for values.
 
-use alloc::{format, string::String, string::ToString, vec::Vec};
+use alloc::{
+    format,
+    string::{String, ToString},
+    vec::Vec,
+};
 
 /// How a value is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

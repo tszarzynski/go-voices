@@ -21,7 +21,8 @@ use catalogue::Patch;
 
 use crate::{
     app::{CHANNELS, Model, RECENTS},
-    go_keys, layer,
+    go_keys,
+    layer::{self, Place},
     layers::Layers,
     part::{self, Edit, Scope},
     parts::{self, Part},
@@ -141,10 +142,8 @@ struct RawSetup {
 
 impl From<RawSetup> for Setup {
     fn from(raw: RawSetup) -> Self {
-        let mut parts = raw.parts;
-        if parts.is_empty() && raw.mode.is_empty() && raw.upper.is_none() {
-            // Nothing kept yet: one part, every key.
-        } else if parts.is_empty() {
+        let halves = !raw.mode.is_empty() || raw.upper.is_some();
+        let parts = if raw.parts.is_empty() && halves {
             // The upper half was part 1, the lower part 2.
             let mut upper = PartSetup {
                 sound: raw.upper,
@@ -168,12 +167,15 @@ impl From<RawSetup> for Setup {
                         .unwrap_or(parts::SPLIT);
                     upper.low = split;
                     lower.high = split - 1;
-                    parts = Vec::from([upper, lower]);
+                    Vec::from([upper, lower])
                 }
-                "Layer" => parts = Vec::from([upper, lower]),
-                _ => parts = Vec::from([upper]),
+                "Layer" => Vec::from([upper, lower]),
+                _ => Vec::from([upper]),
             }
-        }
+        } else {
+            // Parts, or nothing kept yet: one part, every key.
+            raw.parts
+        };
         Self {
             parts,
             system_edits: raw.system_edits,
@@ -192,6 +194,36 @@ pub struct LayerEdit {
     pub value: u8,
     /// What the sound had.
     pub was: u8,
+}
+
+impl LayerEdit {
+    /// In its block and of 7 bits: not corrupt.
+    fn is_valid(self) -> bool {
+        self.block <= layer::COMMON
+            && usize::from(self.index) < layer::block_size(self.block)
+            && self.value < 0x80
+            && self.was < 0x80
+    }
+}
+
+impl From<(Place, (u8, u8))> for LayerEdit {
+    /// A changed byte as [`Layers`] keeps it: where, its value and what it
+    /// was.
+    fn from(((block, index), (value, was)): (Place, (u8, u8))) -> Self {
+        Self {
+            block,
+            index,
+            value,
+            was,
+        }
+    }
+}
+
+impl From<LayerEdit> for (Place, (u8, u8)) {
+    /// As [`Layers`] keeps it.
+    fn from(edit: LayerEdit) -> Self {
+        ((edit.block, edit.index), (edit.value, edit.was))
+    }
 }
 
 /// A setup kept under a name, to bring back with one tap.
@@ -226,10 +258,10 @@ impl Settings {
 
 /// The model's settings, to keep.
 pub(crate) fn snapshot(model: &Model) -> Settings {
-    let key = |id: &usize| model.patch(*id).map(key);
+    let key_of = |id: &usize| model.patch(*id).map(key);
     Settings {
-        favourites: model.favourites.iter().filter_map(key).collect(),
-        recents: model.recents.iter().filter_map(key).collect(),
+        favourites: model.favourites.iter().filter_map(key_of).collect(),
+        recents: model.recents.iter().filter_map(key_of).collect(),
         channel: model.channel,
         seamless: model.seamless,
         setup: setup(model),
@@ -240,13 +272,13 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
 
 /// What the model plays.
 pub(crate) fn setup(model: &Model) -> Setup {
-    let key = |id: Option<usize>| id.and_then(|id| model.patch(id)).map(key);
+    let key_of = |id: Option<usize>| id.and_then(|id| model.patch(id)).map(key);
     Setup {
         parts: model
             .parts
             .iter()
             .map(|part| PartSetup {
-                sound: key(part.sound),
+                sound: key_of(part.sound),
                 low: part.low,
                 high: part.high,
                 muted: part.muted,
@@ -255,12 +287,7 @@ pub(crate) fn setup(model: &Model) -> Setup {
                     .layers
                     .edits
                     .iter()
-                    .map(|(&(block, index), &(value, was))| LayerEdit {
-                        block,
-                        index,
-                        value,
-                        was,
-                    })
+                    .map(|(&place, &byte)| LayerEdit::from((place, byte)))
                     .collect(),
             })
             .collect(),
@@ -309,31 +336,7 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
         .iter()
         .take(parts::MOST)
         .enumerate()
-        .map(|(index, kept)| {
-            let mut part = Part::new(index, kept.sound.as_ref().and_then(|key| id(model, key)));
-            if kept.low <= kept.high && kept.high <= 127 {
-                (part.low, part.high) = go_keys::to_ends(kept.low, kept.high);
-            }
-            part.edits = part::from_list(&kept.edits, parts::scope(index));
-            part.muted = kept.muted;
-            part.layers = Layers::default();
-            part.layers.restore(
-                kept.layers
-                    .iter()
-                    // A byte as it was stays with a value of several bytes
-                    // changed elsewhere: those are written whole. Only bytes
-                    // in their block, of 7 bits (corrupt ones dropped).
-                    .filter(|edit| {
-                        edit.block <= layer::COMMON
-                            && usize::from(edit.index) < layer::block_size(edit.block)
-                            && edit.value < 0x80
-                            && edit.was < 0x80
-                    })
-                    .map(|edit| ((edit.block, edit.index), (edit.value, edit.was)))
-                    .collect(),
-            );
-            part
-        })
+        .map(|(index, kept)| restored_part(model, index, kept))
         .collect();
     if kept.is_empty() {
         kept.push(Part::new(0, None));
@@ -341,6 +344,28 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
     model.parts = kept;
     model.editing = model.editing();
     model.system = part::from_list(&setup.system_edits, Scope::Keyboard);
+}
+
+/// Part `index` as kept, leaving out what's no longer valid.
+fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
+    let mut part = Part::new(index, kept.sound.as_ref().and_then(|key| id(model, key)));
+    if kept.low <= kept.high && kept.high <= 127 {
+        (part.low, part.high) = go_keys::to_ends(kept.low, kept.high);
+    }
+    part.edits = part::from_list(&kept.edits, parts::scope(index));
+    part.muted = kept.muted;
+    part.layers.restore(
+        kept.layers
+            .iter()
+            .copied()
+            // A byte as it was stays with a value of several bytes changed
+            // elsewhere: those are written whole. Only bytes in their
+            // block, of 7 bits (corrupt ones dropped).
+            .filter(|&edit| edit.is_valid())
+            .map(Into::into)
+            .collect(),
+    );
+    part
 }
 
 /// The patch with this key.

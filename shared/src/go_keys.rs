@@ -119,16 +119,10 @@ pub fn writes(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
         .split(|&byte| byte == 0xF7)
         .filter_map(|message| {
             let start = message.iter().position(|&byte| byte == 0xF0)?;
-            let message = &message[start..];
-            let rest = message
-                .strip_prefix(&HEADER)?
-                .strip_prefix(&MODEL_ID)?
-                .strip_prefix(&[DT1])?;
-            let (body, sum) = rest.split_at(rest.len().checked_sub(1)?);
-            (body.len() > 4 && checksum(body.iter().copied()) == sum[0]).then(|| {
-                let (address, data) = body.split_at(4);
-                (address.try_into().unwrap_or_default(), data.to_vec())
-            })
+            let (&sum, body) = dt1_body(&message[start..])?.split_last()?;
+            let (&address, data) = body.split_first_chunk::<4>()?;
+            (!data.is_empty() && checksum(body.iter().copied()) == sum)
+                .then(|| (address, data.to_vec()))
         })
         .collect()
 }
@@ -169,15 +163,33 @@ pub fn messages(bytes: &[u8]) -> Vec<Message> {
         .collect()
 }
 
-/// Where a data set writes; `None` for any other message.
-fn place_of(message: &[u8]) -> Option<WritePlace> {
-    let rest = message
+/// What follows a GO:KEYS data set's header, model ID and DT1: its
+/// address, data and checksum (and `F7`, if it's there). `None` for any
+/// other message.
+fn dt1_body(message: &[u8]) -> Option<&[u8]> {
+    message
         .strip_prefix(&HEADER)?
         .strip_prefix(&MODEL_ID)?
-        .strip_prefix(&[DT1])?;
-    let [a, b, c, d] = *rest.first_chunk::<4>()?;
+        .strip_prefix(&[DT1])
+}
+
+/// Where a data set writes; `None` for any other message.
+fn place_of(message: &[u8]) -> Option<WritePlace> {
+    let [a, b, c, d] = *dt1_body(message)?.first_chunk::<4>()?;
     let [high, low] = u16::try_from(message.len()).ok()?.to_be_bytes();
     Some([a, b, c, d, high, low])
+}
+
+/// The keyboard's parts.
+const PARTS: RangeInclusive<u8> = 1..=16;
+
+/// Checks that `part` is one of the keyboard's.
+///
+/// # Panics
+///
+/// If `part` isn't 1–16.
+fn assert_part(part: u8) {
+    assert!(PARTS.contains(&part), "part {part}");
 }
 
 /// Where part `part`'s sound (its temporary patch) starts: `11 00 00 00`,
@@ -218,7 +230,7 @@ fn sound_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
 /// If `part` isn't 1–16.
 #[must_use]
 pub fn read_sound(part: u8) -> Vec<u8> {
-    assert!((1..=16).contains(&part), "part {part}");
+    assert_part(part);
     sound_blocks()
         .flat_map(|block| rq1(sound_byte(part, block, 0), layer::block_size(block)))
         .collect()
@@ -246,21 +258,37 @@ pub fn in_sound(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
 /// If `part` isn't 1–16.
 #[must_use]
 pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
-    assert!((1..=16).contains(&part), "part {part}");
-    let mut runs: Vec<((u8, u8), Vec<u8>)> = Vec::new();
-    for (&(block, index), &byte) in bytes {
-        match runs.last_mut() {
-            Some(((b, start), data))
-                if *b == block && usize::from(*start) + data.len() == usize::from(index) =>
+    assert_part(part);
+    runs(
+        bytes
+            .iter()
+            .map(|(&(block, index), &byte)| (block, index, [byte])),
+    )
+    .into_iter()
+    .flat_map(|(block, index, data)| dt1(sound_byte(part, block, usize::from(index)), &data))
+    .collect()
+}
+
+/// Writes next to each other, in order, as runs: each write's group (a
+/// sound's block, an address's first three bytes), where in it it starts
+/// and its data. Only writes in the same group join, so a run of a sound's
+/// bytes can cross into its next 128.
+fn runs<G: PartialEq, D: IntoIterator<Item = u8>>(
+    writes: impl IntoIterator<Item = (G, u8, D)>,
+) -> Vec<(G, u8, Vec<u8>)> {
+    let mut joined: Vec<(G, u8, Vec<u8>)> = Vec::new();
+    for (group, start, data) in writes {
+        match joined.last_mut() {
+            Some((run_group, run_start, run))
+                if *run_group == group
+                    && usize::from(*run_start) + run.len() == usize::from(start) =>
             {
-                data.push(byte);
+                run.extend(data);
             }
-            _ => runs.push(((block, index), Vec::from([byte]))),
+            _ => joined.push((group, start, data.into_iter().collect())),
         }
     }
-    runs.into_iter()
-        .flat_map(|((block, index), data)| dt1(sound_byte(part, block, usize::from(index)), &data))
-        .collect()
+    joined
 }
 
 /// The start of part `part`'s block (1–16): `10 00 2p 00`.
@@ -280,7 +308,7 @@ const fn zone_address(part: u8, offset: u8) -> [u8; 4] {
 /// If `part` isn't 1–16.
 #[must_use]
 pub fn part_patch(part: u8, patch: &Patch) -> Vec<u8> {
-    assert!((1..=16).contains(&part), "part {part}");
+    assert_part(part);
     dt1(
         part_address(part, 0x04),
         &[patch.msb, patch.lsb, patch.pc - 1],
@@ -308,18 +336,14 @@ pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
 ///
 /// As [`setting`].
 fn address(scope: Scope, control: Control) -> [u8; 4] {
+    if let Scope::Part(part) = scope {
+        assert_part(part);
+    }
     match (control.target(), scope) {
         (Target::Keyboard(address), _) => address,
-        (Target::Part(offset), Scope::Part(part)) => {
-            assert!((1..=16).contains(&part), "part {part}");
-            part_address(part, offset)
-        }
-        (Target::Zone(offset), Scope::Part(part)) => {
-            assert!((1..=16).contains(&part), "part {part}");
-            zone_address(part, offset)
-        }
+        (Target::Part(offset), Scope::Part(part)) => part_address(part, offset),
+        (Target::Zone(offset), Scope::Part(part)) => zone_address(part, offset),
         (Target::Sound(setting), Scope::Part(part)) => {
-            assert!((1..=16).contains(&part), "part {part}");
             let (block, index) = setting.common_place();
             sound_byte(part, block, usize::from(index))
         }
@@ -349,28 +373,19 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
     };
     let any = |target: Target| edits.keys().any(|control| control.target() == target);
     // Settings side by side go as one data set: fewer messages to pace.
-    let mut writes: Vec<([u8; 4], Vec<u8>)> = edits
+    let mut writes: Vec<([u8; 3], u8, Vec<u8>)> = edits
         .iter()
         // "Sound's" leaves a sound's own setting alone.
         .filter(|&(control, &value)| !control.written_together() && control.written(value))
-        .map(|(&control, &value)| (address(scope, control), control.data(value)))
+        .map(|(&control, &value)| {
+            let [a, b, c, d] = address(scope, control);
+            ([a, b, c], d, control.data(value))
+        })
         .collect();
-    writes.sort_unstable_by_key(|&(address, _)| address);
-    let mut runs: Vec<([u8; 4], Vec<u8>)> = Vec::new();
-    for (address, data) in writes {
-        match runs.last_mut() {
-            Some((start, run))
-                if start[..3] == address[..3]
-                    && usize::from(start[3]) + run.len() == usize::from(address[3]) =>
-            {
-                run.extend(data);
-            }
-            _ => runs.push((address, data)),
-        }
-    }
-    let mut bytes: Vec<u8> = runs
+    writes.sort_unstable_by_key(|&(group, start, _)| (group, start));
+    let mut bytes: Vec<u8> = runs(writes)
         .into_iter()
-        .flat_map(|(address, data)| dt1(address, &data))
+        .flat_map(|([a, b, c], d, data)| dt1([a, b, c, d], &data))
         .collect();
     if any(Target::Scale) {
         let Scope::Part(part) = scope else {
@@ -397,6 +412,12 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
     bytes
 }
 
+/// The address `offset` on from `start`.
+const fn at(start: [u8; 3], offset: u8) -> [u8; 4] {
+    let [a, b, c] = start;
+    [a, b, c, offset]
+}
+
 /// Where the keyboard's chorus is (the performance's).
 const CHORUS: [u8; 3] = [0x10, 0x00, 0x04];
 
@@ -413,12 +434,11 @@ fn chorus(kind: i16, depth: i16, rate: i16, feedback: i16) -> Vec<u8> {
     } else {
         (3, [0, 64, feedback, 80, rate, depth, 0])
     };
-    let mut bytes = dt1([CHORUS[0], CHORUS[1], CHORUS[2], 0x00], &[roland_type]);
-    bytes.extend(dt1(
-        [CHORUS[0], CHORUS[1], CHORUS[2], 0x04],
-        &effect_parameters(&parameters),
-    ));
-    bytes
+    [
+        dt1(at(CHORUS, 0x00), &[roland_type]),
+        dt1(at(CHORUS, 0x04), &effect_parameters(&parameters)),
+    ]
+    .concat()
 }
 
 /// An effect's parameters as written: each 4 bytes of 4 bits, its value
@@ -444,24 +464,23 @@ const OWN_REVERB: (u8, [i16; 4]) = (3, [10, 64, 7, 19]);
 /// plus 32768 (the JUNO-DS MIDI Implementation); REVERB's are its
 /// character, time, HF damp and delay feedback (the Parameter Guide, p. 58).
 fn reverb(kind: i16, time: i16, feedback: i16) -> Vec<u8> {
+    let (own_type, [pre_delay, _, size, high_cut]) = OWN_REVERB;
     let (roland_type, parameters) = match kind.clamp(0, 8) {
-        0 => (
-            OWN_REVERB.0,
-            [OWN_REVERB.1[0], time, OWN_REVERB.1[2], OWN_REVERB.1[3]],
-        ),
+        0 => (own_type, [pre_delay, time, size, high_cut]),
         // Roland's REVERB, its character from 0; HF damp 13: damping above
         // about 4 kHz.
         character => (1, [character - 1, time, 13, feedback]),
     };
-    let data = effect_parameters(&parameters);
-    let mut bytes = dt1([REVERB[0], REVERB[1], REVERB[2], 0x00], &[roland_type]);
-    bytes.extend(dt1([REVERB[0], REVERB[1], REVERB[2], 0x03], &data));
-    bytes
+    [
+        dt1(at(REVERB, 0x00), &[roland_type]),
+        dt1(at(REVERB, 0x03), &effect_parameters(&parameters)),
+    ]
+    .concat()
 }
 
 /// Tunes part `part`'s 12 notes by these offsets in cents, C first.
 fn scale(part: u8, offsets: [i16; 12]) -> Vec<u8> {
-    assert!((1..=16).contains(&part), "part {part}");
+    assert_part(part);
     let data = offsets.map(|cents| u8::try_from(cents.clamp(-64, 63) + 64).unwrap_or(64));
     dt1(part_address(part, 0x25), &data)
 }
@@ -505,16 +524,18 @@ impl Zone {
 /// If `part` isn't 1–16, or the zone is out of range.
 #[must_use]
 pub fn zone(part: u8, zone: Zone) -> Vec<u8> {
-    assert!((1..=16).contains(&part), "part {part}");
+    assert_part(part);
     let octave = i16::from(zone.octave);
     assert_eq!(Control::Octave.clamp(octave), octave, "octave {octave}");
     assert!(zone.low <= zone.high && zone.high <= 127, "keys {zone:?}");
     // The octave (`Control::Octave`, at +00) and the switch after it.
     let mut data = Control::Octave.data(octave);
     data.push(u8::from(zone.on));
-    let mut bytes = dt1(zone_address(part, 0x00), &data);
-    bytes.extend(dt1(zone_address(part, 0x0C), &[zone.low, zone.high]));
-    bytes
+    [
+        dt1(zone_address(part, 0x00), &data),
+        dt1(zone_address(part, 0x0C), &[zone.low, zone.high]),
+    ]
+    .concat()
 }
 
 #[cfg(test)]
