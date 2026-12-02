@@ -7,6 +7,11 @@ license = "MIT"
 [targets.apple]
 output = "../apple/generated/Shared"
 include_macos = true
+# iPhone and iPad are parked (December 2026): macOS slices only. To bring
+# them back, remove these two lines and restore the GoVoices-iOS target
+# in apple/project.yml (see docs/plans/go-voices.md, "iOS parked").
+ios_architectures = []
+simulator_architectures = []
 
 [targets.apple.swift]
 module_name = "Shared"

@@ -314,6 +314,18 @@ go-voices/
 - [ ] Hardware: Pan delay heard; a 1/4 LFO slowing down at 60 BPM; reverb types and tempo sent again on reconnect {#effects-hardware}
 - [ ] Hardware: try each from the app {#modelling-hardware}
 
+### iOS parked (2026-12-02)
+
+iPhone and iPad are parked: the app is Mac only until there's a reason to publish on them. On both, most of the UI had problems (the editor on a phone, sheets on iPad), and every check built the core for three more targets and a second app. Their code (the `#if os(iOS)` branches, `Pairing.swift`, the compact layouts) stays in place but isn't built, so it will drift.
+
+To bring them back:
+- restore the GoVoices-iOS target in `apple/project.yml` (as it was at 13197cf);
+- remove `ios_architectures` and `simulator_architectures` from `shared_ffi/boltffi.toml`;
+- add the iOS targets back to `just apple install-targets` and the simulator build to `just apple build`;
+- add an iOS build to CI.
+
+Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iPhone as a performance remote (sounds, presets, parts, effects; no editor), and on a wide iPad the editor inline as on the Mac rather than in a sheet.
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

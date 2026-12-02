@@ -17,10 +17,7 @@ install-targets:
     echo "  Toolchain: $TOOLCHAIN" ; \
     rustup target add --toolchain "$TOOLCHAIN" \
         aarch64-apple-darwin \
-        x86_64-apple-darwin \
-        aarch64-apple-ios \
-        aarch64-apple-ios-sim \
-        x86_64-apple-ios
+        x86_64-apple-darwin
 
 # auto-fix formatting and lint issues
 fix:
@@ -70,7 +67,7 @@ test: generate
         -skipPackagePluginValidation \
         test
 
-# builds the Mac app and the iOS app for the simulator (generates first)
+# builds the Mac app (generates first); iPhone and iPad are parked
 build: generate
     @echo '{{ style("command") }}build:{{ NORMAL }}'
     xcodebuild \
@@ -78,15 +75,6 @@ build: generate
         -scheme GoVoices-macOS \
         -configuration Debug \
         ONLY_ACTIVE_ARCH=YES \
-        -skipPackagePluginValidation \
-        build
-    xcodebuild \
-        -project GoVoices.xcodeproj \
-        -scheme GoVoices-iOS \
-        -configuration Debug \
-        -destination 'generic/platform=iOS Simulator' \
-        ONLY_ACTIVE_ARCH=YES \
-        CODE_SIGNING_ALLOWED=NO \
         -skipPackagePluginValidation \
         build
 

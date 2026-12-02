@@ -52,7 +52,7 @@ What the app writes to the keyboard, and what we found by trying it, is in [docs
 | `catalogue/` | The sounds (`data/patches.tsv`), categories, banks, search. `no_std`. |
 | `shared/` | The Crux core: the tree of places, search, selection, favourites and recents, the parts and their keys, the Edit panel's settings and their SysEx, saved settings, the view model. |
 | `shared_ffi/` | BoltFFI bridge and Swift type generator. |
-| `apple/` | SwiftUI app for iOS 18 and macOS 15 (XcodeGen). |
+| `apple/` | SwiftUI app for macOS 15 (XcodeGen). iPhone and iPad are parked: their code stays, unbuilt. |
 | `tools/import-sounds/` | Rebuilds `patches.tsv` from `GO-sounds.md`. |
 
 ## Building
@@ -70,7 +70,8 @@ You need a Mac with:
 ```sh
 just                 # fmt check, clippy (pedantic + nursery), tests
 just check-nostd     # catalogue and core without std
-just apple build     # Swift types, BoltFFI package, Xcode project, Mac + iOS simulator builds
+just apple build     # Swift types, BoltFFI package, Xcode project, Mac build
+just apple run       # build the Mac app and open it, without Xcode
 just apple test      # the shell's own tests (range dragging), on the Mac
 just apple open      # generate, then open in Xcode
 just import-sounds   # regenerate the catalogue (needs GO:Plus cloned next to this repo)

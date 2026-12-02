@@ -39,25 +39,7 @@ targetTemplates:
       ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor # the GO:KEYS red, GoKeys.accent
 
 targets:
-  GoVoices-iOS:
-    templates: [GoVoices]
-    platform: iOS
-    deploymentTarget: "18.0"
-    dependencies:
-      - sdk: CoreAudioKit.framework
-    info:
-      path: GoVoices/Info-iOS.plist
-      properties:
-        CFBundleDisplayName: Go:Voices
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSBluetoothAlwaysUsageDescription: Go:Voices pairs with your Bluetooth MIDI keyboard to send it sounds.
-        UILaunchScreen: {}
-        # iPhone: portrait only, for now; the arrangement leaves no room for the list in landscape.
-        UISupportedInterfaceOrientations~iphone: [UIInterfaceOrientationPortrait]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-    settings:
-      TARGETED_DEVICE_FAMILY: "1,2"
+  # GoVoices-iOS is parked (December 2026); see docs/plans/go-voices.md, "iOS parked".
   GoVoices-macOS:
     templates: [GoVoices]
     platform: macOS
