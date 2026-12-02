@@ -103,6 +103,14 @@ pub enum Event {
         /// Its highest key.
         high: u8,
     },
+    /// Give part `to` part `from`'s settings (the Part tab's), both from
+    /// 0: not its sound, its layers or its keys.
+    CopyPartSettings {
+        /// The part copied.
+        from: u8,
+        /// The part given them.
+        to: u8,
+    },
     /// Turn seamless switching on or off: a new sound goes to a spare part,
     /// so notes still sounding keep their sound.
     SetSeamless(bool),
@@ -619,6 +627,9 @@ impl App for GoVoices {
                 edit_parts(model, &event)
             }
             Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
+            Event::CopyPartSettings { from, to } => {
+                copy_part_settings(model, usize::from(from), usize::from(to))
+            }
             Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),

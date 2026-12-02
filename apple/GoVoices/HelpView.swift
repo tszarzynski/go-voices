@@ -180,6 +180,7 @@ struct HelpView: View {
             point("Drag a lane's ends", "to set its keys, or its middle to move it. Side by side, parts split the keyboard; over the same keys, they layer."),
             point("Add part", "adds a part on every key, over the others, which stay as they are: drag its ends to give it its own keys. Remove, in a lane's menu, gives its keys to a neighbour."),
             point("The speaker", "on a lane mutes its part, and unmutes it: a round button on the lit lane, just the icon on the others. Muted lanes fade. Mutes last until the app quits, and aren't kept in presets."),
+            point("Copy Settings to,", "in a lane's menu, gives another part this one's Part-tab settings (level, tuning, glide …): not its sound, layers or keys."),
             point("Back to one sound,", "in the menu on the preset's name, keeps only the selected part, on every key."),
             point("\(Wording.doubleTap) a lane", "to edit its part."),
         ]),

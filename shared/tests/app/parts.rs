@@ -613,3 +613,88 @@ fn a_muted_part_stays_muted_when_the_keyboard_reconnects() {
             .any(|(_, bytes)| bytes.windows(level.len()).any(|window| window == level))
     );
 }
+
+/// The part being edited's setting, as the Part tab shows it.
+fn part_text(shell: &mut Shell, part: u8, control: Control) -> String {
+    shell.send(Event::OpenEditor(part));
+    shell.send(Event::ShowTab(Tab::Part));
+    find_control(shell.view().editor.unwrap().groups, Setting::Part(control)).text
+}
+
+#[test]
+fn a_part_s_settings_copy_to_another_and_nothing_else() {
+    // JUNO Piano 1 above (part 1), 88StageGrand below (part 2), its sound
+    // read and a layer of it changed.
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::StartLayout(Layout::Split));
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.send(Event::OpenEditor(1));
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.receive(sound_replies(2));
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Lfo1Pitch,
+        value: 10,
+    });
+    let grand = shell.view().layout.zones[1].clone();
+
+    shell.send(Event::EditPart(0));
+    for (control, value) in [
+        (Control::Level, 80),
+        (Control::Cutoff, 10),
+        (Control::AnalogFeel, 40),
+    ] {
+        shell.send(Event::SetControl { control, value });
+    }
+    shell.sent.clear();
+    shell.send(Event::CopyPartSettings { from: 0, to: 1 });
+
+    // Written to part 2 as they are: no sound again, as none goes back to
+    // Sound's.
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    for setting in [
+        go_keys::setting(Scope::Part(2), Control::Level, 80),
+        go_keys::setting(Scope::Part(2), Control::Cutoff, 10),
+        // Part 1's own reverb send, not part 2's.
+        go_keys::setting(Scope::Part(2), Control::ReverbSend, 50),
+    ] {
+        assert!(sets(&sent, &setting), "{setting:02X?}");
+    }
+    assert!(!contains(
+        &sent,
+        &go_keys::part_patch(2, &patch("88StageGrand"))
+    ));
+    assert!(shell.saved.is_some(), "kept");
+
+    // Its sound, keys and layers as they were.
+    let view = shell.view();
+    let after = &view.layout.zones[1];
+    assert_eq!(
+        (&after.sound, after.low, after.high),
+        (&grand.sound, grand.low, grand.high)
+    );
+    assert_eq!(part_text(&mut shell, 1, Control::Level), "80");
+    assert_eq!(part_text(&mut shell, 1, Control::AnalogFeel), "40");
+    assert_eq!(part_text(&mut shell, 1, Control::ReverbSend), "50");
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert!(layers(&shell).cards.iter().any(|card| card.edited));
+
+    // Back from a part at Sound's: the sound is written again, as it's
+    // made, its layer edits after it.
+    shell.send(Event::OpenEditor(0));
+    shell.send(Event::ResetControl(Control::AnalogFeel));
+    shell.sent.clear();
+    shell.send(Event::CopyPartSettings { from: 0, to: 1 });
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(contains(
+        &sent,
+        &go_keys::part_patch(2, &patch("88StageGrand"))
+    ));
+    assert_eq!(part_text(&mut shell, 1, Control::AnalogFeel), "Sound's");
+
+    // To itself, or to a part that isn't there: nothing.
+    shell.sent.clear();
+    shell.send(Event::CopyPartSettings { from: 1, to: 1 });
+    shell.send(Event::CopyPartSettings { from: 0, to: 3 });
+    assert_eq!(shell.sent, []);
+}

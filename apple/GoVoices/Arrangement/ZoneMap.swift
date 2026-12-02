@@ -22,7 +22,8 @@ struct ZoneMap: View {
     var body: some View {
         VStack(spacing: GoKeys.gap) {
             ForEach(layout.zones, id: \.part) { zone in
-                ZoneLane(zone: zone, current: zone.editing ? current : nil, editorOpen: editorOpen, keyboard: keyboard, send: send)
+                ZoneLane(zone: zone, current: zone.editing ? current : nil, others: layout.zones.filter { $0.part != zone.part },
+                         editorOpen: editorOpen, keyboard: keyboard, send: send)
             }
             if layout.canAdd {
                 AddPartLane(send: send)
@@ -102,6 +103,8 @@ struct ZoneLane: View {
     let zone: ZoneView
     /// Its sound, if it's the selected part's.
     let current: CurrentView?
+    /// The other parts, to copy its settings to.
+    let others: [ZoneView]
     let editorOpen: Bool
     let keyboard: KeyAxis
     let send: (Event) -> Void
@@ -135,6 +138,7 @@ struct ZoneLane: View {
         .contextMenu {
             Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
             Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
+            copyMenu
             if let remove = zone.remove {
                 Button(remove, role: .destructive) { send(.removePart(zone.part)) }
             }
@@ -147,12 +151,39 @@ struct ZoneLane: View {
         .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
         .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
         .accessibilityActions {
+            ForEach(others, id: \.part) { other in
+                Button("Copy Settings to \(name(other))") { copy(to: other) }
+            }
             if let current {
                 Button(current.favourite ? "Remove from Favourites" : "Add to Favourites") {
                     send(.toggleFavourite(current.id))
                 }
             }
         }
+    }
+
+    /// Copy Settings to, with each other part: its Part-tab settings, not
+    /// its sound, layers or keys. None with only one part.
+    @ViewBuilder
+    private var copyMenu: some View {
+        if !others.isEmpty {
+            Menu("Copy Settings to") {
+                ForEach(others, id: \.part) { other in
+                    Button(name(other)) { copy(to: other) }
+                }
+            }
+        }
+    }
+
+    private func copy(to other: ZoneView) {
+        send(.copyPartSettings(from: zone.part, to: other.part))
+    }
+
+    /// Another part by its sound's name; by its own where that doesn't
+    /// tell it apart (no sound, or another part's too).
+    private func name(_ other: ZoneView) -> String {
+        let shared = others.filter { $0.sound == other.sound }.count > 1 || other.sound == zone.sound
+        return other.sound == "—" || shared ? "\(other.title) · \(other.sound)" : other.sound
     }
 
     private func band(in size: CGSize) -> some View {

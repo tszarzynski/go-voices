@@ -126,6 +126,51 @@ pub(super) fn reset_part(model: &mut Model) -> Command<Effect, Event> {
     commit(model, bytes)
 }
 
+/// Gives part `to` part `from`'s settings, as they are: not its sound, its
+/// layers or its keys. The sound's own settings stay `to`'s while it has no
+/// sound of the app's, as a setting can't be set then.
+pub(super) fn copy_part_settings(
+    model: &mut Model,
+    from: usize,
+    to: usize,
+) -> Command<Effect, Event> {
+    if from == to || from.max(to) >= model.parts.len() {
+        return Command::done();
+    }
+    let keep_own = model.sound(to).is_none();
+    let values: Edits = Control::part_controls()
+        .map(|control| {
+            let index = if keep_own && control.sound_s().is_some() {
+                to
+            } else {
+                from
+            };
+            (control, model.part_value(index, control))
+        })
+        .collect();
+    // A setting of the sound's own going back to Sound's: the keyboard has
+    // no such value, so the sound again, as it's made.
+    let again = values.iter().any(|(&control, &value)| {
+        !control.written(value) && control.written(model.part_value(to, control))
+    });
+    let scope = parts::scope(to);
+    model.parts[to].edits = values
+        .iter()
+        .filter(|&(&control, &value)| value != control.default(scope))
+        .map(|(&control, &value)| (control, value))
+        .collect();
+    let bytes = if again {
+        sound_again(model, to)
+    } else {
+        let mut bytes = go_keys::settings(Scope::Part(model.part(to)), &values);
+        if model.parts[to].muted {
+            bytes.extend(level(model, to));
+        }
+        bytes
+    };
+    commit(model, bytes)
+}
+
 /// Mutes part `index`, or unmutes it: its level on the keyboard goes to 0,
 /// or back to its setting.
 pub(super) fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
