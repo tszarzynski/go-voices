@@ -380,7 +380,9 @@ fn changed_wave(model: &Model, layer: u8, name: &str) -> Option<ChangedView> {
 }
 
 /// A layer setting's place, named for the Changed tab: its block, and its
-/// group where the block has two of its label (`Amp · Bias · Level`).
+/// group where the block has two of its label (`Amp · Bias · Level`). A
+/// structure's label names only its layers, so it takes its group's name
+/// first (`Mix · Combining 1 & 2`).
 fn place_name(section: Section, group: &str, control: LayerControl) -> String {
     let label = control.label();
     let twice = section
@@ -391,7 +393,12 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
         .count()
         > 1;
     let block = section.title();
-    if twice {
+    if matches!(
+        control,
+        LayerControl::Structure12 | LayerControl::Structure34
+    ) {
+        format!("{block} · {group} {label}")
+    } else if twice {
         format!("{block} · {group} · {label}")
     } else {
         format!("{block} · {label}")

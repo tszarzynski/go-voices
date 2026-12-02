@@ -1001,7 +1001,7 @@ fn the_changed_tab_lists_each_layer_s_settings_and_resets_one() {
             "Layer 2 · Wave",
             "Layer 2 · Amp · Bias · Level",
             "Layer 4",
-            "Mix · 1 & 2",
+            "Mix · Combining 1 & 2",
         ],
         "layer by layer, then the whole sound's; named by block, and by \
          group where the block has two of a name"
