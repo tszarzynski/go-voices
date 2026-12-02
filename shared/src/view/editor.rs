@@ -242,19 +242,10 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
     } else {
         sound.to_string()
     };
-    let (title, scope) = match model.tab {
-        Tab::Part => (
-            format!("Part · {part} · {sound}"),
-            format!("{part} · kept when you pick another sound"),
-        ),
-        Tab::Layers => (
-            format!("Layers · {whose}"),
-            format!("{whose} · its layers · reset when you pick another sound"),
-        ),
-        Tab::Changed => (
-            format!("Changed · {whose}"),
-            format!("{whose} · what's changed, to put back"),
-        ),
+    let title = match model.tab {
+        Tab::Part => format!("Part · {part} · {sound}"),
+        Tab::Layers => format!("Layers · {whose}"),
+        Tab::Changed => format!("Changed · {whose}"),
     };
     let changed = (model.tab == Tab::Changed).then(|| ChangesView {
         part: changed_part(model),
@@ -268,7 +259,6 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
     };
     EditorView {
         title,
-        scope,
         groups: if model.tab == Tab::Part {
             groups(model, &Control::GROUPS)
         } else {

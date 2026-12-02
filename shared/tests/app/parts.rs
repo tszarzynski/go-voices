@@ -266,7 +266,6 @@ fn each_part_has_its_own_settings() {
     shell.send(Event::ToggleEditor);
     let editor = shell.view().editor.unwrap();
     assert!(editor.title.starts_with("Part · Part 2"));
-    assert_eq!(editor.scope, "Part 2 · kept when you pick another sound");
     assert_eq!(editor.groups[0].controls[1].text, "L20");
 
     shell.send(Event::EditPart(0));

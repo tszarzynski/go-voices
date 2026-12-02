@@ -258,9 +258,6 @@ pub struct EditorView {
     /// The tab showing, what it edits: `Part · Part 2 · Fretless`,
     /// `Sound · Fretless`.
     pub title: String,
-    /// What the tab's changes belong to, and whether a new sound keeps
-    /// them: `Part 2 · kept when you pick another sound`.
-    pub scope: String,
     /// Mix, Play … for the part being edited.
     pub groups: Vec<GroupView>,
     /// Anything in the tab showing to reset (`ResetEditor`).

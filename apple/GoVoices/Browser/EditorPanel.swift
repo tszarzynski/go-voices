@@ -28,14 +28,9 @@ struct EditorPanel: View {
                 // What it edits, for VoiceOver: the lit lane shows it. On the tabs alone, so the controls keep their own names.
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(editor.title)
-                // What the tab changes, and whether a new sound keeps it:
-                // beside the tabs, giving the settings the line.
-                Text(editor.scope).goKeys(.detail, color: GoKeys.dim)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(editor.scope)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(-1)
+                // The tabs' tooltips say what each edits and whether a new
+                // sound keeps it; the row is the buttons' room.
+                Spacer(minLength: 0)
                 // Held: the sound as it was made, without the edits.
                 Button("Compare") {}
                     .buttonStyle(ComparePadStyle(on: editor.comparing) { send(.compare($0)) })

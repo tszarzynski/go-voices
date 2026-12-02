@@ -155,10 +155,6 @@ fn the_layers_tab_reads_the_sound_and_edits_it() {
     assert_eq!(view.status, None);
     let editor = shell.view().editor.unwrap();
     assert_eq!(editor.title, "Layers · JUNO Piano 1");
-    assert_eq!(
-        editor.scope,
-        "JUNO Piano 1 · its layers · reset when you pick another sound"
-    );
     assert_eq!(view.flow, "Layer 1 · how the sound flows");
     let waves: Vec<&str> = view.cards.iter().map(|c| c.wave.as_str()).collect();
     assert_eq!(
