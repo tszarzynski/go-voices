@@ -14,6 +14,7 @@ use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
+use core::iter;
 
 use catalogue::Patch;
 use crux_core::macros::Operation;

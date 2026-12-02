@@ -107,8 +107,39 @@ fn sound_again(model: &Model, index: usize) -> Vec<u8> {
     bytes
 }
 
-/// Puts every setting of the part being edited back to the keyboard's own.
-pub(super) fn reset_part(model: &mut Model) -> Command<Effect, Event> {
+/// Puts back one change the Changed tab lists.
+pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect, Event> {
+    let bytes = match change {
+        Change::Part(control) => {
+            let value = model.default_value(control);
+            return set_control(model, control, value);
+        }
+        Change::Layer { layer, control } => layers::reset_of(model, layer, control),
+        Change::Wave(layer) => layers::reset_wave(model, layer),
+        Change::Sound(control) => layers::reset(model, control),
+    };
+    commit(model, bytes)
+}
+
+/// Puts back everything the Edit panel's tab showing changes: the part's
+/// settings, its sound's layers, or both.
+pub(super) fn reset_editor(model: &mut Model) -> Command<Effect, Event> {
+    match model.tab {
+        Tab::Part => reset_part(model, Vec::new()),
+        Tab::Layers => {
+            let bytes = layers::reset_where(model, |_| true);
+            commit(model, bytes)
+        }
+        Tab::Changed => {
+            let bytes = layers::reset_where(model, |_| true);
+            reset_part(model, bytes)
+        }
+    }
+}
+
+/// Puts every setting of the part being edited back to the keyboard's own,
+/// after `bytes`.
+fn reset_part(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
     let index = model.editing();
     let defaults: Edits = core::mem::take(&mut model.edited_mut().edits)
         .into_keys()
@@ -116,10 +147,10 @@ pub(super) fn reset_part(model: &mut Model) -> Command<Effect, Event> {
         .collect();
     // A setting of the sound's own set: the sound again, as it's made.
     if defaults.keys().any(|control| control.sound_s().is_some()) {
-        let bytes = sound_again(model, index);
+        bytes.extend(sound_again(model, index));
         return commit(model, bytes);
     }
-    let mut bytes = go_keys::settings(Scope::Part(model.part(index)), &defaults);
+    bytes.extend(go_keys::settings(Scope::Part(model.part(index)), &defaults));
     if model.parts[index].muted {
         bytes.extend(level(model, index));
     }

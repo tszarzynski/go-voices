@@ -26,6 +26,22 @@ pub fn set_wave(model: &mut Model, group: u16, number: u16) -> Vec<u8> {
     })
 }
 
+/// Whether layer `layer`'s wave is changed from the sound's.
+pub fn wave_changed(model: &Model, layer: u8) -> bool {
+    let layers = current(model);
+    let was = |place| layers.was(place).unwrap_or_default();
+    layers.ready() && layer::wave(layer, layers.sound()) != layer::wave(layer, was)
+}
+
+/// Puts layer `layer`'s wave back as the sound had it.
+pub fn reset_wave(model: &mut Model, layer: u8) -> Vec<u8> {
+    let places: Vec<Place> = layer::wave_bytes(layer, 0, 0, 0)
+        .into_iter()
+        .map(|(place, _)| place)
+        .collect();
+    reset_where(model, |place| places.contains(&place))
+}
+
 /// The next (or previous) wave for the selected layer, wrapping around.
 pub fn step_wave(model: &mut Model, forward: bool) -> Vec<u8> {
     let Some(now) = wave(model) else {

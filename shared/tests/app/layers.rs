@@ -958,3 +958,110 @@ fn each_pair_says_which_layers_it_combines() {
         .collect();
     assert_eq!(pairs, [[0, 1], [2, 3]]);
 }
+
+/// The Changed tab's layer settings: each one's name and value.
+fn changed_layers(shell: &Shell) -> Vec<(String, String)> {
+    shell
+        .view()
+        .editor
+        .unwrap()
+        .changed
+        .unwrap()
+        .layers
+        .into_iter()
+        .map(|row| (row.label, row.text))
+        .collect()
+}
+
+#[test]
+fn the_changed_tab_lists_each_layer_s_settings_and_resets_one() {
+    let mut shell = layers_read();
+    let set = |shell: &mut Shell, control, value| {
+        shell.send(Event::SetLayerControl { control, value });
+    };
+    set(&mut shell, LayerControl::Cutoff, 100);
+    set(&mut shell, LayerControl::AmpAttack, 20);
+    shell.send(Event::SelectLayer(1));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 1,
+    });
+    set(&mut shell, LayerControl::BiasLevel, 30);
+    set(&mut shell, LayerControl::Structure12, 4);
+    shell.send(Event::ToggleLayer(3));
+    shell.send(Event::ShowTab(Tab::Changed));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    assert_eq!(changes.part, [], "the part's unchanged");
+    let names: Vec<String> = changes.layers.iter().map(|row| row.label.clone()).collect();
+    assert_eq!(
+        names,
+        [
+            "Layer 1 · Filter · Cutoff",
+            "Layer 1 · Amp · Attack",
+            "Layer 2 · Wave",
+            "Layer 2 · Amp · Bias · Level",
+            "Layer 4",
+            "Mix · 1 & 2",
+        ],
+        "layer by layer, then the whole sound's; named by block, and by \
+         group where the block has two of a name"
+    );
+    assert_eq!(changed_layers(&shell)[0].1, "100");
+    assert_eq!(changed_layers(&shell)[2].1, "Ac.Pno*p A", "its wave");
+    assert_eq!(changed_layers(&shell)[4].1, "Off", "layer 4 switched off");
+    let change = |index: usize| changes.layers[index].change;
+    assert_eq!(
+        change(0),
+        Change::Layer {
+            layer: 0,
+            control: LayerControl::Cutoff
+        }
+    );
+    assert_eq!(change(2), Change::Wave(1));
+    assert_eq!(change(5), Change::Sound(LayerControl::Structure12));
+
+    // Layer 1's cutoff back, with layer 2 selected and every layer edited
+    // at once: layer 1's alone, and the selection kept.
+    shell.send(Event::EditAllLayers(true));
+    shell.sent.clear();
+    shell.send(Event::ResetChange(change(0)));
+    assert_ne!(shell.sent.len(), 0, "written");
+    let names: Vec<String> = changed_layers(&shell)
+        .into_iter()
+        .map(|row| row.0)
+        .collect();
+    assert_eq!(names[0], "Layer 1 · Amp · Attack");
+    assert_eq!(names.len(), 5);
+    shell.send(Event::ResetChange(Change::Wave(1)));
+    shell.send(Event::ResetChange(Change::Sound(LayerControl::Structure12)));
+    let names: Vec<String> = changed_layers(&shell)
+        .into_iter()
+        .map(|row| row.0)
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Layer 1 · Amp · Attack",
+            "Layer 2 · Amp · Bias · Level",
+            "Layer 4"
+        ]
+    );
+    shell.send(Event::ShowTab(Tab::Layers));
+    let reached = |shell: &Shell| {
+        layers(shell)
+            .cards
+            .iter()
+            .filter(|card| card.selected)
+            .map(|card| card.layer)
+            .collect::<Vec<u8>>()
+    };
+    assert!(reached(&shell).len() > 1, "still every layer at once");
+    shell.send(Event::EditAllLayers(false));
+    assert_eq!(reached(&shell), [1], "layer 2 still selected");
+    shell.send(Event::ShowTab(Tab::Changed));
+
+    // Its Reset puts back everything listed.
+    shell.send(Event::ResetEditor);
+    assert_eq!(changed_layers(&shell), []);
+    assert!(!shell.view().editor.unwrap().edited);
+}

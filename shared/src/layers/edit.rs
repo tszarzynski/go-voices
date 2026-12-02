@@ -4,10 +4,13 @@ use super::*;
 
 /// The selected layer's setting, as it is now.
 pub fn value(model: &Model, control: LayerControl) -> Option<i16> {
+    value_of_layer(model, control, model.layer)
+}
+
+/// Layer `layer`'s setting, as it is now.
+pub fn value_of_layer(model: &Model, control: LayerControl, layer: u8) -> Option<i16> {
     let layers = current(model);
-    layers
-        .ready()
-        .then(|| control.value(model.layer, layers.sound()))
+    layers.ready().then(|| control.value(layer, layers.sound()))
 }
 
 /// The selected layer's setting, as the sound had it.
@@ -16,7 +19,7 @@ pub fn original(model: &Model, control: LayerControl) -> Option<i16> {
 }
 
 /// Layer `layer`'s setting, as the sound had it.
-pub(super) fn original_of(model: &Model, control: LayerControl, layer: u8) -> Option<i16> {
+pub fn original_of(model: &Model, control: LayerControl, layer: u8) -> Option<i16> {
     let layers = current(model);
     layers
         .ready()
@@ -248,6 +251,19 @@ pub fn reset(model: &mut Model, control: LayerControl) -> Vec<u8> {
             )
             .collect()
     })
+}
+
+/// Puts layer `layer`'s setting back as the sound had it, that layer's
+/// alone, whichever is selected: [`reset`] as if it were selected.
+pub fn reset_of(model: &mut Model, layer: u8, control: LayerControl) -> Vec<u8> {
+    if layer >= LAYERS {
+        return Vec::new();
+    }
+    let selected = (model.layer, model.all_layers);
+    (model.layer, model.all_layers) = (layer, false);
+    let bytes = reset(model, control);
+    (model.layer, model.all_layers) = selected;
+    bytes
 }
 
 /// Layer `layer` follows the red pad's modulation, or stops.

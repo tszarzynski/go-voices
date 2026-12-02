@@ -265,21 +265,32 @@ pub struct EditorView {
     pub groups: Vec<GroupView>,
     /// Anything in the tab showing to reset (`ResetEditor`).
     pub edited: bool,
-    /// In the Part tab, every setting of the part that's changed, in the
-    /// panel's order, each to reset on its own. Empty otherwise.
-    pub changed: Vec<ChangedView>,
-    /// For `ShowTab`: Sound, Layers.
+    /// For `ShowTab`: Part, Layers, Changed.
     pub tabs: Vec<TabView>,
     /// In the Layers tab, the sound's layers.
     pub layers: Option<LayersView>,
+    /// In the Changed tab, what's changed.
+    pub changed: Option<ChangesView>,
 }
 
-/// A changed setting, in the Part tab's Changed list.
+/// The Changed tab: every changed setting of the part being edited and of
+/// its sound's layers, each to reset on its own.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct ChangesView {
+    /// The part's, in the Part tab's order.
+    pub part: Vec<ChangedView>,
+    /// The layers', in the Layers tab's order: layer by layer, then the
+    /// whole sound's.
+    pub layers: Vec<ChangedView>,
+}
+
+/// A changed setting, in the Changed tab.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ChangedView {
-    /// For `ResetControl`.
-    pub setting: Setting,
-    /// `Vibrato rate`: named whole, away from its card.
+    /// For `ResetChange`.
+    pub change: Change,
+    /// Named whole, away from its card: `Vibrato rate`,
+    /// `Layer 2 · Filter · Cutoff`, `Mix · Velocity layers`.
     pub label: String,
     /// Its value in words: `+12`.
     pub text: String,
@@ -555,6 +566,25 @@ pub struct GroupView {
     /// For the step LFO, its steps in order, drawn as bars to drag (its
     /// controls are the rest). Empty otherwise.
     pub steps: Vec<ControlView>,
+}
+
+/// What a row of the Changed tab puts back.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum Change {
+    /// A setting of the part.
+    Part(Control),
+    /// A layer's (from 0) own setting.
+    Layer {
+        /// Which layer.
+        layer: u8,
+        /// Which setting.
+        control: LayerControl,
+    },
+    /// A layer's (from 0) wave.
+    Wave(u8),
+    /// A setting of the whole sound.
+    Sound(LayerControl),
 }
 
 /// Which setting a control changes.

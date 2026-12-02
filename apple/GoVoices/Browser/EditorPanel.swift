@@ -49,14 +49,10 @@ struct EditorPanel: View {
                 Group {
                     if let layers = editor.layers {
                         LayersContent(layers: layers, ticks: ticks, connect: connect, send: send)
+                    } else if let changes = editor.changed {
+                        ChangedContent(changes: changes, send: send)
                     } else {
-                        VStack(alignment: .leading, spacing: GoKeys.section) {
-                            if !editor.changed.isEmpty {
-                                ChangedCard(rows: editor.changed, send: send)
-                            }
-                            ControlGrid(groups: editor.groups, send: send)
-                        }
-                        .settingsRule()
+                        ControlGrid(groups: editor.groups, send: send).settingsRule()
                     }
                 }
                 .padding(GoKeys.page)
@@ -69,18 +65,46 @@ struct EditorPanel: View {
     }
 }
 
-/// The part's changed settings, over its cards while there are any: each
-/// with its value and a button to put it back.
-struct ChangedCard: View {
+/// The Changed tab: the part's changed settings and its layers', under
+/// their headings when there are both, or a line saying there are none.
+struct ChangedContent: View {
+    let changes: ChangesView
+    let send: (Event) -> Void
+
+    var body: some View {
+        let both = !changes.part.isEmpty && !changes.layers.isEmpty
+        if changes.part.isEmpty && changes.layers.isEmpty {
+            Text("Nothing changed from the sound.").goKeys(.detail, color: GoKeys.dim)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: GoKeys.section) {
+                ChangedList(title: both ? "Part" : nil, rows: changes.part, send: send)
+                ChangedList(title: both ? "Layers" : nil, rows: changes.layers, send: send)
+            }
+            .settingsRule()
+        }
+    }
+}
+
+/// Changed settings in a well, under a heading if given: each with its
+/// value and a button to put it back.
+private struct ChangedList: View {
+    let title: String?
     let rows: [ChangedView]
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: "Changed") {
-            Rows {
-                ForEach(rows, id: \.setting) { row in
-                    ChangedRow(row: row) { send(row.setting.reset) }
-                }
+        if let title, !rows.isEmpty {
+            Card(title: title) { list }
+        } else if !rows.isEmpty {
+            Well { list }
+        }
+    }
+
+    private var list: some View {
+        Rows {
+            ForEach(rows, id: \.change) { row in
+                ChangedRow(row: row) { send(.resetChange(row.change)) }
             }
         }
     }

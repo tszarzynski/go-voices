@@ -45,6 +45,8 @@ pub enum Tab {
     /// The sound's layers, a part of one at a time as the sound flows,
     /// and where they meet: the mix and the red pad.
     Layers,
+    /// What's changed of both, each to put back on its own.
+    Changed,
 }
 
 /// A part's sound in the editor.

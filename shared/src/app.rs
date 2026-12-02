@@ -36,7 +36,7 @@ use crate::{
     settings::{
         self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
     },
-    view::{self, ShowTexts, ViewModel},
+    view::{self, Change, ShowTexts, ViewModel},
 };
 
 mod outgoing;
@@ -224,8 +224,11 @@ pub enum Event {
     },
     /// Put a setting back to the keyboard's own.
     ResetControl(Control),
+    /// Put back one change the Changed tab lists, whichever layer is
+    /// selected.
+    ResetChange(Change),
     /// Put back everything the Edit panel's tab showing changes: the part's
-    /// settings, or its sound's layers.
+    /// settings, its sound's layers, or in the Changed tab both.
     ResetEditor,
     /// Connect to a device, or disconnect it, or stop connecting to it.
     ToggleDevice {
@@ -669,11 +672,8 @@ impl App for GoVoices {
                 let value = model.default_value(control);
                 set_control(model, control, value)
             }
-            Event::ResetEditor if model.tab == Tab::Layers => {
-                let bytes = layers::reset_where(model, |_| true);
-                commit(model, bytes)
-            }
-            Event::ResetEditor => reset_part(model),
+            Event::ResetChange(change) => reset_change(model, change),
+            Event::ResetEditor => reset_editor(model),
             Event::ToggleDevice { device_id } => {
                 let update = model.midi.toggle(device_id);
                 apply(model, update)

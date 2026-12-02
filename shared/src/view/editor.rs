@@ -251,12 +251,20 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             format!("Layers · {whose}"),
             format!("{whose} · its layers · reset when you pick another sound"),
         ),
+        Tab::Changed => (
+            format!("Changed · {whose}"),
+            format!("{whose} · what's changed, to put back"),
+        ),
     };
-    let edits = &model.edited().layers.edits;
-    let edited = match model.tab {
-        Tab::Part => Control::part_controls()
+    let changed = (model.tab == Tab::Changed).then(|| ChangesView {
+        part: changed_part(model),
+        layers: changed_layers(model),
+    });
+    let edited = match &changed {
+        Some(list) => !list.part.is_empty() || !list.layers.is_empty(),
+        None if model.tab == Tab::Part => Control::part_controls()
             .any(|control| model.value(control) != model.default_value(control)),
-        Tab::Layers => !edits.is_empty(),
+        None => !model.edited().layers.edits.is_empty(),
     };
     EditorView {
         title,
@@ -267,12 +275,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             Vec::new()
         },
         edited,
-        changed: if model.tab == Tab::Part {
-            changed(model)
-        } else {
-            Vec::new()
-        },
-        tabs: [Tab::Part, Tab::Layers]
+        tabs: [Tab::Part, Tab::Layers, Tab::Changed]
             .into_iter()
             .map(|tab| TabView {
                 tab,
@@ -280,22 +283,119 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             })
             .collect(),
         layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
+        changed,
     }
 }
 
-/// The part being edited's changed settings, in the panel's order.
-fn changed(model: &Model) -> Vec<ChangedView> {
+/// The part being edited's changed settings, in the Part tab's order.
+fn changed_part(model: &Model) -> Vec<ChangedView> {
     let edits = &model.edited().edits;
     Control::part_controls()
         .filter_map(|control| {
             let &value = edits.get(&control)?;
             Some(ChangedView {
-                setting: Setting::Part(control),
+                change: Change::Part(control),
                 label: control.name().into(),
                 text: control.text(value),
             })
         })
         .collect()
+}
+
+/// The changed settings of the part being edited's sound, in the Layers
+/// tab's order: each layer's, then the whole sound's.
+fn changed_layers(model: &Model) -> Vec<ChangedView> {
+    let layers = &model.edited().layers;
+    if layers.edits.is_empty() || !layers.ready() {
+        return Vec::new();
+    }
+    // Every setting, named where it is: its block, and whether the layer
+    // follows the red pad. Its switch and its wave come first.
+    let settings: Vec<(LayerControl, String)> = Section::iter()
+        .flat_map(|section| {
+            section.groups().iter().flat_map(move |&(group, controls)| {
+                controls
+                    .iter()
+                    .map(move |&control| (control, place_name(section, group, control)))
+            })
+        })
+        .chain(iter::once((
+            LayerControl::FollowsModulation,
+            "Modulation".into(),
+        )))
+        .collect();
+    let row = |change: Change, label: String| {
+        let (layer, control) = match change {
+            Change::Layer { layer, control } => (layer, control),
+            Change::Sound(control) => (0, control),
+            Change::Part(_) | Change::Wave(_) => return None,
+        };
+        let value = layers::value_of_layer(model, control, layer)?;
+        (layers::original_of(model, control, layer)? != value).then(|| ChangedView {
+            change,
+            label,
+            text: control.text(value),
+        })
+    };
+    // A layer's own, and whether it follows the red pad, which is its own
+    // too.
+    let own = |control: LayerControl| {
+        !control.is_whole_sound() || control == LayerControl::FollowsModulation
+    };
+    let own_rows = (0..layer::LAYERS).flat_map(|layer| {
+        let name = format!("Layer {}", layer + 1);
+        let switch = row(
+            Change::Layer {
+                layer,
+                control: LayerControl::Switch,
+            },
+            name.clone(),
+        );
+        let wave = changed_wave(model, layer, &name);
+        let rest = settings
+            .iter()
+            .filter(|&&(control, _)| own(control))
+            .filter_map(move |&(control, ref place)| {
+                row(
+                    Change::Layer { layer, control },
+                    format!("{name} · {place}"),
+                )
+            });
+        switch.into_iter().chain(wave).chain(rest)
+    });
+    let sound_rows = settings
+        .iter()
+        .filter(|&&(control, _)| !own(control))
+        .filter_map(|(control, place)| row(Change::Sound(*control), place.clone()));
+    own_rows.chain(sound_rows).collect()
+}
+
+/// Layer `layer`'s wave, if it's changed: named `Layer 2 · Wave`.
+fn changed_wave(model: &Model, layer: u8, name: &str) -> Option<ChangedView> {
+    layers::wave_changed(model, layer).then(|| ChangedView {
+        change: Change::Wave(layer),
+        label: format!("{name} · {}", Section::Wave.title()),
+        text: layers::wave_name(model, layer),
+    })
+}
+
+/// A layer setting's place, named for the Changed tab: its block, and its
+/// group where the block has two of its label (`Amp · Bias · Level`).
+fn place_name(section: Section, group: &str, control: LayerControl) -> String {
+    let label = control.label();
+    let twice = section
+        .groups()
+        .iter()
+        .flat_map(|&(_, controls)| controls)
+        .filter(|other| other.label() == label)
+        .count()
+        > 1;
+    let block = section.title();
+    if twice {
+        format!("{block} · {group} · {label}")
+    } else {
+        format!("{block} · {label}")
+    }
 }
 
 /// Settings in their groups.

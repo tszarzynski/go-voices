@@ -46,7 +46,7 @@ fn they_are_the_part_s_and_start_as_the_sound_s() {
         .iter()
         .map(|t| t.tab)
         .collect();
-    assert_eq!(tabs, [Tab::Part, Tab::Layers], "no Sound tab");
+    assert_eq!(tabs, [Tab::Part, Tab::Layers, Tab::Changed], "no Sound tab");
     for control in SOUND_S {
         let view = part_control(&shell, control);
         assert_eq!(view.text, "Sound's", "{control:?}");
@@ -281,22 +281,27 @@ fn each_setting_says_how_it_is_set() {
     assert_eq!(reverb(&shell), ControlKind::Toggle { on: false, next: 1 });
 }
 
-/// The Part tab's Changed list: each setting's name and value.
+/// The Changed tab's part settings: each one's name and value.
 fn changed(shell: &Shell) -> Vec<(String, String)> {
     shell
         .view()
         .editor
         .unwrap()
         .changed
+        .unwrap()
+        .part
         .into_iter()
         .map(|row| (row.label, row.text))
         .collect()
 }
 
 #[test]
-fn the_part_tab_lists_what_s_changed_and_resets_one() {
+fn the_changed_tab_lists_the_part_s_settings_and_resets_one() {
     let mut shell = editing_piano();
+    assert_eq!(shell.view().editor.unwrap().changed, None, "the Part tab's");
+    shell.send(Event::ShowTab(Tab::Changed));
     assert_eq!(changed(&shell), [], "nothing changed");
+    assert!(!shell.view().editor.unwrap().edited);
     for (control, value) in [
         (Control::VibratoRate, 12),
         (Control::Level, 80),
@@ -319,17 +324,20 @@ fn the_part_tab_lists_what_s_changed_and_resets_one() {
         ],
         "in the panel's order, named whole"
     );
-    let level = shell.view().editor.unwrap().changed[0].setting;
-    assert_eq!(level, Setting::Part(Control::Level));
+    let level = shell.view().editor.unwrap().changed.unwrap().part[0].change;
+    assert_eq!(level, Change::Part(Control::Level));
 
     shell.sent.clear();
-    shell.send(Event::ResetControl(Control::Level));
+    shell.send(Event::ResetChange(level));
     shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Level, 100));
     assert_eq!(
         changed(&shell),
         [row("Analog feel", "40"), row("Vibrato rate", "+12")]
     );
 
-    shell.send(Event::ShowTab(Tab::Layers));
-    assert_eq!(changed(&shell), [], "the Part tab's only");
+    // Its Reset puts back everything listed.
+    assert!(shell.view().editor.unwrap().edited);
+    shell.send(Event::ResetEditor);
+    assert_eq!(changed(&shell), []);
+    assert!(!shell.view().editor.unwrap().edited);
 }
