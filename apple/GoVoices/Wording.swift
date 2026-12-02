@@ -35,6 +35,10 @@ enum Wording {
         "\(tap) or drag across the steps to draw them: above the line raises a step, below lowers it."
     }
 
+    /// Opens the keyboards sheet, from where there's nothing to show
+    /// without one.
+    static let connect = "Connect keyboard"
+
     static let seamless = "Seamless switching"
     static let seamlessHint = "Held notes keep their sound when you pick a new one. Uses two more of the keyboard's parts; untested with a sustain pedal."
     static let channelHint = "The keyboard listens on channel 1 unless its settings were changed."
@@ -89,7 +93,7 @@ extension LayersStatus {
     var message: String {
         switch self {
         case .drums: "Drum kits have no layers to edit here"
-        case .notConnected: "Connect your keyboard to edit this sound's layers"
+        case .notConnected: "This sound's layers are read from the keyboard"
         case .reading: "Reading the sound from the keyboard…"
         }
     }

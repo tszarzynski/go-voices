@@ -167,6 +167,7 @@ struct HelpView: View {
         Topic(icon: "dot.radiowaves.left.and.right", title: "Connecting", points: [
             point("Pair once.", pairing),
             point("Then it connects by itself.", "The keyboard button's light is green when connected, amber while connecting and red when not."),
+            point("No keyboard yet?", "The Layers tab needs one to read the sound from: its Connect keyboard button opens the keyboards, as the keyboard button does."),
             point("Channel 1,", "unless you pick another in the keyboard sheet."),
         ]),
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [

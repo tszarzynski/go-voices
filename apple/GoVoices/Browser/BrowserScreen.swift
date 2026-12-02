@@ -51,7 +51,7 @@ struct BrowserScreen: View {
             if inspector, let editor = view.editor {
                 // Three fifths of the window while it's open: room for the
                 // Layers tab's diagram and the cards.
-                EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
+                EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, send: send)
                     .containerRelativeFrame(.horizontal, count: 5, span: 3, spacing: GoKeys.frame)
                     .panel()
             }
@@ -97,7 +97,7 @@ struct BrowserScreen: View {
                 }
             }) {
                 if let editor = view.editor {
-                    EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, send: send)
+                    EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, send: send)
                         .presentationDetents([.medium, .large])
                         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 }

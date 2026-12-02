@@ -9,6 +9,8 @@ struct EditorPanel: View {
     let waves: WavePickerView?
     /// The octaves marked on the keys, as under the lanes.
     let ticks: [NoteTick]
+    /// Opens the keyboards sheet, as the keyboard button does.
+    let connect: () -> Void
     let send: (Event) -> Void
 
     var body: some View {
@@ -46,7 +48,7 @@ struct EditorPanel: View {
             ScrollView {
                 Group {
                     if let layers = editor.layers {
-                        LayersContent(layers: layers, ticks: ticks, send: send)
+                        LayersContent(layers: layers, ticks: ticks, connect: connect, send: send)
                     } else {
                         VStack(alignment: .leading, spacing: GoKeys.section) {
                             if !editor.changed.isEmpty {

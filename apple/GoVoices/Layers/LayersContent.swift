@@ -9,12 +9,16 @@ struct LayersContent: View {
     let layers: LayersView
     /// The octaves marked on the keys.
     let ticks: [NoteTick]
+    /// Opens the keyboards sheet, while there's no keyboard to read from.
+    let connect: () -> Void
     let send: (Event) -> Void
 
     private var keyboard: KeyAxis { KeyAxis(first: layers.first, last: layers.last) }
 
     var body: some View {
-        if let status = layers.status {
+        if layers.status == .notConnected {
+            ConnectPrompt(text: LayersStatus.notConnected.message, connect: connect)
+        } else if let status = layers.status {
             EmptyMessage(text: status.message)
         } else {
             // The settings as far below the diagram as its sections are

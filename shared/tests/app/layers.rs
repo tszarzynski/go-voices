@@ -713,6 +713,9 @@ fn the_layers_tab_says_why_it_cant_edit() {
     shell.send(Event::ToggleEditor);
     shell.send(Event::ShowTab(Tab::Layers));
     assert_eq!(layers(&shell).status, Some(LayersStatus::NotConnected));
+    // Connected from its button: read at once.
+    shell.connect_keyboard();
+    assert_eq!(layers(&shell).status, Some(LayersStatus::Reading));
     shell.send(Event::Open(Place::Category {
         bank: Bank::Gm2Drums,
         category: Category::Drums,

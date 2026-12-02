@@ -82,6 +82,26 @@ struct EmptyMessage: View {
     }
 }
 
+/// What an empty area says while no keyboard is connected: one line, and
+/// Connect keyboard, which opens the keyboards sheet.
+struct ConnectPrompt: View {
+    let text: String
+    let connect: () -> Void
+
+    var body: some View {
+        VStack(spacing: GoKeys.page) {
+            Text(text)
+                .goKeys(.row, color: GoKeys.dim)
+                .multilineTextAlignment(.center)
+            Button(Wording.connect, action: connect)
+                .buttonStyle(FlatButtonStyle())
+                .help(tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it."))
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.vertical, GoKeys.empty)
+    }
+}
+
 /// A dark well holding a group of rows, as the layer cards.
 struct Well<Content: View>: View {
     @ViewBuilder let content: Content
