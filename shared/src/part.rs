@@ -664,7 +664,7 @@ impl Control {
                 "Tunes this part a little sharp or flat, in cents (hundredths of a semitone)."
             }
             Self::BendRange => {
-                "How far the keyboard's silver pad bends the pitch down, in semitones. Sound's (from its menu): as far as the sound itself sets, layer by layer. (The red pad is modulation: what it moves is set in Layers, Modulation.)"
+                "How far the keyboard's silver pad bends the pitch, in semitones: up as you slide right from its middle, down as you slide left. The red pad bends the same way, with modulation on top. Sound's (from its menu): as far as the sound itself sets, layer by layer. (What the red pad's modulation moves is set in Layers, Modulation.)"
             }
             Self::AnalogFeel => {
                 "Slight, ever-changing drift in pitch and tone, as an old analogue synth's. \

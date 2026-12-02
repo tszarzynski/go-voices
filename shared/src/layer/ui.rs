@@ -85,7 +85,7 @@ impl Section {
                 "how the layers combine into the sound: in pairs, through the booster or ring modulation, and which keys and how hard you play for each to sound (Roland's Tone Mix Table)"
             }
             Self::Modulation => {
-                "what the keyboard's red pad (modulation) moves as you press it, for the whole sound, and which layers follow it"
+                "what the keyboard's red pad (modulation) moves as you hold it, for the whole sound, and which layers follow it"
             }
         }
     }
@@ -401,10 +401,10 @@ impl LayerControl {
                 "Whether this layer follows the modulation: the keyboard's red pad."
             }
             Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => {
-                "What the red pad moves as you press it."
+                "What the red pad moves as its modulation builds up while you hold it."
             }
             Self::ModAmount1 | Self::ModAmount2 | Self::ModAmount3 | Self::ModAmount4 => {
-                "How far the red pad moves it at full press; negative moves it the other way."
+                "How far it goes once the red pad's modulation has built up (hold the pad: it rises wherever you touch); negative moves it the other way, e.g. pan left instead of right."
             }
             Self::RandomPitch => {
                 "How far each note's pitch strays, at random: a little for an analogue, slightly-out feel; a lot for effects."

@@ -187,8 +187,9 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
     ) {
         (false, _) => "",
         (true, Some(_)) => {
-            "The red pad (modulation, CC 1) moves these on the layers that follow; the silver \
-             pad bends the pitch (Part › Bend range)."
+            "Hold the red pad and its modulation (CC 1) builds up, wherever you touch: it moves \
+             these by up to their amounts (negative the other way), on the layers that follow. \
+             Sliding along it bends the pitch, as the silver pad does (Part › Bend range)."
         }
         (true, None) => "This sound uses all four of its modulation routes for other things.",
     }
