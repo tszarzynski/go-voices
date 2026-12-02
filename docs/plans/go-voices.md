@@ -1,7 +1,7 @@
 # Go:Voices: browse and select GO:KEYS sounds over BLE MIDI
 
 ## Outcome
-On iPhone, iPad or Mac, you browse, search and tap any of the ~1,380 GO:KEYS voices (JUNO-DS and GM2) and the keyboard switches to it over Bluetooth MIDI.
+On the Mac (iPhone and iPad are parked: see "iOS parked"), you browse, search and tap any of the ~1,380 GO:KEYS voices (JUNO-DS and GM2) and the keyboard switches to it over Bluetooth MIDI.
 
 ## Acceptance checks
 - The catalogue imports every row of GO-sounds.md, and bad rows are reported — unit: catalogue import tests {#catalogue-import}
@@ -10,8 +10,8 @@ On iPhone, iPad or Mac, you browse, search and tap any of the ~1,380 GO:KEYS voi
 - A selection made while disconnected is sent once a keyboard connects — unit: shared queued-send test {#queued-send}
 - Favourites, recents and the channel persist across launches — unit: shared storage tests {#persistence}
 - chord-detector behaves as before on crux-midi: all of its checks pass — integration: chord-detector just/check-nostd/apple/android/flutter/cardputer {#cd-unchanged}
-- The app builds for macOS and the iOS simulator — integration: just apple build {#apple-builds}
-- On the GO:KEYS, voices from the JUNO-DS, GM2 and drum banks change the sound, from Mac and iPhone — manual {#hardware-sound}
+- The app builds for macOS (iOS parked) — integration: just apple build {#apple-builds}
+- On the GO:KEYS, voices from the JUNO-DS, GM2 and drum banks change the sound, from the Mac (iOS parked) — manual {#hardware-sound}
 - In Split or Layer mode the keyboard plays one sound on the lower keys and another on the upper keys (or both on every key), with a chosen split point and octave per half; Single restores one sound — manual: on the GO:KEYS; unit: SysEx bytes and app tests {#split-layer}
 - The Edit panel changes the edited part's level, pan, voice, legato and glide audibly, keeps them across sound changes and reconnects, and resets them; touch curve and fixed velocity apply to the whole keyboard — manual: on the GO:KEYS; unit: settings bytes and app tests {#edit-mix-play}
 - The app has a clean, flat look after the GO:KEYS (red body or a dark one, grey panels, the selected part lit like its display), places are browsed in a sidebar tree with full names (banks open to their categories, with counts), and every earlier action is still reachable — manual: screenshot review {#device-look}
@@ -39,12 +39,12 @@ The connection code in `shared/src/app.rs` is already separate from the chord lo
 go-voices/
   Cargo.toml          workspace; crux pin 974d2a9, the same as chord-detector
   catalogue/          no_std crate: Patch {name, category, msb, lsb, pc}, Bank, Category, search
-    data/patches.csv  generated once from goplus/GO-sounds.md, checked in
+    data/patches.tsv  generated once from goplus/GO-sounds.md, checked in
   tools/import-sounds converts GO-sounds.md to CSV; validates rows and reports bad ones (e.g. "PNO | 0 | 68")
   shared/             Crux app GoVoices: composes crux_midi::Connections and the catalogue
   shared_ffi/         BoltFFI 0.30.1 + codegen bin (copied from chord-detector/shared_ffi)
   apple/              XcodeGen project.yml, Justfile (typegen → boltffi pack apple → xcodegen → xcodebuild)
-    GoVoices/         SwiftUI multiplatform app (iOS 18 / macOS 15)
+    GoVoices/         SwiftUI app (macOS 15; the iOS code is parked)
   docs/plans/go-voices.md   spec (Blume)
 ```
 `crux-midi` is a path dependency on `../chord-detector/libs/crux-midi` until it's published. Publishing needs your go-ahead.
@@ -68,7 +68,7 @@ go-voices/
   - A `List` with sections per category. Each row shows the name, a monospaced `87·64·004` caption and a favourite star. The current voice is highlighted; tap to send.
   - A bottom bar with ◀ current voice ▶ and large targets, so you can step through the results with one hand on the keys. On Mac and iPad, ↑/↓ and Return also work.
   - Tabs or a sidebar for All / Favourites / Recent. Design tokens are carried over from `chord-detector/apple/ChordDetector/Design`. Light and dark.
-- Info.plist: `NSBluetoothAlwaysUsageDescription` (needed by the iOS pairing sheet). Bundle id prefix `com.redbadger.govoices`.
+- Info.plist: `NSBluetoothAlwaysUsageDescription` (needed by the iOS pairing sheet). Bundle id prefix `com.tszarzynski.govoices`.
 
 ### Not in v1
 - Android (later, on the same core).
@@ -205,8 +205,8 @@ go-voices/
 - [x] About and Help: windows from the Mac's menus (⌘?), pads at the bottom of the keyboard sheet on iOS {#help}
 - [x] Review fixes: keyboard sheet opens after the Edit sheet on iPhone (sheet state in the core, built only while open); a tap on a lane wobbling a little stays a tap; a layer's changed keys rimmed red; layer cards two by two at any width; a layer's band moved in one `SetLayerKeys`; one copy of the octave marks; `EditPart`/`OpenEditor` share a branch; Back to One Sound in the preset menu; iPhone portrait only {#review-2}
 - [x] Text size on the Mac: View › Text Size, Comfortable (0.9× spacing, 0.93× text) or Compact (0.77×, as the iPad app on a Mac); kept between launches {#text-size}
-- [x] CI: GitHub Actions builds the Mac app (universal, ad-hoc signed; no paid developer account, so not notarised) on pushes to main as an artifact, and as a release for v* tags; README explains opening it {#ci-mac}
-- [x] CI: checks and tests (`just`, `check-nostd`) on Linux for every push and pull request {#ci-checks}
+- [x] CI: GitHub Actions builds the Mac app (universal, ad-hoc signed; no paid developer account, so not notarised) as a release for v* tags only, or by hand from the Actions tab as an artifact; README explains opening it {#ci-mac}
+- [x] CI: checks and tests (`just`, `check-nostd`) on Linux for every branch push and pull request, not on tags {#ci-checks}
 - [x] Release review fixes {#release-review}
   - Settings: a field of the wrong kind no longer loses the rest; nothing is saved before the settings are read, or over settings this build can't read
   - Presets never left without a name (a blank one takes the suggested name; a blank rename is ignored)
@@ -216,7 +216,7 @@ go-voices/
 - [x] Idiomatic Rust pass before the first release: `commit` takes its bytes, iterator and `let … else` forms, `Patch::bank` returns an `Option` (no panic), waves found by binary search (order tested), no needless allocations, every public field documented {#rust-style}
 - [x] crux-midi 0.1.1 (`toggle`/`forget` take `impl Into<String>`), tagged and pushed; go-voices on it {#crux-midi-0-1-1}
 - [x] First CI run passes on GitHub's runner (macos-15; v0.1.0 released) {#ci-mac-check}
-- [ ] The person checks the new layout on Mac and iPhone {#ui-check}
+- [ ] The person checks the new layout on the Mac {#ui-check}
 
 ### Lanes first (2026-11-25)
 - [x] Settings in cards: the Edit panel's groups, the keyboard sheet and Help from one `Card`; a group wrapping onto more lines shares its cells out evenly (no orphan); readouts in a darker inset; one group per grid, its heading and note code gone {#cards}
@@ -242,7 +242,7 @@ go-voices/
 - [ ] Hardware: modulation, key follow and velocity from the app, Reset, and a preset {#playable-hardware}
 
 ### Editor structure (2026-11-30)
-- [x] Tabs say what they change: Part (kept when you pick another sound) and Sound (reset with a new sound), with a caption line {#tabs-scope}
+- [x] Tabs say what they change: Part (kept when you pick another sound) and Sound (reset with a new sound), with a caption line (the caption was dropped in 0.6.0; tooltips say it now) {#tabs-scope}
 - [x] The Sound tab in signal-flow order, as synth editors: Wave, Pitch (with its envelope), Filter (with key follow, velocity and its envelope), Amp (level, pan, velocity, envelope), LFO 1, LFO 2, Key & velocity range; section headings for the layer and the whole sound {#signal-flow}
 - [x] Whole sound: Modulation (the red pad) with a switch per layer that follows it {#whole-sound}
 - [x] All layers: every playing layer edited at once, knobs by the same amount, choices alike; keys, velocities and the wave stay each layer's {#all-layers}
@@ -251,7 +251,7 @@ go-voices/
 - [x] Modulation in its own tab (Part | Layers | Modulation): the layers following the red pad (with their waves), then what it moves; each tab's Reset only its own {#modulation-tab}
 - [x] All layers hides the wave and the key and velocity ranges: each layer's own {#all-layers-ranges}
 - [x] Tooltips: what each setting does to the sound, then how to change it (from the core, beside the names) {#tooltips}
-- [ ] Look at it on the Mac and iPhone {#editor-structure-look}
+- [ ] Look at it on the Mac {#editor-structure-look}
 
 ### Signal-flow editor (2026-11-30)
 - [x] Tabs by level: Part (kept with the part), Sound (the whole sound: character, how the layers combine, mono & glide, the red pad with the layers following), Layers; each tab's caption and Reset its own (Sound: common settings, the mix table's head, the route switches; Layers: the rest) {#tabs-by-level}
@@ -271,7 +271,7 @@ go-voices/
 - [x] Fourth review (performance, edits, MIDI): a recalled preset writes every keyboard setting (the last one's reverb, chorus and tempo may be on the keyboard), and a connect those the app set since launch, even back at their defaults; replies matched per link (a keyboard over Bluetooth and USB answers twice); a read never answered asked again on coming back to its tab, its waiting requests dropped; settings loading after a connect have their sounds read to make parts of values whole; reads asked again sent apart from changes (no save, one render); crux-midi's SendMidi carries a list of keyed messages, one send per device; the shell's queue replaces a waiting message in its place (after a message without a key, last), without copying; tooltips and block descriptions sent once at start (`ShowTexts`), not in every render; whether changes hold part of a value known when restored, not worked out every event {#review-perf}
 - [x] MIDI out of Swift: crux-midi 0.2.0's `wire` (message framing, UMP encoding and reassembly), per-link `Outbox` (keyed replacement in place) and pacing (`Connections::send`, `pace`, crux_time `NotifyAfter`, `Paced`); the core sends through `model.midi.send`, Apple on `Wire::Ump`, 10 ms gap; the Swift shell only forwards raw UMP words (`Connection::Words`), transmits what it's given (`TransmitMidi`, its destination found once on connect) and runs timers; its framing, reassembly, queue and pacing gone (455 → 272 lines) {#midi-in-core}
 - [x] Reuse and structure review: a solo written again with its part's sound (reconnect, channel, seamless); a layer out of range left alone; saved layer edits out of range dropped, the checksum wrapping; one `edit` helper for every layer edit and `Layers::sound()` to read; one `codec` (encoding, value words, `Choices` from static tables) for part and layer settings; one place table per layer setting (`spec`), envelopes and whole values derived from it, `strum` for the lists; `serde_with` for lenient settings; the catalogue indexed by bank and program; whether a preset is edited worked out once a change; one range drag step for lanes and strips (Swift); files split: `view/`, `app/`, `layers/`, `layer/` modules, the tests by topic under `tests/app/` with one harness, the Swift panels into `Design/`, `Keys/`, `Arrangement/`, `Layers/`, `Browser/` {#review-structure}
-- [x] Range in the Mix (Roland's Tone Mix Table): the Range block gone; the Mix's settings are the combining, then the layer picked's keys and velocities ("Layer 1 · keys"), with every layer's keys on one keyboard above; "Layers" kept, Roland's "tones" named in Help and the tooltip; "Red pad" renamed Modulation, its note explaining both pads; the list grouped by category per bank from the start; every tab's settings with the dotted edge; the caption beside the tabs {#range-in-mix}
+- [x] Range in the Mix (Roland's Tone Mix Table): the Range block gone; the Mix's settings are the combining, then the layer picked's keys and velocities ("Layer 1 · keys"), with every layer's keys on one keyboard above; "Layers" kept, Roland's "tones" named in Help and the tooltip; "Red pad" renamed Modulation, its note explaining both pads; the list grouped by category per bank from the start; every tab's settings with the dotted edge; the caption beside the tabs (dropped in 0.6.0) {#range-in-mix}
 - [x] Checked against the JUNO-DS Parameter Guide: settings that do nothing as the sound is set are dimmed, still settable (the booster without structures 3–4; a filter's settings while it's off, resonance for Low pass 2 and 3; FXM's colour and depth; an LFO's rate for Chaos, its detune for note values; the step pattern unless an LFO plays it; the bias's key and direction without a bias; a pair's first layer's pan moves with a structure of 2–10; velocity ranges unless Velocity layers is On; the sound's legato retrigger and glide settings by the part's Mono, Legato and Glide; the part's legato in Poly, glide time without a glide, the scale's key in Equal, an effect's settings while it's off); Bend range's top value is Sound's (25, Roland's PAT); a combining pair says it plays as Separate where only one layer sounds; the part's keys shade the layer lanes. Drum-kit editing left out for now {#guide-review}
 - [ ] Hardware: Bend range Sound's (25) bends as the sound sets, layer by layer {#bend-sound-hardware}
 - [x] Two tabs, by meaning: Part is how you play the part, kept across sounds; Layers is what the sound is, reset with it. The Sound tab's six settings (analog feel, stretch tuning, legato retrigger, glide when/by/from) are the Part's, in Mono & glide and Tune: Sound's by default (nothing written, the sound plays as it's made); set, they're written after each new sound; back to Sound's (or Reset) writes the part's sound again, so its own value returns {#two-tabs}
@@ -284,7 +284,8 @@ go-voices/
 - [x] After a first look: the Edit panel takes 3/5 of the window while open; the path always one row, joined by a wire with arrows to Out; bigger blocks at a fixed height with symbols, the shown one tinted amber; dashed amber lines from each LFO to what it moves (its pan to the amp), and from the step LFO over to the LFO that plays it {#signal-flow-2}
 - [x] Third look: the layers inside the source block (Layers · wave), a row each with its light, wave and S, the shown one lit, All layers at its foot (no chip row); each part's settings in cards by role (Filter: Filter, Response, Envelope, Envelope response; Amp: Level, Pan, Envelope, Envelope response, Bias, Start; Pitch: Tuning, Envelope, Envelope response; LFO: Shape, Timing, Moves; Wave: Gain, FXM; Range: Keys, Velocity), small ones in pairs, envelopes drawn across the top of their card with the stages in order beneath; the pitch envelope drawn too {#signal-flow-3}
 - [x] Fourth look: no part heading over the cards (the lit block names it; its description is the block's tooltip); no card titled as a knob in it (Wave: Strength & grit; Filter: Tone; Amp: Loudness, Placement, Across the keys, Delayed start, its mode "Mode"); the layers block at a fixed width, the path's other blocks sharing the rest {#signal-flow-4}
-- [ ] Look at it on the Mac and iPhone; the README screenshot {#signal-flow-look}
+- [ ] Look at it on the Mac {#signal-flow-look}
+  - [x] The README screenshot (0.6.1)
 
 ### Sound modelling (2026-11-30)
 - [x] Listened to first (`docs/go-keys-midi.md`): random pitch, FXM, structure (ring, booster), the step LFO and LFO fade work; analog feel subtle; delay not confirmed {#modelling-listen}
@@ -326,11 +327,27 @@ To bring them back:
 
 Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iPhone as a performance remote (sounds, presets, parts, effects; no editor), and on a wide iPad the editor inline as on the Mac rather than in a sheet.
 
+### Presets, Compare and Changed (0.5.0–0.6.1, 2026-12-02)
+- [x] New (⌘N, first in the preset's menu) starts again from one part on every key playing 88StageGrand, with the keyboard's own settings; New with This Sound, in a sound's menu, starts one with that sound {#new-preset}
+- [x] Revert to Saved, in the preset's menu while it's changed; before a new or another preset replaces unsaved changes (stepping with the arrows too), the app asks whether to save them {#revert-ask}
+- [x] Compare, beside Reset: hold it to hear the part's sound as it was made, without its settings or layer edits {#compare}
+- [x] Changed, a tab of its own (Part · Layers · Changed): every changed setting, named in full (Layer 2 · Filter · Cutoff, Mix · Combining 1 & 2), with its value and a button to put it back {#changed-tab}
+- [x] Reset named per tab: Reset Part, Reset All Layers, Reset All {#reset-labels}
+- [x] A block of the Layers diagram resets from its menu (right-click, Reset <block>) {#block-reset}
+- [x] Reverb and chorus as pads in the top bar, beside the keyboard button: silver with their type while on, wine-red while off; a click turns one on or off {#effect-pads}
+- [x] Copy Settings to, in a lane's menu: another part gets this one's Part-tab settings, not its sound, layers or keys {#copy-settings}
+- [x] Connect keyboard where the Layers tab has no sound to show, opening the keyboards sheet {#connect-prompt}
+- [x] `just apple run`: build the Mac app and open it without Xcode {#apple-run}
+- [x] CI: checks on branch pushes and pull requests only, the Mac app on v* tags only {#ci-split}
+- [x] The line beside the editor tabs dropped (the Reset labels need the room), and the editor's scope line gone from the core {#caption-dropped}
+- [x] Layer pads without their keys text {#layer-pad-keys}
+- [x] The window kept wide enough for the tree, the list and the Edit panel {#min-width}
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 
 ## Verification
 - chord-detector on the branch: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy` are all green, and the wire fixtures are unchanged apart from `SendMidi`.
 - go-voices: `cargo nextest run`, `cargo clippy` (pedantic and nursery, as in chord-detector), `just apple build`.
-- Manual: run on the Mac, connect "GO:KEYS MIDI", search "pad", tap results and check that the sound changes. Use ◀ ▶ to step through. Then on an iPhone: pair through the sheet, relaunch and check that it reconnects without the sheet and that favourites and recents persist.
+- Manual: run on the Mac, connect "GO:KEYS MIDI", search "pad", click results and check that the sound changes. Use ↑ and ↓ (or ⌘← and ⌘→) to step through. Relaunch and check that it reconnects and that favourites and recents persist. (iPhone and iPad: see "iOS parked".)
 - Blume: once the repo exists, record "Always in this project" and create the delivery with this spec at `docs/plans/go-voices.md`.

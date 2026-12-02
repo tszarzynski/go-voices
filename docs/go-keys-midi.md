@@ -61,7 +61,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
   - the held chord keeps its sound and releases normally;
   - the next notes play only the new sound.
   
-  The app's seamless switching swaps parts 1 and 3 (upper) and 2 and 4 (lower) this way. **Not checked with a sustain pedal**, where lifting the pedal may not reach the old part.
+  The app's seamless switching swaps each part with a spare this way: part 1 with 5, 2 with 6, 3 with 7 and 4 with 8. **Not checked with a sustain pedal**, where lifting the pedal may not reach the old part.
 - The keyboard went on sending notes on channel 1 after zone 1 was switched off. Its MIDI output doesn't show which parts actually sound.
 
 ### Performance chorus and reverb (JUNO-DS addresses, not in GO:Plus)
@@ -75,7 +75,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
 | `10 00 06 03…` | Reverb parameters (4-bit groups) | `08 00 00 0A`… |
 
 - **Levels: checked.** They write, read back, and are audible: an A/B test of reverb level 0 and 127 every 3 seconds.
-- **Reverb type: no audible change.** Writing types 0–7 changed nothing, in two runs by ear. Either the GO:KEYS has one fixed reverb, or a type only takes effect with its parameters loaded too. Chorus type wasn't tried; it's probably the same.
+- **Types: heard once their parameters are written.** Writing the reverb type alone (0–7) changed nothing, in two runs by ear. A type takes effect with its parameters written too: the reverb's DELAY and the JUNO-DS's own chorus were both heard that way (see "Delay through the chorus" and "The chorus" below).
 
 ## Each part's sound: the temporary patch (`11 …`, JUNO-DS layout)
 
@@ -207,7 +207,7 @@ A listen-only script logged everything it sent over Bluetooth for a minute of pl
   - The setup's chorus switch was on, and the performance chorus was type 3 (GM2 CHORUS) at level 127.
   - Its parameters from `04` (4 nibbles each, value + 32768) read 0, 64, 8, 80, 3, 19, 0.
   - **Corrected:** that is Roland's GS/GM2 chorus order and its defaults: pre-LPF 0, level 64, feedback 8, **pre-delay 80, rate 3, depth 19**, send to reverb 0. The Parameter Guide's list (p. 58) leaves out the pre-delay.
-  - The first reading (no pre-delay) took rate 3 for depth. The "depth 127" test actually set the rate to 127, a fast warble, which is why it was so clearly heard. Until fixed, the app's Rate and Depth knobs wrote the pre-delay and the rate.
+  - The first reading (no pre-delay) took rate 3 for depth. The "depth 127" test actually set the rate to 127, a fast warble, which is why it was so clearly heard. Before the fix, the app's Rate and Depth knobs wrote the pre-delay and the rate.
   - The parts' chorus sends (`10 00 2n 1D`) were 0, except where set.
   - **The JUNO-DS's own CHORUS (type 1) works, and is much clearer** (heard twice, on part 2 with its send at 127): level 127, parameters from `04` filter off (0), cutoff 8, pre-delay 20, rate 10, depth 127, phase 90, feedback 0 (the Parameter Guide's order, p. 58).
     - Unknown: the value scales of pre-delay (0.0–100.0 ms) and rate (0.05–10.00 Hz, or note). Its 4th parameter at 2 against 100 made no clear difference, so it may not be the rate, or its scale is different.
