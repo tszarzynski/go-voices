@@ -90,6 +90,21 @@ build: generate
         -skipPackagePluginValidation \
         build
 
+# builds the Mac app and opens it, without the Xcode window (generates first)
+run: generate
+    @echo '{{ style("command") }}run:{{ NORMAL }}'
+    xcodebuild \
+        -project GoVoices.xcodeproj \
+        -scheme GoVoices-macOS \
+        -configuration Debug \
+        -derivedDataPath build/DerivedData \
+        ONLY_ACTIVE_ARCH=YES \
+        -skipPackagePluginValidation \
+        -quiet \
+        build
+    pkill -x GoVoices || true
+    open build/DerivedData/Build/Products/Debug/GoVoices.app
+
 # cleans build artifacts
 clean:
     @echo '{{ style("command") }}clean:{{ NORMAL }}'
