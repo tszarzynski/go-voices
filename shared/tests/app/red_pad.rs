@@ -4,8 +4,7 @@ use crate::shell::*;
 
 #[test]
 fn resetting_whether_a_layer_follows_keeps_its_reversed_switch() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -34,8 +33,7 @@ fn resetting_whether_a_layer_follows_keeps_its_reversed_switch() {
 
 #[test]
 fn resetting_a_target_leaves_a_layer_made_to_follow_following() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -69,8 +67,7 @@ fn resetting_a_target_leaves_a_layer_made_to_follow_following() {
 fn setting_a_target_leaves_layers_that_ignore_the_red_pad_alone() {
     // Route 2 free (source 0): no layer follows, though layer 2 has a
     // switch for it left on.
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -130,8 +127,7 @@ fn a_new_target_reaches_the_layers_that_follow() {
 #[test]
 fn following_again_keeps_a_reversed_switch() {
     // Layer 1's target 2 reversed, as a sound may have it.
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -196,8 +192,7 @@ fn paste_keeps_the_layer_s_own_route_switches() {
 fn a_free_route_s_layers_don_t_follow_until_it_has_a_source() {
     // Route 2 off (source 0), and the layers' switches for route 1 (the
     // first off one is route 2's, whose switches are 0) … set them on.
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -296,10 +291,7 @@ fn the_red_pad_block_edits_the_pad_s_route() {
     shell.sent.clear();
     shell.send(Event::ToggleFollowsModulation(1));
     let off: BTreeMap<(u8, u8), u8> = (0x17..0x1B).map(|i| ((2, i), 0)).collect();
-    assert_eq!(
-        shell.sent,
-        [("go".to_string(), go_keys::sound_bytes(1, &off))]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &off));
     assert_eq!(follows(&shell), [true, false, true, true]);
 
     assert_eq!(modulation(&shell).shared[1].link, "moves Vibrato · Cutoff");
@@ -353,29 +345,20 @@ fn a_free_route_is_given_cc_1() {
         control: LayerControl::ModTarget1,
         value: 2,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(
-                1,
-                &BTreeMap::from([((layer::COMMON, 0x34), 1), ((layer::COMMON, 0x35), 2)])
-            )
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((layer::COMMON, 0x34), 1), ((layer::COMMON, 0x35), 2)]),
+    ));
     // Now on CC 1, it's still the route edited.
     shell.sent.clear();
     shell.send(Event::SetLayerControl {
         control: LayerControl::ModAmount1,
         value: 30,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((layer::COMMON, 0x36), 94)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((layer::COMMON, 0x36), 94)]),
+    ));
 }
 
 /// A route's target, amount and following layers, as shown.
@@ -401,8 +384,7 @@ fn the_sound_s_other_routes_are_shown_as_they_are() {
             common[0x2B + 27 + 1..0x2B + 27 + 3].copy_from_slice(&[8, 64 + 30]);
         },
     );
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     shell.send(Event::ToggleEditor);
     show_red_pad(&mut shell);

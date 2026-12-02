@@ -158,7 +158,7 @@ pub struct PresetView {
 }
 
 /// A part's keys, for a small zone map.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct KeysView {
     /// Its lowest key (0: every key down).
     pub low: u8,
@@ -257,7 +257,7 @@ pub struct TabView {
 }
 
 /// The Layers tab: a sound's four layers, and the selected one's settings.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct LayersView {
     /// Why there's nothing to edit yet.
     pub status: Option<LayersStatus>,

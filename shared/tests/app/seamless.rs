@@ -24,7 +24,7 @@ fn seamless_switching_plays_a_new_sound_on_the_spare_part() {
     expected.extend(part_defaults(5, 1));
     expected.extend(go_keys::zone(5, Zone::FULL));
     expected.extend(go_keys::zone(1, Zone::OFF));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 
     // Settings now go to part 5; the next sound goes back to part 1.
     shell.sent.clear();
@@ -32,13 +32,7 @@ fn seamless_switching_plays_a_new_sound_on_the_spare_part() {
         control: Control::Level,
         value: 80,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::setting(Scope::Part(5), Control::Level, 80)
-        )]
-    );
+    shell.assert_sent(go_keys::setting(Scope::Part(5), Control::Level, 80));
     shell.sent.clear();
     shell.send(Event::Next);
     let bytes = &shell.sent[0].1;
@@ -92,7 +86,7 @@ fn turning_seamless_switching_off_goes_back_to_part_1() {
     // Back to program changes on the channel.
     shell.sent.clear();
     shell.send(Event::Select(piano));
-    assert_eq!(shell.sent, [("go".to_string(), JUNO_PIANO_ON_1.to_vec())]);
+    shell.assert_sent(JUNO_PIANO_ON_1.to_vec());
 }
 
 #[test]

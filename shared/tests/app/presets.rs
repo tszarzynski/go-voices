@@ -105,8 +105,7 @@ fn a_preset_is_never_left_without_a_name() {
 
 #[test]
 fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     // A: a delay at 90 BPM; B: the keyboard's own.
     shell.send(Event::SetControl {
         control: Control::ReverbType,

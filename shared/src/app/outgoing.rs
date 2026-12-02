@@ -1,20 +1,15 @@
 //! What goes to the keyboards: a part's sound and settings, the whole state, and sending it, paced.
 
+use core::time::Duration;
+
 use super::*;
 
 /// Every setting of part `index`, changed or the keyboard's own; not its
 /// octave, which is in its zone and goes with the keys.
 pub(super) fn every_setting(model: &Model, index: usize) -> Edits {
-    let edits = &model.parts[index].edits;
     Control::part_controls()
         .filter(|&control| control != Control::Octave)
-        .map(|control| {
-            let value = edits
-                .get(&control)
-                .copied()
-                .unwrap_or_else(|| control.default(parts::scope(index)));
-            (control, value)
-        })
+        .map(|control| (control, model.part_value(index, control)))
         .collect()
 }
 
@@ -106,7 +101,7 @@ pub(super) fn state(model: &Model) -> Vec<u8> {
 /// The time between messages to a keyboard: a GO:KEYS loses `SysEx` sent
 /// faster (checked: a few KB at once lost messages; one every 10 ms lost
 /// none of 16 KB).
-pub(super) const GAP: core::time::Duration = core::time::Duration::from_millis(10);
+pub(super) const GAP: Duration = Duration::from_millis(10);
 
 /// Sends these bytes, if any, to every connected keyboard.
 pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {

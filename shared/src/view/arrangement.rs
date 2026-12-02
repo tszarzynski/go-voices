@@ -16,6 +16,7 @@ pub(super) fn remove_label(model: &Model, index: usize) -> Option<String> {
     (model.parts.len() > 1).then(|| format!("Remove part {}", parts::number(index)))
 }
 
+/// The zone map: each part's keys, sound and label, and which is edited.
 pub(super) fn layout_view(model: &Model) -> LayoutView {
     let editing = model.editing();
     LayoutView {
