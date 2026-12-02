@@ -66,6 +66,13 @@ impl Shell {
         shell
     }
 
+    /// Starts with no settings kept, and has the GO:KEYS connect.
+    pub fn connected() -> Self {
+        let mut shell = Self::with_settings(None);
+        shell.connect_keyboard();
+        shell
+    }
+
     pub fn send(&mut self, event: Event) {
         let effects = self.core.process_event(event);
         self.handle(effects);
@@ -191,6 +198,12 @@ impl Shell {
         self.handle(effects);
     }
 
+    /// Asserts that only these bytes went, all to the GO:KEYS.
+    #[track_caller]
+    pub fn assert_sent(&self, bytes: Vec<u8>) {
+        assert_eq!(self.sent, [("go".to_string(), bytes)]);
+    }
+
     /// The ids listed, in order.
     pub fn listed(&self) -> Vec<u32> {
         self.view()
@@ -266,8 +279,7 @@ pub fn contains(bytes: &[u8], part: &[u8]) -> bool {
 
 /// Seamless switching on, with the GO:KEYS connected and nothing sent yet.
 pub fn seamless() -> Shell {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::SetSeamless(true));
     shell.sent.clear();
     shell
@@ -276,8 +288,7 @@ pub fn seamless() -> Shell {
 /// A split of 88StageGrand below JUNO Piano 1, the upper level at 80, saved
 /// as "Gig".
 pub fn with_a_preset() -> (Shell, u32) {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::StartLayout(Layout::Split));
@@ -377,16 +388,21 @@ pub fn sound_replies_routed(
     bytes
 }
 
-/// Connected, JUNO Piano 1 playing, the Layers tab open and read.
-pub fn layers_read() -> Shell {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano));
+/// Connected, JUNO Piano 1 playing, the Edit panel open and nothing sent
+/// yet.
+pub fn editing_piano() -> Shell {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     shell.send(Event::ToggleEditor);
     shell.sent.clear();
+    shell
+}
+
+/// Connected, JUNO Piano 1 playing, the Layers tab open and read.
+pub fn layers_read() -> Shell {
+    let mut shell = editing_piano();
     shell.send(Event::ShowTab(Tab::Layers));
-    assert_eq!(shell.sent, [("go".to_string(), go_keys::read_sound(1))]);
+    shell.assert_sent(go_keys::read_sound(1));
     let layers = shell.view().editor.unwrap().layers.unwrap();
     assert_eq!(layers.status, Some(LayersStatus::Reading));
     shell.receive(sound_replies(1));
@@ -433,32 +449,33 @@ pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
     if let Some(section) = section_in(control) {
         shell.send(Event::ShowSection(section));
     }
-    let editor = shell.view().editor.unwrap();
-    let found = editor
-        .layers
-        .map(|layers| layers.groups)
-        .into_iter()
-        .flatten()
-        .flat_map(|group| group.controls)
-        .find(|c| c.setting == Setting::Layer(control))
-        .unwrap();
+    let layers = shell.view().editor.unwrap().layers;
+    let found = find_control(
+        layers.into_iter().flat_map(|layers| layers.groups),
+        Setting::Layer(control),
+    );
     if was != wanted {
         shell.send(Event::ShowTab(was));
     }
     found
 }
 
+/// The setting shown among these groups.
+#[track_caller]
+pub fn find_control(groups: impl IntoIterator<Item = GroupView>, setting: Setting) -> ControlView {
+    groups
+        .into_iter()
+        .flat_map(|group| group.controls)
+        .find(|c| c.setting == setting)
+        .unwrap()
+}
+
 /// Connected, JUNO Piano 1 playing, the Modulation tab open, the sound
 /// read from it, with these 4 modulation route sources.
 pub fn modulation_read_with(sources: [u8; 4]) -> Shell {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano));
-    shell.send(Event::ToggleEditor);
-    shell.sent.clear();
+    let mut shell = editing_piano();
     show_red_pad(&mut shell);
-    assert_eq!(shell.sent, [("go".to_string(), go_keys::read_sound(1))]);
+    shell.assert_sent(go_keys::read_sound(1));
     shell.receive(sound_replies_with(1, sources));
     shell.sent.clear();
     shell
@@ -553,14 +570,9 @@ pub fn editing(view: &ViewModel) -> ZoneView {
 pub fn octave(shell: &mut Shell) -> String {
     let part = editing(&shell.view()).part;
     shell.send(Event::OpenEditor(part));
-    shell
-        .view()
-        .editor
-        .unwrap()
-        .groups
-        .into_iter()
-        .flat_map(|group| group.controls)
-        .find(|c| c.setting == Setting::Part(Control::Octave))
-        .unwrap()
-        .text
+    find_control(
+        shell.view().editor.unwrap().groups,
+        Setting::Part(Control::Octave),
+    )
+    .text
 }

@@ -6,6 +6,8 @@
 )]
 use super::*;
 
+/// The keyboards' connection, for the toolbar: the connected ones by name,
+/// or that one is connecting, or that none is.
 pub(super) fn connection_view(devices: &[DeviceView]) -> ConnectionView {
     let connected: Vec<&str> = devices
         .iter()
@@ -35,25 +37,23 @@ pub(super) fn connection_view(devices: &[DeviceView]) -> ConnectionView {
 pub(super) fn device_views(model: &Model) -> (Vec<DeviceView>, Vec<DeviceView>) {
     let midi = &model.midi;
     let listed = |id: &str| midi.devices().iter().any(|d| d.id == id);
-    let connecting_from_scan = midi
+    let (connecting_from_scan, found): (Vec<_>, Vec<_>) = midi
         .found()
         .iter()
-        .filter(|d| !listed(&d.id) && midi.state(&d.id).is_some());
+        .filter(|d| !listed(&d.id))
+        .partition(|d| midi.state(&d.id).is_some());
     let devices = midi
         .devices()
         .iter()
         .chain(connecting_from_scan)
         .map(|d| device_view(model, d))
         .collect();
-    let found = midi
-        .found()
-        .iter()
-        .filter(|d| !listed(&d.id) && midi.state(&d.id).is_none())
-        .map(|d| device_view(model, d))
-        .collect();
+    let found = found.into_iter().map(|d| device_view(model, d)).collect();
     (devices, found)
 }
 
+/// A device as listed: its name, how it's linked and whether it's
+/// connected.
 pub(super) fn device_view(model: &Model, device: &MidiDevice) -> DeviceView {
     let state = match model.midi.state(&device.id) {
         Some(LinkState::Connected) => DeviceState::Connected,
@@ -68,6 +68,7 @@ pub(super) fn device_view(model: &Model, device: &MidiDevice) -> DeviceView {
     }
 }
 
+/// The Bluetooth scan: whether it's running, and what it found.
 pub(super) const fn bluetooth_view(model: &Model, found: Vec<DeviceView>) -> BluetoothView {
     BluetoothView {
         scanning: model.midi.scanning(),

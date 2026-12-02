@@ -188,13 +188,7 @@ fn the_layers_tab_reads_the_sound_and_edits_it() {
         control: LayerControl::Cutoff,
         value: 110,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((2, 0x49), 110)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((2, 0x49), 110)])));
     let control = layer_control(&mut shell, LayerControl::Cutoff);
     assert_eq!((control.text.as_str(), control.edited), ("110", true));
     let view = layers(&shell);
@@ -204,13 +198,7 @@ fn the_layers_tab_reads_the_sound_and_edits_it() {
     // Back as the sound had it.
     shell.sent.clear();
     shell.send(Event::ResetLayerControl(LayerControl::Cutoff));
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((2, 0x49), 40)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((2, 0x49), 40)])));
     assert!(!shell.view().editor.unwrap().edited);
 }
 
@@ -221,10 +209,7 @@ fn solo_plays_one_layer_until_the_tab_changes() {
     let solo: BTreeMap<(u8, u8), u8> = (0..4u8)
         .map(|l| ((0, 5 + 9 * l), u8::from(l == 2)))
         .collect();
-    assert_eq!(
-        shell.sent,
-        [("go".to_string(), go_keys::sound_bytes(1, &solo))]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &solo));
     assert!(layers(&shell).cards[2].soloed);
     assert!(
         !shell.view().editor.unwrap().edited,
@@ -234,10 +219,7 @@ fn solo_plays_one_layer_until_the_tab_changes() {
     shell.sent.clear();
     shell.send(Event::ShowTab(Tab::Part));
     let all: BTreeMap<(u8, u8), u8> = (0..4u8).map(|l| ((0, 5 + 9 * l), 1)).collect();
-    assert_eq!(
-        shell.sent,
-        [("go".to_string(), go_keys::sound_bytes(1, &all))]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &all));
 }
 
 #[test]
@@ -356,13 +338,7 @@ fn a_layer_plays_a_range_of_keys_and_velocities() {
         control: LayerControl::KeyHigh,
         value: 59,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((0, 7), 59)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((0, 7), 59)])));
     assert_eq!(card(&shell).detail, "Up to B3");
     assert!(card(&shell).edited);
 
@@ -384,13 +360,7 @@ fn a_layer_plays_a_range_of_keys_and_velocities() {
         control: LayerControl::KeyLow,
         value: 36,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((0, 6), 0)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((0, 6), 0)])));
     assert_eq!(card(&shell).detail, "Up to B3");
 
     // Fading in over the six keys below.
@@ -399,13 +369,7 @@ fn a_layer_plays_a_range_of_keys_and_velocities() {
         control: LayerControl::KeyFadeLow,
         value: 6,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((0, 8), 6)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((0, 8), 6)])));
     assert_eq!(card(&shell).fade_low, 6, "drawn on its lane");
 
     // Only when played hard.
@@ -468,16 +432,10 @@ fn every_playing_layer_can_be_edited_at_once() {
         control: LayerControl::Cutoff,
         value: 50,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(
-                1,
-                &BTreeMap::from([((1, 0x49), 50), ((2, 0x49), 50), ((3, 0x49), 70)])
-            )
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((1, 0x49), 50), ((2, 0x49), 50), ((3, 0x49), 70)]),
+    ));
 
     // A choice is set alike.
     shell.sent.clear();
@@ -485,16 +443,10 @@ fn every_playing_layer_can_be_edited_at_once() {
         control: LayerControl::FilterType,
         value: 2,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(
-                1,
-                &BTreeMap::from([((1, 0x48), 2), ((2, 0x48), 2), ((3, 0x48), 2)])
-            )
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((1, 0x48), 2), ((2, 0x48), 2), ((3, 0x48), 2)]),
+    ));
 
     // Keys stay each layer's own.
     shell.sent.clear();
@@ -502,27 +454,15 @@ fn every_playing_layer_can_be_edited_at_once() {
         control: LayerControl::VelocityLow,
         value: 100,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((0, 10), 100)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(1, &BTreeMap::from([((0, 10), 100)])));
 
     // Reset puts each back as the sound had it: 40 for all three.
     shell.sent.clear();
     shell.send(Event::ResetLayerControl(LayerControl::Cutoff));
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(
-                1,
-                &BTreeMap::from([((1, 0x49), 40), ((2, 0x49), 40), ((3, 0x49), 40)])
-            )
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((1, 0x49), 40), ((2, 0x49), 40), ((3, 0x49), 40)]),
+    ));
 
     // Off again: one layer.
     shell.send(Event::EditAllLayers(false));
@@ -729,13 +669,10 @@ fn the_whole_sound_and_the_step_lfo() {
         control: LayerControl::Step5,
         value: 12,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((1, 128 + 0x0E), 76)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((1, 128 + 0x0E), 76)]),
+    ));
 }
 
 #[test]

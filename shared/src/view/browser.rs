@@ -121,6 +121,7 @@ pub(super) const fn row_id(id: usize) -> u32 {
     id as u32
 }
 
+/// A place in the tree, with how many sounds it holds.
 pub(super) fn place_view(model: &Model, place: Place, count: usize) -> PlaceView {
     PlaceView {
         place,
@@ -130,6 +131,7 @@ pub(super) fn place_view(model: &Model, place: Place, count: usize) -> PlaceView
     }
 }
 
+/// The tree's banks, each with its categories.
 pub(super) fn bank_nodes(model: &Model) -> Vec<BankNode> {
     model
         .tree
@@ -185,50 +187,43 @@ pub(super) const fn search_scope(place: Place) -> &'static str {
 pub(super) fn sections(model: &Model) -> Vec<SectionView> {
     let recent = model.filters.place == Place::Recent;
     let ungrouped = recent || model.filters.searching();
-    let row = |id: usize| {
-        model.patch(id).map(|patch: &Patch| RowView {
-            id: row_id(id),
-            name: patch.name.clone(),
-            address: patch.address(),
-            category: if ungrouped {
-                patch.category.name().into()
-            } else {
-                String::new()
-            },
-            favourite: model.favourites.contains(&id),
-        })
+    let row = |id: usize, patch: &Patch| RowView {
+        id: row_id(id),
+        name: patch.name.clone(),
+        address: patch.address(),
+        category: if ungrouped {
+            patch.category.name().into()
+        } else {
+            String::new()
+        },
+        favourite: model.favourites.contains(&id),
     };
-    let rows = model.results.iter().filter_map(|&id| row(id));
-    if ungrouped {
-        let rows: Vec<RowView> = rows.collect();
+    let title = if ungrouped {
+        Some(if recent { "Recent" } else { "Best matches" })
+    } else {
+        // One category: the place says what it is, so no heading.
+        model.filters.place.category().map(|_| "")
+    };
+    if let Some(title) = title {
+        let rows: Vec<RowView> = model
+            .results
+            .iter()
+            .filter_map(|&id| Some(row(id, model.patch(id)?)))
+            .collect();
         if rows.is_empty() {
             return Vec::new();
         }
-        let title = if recent { "Recent" } else { "Best matches" };
         return Vec::from([SectionView {
             title: title.into(),
             rows,
         }]);
     }
-    // One category: the place says what it is, so no heading.
-    if model.filters.place.category().is_some() {
-        let rows: Vec<RowView> = rows.collect();
-        return if rows.is_empty() {
-            Vec::new()
-        } else {
-            Vec::from([SectionView {
-                title: String::new(),
-                rows,
-            }])
-        };
-    }
     let mut sections: Vec<SectionView> = Vec::new();
     // Each row with its own patch's category.
-    for (row, title) in model
-        .results
-        .iter()
-        .filter_map(|&id| Some((row(id)?, model.patch(id)?.category.name())))
-    {
+    for (row, title) in model.results.iter().filter_map(|&id| {
+        let patch = model.patch(id)?;
+        Some((row(id, patch), patch.category.name()))
+    }) {
         match sections.last_mut() {
             Some(section) if section.title == title => section.rows.push(row),
             _ => sections.push(SectionView {
@@ -240,6 +235,8 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
     sections
 }
 
+/// What the list says when it's empty: no match for the search, or how
+/// to fill the place shown.
 pub(super) fn empty_text(model: &Model) -> String {
     let query = model.filters.query.trim();
     let presets = model.filters.place == Place::Presets;

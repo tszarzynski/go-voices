@@ -35,6 +35,7 @@ pub fn texts() -> ShowTexts {
     }
 }
 
+/// A setting of the part being edited, or of the whole keyboard.
 pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     let value = model.value(control);
     let (min, max) = control.range();
@@ -60,6 +61,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     }
 }
 
+/// A setting's choices, for a picker; empty for a knob.
 pub(super) fn choices(choices: Choices) -> Vec<ChoiceView> {
     choices
         .iter()
@@ -207,6 +209,7 @@ pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
     }
 }
 
+/// The Edit panel: its title, its tabs and the tab showing.
 pub(super) fn editor_view(model: &Model) -> EditorView {
     let sound = model
         .sound(model.editing())

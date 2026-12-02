@@ -14,15 +14,9 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
     commit(model, Vec::new())
 }
 
-/// Changes the parts on the zone map: starts again from a layout, adds or
-/// takes away a part, or moves a part's keys.
+/// Changes the parts on the zone map: starts again from a layout, or adds
+/// or takes away a part.
 pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    if let Event::SetKeys { part, low, high } = *event {
-        if !parts::set_keys(model, usize::from(part), low, high) {
-            return Command::done();
-        }
-        return commit(model, parts::zones(model));
-    }
     // A solo ends on the part it's on, before parts move.
     let mut bytes = layers::end_solo(model);
     match *event {
@@ -40,6 +34,19 @@ pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Ev
         _ => {}
     }
     commit(model, bytes)
+}
+
+/// Moves part `index`'s keys, on its own: other parts stay where they are.
+pub(super) fn set_keys(
+    model: &mut Model,
+    index: usize,
+    low: u8,
+    high: u8,
+) -> Command<Effect, Event> {
+    if !parts::set_keys(model, index, low, high) {
+        return Command::done();
+    }
+    commit(model, parts::zones(model))
 }
 
 /// Changes a setting and sends it, so it's heard straight away.
@@ -92,16 +99,10 @@ pub(super) fn set_control(
 /// as `whole_part` leaves the keys alone.
 fn sound_again(model: &Model, index: usize) -> Vec<u8> {
     let mut bytes = outgoing::whole_part(model, index);
-    let octave = Control::Octave;
-    let value = model.parts[index]
-        .edits
-        .get(&octave)
-        .copied()
-        .unwrap_or_else(|| octave.default(parts::scope(index)));
     bytes.extend(go_keys::setting(
         Scope::Part(model.part(index)),
-        octave,
-        value,
+        Control::Octave,
+        model.part_value(index, Control::Octave),
     ));
     bytes
 }
@@ -144,10 +145,7 @@ pub(super) fn level(model: &Model, index: usize) -> Vec<u8> {
     let value = if part.muted {
         0
     } else {
-        part.edits
-            .get(&Control::Level)
-            .copied()
-            .unwrap_or_else(|| Control::Level.default(parts::scope(index)))
+        model.part_value(index, Control::Level)
     };
     go_keys::setting(Scope::Part(part.playing), Control::Level, value)
 }
@@ -181,7 +179,7 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
 }
 
 /// Saves, updates, renames or deletes a preset.
-pub(super) fn edit_presets(model: &mut Model, event: Event) -> Command<Effect, Event> {
+pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, Event> {
     let setup = settings::setup(model);
     match event {
         Event::SavePreset { name } => {
@@ -195,22 +193,22 @@ pub(super) fn edit_presets(model: &mut Model, event: Event) -> Command<Effect, E
             model.loaded = Some(id);
         }
         Event::UpdatePreset(id) => {
-            if let Some(preset) = model.presets.iter_mut().find(|p| p.id == id) {
+            if let Some(preset) = model.preset_mut(*id) {
                 preset.setup = setup;
-                model.loaded = Some(id);
+                model.loaded = Some(*id);
             }
         }
         Event::RenamePreset { id, name } => {
             let name = name.trim();
-            if let Some(preset) = model.presets.iter_mut().find(|p| p.id == id)
+            if let Some(preset) = model.preset_mut(*id)
                 && !name.is_empty()
             {
                 preset.name = name.into();
             }
         }
         Event::DeletePreset(id) => {
-            model.presets.retain(|p| p.id != id);
-            if model.loaded == Some(id) {
+            model.presets.retain(|p| p.id != *id);
+            if model.loaded == Some(*id) {
                 model.loaded = None;
             }
         }
@@ -228,12 +226,7 @@ pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, 
 /// Plays a preset. Every setting is written, so nothing is left from
 /// before; with seamless switching it goes to the spare parts.
 pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
-    let Some(setup) = model
-        .presets
-        .iter()
-        .find(|preset| preset.id == id)
-        .map(|preset| preset.setup.clone())
-    else {
+    let Some(setup) = model.preset(id).map(|preset| preset.setup.clone()) else {
         return Command::done();
     };
     // A solo ends on the sound it's on, before that sound goes.
@@ -331,55 +324,39 @@ pub(super) fn open(model: &mut Model, place: Place) -> Command<Effect, Event> {
 
 /// Changes what the Edit panel shows (and plays, for a solo). A solo
 /// ends when the panel shows something else.
-pub(super) fn show(model: &mut Model, event: Event) -> Command<Effect, Event> {
-    let bytes = match event {
+pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
+    let bytes = match *event {
+        Event::EditPart(_) | Event::OpenEditor(_) | Event::ToggleEditor | Event::ShowTab(_) => {
+            layers::end_solo(model)
+        }
+        Event::SoloLayer(layer) => layers::solo(model, layer),
+        _ => Vec::new(),
+    };
+    match *event {
         Event::EditPart(part) | Event::OpenEditor(part) => {
-            let bytes = layers::end_solo(model);
             model.editing = usize::from(part).min(model.parts.len() - 1);
             model.editor |= matches!(event, Event::OpenEditor(_));
-            bytes
         }
         Event::ToggleEditor => {
-            let bytes = layers::end_solo(model);
             model.editor = !model.editor;
             layers::ask_again(model);
-            bytes
         }
         Event::ShowTab(tab) => {
-            let bytes = layers::end_solo(model);
             model.tab = tab;
             layers::ask_again(model);
-            bytes
         }
-        Event::ShowKeyboard(open) => {
-            model.keyboard_sheet = open;
-            Vec::new()
-        }
+        Event::ShowKeyboard(open) => model.keyboard_sheet = open,
         // Picking a layer edits it alone.
         Event::SelectLayer(layer) => {
             model.layer = layer.min(layer::LAYERS - 1);
             model.all_layers = false;
-            Vec::new()
         }
-        Event::SoloLayer(layer) => layers::solo(model, layer),
-        Event::EditAllLayers(all) => {
-            model.all_layers = all;
-            Vec::new()
-        }
-        Event::ShowSection(section) => {
-            model.section = section;
-            Vec::new()
-        }
-        Event::CopyLayer(layer) => {
-            layers::copy(model, layer);
-            Vec::new()
-        }
-        Event::SearchWaves(query) => {
-            model.wave_query = query;
-            Vec::new()
-        }
-        _ => Vec::new(),
-    };
+        Event::EditAllLayers(all) => model.all_layers = all,
+        Event::ShowSection(section) => model.section = section,
+        Event::CopyLayer(layer) => layers::copy(model, layer),
+        Event::SearchWaves(ref query) => model.wave_query.clone_from(query),
+        _ => {}
+    }
     look(model, bytes)
 }
 
@@ -426,7 +403,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
             Notice::Connected(device_id) => {
                 // Anything asked for before is asked again.
                 layers::forget_reads(model);
-                connected.push(device_id.as_str());
+                connected.push(device_id.clone());
             }
             Notice::Bytes { device_id, bytes } => {
                 let received = layers::receive(model, device_id, bytes);
@@ -442,7 +419,6 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     } else {
         let mut bytes = state(model);
         bytes.extend(layers::reads(model));
-        let connected: Vec<String> = connected.into_iter().map(String::from).collect();
         command.and(send_to(model, &connected, &bytes))
     };
     // Reads asked again: sent, nothing kept.

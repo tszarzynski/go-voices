@@ -4,14 +4,13 @@ use crate::shell::*;
 
 #[test]
 fn selecting_sends_bank_select_and_program_change() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     assert_eq!(shell.view().connection.label, "GO:KEYS MIDI");
     shell.sent.clear();
 
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
-    assert_eq!(shell.sent, [("go".to_string(), JUNO_PIANO_ON_1.to_vec())]);
+    shell.assert_sent(JUNO_PIANO_ON_1.to_vec());
     let view = shell.view();
     assert_eq!(view.current.as_ref().unwrap().id, piano);
     let zone = editing(&view);
@@ -23,17 +22,13 @@ fn selecting_sends_bank_select_and_program_change() {
 
 #[test]
 fn sends_on_the_chosen_channel_and_resends_when_it_changes() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.sent.clear();
 
     shell.send(Event::SetChannel(4));
-    assert_eq!(
-        shell.sent,
-        [("go".to_string(), vec![0xB3, 0, 87, 0xB3, 32, 64, 0xC3, 3])]
-    );
+    shell.assert_sent(vec![0xB3, 0, 87, 0xB3, 32, 64, 0xC3, 3]);
     assert_eq!(shell.view().channel, 4);
 
     shell.sent.clear();
@@ -61,8 +56,7 @@ fn a_pick_made_while_disconnected_is_sent_once_a_keyboard_connects() {
 
 #[test]
 fn a_keyboard_that_connects_with_one_sound_is_put_back_to_one_sound() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let shell = Shell::connected();
     let state = &shell.sent[0].1;
     let mut keys = go_keys::zone(1, Zone::FULL);
     keys.extend(off_from(2));
@@ -104,8 +98,7 @@ fn only_the_go_keys_connects_by_itself() {
 
 #[test]
 fn the_reverb_can_be_a_delay_and_the_tempo_set() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::ReverbType,
@@ -120,7 +113,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     let mut expected = go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1]);
     let data: Vec<u8> = [6, 64, 13, 40].into_iter().flat_map(param).collect();
     expected.extend(go_keys::dt1([0x10, 0x00, 0x06, 0x03], &data));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 
     // Its feedback rewrites them together.
     shell.sent.clear();
@@ -150,13 +143,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         control: Control::Tempo,
         value: 90,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[5, 10])
-        )]
-    );
+    shell.assert_sent(go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]));
 
     // The chorus's depth: GM2 CHORUS (3) and its 7 parameters in Roland's
     // GS/GM2 order (pre-LPF, level, feedback, pre-delay, rate, depth, send
@@ -172,7 +159,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         .flat_map(param)
         .collect();
     expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 
     // The JUNO-DS's CHORUS, as heard.
     shell.sent.clear();
@@ -186,7 +173,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         .flat_map(param)
         .collect();
     expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 
     // Sent again when the keyboard reconnects.
     shell.send(Event::SetControl {
@@ -208,8 +195,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
 
 #[test]
 fn a_reconnect_puts_back_an_effect_set_to_its_own_while_away() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::SetControl {
         control: Control::ReverbType,
         value: 7,
@@ -272,8 +258,7 @@ fn a_keyboard_that_reconnects_gets_every_edit_again() {
 
 #[test]
 fn a_reconnect_leaves_the_keyboard_s_tempo_and_effects_unless_changed() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let shell = Shell::connected();
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
     assert!(!contains(&sent, &[0x10, 0x00, 0x60, 0x54]), "no tempo");
     assert!(
@@ -293,8 +278,7 @@ fn a_reconnect_leaves_the_keyboard_s_tempo_and_effects_unless_changed() {
 
 #[test]
 fn a_keyboard_that_connects_again_is_asked_for_the_sound_again() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::ToggleEditor);
     shell.send(Event::ShowTab(Tab::Layers)); // asked for, no reply
     shell.sent.clear();

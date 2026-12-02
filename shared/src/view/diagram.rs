@@ -1,5 +1,7 @@
 //! The Layers tab's diagram: the layer pads, the blocks and what moves what.
 
+use core::borrow::Borrow;
+
 #[allow(
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
@@ -58,47 +60,48 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
     let key =
         |control: LayerControl, layer| u8::try_from(control.value(layer, byte)).unwrap_or_default();
     (0..layer::LAYERS)
-        .map(|layer| LayerCardView {
-            layer,
-            label: format!("Layer {}", layer + 1),
-            wave: layers::wave_name(model, layer),
-            on: LayerControl::Switch.value(layer, byte) == 1,
-            level: LayerControl::Level.value(layer, byte).to_string(),
-            follows: layer::follows(layer, byte),
-            // With every layer edited at once, each that plays is.
-            selected: reached.contains(&layer),
-            chosen: !model.all_layers && layer == model.layer,
-            soloed: model.solo == Some(layer),
-            edited: sounds
-                .edits
-                .keys()
-                .any(|&place| layer::is_own_setting(layer, place)),
-            low: key(LayerControl::KeyLow, layer),
-            high: key(LayerControl::KeyHigh, layer),
-            keys: go_keys::keys_text(
+        .map(|layer| {
+            let (low, high) = (
                 key(LayerControl::KeyLow, layer),
                 key(LayerControl::KeyHigh, layer),
-            ),
-            fade_low: key(LayerControl::KeyFadeLow, layer),
-            fade_high: key(LayerControl::KeyFadeHigh, layer),
-            velocity_low: key(LayerControl::VelocityLow, layer),
-            velocity_high: key(LayerControl::VelocityHigh, layer),
-            velocity_fade_low: key(LayerControl::VelocityFadeLow, layer),
-            velocity_fade_high: key(LayerControl::VelocityFadeHigh, layer),
-            detail: [
-                go_keys::keys_text(
-                    key(LayerControl::KeyLow, layer),
-                    key(LayerControl::KeyHigh, layer),
-                ),
-                layer::velocity_text(
-                    key(LayerControl::VelocityLow, layer),
-                    key(LayerControl::VelocityHigh, layer),
-                ),
-            ]
-            .into_iter()
-            .filter(|text| !text.is_empty())
-            .collect::<Vec<_>>()
-            .join(" · "),
+            );
+            let (velocity_low, velocity_high) = (
+                key(LayerControl::VelocityLow, layer),
+                key(LayerControl::VelocityHigh, layer),
+            );
+            LayerCardView {
+                layer,
+                label: format!("Layer {}", layer + 1),
+                wave: layers::wave_name(model, layer),
+                on: LayerControl::Switch.value(layer, byte) == 1,
+                level: LayerControl::Level.value(layer, byte).to_string(),
+                follows: layer::follows(layer, byte),
+                // With every layer edited at once, each that plays is.
+                selected: reached.contains(&layer),
+                chosen: !model.all_layers && layer == model.layer,
+                soloed: model.solo == Some(layer),
+                edited: sounds
+                    .edits
+                    .keys()
+                    .any(|&place| layer::is_own_setting(layer, place)),
+                low,
+                high,
+                keys: go_keys::keys_text(low, high),
+                fade_low: key(LayerControl::KeyFadeLow, layer),
+                fade_high: key(LayerControl::KeyFadeHigh, layer),
+                velocity_low,
+                velocity_high,
+                velocity_fade_low: key(LayerControl::VelocityFadeLow, layer),
+                velocity_fade_high: key(LayerControl::VelocityFadeHigh, layer),
+                detail: [
+                    go_keys::keys_text(low, high),
+                    layer::velocity_text(velocity_low, velocity_high),
+                ]
+                .into_iter()
+                .filter(|text| !text.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · "),
+            }
         })
         .collect()
 }
@@ -157,24 +160,12 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
     if status.is_some() {
         return LayersView {
             status,
-            cards: Vec::new(),
-            wave: None,
             all: model.all_layers,
-            flow: String::new(),
-            path: Vec::new(),
-            movers: Vec::new(),
-            shared: Vec::new(),
             section: model.section,
-            note: String::new(),
-            groups: Vec::new(),
-            follows: Vec::new(),
-            routes: Vec::new(),
-            velocity_layers: false,
-            pairs: Vec::new(),
             part: part_keys(model),
-            paste: None,
             first: go_keys::FIRST,
             last: go_keys::LAST,
+            ..Default::default()
         };
     }
     let cards = layer_cards(model);
@@ -258,279 +249,336 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
 /// The diagram's blocks: the selected layer's path (wave, pitch, filter,
 /// amp), what moves it (the LFOs, the step LFO) and its range; then the
 /// whole sound's, where the layers meet (the mix, the red pad).
-#[expect(
-    clippy::too_many_lines,
-    reason = "a summary for each block, read as a table"
-)]
 pub(super) fn blocks(model: &Model) -> (Vec<BlockView>, Vec<BlockView>, Vec<BlockView>) {
-    let sounds = &model.edited().layers;
-    let byte = sounds.sound();
-    let layer = model.layer;
-    let value = |control: LayerControl| control.value(layer, byte);
-    // A setting that's not the same on each layer an edit reaches says so.
-    let reached = layers::reached(model);
-    let varies = |differs: &dyn Fn(u8) -> bool| reached.iter().any(|&each| differs(each));
-    let text = |control: LayerControl| {
-        let own = value(control);
-        if varies(&|each| control.value(each, byte) != own) {
+    let diagram = Diagram::new(model);
+    (diagram.path(), diagram.movers(), diagram.shared())
+}
+
+/// What the diagram's blocks are made from: the sound edited, its selected
+/// layer, and the layers an edit reaches.
+struct Diagram<'a> {
+    model: &'a Model,
+    sounds: &'a layers::Layers,
+    layer: u8,
+    reached: Vec<u8>,
+}
+
+impl<'a> Diagram<'a> {
+    /// The blocks of the part being edited's sound.
+    fn new(model: &'a Model) -> Self {
+        Self {
+            model,
+            sounds: &model.edited().layers,
+            layer: model.layer,
+            reached: layers::reached(model),
+        }
+    }
+
+    /// The selected layer's value of `control`.
+    fn value(&self, control: LayerControl) -> i16 {
+        control.value(self.layer, self.sounds.sound())
+    }
+
+    /// Whether a setting is not the same on each layer an edit reaches:
+    /// `differs` on any of them.
+    fn varies(&self, differs: impl Fn(u8) -> bool) -> bool {
+        self.reached.iter().any(|&each| differs(each))
+    }
+
+    /// The selected layer's setting, in words; or that it varies.
+    fn text(&self, control: LayerControl) -> String {
+        let own = self.value(control);
+        let byte = self.sounds.sound();
+        if self.varies(|each| control.value(each, byte) != own) {
             VARIES.into()
         } else {
             control.text(own)
         }
-    };
-    let edited = |section: Section| {
+    }
+
+    /// Whether a block's settings are changed from the sound's.
+    fn edited(&self, section: Section) -> bool {
+        let edits = &self.sounds.edits;
         section
             .groups()
             .iter()
             .flat_map(|&(_, controls)| controls)
-            .any(|&control| edited(model, control))
+            .any(|&control| edited(self.model, control))
             || (section == Section::Wave
-                && layer::wave_places(layer).any(|place| sounds.edits.contains_key(&place)))
+                && layer::wave_places(self.layer).any(|place| edits.contains_key(&place)))
             || (section == Section::Modulation
-                && sounds
-                    .edits
-                    .keys()
-                    .any(|&place| layer::in_modulation(place)))
-    };
-    // What the LFOs move: the blocks their depths move.
-    let moved = |lfo: &Lfo| -> Vec<Section> {
+                && edits.keys().any(|&place| layer::in_modulation(place)))
+    }
+
+    /// What an LFO moves: the blocks its depths move.
+    fn moved(&self, lfo: &Lfo) -> Vec<Section> {
         let mut sections: Vec<Section> = DEPTH_TARGETS
             .into_iter()
             .zip(lfo.depths)
-            .filter(|&(_, depth)| value(depth) != 0)
+            .filter(|&(_, depth)| self.value(depth) != 0)
             .map(|(section, _)| section)
             .collect();
         sections.dedup();
         sections
-    };
-    let moved_by = |section: Section| {
+    }
+
+    /// The LFOs that move a block: `moved by LFO 1 · LFO 2`, or empty.
+    fn moved_by(&self, section: Section) -> String {
         let names: Vec<&str> = LFOS
             .iter()
-            .filter(|lfo| moved(lfo).contains(&section))
+            .filter(|lfo| self.moved(lfo).contains(&section))
             .map(|lfo| lfo.section.title())
             .collect();
-        if names.is_empty() {
-            String::new()
-        } else {
-            format!("moved by {}", names.join(" · "))
+        listed("moved by", &names, " · ")
+    }
+
+    /// A block: one main value, then at most two more (the most telling
+    /// first).
+    fn block(
+        &self,
+        section: Section,
+        summary: String,
+        details: Vec<String>,
+        link: String,
+        targets: Vec<Section>,
+    ) -> BlockView {
+        BlockView {
+            section,
+            name: section.title().into(),
+            summary,
+            detail: details.into_iter().take(2).collect::<Vec<_>>().join(" · "),
+            link,
+            targets,
+            shape: Vec::new(),
+            selected: self.model.section == section,
+            edited: self.edited(section),
         }
-    };
-    // One main value, then at most two more (the most telling first).
-    let block = |section: Section,
-                 summary: String,
-                 details: Vec<String>,
-                 link: String,
-                 targets: Vec<Section>| BlockView {
-        section,
-        name: section.title().into(),
-        summary,
-        detail: details.into_iter().take(2).collect::<Vec<_>>().join(" · "),
-        link,
-        targets,
-        shape: Vec::new(),
-        selected: model.section == section,
-        edited: edited(section),
-    };
-    // Only what isn't neutral: `name value` for each setting not at `plain`.
-    let notable = |settings: &[(&str, LayerControl, &str)]| -> Vec<String> {
+    }
+
+    /// Only what isn't neutral: `name value` for each setting not at
+    /// `plain`.
+    fn notable(&self, settings: &[(&str, LayerControl, &str)]) -> Vec<String> {
         settings
             .iter()
-            .map(|&(name, control, plain)| (name, text(control), plain))
+            .map(|&(name, control, plain)| (name, self.text(control), plain))
             .filter(|(_, shown, plain)| shown != plain)
             .map(|(name, shown, _)| format!("{name} {shown}"))
             .collect()
-    };
-    let drawn = |points: Vec<(u16, u16)>| -> Vec<PointView> {
-        points
-            .into_iter()
-            .map(|(x, y)| PointView { x, y })
-            .collect()
-    };
-    let (coarse, fine) = (text(LayerControl::Coarse), text(LayerControl::Fine));
-    let path = Vec::from([
-        block(
-            Section::Wave,
-            if varies(&|each| layer::wave(each, byte) != layer::wave(layer, byte)) {
-                VARIES.into()
-            } else {
-                layers::wave_name(model, layer)
-            },
-            notable(&[("Gain", LayerControl::WaveGain, "0 dB")])
-                .into_iter()
-                .chain((value(LayerControl::FxmSwitch) == 1).then(|| "FXM on".into()))
-                .collect(),
-            String::new(),
-            Vec::new(),
-        ),
-        block(
-            Section::Pitch,
-            // The main line: in tune, or how far it's tuned off (fine,
-            // when coarse isn't: then fine leads the rest).
-            match (coarse.as_str(), fine.as_str()) {
-                ("0", "0") => "In tune".into(),
-                ("0", _) => format!("Fine {fine}"),
-                _ => format!("Coarse {coarse}"),
-            },
-            (coarse != "0" && fine != "0")
-                .then(|| format!("Fine {fine}"))
-                .into_iter()
-                .chain(notable(&[
-                    ("Env", LayerControl::PitchDepth, "0"),
-                    ("Key follow", LayerControl::PitchKeyfollow, "+100"),
-                ]))
-                .collect(),
-            moved_by(Section::Pitch),
-            Vec::new(),
-        ),
-        block(
-            Section::Filter,
-            text(LayerControl::FilterType),
-            if value(LayerControl::FilterType) == 0 {
-                Vec::new()
-            } else {
-                notable(&[
-                    ("Cutoff", LayerControl::Cutoff, ""),
-                    ("Reso", LayerControl::Resonance, "0"),
-                    ("Env", LayerControl::FilterDepth, "0"),
-                ])
-            },
-            moved_by(Section::Filter),
-            Vec::new(),
-        ),
-        // Its envelope drawn: what A·D·S·R numbers say less plainly.
-        BlockView {
-            shape: drawn(layer::envelope(layer, true, byte)),
-            ..block(
-                Section::Amp,
-                format!("Level {}", text(LayerControl::Level)),
-                notable(&[("Pan", LayerControl::Pan, "C")]),
-                moved_by(Section::Amp),
+    }
+
+    /// The selected layer's path: wave, pitch, filter, amp.
+    fn path(&self) -> Vec<BlockView> {
+        let (layer, byte) = (self.layer, self.sounds.sound());
+        let (coarse, fine) = (
+            self.text(LayerControl::Coarse),
+            self.text(LayerControl::Fine),
+        );
+        Vec::from([
+            self.block(
+                Section::Wave,
+                if self.varies(|each| layer::wave(each, byte) != layer::wave(layer, byte)) {
+                    VARIES.into()
+                } else {
+                    layers::wave_name(self.model, layer)
+                },
+                self.notable(&[("Gain", LayerControl::WaveGain, "0 dB")])
+                    .into_iter()
+                    .chain((self.value(LayerControl::FxmSwitch) == 1).then(|| "FXM on".into()))
+                    .collect(),
+                String::new(),
                 Vec::new(),
-            )
-        },
-    ]);
-    let lfo_block = |lfo: &Lfo| {
+            ),
+            self.block(
+                Section::Pitch,
+                // The main line: in tune, or how far it's tuned off (fine,
+                // when coarse isn't: then fine leads the rest).
+                match (coarse.as_str(), fine.as_str()) {
+                    ("0", "0") => "In tune".into(),
+                    ("0", _) => format!("Fine {fine}"),
+                    _ => format!("Coarse {coarse}"),
+                },
+                (coarse != "0" && fine != "0")
+                    .then(|| format!("Fine {fine}"))
+                    .into_iter()
+                    .chain(self.notable(&[
+                        ("Env", LayerControl::PitchDepth, "0"),
+                        ("Key follow", LayerControl::PitchKeyfollow, "+100"),
+                    ]))
+                    .collect(),
+                self.moved_by(Section::Pitch),
+                Vec::new(),
+            ),
+            self.block(
+                Section::Filter,
+                self.text(LayerControl::FilterType),
+                if self.value(LayerControl::FilterType) == 0 {
+                    Vec::new()
+                } else {
+                    self.notable(&[
+                        ("Cutoff", LayerControl::Cutoff, ""),
+                        ("Reso", LayerControl::Resonance, "0"),
+                        ("Env", LayerControl::FilterDepth, "0"),
+                    ])
+                },
+                self.moved_by(Section::Filter),
+                Vec::new(),
+            ),
+            // Its envelope drawn: what A·D·S·R numbers say less plainly.
+            BlockView {
+                shape: drawn(layer::envelope(layer, true, byte)),
+                ..self.block(
+                    Section::Amp,
+                    format!("Level {}", self.text(LayerControl::Level)),
+                    self.notable(&[("Pan", LayerControl::Pan, "C")]),
+                    self.moved_by(Section::Amp),
+                    Vec::new(),
+                )
+            },
+        ])
+    }
+
+    /// What moves the selected layer: the LFOs, then the step LFO.
+    fn movers(&self) -> Vec<BlockView> {
+        LFOS.iter()
+            .map(|lfo| self.lfo_block(lfo))
+            .chain([self.step_block()])
+            .collect()
+    }
+
+    /// An LFO's block: its wave and rate, and what its depths move.
+    fn lfo_block(&self, lfo: &Lfo) -> BlockView {
         let names: Vec<&str> = DEPTH_NAMES
             .into_iter()
             .zip(lfo.depths)
-            .filter(|&(_, depth)| value(depth) != 0)
+            .filter(|&(_, depth)| self.value(depth) != 0)
             .map(|(name, _)| name)
             .collect();
-        block(
+        self.block(
             lfo.section,
-            text(lfo.wave),
-            notable(&[("Rate", lfo.rate, "")]),
-            if names.is_empty() {
-                String::new()
-            } else {
-                format!("moves {}", names.join(" · "))
-            },
-            moved(lfo),
+            self.text(lfo.wave),
+            self.notable(&[("Rate", lfo.rate, "")]),
+            listed("moves", &names, " · "),
+            self.moved(lfo),
         )
-    };
-    // The LFOs that play the step LFO: those whose wave is Step.
-    let stepping: Vec<&Lfo> = LFOS
-        .iter()
-        .filter(|lfo| value(lfo.wave) == layer::STEP_WAVE)
-        .collect();
-    // The step LFO's pattern, drawn: each step held (Jumps) or sloping to
-    // the next (Slopes), −36 to +36 bottom to top.
-    let steps: Vec<i16> = LayerControl::iter()
-        .filter(|control| control.is_step())
-        .map(value)
-        .collect();
-    let height = |step: i16| u16::try_from((i32::from(step) + 36) * 1000 / 72).unwrap_or_default();
-    let jumps = value(LayerControl::StepType) == 0;
-    let pattern: Vec<(u16, u16)> = steps
-        .iter()
-        .enumerate()
-        .flat_map(|(n, &step)| {
-            let at = |x: usize| u16::try_from(x * 1000 / 16).unwrap_or_default();
-            let y = height(step);
-            if jumps {
-                Vec::from([(at(n), y), (at(n + 1), y)])
-            } else {
-                Vec::from([(at(n) + 31, y)])
-            }
-        })
-        .collect();
-    let movers = LFOS
-        .iter()
-        .map(lfo_block)
-        .chain([BlockView {
-            shape: drawn(pattern),
-            ..block(
-                Section::Step,
-                text(LayerControl::StepType),
-                Vec::from(["16 steps".into()]),
-                if stepping.is_empty() {
-                    String::new()
+    }
+
+    /// The step LFO's block: its pattern drawn, each step held (Jumps) or
+    /// sloping to the next (Slopes), −36 to +36 bottom to top; and the LFOs
+    /// that play it, those whose wave is Step.
+    fn step_block(&self) -> BlockView {
+        let stepping: Vec<&Lfo> = LFOS
+            .iter()
+            .filter(|lfo| self.value(lfo.wave) == layer::STEP_WAVE)
+            .collect();
+        let steps: Vec<i16> = LayerControl::iter()
+            .filter(|control| control.is_step())
+            .map(|control| self.value(control))
+            .collect();
+        let height =
+            |step: i16| u16::try_from((i32::from(step) + 36) * 1000 / 72).unwrap_or_default();
+        let jumps = self.value(LayerControl::StepType) == 0;
+        let pattern: Vec<(u16, u16)> = steps
+            .iter()
+            .enumerate()
+            .flat_map(|(n, &step)| {
+                let at = |x: usize| u16::try_from(x * 1000 / 16).unwrap_or_default();
+                let y = height(step);
+                if jumps {
+                    Vec::from([(at(n), y), (at(n + 1), y)])
                 } else {
-                    let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
-                    format!("played by {}", names.join(" and "))
-                },
+                    Vec::from([(at(n) + 31, y)])
+                }
+            })
+            .collect();
+        let names: Vec<&str> = stepping.iter().map(|lfo| lfo.section.title()).collect();
+        BlockView {
+            shape: drawn(pattern),
+            ..self.block(
+                Section::Step,
+                self.text(LayerControl::StepType),
+                Vec::from(["16 steps".into()]),
+                listed("played by", &names, " and "),
                 stepping.iter().map(|lfo| lfo.section).collect(),
             )
-        }])
+        }
+    }
+
+    /// Where the layers meet: the mix, and the red pad (its targets with an
+    /// amount, and the layers that follow it).
+    fn shared(&self) -> Vec<BlockView> {
+        let byte = self.sounds.sound();
+        let route = layer::modulation_route(byte);
+        let pad_targets: Vec<String> = [
+            (LayerControl::ModTarget1, LayerControl::ModAmount1),
+            (LayerControl::ModTarget2, LayerControl::ModAmount2),
+            (LayerControl::ModTarget3, LayerControl::ModAmount3),
+            (LayerControl::ModTarget4, LayerControl::ModAmount4),
+        ]
+        .into_iter()
+        .filter(|&(target, amount)| {
+            route.is_some() && self.value(target) != 0 && self.value(amount) != 0
+        })
+        .map(|(target, _)| target.short_text(self.value(target)))
         .collect();
-    // Where the layers meet: the mix, and the red pad (its targets with an
-    // amount, and the layers that follow it).
-    let route = layer::modulation_route(byte);
-    let pad_targets: Vec<String> = [
-        (LayerControl::ModTarget1, LayerControl::ModAmount1),
-        (LayerControl::ModTarget2, LayerControl::ModAmount2),
-        (LayerControl::ModTarget3, LayerControl::ModAmount3),
-        (LayerControl::ModTarget4, LayerControl::ModAmount4),
-    ]
-    .into_iter()
-    .filter(|&(target, amount)| route.is_some() && value(target) != 0 && value(amount) != 0)
-    .map(|(target, _)| target.short_text(value(target)))
-    .collect();
-    let following: Vec<String> = (0..layer::LAYERS)
-        .filter(|&layer| layer::follows(layer, byte))
-        .map(|layer| (layer + 1).to_string())
-        .collect();
-    let short = |control: LayerControl| control.short_text(value(control));
-    let shared = Vec::from([
-        block(
-            Section::Mix,
-            format!("1 & 2 {}", short(LayerControl::Structure12)),
-            // How layers are picked, unless they all play.
-            core::iter::once(format!("3 & 4 {}", short(LayerControl::Structure34)))
-                .chain(
-                    match value(LayerControl::VelocityControl) {
-                        1 => Some("By velocity"),
-                        2 => Some("Random layer"),
-                        3 => Some("Layers in turn"),
-                        _ => None,
-                    }
-                    .map(Into::into),
-                )
-                .collect(),
-            String::new(),
-            Vec::new(),
-        ),
-        block(
-            Section::Modulation,
-            if route.is_none() {
-                "No free route".into()
-            } else if following.is_empty() {
-                "No layer follows".into()
-            } else if following.len() == usize::from(layer::LAYERS) {
-                "All layers follow".into()
-            } else {
-                format!("Layers {} follow", following.join(" · "))
-            },
-            Vec::new(),
-            if pad_targets.is_empty() {
-                String::new()
-            } else {
-                format!("moves {}", pad_targets.join(" · "))
-            },
-            Vec::new(),
-        ),
-    ]);
-    (path, movers, shared)
+        let following: Vec<String> = (0..layer::LAYERS)
+            .filter(|&layer| layer::follows(layer, byte))
+            .map(|layer| (layer + 1).to_string())
+            .collect();
+        let short = |control: LayerControl| control.short_text(self.value(control));
+        Vec::from([
+            self.block(
+                Section::Mix,
+                format!("1 & 2 {}", short(LayerControl::Structure12)),
+                // How layers are picked, unless they all play.
+                core::iter::once(format!("3 & 4 {}", short(LayerControl::Structure34)))
+                    .chain(
+                        match self.value(LayerControl::VelocityControl) {
+                            1 => Some("By velocity"),
+                            2 => Some("Random layer"),
+                            3 => Some("Layers in turn"),
+                            _ => None,
+                        }
+                        .map(Into::into),
+                    )
+                    .collect(),
+                String::new(),
+                Vec::new(),
+            ),
+            self.block(
+                Section::Modulation,
+                if route.is_none() {
+                    "No free route".into()
+                } else if following.is_empty() {
+                    "No layer follows".into()
+                } else if following.len() == usize::from(layer::LAYERS) {
+                    "All layers follow".into()
+                } else {
+                    format!("Layers {} follow", following.join(" · "))
+                },
+                Vec::new(),
+                listed("moves", &pad_targets, " · "),
+                Vec::new(),
+            ),
+        ])
+    }
+}
+
+/// These points, to draw a block's shape with.
+fn drawn(points: Vec<(u16, u16)>) -> Vec<PointView> {
+    points
+        .into_iter()
+        .map(|(x, y)| PointView { x, y })
+        .collect()
+}
+
+/// `prefix` then the names joined by `separator` (`moves Pitch · Amp`), or
+/// empty with no names.
+fn listed<S: Borrow<str>>(prefix: &str, names: &[S], separator: &str) -> String {
+    if names.is_empty() {
+        String::new()
+    } else {
+        format!("{prefix} {}", names.join(separator))
+    }
 }
 
 /// An LFO, for the diagram: its block, its wave and rate, and its depths

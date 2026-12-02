@@ -4,8 +4,7 @@ use crate::shell::*;
 
 #[test]
 fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.sent.clear();
@@ -17,7 +16,7 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
     expected.extend(part_defaults(2, 2));
     expected.extend(split_zones(60));
     expected.extend(off_from(3));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
     let view = shell.view();
     let zones = &view.layout.zones;
     assert_eq!(
@@ -37,13 +36,7 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
     shell.send(Event::Open(Place::All));
     let bass = shell.id_of("88StageGrand");
     shell.send(Event::Select(bass));
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::part_patch(2, &patch("88StageGrand"))
-        )]
-    );
+    shell.assert_sent(go_keys::part_patch(2, &patch("88StageGrand")));
     let view = shell.view();
     let lower = editing(&view);
     assert_eq!(
@@ -60,13 +53,12 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
     shell.send(Event::Select(grand));
     let mut expected = patch("88StgGrand 2").select_bytes(1);
     expected.extend(go_keys::part_patch(1, &patch("88StgGrand 2")));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 }
 
 #[test]
 fn layering_and_going_back_to_one_sound() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Layer));
     let layered = shell.sent.pop().unwrap().1;
     let mut keys = go_keys::zone(1, Zone::FULL);
@@ -87,8 +79,7 @@ fn layering_and_going_back_to_one_sound() {
 
 #[test]
 fn each_part_s_keys_move_on_their_own_and_octave_resends_them() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Split));
     shell.sent.clear();
 
@@ -197,21 +188,14 @@ fn the_split_survives_a_relaunch() {
 
 #[test]
 fn octave_shifts_one_sound_too_and_stays_through_a_split() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::ToggleEditor);
     shell.send(Event::SetControl {
         control: Control::Octave,
         value: -1,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::setting(Scope::Part(1), Control::Octave, -1)
-        )]
-    );
+    shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Octave, -1));
     assert_eq!(shell.view().layout.zones[0].octave, -1);
     assert_eq!(octave(&mut shell), "−1");
 
@@ -230,21 +214,14 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
 
 #[test]
 fn a_setting_is_sent_to_the_part_being_edited_and_kept_with_new_sounds() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::ToggleEditor);
     shell.send(Event::SetControl {
         control: Control::Level,
         value: 80,
     });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::setting(Scope::Part(1), Control::Level, 80)
-        )]
-    );
+    shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Level, 80));
     let editor = shell.view().editor.unwrap();
     assert_eq!(editor.groups[0].title, "Level & pan");
     let level = &editor.groups[0].controls[0];
@@ -257,13 +234,12 @@ fn a_setting_is_sent_to_the_part_being_edited_and_kept_with_new_sounds() {
     shell.send(Event::Select(piano));
     let mut expected = JUNO_PIANO_ON_1.to_vec();
     expected.extend(go_keys::setting(Scope::Part(1), Control::Level, 80));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 }
 
 #[test]
 fn each_part_has_its_own_settings() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Split)); // editing the lower part
     shell.sent.clear();
     shell.send(Event::SetControl {
@@ -301,8 +277,7 @@ fn each_part_has_its_own_settings() {
 
 #[test]
 fn reset_puts_the_part_back() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::SetControl {
         control: Control::ReverbSend,
         value: 20,
@@ -335,8 +310,7 @@ fn reset_puts_the_part_back() {
 
 #[test]
 fn each_part_resets_to_its_own_reverb() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Split)); // editing part 2
     shell.send(Event::ToggleEditor);
     let reverb = |shell: &mut Shell| {
@@ -359,13 +333,7 @@ fn each_part_resets_to_its_own_reverb() {
     });
     shell.sent.clear();
     shell.send(Event::ResetControl(Control::ReverbSend));
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::setting(Scope::Part(2), Control::ReverbSend, 60)
-        )]
-    );
+    shell.assert_sent(go_keys::setting(Scope::Part(2), Control::ReverbSend, 60));
     shell.send(Event::EditPart(0));
     assert_eq!(reverb(&mut shell).value, 50, "part 1's own");
 }
@@ -400,8 +368,7 @@ fn a_muted_part_stays_muted_after_a_relaunch() {
 
 #[test]
 fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::SetControl {
@@ -422,7 +389,7 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
     expected.extend(go_keys::zone(1, Zone::FULL));
     expected.extend(go_keys::zone(2, Zone::FULL));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
     let layout = shell.view().layout;
     assert_eq!(
         layout
@@ -456,8 +423,7 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
 
 #[test]
 fn a_temperament_tunes_the_part_in_its_key() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::ToggleEditor);
     shell.sent.clear();
     shell.send(Event::SetControl {
@@ -488,16 +454,10 @@ fn a_temperament_tunes_the_part_in_its_key() {
     // Back to equal: every note's offset goes back to 0.
     shell.sent.clear();
     shell.send(Event::ResetControl(Control::Temperament));
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::settings(
-                Scope::Part(1),
-                &Edits::from([(Control::Temperament, 0), (Control::TuningKey, 2)])
-            )
-        )]
-    );
+    shell.assert_sent(go_keys::settings(
+        Scope::Part(1),
+        &Edits::from([(Control::Temperament, 0), (Control::TuningKey, 2)]),
+    ));
 }
 
 #[test]
@@ -592,13 +552,10 @@ fn a_layer_s_keys_move_as_one_write() {
     // old high one.
     shell.sent.clear();
     shell.send(Event::SetLayerKeys { low: 60, high: 71 });
-    assert_eq!(
-        shell.sent,
-        [(
-            "go".to_string(),
-            go_keys::sound_bytes(1, &BTreeMap::from([((0, 6), 60), ((0, 7), 71)]))
-        )]
-    );
+    shell.assert_sent(go_keys::sound_bytes(
+        1,
+        &BTreeMap::from([((0, 6), 60), ((0, 7), 71)]),
+    ));
     assert_eq!(layers(&shell).cards[0].detail, "C4–B4");
 
     // Ends given the wrong way round are put in order; at the keyboard's
@@ -609,14 +566,13 @@ fn a_layer_s_keys_move_as_one_write() {
 
 #[test]
 fn a_muted_part_stays_silent_until_unmuted_and_keeps_its_level() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let level = |value| go_keys::setting(Scope::Part(1), Control::Level, value);
 
     shell.sent.clear();
     shell.send(Event::MutePart(0));
     assert!(shell.view().layout.zones[0].muted);
-    assert_eq!(shell.sent, [("go".to_string(), level(0))]);
+    shell.assert_sent(level(0));
 
     // Its level changes, but the keyboard isn't told while it's muted.
     shell.sent.clear();
@@ -634,19 +590,18 @@ fn a_muted_part_stays_silent_until_unmuted_and_keeps_its_level() {
     shell.send(Event::Select(piano));
     let mut expected = JUNO_PIANO_ON_1.to_vec();
     expected.extend(level(0));
-    assert_eq!(shell.sent, [("go".to_string(), expected)]);
+    shell.assert_sent(expected);
 
     // Unmuted, it's back at its level.
     shell.sent.clear();
     shell.send(Event::MutePart(0));
     assert!(!shell.view().layout.zones[0].muted);
-    assert_eq!(shell.sent, [("go".to_string(), level(80))]);
+    shell.assert_sent(level(80));
 }
 
 #[test]
 fn a_muted_part_stays_muted_when_the_keyboard_reconnects() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::MutePart(0));
     shell.sent.clear();
     shell.reconnect_keyboard();

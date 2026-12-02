@@ -386,6 +386,7 @@ impl Model {
         &self.parts[self.editing()]
     }
 
+    /// The part being edited, to change.
     pub(crate) fn edited_mut(&mut self) -> &mut Part {
         let index = self.editing();
         &mut self.parts[index]
@@ -437,6 +438,16 @@ impl Model {
             .unwrap_or_else(|| self.default_value(control))
     }
 
+    /// Part `index`'s value of `control`: as changed, or the keyboard's
+    /// own for that part.
+    pub(crate) fn part_value(&self, index: usize, control: Control) -> i16 {
+        self.parts[index]
+            .edits
+            .get(&control)
+            .copied()
+            .unwrap_or_else(|| control.default(parts::scope(index)))
+    }
+
     /// The sound picked for part `index`.
     pub(crate) fn picked(&self, index: usize) -> Option<usize> {
         self.parts.get(index)?.sound
@@ -450,16 +461,24 @@ impl Model {
     /// The preset recalled or saved last, and whether what's playing has
     /// changed since.
     pub(crate) fn loaded(&self) -> Option<(&Preset, bool)> {
-        let preset = self.presets.iter().find(|p| Some(p.id) == self.loaded)?;
-        Some((preset, self.preset_edited))
+        Some((self.preset(self.loaded?)?, self.preset_edited))
+    }
+
+    /// The preset with this id.
+    pub(crate) fn preset(&self, id: u32) -> Option<&Preset> {
+        self.presets.iter().find(|preset| preset.id == id)
+    }
+
+    /// The preset with this id, to change.
+    pub(crate) fn preset_mut(&mut self, id: u32) -> Option<&mut Preset> {
+        self.presets.iter_mut().find(|preset| preset.id == id)
     }
 
     /// Whether the loaded preset differs from `setup`, what's playing.
     fn note_preset_edited(&mut self, setup: &Setup) {
         self.preset_edited = self
-            .presets
-            .iter()
-            .find(|p| Some(p.id) == self.loaded)
+            .loaded
+            .and_then(|id| self.preset(id))
             .is_some_and(|preset| preset.setup != *setup);
     }
 
@@ -471,6 +490,8 @@ impl Model {
             .filter(move |preset| preset.name.to_lowercase().contains(&query))
     }
 
+    /// Lists again what the filters pick, after they or the favourites or
+    /// recents change.
     pub(crate) fn refresh(&mut self) {
         self.results = browse::results(
             &self.catalogue,
@@ -519,17 +540,17 @@ impl App for GoVoices {
                 model.channel = channel;
                 commit(model, sound(model, 0))
             }
-            Event::StartLayout(_)
-            | Event::AddPart
-            | Event::RemovePart(_)
-            | Event::SetKeys { .. } => edit_parts(model, &event),
+            Event::StartLayout(_) | Event::AddPart | Event::RemovePart(_) => {
+                edit_parts(model, &event)
+            }
+            Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
             Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::RecallPreset(id) => recall(model, id),
             Event::SavePreset { .. }
             | Event::UpdatePreset(_)
             | Event::RenamePreset { .. }
-            | Event::DeletePreset(_) => edit_presets(model, event),
+            | Event::DeletePreset(_) => edit_presets(model, &event),
             Event::EditPart(_)
             | Event::ToggleEditor
             | Event::OpenEditor(_)
@@ -540,7 +561,7 @@ impl App for GoVoices {
             | Event::EditAllLayers(_)
             | Event::ShowSection(_)
             | Event::CopyLayer(_)
-            | Event::SearchWaves(_) => show(model, event),
+            | Event::SearchWaves(_) => show(model, &event),
             Event::SetLayerControl { .. }
             | Event::ResetLayerControl(_)
             | Event::ResetLayer(_)
@@ -565,12 +586,12 @@ impl App for GoVoices {
                 let update = model.midi.toggle(device_id);
                 apply(model, update)
             }
-            Event::StartBluetoothScan | Event::StopBluetoothScan => {
-                let update = if event == Event::StartBluetoothScan {
-                    model.midi.start_scan()
-                } else {
-                    model.midi.stop_scan()
-                };
+            Event::StartBluetoothScan => {
+                let update = model.midi.start_scan();
+                apply(model, update)
+            }
+            Event::StopBluetoothScan => {
+                let update = model.midi.stop_scan();
                 apply(model, update)
             }
             Event::DismissStatus => {

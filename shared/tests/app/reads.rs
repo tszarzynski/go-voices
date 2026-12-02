@@ -4,8 +4,7 @@ use crate::shell::*;
 
 #[test]
 fn a_late_reply_for_a_removed_part_isn_t_taken_by_the_next_on_its_keyboard_part() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Split));
     shell.send(Event::EditPart(1));
     let piano = shell.id_of("JUNO Piano 1");
@@ -57,8 +56,7 @@ fn a_reply_over_a_second_link_isn_t_taken_by_the_next_read() {
 
 #[test]
 fn a_read_never_answered_is_asked_again_on_coming_back() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -77,8 +75,7 @@ fn a_read_never_answered_is_asked_again_on_coming_back() {
 
 #[test]
 fn a_reply_ahead_of_its_turn_has_the_sound_asked_again() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -101,8 +98,7 @@ fn a_reply_ahead_of_its_turn_has_the_sound_asked_again() {
 
 #[test]
 fn a_reply_in_two_messages_still_completes_the_read() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -174,8 +170,7 @@ fn values_of_several_bytes_are_written_whole() {
 
 #[test]
 fn a_late_reply_for_a_replaced_sound_is_dropped() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);
@@ -200,8 +195,7 @@ fn a_late_reply_for_a_replaced_sound_is_dropped() {
 
 #[test]
 fn a_new_part_reads_its_own_sound_even_mid_read() {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
     shell.send(Event::ToggleEditor);

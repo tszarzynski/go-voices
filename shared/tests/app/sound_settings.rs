@@ -30,25 +30,9 @@ fn wrote(shell: &Shell, offset: u8) -> bool {
         .any(|(_, bytes)| bytes.windows(address.len()).any(|w| w == address))
 }
 
+/// A setting of the part being edited, as the Part tab shows it.
 fn part_control(shell: &Shell, control: Control) -> ControlView {
-    shell
-        .view()
-        .editor
-        .unwrap()
-        .groups
-        .into_iter()
-        .flat_map(|group| group.controls)
-        .find(|c| c.setting == Setting::Part(control))
-        .unwrap()
-}
-
-fn editing_piano() -> Shell {
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
-    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    shell.send(Event::ToggleEditor);
-    shell.sent.clear();
-    shell
+    find_control(shell.view().editor.unwrap().groups, Setting::Part(control))
 }
 
 #[test]
@@ -82,7 +66,7 @@ fn a_value_set_is_kept_with_each_new_sound() {
         control: Control::AnalogFeel,
         value: 40,
     });
-    assert_eq!(shell.sent, [("go".to_string(), common(1, 0x15, 40))]);
+    shell.assert_sent(common(1, 0x15, 40));
     let view = part_control(&shell, Control::AnalogFeel);
     assert_eq!(view.text, "40");
     assert!(view.edited);
@@ -244,8 +228,7 @@ fn a_knob_s_sound_s_is_its_own_choice() {
 fn without_a_sound_picked_they_stay_the_sound_s() {
     // The keyboard's own sound at start: the app couldn't write it again, so
     // a sound setting set now could never be taken back.
-    let mut shell = Shell::with_settings(None);
-    shell.connect_keyboard();
+    let mut shell = Shell::connected();
     shell.send(Event::ToggleEditor);
     shell.sent.clear();
     let view = part_control(&shell, Control::AnalogFeel);
