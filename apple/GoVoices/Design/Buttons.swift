@@ -54,19 +54,6 @@ struct FlatButtonStyle: ButtonStyle {
     }
 }
 
-/// A small pad that's lit (the look's lit finish) while `on`, silver-grey
-/// while off: a state shown at a glance, as the keyboard's lit buttons.
-struct ChipStyle: ButtonStyle {
-    let on: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, GoKeys.gap)
-            .frame(minHeight: GoKeys.s(22))
-            .modifier(PadFace(pad: Pad.picked(on), pressed: configuration.isPressed))
-    }
-}
-
 /// The editor's one pad: every pad in the Edit panel (tabs, Reset,
 /// switches, choices, Solo, Follows) is this size, as tall as a menu
 /// (`EditPad.height`) and at least `EditPad.width` wide, so they line up

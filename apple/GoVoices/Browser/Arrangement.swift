@@ -26,8 +26,8 @@ struct Arrangement: View {
     }
 }
 
-/// The keyboard's reverb or chorus: lit with its type while it's on, grey
-/// while off. A click turns it on or off; its settings are in the keyboard
+/// The keyboard's reverb or chorus, as every pad: silver with its type
+/// while it's on, wine-red while off. A click turns it on or off; its settings are in the keyboard
 /// sheet.
 struct EffectChip: View {
     let effect: EffectView
@@ -37,7 +37,7 @@ struct EffectChip: View {
         Button(effect.on ? "\(effect.name) · \(effect.typeText)" : effect.name) {
             send(.setControl(control: effect.control, value: effect.next))
         }
-        .buttonStyle(ChipStyle(on: effect.on))
+        .buttonStyle(FlatButtonStyle(on: effect.on, compact: true))
         .fixedSize()
         .help(effect.tooltip)
         .accessibilityLabel(effect.name)
