@@ -23,8 +23,8 @@ struct Arrangement: View {
     }
 }
 
-/// The preset: its name, opening a menu to save it as a new preset or
-/// rename it; Save beside it once it's changed.
+/// The preset: its name, opening a menu to start a new one, save it as a
+/// new preset, rename it or revert it; Save beside it once it's changed.
 struct ArrangementBar: View {
     let view: ViewModel
     let send: (Event) -> Void
@@ -35,11 +35,17 @@ struct ArrangementBar: View {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             Menu {
+                // A clean slate; the core asks first if there's anything to save.
+                Button("New") { send(.newPreset(nil)) }
+                Divider()
                 Button("Save as New Preset…") { send(.namePreset(true)) }
                 if let loaded = view.loaded {
                     Button("Rename…") {
                         name = loaded.name
                         renaming = loaded.id
+                    }
+                    if loaded.edited {
+                        Button("Revert to Saved") { send(.revert) }
                     }
                 }
                 if view.layout.zones.count > 1 {
@@ -67,7 +73,7 @@ struct ArrangementBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(tip("The preset playing.", "Click to save it as a new one, rename it, or go back to one sound."))
+            .help(tip("The preset playing.", "Click to start a new one, save it as a new one, rename it, or go back to one sound."))
             .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
             if let loaded = view.loaded, loaded.edited {
                 Button("Save") { send(.save) }
@@ -78,9 +84,12 @@ struct ArrangementBar: View {
             Spacer(minLength: 0)
         }
         // The shortcuts, kept out of the menu, where they'd only work while
-        // it's open: ⌘S saves (the core decides how), ⌘⇧S always a new one.
+        // it's open: ⌘N starts a new one, ⌘S saves (the core decides how),
+        // ⌘⇧S always a new one.
         .background {
             Group {
+                Button("New") { send(.newPreset(nil)) }
+                    .keyboardShortcut("n", modifiers: .command)
                 Button("Save") { send(.save) }
                     .keyboardShortcut("s", modifiers: .command)
                 Button("Save as New Preset") { send(.namePreset(true)) }
@@ -95,10 +104,29 @@ struct ArrangementBar: View {
             Button("Save") { send(.savePreset(name: name)) }
             Button("Cancel", role: .cancel) {}
         }
+        // Before a new preset or another one recalled, while what's playing
+        // has unsaved changes. Each button answers; Escape is Cancel.
+        .alert(unsavedTitle, isPresented: Binding(get: { view.unsaved }, set: { _ in })) {
+            Button("Save") { send(.unsaved(.save)) }
+            Button("Don't Save", role: .destructive) { send(.unsaved(.discard)) }
+            Button("Cancel", role: .cancel) { send(.unsaved(.cancel)) }
+        } message: {
+            Text("Your changes will be lost if you don't save them.")
+        }
         .onChange(of: view.naming) { _, naming in
             if naming { name = view.presetName }
         }
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
+    }
+
+    /// The question about unsaved changes: to the preset loaded, or to a
+    /// setup never saved.
+    private var unsavedTitle: String {
+        if let loaded = view.loaded {
+            "Save changes to “\(loaded.name)”?"
+        } else {
+            "Save this setup as a preset?"
+        }
     }
 }
 

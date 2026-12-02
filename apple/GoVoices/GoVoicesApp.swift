@@ -38,6 +38,8 @@ struct GoVoicesApp: App {
         .defaultSize(width: 1320, height: 880)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            // One window, one keyboard: ⌘N starts a new preset instead.
+            CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
                 Picker("Text Size", selection: $appearance.size) {
                     ForEach(TextSize.allCases) { Text($0.label).tag($0) }

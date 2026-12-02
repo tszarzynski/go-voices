@@ -103,6 +103,9 @@ struct PresetList: View {
         .accessibilityAddTraits(preset.current ? .isSelected : [])
         .contextMenu {
             Button("Update with what's playing") { send(.updatePreset(preset.id)) }
+            if preset.current && preset.edited {
+                Button("Revert to Saved") { send(.revert) }
+            }
             Button("Rename…") {
                 name = preset.name
                 renaming = preset.id
@@ -195,8 +198,8 @@ extension SectionView {
     var key: String { "\(title)·\(rows.first?.id ?? 0)" }
 }
 
-/// One sound on one line: tap to send it, star to keep it. The current one
-/// is filled lighter.
+/// One sound on one line: tap to send it, star to keep it; its menu starts
+/// a new preset with it. The current one is filled lighter.
 struct PatchRow: View {
     let row: RowView
     let current: Bool
@@ -229,6 +232,10 @@ struct PatchRow: View {
         // The current sound is filled lighter, as the selected place in the tree.
         .selectedRim(current)
         .background(GoKeys.panel)
+        // Right-click, or long-press: a clean slate with this sound.
+        .contextMenu {
+            Button("New with This Sound") { send(.newPreset(row.id)) }
+        }
     }
 
     /// Room on the right for an overlay scroll bar.

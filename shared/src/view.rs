@@ -86,6 +86,7 @@ pub fn view_model(model: &Model) -> ViewModel {
             edited,
         }),
         naming: model.naming,
+        unsaved: model.pending.is_some() && !model.naming,
         count: count(filters.searching(), listed, noun),
         empty: (listed == 0).then(|| empty_text(model)),
         current: current_view(model),

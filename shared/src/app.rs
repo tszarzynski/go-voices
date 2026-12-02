@@ -110,8 +110,17 @@ pub enum Event {
     Save,
     /// Ask for a new preset's name, or stop asking.
     NamePreset(bool),
-    /// Play a preset (by [`crate::PresetView::id`]).
+    /// Play a preset (by [`crate::PresetView::id`]). Asks first if what's
+    /// playing has unsaved changes ([`crate::ViewModel::unsaved`]).
     RecallPreset(u32),
+    /// Start again from a clean slate: one part on every key, with this
+    /// sound (by [`crate::RowView::id`]) or none, every setting the
+    /// keyboard's own, nothing loaded. Asks first, as `RecallPreset` does.
+    NewPreset(Option<u32>),
+    /// The answer to whether to save the changes first.
+    Unsaved(Answer),
+    /// Throw away the loaded preset's changes: play it as saved.
+    Revert,
     /// Keep what's playing in a preset, in place of what it had.
     UpdatePreset(u32),
     /// Call a preset something else.
@@ -230,6 +239,28 @@ pub enum Event {
     Paced(#[facet(opaque)] Paced),
 }
 
+/// What to do with unsaved changes before a preset is recalled or a new
+/// one started.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum Answer {
+    /// Keep them: update the preset loaded, or save a new one, named first.
+    Save,
+    /// Throw them away.
+    Discard,
+    /// Do neither: nothing changes.
+    Cancel,
+}
+
+/// What waits for the answer about unsaved changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pending {
+    /// A new preset, with this sound or none.
+    New(Option<usize>),
+    /// The preset with this id.
+    Recall(u32),
+}
+
 impl From<MidiEvent> for Event {
     fn from(event: MidiEvent) -> Self {
         Self::Midi(event)
@@ -338,6 +369,9 @@ pub struct Model {
     pub(crate) preset_edited: bool,
     /// A new preset's name is asked for.
     pub(crate) naming: bool,
+    /// What waits for the answer about unsaved changes: asked about, or
+    /// done once the new preset's named.
+    pub(crate) pending: Option<Pending>,
     pub(crate) favourites: BTreeSet<usize>,
     /// Most recent first.
     pub(crate) recents: Vec<usize>,
@@ -378,6 +412,7 @@ impl Default for Model {
             loaded: None,
             preset_edited: false,
             naming: false,
+            pending: None,
             favourites: BTreeSet::new(),
             recents: Vec::new(),
             channel: 1,
@@ -480,6 +515,15 @@ impl Model {
         Some((self.preset(self.loaded?)?, self.preset_edited))
     }
 
+    /// Whether what's playing has changes not kept in a preset: the preset
+    /// loaded is edited, or with none, it isn't the clean slate New starts.
+    pub(crate) fn unsaved(&self) -> bool {
+        self.loaded().map_or_else(
+            || settings::setup(self) != Setup::clean(),
+            |(_, edited)| edited,
+        )
+    }
+
     /// The preset with this id.
     pub(crate) fn preset(&self, id: u32) -> Option<&Preset> {
         self.presets.iter().find(|preset| preset.id == id)
@@ -562,12 +606,12 @@ impl App for GoVoices {
             Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
             Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
-            Event::RecallPreset(id) => recall(model, id),
+            Event::RecallPreset(id) => ask(model, Pending::Recall(id)),
+            Event::NewPreset(sound) => new(model, sound.map(|id| id as usize)),
+            Event::Unsaved(answer) => unsaved(model, answer),
+            Event::Revert => revert(model),
             Event::Save => save(model),
-            Event::NamePreset(naming) => {
-                model.naming = naming;
-                render()
-            }
+            Event::NamePreset(naming) => name_preset(model, naming),
             Event::SavePreset { .. }
             | Event::UpdatePreset(_)
             | Event::RenamePreset { .. }

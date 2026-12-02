@@ -6,9 +6,9 @@ pub use strum::IntoEnumIterator;
 
 pub use crux_core::{Core, Request};
 pub use shared::{
-    Bank, BlockView, Category, ControlKind, ControlView, Effect, Event, GoVoices, GroupView,
-    LayersStatus, LayersView, Layout, PasteView, Place, Platform, Setting, ShowTexts, Tab,
-    ViewModel, ZoneView,
+    Answer, Bank, BlockView, Category, ControlKind, ControlView, Effect, Event, GoVoices,
+    GroupView, LayersStatus, LayersView, Layout, PasteView, Place, Platform, Setting, ShowTexts,
+    Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     layer::{self, LayerControl, Section},
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},

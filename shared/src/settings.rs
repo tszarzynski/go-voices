@@ -74,6 +74,18 @@ pub struct Setup {
     pub system_edits: Vec<Edit>,
 }
 
+impl Setup {
+    /// What the app plays on first launch, and New starts again from: one
+    /// part on every key, no sound picked, nothing changed.
+    #[must_use]
+    pub fn clean() -> Self {
+        Self {
+            parts: Vec::from([PartSetup::default()]),
+            system_edits: Vec::new(),
+        }
+    }
+}
+
 /// One part: its sound, keys, and changes.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]

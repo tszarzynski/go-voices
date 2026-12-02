@@ -28,6 +28,7 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
     assert!(shell.view().loaded.unwrap().edited);
     shell.sent.clear();
     shell.send(Event::RecallPreset(id));
+    shell.send(Event::Unsaved(Answer::Discard));
 
     let view = shell.view();
     assert_eq!(view.layout.zones.len(), 2);
@@ -207,6 +208,7 @@ fn presets_and_relaunches_keep_layer_changes() {
     shell.send(Event::Next);
     shell.sent.clear();
     shell.send(Event::RecallPreset(id));
+    shell.send(Event::Unsaved(Answer::Discard));
     let bytes = &shell.sent[0].1;
     assert!(bytes.windows(change.len()).any(|w| w == change));
 
@@ -303,4 +305,296 @@ fn save_updates_the_preset_loaded_or_asks_for_a_name() {
     assert_eq!((loaded.id, loaded.edited), (id, false));
     shell.send(Event::Open(Place::Presets));
     assert_eq!(shell.view().presets.unwrap().len(), 1, "updated, not added");
+}
+
+/// Every keyboard-wide setting at the keyboard's own, as a clean slate
+/// writes them.
+fn keyboard_defaults() -> Vec<u8> {
+    let defaults: Edits = Control::KEYBOARD_GROUPS
+        .iter()
+        .flat_map(|group| group.controls.iter().copied())
+        .map(|control| (control, control.default(Scope::Keyboard)))
+        .collect();
+    go_keys::settings(Scope::Keyboard, &defaults)
+}
+
+/// The one part a clean slate has, on part 1, written after `patch` (its
+/// sound, if any): every setting at its own, every key, the rest off; then
+/// the keyboard's settings.
+fn clean_slate(patch: Vec<u8>) -> Vec<u8> {
+    let mut bytes = patch;
+    bytes.extend(part_defaults(1, 1));
+    bytes.extend(go_keys::zone(1, Zone::FULL));
+    bytes.extend(off_from(2));
+    bytes.extend(keyboard_defaults());
+    bytes
+}
+
+/// What a fresh start keeps as playing: one part, no sound, no edits.
+fn fresh() -> Setup {
+    Setup {
+        parts: Vec::from([PartSetup::default()]),
+        system_edits: Vec::new(),
+    }
+}
+
+#[test]
+fn new_starts_from_a_clean_slate() {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::SetControl {
+        control: Control::ReverbType,
+        value: 7,
+    });
+    shell.send(Event::MutePart(1));
+    shell.send(Event::UpdatePreset(shell.view().loaded.unwrap().id));
+    let presets = shell.saved.clone().unwrap().presets;
+    shell.sent.clear();
+    shell.send(Event::NewPreset(None));
+
+    let view = shell.view();
+    assert!(!view.unsaved, "saved: nothing to ask");
+    assert_eq!(view.loaded, None, "Not saved");
+    let zones = &view.layout.zones;
+    assert_eq!(zones.len(), 1);
+    let zone = &zones[0];
+    assert_eq!((zone.part, zone.low, zone.high), (0, 0, 127));
+    assert_eq!(zone.sound, "—", "no sound");
+    assert!(zone.editing && !zone.muted);
+    assert_eq!(view.current, None, "no sound picked");
+    let saved = shell.saved.clone().unwrap();
+    assert_eq!(saved.setup, fresh(), "no sound, settings or layers");
+    assert_eq!(saved.loaded, None);
+    assert_eq!(saved.presets, presets, "the presets as they were");
+    // Part 1's sound written again as it's made, so its changes on the
+    // keyboard go; then every setting at the keyboard's own.
+    shell.assert_sent(clean_slate(go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+}
+
+#[test]
+fn new_with_a_sound_plays_it_on_every_key() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.sent.clear();
+    shell.send(Event::NewPreset(Some(piano)));
+    let view = shell.view();
+    assert!(!view.unsaved, "a fresh start: nothing to ask");
+    assert_eq!(view.loaded, None);
+    let zones = &view.layout.zones;
+    assert_eq!(zones.len(), 1);
+    assert_eq!(
+        (zones[0].sound.as_str(), zones[0].low, zones[0].high),
+        ("JUNO Piano 1", 0, 127)
+    );
+    let setup = shell.saved.clone().unwrap().setup;
+    assert_eq!(setup.parts[0].sound.as_deref(), Some("87.64.4"));
+    assert_eq!(
+        Setup {
+            parts: Vec::from([PartSetup {
+                sound: None,
+                ..setup.parts[0].clone()
+            }]),
+            ..setup
+        },
+        fresh()
+    );
+    shell.assert_sent(clean_slate(go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+}
+
+#[test]
+fn new_asks_nothing_when_nothing_has_changed() {
+    // A fresh start: written at once, with no sound to write again.
+    let mut shell = Shell::connected();
+    shell.sent.clear();
+    shell.send(Event::NewPreset(None));
+    assert!(!shell.view().unsaved);
+    shell.assert_sent(clean_slate(Vec::new()));
+
+    // A preset loaded, unchanged.
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::NewPreset(None));
+    let view = shell.view();
+    assert!(!view.unsaved);
+    assert_eq!((view.loaded, view.layout.zones.len()), (None, 1));
+}
+
+/// A preset loaded, then its pan changed, then New asked for: nothing
+/// sent yet.
+fn edited_then_new() -> Shell {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::SetControl {
+        control: Control::Pan,
+        value: 30,
+    });
+    shell.sent.clear();
+    shell.send(Event::NewPreset(None));
+    assert!(shell.view().unsaved, "asked");
+    assert_eq!(shell.sent, [], "nothing yet");
+    shell
+}
+
+#[test]
+fn new_on_an_edited_preset_asks_first() {
+    // Cancel: everything as it was.
+    let mut shell = edited_then_new();
+    let saved = shell.saved.clone();
+    shell.send(Event::Unsaved(Answer::Cancel));
+    let view = shell.view();
+    assert!(!view.unsaved);
+    assert_eq!(view.layout.zones.len(), 2);
+    assert!(view.loaded.unwrap().edited, "still changed");
+    assert_eq!((shell.sent.len(), &shell.saved), (0, &saved));
+
+    // Don't Save: the clean slate, the preset as it was.
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::Unsaved(Answer::Discard));
+    let view = shell.view();
+    assert!(!view.unsaved);
+    assert_eq!((view.loaded, view.layout.zones.len()), (None, 1));
+    assert_eq!(
+        shell.saved.clone().unwrap().presets,
+        saved.unwrap().presets,
+        "not updated"
+    );
+    assert_ne!(shell.sent, []);
+
+    // Save: the preset updated, then the clean slate.
+    let mut shell = edited_then_new();
+    shell.send(Event::Unsaved(Answer::Save));
+    let view = shell.view();
+    assert!(!view.unsaved && !view.naming);
+    assert_eq!((view.loaded, view.layout.zones.len()), (None, 1));
+    let saved = shell.saved.clone().unwrap();
+    assert_eq!(saved.setup, fresh());
+    let pan = saved.presets[0]
+        .setup
+        .parts
+        .iter()
+        .flat_map(|part| &part.edits)
+        .any(|edit| edit.control == Control::Pan && edit.value == 30);
+    assert!(pan, "the preset has the change");
+    assert_eq!(saved.presets.len(), 1);
+}
+
+#[test]
+fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    let grand = shell.id_of("88StageGrand");
+    shell.send(Event::Select(piano));
+    shell.send(Event::NewPreset(Some(grand)));
+    let view = shell.view();
+    assert!(view.unsaved && view.loaded.is_none(), "asked to save it");
+
+    // Save: a name asked for, then the new one.
+    shell.send(Event::Unsaved(Answer::Save));
+    let view = shell.view();
+    assert!(view.naming && !view.unsaved, "naming, not asking");
+    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "not yet");
+    shell.send(Event::SavePreset {
+        name: "Mine".into(),
+    });
+    let view = shell.view();
+    assert!(!view.naming && !view.unsaved);
+    assert_eq!(view.loaded, None);
+    assert_eq!(view.layout.zones[0].sound, "88StageGrand");
+    let presets = shell.saved.clone().unwrap().presets;
+    assert_eq!(presets.len(), 1);
+    assert_eq!(presets[0].name, "Mine");
+    assert_eq!(
+        presets[0].setup.parts[0].sound.as_deref(),
+        Some("87.64.4"),
+        "with the piano"
+    );
+
+    // The name let go: New is let go too.
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::Unsaved(Answer::Save));
+    shell.send(Event::NamePreset(false));
+    let view = shell.view();
+    assert!(!view.naming && !view.unsaved);
+    assert_eq!(view.layout.zones[0].sound, "88StageGrand", "still");
+    assert_eq!(shell.saved.clone().unwrap().presets.len(), 1);
+    // A later save is only a save.
+    shell.send(Event::SavePreset {
+        name: "Grand".into(),
+    });
+    assert_eq!(shell.view().loaded.unwrap().name, "Grand");
+}
+
+#[test]
+fn recalling_another_preset_asks_first() {
+    let (mut shell, id) = with_a_preset();
+    shell.send(Event::StartLayout(Layout::One));
+    shell.send(Event::SavePreset {
+        name: "Solo".into(),
+    });
+    shell.send(Event::SetControl {
+        control: Control::Pan,
+        value: 30,
+    });
+    shell.sent.clear();
+    shell.send(Event::RecallPreset(id));
+    assert!(shell.view().unsaved);
+    assert_eq!(shell.sent, []);
+    shell.send(Event::Unsaved(Answer::Cancel));
+
+    // Stepping through them, too.
+    shell.send(Event::Next);
+    assert!(shell.view().unsaved);
+    shell.send(Event::Unsaved(Answer::Discard));
+    let view = shell.view();
+    let loaded = view.loaded.unwrap();
+    assert_eq!((loaded.id, loaded.edited), (id, false));
+    assert_eq!(view.layout.zones.len(), 2);
+    assert_ne!(shell.sent, []);
+}
+
+#[test]
+fn revert_goes_back_to_the_preset_as_saved() {
+    let (mut shell, id) = with_a_preset();
+    let saved = shell.saved.clone().unwrap();
+    shell.send(Event::StartLayout(Layout::One));
+    shell.sent.clear();
+    shell.send(Event::Revert);
+    let view = shell.view();
+    assert!(!view.unsaved, "not asked: discarding is the point");
+    let loaded = view.loaded.unwrap();
+    assert_eq!((loaded.id, loaded.edited), (id, false));
+    assert_eq!(view.layout.zones.len(), 2);
+    assert_eq!(shell.saved.clone().unwrap().setup, saved.setup);
+    let bytes = &shell.sent[0].1;
+    for expected in [
+        go_keys::part_patch(1, &patch("JUNO Piano 1")),
+        go_keys::part_patch(2, &patch("88StageGrand")),
+    ] {
+        assert!(contains(bytes, &expected), "{expected:02X?}");
+    }
+
+    // Unchanged, or nothing loaded: nothing to go back to.
+    shell.sent.clear();
+    shell.send(Event::Revert);
+    assert_eq!(shell.sent, []);
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.sent.clear();
+    shell.send(Event::Revert);
+    assert_eq!(shell.sent, []);
+    assert_eq!(shell.view().layout.zones[0].sound, "JUNO Piano 1");
+}
+
+#[test]
+fn new_with_seamless_switching_goes_to_the_idle_part() {
+    let mut shell = seamless();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano)); // now on part 5
+    shell.send(Event::SavePreset { name: "P".into() });
+    shell.sent.clear();
+    shell.send(Event::NewPreset(None));
+    let bytes = &shell.sent[0].1;
+    assert!(
+        bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))),
+        "part 1, not part 5 that's sounding"
+    );
+    assert!(contains(bytes, &go_keys::zone(5, Zone::OFF)));
 }

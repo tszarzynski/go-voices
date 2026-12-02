@@ -27,7 +27,7 @@ mod parts;
 pub mod settings;
 mod view;
 
-pub use app::{Effect, Event, GoVoices, Model, Place, Platform};
+pub use app::{Answer, Effect, Event, GoVoices, Model, Place, Platform};
 pub use catalogue::{Bank, Category};
 pub use crux_core::Core;
 /// MIDI and Bluetooth operations, from [`crux_midi`].

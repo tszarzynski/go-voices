@@ -161,13 +161,7 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     // A new sound: its layers are the keyboard's again.
     model.solo = None;
     model.edited_mut().layers.forget();
-    model.recents.retain(|&recent| recent != id);
-    model.recents.insert(0, id);
-    model.recents.truncate(RECENTS);
-    // Recent reorders; elsewhere the list stays as it is.
-    if model.filters.place == Place::Recent {
-        model.refresh();
-    }
+    played(model, id);
     if !model.seamless {
         return commit(model, sound(model, index));
     }
@@ -176,6 +170,17 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     let mut bytes = whole_part(model, index);
     bytes.extend(parts::zones(model));
     commit(model, bytes)
+}
+
+/// Puts patch `id` first in the recents.
+fn played(model: &mut Model, id: usize) {
+    model.recents.retain(|&recent| recent != id);
+    model.recents.insert(0, id);
+    model.recents.truncate(RECENTS);
+    // Recent reorders; elsewhere the list stays as it is.
+    if model.filters.place == Place::Recent {
+        model.refresh();
+    }
 }
 
 /// Saves, updates, renames or deletes a preset.
@@ -192,6 +197,10 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
             model.presets.push(Preset { id, name, setup });
             model.loaded = Some(id);
             model.naming = false;
+            // Named to save it before something else: that, now.
+            if let Some(pending) = model.pending.take() {
+                return carry_on(model, pending);
+            }
         }
         Event::UpdatePreset(id) => {
             if let Some(preset) = model.preset_mut(*id) {
@@ -234,10 +243,86 @@ pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
     }
 }
 
-/// Plays the next (or previous) preset listed, wrapping around.
+/// Asks for a new preset's name, or stops asking: what waited for the
+/// name is let go with it.
+pub(super) fn name_preset(model: &mut Model, naming: bool) -> Command<Effect, Event> {
+    model.naming = naming;
+    if !naming {
+        model.pending = None;
+    }
+    render()
+}
+
+/// Plays the next (or previous) preset listed, wrapping around; asks
+/// first, as a preset picked does.
 pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
     let ids: Vec<u32> = model.listed_presets().map(|p| p.id).collect();
-    browse::step(&ids, model.loaded, forward).map_or_else(Command::done, |id| recall(model, id))
+    browse::step(&ids, model.loaded, forward)
+        .map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
+}
+
+/// Does `pending` at once, or with unsaved changes, keeps it and asks
+/// whether to save them first.
+pub(super) fn ask(model: &mut Model, pending: Pending) -> Command<Effect, Event> {
+    if !model.unsaved() {
+        return carry_on(model, pending);
+    }
+    model.pending = Some(pending);
+    render()
+}
+
+/// Acts on the answer about unsaved changes: saves them (naming a new
+/// preset first), or not, then does what waited; or lets it go.
+pub(super) fn unsaved(model: &mut Model, answer: Answer) -> Command<Effect, Event> {
+    let Some(pending) = model.pending.take() else {
+        return Command::done();
+    };
+    match answer {
+        Answer::Cancel => render(),
+        Answer::Discard => carry_on(model, pending),
+        Answer::Save => {
+            let Some(id) = model.loaded().map(|(preset, _)| preset.id) else {
+                // Done once it's named (`SavePreset`), let go with the name.
+                model.pending = Some(pending);
+                model.naming = true;
+                return render();
+            };
+            let setup = settings::setup(model);
+            if let Some(preset) = model.preset_mut(id) {
+                preset.setup = setup;
+            }
+            carry_on(model, pending)
+        }
+    }
+}
+
+/// Starts a new preset, with patch `sound` or none: at once, or after
+/// asking about unsaved changes.
+pub(super) fn new(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event> {
+    if sound.is_some_and(|id| model.patch(id).is_none()) {
+        return Command::done();
+    }
+    ask(model, Pending::New(sound))
+}
+
+/// Plays the preset loaded as saved, if it's changed: its changes thrown
+/// away, without asking, as that's the point.
+pub(super) fn revert(model: &mut Model) -> Command<Effect, Event> {
+    match model.loaded() {
+        Some((preset, true)) => {
+            let id = preset.id;
+            recall(model, id)
+        }
+        _ => Command::done(),
+    }
+}
+
+/// Does what waited for the answer about unsaved changes.
+fn carry_on(model: &mut Model, pending: Pending) -> Command<Effect, Event> {
+    match pending {
+        Pending::New(sound) => new_preset(model, sound),
+        Pending::Recall(id) => recall(model, id),
+    }
 }
 
 /// Plays a preset. Every setting is written, so nothing is left from
@@ -246,13 +331,44 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     let Some(setup) = model.preset(id).map(|preset| preset.setup.clone()) else {
         return Command::done();
     };
-    // A solo ends on the sound it's on, before that sound goes.
-    let mut bytes = layers::end_solo(model);
-    let was_playing: Vec<u8> = model.parts.iter().map(|part| part.playing).collect();
-    settings::apply(model, &setup);
+    let mut bytes = replace(model, &setup);
     model.loaded = Some(id);
+    bytes.extend(rewritten(model));
+    commit(model, bytes)
+}
+
+/// Starts again from a clean slate: one part on every key, playing `sound`,
+/// every setting the keyboard's own, nothing loaded. The presets stay.
+fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event> {
+    let was = model.picked(0);
+    let mut bytes = replace(model, &Setup::clean());
+    model.editing = 0;
+    model.loaded = None;
+    model.parts[0].sound = sound;
+    match sound {
+        Some(id) => played(model, id),
+        // No sound picked leaves the keyboard's: the one part 1 had is
+        // written again as it's made, so its own settings and layer edits
+        // (which only a sound written clears) go too.
+        None => {
+            if let Some(patch) = was.and_then(|id| model.patch(id)) {
+                bytes.extend(go_keys::part_patch(model.part(0), patch));
+            }
+        }
+    }
+    bytes.extend(rewritten(model));
+    commit(model, bytes)
+}
+
+/// Makes the model play `setup` in place of what it played, ending a solo
+/// first (its bytes returned). With seamless switching each part goes to
+/// whichever of its two it isn't sounding on.
+fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
+    // A solo ends on the sound it's on, before that sound goes.
+    let bytes = layers::end_solo(model);
+    let was_playing: Vec<u8> = model.parts.iter().map(|part| part.playing).collect();
+    settings::apply(model, setup);
     if model.seamless {
-        // Each part goes to whichever of its two it isn't sounding on.
         for (part, &playing) in model.parts.iter_mut().zip(&was_playing) {
             part.playing = playing;
         }
@@ -260,12 +376,18 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
             model.parts[index].playing = parts::idle(model, index);
         }
     }
-    bytes.extend(everything(model));
+    bytes
+}
+
+/// Every part and every keyboard-wide setting, after the parts are
+/// replaced: the last ones' may be on the keyboard.
+fn rewritten(model: &Model) -> Vec<u8> {
+    let mut bytes = everything(model);
     bytes.extend(go_keys::settings(
         Scope::Keyboard,
         &keyboard_settings(model, true),
     ));
-    commit(model, bytes)
+    bytes
 }
 
 /// Turns seamless switching on or off. Off, each part goes back to its own

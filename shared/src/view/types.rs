@@ -32,6 +32,10 @@ pub struct ViewModel {
     /// A new preset's name is asked for (`Save`, `NamePreset`), to save it
     /// with `SavePreset`.
     pub naming: bool,
+    /// Whether to save what's playing first is asked, before a preset is
+    /// recalled or a new one started: changes to [`Self::loaded`], or with
+    /// none, a setup never saved. Answered with `Unsaved`.
+    pub unsaved: bool,
     /// How many are listed, e.g. `1,383 sounds`, `12 matches`.
     pub count: String,
     /// What to say when the list is empty.
