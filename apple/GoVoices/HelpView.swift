@@ -187,7 +187,7 @@ struct HelpView: View {
         ]),
         Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
-            point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, and effect sends. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
+            point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, and effect sends with the multi-effect it plays through. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
             point("Layers:", "a pad for each layer (Roland calls them tones), since each has its own wave, pitch, filter and amp, its own LFOs and step LFO: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. \(Wording.tap) a block to show its settings below; \(Wording.menu) it to reset it."),
             point("Whole sound:", "the Mix, Roland's Tone Mix Table: how the layers combine (in pairs, through the booster or ring modulation, or picked by velocity), and every layer's keys and velocities as lanes to drag, all four over one keyboard; and Modulation: what the keyboard's red pad moves as you hold it (its modulation builds up wherever you touch; the amounts set how far and which way), and which layers follow it. Both pads bend the pitch, up or down from their middle, as far as Bend range in the Part tab; holding the red one also builds up the modulation."),
             point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
@@ -204,7 +204,8 @@ struct HelpView: View {
             point("New,", "in the same menu, starts again from one part playing 88StageGrand, every setting the keyboard's own; a sound's menu starts one with that sound. Revert to Saved throws a preset's changes away. Before you leave unsaved changes, the app asks whether to save them."),
         ]),
         Topic(icon: "gearshape", title: "The keyboard sheet", points: [
-            point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), and the tempo that synced LFOs follow."),
+            point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), the multi-effects, and the tempo that synced LFOs follow."),
+            point("Effect 1 and Effect 2", "are multi-effects that parts pick between (a part's Effect, in its Effect sends). Sound's plays the effect the part's sound comes with; or pick a filter, phaser, flanger, chorus, tremolo, auto pan, slicer, rotary, overdrive, distortion, delay or tape echo and set it there. The Keyboard effect comes after them, on every part."),
             point("Seamless switching:", "notes you're holding keep their sound when you pick another."),
             point("Reverb and Chorus,", "beside the keyboard button, are silver with their type while on and red while off. \(Wording.tap) one to turn it on or off; its type and level are in this sheet."),
         ]),

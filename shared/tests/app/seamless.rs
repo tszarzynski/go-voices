@@ -22,6 +22,8 @@ fn seamless_switching_plays_a_new_sound_on_the_spare_part() {
     // and part 1's off: notes held on part 1 ring on.
     let mut expected = go_keys::part_patch(5, &patch("JUNO Piano 1"));
     expected.extend(part_defaults(5, 1));
+    // Effect 1 plays the new sound's own effect, from part 5.
+    expected.extend(go_keys::effect_source(Unit::One, 5));
     expected.extend(go_keys::zone(5, Zone::FULL));
     expected.extend(go_keys::zone(1, Zone::OFF));
     shell.assert_sent(expected);

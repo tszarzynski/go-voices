@@ -10,6 +10,7 @@ mod shell;
 
 mod browse;
 mod compare;
+mod effects;
 mod keyboard;
 mod layers;
 mod parts;

@@ -9,10 +9,12 @@ use super::*;
 /// Every one of the editor's settings and blocks, explained.
 #[must_use]
 pub fn texts() -> ShowTexts {
+    let effect_types = Unit::ALL.map(Control::EffectType);
     let part = Control::GROUPS
         .iter()
         .chain(&Control::KEYBOARD_GROUPS)
         .flat_map(|group| group.controls)
+        .chain(&effect_types)
         .map(|&control| SettingText {
             setting: Setting::Part(control),
             help: control.help().into(),
@@ -394,6 +396,67 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
         format!("{block} · {group} · {label}")
     } else {
         format!("{block} · {label}")
+    }
+}
+
+/// The keyboard sheet's cards: the reverb and chorus, the three effects,
+/// then the tempo.
+pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
+    let (reverb_and_chorus, rest) = Control::KEYBOARD_GROUPS.split_at(2);
+    let mut views = groups(model, reverb_and_chorus);
+    views.extend(Unit::ALL.map(|unit| effect_group(model, unit)));
+    views.extend(groups(model, rest));
+    views
+}
+
+/// An effect's card: its type, then that type's own settings.
+fn effect_group(model: &Model, unit: Unit) -> GroupView {
+    let settings = model.effect(unit).map_or(&[][..], |kind| kind.settings);
+    let setting = |n: usize| Control::EffectSetting(unit, u8::try_from(n).unwrap_or_default());
+    GroupView {
+        title: unit.title().into(),
+        note: match unit {
+            Unit::Keyboard => "After Effect 1 and 2, on every part.",
+            Unit::One | Unit::Two => {
+                "For the parts whose Effect is this one. Sound's: the effect the first such part's sound comes with."
+            }
+        }
+        .into(),
+        // The type's settings under its type.
+        lines: (!settings.is_empty())
+            .then(|| Setting::Part(setting(0)))
+            .into_iter()
+            .collect(),
+        controls: iter::once(control_view(model, Control::EffectType(unit)))
+            .chain(
+                settings
+                    .iter()
+                    .enumerate()
+                    .map(|(n, param)| effect_setting_view(model, setting(n), param)),
+            )
+            .collect(),
+        envelope: Vec::new(),
+        steps: Vec::new(),
+    }
+}
+
+/// An effect's setting, as its type has it.
+fn effect_setting_view(model: &Model, control: Control, param: &Param) -> ControlView {
+    let value = model.value(control);
+    let (min, max) = param.range();
+    let named = Choices::Named(param.names());
+    ControlView {
+        setting: Setting::Part(control),
+        label: param.label.into(),
+        text: param.text(value),
+        value,
+        min,
+        max,
+        edited: value != model.default_value(control),
+        active: true,
+        sound_value: None,
+        choices: choices(named),
+        kind: kind(named, value, false),
     }
 }
 

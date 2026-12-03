@@ -16,6 +16,7 @@ use crate::{
     codec::{self, Choices, Encoding},
     go_keys::NOTE_NAMES,
     layer::{LayerControl, Place},
+    mfx::{self, EffectType},
 };
 
 /// One setting the app can change.
@@ -113,6 +114,83 @@ pub enum Control {
     GlideType,
     /// Where a glide interrupted starts from: the pitch, or the note.
     GlideStart,
+    /// Which effect the part goes through: Effect 1 (0), Effect 2 (1), or
+    /// none (2), the keyboard effect only (Roland's Output MFX Select).
+    Effect,
+    /// An effect's type: 0 Sound's (for Effect 1 and 2, the sound's own
+    /// effect) or Off (the keyboard effect), else one of [`mfx::TYPES`]
+    /// from 1.
+    EffectType(Unit),
+    /// An effect's setting, the `n`th of its type's: what it is depends on
+    /// the type.
+    EffectSetting(Unit, u8),
+}
+
+/// One of the keyboard's three multi-effects: two the parts choose
+/// between, and one after them for every part (MFX1–3).
+#[derive(
+    Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash,
+)]
+#[repr(C)]
+pub enum Unit {
+    /// Effect 1 (MFX1).
+    One,
+    /// Effect 2 (MFX2).
+    Two,
+    /// The keyboard effect, after the others (MFX3).
+    Keyboard,
+}
+
+impl Unit {
+    /// Every one, in order.
+    pub const ALL: [Self; 3] = [Self::One, Self::Two, Self::Keyboard];
+
+    /// What the app calls it: its card's title.
+    #[must_use]
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::One => "Effect 1",
+            Self::Two => "Effect 2",
+            Self::Keyboard => "Keyboard effect",
+        }
+    }
+
+    /// Roland's number for it, from 0 (MFX1 is 0).
+    #[must_use]
+    pub const fn index(self) -> u8 {
+        match self {
+            Self::One => 0,
+            Self::Two => 1,
+            Self::Keyboard => 2,
+        }
+    }
+
+    /// The type the app offers at choice `value` (from 1), if it's one.
+    #[must_use]
+    pub fn kind(value: i16) -> Option<&'static EffectType> {
+        usize::try_from(value - 1)
+            .ok()
+            .and_then(|index| mfx::TYPES.get(index))
+    }
+}
+
+/// An effect type's choices: the sound's own effect, then every type.
+fn type_with_sound_s(n: usize) -> (i16, &'static str) {
+    type_choice(n, "Sound's")
+}
+
+/// The keyboard effect's: off, then every type.
+fn type_with_off(n: usize) -> (i16, &'static str) {
+    type_choice(n, "Off")
+}
+
+fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
+    let value = i16::try_from(n).unwrap_or_default();
+    let name = n
+        .checked_sub(1)
+        .and_then(|index| mfx::TYPES.get(index))
+        .map_or(first, |kind| kind.name);
+    (value, name)
 }
 
 /// The reverb's types: the keyboard's own, then Roland's REVERB's
@@ -212,6 +290,9 @@ pub enum Target {
     Reverb,
     /// The keyboard's chorus, its type and settings written together.
     Chorus,
+    /// One of the keyboard's multi-effects, its type and settings written
+    /// together, with where it takes them from.
+    Effect(Unit),
 }
 
 impl Control {
@@ -257,7 +338,10 @@ impl Control {
             "Vibrato",
             &[Self::VibratoRate, Self::VibratoDepth, Self::VibratoDelay],
         ),
-        group("Effect sends", &[Self::ReverbSend, Self::ChorusSend]),
+        group(
+            "Effect sends",
+            &[Self::ReverbSend, Self::ChorusSend, Self::Effect],
+        ),
     ];
 
     /// The Edit panel's groups for the whole keyboard: every part.
@@ -343,7 +427,7 @@ impl Control {
     pub const fn written_together(self) -> bool {
         matches!(
             self.target(),
-            Target::Scale | Target::Reverb | Target::Chorus
+            Target::Scale | Target::Reverb | Target::Chorus | Target::Effect(_)
         )
     }
 
@@ -367,7 +451,9 @@ impl Control {
     #[must_use]
     pub const fn scope(self, part: u8) -> Scope {
         match self.target() {
-            Target::Keyboard(_) | Target::Reverb | Target::Chorus => Scope::Keyboard,
+            Target::Keyboard(_) | Target::Reverb | Target::Chorus | Target::Effect(_) => {
+                Scope::Keyboard
+            }
             Target::Part(_) | Target::Zone(_) | Target::Scale | Target::Sound(_) => {
                 Scope::Part(part)
             }
@@ -420,6 +506,10 @@ impl Control {
             Self::GlideMode => Target::Sound(LayerControl::PortamentoMode),
             Self::GlideType => Target::Sound(LayerControl::PortamentoType),
             Self::GlideStart => Target::Sound(LayerControl::PortamentoStart),
+            // Output MFX Select; Output Assign is MFX (0) on every part
+            // (read from a GO:KEYS), so this alone routes the part.
+            Self::Effect => Target::Part(0x20),
+            Self::EffectType(unit) | Self::EffectSetting(unit, _) => Target::Effect(unit),
         }
     }
 
@@ -526,9 +616,19 @@ impl Control {
             | Self::LegatoRetrigger
             | Self::GlideMode
             | Self::GlideType
-            | Self::GlideStart => (0, 2),
+            | Self::GlideStart
+            // Effect 1, Effect 2, none.
+            | Self::Effect => (0, 2),
             Self::GlideTime | Self::AnalogFeel => (0, 128),
             Self::StretchTune => (0, 4),
+            #[expect(
+                clippy::cast_possible_wrap,
+                clippy::cast_possible_truncation,
+                reason = "a dozen types"
+            )]
+            Self::EffectType(_) => (0, mfx::TYPES.len() as i16),
+            // Its type's own range, which the model knows.
+            Self::EffectSetting(..) => (0, i16::MAX),
         }
     }
 
@@ -589,7 +689,17 @@ impl Control {
             | Self::Temperament
             | Self::TuningKey
             | Self::ReverbType
-            | Self::ChorusType => 0,
+            | Self::ChorusType
+            | Self::EffectType(_)
+            // Its type's own default, which the model knows.
+            | Self::EffectSetting(..) => 0,
+            // As a GO:KEYS has it: part 1 through MFX1, part 2 MFX2, the
+            // rest MFX3 (switched off: none).
+            Self::Effect => match scope {
+                Scope::Part(1) => 0,
+                Scope::Part(2) => 1,
+                _ => 2,
+            },
         }
     }
 
@@ -704,6 +814,16 @@ impl Control {
                  for purer chords in one key."
             }
             Self::TuningKey => "The key a tuning other than Equal is pure in.",
+            Self::Effect => {
+                "The multi-effect this part plays through: Effect 1 or Effect 2, set in the keyboard sheet and shared by the parts that pick it; or None. Every part then goes through the keyboard effect, if it's on."
+            }
+            Self::EffectType(Unit::Keyboard) => {
+                "An effect after Effect 1 and 2, on every part: Off, or a filter, modulation, drive or delay."
+            }
+            Self::EffectType(_) => {
+                "What this effect is, for the parts that pick it: Sound's plays the effect the part's sound comes with (the first part that picks it); or pick a filter, modulation, drive or delay and set it here."
+            }
+            Self::EffectSetting(..) => "A setting of the effect's type.",
         }
     }
 
@@ -735,7 +855,7 @@ impl Control {
             Self::CoarseTune => "Coarse",
             Self::FineTune => "Fine",
             Self::BendRange => "Bend range",
-            Self::ReverbType | Self::ChorusType => "Type",
+            Self::ReverbType | Self::ChorusType | Self::EffectType(_) => "Type",
             Self::ReverbTime => "Time",
             Self::ReverbFeedback | Self::ChorusFeedback => "Feedback",
             Self::Tempo => "BPM",
@@ -747,6 +867,8 @@ impl Control {
             Self::GlideMode => "Glide when",
             Self::GlideType => "Glide by",
             Self::GlideStart => "Glide from",
+            Self::Effect => "Effect",
+            Self::EffectSetting(..) => "Setting",
         }
     }
 
@@ -801,6 +923,11 @@ impl Control {
             Self::GlideMode => Choices::Valued(&[(2, "Sound's"), (0, "Always"), (1, "Legato")]),
             Self::GlideType => Choices::Valued(&[(2, "Sound's"), (0, "Rate"), (1, "Time")]),
             Self::GlideStart => Choices::Valued(&[(2, "Sound's"), (0, "Pitch"), (1, "Note")]),
+            Self::Effect => Choices::Named(&["Effect 1", "Effect 2", "None"]),
+            Self::EffectType(Unit::Keyboard) => {
+                Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
+            }
+            Self::EffectType(_) => Choices::Listed(mfx::TYPES.len() + 1, type_with_sound_s),
             _ => Choices::None,
         }
     }
@@ -870,7 +997,10 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
         // isn't one: it couldn't be written there.
         .filter(|edit| keyboard(edit.control.scope(1)) == keyboard(scope))
         .map(|edit| (edit.control, edit.control.clamp(edit.value)))
-        .filter(|&(control, value)| value != control.default(scope))
+        // An effect's setting is kept as set: its default is its type's.
+        .filter(|&(control, value)| {
+            matches!(control, Control::EffectSetting(..)) || value != control.default(scope)
+        })
         .collect()
 }
 

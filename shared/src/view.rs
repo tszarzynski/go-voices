@@ -32,7 +32,8 @@ use crate::{
     go_keys,
     layer::{self, LayerControl, Section},
     layers::{self, Tab},
-    part::{Control, Group},
+    mfx::Param,
+    part::{Control, Group, Unit},
     parts,
     settings::{self, PartSetup, Preset, Setup},
 };
@@ -94,9 +95,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         layout: layout_view(model),
         effects: effect_views(model),
         editor: model.editor.then(|| editor_view(model)),
-        keyboard: model
-            .keyboard_sheet
-            .then(|| groups(model, &Control::KEYBOARD_GROUPS)),
+        keyboard: model.keyboard_sheet.then(|| keyboard_groups(model)),
         waves: wave_picker(model),
         channel: model.channel,
         channels: CHANNELS.collect(),

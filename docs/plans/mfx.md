@@ -51,7 +51,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - **Connect, presets, Reset.** Every write path the reverb and chorus use:
   - written on connect only once changed;
   - kept in presets;
-  - put back to the keyboard's own by Reset. The keyboard's own state is read on connect, so Reset can restore it.
+  - put back to the keyboard's own by Reset: the sound's own on Effect 1 and 2, the keyboard effect off.
 
 **Shell (apple/).**
 - **Keyboard sheet:** three cards, Effect 1, Effect 2 and Keyboard effect, beside Reverb and Chorus. Each shows its Type, then the type's own settings, labelled from the table.
@@ -69,6 +69,8 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - SUPER FILTER, PHASER, FLANGER, CHORUS, TREMOLO, AUTO PAN, SLICER, ROTARY;
   - OVERDRIVE, DISTORTION, DELAY, TAPE ECHO.
 - None goes to the Keyboard effect rather than Output Assign A, so the Keyboard effect applies to every part.
+- Reset and a clean slate write Effect 1 and 2 as the sound's own and the keyboard effect off, as a GO:KEYS has them at power-on: no read of the keyboard's own needed.
+- The Effect choice sits after the reverb and chorus sends in its card, keeping the card as it was.
 - Not now:
   - the MFX controls (red pad, SYS CTRL 1, driving an effect setting);
   - the other 15 structures;
@@ -87,21 +89,22 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - [x] Each type's settings from the Parameter Guide, laid out by the rules the reads showed (defaults provisional until the scan) `#mfx-type-lists`
   - [x] `mfx` module: the table, encoding (rates, gains, nibbles), unit tests on the bytes `#mfx-module`
   - [ ] Probe, waiting for the keyboard: read the MFX of every catalogue sound on a spare part, to confirm each type's slots and take real defaults `#mfx-scan`
-- [ ] Core settings `#mfx-core`
-  - [ ] Effect units' Type and settings, written together with `Target::Effect(unit)` `#mfx-unit-settings`
-  - [ ] The part's Effect choice (Effect 1, Effect 2, None), written as Output Assign and MFX Select `#mfx-part-choice`
-  - [ ] Sound's: the unit's Source follows the first part that uses it `#mfx-source`
-  - [ ] Seamless switching: the spare gets the part's choice, and the Source moves with it `#mfx-spares`
-  - [ ] Connect, presets, Reset: written once changed, kept, and put back to the keyboard's own `#mfx-persist`
-  - [ ] View model: cards and the part's choice, settings shown and dimmed by type `#mfx-view`
-- [ ] Mac app `#mfx-shell`
-  - [ ] Keyboard sheet: Effect 1, Effect 2 and Keyboard effect cards `#mfx-sheet`
-  - [ ] Part editor: the Effect choice in Effect sends `#mfx-part-ui`
-  - [ ] Help text and wording `#mfx-help`
+- [x] Core settings `#mfx-core`
+  - [x] Effect units' Type and settings, written together with `Target::Effect(unit)` `#mfx-unit-settings`
+  - [x] The part's Effect choice (Effect 1, Effect 2, None), written as Output MFX Select (Output Assign is already MFX on every part) `#mfx-part-choice`
+  - [x] Sound's: the unit's Source follows the first part that uses it `#mfx-source`
+  - [x] Seamless switching: the spare gets the part's choice, and the Source moves with it `#mfx-spares`
+  - [x] Connect, presets, Reset: written once changed, kept, and put back to the keyboard's own `#mfx-persist`
+  - [x] View model: cards and the part's choice, settings shown by type `#mfx-view`
+- [x] Mac app `#mfx-shell`
+  - [x] Keyboard sheet: Effect 1, Effect 2 and Keyboard effect cards (drawn by the existing cards; builds) `#mfx-sheet`
+  - [x] Part editor: the Effect choice in Effect sends `#mfx-part-ui`
+  - [x] Help text and wording `#mfx-help`
 - [ ] Update docs/go-keys-midi.md with each type's slots as checked `#mfx-docs-types`
 - [ ] Commit on a feature branch `#mfx-commit`
 ### Test
 - [ ] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
+- [ ] Look at the keyboard sheet's effect cards and the part's Effect choice in the running app `#mfx-ui-look`
 - [ ] By ear on the keyboard: each type and its settings, Sound's, None, seamless switching, reconnect `#mfx-hardware`
 - [ ] With the keyboard: hold each performance pad and read MFX3 and the Setup switches, to see whether the pads use MFX3 `#mfx-pads`
 ### Review

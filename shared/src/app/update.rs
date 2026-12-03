@@ -55,7 +55,7 @@ pub(super) fn set_control(
     control: Control,
     value: i16,
 ) -> Command<Effect, Event> {
-    let value = control.clamp(value);
+    let value = model.clamp(control, value);
     if value == model.value(control) {
         return Command::done();
     }
@@ -74,8 +74,16 @@ pub(super) fn set_control(
     } else {
         edits.insert(control, value);
     }
+    // A new type: its settings are its own, not the last type's.
+    if let Control::EffectType(unit) = control {
+        model
+            .system
+            .retain(|&edited, _| !matches!(edited, Control::EffectSetting(of, _) if of == unit));
+    }
     let target = model.target(control);
-    let bytes = if !control.written(value) {
+    let mut bytes = if let Target::Effect(unit) = control.target() {
+        effect_unit(model, unit)
+    } else if !control.written(value) {
         sound_again(model, model.editing())
     } else if control == Control::Level && model.edited().muted {
         // Kept for when it's unmuted.
@@ -90,6 +98,10 @@ pub(super) fn set_control(
     } else {
         go_keys::setting(target, control, value)
     };
+    // The part may now be the one an effect takes its sound's from.
+    if control == Control::Effect {
+        bytes.extend(effect_sources(model));
+    }
     commit(model, bytes)
 }
 
@@ -211,6 +223,9 @@ fn reset_part(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
     if model.parts[index].muted {
         bytes.extend(level(model, index));
     }
+    if defaults.contains_key(&Control::Effect) {
+        bytes.extend(effect_sources(model));
+    }
     commit(model, bytes)
 }
 
@@ -242,12 +257,13 @@ pub(super) fn copy_part_settings(
         !control.written(value) && control.written(model.part_value(to, control))
     });
     let scope = parts::scope(to);
+    let rerouted = model.part_value(to, Control::Effect) != values[&Control::Effect];
     model.parts[to].edits = values
         .iter()
         .filter(|&(&control, &value)| value != control.default(scope))
         .map(|(&control, &value)| (control, value))
         .collect();
-    let bytes = if again {
+    let mut bytes = if again {
         sound_again(model, to)
     } else {
         let mut bytes = go_keys::settings(Scope::Part(model.part(to)), &values);
@@ -256,6 +272,9 @@ pub(super) fn copy_part_settings(
         }
         bytes
     };
+    if rerouted {
+        bytes.extend(effect_sources(model));
+    }
     commit(model, bytes)
 }
 
@@ -301,6 +320,9 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     // The spare takes over: notes still sounding on the other part ring on.
     model.parts[index].playing = parts::idle(model, index);
     let mut bytes = whole_part(model, index);
+    // An effect playing the part's sound's own follows it to the spare,
+    // before the keys do: the first new notes have it.
+    bytes.extend(effect_sources(model));
     bytes.extend(parts::zones(model));
     commit(model, bytes)
 }
@@ -512,6 +534,7 @@ fn rewritten(model: &Model) -> Vec<u8> {
         Scope::Keyboard,
         &keyboard_settings(model, true),
     ));
+    bytes.extend(effect_units(model, true));
     bytes
 }
 
@@ -534,6 +557,7 @@ pub(super) fn set_seamless(model: &mut Model, on: bool) -> Command<Effect, Event
     }
     bytes.extend(parts::zones(model));
     bytes.extend(parts::others_off(model));
+    bytes.extend(effect_sources(model));
     commit(model, bytes)
 }
 

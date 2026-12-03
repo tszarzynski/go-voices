@@ -324,9 +324,17 @@ fn keyboard_defaults() -> Vec<u8> {
 fn clean_slate(patch: Vec<u8>) -> Vec<u8> {
     let mut bytes = patch;
     bytes.extend(part_defaults(1, 1));
+    // Effect 1 plays the sound's own, from part 1.
+    bytes.extend(go_keys::effect_source(Unit::One, 1));
     bytes.extend(go_keys::zone(1, Zone::FULL));
     bytes.extend(off_from(2));
     bytes.extend(keyboard_defaults());
+    // Every effect the keyboard's own: Effect 1 and 2 the sounds', the
+    // keyboard effect off.
+    // (Effect 1's source again, merged with the one waiting.)
+    bytes.extend(go_keys::effect(Unit::One, None));
+    bytes.extend(go_keys::effect(Unit::Two, None));
+    bytes.extend(go_keys::effect(Unit::Keyboard, None));
     bytes
 }
 

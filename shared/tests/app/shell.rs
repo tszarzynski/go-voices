@@ -11,9 +11,10 @@ pub use shared::{
     Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     layer::{self, LayerControl, Section},
+    mfx,
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
-    part::{Control, Edits, Scope},
+    part::{Control, Edits, Scope, Unit},
     settings::{LoadSettings, PartSetup, Settings, Setup, StoredSettings},
 };
 

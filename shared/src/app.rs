@@ -31,7 +31,8 @@ use crate::{
     go_keys,
     layer::{self, LayerControl, Section},
     layers::{self, Tab},
-    part::{Control, Edits, Scope, Target},
+    mfx::{EffectType, Param},
+    part::{Control, Edits, Scope, Target, Unit},
     parts::{self, Layout, Part},
     settings::{
         self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
@@ -506,9 +507,37 @@ impl Model {
         }
     }
 
-    /// A setting's keyboard's own value, for the part being edited.
+    /// A setting's keyboard's own value, for the part being edited; an
+    /// effect's setting's, its type's.
     pub(crate) fn default_value(&self, control: Control) -> i16 {
-        control.default(self.scope(control))
+        match control {
+            Control::EffectSetting(unit, n) => {
+                self.effect_param(unit, n).map_or(0, |param| param.default)
+            }
+            _ => control.default(self.scope(control)),
+        }
+    }
+
+    /// `value`, kept within `control`'s range: an effect's setting's, its
+    /// type's.
+    pub(crate) fn clamp(&self, control: Control, value: i16) -> i16 {
+        match control {
+            Control::EffectSetting(unit, n) => self
+                .effect_param(unit, n)
+                .map_or(0, |param| param.clamp(value)),
+            _ => control.clamp(value),
+        }
+    }
+
+    /// Effect `unit`'s type, if one is picked: not the sound's own, nor
+    /// off.
+    pub(crate) fn effect(&self, unit: Unit) -> Option<&'static EffectType> {
+        Unit::kind(self.value(Control::EffectType(unit)))
+    }
+
+    /// Effect `unit`'s `n`th setting, as its type has it.
+    pub(crate) fn effect_param(&self, unit: Unit, n: u8) -> Option<&'static Param> {
+        self.effect(unit)?.settings.get(usize::from(n))
     }
 
     /// A setting's value: of the part being edited, or of the keyboard.

@@ -15,7 +15,8 @@ use catalogue::Patch;
 
 use crate::{
     layer::{self, Bytes},
-    part::{self, Control, Edits, Scope, Target},
+    mfx,
+    part::{self, Control, Edits, Scope, Target, Unit},
 };
 
 /// The GO:KEYS model ID.
@@ -350,7 +351,7 @@ fn address(scope: Scope, control: Control) -> [u8; 4] {
         (Target::Part(_) | Target::Zone(_) | Target::Scale | Target::Sound(_), Scope::Keyboard) => {
             panic!("{control:?} is a part's setting")
         }
-        (Target::Scale | Target::Reverb | Target::Chorus, _) => {
+        (Target::Scale | Target::Reverb | Target::Chorus | Target::Effect(_), _) => {
             panic!("{control:?} goes with `settings`")
         }
     }
@@ -451,6 +452,50 @@ fn effect_parameters(values: &[i16]) -> Vec<u8> {
         .collect()
 }
 
+/// Where the keyboard's multi-effects are: MFX1–3 (the performance's).
+const EFFECTS: [[u8; 3]; 3] = [[0x10, 0x00, 0x02], [0x10, 0x00, 0x08], [0x10, 0x00, 0x0A]];
+
+/// The setup's MFX1 switch; MFX2's and MFX3's follow.
+const EFFECT_SWITCHES: [u8; 3] = [0x01, 0x00, 0x00];
+const FIRST_EFFECT_SWITCH: u8 = 0x0A;
+
+/// The performance's MFX1 source (0 its own settings, n part n's sound's
+/// own effect); MFX2's and MFX3's follow.
+const EFFECT_SOURCES: [u8; 3] = [0x10, 0x00, 0x00];
+const FIRST_EFFECT_SOURCE: u8 = 0x30;
+
+/// Writes effect `unit` as type `number` with these 32 parameters.
+///
+/// It's switched on, taking the settings written here. With none, the
+/// keyboard effect is switched off, and Effect 1 or 2 switched on to play a
+/// sound's own (its source written by [`effect_source`]). Checked on a
+/// GO:KEYS: a type and its parameters written are heard.
+#[must_use]
+pub fn effect(unit: Unit, chosen: Option<(u8, &[i16; mfx::PARAMETERS])>) -> Vec<u8> {
+    let index = unit.index();
+    let switch = at(EFFECT_SWITCHES, FIRST_EFFECT_SWITCH + index);
+    let Some((number, parameters)) = chosen else {
+        return dt1(switch, &[u8::from(unit != Unit::Keyboard)]);
+    };
+    let block = EFFECTS[usize::from(index)];
+    [
+        dt1(switch, &[1]),
+        dt1(at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + index), &[0]),
+        dt1(at(block, 0x00), &[number]),
+        dt1(at(block, 0x11), &effect_parameters(parameters)),
+    ]
+    .concat()
+}
+
+/// Makes effect `unit` play the effect of keyboard part `part`'s sound.
+#[must_use]
+pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {
+    dt1(
+        at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + unit.index()),
+        &[part],
+    )
+}
+
 /// Where the keyboard's reverb is (the performance's).
 const REVERB: [u8; 3] = [0x10, 0x00, 0x06];
 
@@ -543,6 +588,49 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    #[test]
+    fn an_effect_is_written_as_the_probe_wrote_it() {
+        // tools/probes/mfx.py's DISTORTION on MFX3, heard on a GO:KEYS:
+        // switch on, the performance's settings, type 36, then drive 110,
+        // Built-in, flat, centre, level 100.
+        let mut parameters = [0_i16; mfx::PARAMETERS];
+        parameters[..6].copy_from_slice(&[110, 1, 15, 15, 64, 100]);
+        let nibbles: Vec<u8> = parameters
+            .iter()
+            .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000))
+            .collect();
+        assert_eq!(
+            effect(Unit::Keyboard, Some((36, &parameters))),
+            [
+                dt1([0x01, 0x00, 0x00, 0x0C], &[1]),
+                dt1([0x10, 0x00, 0x00, 0x32], &[0]),
+                dt1([0x10, 0x00, 0x0A, 0x00], &[36]),
+                dt1([0x10, 0x00, 0x0A, 0x11], &nibbles),
+            ]
+            .concat()
+        );
+        assert_eq!(&nibbles[..4], [0x8, 0x0, 0x6, 0xE], "110 + 32768");
+    }
+
+    #[test]
+    fn an_effect_left_to_the_sound_takes_a_part_s() {
+        assert_eq!(
+            effect(Unit::Keyboard, None),
+            dt1([0x01, 0x00, 0x00, 0x0C], &[0]),
+            "off"
+        );
+        assert_eq!(
+            effect(Unit::Two, None),
+            dt1([0x01, 0x00, 0x00, 0x0B], &[1]),
+            "on"
+        );
+        assert_eq!(
+            effect_source(Unit::One, 5),
+            dt1([0x10, 0x00, 0x00, 0x30], &[5]),
+            "a spare's sound"
+        );
+    }
 
     #[test]
     fn settings_side_by_side_go_as_one_data_set() {

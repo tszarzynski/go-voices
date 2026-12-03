@@ -81,9 +81,59 @@ pub(super) fn everything(model: &Model) -> Vec<u8> {
     let mut bytes: Vec<u8> = (0..model.parts.len())
         .flat_map(|index| whole_part(model, index))
         .collect();
+    bytes.extend(effect_sources(model));
     bytes.extend(parts::zones(model));
     bytes.extend(parts::others_off(model));
     bytes
+}
+
+/// Effect `unit` as the app has it: its type and settings; or the sound's
+/// own (Effect 1 and 2, taken from the part that picks it), or off.
+pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
+    let Some(kind) = model.effect(unit) else {
+        let mut bytes = go_keys::effect(unit, None);
+        bytes.extend(effect_source(model, unit));
+        return bytes;
+    };
+    let parameters = kind.parameters(|n| {
+        let n = u8::try_from(n).unwrap_or_default();
+        model.value(Control::EffectSetting(unit, n))
+    });
+    go_keys::effect(unit, Some((kind.number, &parameters)))
+}
+
+/// Every effect: each one (`all`, a preset recalled), or on connect only
+/// those set or written since launch (the keyboard keeps its own).
+pub(super) fn effect_units(model: &Model, all: bool) -> Vec<u8> {
+    Unit::ALL
+        .into_iter()
+        .filter(|&unit| {
+            let kind = Control::EffectType(unit);
+            all || model.value(kind) != 0 || model.touched.contains(&kind)
+        })
+        .flat_map(|unit| effect_unit(model, unit))
+        .collect()
+}
+
+/// Where Effect 1 and 2, left to the sound, take it from: the part that
+/// plays the first part to pick each, its spare while it's switched to it.
+pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
+    [Unit::One, Unit::Two]
+        .into_iter()
+        .flat_map(|unit| effect_source(model, unit))
+        .collect()
+}
+
+/// Where effect `unit` takes the sound's own from, if it's left to the
+/// sound and a part picks it: nothing for the keyboard effect.
+fn effect_source(model: &Model, unit: Unit) -> Vec<u8> {
+    if unit == Unit::Keyboard || model.effect(unit).is_some() {
+        return Vec::new();
+    }
+    (0..model.parts.len())
+        .find(|&index| model.part_value(index, Control::Effect) == i16::from(unit.index()))
+        .map(|index| go_keys::effect_source(unit, model.part(index)))
+        .unwrap_or_default()
 }
 
 /// Everything a keyboard needs to play as the app has it: every part and
@@ -95,6 +145,7 @@ pub(super) fn state(model: &Model) -> Vec<u8> {
         Scope::Keyboard,
         &keyboard_settings(model, false),
     ));
+    bytes.extend(effect_units(model, false));
     bytes
 }
 

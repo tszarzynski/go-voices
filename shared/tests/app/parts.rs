@@ -14,6 +14,9 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
     expected.extend(part_defaults(1, 1));
     expected.extend(go_keys::part_patch(2, &patch("JUNO Piano 1")));
     expected.extend(part_defaults(2, 2));
+    // Effect 1 and 2 play the sounds' own: part 1's and part 2's.
+    expected.extend(go_keys::effect_source(Unit::One, 1));
+    expected.extend(go_keys::effect_source(Unit::Two, 2));
     expected.extend(split_zones(60));
     expected.extend(off_from(3));
     shell.assert_sent(expected);
