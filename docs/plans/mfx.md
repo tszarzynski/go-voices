@@ -41,7 +41,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - Defaults come from factory sounds that use the type (read with the probe), not guesses.
 - **Settings.** Three effect units (Effect 1, Effect 2, Keyboard effect). Each has:
   - a Type: Sound's, or one of the first types;
-  - up to 8 settings that mean what the type's table says.
+  - the type's own settings, as many as its table lists (Slicer has 23, with its 16 steps).
   - They're keyboard-wide like the reverb: written together with their type, as `Target::Reverb` is (`Target::Effect(unit)`).
   - Each part gets an Effect choice: Effect 1, Effect 2, or None.
     - None sends the part to the Keyboard effect only, so it never skips it.
@@ -61,6 +61,10 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 ## Decisions
 - Units 1 and 2 are shared, and each part picks one (the person chose "Pick a unit per part", 3 Dec 2026).
   - Unit 3 is the Keyboard effect, after the others in the keyboard's structure (TYPE08 kept, not exposed).
+- Each type's layout: the Parameter Guide's order, with the slots and value scales of Roland's INTEGRA-7 Editor maps (via sigma/integral's `mfx_params.rs`, MIT) where the two synths share a type. Checked: they agree for Chorus, Flanger, Phaser, Tremolo, Auto pan, Rotary, Delay and Slicer.
+  - They differ for Overdrive and Distortion: the JUNO-DS's have no Tone or Amp switch, as SH Sqr Lead's read showed.
+  - Super filter (read on the keyboard) and Tape echo (from the guide alone) aren't on the INTEGRA-7.
+  - A rate or time that can be a note value is one setting: Hz (1–200) or ms (0–1300), then the note values past them, as the app's LFO rates do.
 - Start with about 12 types, adding more later. The person agreed to "about 12 first" on 3 Dec 2026. Proposed set:
   - SUPER FILTER, PHASER, FLANGER, CHORUS, TREMOLO, AUTO PAN, SLICER, ROTARY;
   - OVERDRIVE, DISTORTION, DELAY, TAPE ECHO.
@@ -70,6 +74,8 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - the other 15 structures;
   - the sends from an MFX to the chorus and reverb.
 - Tracked in Blume (the person: "Yes, track it").
+- Risk, to check with the keyboard: MFX3 is switched off normally (Setup `0C` = 0), and its SUPER FILTER may be the performance pads' effect. If the pads use MFX3, the Keyboard effect may need to give way while a pad is held, or move to a unit the pads leave alone.
+- Build what doesn't need the keyboard first, while it's not at hand (the person, 3 Dec 2026). The scan and the checks by ear wait for it, and the defaults stay provisional until the scan.
 
 ## Tasks
 ### Plan
@@ -77,10 +83,10 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Correct the docs: "no MFX" was wrong `#mfx-docs`
 - [x] Choose how parts share units, and the first types `#mfx-decide`
 ### Build
-- [ ] The first types' tables `#mfx-tables`
-  - [ ] Probe: read the MFX of every catalogue sound on a spare part, to find a sound per type, its real values and slots `#mfx-scan`
-  - [ ] Each type's settings from the Parameter Guide, checked against the scan `#mfx-type-lists`
-  - [ ] `mfx` module: the table, encoding (rates, gains, nibbles), unit tests on the bytes `#mfx-module`
+- [~] The first types' tables `#mfx-tables`
+  - [x] Each type's settings from the Parameter Guide, laid out by the rules the reads showed (defaults provisional until the scan) `#mfx-type-lists`
+  - [x] `mfx` module: the table, encoding (rates, gains, nibbles), unit tests on the bytes `#mfx-module`
+  - [ ] Probe, waiting for the keyboard: read the MFX of every catalogue sound on a spare part, to confirm each type's slots and take real defaults `#mfx-scan`
 - [ ] Core settings `#mfx-core`
   - [ ] Effect units' Type and settings, written together with `Target::Effect(unit)` `#mfx-unit-settings`
   - [ ] The part's Effect choice (Effect 1, Effect 2, None), written as Output Assign and MFX Select `#mfx-part-choice`
@@ -97,6 +103,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 ### Test
 - [ ] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
 - [ ] By ear on the keyboard: each type and its settings, Sound's, None, seamless switching, reconnect `#mfx-hardware`
+- [ ] With the keyboard: hold each performance pad and read MFX3 and the Setup switches, to see whether the pads use MFX3 `#mfx-pads`
 ### Review
 - [ ] The person tries the effects on the keyboard and approves `#mfx-review`
 ### Merge review

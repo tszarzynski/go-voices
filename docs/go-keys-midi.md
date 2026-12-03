@@ -87,7 +87,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
 | `10 00 00 30–32` | MFX1–3 source: 0 the performance's settings, n part n's sound's own MFX | 1, 2, 0 |
 | `10 00 00 35–36` | MFX2–3 control channel (16 = off) | 16, 16 |
 | `10 00 00 37` | MFX structure, how the units connect (0–15 for TYPE01–16) | 7 (TYPE08) |
-| `10 00 02 00` / `08 00` / `0A 00` | MFX1 / MFX2 / MFX3, `91` bytes each | MFX3: SUPER FILTER, high-pass |
+| `10 00 02 00` / `08 00` / `0A 00` | MFX1 / MFX2 / MFX3, `91` bytes each | MFX3: SUPER FILTER, high-pass, its switch off |
 | Part `1F` | Output assign: 0 MFX, 1 A (direct), … 13 the sound's | **0** on parts 1–8 (GO:Plus says 1) |
 | Part `20` | Output MFX select: MFX1–3 | 1, 2, 3, 3, then 3 on parts 5–8 |
 
@@ -102,11 +102,12 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - Slots past a type's own list keep leftovers from earlier types, so write a type's whole list.
 - **Heard:**
   - **Flanger EP's own 2BAND FLANGER,** with part 1 switched between MFX (0) and direct (1) every 3 seconds.
-  - **SH Sqr Lead's own DISTORTION:** the same test on part 2 through MFX2, with its Setup switch turned on. Which part the keys were playing wasn't checked, so this needs repeating.
+  - **SH Sqr Lead's own DISTORTION:** the same test on part 2 through MFX2 (its Setup switch already on). Which part the keys were playing wasn't checked, so this needs repeating.
   - **A DISTORTION written by the script** (type 36 and its six parameters, above) into MFX3 is heard.
   - **MFX3 is after MFX1:** only zone 1 was on, part 1 going to MFX1. Toggling part 3's output changed nothing, but switching MFX3's type between DISTORTION and THRU did. So with structure TYPE08, MFX3 processes what comes out of MFX1, and likely MFX2's too.
 - **Not yet known:**
-  - whether the Setup switches do anything;
+  - whether the Setup switches do anything. MFX3's was off, and its high-pass SUPER FILTER isn't heard in normal playing. The tests that heard MFX3 had switched it on, so the switch likely matters;
+  - whether the performance pads use MFX3: a filter sweep or the like switched on while a pad is held. If they do, an effect the app puts on MFX3 may be overwritten by a pad, or override it. To check: read MFX3 and its switch while holding each pad;
   - the other 15 structures;
   - the MFX controls (could the red pad, SYS CTRL 1, drive an MFX setting?);
   - which types sound right on the GO:KEYS.

@@ -1,0 +1,604 @@
+//! The multi-effects (MFX) the app offers.
+//!
+//! Each type's settings, where each sits among the effect's 32
+//! parameters, and how its value is written.
+//!
+//! The order of each type's settings is the JUNO-DS Parameter Guide's
+//! (pp. 40–57). Two things it doesn't show, from reading a GO:KEYS and
+//! from Roland's INTEGRA-7 Editor maps (through sigma/integral's
+//! `mfx_params.rs`, MIT), whose shared types are laid out the same:
+//! - a rate or time that can be a note value takes three parameters: a
+//!   switch (0 its own value, 1 the note), its own value, the note;
+//! - ±15 dB gains are written 0–30, rates in 0.05 Hz steps from 1, and a
+//!   few settings index a table (cutoff frequencies, pre-delays).
+//!
+//! Checked on a GO:KEYS: DISTORTION (SH Sqr Lead's own, read and written
+//! back) and SUPER FILTER (read). The defaults are provisional until the
+//! factory sounds' own are read (docs/plans/mfx.md, `#mfx-scan`).
+
+use alloc::{format, string::String};
+
+use crate::codec;
+
+/// How many parameters an effect has.
+pub const PARAMETERS: usize = 32;
+
+/// One kind of effect.
+#[derive(Debug)]
+pub struct EffectType {
+    /// Roland's number for it (MFX Type).
+    pub number: u8,
+    /// What the app calls it.
+    pub name: &'static str,
+    /// Its settings, in the Parameter Guide's order.
+    pub settings: &'static [Param],
+}
+
+/// One setting of an effect type.
+#[derive(Debug)]
+pub struct Param {
+    /// What the app calls it.
+    pub label: &'static str,
+    /// Which of the 32 parameters it is (from 0). A rate or time that can be
+    /// a note value also takes the one before (its switch) and after (the
+    /// note).
+    pub slot: u8,
+    /// What its values are.
+    pub scale: Scale,
+    /// Its value until set.
+    pub default: i16,
+}
+
+/// What a setting's values are, and how each is written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scale {
+    /// From the first to the second, written as they are.
+    Plain(i16, i16),
+    /// One of these, written as its index.
+    Named(&'static [&'static str]),
+    /// −15 to +15 dB, written 0–30.
+    Gain,
+    /// Left to right, 64 the centre.
+    Pan,
+    /// 0.05 to 10.00 Hz, written 1–200.
+    Hz,
+    /// 0.05 to 10.00 Hz (1–200), then the note values (201 on): written
+    /// as its switch, the Hz and the note.
+    Rate,
+    /// 0 to 1300 ms, then the note values (1301 on): written as its switch,
+    /// the time and the note.
+    Time,
+    /// One of [`FREQUENCIES`].
+    Frequency,
+    /// One of [`FREQUENCIES`], or past them Bypass.
+    Damping,
+    /// 0.0 to 100 ms in Roland's steps: 0.1 ms to 5, 0.5 to 10, 1 to 50,
+    /// then 2.
+    PreDelay,
+    /// 0 to 180 degrees, written in 2° steps.
+    Phase,
+    /// −98 to +98 %, written 0–98 in 2 % steps.
+    Feedback,
+    /// The dry and the effected sound's balance, D100:0W to D0:100W.
+    Balance,
+}
+
+/// The note values a rate or a time can be set to.
+pub const NOTES: [&str; 22] = [
+    "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32.", "1/16", "1/8T", "1/16.", "1/8", "1/4T",
+    "1/8.", "1/4", "1/2T", "1/4.", "1/2", "1/1T", "1/2.", "1/1", "2/1T", "1/1.", "2/1",
+];
+
+/// Filter and damping frequencies, in Hz.
+pub const FREQUENCIES: [u16; 17] = [
+    200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000,
+];
+
+/// The last rate in Hz, and the last time in ms: past them, note values.
+const LAST_HZ: i16 = 200;
+const LAST_MS: i16 = 1300;
+
+/// A rate or time's own value while it's set to a note: one that sounds
+/// right if the switch is ever turned back.
+const RATE_WHILE_NOTE: i16 = 20;
+const TIME_WHILE_NOTE: i16 = 500;
+
+const WAVES: &[&str] = &["Triangle", "Square", "Sine", "Saw up", "Saw down"];
+const OFF_ON: &[&str] = &["Off", "On"];
+const NORMAL_INVERT: &[&str] = &["Normal", "Invert"];
+const AMPS: &[&str] = &["Small", "Built-in", "2-stack", "3-stack"];
+const FILTER_OFF_LOW_HIGH: &[&str] = &["Off", "Low pass", "High pass"];
+
+const fn param(label: &'static str, slot: u8, scale: Scale, default: i16) -> Param {
+    Param {
+        label,
+        slot,
+        scale,
+        default,
+    }
+}
+
+const fn level(slot: u8) -> Param {
+    param("Level", slot, Scale::Plain(0, 127), 127)
+}
+
+/// The note value `NOTES[index]` as a rate's value.
+#[expect(
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    reason = "an index into NOTES"
+)]
+const fn rate_note(index: usize) -> i16 {
+    LAST_HZ + 1 + index as i16
+}
+
+/// The effects the app offers, in the order it lists them.
+pub const TYPES: [EffectType; 12] = [
+    EffectType {
+        number: 5,
+        name: "Super filter",
+        settings: &[
+            param(
+                "Filter",
+                0,
+                Scale::Named(&["Low pass", "Band pass", "High pass", "Notch"]),
+                0,
+            ),
+            param("Slope", 1, Scale::Named(&["−12 dB", "−24 dB", "−36 dB"]), 1),
+            param("Cutoff", 2, Scale::Plain(0, 127), 60),
+            param("Resonance", 3, Scale::Plain(0, 127), 40),
+            param("Gain", 4, Scale::Plain(0, 12), 0),
+            param("Sweep", 5, Scale::Named(OFF_ON), 1),
+            param("Wave", 6, Scale::Named(WAVES), 0),
+            param("Rate", 8, Scale::Rate, rate_note(15)),
+            param("Depth", 10, Scale::Plain(0, 127), 80),
+            param("Attack", 11, Scale::Plain(0, 127), 50),
+            level(12),
+        ],
+    },
+    EffectType {
+        number: 11,
+        name: "Phaser",
+        settings: &[
+            param("Stages", 0, Scale::Named(&["4", "8", "12"]), 2),
+            param("Manual", 1, Scale::Plain(0, 127), 64),
+            param("Rate", 3, Scale::Rate, 10),
+            param("Depth", 5, Scale::Plain(0, 127), 40),
+            param("Polarity", 6, Scale::Named(&["Inverse", "Synchro"]), 1),
+            param("Resonance", 7, Scale::Plain(0, 127), 40),
+            param("Cross feedback", 8, Scale::Feedback, 49),
+            param("Mix", 9, Scale::Plain(0, 127), 127),
+            param("Low gain", 10, Scale::Gain, 15),
+            param("High gain", 11, Scale::Gain, 15),
+            level(12),
+        ],
+    },
+    EffectType {
+        number: 24,
+        name: "Flanger",
+        settings: &[
+            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
+            param("Cutoff", 1, Scale::Frequency, 6),
+            param("Pre-delay", 2, Scale::PreDelay, 20),
+            param("Rate", 4, Scale::Rate, 10),
+            param("Depth", 6, Scale::Plain(0, 127), 40),
+            param("Phase", 7, Scale::Phase, 90),
+            param("Feedback", 8, Scale::Feedback, 79),
+            param("Low gain", 9, Scale::Gain, 15),
+            param("High gain", 10, Scale::Gain, 15),
+            param("Balance", 11, Scale::Balance, 50),
+            level(12),
+        ],
+    },
+    EffectType {
+        number: 23,
+        name: "Chorus",
+        settings: &[
+            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
+            param("Cutoff", 1, Scale::Frequency, 6),
+            param("Pre-delay", 2, Scale::PreDelay, 20),
+            param("Rate", 4, Scale::Rate, 10),
+            param("Depth", 6, Scale::Plain(0, 127), 30),
+            param("Phase", 7, Scale::Phase, 90),
+            param("Low gain", 8, Scale::Gain, 15),
+            param("High gain", 9, Scale::Gain, 15),
+            param("Balance", 10, Scale::Balance, 50),
+            level(11),
+        ],
+    },
+    EffectType {
+        number: 17,
+        name: "Tremolo",
+        settings: &[
+            param("Wave", 0, Scale::Named(WAVES), 0),
+            param("Rate", 2, Scale::Rate, 80),
+            param("Depth", 4, Scale::Plain(0, 127), 96),
+            param("Low gain", 5, Scale::Gain, 15),
+            param("High gain", 6, Scale::Gain, 15),
+            level(7),
+        ],
+    },
+    EffectType {
+        number: 18,
+        name: "Auto pan",
+        settings: &[
+            param("Wave", 0, Scale::Named(WAVES), 0),
+            param("Rate", 2, Scale::Rate, 80),
+            param("Depth", 4, Scale::Plain(0, 127), 96),
+            param("Low gain", 5, Scale::Gain, 15),
+            param("High gain", 6, Scale::Gain, 15),
+            level(7),
+        ],
+    },
+    EffectType {
+        number: 20,
+        name: "Slicer",
+        settings: &[
+            param("Step 1", 0, Scale::Plain(0, 127), 127),
+            param("Step 2", 1, Scale::Plain(0, 127), 0),
+            param("Step 3", 2, Scale::Plain(0, 127), 30),
+            param("Step 4", 3, Scale::Plain(0, 127), 127),
+            param("Step 5", 4, Scale::Plain(0, 127), 127),
+            param("Step 6", 5, Scale::Plain(0, 127), 0),
+            param("Step 7", 6, Scale::Plain(0, 127), 30),
+            param("Step 8", 7, Scale::Plain(0, 127), 0),
+            param("Step 9", 8, Scale::Plain(0, 127), 127),
+            param("Step 10", 9, Scale::Plain(0, 127), 0),
+            param("Step 11", 10, Scale::Plain(0, 127), 30),
+            param("Step 12", 11, Scale::Plain(0, 127), 127),
+            param("Step 13", 12, Scale::Plain(0, 127), 0),
+            param("Step 14", 13, Scale::Plain(0, 127), 0),
+            param("Step 15", 14, Scale::Plain(0, 127), 30),
+            param("Step 16", 15, Scale::Plain(0, 127), 0),
+            // A whole bar for the 16 steps: sixteenths.
+            param("Rate", 17, Scale::Rate, rate_note(18)),
+            param("Attack", 19, Scale::Plain(0, 127), 50),
+            param("Sync to notes", 20, Scale::Named(OFF_ON), 0),
+            param("Sync threshold", 21, Scale::Plain(0, 127), 60),
+            param("Mode", 22, Scale::Named(&["Legato", "Slash"]), 0),
+            param("Shuffle", 23, Scale::Plain(0, 127), 0),
+            level(24),
+        ],
+    },
+    EffectType {
+        number: 21,
+        name: "Rotary",
+        settings: &[
+            param("Speed", 0, Scale::Named(&["Slow", "Fast"]), 0),
+            param("Woofer slow", 1, Scale::Hz, 8),
+            param("Woofer fast", 2, Scale::Hz, 120),
+            param("Woofer accel", 3, Scale::Plain(0, 15), 3),
+            param("Woofer level", 4, Scale::Plain(0, 127), 127),
+            param("Tweeter slow", 5, Scale::Hz, 10),
+            param("Tweeter fast", 6, Scale::Hz, 140),
+            param("Tweeter accel", 7, Scale::Plain(0, 15), 11),
+            param("Tweeter level", 8, Scale::Plain(0, 127), 127),
+            param("Separation", 9, Scale::Plain(0, 127), 96),
+            level(10),
+        ],
+    },
+    EffectType {
+        number: 35,
+        name: "Overdrive",
+        settings: &[
+            param("Drive", 0, Scale::Plain(0, 127), 80),
+            param("Amp", 1, Scale::Named(AMPS), 1),
+            param("Low gain", 2, Scale::Gain, 15),
+            param("High gain", 3, Scale::Gain, 15),
+            param("Pan", 4, Scale::Pan, 64),
+            param("Level", 5, Scale::Plain(0, 127), 64),
+        ],
+    },
+    EffectType {
+        number: 36,
+        name: "Distortion",
+        settings: &[
+            param("Drive", 0, Scale::Plain(0, 127), 80),
+            param("Amp", 1, Scale::Named(AMPS), 1),
+            param("Low gain", 2, Scale::Gain, 15),
+            param("High gain", 3, Scale::Gain, 15),
+            param("Pan", 4, Scale::Pan, 64),
+            param("Level", 5, Scale::Plain(0, 127), 48),
+        ],
+    },
+    EffectType {
+        number: 43,
+        name: "Delay",
+        settings: &[
+            param("Left", 1, Scale::Time, 600),
+            param("Right", 4, Scale::Time, 600),
+            param("Left phase", 6, Scale::Named(NORMAL_INVERT), 0),
+            param("Right phase", 7, Scale::Named(NORMAL_INVERT), 0),
+            param("Feedback mode", 8, Scale::Named(&["Normal", "Cross"]), 0),
+            param("Feedback", 9, Scale::Feedback, 59),
+            param("Damping", 10, Scale::Damping, 17),
+            param("Low gain", 11, Scale::Gain, 15),
+            param("High gain", 12, Scale::Gain, 15),
+            param("Balance", 13, Scale::Balance, 50),
+            level(14),
+        ],
+    },
+    EffectType {
+        number: 55,
+        name: "Tape echo",
+        settings: &[
+            param(
+                "Heads",
+                0,
+                Scale::Named(&["S", "M", "L", "S+M", "S+L", "M+L", "S+M+L"]),
+                3,
+            ),
+            param("Repeat rate", 1, Scale::Plain(0, 127), 64),
+            param("Intensity", 2, Scale::Plain(0, 127), 60),
+            param("Bass", 3, Scale::Gain, 15),
+            param("Treble", 4, Scale::Gain, 15),
+            param("Head S pan", 5, Scale::Pan, 64),
+            param("Head M pan", 6, Scale::Pan, 64),
+            param("Head L pan", 7, Scale::Pan, 64),
+            param("Tape distortion", 8, Scale::Plain(0, 5), 1),
+            param("Wow & flutter rate", 9, Scale::Plain(0, 127), 64),
+            param("Wow & flutter depth", 10, Scale::Plain(0, 127), 20),
+            param("Echo level", 11, Scale::Plain(0, 127), 100),
+            param("Direct level", 12, Scale::Plain(0, 127), 127),
+            level(13),
+        ],
+    },
+];
+
+/// The type with Roland's number `number`, if the app offers it.
+#[must_use]
+pub fn find(number: u8) -> Option<&'static EffectType> {
+    TYPES.iter().find(|kind| kind.number == number)
+}
+
+impl EffectType {
+    /// The 32 parameters that write this type with these settings (`value`
+    /// of each, by its index in [`Self::settings`]), the rest 0: every one
+    /// is written, so none is left from another type.
+    #[must_use]
+    pub fn parameters(&self, value: impl Fn(usize) -> i16) -> [i16; PARAMETERS] {
+        let mut parameters = [0; PARAMETERS];
+        for (index, param) in self.settings.iter().enumerate() {
+            param.write(param.clamp(value(index)), &mut parameters);
+        }
+        parameters
+    }
+}
+
+impl Param {
+    /// The lowest and highest values.
+    #[must_use]
+    pub const fn range(&self) -> (i16, i16) {
+        match self.scale {
+            Scale::Plain(low, high) => (low, high),
+            #[expect(
+                clippy::cast_possible_wrap,
+                clippy::cast_possible_truncation,
+                reason = "a short list"
+            )]
+            Scale::Named(names) => (0, names.len() as i16 - 1),
+            Scale::Gain => (0, 30),
+            Scale::Pan => (0, 127),
+            Scale::Hz => (1, LAST_HZ),
+            Scale::Rate => (1, rate_note(NOTES.len() - 1)),
+            #[expect(
+                clippy::cast_possible_wrap,
+                clippy::cast_possible_truncation,
+                reason = "a short list"
+            )]
+            Scale::Time => (0, LAST_MS + NOTES.len() as i16),
+            Scale::Frequency => (0, 16),
+            Scale::Damping => (0, 17),
+            Scale::PreDelay => (0, 125),
+            Scale::Phase => (0, 90),
+            Scale::Feedback => (0, 98),
+            Scale::Balance => (0, 100),
+        }
+    }
+
+    /// `value`, kept within the range.
+    #[must_use]
+    pub fn clamp(&self, value: i16) -> i16 {
+        let (low, high) = self.range();
+        value.clamp(low, high)
+    }
+
+    /// Its choices' names, for a setting that's a choice.
+    #[must_use]
+    pub const fn names(&self) -> &'static [&'static str] {
+        match self.scale {
+            Scale::Named(names) => names,
+            _ => &[],
+        }
+    }
+
+    /// A value in words: `1.50 Hz`, `1/8`, `+3 dB`, `D60:40W`, `Bypass`.
+    #[must_use]
+    pub fn text(&self, value: i16) -> String {
+        let note = |index: i16| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|index| NOTES.get(index))
+                .copied()
+                .unwrap_or_default()
+                .into()
+        };
+        let frequency = |index: i16| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|index| FREQUENCIES.get(index))
+                .map_or_else(|| "Bypass".into(), |hz| format!("{hz} Hz"))
+        };
+        match self.scale {
+            Scale::Named(names) => usize::try_from(value)
+                .ok()
+                .and_then(|index| names.get(index))
+                .copied()
+                .unwrap_or_default()
+                .into(),
+            Scale::Plain(..) => codec::number(value, false),
+            Scale::Gain => format!("{} dB", codec::number(value - 15, true)),
+            Scale::Pan => codec::pan(value),
+            Scale::Rate if value > LAST_HZ => note(value - LAST_HZ - 1),
+            Scale::Hz | Scale::Rate => {
+                format!("{}.{:02} Hz", value * 5 / 100, value * 5 % 100)
+            }
+            Scale::Time if value > LAST_MS => note(value - LAST_MS - 1),
+            Scale::Time => format!("{value} ms"),
+            Scale::Frequency | Scale::Damping => frequency(value),
+            Scale::PreDelay => {
+                let tenths = pre_delay_tenths(value);
+                format!("{}.{} ms", tenths / 10, tenths % 10)
+            }
+            Scale::Phase => format!("{}°", value * 2),
+            Scale::Feedback => format!("{} %", codec::number(value * 2 - 98, true)),
+            Scale::Balance => format!("D{}:{}W", 100 - value, value),
+        }
+    }
+
+    /// Puts `value` among the 32 `parameters`: its switch, its own value
+    /// and its note, for a rate or time that can be a note value.
+    fn write(&self, value: i16, parameters: &mut [i16; PARAMETERS]) {
+        let slot = usize::from(self.slot);
+        let free = match self.scale {
+            Scale::Rate => Some((LAST_HZ, RATE_WHILE_NOTE)),
+            Scale::Time => Some((LAST_MS, TIME_WHILE_NOTE)),
+            _ => None,
+        };
+        match free {
+            Some((last, _)) if value <= last => {
+                parameters[slot - 1] = 0;
+                parameters[slot] = value;
+            }
+            Some((last, own)) => {
+                parameters[slot - 1] = 1;
+                parameters[slot] = own;
+                parameters[slot + 1] = value - last - 1;
+            }
+            None => parameters[slot] = value,
+        }
+    }
+}
+
+/// A pre-delay's step in tenths of a millisecond.
+const fn pre_delay_tenths(value: i16) -> i16 {
+    match value {
+        ..50 => value,
+        50..60 => 50 + (value - 50) * 5,
+        60..100 => 100 + (value - 60) * 10,
+        _ => 500 + (value - 100) * 20,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn defaults(kind: &EffectType) -> [i16; PARAMETERS] {
+        kind.parameters(|index| kind.settings[index].default)
+    }
+
+    #[test]
+    fn distortion_writes_as_a_sound_s_own_was_read() {
+        // SH Sqr Lead's own, read from a GO:KEYS: drive 111, Built-in,
+        // +3 dB low, 0 dB high, centre, level 34.
+        let distortion = find(36).unwrap();
+        let read = [111, 1, 18, 15, 64, 34];
+        let parameters = distortion.parameters(|index| read[index]);
+        assert_eq!(parameters[..6], read);
+        assert!(parameters[6..].iter().all(|&p| p == 0), "nothing left over");
+    }
+
+    #[test]
+    fn a_rate_set_to_a_note_writes_its_switch_and_note() {
+        // The keyboard's own SUPER FILTER: high pass, −36 dB, cutoff 60,
+        // resonance 20, no gain, no sweep, triangle, the rate a note
+        // (switch 1, Hz 128, note 18), depth 127, attack 0, level 127.
+        let filter = find(5).unwrap();
+        let read = [2, 2, 60, 20, 0, 0, 0, 128, 127, 0, 127];
+        let mut parameters = filter.parameters(|index| read[index]);
+        assert_eq!(parameters[7..10], [0, 128, 0], "in Hz: switch 0");
+        let with_note = [2, 2, 60, 20, 0, 0, 0, rate_note(18), 127, 0, 127];
+        parameters = filter.parameters(|index| with_note[index]);
+        assert_eq!(parameters[7..10], [1, RATE_WHILE_NOTE, 18]);
+        assert_eq!(
+            parameters[..13],
+            [2, 2, 60, 20, 0, 0, 0, 1, RATE_WHILE_NOTE, 18, 127, 0, 127]
+        );
+    }
+
+    #[test]
+    fn a_delay_s_time_is_ms_or_a_note() {
+        let delay = find(43).unwrap();
+        let parameters = delay.parameters(|index| match index {
+            0 => 450,
+            1 => LAST_MS + 1 + 12, // a quarter note
+            other => delay.settings[other].default,
+        });
+        assert_eq!(parameters[..6], [0, 450, 0, 1, TIME_WHILE_NOTE, 12]);
+        assert_eq!(delay.settings[1].text(LAST_MS + 13), "1/4");
+        assert_eq!(delay.settings[0].text(450), "450 ms");
+    }
+
+    #[test]
+    fn every_type_fits_and_its_settings_don_t_overlap() {
+        for kind in &TYPES {
+            let mut used = [false; PARAMETERS];
+            for param in kind.settings {
+                let slot = usize::from(param.slot);
+                let slots = match param.scale {
+                    Scale::Rate | Scale::Time => slot - 1..=slot + 1,
+                    _ => slot..=slot,
+                };
+                for slot in slots {
+                    assert!(
+                        !used[slot],
+                        "{} {}: slot {slot} twice",
+                        kind.name, param.label
+                    );
+                    used[slot] = true;
+                }
+                let (low, high) = param.range();
+                assert!(
+                    (low..=high).contains(&param.default),
+                    "{} {}: default out of range",
+                    kind.name,
+                    param.label
+                );
+            }
+            assert!(find(kind.number).is_some());
+            assert_ne!(defaults(kind), [0; PARAMETERS], "{}", kind.name);
+        }
+    }
+
+    #[test]
+    fn values_in_words() {
+        let chorus = find(23).unwrap();
+        let [_, cutoff, pre_delay, rate, _, phase, low, ..] = chorus.settings else {
+            panic!("the chorus's settings");
+        };
+        assert_eq!(cutoff.text(6), "800 Hz");
+        assert_eq!(pre_delay.text(20), "2.0 ms");
+        assert_eq!(pre_delay.text(125), "100.0 ms");
+        assert_eq!(rate.text(1), "0.05 Hz");
+        assert_eq!(rate.text(30), "1.50 Hz");
+        assert_eq!(rate.text(200), "10.00 Hz");
+        assert_eq!(rate.text(201), "1/64T");
+        assert_eq!(phase.text(90), "180°");
+        assert_eq!(low.text(18), "+3 dB");
+        assert_eq!(low.text(15), "0 dB");
+        assert_eq!(chorus.settings[8].text(50), "D50:50W");
+        let delay = find(43).unwrap();
+        assert_eq!(delay.settings[5].text(59), "+20 %");
+        assert_eq!(delay.settings[6].text(17), "Bypass");
+        assert_eq!(find(36).unwrap().settings[1].text(1), "Built-in");
+    }
+
+    #[test]
+    fn values_are_kept_in_range() {
+        let tremolo = find(17).unwrap();
+        let parameters = tremolo.parameters(|index| if index == 2 { 500 } else { 0 });
+        assert_eq!(parameters[4], 127, "depth");
+        assert_eq!(parameters[1..4], [0, 1, 0], "rate at least 0.05 Hz");
+    }
+}

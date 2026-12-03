@@ -20,6 +20,8 @@ pub mod go_keys;
 /// A sound's layers, which the Layers editor changes.
 pub mod layer;
 mod layers;
+/// The multi-effects the app offers, and how their settings are written.
+pub mod mfx;
 /// The part and keyboard settings the Edit panel changes.
 pub mod part;
 mod parts;
