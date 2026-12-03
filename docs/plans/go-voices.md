@@ -174,7 +174,8 @@ go-voices/
 - [x] Layer fades: key and velocity fade widths (Fade below/above knobs), drawn as ramps on the key strip {#layer-fades}
 - [x] Up to 4 parts on a zone map: lanes with bands (tap to edit, drag an end; each part's keys move on their own), + Part splits the edited part, Remove gives its keys to a neighbour, Start from One/Split/Layer; one LCD per part (lowest keys first, 2×2 on iPhone); spares for seamless switching are parts 5–8; settings and presets from halves read as parts {#zone-map}
 - [ ] Hardware: 3–4 parts, dragging a split while playing, add/remove, Layers on part 3, presets, reconnect; seamless switching on parts 5–8 {#zone-map-hardware}
-- [x] Dropped: the patch multi-effect. The GO:KEYS has no MFX, so nothing to offer {#mfx-experiment}
+- [x] ~~Dropped: the patch multi-effect. The GO:KEYS has no MFX~~ Wrong: it runs the JUNO-DS's three performance MFX. Read and heard on 2026-12-03 with `tools/probes/mfx.py`: a sound's own MFX, and a type and its parameters written by the script, MFX3 after MFX1 (see docs/go-keys-midi.md, "Multi-effects") {#mfx-experiment}
+- [x] Plan the app's MFX: in docs/plans/mfx.md, tracked in Blume {#mfx-plan}
 - [ ] Parked: saving edited sounds to the keyboard's user patch slots (overwrites stored data; needs a backup and a check) {#user-patches}
 ### Separation of concerns (2026-11-23)
 - [x] Displays described by the core (`DisplayView`), one Swift display view {#soc-displays}

@@ -77,6 +77,40 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
 - **Levels: checked.** They write, read back, and are audible: an A/B test of reverb level 0 and 127 every 3 seconds.
 - **Types: heard once their parameters are written.** Writing the reverb type alone (0–7) changed nothing, in two runs by ear. A type takes effect with its parameters written too: the reverb's DELAY and the JUNO-DS's own chorus were both heard that way (see "Delay through the chorus" and "The chorus" below).
 
+### Multi-effects (MFX): three units, JUNO-DS addresses
+
+The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementation p. 20 onwards; types and parameters in the Parameter Guide, pp. 24 and 40–57). Read and heard on 3 December 2026 with `tools/probes/mfx.py` (everything restored after).
+
+| Address | Setting | Read on the GO:KEYS |
+|---|---|---|
+| `01 00 00 0A–0C` | Setup: MFX1–3 switch | 1, 1, 0 |
+| `10 00 00 30–32` | MFX1–3 source: 0 the performance's settings, n part n's sound's own MFX | 1, 2, 0 |
+| `10 00 00 35–36` | MFX2–3 control channel (16 = off) | 16, 16 |
+| `10 00 00 37` | MFX structure, how the units connect (0–15 for TYPE01–16) | 7 (TYPE08) |
+| `10 00 02 00` / `08 00` / `0A 00` | MFX1 / MFX2 / MFX3, `91` bytes each | MFX3: SUPER FILTER, high-pass |
+| Part `1F` | Output assign: 0 MFX, 1 A (direct), … 13 the sound's | **0** on parts 1–8 (GO:Plus says 1) |
+| Part `20` | Output MFX select: MFX1–3 | 1, 2, 3, 3, then 3 on parts 5–8 |
+
+- **An MFX block:**
+  - type `00` (0 THRU … 80 BIT CRUSHER);
+  - dry (output) level `01`, chorus and reverb sends `02`/`03`, output assign `04`;
+  - four controls from `05` (source, sens as 1–127), the source being off, a CC, bend, aftertouch or SYS CTRL 1–4 as for matrix control; then the parameter each control drives, `0D…10`;
+  - 32 parameters from `11`, 4 nibbles each, value + 32768. A sound's own MFX is the same block at `11 …02 00` in its patch.
+- **The parameters are the Parameter Guide's list in order, with two hidden things:**
+  - A rate that can be a note value takes 3 slots: a Hz/note switch, the Hz value, the note value. SUPER FILTER read type 2 (HPF), slope 2 (−36 dB), cutoff 60, resonance 20, gain 0, modulation off, wave 0, rate note (1), 128, 18, depth 127, attack 0, level 127.
+  - ±15 dB gains are written 0–30. DISTORTION as read in SH Sqr Lead: drive 111, amp type 1 (BUILT-IN), low gain 18 (+3 dB), high gain 15 (0 dB), pan 64, level 34.
+  - Slots past a type's own list keep leftovers from earlier types, so write a type's whole list.
+- **Heard:**
+  - **Flanger EP's own 2BAND FLANGER,** with part 1 switched between MFX (0) and direct (1) every 3 seconds.
+  - **SH Sqr Lead's own DISTORTION:** the same test on part 2 through MFX2, with its Setup switch turned on. Which part the keys were playing wasn't checked, so this needs repeating.
+  - **A DISTORTION written by the script** (type 36 and its six parameters, above) into MFX3 is heard.
+  - **MFX3 is after MFX1:** only zone 1 was on, part 1 going to MFX1. Toggling part 3's output changed nothing, but switching MFX3's type between DISTORTION and THRU did. So with structure TYPE08, MFX3 processes what comes out of MFX1, and likely MFX2's too.
+- **Not yet known:**
+  - whether the Setup switches do anything;
+  - the other 15 structures;
+  - the MFX controls (could the red pad, SYS CTRL 1, drive an MFX setting?);
+  - which types sound right on the GO:KEYS.
+
 ## Each part's sound: the temporary patch (`11 …`, JUNO-DS layout)
 
 The GO:KEYS takes the JUNO-DS's full patch map. [GO Tone Bridge](https://github.com/madbadware/go-tone-bridge) relies on this to let Roland's JUNO-DS Tone Manager edit GO:KEYS sounds, and GO:Plus calls this address `PATCH_ADDRESS_BASE`. The layout is in Roland's [JUNO-DS MIDI Implementation](https://static.roland.com/assets/media/pdf/JUNO-DS_MIDI_Imple_eng02_W.pdf) ("Patch Common", "Patch TMT", "Patch Tone").
@@ -87,7 +121,7 @@ The GO:KEYS takes the JUNO-DS's full patch map. [GO Tone Bridge](https://github.
   | Offset | Block | Size |
   |---|---|---|
   | `00 00 00` | Common | `50` |
-  | `00 02 00` | MFX (the GO:KEYS has no multi-effect; not used) | |
+  | `00 02 00` | The sound's own MFX (see "Multi-effects" above) | `01 11` |
   | `00 04 00` | Chorus | |
   | `00 06 00` | Reverb | |
   | `00 10 00` | Tone mix table | `29` |
