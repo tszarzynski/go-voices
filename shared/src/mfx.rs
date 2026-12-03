@@ -12,9 +12,10 @@
 //! - ±15 dB gains are written 0–30, rates in 0.05 Hz steps from 1, and a
 //!   few settings index a table (cutoff frequencies, pre-delays).
 //!
-//! Checked on a GO:KEYS: DISTORTION (SH Sqr Lead's own, read and written
-//! back) and SUPER FILTER (read). The defaults are provisional until the
-//! factory sounds' own are read (docs/plans/mfx.md, `#mfx-scan`).
+//! Checked on a GO:KEYS: every type's layout against the factory sounds'
+//! own (`tools/probes/mfx.py scan`), the first twelve also by ear. The
+//! seven added after them (Equalizer to 3-tap delay) take their layouts
+//! from the same INTEGRA-7 maps, matched by name: its numbers differ.
 
 use alloc::{format, string::String, vec::Vec};
 
@@ -68,6 +69,13 @@ pub enum Scale {
     /// 0 to 1300 ms, then the note values (1301 on): written as its switch,
     /// the time and the note.
     Time,
+    /// 0 to 2600 ms, then the note values (2601 on), as [`Self::Time`].
+    LongTime,
+    /// 0 to the given dB, written as it is.
+    Decibels(i16),
+    /// Either side of the given middle, written 0 to twice it: `−20` to
+    /// `+20`.
+    Signed(i16),
     /// One of [`FREQUENCIES`].
     Frequency,
     /// One of [`FREQUENCIES`], or past them Bypass.
@@ -97,6 +105,7 @@ pub const FREQUENCIES: [u16; 17] = [
 /// The last rate in Hz, and the last time in ms: past them, note values.
 const LAST_HZ: i16 = 200;
 const LAST_MS: i16 = 1300;
+const LAST_LONG_MS: i16 = 2600;
 
 /// A rate or time's own value while it's set to a note: one that sounds
 /// right if the switch is ever turned back.
@@ -132,8 +141,22 @@ const fn rate_note(index: usize) -> i16 {
     LAST_HZ + 1 + index as i16
 }
 
+/// The note value `NOTES[index]` as a time's value; `long`, a time to
+/// 2600 ms.
+#[expect(
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    reason = "an index into NOTES"
+)]
+const fn time_note(index: usize, long: bool) -> i16 {
+    (if long { LAST_LONG_MS } else { LAST_MS }) + 1 + index as i16
+}
+
+const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
+const NORMAL_CROSS: &[&str] = &["Normal", "Cross"];
+
 /// The effects the app offers, in the order it lists them.
-pub const TYPES: [EffectType; 12] = [
+pub const TYPES: [EffectType; 19] = [
     EffectType {
         number: 5,
         name: "Super filter",
@@ -309,7 +332,7 @@ pub const TYPES: [EffectType; 12] = [
             param("Right", 4, Scale::Time, 600),
             param("Left phase", 6, Scale::Named(NORMAL_INVERT), 0),
             param("Right phase", 7, Scale::Named(NORMAL_INVERT), 0),
-            param("Feedback mode", 8, Scale::Named(&["Normal", "Cross"]), 0),
+            param("Feedback mode", 8, Scale::Named(NORMAL_CROSS), 0),
             param("Feedback", 9, Scale::Feedback, 59),
             param("Damping", 10, Scale::Damping, 17),
             param("Low gain", 11, Scale::Gain, 15),
@@ -343,6 +366,124 @@ pub const TYPES: [EffectType; 12] = [
             level(13),
         ],
     },
+    // Added after the first twelve, the factory sounds' most used: a
+    // preset keeps a type by its place in this list, so new ones go last.
+    EffectType {
+        number: 1,
+        name: "Equalizer",
+        settings: &[
+            param("Low freq", 0, Scale::Named(&["200 Hz", "400 Hz"]), 1),
+            param("Low gain", 1, Scale::Gain, 15),
+            param("Mid 1 freq", 2, Scale::Frequency, 7),
+            param("Mid 1 gain", 3, Scale::Gain, 15),
+            param("Mid 1 Q", 4, Scale::Named(EQ_Q), 0),
+            param("Mid 2 freq", 5, Scale::Frequency, 10),
+            param("Mid 2 gain", 6, Scale::Gain, 15),
+            param("Mid 2 Q", 7, Scale::Named(EQ_Q), 0),
+            param(
+                "High freq",
+                8,
+                Scale::Named(&["2 kHz", "4 kHz", "8 kHz"]),
+                1,
+            ),
+            param("High gain", 9, Scale::Gain, 15),
+            level(10),
+        ],
+    },
+    EffectType {
+        number: 4,
+        name: "Low boost",
+        settings: &[
+            param(
+                "Frequency",
+                0,
+                Scale::Named(&[
+                    "50 Hz", "56 Hz", "63 Hz", "71 Hz", "80 Hz", "90 Hz", "100 Hz", "112 Hz",
+                    "125 Hz",
+                ]),
+                4,
+            ),
+            param("Boost", 1, Scale::Decibels(12), 6),
+            param("Width", 2, Scale::Named(&["Wide", "Mid", "Narrow"]), 0),
+            param("Low gain", 3, Scale::Gain, 15),
+            param("High gain", 4, Scale::Gain, 15),
+            level(5),
+        ],
+    },
+    EffectType {
+        number: 7,
+        name: "Enhancer",
+        settings: &[
+            param("Sensitivity", 0, Scale::Plain(0, 127), 64),
+            param("Amount", 1, Scale::Plain(0, 127), 64),
+            param("Low gain", 2, Scale::Gain, 15),
+            param("High gain", 3, Scale::Gain, 15),
+            level(4),
+        ],
+    },
+    EffectType {
+        number: 40,
+        name: "Compressor",
+        settings: &[
+            param("Attack", 0, Scale::Plain(0, 127), 20),
+            param("Threshold", 1, Scale::Plain(0, 127), 64),
+            param("Post gain", 2, Scale::Decibels(18), 6),
+            param("Low gain", 3, Scale::Gain, 15),
+            param("High gain", 4, Scale::Gain, 15),
+            level(5),
+        ],
+    },
+    EffectType {
+        number: 26,
+        name: "Hexa-chorus",
+        settings: &[
+            param("Pre-delay", 0, Scale::PreDelay, 20),
+            param("Rate", 2, Scale::Rate, 10),
+            param("Depth", 4, Scale::Plain(0, 127), 30),
+            param("Pre-delay spread", 5, Scale::Plain(0, 20), 0),
+            param("Depth spread", 6, Scale::Signed(20), 20),
+            param("Pan spread", 7, Scale::Plain(0, 20), 20),
+            param("Balance", 8, Scale::Balance, 50),
+            level(9),
+        ],
+    },
+    EffectType {
+        number: 46,
+        name: "Mod delay",
+        settings: &[
+            param("Left", 1, Scale::Time, time_note(12, false)),
+            param("Right", 4, Scale::Time, time_note(12, false)),
+            param("Feedback mode", 6, Scale::Named(NORMAL_CROSS), 0),
+            param("Feedback", 7, Scale::Feedback, 59),
+            param("Damping", 8, Scale::Damping, 17),
+            param("Rate", 10, Scale::Rate, 10),
+            param("Depth", 12, Scale::Plain(0, 127), 20),
+            param("Phase", 13, Scale::Phase, 90),
+            param("Low gain", 14, Scale::Gain, 15),
+            param("High gain", 15, Scale::Gain, 15),
+            param("Balance", 16, Scale::Balance, 50),
+            level(17),
+        ],
+    },
+    EffectType {
+        number: 47,
+        name: "3-tap delay",
+        settings: &[
+            // An eighth, a quarter and a half, as most factory sounds have.
+            param("Left", 1, Scale::LongTime, time_note(9, true)),
+            param("Right", 4, Scale::LongTime, time_note(12, true)),
+            param("Centre", 7, Scale::LongTime, time_note(15, true)),
+            param("Feedback", 9, Scale::Feedback, 59),
+            param("Damping", 10, Scale::Damping, 17),
+            param("Left level", 11, Scale::Plain(0, 127), 127),
+            param("Right level", 12, Scale::Plain(0, 127), 127),
+            param("Centre level", 13, Scale::Plain(0, 127), 127),
+            param("Low gain", 14, Scale::Gain, 15),
+            param("High gain", 15, Scale::Gain, 15),
+            param("Balance", 16, Scale::Balance, 50),
+            level(17),
+        ],
+    },
 ];
 
 /// The type with Roland's number `number`, if the app offers it.
@@ -370,6 +511,15 @@ impl EffectType {
     #[must_use]
     pub fn section(&self, param: &Param) -> &'static str {
         match (self.name, param.label) {
+            ("Equalizer", "Low freq" | "Low gain") => "Low",
+            ("Equalizer", "High freq" | "High gain") => "High",
+            ("Equalizer", label) if label.starts_with("Mid 1") => "Mid 1",
+            ("Equalizer", label) if label.starts_with("Mid 2") => "Mid 2",
+            ("Compressor", "Attack" | "Threshold" | "Post gain") => "Compressor",
+            ("Enhancer", "Sensitivity" | "Amount") => "Enhancer",
+            ("Low boost", "Frequency" | "Boost" | "Width") => "Boost",
+            (_, label) if label.ends_with("spread") => "Spread",
+            ("3-tap delay", label) if label.ends_with("level") && label != "Level" => "Tap levels",
             (_, label) if label.starts_with("Step") => "Pattern",
             (_, label) if label.starts_with("Woofer") => "Woofer",
             (_, label) if label.starts_with("Tweeter") => "Tweeter",
@@ -388,10 +538,14 @@ impl EffectType {
             ("Slicer", "Sync to notes" | "Threshold") => "Trigger",
             ("Slicer", _) => "Slicer",
             ("Rotary", _) => "Speed",
-            ("Delay", "Feedback mode" | "Feedback" | "Damping") => "Feedback",
-            (_, "Pre-delay" | "Feedback" | "Left" | "Right" | "Left phase" | "Right phase") => {
-                "Delay"
+            ("Delay" | "Mod delay" | "3-tap delay", "Feedback mode" | "Feedback" | "Damping") => {
+                "Feedback"
             }
+            (
+                _,
+                "Pre-delay" | "Feedback" | "Left" | "Right" | "Centre" | "Left phase"
+                | "Right phase",
+            ) => "Delay",
             (_, "Filter" | "Slope" | "Cutoff" | "Resonance" | "Gain") => "Filter",
             (_, "Wave" | "Rate" | "Depth" | "Phase" | "Sweep" | "Attack" | "Polarity") => {
                 "Modulation"
@@ -446,6 +600,14 @@ impl Param {
                 reason = "a short list"
             )]
             Scale::Time => (0, LAST_MS + NOTES.len() as i16),
+            #[expect(
+                clippy::cast_possible_wrap,
+                clippy::cast_possible_truncation,
+                reason = "a short list"
+            )]
+            Scale::LongTime => (0, LAST_LONG_MS + NOTES.len() as i16),
+            Scale::Decibels(high) => (0, high),
+            Scale::Signed(middle) => (0, middle * 2),
             Scale::Frequency => (0, 16),
             Scale::Damping => (0, 17),
             Scale::PreDelay => (0, 125),
@@ -503,7 +665,10 @@ impl Param {
                 format!("{}.{:02} Hz", value * 5 / 100, value * 5 % 100)
             }
             Scale::Time if value > LAST_MS => note(value - LAST_MS - 1),
-            Scale::Time => format!("{value} ms"),
+            Scale::LongTime if value > LAST_LONG_MS => note(value - LAST_LONG_MS - 1),
+            Scale::Time | Scale::LongTime => format!("{value} ms"),
+            Scale::Decibels(_) => format!("{} dB", codec::number(value, true)),
+            Scale::Signed(middle) => codec::number(value - middle, true),
             Scale::Frequency | Scale::Damping => frequency(value),
             Scale::PreDelay => {
                 let tenths = pre_delay_tenths(value);
@@ -519,12 +684,7 @@ impl Param {
     /// and its note, for a rate or time that can be a note value.
     fn write(&self, value: i16, parameters: &mut [i16; PARAMETERS]) {
         let slot = usize::from(self.slot);
-        let free = match self.scale {
-            Scale::Rate => Some((LAST_HZ, RATE_WHILE_NOTE)),
-            Scale::Time => Some((LAST_MS, TIME_WHILE_NOTE)),
-            _ => None,
-        };
-        match free {
+        match self.scale.free() {
             Some((last, _)) if value <= last => {
                 parameters[slot - 1] = 0;
                 parameters[slot] = value;
@@ -535,6 +695,20 @@ impl Param {
                 parameters[slot + 1] = value - last - 1;
             }
             None => parameters[slot] = value,
+        }
+    }
+}
+
+impl Scale {
+    /// For a rate or time that can be a note value: its last own value
+    /// (past it, the notes), and the own value written while it's a note.
+    #[must_use]
+    pub const fn free(self) -> Option<(i16, i16)> {
+        match self {
+            Self::Rate => Some((LAST_HZ, RATE_WHILE_NOTE)),
+            Self::Time => Some((LAST_MS, TIME_WHILE_NOTE)),
+            Self::LongTime => Some((LAST_LONG_MS, TIME_WHILE_NOTE)),
+            _ => None,
         }
     }
 }
@@ -581,6 +755,13 @@ mod tests {
         assert_eq!(names(11), ["Phaser", "Modulation", "EQ", "Output"]);
         assert_eq!(names(43), ["Delay", "Feedback", "EQ", "Output"]);
         assert_eq!(names(21), ["Speed", "Woofer", "Tweeter", "Output"]);
+        assert_eq!(names(1), ["Low", "Mid 1", "Mid 2", "High", "Output"]);
+        assert_eq!(names(40), ["Compressor", "EQ", "Output"]);
+        assert_eq!(names(26), ["Delay", "Modulation", "Spread", "Output"]);
+        assert_eq!(
+            names(47),
+            ["Delay", "Feedback", "Tap levels", "EQ", "Output"]
+        );
     }
 
     use super::*;
@@ -631,15 +812,70 @@ mod tests {
         assert_eq!(delay.settings[0].text(450), "450 ms");
     }
 
+    /// A setting's value as a sound's own `read` parameters hold it: a
+    /// rate or time set to a note, its note.
+    fn read_value(param: &Param, read: &[i16]) -> i16 {
+        let slot = usize::from(param.slot);
+        match param.scale.free() {
+            Some((last, _)) if read[slot - 1] == 1 => last + 1 + read[slot + 1],
+            _ => read[slot],
+        }
+    }
+
+    #[test]
+    fn the_added_types_write_back_what_factory_sounds_hold() {
+        // Each read from a GO:KEYS (tools/probes/mfx.py scan): written back
+        // as read, but for the half of a rate or time the keyboard ignores:
+        // its own value while it's on a note, its note while it isn't.
+        let sounds: [(u8, &str, &[i16]); 7] = [
+            (1, "88StageGrand", &[1, 19, 4, 15, 0, 10, 15, 0, 1, 15, 127]),
+            (4, "Fretless Bs1", &[4, 2, 0, 15, 15, 127]),
+            (7, "JUNO Piano 2", &[100, 50, 23, 17, 127]),
+            (26, "FM EP 1", &[0, 0, 6, 18, 64, 0, 16, 5, 100, 127]),
+            (40, "Crummy Organ", &[0, 100, 4, 18, 15, 127]),
+            (
+                46,
+                "EP Stack",
+                &[
+                    1, 600, 7, 1, 600, 4, 0, 59, 17, 0, 10, 18, 20, 90, 25, 18, 50, 127,
+                ],
+            ),
+            (
+                47,
+                "AmbientPiano",
+                &[
+                    1, 400, 10, 1, 800, 13, 1, 1200, 15, 64, 16, 127, 127, 127, 15, 15, 15, 127,
+                ],
+            ),
+        ];
+        for (number, sound, read) in sounds {
+            let kind = find(number).unwrap_or_else(|| panic!("type {number}"));
+            let written = kind.parameters(|index| read_value(&kind.settings[index], read));
+            for (slot, (&got, &want)) in written.iter().zip(read).enumerate() {
+                let ignored = kind.settings.iter().any(|param| {
+                    let own = usize::from(param.slot);
+                    param.scale.free().is_some()
+                        && (own == slot && read[own - 1] == 1
+                            || own + 1 == slot && read[own - 1] == 0)
+                });
+                if !ignored {
+                    assert_eq!(got, want, "{sound} ({}) slot {slot}", kind.name);
+                }
+            }
+            assert!(written[read.len()..].iter().all(|&p| p == 0), "{sound}");
+        }
+    }
+
     #[test]
     fn every_type_fits_and_its_settings_don_t_overlap() {
         for kind in &TYPES {
             let mut used = [false; PARAMETERS];
             for param in kind.settings {
                 let slot = usize::from(param.slot);
-                let slots = match param.scale {
-                    Scale::Rate | Scale::Time => slot - 1..=slot + 1,
-                    _ => slot..=slot,
+                let slots = if param.scale.free().is_some() {
+                    slot - 1..=slot + 1
+                } else {
+                    slot..=slot
                 };
                 for slot in slots {
                     assert!(
