@@ -8,3 +8,8 @@ apple/build/
 apple/Local.xcconfig
 
 .DS_Store
+
+# What tools/probes/mfx.py reads off a keyboard: snapshots to restore, scans
+mfx-snapshot-*.json
+mfx-scan-*.json
+mfx-table.tsv

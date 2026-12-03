@@ -315,20 +315,14 @@ fn each_part_resets_to_its_own_reverb() {
     let mut shell = Shell::connected();
     shell.send(Event::StartLayout(Layout::Split)); // editing part 2
     shell.send(Event::ToggleEditor);
-    let reverb = |shell: &mut Shell| {
-        shell
-            .view()
-            .editor
-            .unwrap()
-            .groups
-            .into_iter()
-            .find(|g| g.title == "Effect sends")
-            .unwrap()
-            .controls[0]
-            .clone()
+    let reverb = |shell: &mut Shell, part| {
+        find_control(
+            effect_settings(shell, EffectBlock::Part(part)),
+            Setting::Part(Control::ReverbSend),
+        )
     };
-    assert_eq!(reverb(&mut shell).value, 60, "part 2's own");
-    assert!(!reverb(&mut shell).edited);
+    assert_eq!(reverb(&mut shell, 1).value, 60, "part 2's own");
+    assert!(!reverb(&mut shell, 1).edited);
     shell.send(Event::SetControl {
         control: Control::ReverbSend,
         value: 0,
@@ -336,8 +330,7 @@ fn each_part_resets_to_its_own_reverb() {
     shell.sent.clear();
     shell.send(Event::ResetControl(Control::ReverbSend));
     shell.assert_sent(go_keys::setting(Scope::Part(2), Control::ReverbSend, 60));
-    shell.send(Event::EditPart(0));
-    assert_eq!(reverb(&mut shell).value, 50, "part 1's own");
+    assert_eq!(reverb(&mut shell, 0).value, 50, "part 1's own");
 }
 
 #[test]
@@ -470,11 +463,10 @@ fn a_part_setting_kept_as_the_keyboard_s_is_dropped() {
     let mut shell = Shell::with_settings(settings);
     shell.connect_keyboard(); // would panic writing Level to the keyboard
     shell.send(Event::ToggleEditor);
-    shell.send(Event::ShowKeyboard(true));
-    let view = shell.view();
-    let editor = view.editor.unwrap();
-    assert_eq!(view.keyboard.unwrap()[0].controls[2].text, "90");
+    let editor = shell.view().editor.unwrap();
     assert_eq!(editor.groups[0].controls[0].text, "100");
+    let level = effect_text(&mut shell, EffectBlock::Reverb, Control::ReverbLevel);
+    assert_eq!(level, "90");
 }
 
 #[test]
@@ -677,7 +669,8 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
     );
     assert_eq!(part_text(&mut shell, 1, Control::Level), "80");
     assert_eq!(part_text(&mut shell, 1, Control::AnalogFeel), "40");
-    assert_eq!(part_text(&mut shell, 1, Control::ReverbSend), "50");
+    let reverb = effect_text(&mut shell, EffectBlock::Part(1), Control::ReverbSend);
+    assert_eq!(reverb, "50");
     shell.send(Event::ShowTab(Tab::Layers));
     assert!(layers(&shell).cards.iter().any(|card| card.edited));
 

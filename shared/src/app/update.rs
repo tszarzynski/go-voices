@@ -614,9 +614,11 @@ pub(super) fn open(model: &mut Model, place: Place) -> Command<Effect, Event> {
 /// ends when the panel shows something else.
 pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
     let bytes = match *event {
-        Event::EditPart(_) | Event::OpenEditor(_) | Event::ToggleEditor | Event::ShowTab(_) => {
-            layers::end_solo(model)
-        }
+        Event::EditPart(_)
+        | Event::OpenEditor(_)
+        | Event::ToggleEditor
+        | Event::ShowTab(_)
+        | Event::ShowEffectBlock(EffectBlock::Part(_)) => layers::end_solo(model),
         Event::SoloLayer(layer) => layers::solo(model, layer),
         _ => Vec::new(),
     };
@@ -634,6 +636,13 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
             layers::ask_again(model);
         }
         Event::ShowKeyboard(open) => model.keyboard_sheet = open,
+        Event::ShowEffects(open) => model.effects_sheet = open,
+        Event::ShowEffectBlock(block) => {
+            if let EffectBlock::Part(part) = block {
+                model.editing = usize::from(part).min(model.parts.len() - 1);
+            }
+            model.effect_block = block;
+        }
         // Picking a layer edits it alone.
         Event::SelectLayer(layer) => {
             model.layer = layer.min(layer::LAYERS - 1);

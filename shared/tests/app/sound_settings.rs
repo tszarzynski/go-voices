@@ -265,20 +265,25 @@ fn each_setting_says_how_it_is_set() {
     assert_eq!(kind(&shell, Control::Mono), ControlKind::Choices);
 
     // Two choices: one pad, on at the second.
-    shell.send(Event::ShowKeyboard(true));
-    let reverb = |shell: &Shell| {
+    let reverb = |shell: &mut Shell| {
         find_control(
-            shell.view().keyboard.unwrap(),
+            effect_settings(shell, EffectBlock::Reverb),
             Setting::Part(Control::ReverbSwitch),
         )
         .kind
     };
-    assert_eq!(reverb(&shell), ControlKind::Toggle { on: true, next: 0 });
+    assert_eq!(
+        reverb(&mut shell),
+        ControlKind::Toggle { on: true, next: 0 }
+    );
     shell.send(Event::SetControl {
         control: Control::ReverbSwitch,
         value: 0,
     });
-    assert_eq!(reverb(&shell), ControlKind::Toggle { on: false, next: 1 });
+    assert_eq!(
+        reverb(&mut shell),
+        ControlKind::Toggle { on: false, next: 1 }
+    );
 }
 
 /// The Changed tab's part settings: each one's name and value.

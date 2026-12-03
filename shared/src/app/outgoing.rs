@@ -99,7 +99,11 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
         let n = u8::try_from(n).unwrap_or_default();
         model.value(Control::EffectSetting(unit, n))
     });
-    go_keys::effect(unit, Some((kind.number, &parameters)))
+    let sends = go_keys::Sends {
+        chorus: model.value(Control::EffectChorus(unit)),
+        reverb: model.value(Control::EffectReverb(unit)),
+    };
+    go_keys::effect(unit, Some((kind.number, &parameters, sends)))
 }
 
 /// Every effect: each one (`all`, a preset recalled), or on connect only

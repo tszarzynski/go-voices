@@ -124,6 +124,11 @@ pub enum Control {
     /// An effect's setting, the `n`th of its type's: what it is depends on
     /// the type.
     EffectSetting(Unit, u8),
+    /// How much of what comes out of an effect goes on to the reverb,
+    /// besides each part's own send (which takes the part before it).
+    EffectReverb(Unit),
+    /// How much of what comes out of an effect goes on to the chorus.
+    EffectChorus(Unit),
 }
 
 /// One of the keyboard's three multi-effects: two the parts choose
@@ -172,6 +177,21 @@ impl Unit {
             .ok()
             .and_then(|index| mfx::TYPES.get(index))
     }
+}
+
+/// What the Effects sheet shows the settings of: a part (its effect and
+/// sends), a multi-effect, or the chorus or reverb.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum EffectBlock {
+    /// Part `n` (from 0), which it then edits.
+    Part(u8),
+    /// A multi-effect.
+    Unit(Unit),
+    /// The keyboard's chorus.
+    Chorus,
+    /// The keyboard's reverb.
+    Reverb,
 }
 
 /// An effect type's choices: the sound's own effect, then every type.
@@ -509,7 +529,10 @@ impl Control {
             // Output MFX Select; Output Assign is MFX (0) on every part
             // (read from a GO:KEYS), so this alone routes the part.
             Self::Effect => Target::Part(0x20),
-            Self::EffectType(unit) | Self::EffectSetting(unit, _) => Target::Effect(unit),
+            Self::EffectType(unit)
+            | Self::EffectSetting(unit, _)
+            | Self::EffectReverb(unit)
+            | Self::EffectChorus(unit) => Target::Effect(unit),
         }
     }
 
@@ -582,6 +605,8 @@ impl Control {
             | Self::Pan
             | Self::ReverbSend
             | Self::ChorusSend
+            | Self::EffectReverb(_)
+            | Self::EffectChorus(_)
             | Self::ReverbLevel
             | Self::ChorusLevel
             | Self::ReverbTime
@@ -683,6 +708,9 @@ impl Control {
             | Self::VibratoDepth
             | Self::VibratoDelay
             | Self::ChorusSend
+            // The keyboard's own: nothing of an effect sent on.
+            | Self::EffectReverb(_)
+            | Self::EffectChorus(_)
             | Self::Octave
             | Self::CoarseTune
             | Self::FineTune
@@ -743,6 +771,12 @@ impl Control {
             Self::VibratoDepth => "Deeper (up) or shallower (down) vibrato than the sound's own.",
             Self::VibratoDelay => {
                 "Vibrato comes in later (up) or sooner (down) after a note starts."
+            }
+            Self::EffectReverb(_) => {
+                "How much of what comes out of this effect goes to the reverb, besides each part's own send."
+            }
+            Self::EffectChorus(_) => {
+                "How much of what comes out of this effect goes to the chorus, besides each part's own send."
             }
             Self::ReverbSend => "How much of this part goes to the reverb: the room around it.",
             Self::ChorusSend => {
@@ -847,8 +881,8 @@ impl Control {
             Self::VibratoRate | Self::ChorusRate => "Rate",
             Self::VibratoDepth | Self::ChorusDepth => "Depth",
             Self::VibratoDelay => "Delay",
-            Self::ReverbSend => "Reverb",
-            Self::ChorusSend => "Chorus",
+            Self::ReverbSend | Self::EffectReverb(_) => "Reverb",
+            Self::ChorusSend | Self::EffectChorus(_) => "Chorus",
             // In its own card, Reverb or Chorus.
             Self::ReverbSwitch | Self::ChorusSwitch => "Switch",
             Self::Octave => "Octave",
@@ -883,6 +917,8 @@ impl Control {
             Self::VibratoDelay => "Vibrato delay",
             Self::ReverbSend => "Reverb send",
             Self::ChorusSend => "Chorus send",
+            Self::EffectReverb(_) => "Effect reverb send",
+            Self::EffectChorus(_) => "Effect chorus send",
             Self::CoarseTune => "Coarse tune",
             Self::FineTune => "Fine tune",
             Self::TuningKey => "Scale key",

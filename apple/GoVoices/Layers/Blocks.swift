@@ -209,6 +209,69 @@ extension BlockView {
     }
 }
 
+/// A block's face, as both diagrams (Layers, Effects) draw it: its symbol
+/// and name, its summary, more of it, then anything of its own; at least
+/// `BlockType.height`, and as tall as its row. Plain silver, lit while
+/// picked, marked when changed.
+struct BlockFace<Extra: View>: View {
+    let symbol: String
+    let name: String
+    let summary: String
+    var detail = ""
+    let selected: Bool
+    let edited: Bool
+    /// Its least height: `BlockType.height` unless given.
+    var height: CGFloat?
+    /// Under the rest, in the block's colours.
+    @ViewBuilder var extra: (Pad) -> Extra
+
+    var body: some View {
+        let pad = Pad.picked(selected)
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
+            HStack(spacing: GoKeys.tight) {
+                Image(systemName: symbol)
+                    .font(.system(size: GoKeys.t(12), weight: .semibold))
+                    .foregroundStyle(pad.dim)
+                Text(caps: name).goKeys(.label, color: pad.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if edited {
+                    ChangedDot(pad: pad)
+                }
+            }
+            // Its main settings lead, on one line; the rest smaller.
+            Text(summary).font(BlockType.summary).foregroundStyle(pad.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if !detail.isEmpty {
+                Text(detail).goKeys(.readout, color: pad.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            extra(pad)
+        }
+        .frame(maxWidth: .infinity, minHeight: height ?? BlockType.height, maxHeight: .infinity, alignment: .topLeading)
+        .padding(GoKeys.page)
+        .background(pad.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+        .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+    }
+}
+
+extension BlockFace where Extra == EmptyView {
+    init(
+        symbol: String, name: String, summary: String, detail: String = "", selected: Bool, edited: Bool,
+        height: CGFloat? = nil
+    ) {
+        self.init(
+            symbol: symbol, name: name, summary: summary, detail: detail, selected: selected, edited: edited,
+            height: height
+        ) { _ in
+            EmptyView()
+        }
+    }
+}
+
 /// One block of the diagram: its symbol and name, its summary, more of it,
 /// and what moves it or what it moves; at least `BlockType.height`, and as
 /// tall as its row. Plain silver, the part lanes' colour without their dots; lit in
@@ -227,29 +290,11 @@ struct BlockButton: View {
     }
 
     var body: some View {
-        let pad = Pad.picked(block.selected)
         Button { send(.showSection(block.section)) } label: {
-            VStack(alignment: .leading, spacing: GoKeys.tight) {
-                HStack(spacing: GoKeys.tight) {
-                    Image(systemName: block.symbol)
-                        .font(.system(size: GoKeys.t(12), weight: .semibold))
-                        .foregroundStyle(pad.dim)
-                    Text(caps: block.name).goKeys(.label, color: pad.dim)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if block.edited {
-                        ChangedDot(pad: pad)
-                    }
-                }
-                // Its main settings lead, on one line; the rest smaller.
-                Text(block.summary).font(BlockType.summary).foregroundStyle(pad.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if !block.detail.isEmpty {
-                    Text(block.detail).goKeys(.readout, color: pad.dim)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
+            BlockFace(
+                symbol: block.symbol, name: block.name, summary: block.summary, detail: block.detail,
+                selected: block.selected, edited: block.edited
+            ) { pad in
                 // The amp's envelope, drawn small, as its card draws it.
                 if !block.shape.isEmpty {
                     EnvelopeShape(points: block.shape, color: pad.dim, framed: false)
@@ -262,10 +307,6 @@ struct BlockButton: View {
                         .foregroundStyle(pad.text)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: BlockType.height, maxHeight: .infinity, alignment: .topLeading)
-            .padding(GoKeys.page)
-            .background(pad.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
-            .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()

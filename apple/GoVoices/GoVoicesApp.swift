@@ -70,24 +70,59 @@ struct GoVoicesApp: App {
         #if os(macOS)
         Window("About Go:Voices", id: "about") {
             AboutView()
-                .frame(width: 440, height: 600)
+                .frame(width: 400)
+                .fixedSize(horizontal: false, vertical: true)
                 .preferredColorScheme(.dark)
+                .closeButtonOnly()
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
 
-        Window("Go:Voices Help", id: "help") {
-            HelpView()
-                .frame(minWidth: 480, minHeight: 480)
+        Window("Effects", id: EffectsWindow.id) {
+            EffectsWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }
-        .defaultSize(width: 608, height: 760)
-        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 940, height: 760)
+
+        Window("Go:Voices Help", id: "help") {
+            HelpView()
+                // Opens as wide as its cards and their margins, at the text
+                // size in use.
+                .frame(minWidth: 480, idealWidth: HelpView.width, minHeight: 480, idealHeight: 760)
+                .preferredColorScheme(.dark)
+                .closeButtonOnly()
+        }
         #endif
     }
 }
 
 #if os(macOS)
+extension View {
+    /// Its window's minimise and zoom buttons greyed out, close alone
+    /// working, as for a panel (Help, About). Its edges still resize it.
+    func closeButtonOnly() -> some View {
+        background(WindowButtons())
+    }
+}
+
+/// Reaches the window it's in, once it's there, to turn off its minimise
+/// and zoom buttons.
+private struct WindowButtons: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            guard let window = view.window else { return }
+            window.standardWindowButton(.miniaturizeButton)?.isEnabled = false
+            window.standardWindowButton(.zoomButton)?.isEnabled = false
+            // Not into full screen either, which the zoom button would offer.
+            window.collectionBehavior.insert(.fullScreenNone)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 /// A menu item opening one of the app's other windows.
 private struct OpenWindowButton: View {
     let title: String

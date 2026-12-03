@@ -81,29 +81,19 @@ fn keyboard_settings_are_shared_and_sent_when_it_connects() {
     shell.send(Event::ShowKeyboard(true));
     let keyboard = shell.view().keyboard.unwrap();
     let titles: Vec<&str> = keyboard.iter().map(|g| g.title.as_str()).collect();
-    assert_eq!(
-        titles,
-        [
-            "Reverb",
-            "Chorus",
-            "Effect 1",
-            "Effect 2",
-            "Keyboard effect",
-            "Tempo"
-        ]
-    );
-    let chorus = keyboard[1]
-        .controls
-        .iter()
-        .find(|c| c.setting == Setting::Part(Control::ChorusSwitch))
-        .unwrap();
-    assert_eq!(chorus.text, "Off");
-    assert_eq!(keyboard[0].controls[2].text, "80");
+    assert_eq!(titles, ["Tempo"], "the effects have their own sheet");
+    // Nor the Effects sheet, until it's open.
+    assert!(shell.view().effects_sheet.is_none());
+    let chorus = effect_text(&mut shell, EffectBlock::Chorus, Control::ChorusSwitch);
+    assert_eq!(chorus, "Off");
+    let level = effect_text(&mut shell, EffectBlock::Reverb, Control::ReverbLevel);
+    assert_eq!(level, "80");
 
     // The same whichever part is being edited.
     shell.send(Event::StartLayout(Layout::Split));
     shell.send(Event::EditPart(1));
-    assert_eq!(shell.view().keyboard.unwrap()[0].controls[2].text, "80");
+    let level = effect_text(&mut shell, EffectBlock::Reverb, Control::ReverbLevel);
+    assert_eq!(level, "80");
 
     shell.sent.clear();
     shell.connect_keyboard();
@@ -134,13 +124,10 @@ fn edits_survive_a_relaunch() {
     let saved = shell.saved.clone().unwrap();
     let mut relaunched = Shell::with_settings(Some(saved));
     relaunched.send(Event::ToggleEditor);
-    relaunched.send(Event::ShowKeyboard(true));
     let view = relaunched.view();
-    assert_eq!(
-        view.editor.clone().unwrap().groups[0].controls[0].text,
-        "70"
-    );
-    assert_eq!(view.keyboard.unwrap()[0].controls[2].text, "100");
+    assert_eq!(view.editor.unwrap().groups[0].controls[0].text, "70");
+    let level = effect_text(&mut relaunched, EffectBlock::Reverb, Control::ReverbLevel);
+    assert_eq!(level, "100");
 }
 
 #[test]

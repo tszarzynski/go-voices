@@ -57,7 +57,17 @@ struct EditorPanel: View {
                     } else if let changes = editor.changed {
                         ChangedContent(changes: changes, send: send)
                     } else {
-                        ControlGrid(groups: editor.groups, send: send).settingsRule()
+                        VStack(alignment: .leading, spacing: GoKeys.section) {
+                            ControlGrid(groups: editor.groups, send: send)
+                            // Its effect and sends are set in Effects.
+                            Card(title: "Effects", icon: "wand.and.rays") {
+                                CardRow(title: editor.effects) {
+                                    EffectsButton(send: send) { Text("Open Effects") }
+                                        .buttonStyle(FlatButtonStyle())
+                                }
+                            }
+                        }
+                        .settingsRule()
                     }
                 }
                 .padding(GoKeys.page)

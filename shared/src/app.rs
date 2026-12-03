@@ -32,7 +32,7 @@ use crate::{
     layer::{self, LayerControl, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
-    part::{Control, Edits, Scope, Target, Unit},
+    part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Layout, Part},
     settings::{
         self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
@@ -219,6 +219,11 @@ pub enum Event {
     OpenEditor(u8),
     /// Open the keyboard sheet, or close it.
     ShowKeyboard(bool),
+    /// Open the Effects sheet, or close it.
+    ShowEffects(bool),
+    /// Show this block's settings in the Effects sheet: a part's edits
+    /// that part from then on, as `EditPart` does.
+    ShowEffectBlock(EffectBlock),
     /// Change a setting: of the part being edited, or of the whole
     /// keyboard.
     SetControl {
@@ -364,6 +369,11 @@ pub struct Model {
     /// Whether the keyboard sheet is open: its settings are only built
     /// while it is.
     pub(crate) keyboard_sheet: bool,
+    /// Whether the Effects sheet is open, built only while it is.
+    pub(crate) effects_sheet: bool,
+    /// The block whose settings the Effects sheet shows; a part's being
+    /// the part edited.
+    pub(crate) effect_block: EffectBlock,
     /// Whether the settings kept have been read: until they are, or if
     /// they can't be, nothing is saved over them.
     pub(crate) stored: Stored,
@@ -427,6 +437,8 @@ impl Default for Model {
             touched: BTreeSet::new(),
             editor: false,
             keyboard_sheet: false,
+            effects_sheet: false,
+            effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             tab: Tab::Part,
             layer: 0,
@@ -667,6 +679,7 @@ impl App for GoVoices {
 
 impl GoVoices {
     /// What an event does, a compare ended.
+    #[expect(clippy::too_many_lines, reason = "a table: one arm for each event")]
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform } => start(model, platform),
@@ -718,6 +731,8 @@ impl GoVoices {
             | Event::ToggleEditor
             | Event::OpenEditor(_)
             | Event::ShowKeyboard(_)
+            | Event::ShowEffects(_)
+            | Event::ShowEffectBlock(_)
             | Event::ShowTab(_)
             | Event::SelectLayer(_)
             | Event::SoloLayer(_)

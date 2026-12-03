@@ -50,31 +50,6 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
     }
 }
 
-/// The keyboard's reverb and chorus: each on or off, and its type.
-pub(super) fn effect_views(model: &Model) -> Vec<EffectView> {
-    [
-        (Control::ReverbSwitch, Control::ReverbType),
-        (Control::ChorusSwitch, Control::ChorusType),
-    ]
-    .into_iter()
-    .map(|(switch, kind)| {
-        let on = model.value(switch) == 1;
-        EffectView {
-            // Its card's title in the keyboard sheet.
-            name: Control::KEYBOARD_GROUPS
-                .iter()
-                .find(|group| group.controls.contains(&switch))
-                .map(|group| group.title.into())
-                .unwrap_or_default(),
-            control: switch,
-            on,
-            next: i16::from(!on),
-            type_text: kind.text(model.value(kind)),
-        }
-    })
-    .collect()
-}
-
 /// The octaves marked on a drawn keyboard: each C's key and name.
 pub(super) fn ticks() -> Vec<NoteTick> {
     go_keys::KEYS

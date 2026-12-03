@@ -134,6 +134,9 @@ struct Rows<Content: View>: View {
 struct Card<Content: View>: View {
     let title: String
     var icon: String?
+    /// Its well as tall as the card is given, for cards side by side to
+    /// match.
+    var fills = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -150,6 +153,7 @@ struct Card<Content: View>: View {
             .labelStyle(CardLabelStyle(hasIcon: icon != nil))
             .accessibilityAddTraits(.isHeader)
             Well { content }
+                .frame(maxHeight: fills ? .infinity : nil, alignment: .top)
         }
     }
 }

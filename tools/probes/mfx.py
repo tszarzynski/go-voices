@@ -6,6 +6,10 @@ performance map (JUNO-DS MIDI Implementation, p. 20 onwards).
     python3 tools/probes/mfx.py ab --mode patch   # A/B: the sound's own MFX
     python3 tools/probes/mfx.py ab --mode distortion
     python3 tools/probes/mfx.py restore mfx-snapshot-....json
+    python3 tools/probes/mfx.py pads              # read only: watch MFX3 while pads are held
+    python3 tools/probes/mfx.py sends --unit 1    # which reverb send counts, by ear
+    python3 tools/probes/mfx.py scan              # every catalogue sound's own MFX
+    python3 tools/probes/mfx.py summary mfx-scan-....json --table mfx-table.tsv
 
 `ab` saves everything it will touch, then every few seconds switches the
 part's Output Assign between MFX (0) and direct (A, 1) while you play. It
@@ -115,6 +119,9 @@ class Keyboard:
         self.inp.open_port(self._find(self.inp.get_ports(), port_hint))
         self.received = {}  # absolute address -> byte
         self.lock = threading.Lock()
+        self.log = False  # print what the keyboard sends of itself
+        self.reading = 0  # reads waiting for their reply: not logged
+        self.logged = {}  # (status, first data byte) -> when last printed
         self.inp.set_callback(self._on_message)
 
     @staticmethod
@@ -126,12 +133,28 @@ class Keyboard:
 
     def _on_message(self, event, _):
         msg = event[0]
+        if self.log and self._unprompted(msg):
+            print(f"  [keyboard sent] {hexs(msg)}", flush=True)
         if msg[:3] != [0xF0, 0x41, 0x10] or msg[3:7] != MODEL or msg[7] != 0x12:
             return
         start = to_int(msg[8:12])
         with self.lock:
             for i, byte in enumerate(msg[12:-2]):
                 self.received[start + i] = byte
+
+    def _unprompted(self, msg):
+        """Worth printing: not a note, clock or the reply to a read; a held
+        pad's stream of bends or controllers at most twice a second."""
+        if msg[0] & 0xF0 in (0x80, 0x90) or msg[0] in (0xF8, 0xFE):
+            return False
+        if msg[0] == 0xF0:
+            return self.reading == 0
+        key = (msg[0], msg[1] if len(msg) > 1 else None)
+        now = time.time()
+        if now - self.logged.get(key, 0) < 0.5:
+            return False
+        self.logged[key] = now
+        return True
 
     def send(self, msg):
         self.out.send_message(msg)
@@ -146,13 +169,19 @@ class Keyboard:
         with self.lock:
             for a in wanted:
                 self.received.pop(a, None)
-        self.send(rq1(address, size))
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            with self.lock:
-                if all(a in self.received for a in wanted):
-                    return [self.received[a] for a in wanted]
-            time.sleep(0.01)
+        self.reading += 1
+        try:
+            self.send(rq1(address, size))
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                with self.lock:
+                    if all(a in self.received for a in wanted):
+                        return [self.received[a] for a in wanted]
+                time.sleep(0.01)
+        finally:
+            # A moment for a late reply before logging again.
+            time.sleep(0.02)
+            self.reading -= 1
         with self.lock:
             got = [self.received.get(a) for a in wanted]
         n = sum(b is not None for b in got)
@@ -304,6 +333,191 @@ def cmd_ab(kb, args):
         print(f"(Snapshot kept in {path}; `restore {path}` puts it back again.)")
 
 
+def cmd_pads(kb, args):
+    """Read only, unless --set. Watches the switches, sources and MFX3 (and MFX1 and 2's
+    types) while you hold each performance pad, printing what changes."""
+    watched = [
+        ("setup MFX1-3/chorus/reverb switch", SETUP_MFX, 5),
+        ("perf sources + structure", PERF_SOURCES, 8),
+        ("perf MFX3", MFX[3], MFX_SIZE),
+        ("perf MFX1 type/sends", MFX[1], 5),
+        ("perf MFX2 type/sends", MFX[2], 5),
+    ]
+    snap = None
+    if args.set is not None:
+        # Writes: whether the pads keep the type set or put their own.
+        snap = snapshot(kb, [])
+        save(snap)
+        kb.write(MFX[3], [args.set])
+        kb.write(plus(SETUP_MFX, 2), [1])
+        time.sleep(0.3)
+        print(f"\nSet MFX3 to type {args.set} ({MFX_TYPES[args.set]}) and switched it on.")
+    kb.log = True
+    base = {name: kb.read(address, size) for name, address, size in watched}
+    for name, data in base.items():
+        print(describe(name, data))
+    print(f"\nNow hold each pad in turn for a few seconds, then let go. "
+          f"Watching for {args.seconds:g} s; Ctrl-C to stop.\n")
+    last = dict(base)
+    end = time.time() + args.seconds
+    try:
+        while time.time() < end:
+            for name, address, size in watched:
+                data = kb.read(address, size)
+                if data is None or data == last[name]:
+                    continue
+                changed = [i for i, (a, b) in enumerate(zip(last[name] or [], data)) if a != b]
+                print(f"{time.strftime('%H:%M:%S')} {name}: bytes {[hex(i) for i in changed]} changed")
+                print(describe(f"  now {name}", data))
+                last[name] = data
+            time.sleep(args.every)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        if snap is not None:
+            kb.log = False
+            restore(kb, snap)
+    if snap is None:
+        print("Done; nothing was written.")
+
+
+REVERB = [0x10, 0x00, 0x06, 0x00]  # performance reverb: type, level, …
+SETUP_REVERB = [0x01, 0x00, 0x00, 0x0E]
+
+
+def cmd_sends(kb, args):
+    """By ear: whether the reverb a part routed through an MFX gets comes
+    from the part's own send or the MFX's. Cycles three phases while you
+    play short notes; say which ones had reverb. Restores everything."""
+    n, unit = args.part, args.unit
+    snap = snapshot(kb, [n])
+    snap.append({"name": "setup reverb switch", "address": SETUP_REVERB, "data": kb.read(SETUP_REVERB, 1)})
+    snap.append({"name": "perf reverb type/level", "address": REVERB, "data": kb.read(REVERB, 2)})
+    path = save(snap)
+    phases = [
+        ("A  the part's reverb send 127, the effect's 0", 127, 0),
+        ("B  the part's reverb send 0, the effect's 127", 0, 127),
+        ("C  both 0 (no reverb expected)", 0, 0),
+    ]
+    try:
+        kb.write(SETUP_REVERB, [1])
+        kb.write(plus(REVERB, 1), [127])  # reverb level up: easy to hear
+        kb.write(plus(SETUP_MFX, unit - 1), [1])
+        kb.write(plus(PERF_SOURCES, unit - 1), [0])
+        block = distortion_block() if args.type == "distortion" else [0] + distortion_block()[1:]
+        kb.write(MFX[unit], block)
+        kb.write(plus(part(n), 0x1F), [0, unit - 1])  # into the MFX, this unit
+        print(f"\nPart {n} through MFX{unit} ({args.type}). Play short notes; "
+              f"each phase lasts {args.every:g} s. Ctrl-C to stop.\n")
+        if args.phase:
+            # One phase, held: easier to judge by ear than a cycle.
+            phases = [p for p in phases if p[0].startswith(args.phase)]
+        end = time.time() + args.seconds
+        while time.time() < end:
+            for label, part_send, unit_send in phases:
+                kb.write(plus(part(n), 0x1E), [part_send])
+                kb.write(plus(MFX[unit], 3), [unit_send])
+                print(label, flush=True)
+                time.sleep(args.every)
+                if time.time() >= end:
+                    break
+    except KeyboardInterrupt:
+        print()
+    finally:
+        restore(kb, snap)
+        print(f"(Snapshot kept in {path}.)")
+
+
+CATALOGUE = "catalogue/data/patches.tsv"
+APP_TYPES = {5, 11, 17, 18, 20, 21, 23, 24, 35, 36, 43, 55}
+
+
+def cmd_scan(kb, args):
+    """Picks every catalogue sound on a spare part (default 16, which
+    plays no keys) and reads the MFX it comes with. Saves them all to
+    mfx-scan-*.json, puts the part's sound back, then summarises."""
+    with open(args.catalogue) as f:
+        sounds = [line.rstrip("\n").split("\t") for line in f if line.strip()]
+    if args.limit:
+        sounds = sounds[: args.limit]
+    n = args.part
+    before = kb.read(plus(part(n), 0x04), 3)
+    print(f"Scanning {len(sounds)} sounds on part {n} (it was {before}); ~{len(sounds) * (args.delay + 0.15) / 60:.0f} min.")
+    found = []
+    try:
+        for i, (name, category, msb, lsb, pc) in enumerate(sounds):
+            kb.write(plus(part(n), 0x04), [int(msb), int(lsb), int(pc) - 1])
+            time.sleep(args.delay)
+            block = kb.read(patch_mfx(n), MFX_SIZE)
+            entry = {"name": name, "category": category, "msb": int(msb), "lsb": int(lsb), "pc": int(pc)}
+            if block is None or None in block:
+                entry["error"] = "no whole answer"
+            else:
+                entry |= {"type": block[0], "sends": block[1:4], "parameters": params(block)}
+            found.append(entry)
+            if i % 50 == 0:
+                print(f"  {i}/{len(sounds)} {name}: {entry.get('type', entry.get('error'))}", flush=True)
+    except KeyboardInterrupt:
+        print("\nStopped; saving what was read.")
+    finally:
+        if before and None not in before:
+            kb.write(plus(part(n), 0x04), before)
+    path = time.strftime("mfx-scan-%Y%m%d-%H%M%S.json")
+    with open(path, "w") as f:
+        json.dump(found, f, indent=1)
+    print(f"Saved {path}\n")
+    summarise(found)
+
+
+def app_table(path):
+    """The app's settings by (type, slot): label and default, from
+    `cargo run -q -p shared --example mfx_table`."""
+    table = {}
+    if path:
+        with open(path) as f:
+            for line in f:
+                number, _, slot, label, default = line.rstrip("\n").split("\t")
+                table[(int(number), int(slot))] = (label, int(default))
+    return table
+
+
+def summarise(found, table=None):
+    """Per type: how many sounds, and each parameter's range and commonest
+    value across them; the app's 12 types in full, the rest counted. With
+    the app's table, each slot's label and default beside them, and the
+    app's slots the keyboard never set marked."""
+    from collections import Counter, defaultdict
+
+    table = table or {}
+
+    by_type = defaultdict(list)
+    for entry in found:
+        if "type" in entry:
+            by_type[entry["type"]].append(entry)
+    errors = sum("error" in e for e in found)
+    print(f"{len(found)} sounds read, {errors} without a whole answer.")
+    for t in sorted(by_type, key=lambda t: (t not in APP_TYPES, t)):
+        entries = by_type[t]
+        name = MFX_TYPES[t] if t < len(MFX_TYPES) else "?"
+        if t not in APP_TYPES:
+            print(f"type {t:2} {name}: {len(entries)} sounds")
+            continue
+        print(f"\ntype {t:2} {name}: {len(entries)} sounds, e.g. {', '.join(e['name'] for e in entries[:4])}")
+        for slot in range(32):
+            values = [e["parameters"][slot] for e in entries]
+            app = table.get((t, slot))
+            if all(v == 0 for v in values) and app is None:
+                continue
+            common, count = Counter(values).most_common(1)[0]
+            ours = f"   app: {app[0]}, default {app[1]}" if app else ("   app: (none)" if table else "")
+            print(f"  slot {slot:2}: {min(values)}..{max(values)}, commonest {common} ({count}/{len(values)}){ours}")
+
+
+def cmd_summary(kb, args):
+    with open(args.file) as f:
+        summarise(json.load(f), app_table(args.table))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", default="GO:KEYS", help="part of the MIDI port name")
@@ -319,9 +533,33 @@ def main():
     ab.add_argument("--seconds", type=float, default=60.0)
     r = sub.add_parser("restore", help="write a saved snapshot back")
     r.add_argument("file")
+    pads = sub.add_parser("pads", help="read only: watch MFX3 while you hold each pad")
+    pads.add_argument("--seconds", type=float, default=120.0)
+    pads.add_argument("--every", type=float, default=0.3, help="seconds between reads")
+    pads.add_argument("--set", type=int, help="first set MFX3 to this type and switch it on (restored after)")
+    sends = sub.add_parser("sends", help="by ear: which reverb send counts for a part through an MFX")
+    sends.add_argument("--part", type=int, default=1, choices=range(1, 5))
+    sends.add_argument("--unit", type=int, default=1, choices=(1, 2, 3))
+    sends.add_argument("--type", choices=["distortion", "thru"], default="distortion")
+    sends.add_argument("--every", type=float, default=4.0, help="seconds per phase")
+    sends.add_argument("--seconds", type=float, default=72.0)
+    sends.add_argument("--phase", choices=["A", "B", "C"], help="hold just this phase for --seconds")
+    scan = sub.add_parser("scan", help="read every catalogue sound's own MFX on a spare part")
+    scan.add_argument("--part", type=int, default=16, choices=range(1, 17))
+    scan.add_argument("--delay", type=float, default=0.25, help="seconds for a sound to load")
+    scan.add_argument("--limit", type=int, default=0, help="only the first N sounds (0: all)")
+    scan.add_argument("--catalogue", default=CATALOGUE)
+    summary = sub.add_parser("summary", help="summarise a saved scan (no keyboard needed)")
+    summary.add_argument("file")
+    summary.add_argument("--table", help="the app's table: cargo run -q -p shared --example mfx_table > t.tsv")
     args = ap.parse_args()
+    if args.command == "summary":
+        cmd_summary(None, args)
+        return
     kb = Keyboard(args.port)
-    {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore}[args.command](kb, args)
+    commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
+                "sends": cmd_sends, "scan": cmd_scan}
+    commands[args.command](kb, args)
 
 
 if __name__ == "__main__":

@@ -3,16 +3,29 @@
 
 use crate::shell::*;
 
-/// The keyboard sheet's card for `unit`.
+/// The Effects sheet, open.
+fn sheet(shell: &mut Shell) -> EffectsView {
+    shell.send(Event::ShowEffects(true));
+    shell.view().effects_sheet.unwrap()
+}
+
+/// The Effects sheet's settings for `block`, picked: its cards' settings
+/// in order, under its first card's title.
+fn settings(shell: &mut Shell, block: EffectBlock) -> GroupView {
+    shell.send(Event::ShowEffectBlock(block));
+    let mut groups = sheet(shell).groups.into_iter();
+    let mut first = groups.next().unwrap();
+    first
+        .controls
+        .extend(groups.flat_map(|group| group.controls));
+    first
+}
+
+/// The Effects sheet's card for `unit`.
 fn card(shell: &mut Shell, unit: Unit) -> GroupView {
-    shell.send(Event::ShowKeyboard(true));
-    shell
-        .view()
-        .keyboard
-        .unwrap()
-        .into_iter()
-        .find(|group| group.title == unit.title())
-        .unwrap()
+    let card = settings(shell, EffectBlock::Unit(unit));
+    assert_eq!(card.title, unit.title());
+    card
 }
 
 /// The value that picks the type called `name` for `unit`.
@@ -54,7 +67,7 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
     // On, its own settings, Distortion and every parameter.
     shell.assert_sent(go_keys::effect(
         Unit::One,
-        Some((36, &distortion_defaults())),
+        Some((36, &distortion_defaults(), go_keys::Sends::default())),
     ));
     let effect = card(&mut shell, Unit::One);
     let labels: Vec<&str> = effect.controls.iter().map(|c| c.label.as_str()).collect();
@@ -67,7 +80,9 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
             "Low gain",
             "High gain",
             "Pan",
-            "Level"
+            "Level",
+            "Reverb",
+            "Chorus"
         ]
     );
     assert_eq!(effect.controls[2].text, "Built-in");
@@ -82,7 +97,10 @@ fn a_setting_writes_its_effect_whole_and_a_new_type_starts_afresh() {
     set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
     let mut parameters = distortion_defaults();
     parameters[0] = 120;
-    shell.assert_sent(go_keys::effect(Unit::Two, Some((36, &parameters))));
+    shell.assert_sent(go_keys::effect(
+        Unit::Two,
+        Some((36, &parameters, go_keys::Sends::default())),
+    ));
     let drive = &card(&mut shell, Unit::Two).controls[1];
     assert!(drive.edited);
     assert_eq!((drive.min, drive.max), (0, 127));
@@ -161,7 +179,10 @@ fn effects_are_kept_and_written_again() {
     parameters[0] = 0;
     assert!(sent_contains(
         &shell,
-        &go_keys::effect(Unit::Keyboard, Some((36, &parameters)))
+        &go_keys::effect(
+            Unit::Keyboard,
+            Some((36, &parameters, go_keys::Sends::default()))
+        )
     ));
 }
 
@@ -183,6 +204,207 @@ fn a_preset_brings_its_effects_back() {
     shell.send(Event::RecallPreset(dirty));
     assert!(sent_contains(
         &shell,
-        &go_keys::effect(Unit::One, Some((36, &distortion_defaults())))
+        &go_keys::effect(
+            Unit::One,
+            Some((36, &distortion_defaults(), go_keys::Sends::default()))
+        )
     ));
+}
+
+#[test]
+fn the_effects_sheet_shows_where_each_part_goes() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::StartLayout(Layout::Split));
+    let effects = sheet(&mut shell);
+
+    // As the keyboard has them: part 1 through Effect 1, part 2 Effect 2.
+    let routes: Vec<(&str, Unit)> = effects
+        .parts
+        .iter()
+        .map(|part| (part.title.as_str(), part.route))
+        .collect();
+    assert_eq!(routes, [("Part 1", Unit::One), ("Part 2", Unit::Two)]);
+    assert_eq!(effects.parts[0].sound, "JUNO Piano 1");
+    assert_eq!(effects.parts[0].sends, "Reverb 50 · Chorus 0");
+    assert_eq!(
+        effects.flow,
+        "Part 1 through Effect 1; Part 2 through Effect 2"
+    );
+
+    // Each block: what it is, and whether it does anything.
+    let one = &effects.units[0];
+    assert_eq!((one.summary.as_str(), one.on), ("Sound's", true));
+    assert_eq!(one.detail, "JUNO Piano 1's own");
+    assert!(one.selected, "Effect 1 picked to start with");
+    assert_eq!(
+        (effects.keyboard.summary.as_str(), effects.keyboard.on),
+        ("Off", false)
+    );
+    let names: Vec<&str> = effects.sends.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["Chorus", "Reverb"]);
+
+    // Part 2 straight to the keyboard effect: Effect 2 does nothing.
+    shell.send(Event::ShowEffectBlock(EffectBlock::Part(1)));
+    set(&mut shell, Control::Effect, 2);
+    let effects = sheet(&mut shell);
+    assert_eq!(effects.parts[1].route, Unit::Keyboard);
+    assert!(effects.parts[1].edited && effects.parts[1].selected);
+    assert!(!effects.units[1].on);
+    assert_eq!(effects.units[1].detail, "No part goes through it");
+
+    // A type picked: its first settings on the block.
+    distortion(&mut shell, Unit::One);
+    let one = &sheet(&mut shell).units[0];
+    assert_eq!(one.summary, "Distortion");
+    assert!(one.edited);
+    assert!(one.detail.starts_with("drive "), "{}", one.detail);
+}
+
+#[test]
+fn an_effect_s_settings_are_in_cards_by_what_they_do() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
+    let cards: Vec<(String, usize)> = sheet(&mut shell)
+        .groups
+        .into_iter()
+        .map(|group| (group.title, group.controls.len()))
+        .collect();
+    let card = |title: &str, count| (title.to_string(), count);
+    assert_eq!(
+        cards,
+        [
+            card("Effect 1", 1),
+            card("Drive", 2),
+            card("EQ", 2),
+            card("Output", 4)
+        ]
+    );
+
+    let tape_echo = type_value(&mut shell, Unit::One, "Tape echo");
+    set(&mut shell, Control::EffectType(Unit::One), tape_echo);
+    shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
+    let titles: Vec<String> = sheet(&mut shell)
+        .groups
+        .into_iter()
+        .map(|g| g.title)
+        .collect();
+    assert_eq!(
+        titles,
+        ["Effect 1", "Heads", "Echo", "Tape", "EQ", "Output"]
+    );
+}
+
+#[test]
+fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
+    // Heard on a GO:KEYS: a part's sends take the part before its effect,
+    // the effect's own sends what comes out of it, and the two add up. The
+    // effect's start at 0, as the keyboard has them.
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
+    let output = sheet(&mut shell)
+        .groups
+        .into_iter()
+        .find(|group| group.title == "Output")
+        .unwrap();
+    let controls: Vec<(&str, &str)> = output
+        .controls
+        .iter()
+        .map(|c| (c.label.as_str(), c.text.as_str()))
+        .collect();
+    assert_eq!(
+        controls[controls.len() - 2..],
+        [("Reverb", "0"), ("Chorus", "0")]
+    );
+    assert_eq!(sheet(&mut shell).units[0].feeds, [], "nothing sent yet");
+
+    shell.sent.clear();
+    set(&mut shell, Control::EffectReverb(Unit::One), 90);
+    let sends = go_keys::Sends {
+        chorus: 0,
+        reverb: 90,
+    };
+    shell.assert_sent(go_keys::effect(
+        Unit::One,
+        Some((36, &distortion_defaults(), sends)),
+    ));
+    let one = &sheet(&mut shell).units[0];
+    assert_eq!(one.feeds, [EffectBlock::Reverb]);
+    assert!(one.edited);
+
+    // Kept through a new type: where its sound goes, not how it's made.
+    let overdrive = type_value(&mut shell, Unit::One, "Overdrive");
+    set(&mut shell, Control::EffectType(Unit::One), overdrive);
+    assert_eq!(sheet(&mut shell).units[0].feeds, [EffectBlock::Reverb]);
+
+    // Left to the sound: the sound's own effect brings its own sends.
+    set(&mut shell, Control::EffectType(Unit::One), 0);
+    assert_eq!(card(&mut shell, Unit::One).controls.len(), 1);
+    assert_eq!(sheet(&mut shell).units[0].feeds, []);
+}
+
+#[test]
+fn the_keyboard_effect_says_the_func_pads_share_it() {
+    // On the keyboard, Func + the red pads switch MFX3 on and off and
+    // change its third setting, unannounced: the sheet says so, picked
+    // type or not.
+    let mut shell = Shell::connected();
+    let pads = |card: GroupView| card.note.contains("Func + the red pads");
+    assert!(pads(card(&mut shell, Unit::Keyboard)), "no type picked");
+    distortion(&mut shell, Unit::Keyboard);
+    assert!(pads(card(&mut shell, Unit::Keyboard)), "a type picked");
+    assert!(
+        !pads(card(&mut shell, Unit::One)),
+        "Effect 1 is the app's alone"
+    );
+}
+
+#[test]
+fn picking_a_part_in_the_sheet_edits_it() {
+    let mut shell = Shell::connected();
+    shell.send(Event::StartLayout(Layout::Split));
+    shell.send(Event::EditPart(0));
+    let part = settings(&mut shell, EffectBlock::Part(1));
+    assert!(part.title.starts_with("Part 2"), "{}", part.title);
+    let labels: Vec<&str> = part.controls.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(labels, ["Effect", "Reverb", "Chorus"], "its sends");
+    assert!(shell.view().layout.zones[1].editing);
+
+    // Its settings are the part's: set here, written to part 2.
+    shell.sent.clear();
+    set(&mut shell, Control::ChorusSend, 40);
+    shell.assert_sent(go_keys::setting(Scope::Part(2), Control::ChorusSend, 40));
+
+    // The chorus and reverb show their own cards.
+    let reverb = settings(&mut shell, EffectBlock::Reverb);
+    assert_eq!(reverb.title, "Reverb");
+}
+
+#[test]
+fn the_part_tab_says_where_its_sound_goes_and_leaves_the_rest_to_the_sheet() {
+    let mut shell = Shell::connected();
+    shell.send(Event::ToggleEditor);
+    let editor = shell.view().editor.unwrap();
+    assert_eq!(editor.effects, "Effect 1 · Reverb 50 · Chorus 0");
+    assert!(
+        editor
+            .groups
+            .iter()
+            .flat_map(|g| &g.controls)
+            .all(|c| c.setting != Setting::Part(Control::Effect)),
+        "the effect choice is in the sheet"
+    );
+    set(&mut shell, Control::Effect, 2);
+    assert!(
+        shell
+            .view()
+            .editor
+            .unwrap()
+            .effects
+            .starts_with("No effect")
+    );
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(shell.view().editor.unwrap().effects, "");
 }

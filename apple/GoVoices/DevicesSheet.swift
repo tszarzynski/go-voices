@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The keyboard: in cards, as Help is. The keyboards to connect and
 /// pairing a Bluetooth one; what's played (the channel, seamless
-/// switching); the effects every part shares.
+/// switching); the tempo. The effects have their own sheet.
 struct DevicesSheet: View {
     let view: ViewModel
     let send: (Event) -> Void
@@ -50,7 +50,9 @@ struct DevicesSheet: View {
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
         #if os(macOS)
-        .frame(minWidth: 480, idealWidth: 520, minHeight: 480)
+        // As tall as what it holds.
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
         #else
         .sheet(item: $showing) { page in
             switch page {

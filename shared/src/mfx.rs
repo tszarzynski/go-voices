@@ -16,7 +16,7 @@
 //! back) and SUPER FILTER (read). The defaults are provisional until the
 //! factory sounds' own are read (docs/plans/mfx.md, `#mfx-scan`).
 
-use alloc::{format, string::String};
+use alloc::{format, string::String, vec::Vec};
 
 use crate::codec;
 
@@ -254,7 +254,7 @@ pub const TYPES: [EffectType; 12] = [
             param("Rate", 17, Scale::Rate, rate_note(18)),
             param("Attack", 19, Scale::Plain(0, 127), 50),
             param("Sync to notes", 20, Scale::Named(OFF_ON), 0),
-            param("Sync threshold", 21, Scale::Plain(0, 127), 60),
+            param("Threshold", 21, Scale::Plain(0, 127), 60),
             param("Mode", 22, Scale::Named(&["Legato", "Slash"]), 0),
             param("Shuffle", 23, Scale::Plain(0, 127), 0),
             level(24),
@@ -335,9 +335,9 @@ pub const TYPES: [EffectType; 12] = [
             param("Head S pan", 5, Scale::Pan, 64),
             param("Head M pan", 6, Scale::Pan, 64),
             param("Head L pan", 7, Scale::Pan, 64),
-            param("Tape distortion", 8, Scale::Plain(0, 5), 1),
-            param("Wow & flutter rate", 9, Scale::Plain(0, 127), 64),
-            param("Wow & flutter depth", 10, Scale::Plain(0, 127), 20),
+            param("Distortion", 8, Scale::Plain(0, 5), 1),
+            param("Wow rate", 9, Scale::Plain(0, 127), 64),
+            param("Wow depth", 10, Scale::Plain(0, 127), 20),
             param("Echo level", 11, Scale::Plain(0, 127), 100),
             param("Direct level", 12, Scale::Plain(0, 127), 127),
             level(13),
@@ -362,6 +362,65 @@ impl EffectType {
             param.write(param.clamp(value(index)), &mut parameters);
         }
         parameters
+    }
+
+    /// The card setting `param` goes in, as effect editors group them:
+    /// what the type is built round (its filter, delay, drive, speakers or
+    /// tape), its modulation, then its EQ and output, always last.
+    #[must_use]
+    pub fn section(&self, param: &Param) -> &'static str {
+        match (self.name, param.label) {
+            (_, label) if label.starts_with("Step") => "Pattern",
+            (_, label) if label.starts_with("Woofer") => "Woofer",
+            (_, label) if label.starts_with("Tweeter") => "Tweeter",
+            (_, label)
+                if label.starts_with("Head") && !label.ends_with("pan") || label == "Heads" =>
+            {
+                "Heads"
+            }
+            (_, "Low gain" | "High gain" | "Bass" | "Treble") => "EQ",
+            (
+                _,
+                "Level" | "Balance" | "Mix" | "Pan" | "Separation" | "Echo level" | "Direct level",
+            ) => "Output",
+            ("Tape echo", label) if label.ends_with("pan") => "Heads",
+            ("Phaser", "Stages" | "Manual" | "Resonance" | "Cross feedback") => "Phaser",
+            ("Slicer", "Sync to notes" | "Threshold") => "Trigger",
+            ("Slicer", _) => "Slicer",
+            ("Rotary", _) => "Speed",
+            ("Delay", "Feedback mode" | "Feedback" | "Damping") => "Feedback",
+            (_, "Pre-delay" | "Feedback" | "Left" | "Right" | "Left phase" | "Right phase") => {
+                "Delay"
+            }
+            (_, "Filter" | "Slope" | "Cutoff" | "Resonance" | "Gain") => "Filter",
+            (_, "Wave" | "Rate" | "Depth" | "Phase" | "Sweep" | "Attack" | "Polarity") => {
+                "Modulation"
+            }
+            (_, "Drive" | "Amp") => "Drive",
+            (_, "Repeat rate" | "Intensity") => "Echo",
+            (_, "Distortion" | "Wow rate" | "Wow depth") => "Tape",
+            (name, _) => name,
+        }
+    }
+
+    /// Its settings' cards in order, each with its settings (by index): as
+    /// they first come, EQ and Output last.
+    #[must_use]
+    pub fn sections(&self) -> Vec<(&'static str, Vec<usize>)> {
+        let mut sections: Vec<(&'static str, Vec<usize>)> = Vec::new();
+        for (index, param) in self.settings.iter().enumerate() {
+            let name = self.section(param);
+            match sections.iter_mut().find(|(found, _)| *found == name) {
+                Some((_, members)) => members.push(index),
+                None => sections.push((name, Vec::from([index]))),
+            }
+        }
+        sections.sort_by_key(|&(name, _)| match name {
+            "EQ" => 1,
+            "Output" => 2,
+            _ => 0,
+        });
+        sections
     }
 }
 
@@ -492,6 +551,38 @@ const fn pre_delay_tenths(value: i16) -> i16 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_setting_has_a_card_and_eq_and_output_come_last() {
+        for kind in &super::TYPES {
+            let sections = kind.sections();
+            let count: usize = sections.iter().map(|(_, members)| members.len()).sum();
+            assert_eq!(count, kind.settings.len(), "{}", kind.name);
+            let names: Vec<&str> = sections.iter().map(|&(name, _)| name).collect();
+            let tail: Vec<&str> = names
+                .iter()
+                .copied()
+                .skip_while(|name| !matches!(*name, "EQ" | "Output"))
+                .collect();
+            assert!(
+                tail.iter().all(|name| matches!(*name, "EQ" | "Output")),
+                "{}: {names:?}",
+                kind.name
+            );
+        }
+        let names = |number| -> Vec<&str> {
+            super::find(number)
+                .unwrap()
+                .sections()
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect()
+        };
+        assert_eq!(names(55), ["Heads", "Echo", "Tape", "EQ", "Output"]);
+        assert_eq!(names(11), ["Phaser", "Modulation", "EQ", "Output"]);
+        assert_eq!(names(43), ["Delay", "Feedback", "EQ", "Output"]);
+        assert_eq!(names(21), ["Speed", "Woofer", "Tweeter", "Output"]);
+    }
+
     use super::*;
 
     fn defaults(kind: &EffectType) -> [i16; PARAMETERS] {

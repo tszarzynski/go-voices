@@ -6,15 +6,15 @@ pub use strum::IntoEnumIterator;
 
 pub use crux_core::{Core, Request};
 pub use shared::{
-    Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, Effect, Event, GoVoices,
-    GroupView, LayersStatus, LayersView, Layout, PasteView, Place, Platform, Setting, ShowTexts,
-    Tab, ViewModel, ZoneView,
+    Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, Effect, EffectsView,
+    Event, GoVoices, GroupView, LayersStatus, LayersView, Layout, PasteView, Place, Platform,
+    Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     layer::{self, LayerControl, Section},
     mfx,
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
-    part::{Control, Edits, Scope, Unit},
+    part::{Control, Edits, EffectBlock, Scope, Unit},
     settings::{LoadSettings, PartSetup, Settings, Setup, StoredSettings},
 };
 
@@ -470,6 +470,20 @@ pub fn find_control(groups: impl IntoIterator<Item = GroupView>, setting: Settin
         .flat_map(|group| group.controls)
         .find(|c| c.setting == setting)
         .unwrap()
+}
+
+/// The Effects sheet's settings for `block`, picked: a part's makes it
+/// the part edited.
+pub fn effect_settings(shell: &mut Shell, block: EffectBlock) -> Vec<GroupView> {
+    shell.send(Event::ShowEffects(true));
+    shell.send(Event::ShowEffectBlock(block));
+    shell.view().effects_sheet.unwrap().groups
+}
+
+/// The text of a keyboard effect setting, as its block in the Effects
+/// sheet shows it.
+pub fn effect_text(shell: &mut Shell, block: EffectBlock, control: Control) -> String {
+    find_control(effect_settings(shell, block), Setting::Part(control)).text
 }
 
 /// Connected, JUNO Piano 1 playing, the Modulation tab open, the sound

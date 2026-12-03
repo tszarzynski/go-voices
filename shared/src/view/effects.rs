@@ -1,0 +1,337 @@
+//! The Effects sheet: the parts, the multi-effects they go through, the
+//! keyboard effect after them, the chorus and reverb, and the settings of
+//! whichever is picked.
+
+#[allow(
+    clippy::wildcard_imports,
+    reason = "the parent's imports and siblings, as one module"
+)]
+use super::*;
+
+/// The part's settings the sheet shows: its effect, then its sends.
+const PART_CONTROLS: [Control; 3] = [Control::Effect, Control::ReverbSend, Control::ChorusSend];
+
+/// The card an effect's level, balance and sends are in.
+const OUTPUT: &str = "Output";
+
+/// The keyboard effect's note: the keyboard's Func + red pads share it.
+const PADS: &str =
+    "Func + the red pads on the keyboard switch it on and off and change one of its settings.";
+
+/// The Effects sheet.
+pub(super) fn effects_view(model: &Model) -> EffectsView {
+    let parts: Vec<EffectPartView> = (0..model.parts.len())
+        .map(|index| part_view(model, index))
+        .collect();
+    let flow = parts
+        .iter()
+        .map(|part| match part.route {
+            Unit::Keyboard => format!("{} straight to the keyboard effect", part.title),
+            unit => format!("{} through {}", part.title, unit.title()),
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    EffectsView {
+        units: [Unit::One, Unit::Two]
+            .map(|unit| unit_view(model, unit))
+            .into(),
+        keyboard: unit_view(model, Unit::Keyboard),
+        sends: [EffectBlock::Chorus, EffectBlock::Reverb]
+            .map(|block| send_view(model, block))
+            .into(),
+        groups: picked_groups(model),
+        flow,
+        parts,
+    }
+}
+
+/// Where the part being edited's sound goes, for the Part tab's line:
+/// `Effect 1 · Reverb 75 · Chorus 0`.
+pub(super) fn effects_line(model: &Model) -> String {
+    format!(
+        "{} · {}",
+        route_name(route(model, model.editing())),
+        sends(model, model.editing())
+    )
+}
+
+/// The effect part `index` goes through.
+fn route(model: &Model, index: usize) -> Unit {
+    usize::try_from(model.part_value(index, Control::Effect))
+        .ok()
+        .and_then(|n| Unit::ALL.get(n).copied())
+        .unwrap_or(Unit::Keyboard)
+}
+
+/// A route as the part's Effect choice names it.
+const fn route_name(unit: Unit) -> &'static str {
+    match unit {
+        Unit::Keyboard => "No effect",
+        unit => unit.title(),
+    }
+}
+
+/// Part `index`'s sends: `Reverb 75 · Chorus 0`.
+fn sends(model: &Model, index: usize) -> String {
+    [Control::ReverbSend, Control::ChorusSend]
+        .map(|control| {
+            let value = model.part_value(index, control);
+            format!("{} {}", send_name(control), control.text(value))
+        })
+        .join(" · ")
+}
+
+/// `Reverb`, for its send.
+const fn send_name(control: Control) -> &'static str {
+    match control {
+        Control::ChorusSend => "Chorus",
+        _ => "Reverb",
+    }
+}
+
+fn part_view(model: &Model, index: usize) -> EffectPartView {
+    let part = u8::try_from(index).unwrap_or_default();
+    EffectPartView {
+        part,
+        title: part_label(index),
+        sound: model
+            .sound(index)
+            .map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        route: route(model, index),
+        sends: sends(model, index),
+        selected: matches!(model.effect_block, EffectBlock::Part(_)) && index == model.editing(),
+        edited: PART_CONTROLS.iter().any(|&control| {
+            model.part_value(index, control) != control.default(parts::scope(index))
+        }),
+        muted: model.parts[index].muted,
+    }
+}
+
+/// A multi-effect's block.
+fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
+    let block = EffectBlock::Unit(unit);
+    let kind = Control::EffectType(unit);
+    let users: Vec<usize> = (0..model.parts.len())
+        .filter(|&index| route(model, index) == unit)
+        .collect();
+    let detail = match (model.effect(unit), unit) {
+        (Some(kind), _) => kind
+            .settings
+            .iter()
+            .enumerate()
+            .take(1)
+            .map(|(n, param)| {
+                let value = model.value(setting(unit, n));
+                format!("{} {}", param.label.to_lowercase(), param.text(value))
+            })
+            .collect::<Vec<_>>()
+            .join(" · "),
+        (None, Unit::Keyboard) => String::new(),
+        // Left to the sound: the first part through it, whose own it plays.
+        (None, _) => users.first().map_or_else(
+            || "No part goes through it".into(),
+            |&index| {
+                model.sound(index).map_or_else(
+                    || format!("{}'s sound's own", part_label(index)),
+                    |patch| format!("{}'s own", patch.name),
+                )
+            },
+        ),
+    };
+    let settings = model.effect(unit).map_or(0, |kind| kind.settings.len());
+    // A sound's own effect brings its own sends; off sends nothing.
+    let feeds = if model.effect(unit).is_some() {
+        effect_sends(unit)
+            .into_iter()
+            .filter(|&(_, control)| model.value(control) > 0)
+            .map(|(block, _)| block)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    EffectBlockView {
+        block,
+        name: unit.title().into(),
+        summary: kind.text(model.value(kind)),
+        detail,
+        on: match unit {
+            Unit::Keyboard => model.effect(unit).is_some(),
+            _ => !users.is_empty(),
+        },
+        selected: model.effect_block == block,
+        edited: iter::once(kind)
+            .chain((0..settings).map(|n| setting(unit, n)))
+            .chain(effect_sends(unit).map(|(_, control)| control))
+            .any(|control| model.value(control) != model.default_value(control)),
+        feeds,
+    }
+}
+
+/// Effect `unit`'s sends, each with the block it reaches: the reverb, then
+/// the chorus, as a part's are.
+const fn effect_sends(unit: Unit) -> [(EffectBlock, Control); 2] {
+    [
+        (EffectBlock::Reverb, Control::EffectReverb(unit)),
+        (EffectBlock::Chorus, Control::EffectChorus(unit)),
+    ]
+}
+
+/// Effect `unit`'s `n`th setting.
+fn setting(unit: Unit, n: usize) -> Control {
+    Control::EffectSetting(unit, u8::try_from(n).unwrap_or_default())
+}
+
+/// The chorus's or reverb's block.
+fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
+    let group = send_group(block);
+    let (switch, kind, level) = (group.controls[0], group.controls[1], group.controls[2]);
+    let on = model.value(switch) == 1;
+    EffectBlockView {
+        block,
+        name: group.title.into(),
+        summary: if on {
+            kind.text(model.value(kind))
+        } else {
+            "Off".into()
+        },
+        detail: if on {
+            format!("level {}", level.text(model.value(level)))
+        } else {
+            String::new()
+        },
+        on,
+        selected: model.effect_block == block,
+        edited: group
+            .controls
+            .iter()
+            .any(|&control| model.value(control) != model.default_value(control)),
+        feeds: Vec::new(),
+    }
+}
+
+/// The chorus's or reverb's settings.
+fn send_group(block: EffectBlock) -> &'static Group {
+    let title = if block == EffectBlock::Chorus {
+        "Chorus"
+    } else {
+        "Reverb"
+    };
+    Control::KEYBOARD_GROUPS
+        .iter()
+        .find(|group| group.title == title)
+        .unwrap_or(&Control::KEYBOARD_GROUPS[0])
+}
+
+/// The settings of the block picked.
+fn picked_groups(model: &Model) -> Vec<GroupView> {
+    match model.effect_block {
+        EffectBlock::Part(_) => part_groups(model),
+        EffectBlock::Unit(unit) => effect_groups(model, unit),
+        block => groups(model, core::slice::from_ref(send_group(block))),
+    }
+}
+
+/// The part being edited's way to the effects: which one, then its sends.
+fn part_groups(model: &Model) -> Vec<GroupView> {
+    let index = model.editing();
+    let sound = model
+        .sound(index)
+        .map_or("the keyboard's sound", |patch| patch.name.as_str());
+    let card = |title: String, note: &str, controls: &[Control]| GroupView {
+        lines: Vec::new(),
+        title,
+        note: note.into(),
+        controls: controls
+            .iter()
+            .map(|&control| control_view(model, control))
+            .collect(),
+        envelope: Vec::new(),
+        steps: Vec::new(),
+    };
+    Vec::from([
+        card(
+            format!("{} · {sound}", part_label(index)),
+            "Effect 1 or 2: through that effect, then the keyboard effect. None: through the keyboard effect alone.",
+            &PART_CONTROLS[..1],
+        ),
+        card(
+            "Sends".into(),
+            "How much of the part reaches the reverb and chorus.",
+            &PART_CONTROLS[1..],
+        ),
+    ])
+}
+
+/// An effect's cards: its type on its own, then its type's settings in
+/// their sections.
+fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
+    let kind = model.effect(unit);
+    let settings = kind.map_or(&[][..], |kind| kind.settings);
+    let card = |title: &str, note: &str, controls: Vec<ControlView>| GroupView {
+        lines: Vec::new(),
+        title: title.into(),
+        note: note.into(),
+        controls,
+        envelope: Vec::new(),
+        steps: Vec::new(),
+    };
+    // What the unit is for, while there's room: no settings beside it. The
+    // keyboard effect's is always there: the keyboard's own Func + red pads
+    // change it, and the app can't see them do it.
+    let note = match (kind, unit) {
+        (Some(_), Unit::Keyboard) => PADS.into(),
+        (None, Unit::Keyboard) => format!("After Effect 1 and 2, on every part. {PADS}"),
+        (Some(_), _) => String::new(),
+        (None, _) => {
+            "For the parts set to it. Sound's: the effect the first such part's sound comes with."
+                .into()
+        }
+    };
+    let type_card = card(
+        unit.title(),
+        &note,
+        Vec::from([control_view(model, Control::EffectType(unit))]),
+    );
+    let sections = kind.map(EffectType::sections).unwrap_or_default();
+    let mut cards: Vec<GroupView> = iter::once(type_card)
+        .chain(sections.into_iter().map(|(title, members)| {
+            card(
+                title,
+                "",
+                members
+                    .into_iter()
+                    .map(|n| effect_setting_view(model, setting(unit, n), &settings[n]))
+                    .collect(),
+            )
+        }))
+        .collect();
+    // Where its sound goes on to, with its level: in its Output card, last.
+    if kind.is_some() {
+        let sends = effect_sends(unit).map(|(_, control)| control_view(model, control));
+        match cards.last_mut() {
+            Some(output) if output.title == OUTPUT => output.controls.extend(sends),
+            _ => cards.push(card(OUTPUT, "", sends.into())),
+        }
+    }
+    cards
+}
+
+/// An effect's setting, as its type has it.
+fn effect_setting_view(model: &Model, control: Control, param: &Param) -> ControlView {
+    let value = model.value(control);
+    let (min, max) = param.range();
+    let named = Choices::Named(param.names());
+    ControlView {
+        setting: Setting::Part(control),
+        label: param.label.into(),
+        text: param.text(value),
+        value,
+        min,
+        max,
+        edited: value != model.default_value(control),
+        active: true,
+        sound_value: None,
+        choices: choices(named),
+        kind: kind(named, value, false),
+    }
+}

@@ -77,6 +77,12 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - the sends from an MFX to the chorus and reverb.
 - Tracked in Blume (the person: "Yes, track it").
 - Risk, to check with the keyboard: MFX3 is switched off normally (Setup `0C` = 0), and its SUPER FILTER may be the performance pads' effect. If the pads use MFX3, the Keyboard effect may need to give way while a pad is held, or move to a unit the pads leave alone.
+  - Found on the keyboard (3 Dec 2026, `pads` probe): the pads alone (red and silver) send only pitch bend and CC1 on channels 1–4 and leave the effects alone. With Func held, the red pads drive MFX3: each press switches it on or off (Setup `0C`) and writes its third parameter (bytes `1B`–`1C`: 80, 127, 50 …). They keep the type that's set (Phaser stayed Phaser), so the third slot is Rate for Auto pan and something else for other types. The keyboard sends nothing when this happens: the app can't see it.
+- One Effects sheet for every effect: the person asked for "all effect related ui elements in a separate space with the flow explained" and chose a sheet opened from the toolbar (3 Dec 2026), drawn like the Layers blocks.
+  - Parts → Effect 1 or 2 (or straight on) → Keyboard effect → out, with Chorus and Reverb beside; a line from each part to its effect.
+  - Click a part or a block: its settings below. The part's Effect and sends leave the Part tab for one line that opens the sheet; the Keyboard sheet keeps Tempo.
+  - Where the chorus and reverb take their sound from (the part's sends, or each MFX's own `02`/`03`) is drawn provisionally until checked on the keyboard.
+- On the Mac, Effects is its own window (play and pick sounds while it's open), and the keyboard settings stay a sheet (3 Dec 2026): a popover's arrow keeps the system's see-through material, which didn't sit with the app's panels, and the person chose the sheet over a window. iPhone and iPad keep sheets.
 - Build what doesn't need the keyboard first, while it's not at hand (the person, 3 Dec 2026). The scan and the checks by ear wait for it, and the defaults stay provisional until the scan.
 
 ## Tasks
@@ -88,7 +94,8 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [~] The first types' tables `#mfx-tables`
   - [x] Each type's settings from the Parameter Guide, laid out by the rules the reads showed (defaults provisional until the scan) `#mfx-type-lists`
   - [x] `mfx` module: the table, encoding (rates, gains, nibbles), unit tests on the bytes `#mfx-module`
-  - [ ] Probe, waiting for the keyboard: read the MFX of every catalogue sound on a spare part, to confirm each type's slots and take real defaults `#mfx-scan`
+  - [x] Probe, waiting for the keyboard: read the MFX of every catalogue sound on a spare part, to confirm each type's slots and take real defaults `#mfx-scan`
+    - Read on the keyboard (3 Dec 2026, 1,383 sounds, 2 partial): 160 use one of the app's 12 types, and every one fits the app's slots. Each rate or time that can be a note has its switch in the slot before it and its note after (Phaser 2–4, Super filter 7–9, Slicer 16–18, Delay 0–2 and 3–5), as the app writes them; Tape echo's one sound (Space Echo) fills Heads to Level in the app's order. The app's defaults stay (the Parameter Guide's); the factory sounds set some higher (Phaser depth 64, Distortion level 70). Most-used types the app doesn't offer: Equalizer 477, Thru 234, 3D delay 54, Hexa-chorus 52, Enhancer 45, Compressor 40, Low boost 37, 3-tap pan delay 34, Mod delay 31.
 - [x] Core settings `#mfx-core`
   - [x] Effect units' Type and settings, written together with `Target::Effect(unit)` `#mfx-unit-settings`
   - [x] The part's Effect choice (Effect 1, Effect 2, None), written as Output MFX Select (Output Assign is already MFX on every part) `#mfx-part-choice`
@@ -100,13 +107,25 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - [x] Keyboard sheet: Effect 1, Effect 2 and Keyboard effect cards (drawn by the existing cards; builds) `#mfx-sheet`
   - [x] Part editor: the Effect choice in Effect sends `#mfx-part-ui`
   - [x] Help text and wording `#mfx-help`
+- [x] Effects sheet `#fx-sheet`
+  - [x] Core: `ShowEffects`, `ShowEffectBlock`, the sheet's view (parts, units, chorus and reverb, the picked one's settings) `#fx-core`
+  - [x] Part tab: the Effect choice and sends out, a summary line in; Keyboard sheet: Tempo only `#fx-move`
+  - [x] Mac app: the sheet, its flow diagram in the Layers blocks' style, a toolbar button `#fx-shell`
+  - [x] Help and wording `#fx-help`
 - [ ] Update docs/go-keys-midi.md with each type's slots as checked `#mfx-docs-types`
 - [ ] Commit on a feature branch `#mfx-commit`
 ### Test
+- [x] The device tests written up, with probes for the pads, the sends and the scan: [mfx-device-tests.md](mfx-device-tests.md) `#mfx-device-prep`
 - [ ] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
-- [ ] Look at the keyboard sheet's effect cards and the part's Effect choice in the running app `#mfx-ui-look`
-- [ ] By ear on the keyboard: each type and its settings, Sound's, None, seamless switching, reconnect `#mfx-hardware`
-- [ ] With the keyboard: hold each performance pad and read MFX3 and the Setup switches, to see whether the pads use MFX3 `#mfx-pads`
+- [x] Look at the Effects sheet in the running app: the flow, picking blocks, the part line `#mfx-ui-look`
+- [x] By ear on the keyboard: each type and its settings, Sound's, None, seamless switching, reconnect `#mfx-hardware`
+  - Run sheet steps 4–10 on the keyboard (3 Dec 2026, the person: "fine" for each): None and Effect 2 `#mfx-heard`, Sound's following a new sound `#mfx-sounds-own`, the keyboard effect on every part, seamless switching with a type and with Sound's `#mfx-seamless`, a power-cycle and a preset bringing the effects and an effect's sends back `#mfx-presets`, and the window's lines, send line, fading and text matching what's heard.
+  - Each of the 12 types and its main settings, heard as named on the keyboard (3 Dec 2026, the person: "fine" for each) `#mfx-types`
+- [x] With the keyboard: where the chorus and reverb take their sound from, the part's sends or each MFX's own (`02`/`03`), and whether the keyboard effect feeds them; then draw the sheet's lines to match `#fx-routing`
+  - Heard on the keyboard (3 Dec 2026, `sends --phase`, one phase per 20 s run, order hidden, a plain piano): both sends count and add up, through Effect 1 and through the keyboard effect alike. Clean (THRU): the part's send up, strong reverb; the effect's send up, medium; both 0, none. With a distortion on Effect 1, the part's send gave reverb with the grit still there, the effect's send more reverb and less grit: the part's send seems to take the part before its effect, the effect's send what comes out of it. The app writes no effect sends, and they stand at 0, so an effect's own sound reaches neither the reverb nor the chorus.
+- [x] Each effect's own Reverb and Chorus sends (MFX bytes `02`/`03`), in its Output card, written with it and kept through a new type; a line from Effect 1 or 2 to what it sends to: the part's sends take it before its effect, the effect's what comes out (heard, 3 Dec 2026; the person: "yes do whatever makes sense") `#fx-effect-sends`
+- [x] With the keyboard: hold each performance pad and read MFX3 and the Setup switches, to see whether the pads use MFX3 `#mfx-pads`
+- [x] Decide how the Keyboard effect lives with Func + red pads, which switch MFX3 and write its third setting unseen: keep it and say so, in Help and on its card (the person agreed, 3 Dec 2026) `#mfx-pads-design`
 ### Review
 - [ ] The person tries the effects on the keyboard and approves `#mfx-review`
 ### Merge review

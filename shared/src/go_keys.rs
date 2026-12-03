@@ -464,25 +464,39 @@ const FIRST_EFFECT_SWITCH: u8 = 0x0A;
 const EFFECT_SOURCES: [u8; 3] = [0x10, 0x00, 0x00];
 const FIRST_EFFECT_SOURCE: u8 = 0x30;
 
-/// Writes effect `unit` as type `number` with these 32 parameters.
+/// An effect's MFX Chorus Send and Reverb Send, 0–127.
+///
+/// How much of what comes out of it goes on to the chorus and the reverb.
+/// Heard on a GO:KEYS: they add to the parts' own sends, which take each
+/// part before its effect.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Sends {
+    pub chorus: i16,
+    pub reverb: i16,
+}
+
+/// Writes effect `unit` as type `number` with these 32 parameters and its
+/// sends.
 ///
 /// It's switched on, taking the settings written here. With none, the
 /// keyboard effect is switched off, and Effect 1 or 2 switched on to play a
 /// sound's own (its source written by [`effect_source`]). Checked on a
 /// GO:KEYS: a type and its parameters written are heard.
 #[must_use]
-pub fn effect(unit: Unit, chosen: Option<(u8, &[i16; mfx::PARAMETERS])>) -> Vec<u8> {
+pub fn effect(unit: Unit, chosen: Option<(u8, &[i16; mfx::PARAMETERS], Sends)>) -> Vec<u8> {
     let index = unit.index();
     let switch = at(EFFECT_SWITCHES, FIRST_EFFECT_SWITCH + index);
-    let Some((number, parameters)) = chosen else {
+    let Some((number, parameters, Sends { chorus, reverb })) = chosen else {
         return dt1(switch, &[u8::from(unit != Unit::Keyboard)]);
     };
     let block = EFFECTS[usize::from(index)];
+    let send = |value: i16| u8::try_from(value.clamp(0, 127)).unwrap_or_default();
     [
         dt1(switch, &[1]),
         dt1(at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + index), &[0]),
         dt1(at(block, 0x00), &[number]),
         dt1(at(block, 0x11), &effect_parameters(parameters)),
+        dt1(at(block, 0x02), &[send(chorus), send(reverb)]),
     ]
     .concat()
 }
@@ -601,16 +615,31 @@ mod tests {
             .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000))
             .collect();
         assert_eq!(
-            effect(Unit::Keyboard, Some((36, &parameters))),
+            effect(Unit::Keyboard, Some((36, &parameters, Sends::default()))),
             [
                 dt1([0x01, 0x00, 0x00, 0x0C], &[1]),
                 dt1([0x10, 0x00, 0x00, 0x32], &[0]),
                 dt1([0x10, 0x00, 0x0A, 0x00], &[36]),
                 dt1([0x10, 0x00, 0x0A, 0x11], &nibbles),
+                dt1([0x10, 0x00, 0x0A, 0x02], &[0, 0]),
             ]
             .concat()
         );
         assert_eq!(&nibbles[..4], [0x8, 0x0, 0x6, 0xE], "110 + 32768");
+    }
+
+    #[test]
+    fn an_effect_s_sends_follow_its_type() {
+        // MFX Chorus Send and Reverb Send: the block's bytes 02 and 03, as
+        // the probe wrote them, heard on a GO:KEYS.
+        let parameters = [0_i16; mfx::PARAMETERS];
+        let sends = Sends {
+            chorus: 20,
+            reverb: 90,
+        };
+        let bytes = effect(Unit::One, Some((36, &parameters, sends)));
+        let tail = dt1([0x10, 0x00, 0x02, 0x02], &[20, 90]);
+        assert!(bytes.ends_with(&tail), "{bytes:02X?}");
     }
 
     #[test]

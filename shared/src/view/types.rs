@@ -44,12 +44,13 @@ pub struct ViewModel {
     pub current: Option<CurrentView>,
     /// The parts on the zone map.
     pub layout: LayoutView,
-    /// The keyboard's reverb and chorus, on or off, for the top bar.
-    pub effects: Vec<EffectView>,
     /// The Edit panel, while it's showing beside the sound list.
     pub editor: Option<EditorView>,
     /// Settings shared by every part, while the keyboard sheet is open.
     pub keyboard: Option<Vec<GroupView>>,
+    /// Every effect and how the parts reach it, while the Effects sheet is
+    /// open.
+    pub effects_sheet: Option<EffectsView>,
     /// The wave picker, while it's showing.
     pub waves: Option<WavePickerView>,
     /// The MIDI channel sounds go on.
@@ -228,21 +229,6 @@ pub struct ZoneView {
     pub muted: bool,
 }
 
-/// One of the keyboard's shared effects, on or off, in the top bar.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct EffectView {
-    /// `Reverb`, `Chorus`.
-    pub name: String,
-    /// Its switch, for `SetControl`.
-    pub control: Control,
-    /// It's on.
-    pub on: bool,
-    /// The value a click sets its switch to.
-    pub next: i16,
-    /// Its type in words: `Hall 1`, `Keyboard's`.
-    pub type_text: String,
-}
-
 /// A key marked under the zone map.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct NoteTick {
@@ -272,6 +258,76 @@ pub struct EditorView {
     pub layers: Option<LayersView>,
     /// In the Changed tab, what's changed.
     pub changed: Option<ChangesView>,
+    /// In the Part tab, where the part's sound goes, for the line that
+    /// opens the Effects sheet: `Effect 1 · Reverb 75 · Chorus 0`. Empty in
+    /// the others.
+    pub effects: String,
+}
+
+/// The Effects sheet: the sound's way from the parts through the
+/// multi-effects to the keyboard effect, the chorus and reverb beside,
+/// and the settings of the block picked.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct EffectsView {
+    /// The parts, in order: each joined to its effect.
+    pub parts: Vec<EffectPartView>,
+    /// Effect 1 and Effect 2, which parts pick between.
+    pub units: Vec<EffectBlockView>,
+    /// The keyboard effect, after them, on every part.
+    pub keyboard: EffectBlockView,
+    /// The chorus and reverb, which the parts' sends reach.
+    pub sends: Vec<EffectBlockView>,
+    /// The block picked's settings.
+    pub groups: Vec<GroupView>,
+    /// The whole flow in words, for a screen reader: `Part 1 through Effect 1;
+    /// Part 2 straight to the keyboard effect`.
+    pub flow: String,
+}
+
+/// A part in the Effects sheet.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct EffectPartView {
+    /// For `ShowEffectBlock`, from 0.
+    pub part: u8,
+    /// `Part 1`.
+    pub title: String,
+    /// Its sound's name, or `—`.
+    pub sound: String,
+    /// The effect it goes through: Effect 1 or 2, or straight to the
+    /// keyboard effect (None).
+    pub route: Unit,
+    /// Its sends: `Reverb 75 · Chorus 0`.
+    pub sends: String,
+    /// The part being edited, while it's the block picked.
+    pub selected: bool,
+    /// Its effect or sends changed from the keyboard's own.
+    pub edited: bool,
+    /// It's muted.
+    pub muted: bool,
+}
+
+/// An effect in the Effects sheet, drawn as a block.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct EffectBlockView {
+    /// For `ShowEffectBlock`.
+    pub block: EffectBlock,
+    /// `Effect 1`, `Reverb`.
+    pub name: String,
+    /// What it is: its type, `Sound's` or `Off`.
+    pub summary: String,
+    /// More of it: `drive 110 · Built-in`, `JUNO Piano 1's own`. May be
+    /// empty.
+    pub detail: String,
+    /// It does something: on, and for Effect 1 and 2, a part goes through
+    /// it.
+    pub on: bool,
+    /// The block picked.
+    pub selected: bool,
+    /// Changed from the keyboard's own.
+    pub edited: bool,
+    /// Where its own sound goes besides out: for an effect with a type,
+    /// the chorus and reverb its sends reach.
+    pub feeds: Vec<EffectBlock>,
 }
 
 /// The Changed tab: every changed setting of the part being edited and of

@@ -68,6 +68,19 @@ struct BrowserScreen: View {
         VStack(spacing: GoKeys.frame) {
             Arrangement(view: view, send: send, openDevices: openDevices)
                 .panel()
+                #if os(iOS)
+                // On the arrangement, not beside the keyboard sheet's: one
+                // view's two sheets can clash. (The Mac's Effects is a
+                // window.)
+                .sheet(isPresented: Binding(
+                    get: { view.effectsSheet != nil },
+                    set: { if !$0, view.effectsSheet != nil { send(.showEffects(false)) } }
+                )) {
+                    if let effects = view.effectsSheet {
+                        EffectsSheet(effects: effects, send: send) { send(.showEffects(false)) }
+                    }
+                }
+                #endif
             #if os(macOS)
             split(inspector: true)
             #else

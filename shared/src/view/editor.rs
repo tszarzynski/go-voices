@@ -77,7 +77,7 @@ pub(super) fn choices(choices: Choices) -> Vec<ChoiceView> {
 
 /// How a setting with these choices, at `value`, is set: `stepped`, a run
 /// of numbers.
-fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
+pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
     let values: Vec<i16> = choices.iter().map(|(value, _)| value).collect();
     match values[..] {
         [] => ControlKind::Knob,
@@ -261,8 +261,9 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
     };
     EditorView {
         title,
+        // The effect and sends are in the Effects sheet, a line opening it.
         groups: if model.tab == Tab::Part {
-            groups(model, &Control::GROUPS)
+            groups(model, &Control::GROUPS[..Control::GROUPS.len() - 1])
         } else {
             Vec::new()
         },
@@ -278,6 +279,11 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             .collect(),
         layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
         changed,
+        effects: if model.tab == Tab::Part {
+            effects_line(model)
+        } else {
+            String::new()
+        },
     }
 }
 
@@ -399,65 +405,10 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
     }
 }
 
-/// The keyboard sheet's cards: the reverb and chorus, the three effects,
-/// then the tempo.
+/// The keyboard sheet's cards: the tempo (the effects have their own
+/// sheet).
 pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
-    let (reverb_and_chorus, rest) = Control::KEYBOARD_GROUPS.split_at(2);
-    let mut views = groups(model, reverb_and_chorus);
-    views.extend(Unit::ALL.map(|unit| effect_group(model, unit)));
-    views.extend(groups(model, rest));
-    views
-}
-
-/// An effect's card: its type, then that type's own settings.
-fn effect_group(model: &Model, unit: Unit) -> GroupView {
-    let settings = model.effect(unit).map_or(&[][..], |kind| kind.settings);
-    let setting = |n: usize| Control::EffectSetting(unit, u8::try_from(n).unwrap_or_default());
-    GroupView {
-        title: unit.title().into(),
-        note: match unit {
-            Unit::Keyboard => "After Effect 1 and 2, on every part.",
-            Unit::One | Unit::Two => {
-                "For the parts whose Effect is this one. Sound's: the effect the first such part's sound comes with."
-            }
-        }
-        .into(),
-        // The type's settings under its type.
-        lines: (!settings.is_empty())
-            .then(|| Setting::Part(setting(0)))
-            .into_iter()
-            .collect(),
-        controls: iter::once(control_view(model, Control::EffectType(unit)))
-            .chain(
-                settings
-                    .iter()
-                    .enumerate()
-                    .map(|(n, param)| effect_setting_view(model, setting(n), param)),
-            )
-            .collect(),
-        envelope: Vec::new(),
-        steps: Vec::new(),
-    }
-}
-
-/// An effect's setting, as its type has it.
-fn effect_setting_view(model: &Model, control: Control, param: &Param) -> ControlView {
-    let value = model.value(control);
-    let (min, max) = param.range();
-    let named = Choices::Named(param.names());
-    ControlView {
-        setting: Setting::Part(control),
-        label: param.label.into(),
-        text: param.text(value),
-        value,
-        min,
-        max,
-        edited: value != model.default_value(control),
-        active: true,
-        sound_value: None,
-        choices: choices(named),
-        kind: kind(named, value, false),
-    }
+    groups(model, &Control::KEYBOARD_GROUPS[2..])
 }
 
 /// Settings in their groups.

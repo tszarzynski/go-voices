@@ -29,41 +29,28 @@ private struct DoneButton: View {
     }
 }
 
-/// Room for the Mac's window buttons over the hidden title bar.
-@MainActor private var titleBarRoom: CGFloat {
-    #if os(macOS)
-    GoKeys.s(20)
-    #else
-    0
-    #endif
-}
-
 // MARK: - About
 
-/// About Go:Voices: what it is, its version, and whose work it builds on.
+/// About Go:Voices: what it is, its version, and (opened) whose work it
+/// builds on. As tall as what it shows: opening Credits grows it.
 struct AboutView: View {
     private struct Credit: Identifiable {
         let name: String
         let author: String?
-        let role: String
         let url: String?
         var id: String { name }
     }
 
+    /// Whose work it builds on, in short: the README has the rest.
     private let credits = [
-        Credit(name: "GO:Plus", author: "waldt",
-               role: "The sounds, their banks and programs, and what the keyboard takes over MIDI",
-               url: "https://github.com/waldt/goplus"),
-        Credit(name: "GO Tone Bridge", author: "madbadware",
-               role: "The waves' names, and the JUNO-DS patch map",
-               url: "https://github.com/madbadware/go-tone-bridge"),
-        Credit(name: "Crux", author: "Red Badger",
-               role: "The core the app is built around",
-               url: "https://github.com/redbadger/crux"),
-        Credit(name: "Fonts", author: nil,
-               role: "Quicksand, Space Grotesk and JetBrains Mono, under the SIL Open Font License",
-               url: nil),
+        Credit(name: "GO:Plus", author: "waldt", url: "https://github.com/waldt/goplus"),
+        Credit(name: "GO Tone Bridge", author: "madbadware", url: "https://github.com/madbadware/go-tone-bridge"),
+        Credit(name: "Crux", author: "Red Badger", url: "https://github.com/redbadger/crux"),
+        Credit(name: "Quicksand, Space Grotesk, JetBrains Mono", author: "SIL Open Font License", url: nil),
     ]
+
+    /// Credits, opened: closed to start with.
+    @State private var showingCredits = false
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -73,55 +60,69 @@ struct AboutView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: GoKeys.section) {
-                VStack(spacing: GoKeys.page) {
-                    AppBadge(size: GoKeys.s(88))
-                    VStack(spacing: GoKeys.tight) {
-                        Text("Go:Voices")
-                            .font(.ui(24, weight: .bold, relativeTo: .title, family: GoKeys.labelFace))
-                            .foregroundStyle(GoKeys.selectedText)
-                        Text("Version \(version)").goKeys(.readout, color: GoKeys.dim)
-                    }
-                    Text("Browse, arrange and shape the sounds of a Roland GO:KEYS, over MIDI: Bluetooth or USB.")
-                        .goKeys(.row, color: GoKeys.dim)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: GoKeys.s(300))
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: GoKeys.section) {
+            VStack(spacing: GoKeys.page) {
+                AppBadge(size: GoKeys.s(80))
+                VStack(spacing: GoKeys.tight) {
+                    Text("Go:Voices")
+                        .font(.ui(26, weight: .bold, relativeTo: .title, family: GoKeys.labelFace))
+                        .foregroundStyle(GoKeys.text)
+                    Text("Version \(version)").goKeys(.readout, color: GoKeys.dim)
                 }
-
-                Card(title: "Built on") {
-                    Rows {
-                        ForEach(credits) { row($0) }
-                    }
-                }
-
-                Text("Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland.")
-                    .goKeys(.detail, color: GoKeys.dim)
+                Text(Wording.tagline)
+                    .goKeys(.row, color: GoKeys.text)
                     .multilineTextAlignment(.center)
+                    .frame(maxWidth: GoKeys.s(300))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, GoKeys.section)
-            .padding(.top, GoKeys.section + titleBarRoom)
-            .padding(.bottom, GoKeys.section)
+            HStack(spacing: GoKeys.gap) {
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { showingCredits.toggle() }
+                } label: {
+                    Label("Credits", systemImage: showingCredits ? "chevron.up" : "chevron.down")
+                }
+                .buttonStyle(FlatButtonStyle(on: showingCredits))
+                .accessibilityValue(showingCredits ? "Shown" : "Hidden")
+                if let source = URL(string: Wording.repository) {
+                    Link(destination: source) {
+                        Label("Source", systemImage: "arrow.up.right")
+                    }
+                    .buttonStyle(FlatButtonStyle())
+                    .help(Wording.repository)
+                }
+            }
+            .fixedSize()
+            if showingCredits {
+                Well {
+                    Rows {
+                        ForEach(credits) { row($0) }
+                        row(Credit(name: "Full acknowledgements", author: "in the README", url: Wording.repository))
+                    }
+                }
+                .transition(.opacity)
+            }
+            Text("Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland.")
+                .goKeys(.detail, color: GoKeys.dim)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, GoKeys.section)
+        // Clear of the window's buttons, in its hidden title bar.
+        .padding(.top, GoKeys.s(36))
+        .padding(.bottom, GoKeys.section)
+        .frame(maxWidth: .infinity)
         .overlay(alignment: .topTrailing) { DoneButton().padding(GoKeys.page) }
-        .background(GoKeys.panel)
+        .background(GoKeys.panel.ignoresSafeArea())
     }
 
     @ViewBuilder
     private func row(_ credit: Credit) -> some View {
         let content = HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
             VStack(alignment: .leading, spacing: GoKeys.tight) {
-                HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
-                    Text(credit.name).goKeys(.name)
-                    if let author = credit.author {
-                        Text("by \(author)").goKeys(.detail, color: GoKeys.dim)
-                    }
+                Text(credit.name).goKeys(.name)
+                if let author = credit.author {
+                    Text(author).goKeys(.detail, color: GoKeys.dim)
                 }
-                Text(credit.role).goKeys(.detail, color: GoKeys.dim)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if credit.url != nil {
@@ -131,7 +132,7 @@ struct AboutView: View {
             }
         }
         .padding(.horizontal, GoKeys.page)
-        .padding(.vertical, GoKeys.page)
+        .padding(.vertical, GoKeys.gap)
         .contentShape(Rectangle())
 
         if let url = credit.url, let link = URL(string: url) {
@@ -161,6 +162,11 @@ struct HelpView: View {
         var id: String { title }
     }
 
+    /// The cards' width.
+    private static var column: CGFloat { GoKeys.s(560) }
+    /// The cards and their margins: the window's width to open at.
+    static var width: CGFloat { column + GoKeys.section * 2 }
+
     private static func point(_ lead: String, _ text: String) -> Point { Point(lead: lead, text: text) }
 
     private static let topics: [Topic] = [
@@ -168,7 +174,7 @@ struct HelpView: View {
             point("Pair once.", pairing),
             point("Then it connects by itself.", "The keyboard button's light is green when connected, amber while connecting and red when not."),
             point("No keyboard yet?", "The Layers tab needs one to read the sound from: its Connect keyboard button opens the keyboards, as the keyboard button does."),
-            point("Channel 1,", "unless you pick another in the keyboard sheet."),
+            point("Channel 1,", "unless you pick another from the keyboard button."),
         ]),
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
@@ -187,10 +193,13 @@ struct HelpView: View {
         ]),
         Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
-            point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, and effect sends with the multi-effect it plays through. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
+            point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, with a line saying which effect it plays through and its sends, which opens Effects. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
             point("Layers:", "a pad for each layer (Roland calls them tones), since each has its own wave, pitch, filter and amp, its own LFOs and step LFO: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. \(Wording.tap) a block to show its settings below; \(Wording.menu) it to reset it."),
             point("Whole sound:", "the Mix, Roland's Tone Mix Table: how the layers combine (in pairs, through the booster or ring modulation, or picked by velocity), and every layer's keys and velocities as lanes to drag, all four over one keyboard; and Modulation: what the keyboard's red pad moves as you hold it (its modulation builds up wherever you touch; the amounts set how far and which way), and which layers follow it. Both pads bend the pitch, up or down from their middle, as far as Bend range in the Part tab; holding the red one also builds up the modulation."),
             point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
+            point("Playing a layer alone", "lasts while you shape it, so you hear only the layer you're changing; switching a layer on or off brings the others back."),
+            point("Its wave:", "‹ and › step through the keyboard's waves; Choose… lists them all, to search by name."),
+            point("The step LFO's bars", "are its steps, up or down from the middle: drag across them to draw a pattern."),
             point(Wording.hover, "to see what it does to the sound."),
             point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play."),
             point("Changed settings", "show a red ring; the tab's Reset puts it back: Reset Part the part's settings, Reset All Layers the sound's layers, mix and modulation, Reset All both."),
@@ -203,11 +212,21 @@ struct HelpView: View {
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
             point("New,", "in the same menu, starts again from one part playing 88StageGrand, every setting the keyboard's own; a sound's menu starts one with that sound. Revert to Saved throws a preset's changes away. Before you leave unsaved changes, the app asks whether to save them."),
         ]),
-        Topic(icon: "gearshape", title: "The keyboard sheet", points: [
-            point("Keyboards", "to connect, the MIDI channel, the reverb and chorus every part shares (the reverb can be a Delay, for echoes), the multi-effects, and the tempo that synced LFOs follow."),
-            point("Effect 1 and Effect 2", "are multi-effects that parts pick between (a part's Effect, in its Effect sends). Sound's plays the effect the part's sound comes with; or pick a filter, phaser, flanger, chorus, tremolo, auto pan, slicer, rotary, overdrive, distortion, delay or tape echo and set it there. The Keyboard effect comes after them, on every part."),
+        Topic(icon: "wand.and.rays", title: "Effects", points: [
+            point("Effects,", "beside the keyboard button at the top, opens its own window (keep it open while you play and pick sounds). It shows how each part's sound flows: from the part, through Effect 1, Effect 2 or no effect, then the Keyboard effect, then out, as it is and through the chorus and reverb. A line joins each part to its effect; faded blocks do nothing as things are."),
+            point("\(Wording.tap) a block", "to set it below: a part's effect and its reverb and chorus sends (\(Wording.menu) a part to pick its effect), or an effect's type and settings."),
+            point("Effect 1 and Effect 2", "are multi-effects that parts pick between. Sound's plays the effect the first part's sound comes with; or pick a filter, phaser, flanger, chorus, tremolo, auto pan, slicer, rotary, overdrive, distortion, delay or tape echo. The Keyboard effect comes after them, on every part."),
+            point("The keyboard's own Func + red pads", "switch the Keyboard effect on and off and change one of its settings. The type you picked stays, but the app doesn't see the change."),
+            point("Two sends to the reverb and chorus:", "a part's own (Reverb and Chorus, on its block) send the part as it is before its effect; an effect's own (in its Output settings) send what comes out of it, such as the echoes of a delay. They add up. An effect's start at 0, as the keyboard has them; a line runs from an effect that sends."),
+            point("Reverb and Chorus", "are shared by every part (the reverb can be a Delay, for echoes). Switch them on or off in their settings."),
+        ]),
+        Topic(icon: "gearshape", title: "The keyboard button", points: [
+            point("Keyboards", "to connect, the MIDI channel, and the tempo that synced LFOs and delays follow."),
             point("Seamless switching:", "notes you're holding keep their sound when you pick another."),
-            point("Reverb and Chorus,", "beside the keyboard button, are silver with their type while on and red while off. \(Wording.tap) one to turn it on or off; its type and level are in this sheet."),
+        ]),
+        Topic(icon: "textformat.size", title: "The look", points: [
+            point("Text Size,", "in the View menu: Compact or Comfortable (⌘− and ⌘=)."),
+            point("Theme,", "in the View menu: the keyboard's red body round the panels, or dark."),
         ]),
     ]
 
@@ -247,8 +266,11 @@ struct HelpView: View {
                 HStack(spacing: GoKeys.page) {
                     AppBadge(size: GoKeys.s(44))
                     VStack(alignment: .leading, spacing: GoKeys.tight) {
+                        #if os(iOS)
+                        // The Mac's window has it in its title bar.
                         Text("Go:Voices Help").goKeys(.title)
-                        Text("Pick, arrange and shape the GO:KEYS's sounds.").goKeys(.detail, color: GoKeys.dim)
+                        #endif
+                        Text(Wording.tagline).goKeys(.detail, color: GoKeys.dim)
                     }
                     Spacer(minLength: 0)
                     DoneButton()
@@ -286,9 +308,9 @@ struct HelpView: View {
                 }
                 #endif
             }
-            .frame(maxWidth: GoKeys.s(560), alignment: .leading)
+            .frame(maxWidth: Self.column, alignment: .leading)
             .padding(.horizontal, GoKeys.section)
-            .padding(.top, GoKeys.section + titleBarRoom)
+            .padding(.top, GoKeys.section)
             .padding(.bottom, GoKeys.section)
             .frame(maxWidth: .infinity)
         }

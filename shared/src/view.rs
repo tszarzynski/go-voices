@@ -32,8 +32,8 @@ use crate::{
     go_keys,
     layer::{self, LayerControl, Section},
     layers::{self, Tab},
-    mfx::Param,
-    part::{Control, Group, Unit},
+    mfx::{EffectType, Param},
+    part::{Control, EffectBlock, Group, Unit},
     parts,
     settings::{self, PartSetup, Preset, Setup},
 };
@@ -43,6 +43,7 @@ mod browser;
 mod devices;
 mod diagram;
 mod editor;
+mod effects;
 mod types;
 
 use arrangement::*;
@@ -52,6 +53,7 @@ use devices::*;
 use diagram::*;
 pub use editor::texts;
 use editor::*;
+use effects::*;
 pub use types::*;
 
 /// What the shells draw, from the model.
@@ -93,9 +95,9 @@ pub fn view_model(model: &Model) -> ViewModel {
         empty: (listed == 0).then(|| empty_text(model)),
         current: current_view(model),
         layout: layout_view(model),
-        effects: effect_views(model),
         editor: model.editor.then(|| editor_view(model)),
         keyboard: model.keyboard_sheet.then(|| keyboard_groups(model)),
+        effects_sheet: model.effects_sheet.then(|| effects_view(model)),
         waves: wave_picker(model),
         channel: model.channel,
         channels: CHANNELS.collect(),

@@ -233,10 +233,12 @@ struct ControlGrid: View {
                 if let second = row.second {
                     // Two small cards side by side where they fit.
                     ViewThatFits(in: .horizontal) {
+                        // As tall as each other: the taller's height.
                         HStack(alignment: .top, spacing: GoKeys.page) {
-                            card(row.first)
-                            card(second)
+                            card(row.first, fills: true)
+                            card(second, fills: true)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                         VStack(alignment: .leading, spacing: GoKeys.section) {
                             card(row.first)
                             card(second)
@@ -273,8 +275,8 @@ struct ControlGrid: View {
         group.controls.count > 5 || !group.envelope.isEmpty || !group.steps.isEmpty
     }
 
-    private func card(_ group: GroupView) -> some View {
-        Card(title: group.title, icon: icon) {
+    private func card(_ group: GroupView, fills: Bool = false) -> some View {
+        Card(title: group.title, icon: icon, fills: fills) {
             // An envelope's shape across the top, its stages under it.
             if !group.envelope.isEmpty {
                 EnvelopeShape(points: group.envelope)

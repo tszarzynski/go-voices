@@ -4,6 +4,11 @@ import Foundation
 /// The shell's words for what the core sends as values: errors, states and
 /// hints. The core works in values; the chrome is worded here.
 enum Wording {
+    /// What the app is, in one line: About and Help both lead with it.
+    static let tagline = "Browse, arrange and shape the sounds and effects of a Roland GO:KEYS."
+    /// Where its code and its full acknowledgements are.
+    static let repository = "https://github.com/tszarzynski/go-voices"
+
     #if os(macOS)
     /// "Click" on the Mac, "Tap" elsewhere.
     static let tap = "Click"
@@ -99,20 +104,6 @@ extension LayersStatus {
         case .notConnected: "This sound's layers are read from the keyboard"
         case .reading: "Reading the sound from the keyboard…"
         }
-    }
-}
-
-extension EffectView {
-    /// On or off, and its type while on: `On, Hall 1`.
-    var state: String { on ? "On, \(typeText)" : "Off" }
-
-    /// What it is, what a click does, and where its settings are: the
-    /// keyboard sheet, opened by the keyboard button beside it.
-    var tooltip: String {
-        tip(
-            on ? "\(name): \(typeText), shared by every part." : "\(name): off, for every part.",
-            "\(Wording.tap) to turn it \(on ? "off" : "on"). Change its type and level from the keyboard button beside it."
-        )
     }
 }
 
