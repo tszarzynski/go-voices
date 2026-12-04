@@ -1,0 +1,99 @@
+//! The keyboard's own playing preferences: key touch, master tune and
+//! transpose. Read from it on connect, written only when changed here, and
+//! not kept in presets (its menu sets them too).
+
+use crate::shell::*;
+
+/// System Common's master tune (4 nibbles, cents in tenths + 1024) and key
+/// shift (+64); System Controller's velocity (0 real) and curve (1–3).
+const TUNE: [u8; 4] = [0x02, 0x00, 0x00, 0x00];
+const SHIFT: [u8; 4] = [0x02, 0x00, 0x00, 0x04];
+const TOUCH: [u8; 4] = [0x02, 0x00, 0x40, 0x02];
+
+/// Whether anything sent writes the keyboard's system settings.
+fn writes_any(shell: &Shell) -> bool {
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    go_keys::writes(&sent)
+        .iter()
+        .any(|(address, _)| address[0] == 0x02)
+}
+
+fn sheet(shell: &mut Shell) -> Vec<ControlView> {
+    shell.send(Event::ShowKeyboard(true));
+    shell
+        .view()
+        .keyboard
+        .unwrap()
+        .into_iter()
+        .flat_map(|group| group.controls)
+        .collect()
+}
+
+fn shown(shell: &mut Shell, label: &str) -> ControlView {
+    sheet(shell)
+        .into_iter()
+        .find(|control| control.label == label)
+        .unwrap_or_else(|| panic!("{label}"))
+}
+
+/// The keyboard's answers: tune +12.5 cents, transpose −3, velocity real,
+/// curve heavy.
+fn answers() -> Vec<u8> {
+    let mut bytes = go_keys::dt1(TUNE, &[0, 4, 7, 13, 61]);
+    bytes.extend(go_keys::dt1(TOUCH, &[0, 3]));
+    bytes
+}
+
+#[test]
+fn connecting_asks_the_keyboard_and_shows_what_it_has() {
+    let shell = Shell::connected();
+    for ask in [go_keys::rq1(TUNE, 5), go_keys::rq1(TOUCH, 2)] {
+        assert!(sent_contains(&shell, &ask), "{ask:02X?}");
+    }
+    let mut shell = shell;
+    shell.receive(answers());
+    assert_eq!(shown(&mut shell, "Master tune").text, "+12.5 ¢");
+    assert_eq!(shown(&mut shell, "Transpose").text, "−3");
+    assert_eq!(shown(&mut shell, "Velocity").text, "Real");
+    assert_eq!(shown(&mut shell, "Curve").text, "Heavy");
+}
+
+#[test]
+fn a_change_is_written_alone_and_never_again() {
+    let mut shell = Shell::connected();
+    shell.receive(answers());
+    shell.sent.clear();
+    shell.send(Event::SetControl {
+        control: Control::Transpose,
+        value: 2,
+    });
+    shell.assert_sent(go_keys::dt1(SHIFT, &[66]));
+    shell.sent.clear();
+    shell.send(Event::SetControl {
+        control: Control::MasterTune,
+        value: -50,
+    });
+    shell.assert_sent(go_keys::dt1(TUNE, &[0, 3, 12, 14]));
+    shell.sent.clear();
+    shell.send(Event::SetControl {
+        control: Control::KeyVelocity,
+        value: 100,
+    });
+    shell.assert_sent(go_keys::dt1(TOUCH, &[100]));
+    assert_eq!(shown(&mut shell, "Velocity").text, "Fixed 100");
+
+    // Not kept: a relaunch asks the keyboard again, and writes none.
+    let mut relaunched = Shell::with_settings(shell.saved.clone());
+    relaunched.connect_keyboard();
+    assert!(!writes_any(&relaunched));
+    assert!(sent_contains(&relaunched, &go_keys::rq1(TUNE, 5)));
+}
+
+#[test]
+fn a_preset_leaves_them_as_the_keyboard_has_them() {
+    let (mut shell, id) = with_a_preset();
+    shell.receive(answers());
+    shell.sent.clear();
+    shell.send(Event::RecallPreset(id));
+    assert!(!writes_any(&shell));
+}

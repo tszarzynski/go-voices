@@ -308,11 +308,12 @@ fn save_updates_the_preset_loaded_or_asks_for_a_name() {
 }
 
 /// Every keyboard-wide setting at the keyboard's own, as a clean slate
-/// writes them.
+/// writes them: not its playing preferences, which its menu sets.
 fn keyboard_defaults() -> Vec<u8> {
     let defaults: Edits = Control::KEYBOARD_GROUPS
         .iter()
         .flat_map(|group| group.controls.iter().copied())
+        .filter(|control| !control.is_preference())
         .map(|control| (control, control.default(Scope::Keyboard)))
         .collect();
     go_keys::settings(Scope::Keyboard, &defaults)

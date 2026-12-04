@@ -128,6 +128,50 @@ pub fn writes(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
         .collect()
 }
 
+/// Where the keyboard's own playing preferences are: System Common's master
+/// tune and key shift (5 bytes), System Controller's velocity and curve.
+const PREFERENCES: [([u8; 4], usize); 2] =
+    [([0x02, 0x00, 0x00, 0x00], 5), ([0x02, 0x00, 0x40, 0x02], 2)];
+
+/// Asks for the keyboard's own playing preferences.
+#[must_use]
+pub fn read_preferences() -> Vec<u8> {
+    PREFERENCES
+        .iter()
+        .flat_map(|&(address, size)| rq1(address, size))
+        .collect()
+}
+
+/// The keyboard's own playing preferences in these bytes from it: each
+/// one a reply holds whole.
+#[must_use]
+pub fn preferences(bytes: &[u8]) -> Vec<(Control, i16)> {
+    let wanted = [
+        Control::MasterTune,
+        Control::Transpose,
+        Control::KeyVelocity,
+        Control::KeyCurve,
+    ];
+    writes(bytes)
+        .into_iter()
+        .flat_map(|(address, data)| {
+            wanted.into_iter().filter_map(move |control| {
+                let Target::Keyboard(at) = control.target() else {
+                    return None;
+                };
+                let start = usize::from(at[3].checked_sub(address[3])?);
+                let size = usize::from(control.encoding().size());
+                (at[..3] == address[..3] && start + size <= data.len()).then(|| {
+                    (
+                        control,
+                        control.encoding().decode(|n| data[start + usize::from(n)]),
+                    )
+                })
+            })
+        })
+        .collect()
+}
+
 /// A value as four 4-bit bytes, highest first, as the keyboard writes a
 /// wave number or an effect's parameter.
 pub(crate) fn nibbles4(value: u16) -> [u8; 4] {

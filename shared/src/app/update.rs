@@ -69,7 +69,9 @@ pub(super) fn set_control(
     }
     let was = model.value(control);
     let default = model.default_value(control);
-    if model.scope(control) == Scope::Keyboard {
+    // Written again on connect once set here; not the keyboard's own
+    // preferences, read from it then instead.
+    if model.scope(control) == Scope::Keyboard && !control.is_preference() {
         model.touched.insert(control);
     }
     let edits = model.edits_for_mut(control);
@@ -727,6 +729,10 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 connected.push(device_id.clone());
             }
             Notice::Bytes { device_id, bytes } => {
+                for (control, value) in go_keys::preferences(bytes) {
+                    model.own.insert(control, value);
+                    changed = true;
+                }
                 let received = layers::receive(model, device_id, bytes);
                 changed |= received.whole;
                 healed.extend(received.healed);
@@ -739,6 +745,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
         command
     } else {
         let mut bytes = state(model);
+        bytes.extend(go_keys::read_preferences());
         bytes.extend(layers::reads(model));
         command.and(send_to(model, &connected, &bytes))
     };

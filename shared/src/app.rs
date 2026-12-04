@@ -380,6 +380,9 @@ pub struct Model {
     /// The part picks and the Edit panel change.
     pub(crate) editing: usize,
     /// The whole keyboard's changed settings.
+    /// The keyboard's own playing preferences, as read from it or set
+    /// here since: kept nowhere.
+    pub(crate) own: Edits,
     pub(crate) system: Edits,
     /// The keyboard's settings the app has written since launch, so they're
     /// written again on connect even back at their defaults: the keyboard
@@ -455,6 +458,7 @@ impl Default for Model {
             parts: Vec::from([Part::new(0, None)]),
             editing: 0,
             system: Edits::new(),
+            own: Edits::new(),
             touched: BTreeSet::new(),
             editor: false,
             keyboard_sheet: false,
@@ -542,6 +546,7 @@ impl Model {
     /// The edits `control` is among.
     fn edits_for(&self, control: Control) -> &Edits {
         match self.scope(control) {
+            Scope::Keyboard if control.is_preference() => &self.own,
             Scope::Keyboard => &self.system,
             Scope::Part(_) => &self.edited().edits,
         }
@@ -549,6 +554,7 @@ impl Model {
 
     fn edits_for_mut(&mut self, control: Control) -> &mut Edits {
         match self.scope(control) {
+            Scope::Keyboard if control.is_preference() => &mut self.own,
             Scope::Keyboard => &mut self.system,
             Scope::Part(_) => &mut self.edited_mut().edits,
         }

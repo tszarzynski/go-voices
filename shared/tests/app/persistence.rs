@@ -81,7 +81,11 @@ fn keyboard_settings_are_shared_and_sent_when_it_connects() {
     shell.send(Event::ShowKeyboard(true));
     let keyboard = shell.view().keyboard.unwrap();
     let titles: Vec<&str> = keyboard.iter().map(|g| g.title.as_str()).collect();
-    assert_eq!(titles, ["Tempo"], "the effects have their own sheet");
+    assert_eq!(
+        titles,
+        ["Tempo", "Keys"],
+        "the effects have their own sheet"
+    );
     // Nor the Effects sheet, until it's open.
     assert!(shell.view().effects_sheet.is_none());
     let chorus = effect_text(&mut shell, EffectBlock::Chorus, Control::ChorusSwitch);

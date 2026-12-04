@@ -17,6 +17,9 @@ pub enum Encoding {
     Signed,
     /// Two bytes of four bits each, high then low (values up to 255).
     Nibbles,
+    /// Four bytes of four bits each, offset by 1024: the master tune, in
+    /// tenths of a cent.
+    Tune,
 }
 
 impl Encoding {
@@ -26,6 +29,7 @@ impl Encoding {
         match self {
             Self::Byte | Self::Signed => 1,
             Self::Nibbles => 2,
+            Self::Tune => 4,
         }
     }
 
@@ -37,6 +41,10 @@ impl Encoding {
             Self::Byte => Vec::from([byte(value)]),
             Self::Signed => Vec::from([byte(value + 64)]),
             Self::Nibbles => Vec::from([byte(value >> 4 & 0x0F), byte(value & 0x0F)]),
+            Self::Tune => [12, 8, 4, 0]
+                .into_iter()
+                .map(|shift| byte((value + 1024) >> shift & 0x0F))
+                .collect(),
         }
     }
 
@@ -48,6 +56,7 @@ impl Encoding {
             Self::Byte => first,
             Self::Signed => first - 64,
             Self::Nibbles => (first & 0x0F) << 4 | i16::from(byte(1) & 0x0F),
+            Self::Tune => (0..4).fold(0, |value, n| value << 4 | i16::from(byte(n) & 0x0F)) - 1024,
         }
     }
 }

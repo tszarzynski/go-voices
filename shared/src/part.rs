@@ -149,6 +149,16 @@ pub enum Control {
     /// The Juno chorus: its delay before the swirl, as an MFX pre-delay
     /// (0–125: 0 to 100 ms).
     JunoPreDelay,
+    // The keyboard's own playing preferences (System), as its menu sets
+    // them: read from it, written when changed here, kept nowhere.
+    /// How the keys' velocity is taken: real (0), or always 1–127.
+    KeyVelocity,
+    /// How hard to play for loud: Light (1), Medium (2), Heavy (3).
+    KeyCurve,
+    /// The whole keyboard's tuning, in tenths of a cent: −1000 to +1000.
+    MasterTune,
+    /// Every part shifted, in semitones: −24 to +24.
+    Transpose,
 }
 
 /// The Juno chorus's rate, as the MFX write theirs.
@@ -434,7 +444,7 @@ impl Control {
     ];
 
     /// The Edit panel's groups for the whole keyboard: every part.
-    pub const KEYBOARD_GROUPS: [Group; 4] = [
+    pub const KEYBOARD_GROUPS: [Group; 5] = [
         // Each effect as an effect unit reads: on, what kind, how much,
         // then its kind's own settings.
         Group {
@@ -471,6 +481,18 @@ impl Control {
             note: "For LFO rates and layer delays set to note values.",
             ..group("Tempo", &[Self::Tempo])
         },
+        Group {
+            note: "The keyboard's own, as its menu sets them: read from it, and not kept in presets.",
+            ..group(
+                "Keys",
+                &[
+                    Self::KeyVelocity,
+                    Self::KeyCurve,
+                    Self::MasterTune,
+                    Self::Transpose,
+                ],
+            )
+        },
         // In the Effects window, above the flow it draws.
         group("Effects", &[Self::EffectChain]),
     ];
@@ -488,6 +510,8 @@ impl Control {
                 value(Self::Glide) != 0
             }
             Self::TuningKey => value(Self::Temperament) != 0,
+            // The curve shapes the keys' real velocity.
+            Self::KeyCurve => value(Self::KeyVelocity) == 0,
             Self::ReverbType | Self::ReverbLevel | Self::ReverbTime | Self::ReverbFeedback => {
                 value(Self::ReverbSwitch) == 1
             }
@@ -517,6 +541,16 @@ impl Control {
             Self::JunoDepth | Self::JunoRate | Self::JunoPreDelay => value(Self::ChorusType) == 1,
             _ => true,
         }
+    }
+
+    /// One of the keyboard's own playing preferences: read from it, written
+    /// when changed here, and kept nowhere (not in presets).
+    #[must_use]
+    pub const fn is_preference(self) -> bool {
+        matches!(
+            self,
+            Self::KeyVelocity | Self::KeyCurve | Self::MasterTune | Self::Transpose
+        )
     }
 
     /// Written with the others of its target, as they go together: the
@@ -597,6 +631,11 @@ impl Control {
             Self::Tempo => Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
             // Performance Common's MFX Structure.
             Self::EffectChain => Target::Keyboard([0x10, 0x00, 0x00, 0x37]),
+            // System Common, System Controller.
+            Self::MasterTune => Target::Keyboard([0x02, 0x00, 0x00, 0x00]),
+            Self::Transpose => Target::Keyboard([0x02, 0x00, 0x00, 0x04]),
+            Self::KeyVelocity => Target::Keyboard([0x02, 0x00, 0x40, 0x02]),
+            Self::KeyCurve => Target::Keyboard([0x02, 0x00, 0x40, 0x03]),
             Self::ChorusType
             | Self::ChorusDepth
             | Self::ChorusRate
@@ -668,7 +707,9 @@ impl Control {
     pub const fn encoding(self) -> Encoding {
         match self {
             Self::GlideTime | Self::Tempo => Encoding::Nibbles,
-            Self::VelocitySens
+            Self::MasterTune => Encoding::Tune,
+            Self::Transpose
+            | Self::VelocitySens
             | Self::Cutoff
             | Self::Resonance
             | Self::Attack
@@ -716,8 +757,12 @@ impl Control {
             | Self::ChorusDepth
             | Self::ChorusRate
             | Self::ChorusFeedback
-            | Self::JunoDepth => (0, 127),
+            | Self::JunoDepth
+            | Self::KeyVelocity => (0, 127),
             Self::JunoRate => JUNO_RATE.range(),
+            Self::KeyCurve => (1, 3),
+            Self::MasterTune => (-1000, 1000),
+            Self::Transpose => (-24, 24),
             Self::JunoPreDelay => JUNO_PRE_DELAY.range(),
             Self::ReverbSwitch | Self::ChorusSwitch | Self::ChorusType => (0, 1),
             Self::ReverbType => (0, 8),
@@ -776,7 +821,9 @@ impl Control {
             Self::Pan | Self::ReverbTime => 64,
             // The sound's own setting (for the sound's settings, nothing
             // written); a bend of 2 semitones.
-            Self::Mono
+            // Until read, the keyboard's own curve: medium.
+            Self::KeyCurve
+            | Self::Mono
             | Self::Legato
             | Self::BendRange
             | Self::LegatoRetrigger
@@ -837,7 +884,11 @@ impl Control {
             // No control.
             | Self::EffectControlSource(..)
             | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..) => 0,
+            | Self::EffectControlAmount(..)
+            // Until read: real velocity, no tuning or shift.
+            | Self::KeyVelocity
+            | Self::MasterTune
+            | Self::Transpose => 0,
             // As a GO:KEYS has it: part 1 through MFX1, part 2 MFX2, the
             // rest MFX3 (switched off: none).
             Self::Effect => match scope {
@@ -926,6 +977,18 @@ impl Control {
                 "How much of GM2 is fed back into it: more gives a metallic, flanging edge."
             }
             Self::ChorusLevel => "How loud the chorus is, for every part.",
+            Self::KeyVelocity => {
+                "How hard each note plays: Real, as you play it; or Fixed, every note at the same velocity (turn it up from Real), as the GO:KEYS menu's Fixed."
+            }
+            Self::KeyCurve => {
+                "How hard to play for loud notes: Light for a gentle touch, Heavy for a firm one."
+            }
+            Self::MasterTune => {
+                "Tunes the whole keyboard up or down by cents, to match a recording or another instrument."
+            }
+            Self::Transpose => {
+                "Shifts every part up or down by semitones: play in one key, sound in another."
+            }
             Self::JunoDepth => "How wide the Juno chorus swirls.",
             Self::JunoRate => "How fast the Juno chorus swirls: slow below 1 Hz, a warble above 5.",
             Self::JunoPreDelay => {
@@ -1007,7 +1070,7 @@ impl Control {
             Self::Legato => "Legato",
             Self::Glide => "Glide",
             Self::GlideTime => "Glide time",
-            Self::VelocitySens => "Velocity",
+            Self::VelocitySens | Self::KeyVelocity => "Velocity",
             Self::Cutoff => "Cutoff",
             Self::Resonance => "Resonance",
             Self::Attack => "Attack",
@@ -1016,6 +1079,9 @@ impl Control {
             Self::VibratoRate | Self::ChorusRate | Self::JunoRate => "Rate",
             Self::VibratoDepth | Self::ChorusDepth | Self::JunoDepth => "Depth",
             Self::JunoPreDelay => "Pre-delay",
+            Self::KeyCurve => "Curve",
+            Self::MasterTune => "Master tune",
+            Self::Transpose => "Transpose",
             Self::VibratoDelay => "Delay",
             Self::ReverbSend | Self::EffectReverb(_) => "Reverb",
             Self::ChorusSend | Self::EffectChorus(_) => "Chorus",
@@ -1072,6 +1138,7 @@ impl Control {
     pub const fn choices(self) -> Choices {
         match self {
             Self::EffectChain => Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]),
+            Self::KeyCurve => Choices::Valued(&[(1, "Light"), (2, "Medium"), (3, "Heavy")]),
             // "Sound's": as the sound has it.
             Self::Mono => Choices::Valued(&[(2, "Sound's"), (1, "Poly"), (0, "Mono")]),
             Self::Legato | Self::Glide | Self::LegatoRetrigger => {
@@ -1125,6 +1192,17 @@ impl Control {
         match (self, value) {
             (Self::Pan, v) => codec::pan(v),
             (Self::JunoRate, v) => JUNO_RATE.text(v),
+            (Self::KeyVelocity, 0) => "Real".into(),
+            // The GO:KEYS menu's Fixed, at this velocity.
+            (Self::KeyVelocity, v) => format!("Fixed {v}"),
+            (Self::MasterTune, v) => {
+                let sign = match v {
+                    1.. => "+",
+                    ..0 => "−",
+                    0 => "",
+                };
+                format!("{sign}{}.{} ¢", v.abs() / 10, v.abs() % 10)
+            }
             (Self::JunoPreDelay, v) => JUNO_PRE_DELAY.text(v),
             (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => "Sound's".into(),
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),

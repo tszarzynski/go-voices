@@ -21,6 +21,8 @@ pub(super) fn keyboard_settings(model: &Model, all: bool) -> Edits {
     Control::KEYBOARD_GROUPS
         .iter()
         .flat_map(|group| group.controls.iter().copied())
+        // Not the keyboard's own preferences: its menu sets them too.
+        .filter(|control| !control.is_preference())
         .filter(|&control| {
             all || matches!(control.target(), Target::Keyboard(_)) && control != Control::Tempo
                 || model.value(control) != model.default_value(control)

@@ -513,10 +513,10 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
     }
 }
 
-/// The keyboard sheet's cards: the tempo (the effects have their own
-/// sheet).
+/// The keyboard sheet's cards: the tempo and the keys (the effects have
+/// their own sheet).
 pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
-    groups(model, &Control::KEYBOARD_GROUPS[2..3])
+    groups(model, &Control::KEYBOARD_GROUPS[2..4])
 }
 
 /// Settings in their groups.
