@@ -895,9 +895,11 @@ impl Control {
             Self::EffectChorus(_) => {
                 "How much of what comes out of this effect goes to the chorus, besides each part's own send."
             }
-            Self::ReverbSend => "How much of this part goes to the reverb: the room around it.",
+            Self::ReverbSend => {
+                "How much of this part goes to the reverb: the room around it. It scales what each layer of the sound sends (Layers, Amp, Sends): a layer sending none stays dry."
+            }
             Self::ChorusSend => {
-                "How much of this part goes to the chorus: a wider, shimmering sound."
+                "How much of this part goes to the chorus: a wider, shimmering sound. It scales what each layer of the sound sends (Layers, Amp, Sends); many send none, so turning this up sets theirs to full, unless you've set one there."
             }
             Self::ReverbSwitch => "The keyboard's reverb, on or off, for every part.",
             Self::ChorusSwitch => "The keyboard's chorus, on or off, for every part.",
