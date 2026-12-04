@@ -173,9 +173,11 @@ pub enum RoutePart {
 /// The sources an other route can be given, in the menu's order.
 ///
 /// How the key is played, the sound's own LFOs and envelopes, then what
-/// the keyboard or a pedal sends. Not CC 1 or system control 1, the red
-/// pad's, which would make it the red pad's route.
-pub const ROUTE_SOURCES: [u8; 13] = [102, 103, 105, 106, 107, 108, 109, 96, 104, 64, 2, 4, 11];
+/// the keyboard or its sustain pedal sends. Not CC 1 or system control 1,
+/// the red pad's, which would make it the red pad's route; nor (for now) a
+/// controller another keyboard sends, which nothing passes on. A sound's
+/// own source outside these is still shown and kept.
+pub const ROUTE_SOURCES: [u8; 10] = [102, 103, 105, 106, 107, 108, 109, 96, 104, 64];
 
 /// The targets an other route can be given, in Roland's order: all but
 /// the layer switch (which needs the mix set up for it) and the
