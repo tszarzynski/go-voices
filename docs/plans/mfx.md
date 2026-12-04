@@ -147,9 +147,9 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Decide how the Keyboard effect lives with Func + red pads, which switch MFX3 and write its third setting unseen: keep it and say so, in Help and on its card (the person agreed, 3 Dec 2026) `#mfx-pads-design`
 ### Later: ideas from the JUNO-DS Parameter Guide (4 December 2026, not started)
 Read against the app at the person's request ("see if we are missing any other interesting feature"); none tried on a GO:KEYS yet.
-- The MFX controls: each effect's four control slots, a source (the red pad's CC 1, bend, a SYS CTRL) moving one of its settings (the rotary's speed, a wah, a delay's feedback). The app already writes the blocks. `#idea-mfx-control`
+- The MFX controls: each effect's four control slots, a source (the red pad's CC 1, bend, a SYS CTRL) moving one of its settings (the rotary's speed, a wah, a delay's feedback). The app already writes the blocks. Done in 0.8.0: [controls.md](controls.md). `#idea-mfx-control`
 - Effect controls from an outside controller: CC 2 (breath), CC 4 (foot controller), CC 11 (expression), as the keyboard's SYS CTRL 3–4 are set. Taken out of the Controls card's From list for now (4 December 2026): the GO:KEYS has nothing that sends them, and the app doesn't pass another keyboard's or pedal's controllers on to it. Needs that routing first, then a by-ear check. Taken out of the modulation routes' From too; a sound's own route on one is still shown and kept. `#idea-outside-controls`
-- The sound's other modulation routes made editable (velocity, LFOs, envelopes, key follow as sources), now shown read-only. `#idea-matrix-routes`
+- The sound's other modulation routes made editable (velocity, LFOs, envelopes, key follow as sources), now shown read-only. Done in 0.8.0: [controls.md](controls.md). `#idea-matrix-routes`
 - A part's receive switches, Hold above all (the pedal sustaining the right hand, not the bass); they may govern only incoming MIDI, so probe first. `#idea-part-hold`
 - Master EQ (three bands) and master tune, in System. `#idea-master-eq-tune`
 - The other 15 MFX structures (effects in series or parallel). `#idea-mfx-structures`
