@@ -47,6 +47,7 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - [x] The Effects window: the switch, and the chain drawn `#chain-ui`
 - [ ] README, help, docs/go-keys-midi.md `#chain-docs`
 - [ ] Commit on a feature branch (`chain`) `#chain-commit`
+- [x] Found while testing: seamless switching left the old sound playing new notes (with no zone 1–4 on, the GO:KEYS plays part 1); the old part is now parked over note 0 instead of switched off (the person: "works", 4 Dec 2026) `#seamless-parked`
 ### Test
 - [ ] `just` passes; unit tests on the bytes, the choices, the view, the channels `#chain-unit`
 - [ ] On the GO:KEYS, by ear, small steps: Chain through all three, from Effect 2, Effect 3 only, the sends; back to Split `#chain-hardware`
