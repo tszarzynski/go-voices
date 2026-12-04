@@ -222,6 +222,9 @@ fn send_group(block: EffectBlock) -> &'static Group {
         .unwrap_or(&Control::KEYBOARD_GROUPS[0])
 }
 
+/// The section of a type's steps, drawn as bars.
+const PATTERN: &str = "Pattern";
+
 /// The settings of the block picked.
 fn picked_groups(model: &Model) -> Vec<GroupView> {
     match model.effect_block {
@@ -295,14 +298,20 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     let sections = kind.map(EffectType::sections).unwrap_or_default();
     let mut cards: Vec<GroupView> = iter::once(type_card)
         .chain(sections.into_iter().map(|(title, members)| {
-            card(
-                title,
-                "",
-                members
-                    .into_iter()
-                    .map(|n| effect_setting_view(model, setting(unit, n), &settings[n]))
-                    .collect(),
-            )
+            let controls = members
+                .into_iter()
+                .map(|n| effect_setting_view(model, setting(unit, n), &settings[n]))
+                .collect();
+            // A pattern's steps (the slicer's) as bars to draw, as the step
+            // LFO's.
+            if title == PATTERN {
+                GroupView {
+                    steps: controls,
+                    ..card(title, "", Vec::new())
+                }
+            } else {
+                card(title, "", controls)
+            }
         }))
         .collect();
     // Where its sound goes on to, with its level: in its Output card, last.

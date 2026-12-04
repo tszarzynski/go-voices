@@ -59,9 +59,35 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
         active: control.active(|other| model.value(other))
             && (control.sound_s().is_none() || model.sound(model.editing()).is_some()),
         sound_value: sound,
-        choices: choices(control.choices()),
+        choices: match control {
+            Control::EffectType(_) => type_choices(control.choices()),
+            _ => choices(control.choices()),
+        },
         kind: kind(control.choices(), value, control.stepped()),
     }
+}
+
+/// An effect's types, each under its group, the groups in the menu's
+/// order; Sound's or Off first, on its own. Their values stay their
+/// places in [`crate::mfx::TYPES`], which presets keep.
+fn type_choices(all: Choices) -> Vec<ChoiceView> {
+    let mut listed: Vec<ChoiceView> = choices(all)
+        .into_iter()
+        .map(|choice| ChoiceView {
+            group: Unit::kind(choice.value)
+                .map(EffectType::group)
+                .unwrap_or_default()
+                .into(),
+            ..choice
+        })
+        .collect();
+    listed.sort_by_key(|choice| {
+        crate::mfx::GROUPS
+            .iter()
+            .position(|&group| group == choice.group)
+            .map_or(0, |at| at + 1)
+    });
+    listed
 }
 
 /// A setting's choices, for a picker; empty for a knob.
@@ -71,6 +97,7 @@ pub(super) fn choices(choices: Choices) -> Vec<ChoiceView> {
         .map(|(value, label)| ChoiceView {
             value,
             label: label.into(),
+            group: String::new(),
         })
         .collect()
 }

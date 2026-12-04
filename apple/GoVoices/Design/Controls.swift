@@ -180,8 +180,16 @@ struct ChoiceCell: View {
                     .fixedSize()
                     .help(control.tooltip("Click to choose."))
                     FlatMenu(title: control.text, label: control.label, help: control.tooltip("Click to choose.")) {
-                        ForEach(control.choices, id: \.value) { choice in
-                            MenuChoice(title: choice.label, selected: choice.value == control.value) { set(choice.value) }
+                        // A long list (an effect's types) under headings:
+                        // each run of one group as a section.
+                        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                            Section(group.name) {
+                                ForEach(group.choices, id: \.value) { choice in
+                                    MenuChoice(title: choice.label, selected: choice.value == control.value) {
+                                        set(choice.value)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -191,6 +199,18 @@ struct ChoiceCell: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(control.label)
+    }
+
+    /// The choices in runs of one group each, in order: one run, unnamed,
+    /// for choices without groups.
+    private var groups: [(name: String, choices: [ChoiceView])] {
+        control.choices.reduce(into: []) { runs, choice in
+            if let last = runs.indices.last, runs[last].name == choice.group {
+                runs[last].choices.append(choice)
+            } else {
+                runs.append((choice.group, [choice]))
+            }
+        }
     }
 
     /// A run of numbers (an octave): − and + either side of the value, as

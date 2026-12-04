@@ -741,6 +741,9 @@ pub struct ChoiceView {
     pub value: i16,
     /// `Sound`, `Poly`, `Mono`.
     pub label: String,
+    /// The heading it's listed under, for a long menu (an effect's type:
+    /// `Modulation`); empty for none.
+    pub group: String,
 }
 
 /// One row of the device list.

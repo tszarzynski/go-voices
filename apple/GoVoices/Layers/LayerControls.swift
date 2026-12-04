@@ -1,18 +1,24 @@
 import App
 import SwiftUI
 
-/// The step LFO's steps as bars up or down from a centre line, as a step
-/// sequencer draws them: drag across them to draw a pattern.
+/// Steps as bars, as a step sequencer draws them: drag across them to draw
+/// a pattern. The step LFO's go up or down from a centre line; steps that
+/// can't go below nothing (the slicer's) rise from the bottom.
 struct StepBars: View {
     let steps: [ControlView]
     let send: (Event) -> Void
 
     @State private var throttle = Throttle()
 
+    private var hint: String { rising ? Wording.risingStepsHint : Wording.stepsHint }
+
+    /// No step below nothing: bars from the bottom, not the centre.
+    private var rising: Bool { steps.allSatisfy { $0.min >= 0 } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
             graph
-            Text(Wording.stepsHint).goKeys(.detail, color: GoKeys.dim)
+            Text(hint).goKeys(.detail, color: GoKeys.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityHidden(true)
@@ -25,19 +31,22 @@ struct StepBars: View {
         GeometryReader { proxy in
             let size = proxy.size
             let width = size.width / CGFloat(max(steps.count, 1))
+            // Where a step of nothing is, and how far a full one reaches.
+            let line = rising ? size.height : size.height / 2
+            let reach = rising ? size.height - GoKeys.tight : size.height / 2 - GoKeys.tight
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(GoKeys.dim.opacity(0.4))
                     .frame(height: 1)
-                    .offset(y: size.height / 2)
+                    .offset(y: line - (rising ? 1 : 0))
                 ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
                     let share = CGFloat(step.value) / CGFloat(max(step.max, 1))
-                    let height = abs(share) * (size.height / 2 - GoKeys.tight)
+                    let height = abs(share) * reach
                     Rectangle()
                         .fill(step.edited ? GoKeys.text : GoKeys.keys)
                         .frame(width: max(width - 3, 1), height: max(height, 1))
                         .offset(
                             x: CGFloat(index) * width + 1.5,
-                            y: share >= 0 ? size.height / 2 - height : size.height / 2
+                            y: share >= 0 ? line - max(height, 1) : line
                         )
                 }
             }
@@ -51,7 +60,7 @@ struct StepBars: View {
                     let index = Int((drag.location.x / width).rounded(.down))
                     guard steps.indices.contains(index) else { return }
                     let step = steps[index]
-                    let share = (size.height / 2 - drag.location.y) / (size.height / 2)
+                    let share = (line - drag.location.y) / reach
                     let value = Int16((share * CGFloat(step.max)).rounded())
                     let clamped = min(max(value, step.min), step.max)
                     if clamped != step.value { throttle { send(step.set(clamped)) } }
@@ -62,8 +71,10 @@ struct StepBars: View {
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .frame(height: GoKeys.s(110))
         .help(tip(
-            "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
-            Wording.stepsHint
+            rising
+                ? "The slicer's 16 steps: how loud each slice of the sound is, at its rate."
+                : "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
+            hint
         ))
         // For VoiceOver, a step each to swipe up or down.
         .accessibilityElement(children: .contain)

@@ -39,6 +39,10 @@ enum Wording {
     static func channel(_ channel: UInt8) -> String { "Channel \(channel)" }
 
     /// Under the step LFO's bars, and in their tooltip.
+    static var risingStepsHint: String {
+        "\(tap) or drag across the steps to draw them: higher is louder."
+    }
+
     static var stepsHint: String {
         "\(tap) or drag across the steps to draw them: above the line raises a step, below lowers it."
     }

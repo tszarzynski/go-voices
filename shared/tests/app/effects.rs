@@ -346,6 +346,29 @@ fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
 }
 
 #[test]
+fn the_type_menu_lists_the_types_in_groups() {
+    // Sound's first, on its own; then each group's types together, in the
+    // groups' order. Each keeps its value: presets hold it.
+    let mut shell = Shell::connected();
+    let choices = card(&mut shell, Unit::One).controls[0].choices.clone();
+    assert_eq!(
+        (choices[0].label.as_str(), choices[0].group.as_str()),
+        ("Sound's", "")
+    );
+    let mut groups: Vec<&str> = Vec::new();
+    for choice in &choices[1..] {
+        if groups.last() != Some(&choice.group.as_str()) {
+            groups.push(&choice.group);
+        }
+    }
+    assert_eq!(groups, mfx::GROUPS, "each group in one run, in order");
+    assert_eq!(choices.len(), mfx::TYPES.len() + 1);
+    let distortion = choices.iter().find(|c| c.label == "Distortion").unwrap();
+    assert_eq!(distortion.value, 10, "its place in the list, as before");
+    assert_eq!(distortion.group, "Drive & amp");
+}
+
+#[test]
 fn the_keyboard_effect_says_the_func_pads_share_it() {
     // On the keyboard, Func + the red pads switch MFX3 on and off and
     // change its third setting, unannounced: the sheet says so, picked
@@ -407,4 +430,27 @@ fn the_part_tab_says_where_its_sound_goes_and_leaves_the_rest_to_the_sheet() {
     );
     shell.send(Event::ShowTab(Tab::Layers));
     assert_eq!(shell.view().editor.unwrap().effects, "");
+}
+
+#[test]
+fn the_slicer_s_steps_are_bars_to_draw() {
+    // Its 16 steps a pattern, as the step LFO's: bars, not 16 sliders.
+    let mut shell = Shell::connected();
+    let value = type_value(&mut shell, Unit::One, "Slicer");
+    set(&mut shell, Control::EffectType(Unit::One), value);
+    let groups = sheet(&mut shell).groups;
+    let pattern = groups
+        .iter()
+        .find(|group| group.title == "Pattern")
+        .unwrap();
+    assert_eq!(pattern.controls, []);
+    assert_eq!(pattern.steps.len(), 16);
+    assert_eq!(
+        (
+            pattern.steps[0].label.as_str(),
+            pattern.steps[0].min,
+            pattern.steps[0].max
+        ),
+        ("Step 1", 0, 127)
+    );
 }
