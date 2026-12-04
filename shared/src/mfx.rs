@@ -15,7 +15,8 @@
 //! Checked on a GO:KEYS: every type's layout against the factory sounds'
 //! own (`tools/probes/mfx.py scan`), the first twelve also by ear. The
 //! seven added after them (Equalizer to 3-tap delay) take their layouts
-//! from the same INTEGRA-7 maps, matched by name: its numbers differ.
+//! from the same INTEGRA-7 maps, matched by name: its numbers differ; 3D
+//! delay, which they lack, from the Parameter Guide's list.
 
 use alloc::{format, string::String, vec::Vec};
 
@@ -156,7 +157,7 @@ const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
 const NORMAL_CROSS: &[&str] = &["Normal", "Cross"];
 
 /// The effects the app offers, in the order it lists them.
-pub const TYPES: [EffectType; 19] = [
+pub const TYPES: [EffectType; 20] = [
     EffectType {
         number: 5,
         name: "Super filter",
@@ -484,6 +485,33 @@ pub const TYPES: [EffectType; 19] = [
             level(17),
         ],
     },
+    // The Parameter Guide (p. 52): the 3-tap delay's, placed 90° left and
+    // right, with an output mode for speakers or headphones before its EQ.
+    // The taps and their levels as most factory sounds have them.
+    EffectType {
+        number: 52,
+        name: "3D delay",
+        settings: &[
+            param("Left", 1, Scale::LongTime, time_note(9, true)),
+            param("Right", 4, Scale::LongTime, time_note(12, true)),
+            param("Centre", 7, Scale::LongTime, time_note(15, true)),
+            param("Feedback", 9, Scale::Feedback, 59),
+            param("Damping", 10, Scale::Damping, 17),
+            param("Left level", 11, Scale::Plain(0, 127), 64),
+            param("Right level", 12, Scale::Plain(0, 127), 64),
+            param("Centre level", 13, Scale::Plain(0, 127), 40),
+            param(
+                "Output mode",
+                14,
+                Scale::Named(&["Speakers", "Headphones"]),
+                0,
+            ),
+            param("Low gain", 15, Scale::Gain, 15),
+            param("High gain", 16, Scale::Gain, 15),
+            param("Balance", 17, Scale::Balance, 50),
+            level(18),
+        ],
+    },
 ];
 
 /// The type with Roland's number `number`, if the app offers it.
@@ -519,7 +547,10 @@ impl EffectType {
             ("Enhancer", "Sensitivity" | "Amount") => "Enhancer",
             ("Low boost", "Frequency" | "Boost" | "Width") => "Boost",
             (_, label) if label.ends_with("spread") => "Spread",
-            ("3-tap delay", label) if label.ends_with("level") && label != "Level" => "Tap levels",
+            ("3-tap delay" | "3D delay", label) if label.ends_with("level") && label != "Level" => {
+                "Tap levels"
+            }
+            ("3D delay", "Output mode") => "Output",
             (_, label) if label.starts_with("Step") => "Pattern",
             (_, label) if label.starts_with("Woofer") => "Woofer",
             (_, label) if label.starts_with("Tweeter") => "Tweeter",
@@ -538,9 +569,10 @@ impl EffectType {
             ("Slicer", "Sync to notes" | "Threshold") => "Trigger",
             ("Slicer", _) => "Slicer",
             ("Rotary", _) => "Speed",
-            ("Delay" | "Mod delay" | "3-tap delay", "Feedback mode" | "Feedback" | "Damping") => {
-                "Feedback"
-            }
+            (
+                "Delay" | "Mod delay" | "3-tap delay" | "3D delay",
+                "Feedback mode" | "Feedback" | "Damping",
+            ) => "Feedback",
             (
                 _,
                 "Pre-delay" | "Feedback" | "Left" | "Right" | "Centre" | "Left phase"
@@ -762,6 +794,10 @@ mod tests {
             names(47),
             ["Delay", "Feedback", "Tap levels", "EQ", "Output"]
         );
+        assert_eq!(
+            names(52),
+            ["Delay", "Feedback", "Tap levels", "EQ", "Output"]
+        );
     }
 
     use super::*;
@@ -827,7 +863,7 @@ mod tests {
         // Each read from a GO:KEYS (tools/probes/mfx.py scan): written back
         // as read, but for the half of a rate or time the keyboard ignores:
         // its own value while it's on a note, its note while it isn't.
-        let sounds: [(u8, &str, &[i16]); 7] = [
+        let sounds: [(u8, &str, &[i16]); 8] = [
             (1, "88StageGrand", &[1, 19, 4, 15, 0, 10, 15, 0, 1, 15, 127]),
             (4, "Fretless Bs1", &[4, 2, 0, 15, 15, 127]),
             (7, "JUNO Piano 2", &[100, 50, 23, 17, 127]),
@@ -845,6 +881,13 @@ mod tests {
                 "AmbientPiano",
                 &[
                     1, 400, 10, 1, 800, 13, 1, 1200, 15, 64, 16, 127, 127, 127, 15, 15, 15, 127,
+                ],
+            ),
+            (
+                52,
+                "Himalaya Ice",
+                &[
+                    1, 1800, 9, 1, 1800, 12, 1, 1800, 14, 69, 16, 64, 64, 40, 0, 30, 15, 20, 127,
                 ],
             ),
         ];

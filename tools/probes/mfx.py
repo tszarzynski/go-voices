@@ -429,7 +429,7 @@ def cmd_sends(kb, args):
 
 
 CATALOGUE = "catalogue/data/patches.tsv"
-APP_TYPES = {1, 4, 5, 7, 11, 17, 18, 20, 21, 23, 24, 26, 35, 36, 40, 43, 46, 47, 55}
+APP_TYPES = {1, 4, 5, 7, 11, 17, 18, 20, 21, 23, 24, 26, 35, 36, 40, 43, 46, 47, 52, 55}
 
 
 def cmd_scan(kb, args):
