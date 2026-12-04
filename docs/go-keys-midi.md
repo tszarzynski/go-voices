@@ -112,9 +112,14 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Keyboard effect is MFX3, so the pads change it unseen (said in Help and on its card).
   - **The sends:** a part's chorus and reverb sends take the part before its MFX; an MFX's own sends (`02`/`03`) take what comes out of it. Both count, and they add up.
   - **The layouts:** a scan of every factory sound's MFX (`mfx scan`, 1,383 sounds) matches the Parameter Guide's lists, slot for slot, with the hidden switch-and-note slots above. A time that can be a note takes 3 slots as a rate does (switch, ms, note).
+- **MFX controls, heard (4 December 2026):**
+  - The red pad (CC 1) moving Rotary's Level on Effect 1 and on the keyboard effect (its control channel off before the app set it): quieter while held, back when let go.
+  - On a switch (Rotary's Speed, Slow/Fast) a control flips it each time CC 1 rises past halfway, rather than following it: hold for fast, stays fast when let go, the next press slows it.
+  - The red pad sends CC 1 back to 0 within half a second of letting go (`tools/probes/mfx.py listen`).
+- **Matrix control from velocity, heard (4 December 2026):** a route from Velocity (102) to Pitch, +63, made hard and soft notes clearly differ in pitch.
 - **Not yet known:**
   - the other 15 structures;
-  - the MFX controls by ear: the app writes them (4 December 2026), to be heard on the keyboard.
+  - Effect 2's controls by ear (Effect 1's and the keyboard effect's were heard, below).
 
 ### MFX types the app writes
 

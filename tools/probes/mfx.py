@@ -381,6 +381,37 @@ def cmd_pads(kb, args):
         print("Done; nothing was written.")
 
 
+def cmd_listen(kb, args):
+    """Read only: prints the controllers and bends the keyboard sends, a
+    line each time one moves on to a new value band (or reaches 0 or the
+    end), with the time since the start."""
+    start = time.time()
+    last = {}  # (channel, what) -> last value printed
+
+    def on_message(event, _):
+        msg = event[0]
+        kind = msg[0] & 0xF0
+        channel = (msg[0] & 0x0F) + 1
+        if kind == 0xB0:
+            what, value = f"CC {msg[1]}", msg[2]
+        elif kind == 0xE0:
+            what, value = "bend", (msg[2] << 7 | msg[1]) - 8192
+        else:
+            return
+        key = (channel, what)
+        before = last.get(key)
+        band = 512 if what == "bend" else 16
+        ends = value in (0, 127, -8192, 8191)
+        if before is None or ends or abs(value - before) >= band:
+            last[key] = value
+            print(f"{time.time() - start:6.2f} s  ch {channel:2}  {what:6} {value}", flush=True)
+
+    kb.inp.set_callback(on_message)
+    print(f"Listening for {args.seconds:g} s …", flush=True)
+    time.sleep(args.seconds)
+    print("Last values:", {f"ch {c} {w}": v for (c, w), v in sorted(last.items())})
+
+
 REVERB = [0x10, 0x00, 0x06, 0x00]  # performance reverb: type, level, …
 SETUP_REVERB = [0x01, 0x00, 0x00, 0x0E]
 
@@ -537,6 +568,8 @@ def main():
     pads.add_argument("--seconds", type=float, default=120.0)
     pads.add_argument("--every", type=float, default=0.3, help="seconds between reads")
     pads.add_argument("--set", type=int, help="first set MFX3 to this type and switch it on (restored after)")
+    listen = sub.add_parser("listen", help="read only: print the controllers and bends the keyboard sends")
+    listen.add_argument("--seconds", type=float, default=20.0)
     sends = sub.add_parser("sends", help="by ear: which reverb send counts for a part through an MFX")
     sends.add_argument("--part", type=int, default=1, choices=range(1, 5))
     sends.add_argument("--unit", type=int, default=1, choices=(1, 2, 3))
@@ -558,6 +591,7 @@ def main():
         return
     kb = Keyboard(args.port)
     commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
+                "listen": cmd_listen,
                 "sends": cmd_sends, "scan": cmd_scan}
     commands[args.command](kb, args)
 
