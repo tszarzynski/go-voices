@@ -92,7 +92,7 @@ From Go:Voices, a person decides what moves what:
   - [x] View model and the editable route cards in the Modulation block `#ctrl-routes-ui`
   - [x] Changed tab: a changed route, whole, with its reset `#ctrl-routes-changed`
 - [x] Help text, README, docs/go-keys-midi.md (control channels) `#ctrl-docs`
-- [~] Commit on a feature branch (`controls`) `#ctrl-commit`
+- [x] Commit on a feature branch (`controls`) `#ctrl-commit`
 ### Test
 - [x] `just` passes; unit tests on the bytes, the targets, the channel, the pad route kept, presets `#ctrl-unit`
 - [ ] Look at both in the running app `#ctrl-look`
