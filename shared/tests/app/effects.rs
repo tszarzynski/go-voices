@@ -468,3 +468,111 @@ fn a_step_pan_s_bars_go_either_way_from_the_middle() {
     assert_eq!((pattern.steps.len(), pattern.steps_from), (16, 64));
     assert_eq!(pattern.steps[0].text, "L64");
 }
+
+/// Part `index`'s (from 0) effect: 0 Effect 1, 1 Effect 2, 2 none.
+fn route(shell: &mut Shell, index: u8) -> i16 {
+    let card = settings(shell, EffectBlock::Part(index));
+    let control = card
+        .controls
+        .iter()
+        .find(|c| c.setting == Setting::Part(Control::Effect));
+    control.unwrap().value
+}
+
+#[test]
+fn a_part_keeps_its_effect_when_another_is_removed() {
+    // Part 2 on Effect 2, its place's default: once part 1 goes, it's
+    // part 1, whose default is Effect 1, and still goes through Effect 2.
+    let mut shell = Shell::connected();
+    shell.send(Event::AddPart);
+    set(&mut shell, Control::Effect, 1);
+    shell.send(Event::RemovePart(0));
+    assert_eq!(route(&mut shell, 0), 1, "through Effect 2 still");
+    // Moved back to its new place's default: nothing kept as changed.
+    set(&mut shell, Control::Effect, 0);
+    shell.send(Event::AddPart);
+    shell.send(Event::RemovePart(1));
+    assert_eq!(route(&mut shell, 0), 0);
+}
+
+#[test]
+fn an_added_part_takes_the_edited_part_s_effect() {
+    // Part 1 through Effect 1: the new part 2 too, not part 2's default.
+    let mut shell = Shell::connected();
+    shell.send(Event::AddPart);
+    assert_eq!(route(&mut shell, 1), 0);
+}
+
+#[test]
+fn an_added_part_on_an_effect_left_to_the_sound_brings_its_sound_s_own() {
+    // Part 1 through Effect 2, left to the sound: a part added from it is
+    // through Effect 2 too, and the effect's source is written with it,
+    // before its keys.
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    set(&mut shell, Control::Effect, 1);
+    shell.sent.clear();
+    shell.send(Event::AddPart);
+    let source = go_keys::effect_source(Unit::Two, 1);
+    assert!(sent_contains(&shell, &source));
+}
+
+#[test]
+fn comparing_keeps_the_part_s_effect() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    set(&mut shell, Control::Effect, 1);
+    set(&mut shell, Control::Cutoff, 10);
+    shell.sent.clear();
+    shell.send(Event::Compare(true));
+    assert!(
+        !sent_contains(&shell, &[0x10, 0x00, 0x20, 0x20]),
+        "no route written"
+    );
+}
+
+#[test]
+fn resetting_a_part_with_the_sound_s_own_settings_brings_its_effect_s_source() {
+    // Part 1 back from Effect 2 to Effect 1 with a sound's own setting
+    // changed too: the sound is written again, and Effect 1 told to take
+    // its sound's own.
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    set(&mut shell, Control::Effect, 1);
+    set(&mut shell, Control::GlideMode, 0);
+    shell.sent.clear();
+    shell.send(Event::ResetEditor);
+    assert!(sent_contains(&shell, &go_keys::effect_source(Unit::One, 1)));
+}
+
+#[test]
+fn an_effect_s_type_and_sends_explain_themselves() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    let texts = shell.texts.clone().unwrap();
+    let settings: Vec<Setting> = sheet(&mut shell)
+        .groups
+        .iter()
+        .flat_map(|group| &group.controls)
+        .map(|control| control.setting)
+        .filter(|setting| {
+            matches!(
+                setting,
+                Setting::Part(
+                    Control::EffectType(_) | Control::EffectReverb(_) | Control::EffectChorus(_)
+                )
+            )
+        })
+        .collect();
+    assert_eq!(settings.len(), 3);
+    for setting in settings {
+        let help = texts.settings.iter().find(|text| text.setting == setting);
+        assert!(
+            help.is_some_and(|text| !text.help.is_empty()),
+            "{setting:?}"
+        );
+    }
+}

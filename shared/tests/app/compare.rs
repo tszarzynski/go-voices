@@ -22,6 +22,16 @@ fn piano_with(settings: Vec<u8>) -> Vec<u8> {
     bytes
 }
 
+/// Part 1's settings at the keyboard's own, but its effect: another effect
+/// may be playing another part's sound's own.
+fn as_made() -> Vec<u8> {
+    let every: Edits = Control::part_controls()
+        .filter(|&control| !matches!(control, Control::Octave | Control::Effect))
+        .map(|control| (control, control.default(Scope::Part(1))))
+        .collect();
+    go_keys::settings(Scope::Part(1), &every)
+}
+
 /// The piano as edited: every setting, the cutoff at +10.
 fn piano_edited() -> Vec<u8> {
     let every: Edits = Control::part_controls()
@@ -48,7 +58,7 @@ fn holding_writes_the_plain_sound() {
     let mut shell = edited_piano();
     assert_eq!(comparing(&shell), (true, false), "available, not on");
     shell.send(Event::Compare(true));
-    shell.assert_sent(piano_with(part_defaults(1, 1)));
+    shell.assert_sent(piano_with(as_made()));
     assert_eq!(comparing(&shell), (true, true));
     shell.sent.clear();
     shell.send(Event::Compare(true));

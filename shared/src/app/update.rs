@@ -26,6 +26,9 @@ pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Ev
         }
         Event::AddPart if parts::add(model) => {
             bytes.extend(whole_part(model, model.editing()));
+            // The sound's own effect, if the new part is the first through
+            // one left to the sound: before its keys, for its first notes.
+            bytes.extend(effect_sources(model));
             bytes.extend(parts::zones(model));
         }
         Event::RemovePart(part) if parts::remove(model, usize::from(part)) => {
@@ -159,8 +162,9 @@ fn as_made(model: &Model, index: usize) -> Vec<u8> {
         return Vec::new();
     };
     let scope = Scope::Part(model.part(index));
+    // Its effect stays: another may be playing another part's sound's own.
     let defaults: Edits = Control::part_controls()
-        .filter(|&control| control != Control::Octave)
+        .filter(|&control| !matches!(control, Control::Octave | Control::Effect))
         .map(|control| (control, control.default(parts::scope(index))))
         .collect();
     let mut bytes = go_keys::part_patch(model.part(index), sound);
@@ -217,6 +221,9 @@ fn reset_part(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
     // A setting of the sound's own set: the sound again, as it's made.
     if defaults.keys().any(|control| control.sound_s().is_some()) {
         bytes.extend(sound_again(model, index));
+        if defaults.contains_key(&Control::Effect) {
+            bytes.extend(effect_sources(model));
+        }
         return commit(model, bytes);
     }
     bytes.extend(go_keys::settings(Scope::Part(model.part(index)), &defaults));
@@ -555,9 +562,10 @@ pub(super) fn set_seamless(model: &mut Model, on: bool) -> Command<Effect, Event
             bytes.extend(whole_part(model, index));
         }
     }
+    // The sources before the keys, for the first notes.
+    bytes.extend(effect_sources(model));
     bytes.extend(parts::zones(model));
     bytes.extend(parts::others_off(model));
-    bytes.extend(effect_sources(model));
     commit(model, bytes)
 }
 

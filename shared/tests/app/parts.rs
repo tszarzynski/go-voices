@@ -373,7 +373,9 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     shell.sent.clear();
 
     // The new part 2 plays every key, over part 1, with the same sound and
-    // settings, and is edited next; part 1 keeps its keys.
+    // settings (its effect, Effect 1, too, though part 2's default is
+    // Effect 2), and is edited next; part 1 keeps its keys. Effect 1, left
+    // to the sound, still takes part 1's.
     shell.send(Event::AddPart);
     let mut expected = go_keys::part_patch(2, &patch("JUNO Piano 1"));
     let mut settings = Control::part_controls()
@@ -381,7 +383,9 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
         .map(|control| (control, control.default(Scope::Part(2))))
         .collect::<Edits>();
     settings.insert(Control::Level, 90);
+    settings.insert(Control::Effect, 0);
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
+    expected.extend(go_keys::effect_source(Unit::One, 1));
     expected.extend(go_keys::zone(1, Zone::FULL));
     expected.extend(go_keys::zone(2, Zone::FULL));
     shell.assert_sent(expected);

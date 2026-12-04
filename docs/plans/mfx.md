@@ -114,6 +114,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - [x] Help and wording `#fx-help`
 - [x] Update docs/go-keys-midi.md with each type's slots as checked, and what the probes found since (switches, pads, sends, the scan) `#mfx-docs-types`
 - [x] README: the Effects window `#mfx-readme`
+- [x] Code review of the branch (4 Dec 2026; the person: "yes fix and do as suggested"): a part keeps its effect when parts are removed or added (the default follows a part's place, so a moved or copied part keeps its own as a change); an added part, a reset with the sound's own settings and seamless switching write the effects' sources, before the keys; Compare leaves the part's effect as it is; the effects' sends have tooltips `#mfx-review-fixes`
 - [ ] README screenshot: retake with the Effects window `#mfx-screenshot`
 - [x] Commit on a feature branch (`mfx`) `#mfx-commit`
 ### Test

@@ -173,11 +173,13 @@ pub fn add(model: &mut Model) -> bool {
         return false;
     }
     let index = model.parts.len();
+    let route = model.part_value(model.editing(), Control::Effect);
     let mut new = model.parts[model.editing()].clone();
     new.play_every_key();
     new.playing = number(index);
     new.muted = false;
     model.parts.push(new);
+    keep_route(model, index, route);
     model.editing = index;
     true
 }
@@ -189,6 +191,11 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     if model.parts.len() <= 1 || index >= model.parts.len() {
         return false;
     }
+    // Each part's effect as it is, not its new place's default.
+    let mut routes: Vec<i16> = (0..model.parts.len())
+        .map(|part| model.part_value(part, Control::Effect))
+        .collect();
+    routes.remove(index);
     let gone = model.parts.remove(index);
     let below = model
         .parts
@@ -211,7 +218,22 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
         editing.min(model.parts.len() - 1)
     };
     renumber(model);
+    for (part, route) in routes.into_iter().enumerate() {
+        keep_route(model, part, route);
+    }
     true
+}
+
+/// Part `index` through the effect `route` picks, wherever it now is: the
+/// default effect depends on a part's place, so a part that moves or is
+/// copied keeps its own as a change, unless it's its new place's default.
+fn keep_route(model: &mut Model, index: usize, route: i16) {
+    let edits = &mut model.parts[index].edits;
+    if route == Control::Effect.default(scope(index)) {
+        edits.remove(&Control::Effect);
+    } else {
+        edits.insert(Control::Effect, route);
+    }
 }
 
 /// After parts move: each plays on its own part again.

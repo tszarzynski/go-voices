@@ -9,13 +9,21 @@ use super::*;
 /// Every one of the editor's settings and blocks, explained.
 #[must_use]
 pub fn texts() -> ShowTexts {
-    let effect_types = Unit::ALL.map(Control::EffectType);
+    // The Effects window's own, in no group.
+    let effects = Unit::ALL.into_iter().flat_map(|unit| {
+        [
+            Control::EffectType(unit),
+            Control::EffectReverb(unit),
+            Control::EffectChorus(unit),
+        ]
+    });
     let part = Control::GROUPS
         .iter()
         .chain(&Control::KEYBOARD_GROUPS)
         .flat_map(|group| group.controls)
-        .chain(&effect_types)
-        .map(|&control| SettingText {
+        .copied()
+        .chain(effects)
+        .map(|control| SettingText {
             setting: Setting::Part(control),
             help: control.help().into(),
         });
