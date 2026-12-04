@@ -120,6 +120,8 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
     let users: Vec<usize> = (0..model.parts.len())
         .filter(|&index| route(model, index) == unit)
         .collect();
+    // In a chain, also those that join before it.
+    let reached = (0..model.parts.len()).any(|index| model.reaches(index, unit));
     let detail = match (model.effect(unit), unit) {
         (Some(kind), _) => kind
             .settings
@@ -135,7 +137,13 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
         (None, Unit::Keyboard) => String::new(),
         // Left to the sound: the first part through it, whose own it plays.
         (None, _) => users.first().map_or_else(
-            || "No part goes through it".into(),
+            || {
+                if reached {
+                    "No part joins here".into()
+                } else {
+                    "No part goes through it".into()
+                }
+            },
             |&index| {
                 model.sound(index).map_or_else(
                     || format!("{}'s sound's own", part_label(index)),
@@ -162,7 +170,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
         detail,
         on: match unit {
             Unit::Keyboard => model.effect(unit).is_some(),
-            _ => !users.is_empty(),
+            _ => reached,
         },
         selected: model.effect_block == block,
         edited: iter::once(kind)

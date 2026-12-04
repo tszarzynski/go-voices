@@ -267,16 +267,21 @@ pub fn zones(model: &Model) -> Vec<u8> {
         .collect();
     if model.seamless {
         bytes.extend(
-            (0..model.parts.len()).flat_map(|index| go_keys::zone(idle(model, index), Zone::OFF)),
+            (0..model.parts.len())
+                .flat_map(|index| go_keys::zone(idle(model, index), Zone::PARKED)),
         );
     }
     bytes
 }
 
 /// Every part from 1 to the spares' last that no part plays on, switched
-/// off: after parts move, or when a keyboard connects.
+/// off: after parts move, or when a keyboard connects. Not a spare in use,
+/// which [`zones`] parks.
 pub fn others_off(model: &Model) -> Vec<u8> {
-    USED.filter(|&number| model.parts.iter().all(|part| part.playing != number))
+    let parked = |number: u8| {
+        model.seamless && (0..model.parts.len()).any(|index| idle(model, index) == number)
+    };
+    USED.filter(|&number| model.parts.iter().all(|part| part.playing != number) && !parked(number))
         .flat_map(|number| go_keys::zone(number, Zone::OFF))
         .collect()
 }

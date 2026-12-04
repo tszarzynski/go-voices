@@ -63,6 +63,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
   - the next notes play only the new sound.
   
   The app's seamless switching swaps each part with a spare this way: part 1 with 5, 2 with 6, 3 with 7 and 4 with 8. **Not checked with a sustain pedal**, where lifting the pedal may not reach the old part.
+- **With no zone 1–4 on, the keys play part 1 anyway (heard, 4 December 2026).** With zone 1 off and zone 5 on (seamless switching's spare), new notes played part 1's old sound too, and the keyboard sent them on channels 1 and 5; silencing part 1 took the old sound away. With zone 3 on instead of 5, only part 3 played. With zone 1 **on but over note 0 alone** (`0C`–`0D` = 0, 0) and zone 5 on, only part 5 played, and the notes went out on channel 5 alone. So the app parks a spare that way rather than switching it off.
 - The keyboard went on sending notes on channel 1 after zone 1 was switched off. Its MIDI output doesn't show which parts actually sound.
 
 ### Performance chorus and reverb (JUNO-DS addresses, not in GO:Plus)

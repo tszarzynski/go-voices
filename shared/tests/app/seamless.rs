@@ -19,13 +19,15 @@ fn seamless_switching_plays_a_new_sound_on_the_spare_part() {
     shell.send(Event::Select(piano));
 
     // The sound and every setting go to part 5, then part 5's keys go on
-    // and part 1's off: notes held on part 1 ring on.
+    // and part 1 is parked, its keys on but none in its range: notes held
+    // on it ring on. (Switched off, with no part 1–4 on, the GO:KEYS plays
+    // part 1 anyway: heard, 4 December 2026.)
     let mut expected = go_keys::part_patch(5, &patch("JUNO Piano 1"));
     expected.extend(part_defaults(5, 1));
     // Effect 1 plays the new sound's own effect, from part 5.
     expected.extend(go_keys::effect_source(Unit::One, 5));
     expected.extend(go_keys::zone(5, Zone::FULL));
-    expected.extend(go_keys::zone(1, Zone::OFF));
+    expected.extend(go_keys::zone(1, Zone::PARKED));
     shell.assert_sent(expected);
 
     // Settings now go to part 5; the next sound goes back to part 1.
@@ -51,20 +53,21 @@ fn seamless_switching_keeps_spares_quiet_as_parts_come_and_go() {
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano)); // part 1 now sounds on its spare, 5
 
-    // Added: the new part plays on part 2, and its spare (6) stays off.
+    // Added: the new part plays on part 2, and its spare (6) is parked.
     shell.sent.clear();
     shell.send(Event::AddPart);
     let bytes = &shell.sent[0].1;
-    assert!(contains(bytes, &go_keys::zone(6, Zone::OFF)));
+    assert!(contains(bytes, &go_keys::zone(6, Zone::PARKED)));
     assert!(bytes.starts_with(&go_keys::part_patch(2, &patch("JUNO Piano 1"))));
 
     // Part 1 removed: part 2 becomes part 1 and takes every key; nothing
-    // is left sounding on 2, 5 or 6.
+    // is left sounding on 2, 5 or 6: 5, its spare, parked, the others off.
     shell.sent.clear();
     shell.send(Event::RemovePart(0));
     let bytes = &shell.sent[0].1;
     assert!(contains(bytes, &go_keys::zone(1, Zone::FULL)));
-    for quiet in [2, 5, 6] {
+    assert!(contains(bytes, &go_keys::zone(5, Zone::PARKED)));
+    for quiet in [2, 6] {
         assert!(
             contains(bytes, &go_keys::zone(quiet, Zone::OFF)),
             "part {quiet} off"
@@ -109,3 +112,4 @@ fn seamless_switching_in_a_split_uses_part_6_for_the_lower_part() {
     );
     assert!(contains(bytes, &lower));
 }
+

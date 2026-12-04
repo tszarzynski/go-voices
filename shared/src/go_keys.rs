@@ -619,6 +619,16 @@ impl Zone {
         on: false,
         ..Self::FULL
     };
+
+    /// On, but over no key the keyboard has (note 0 alone): a seamless
+    /// switch's old part, its notes ringing on. Switched off instead, with
+    /// no zone 1–4 on, the GO:KEYS plays part 1 anyway (heard, 4 December
+    /// 2026: with zone 1 off and zone 5 on, part 1 played the keys too).
+    pub const PARKED: Self = Self {
+        low: 0,
+        high: 0,
+        ..Self::FULL
+    };
 }
 
 /// Sets zone `part`: its octave shift and switch (`+00`, `+01`), then its

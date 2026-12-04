@@ -216,32 +216,31 @@ private struct EffectFlow: View {
         effects.parts.contains(where: matches)
     }
 
-    /// Effect 1, then 2, then 3, a passage beside each of the first two
-    /// for the parts that join after it.
+    /// Effect 1, then 2, then 3, a line running on beneath each of the
+    /// first two for the parts that join after it.
     @ViewBuilder private var chain: some View {
-        let late = joins { $0.route != .one }
-        let last = joins { $0.route == .keyboard }
-        column {
-            if let one = effects.units.first {
-                EffectBlockButton(block: one, send: send)
-            }
-            Passage(
-                label: "Past 1", key: Self.past1, used: late,
-                help: "Parts set to Effect 2, or Effect 3 only, pass Effect 1 by."
-            )
-        }
-        column {
-            if let two = effects.units.last {
-                EffectBlockButton(block: two, send: send)
-            }
-            Passage(
-                label: "Past 2", key: Self.past2, used: last,
-                help: "Parts set to Effect 3 only pass Effect 2 by."
-            )
-        }
-        column {
-            EffectBlockButton(block: effects.keyboard, send: send)
-        }
+        column { lane(Self.past1) { effects.units.first.map { EffectBlockButton(block: $0, send: send) } } }
+        column { lane(Self.past2) { effects.units.last.map { EffectBlockButton(block: $0, send: send) } } }
+        // Its lane unused, for the three to line up.
+        column { lane(Self.past3) { EffectBlockButton(block: effects.keyboard, send: send) } }
+    }
+
+    /// An effect with the lane beside it for the parts that join later: on
+    /// the side those parts are, so their lines don't cross the others'.
+    /// Room on both sides, so the effects stay level with the parts.
+    @ViewBuilder private func lane(_ key: String, @ViewBuilder effect: () -> some View) -> some View {
+        RunOn(key: laneAbove ? key : nil)
+        effect()
+        RunOn(key: laneAbove ? nil : key)
+    }
+
+    /// Whether the first part to join late is above the first to join at
+    /// Effect 1.
+    private var laneAbove: Bool {
+        let late = effects.parts.firstIndex { $0.route != .one }
+        let early = effects.parts.firstIndex { $0.route == .one }
+        guard let late else { return false }
+        return early.map { late < $0 } ?? true
     }
 
     /// Effect 1 and 2 side by side, no effect between them, then the
@@ -282,9 +281,18 @@ private struct EffectFlow: View {
         let keyboard = rect(EffectBlockButton.key(.unit(.keyboard)))
         let out = rect(Out.key)
         let routes = effects.parts.compactMap { part in
-            rect(PartBlock.key(part.part)).flatMap { from in rect(key(route: part)).map { Link(from: from, to: $0) } }
+            let to = key(route: part)
+            return rect(PartBlock.key(part.part)).flatMap { from in
+                rect(to).map { Link(from: from, to: $0, arrow: to != Self.past1) }
+            }
         }
-        let link = { (from: String, to: String) in rect(from).flatMap { from in rect(to).map { Link(from: from, to: $0) } } }
+        // Out of a lane the line runs on from where it came in.
+        let lanes = [Self.past1, Self.past2]
+        let link = { (source: String, target: String) in
+            rect(source).flatMap { from in
+                rect(target).map { Link(from: from, to: $0, through: lanes.contains(source)) }
+            }
+        }
         let one = EffectBlockButton.key(.unit(.one))
         let two = EffectBlockButton.key(.unit(.two))
         let three = EffectBlockButton.key(.unit(.keyboard))
@@ -294,7 +302,8 @@ private struct EffectFlow: View {
         let middle: [[Link]] = chained
             ? [
                 [link(one, two), joins { $0.route == .two } ? link(Self.past1, two) : nil,
-                 joins { $0.route == .keyboard } ? link(Self.past1, Self.past2) : nil].compactMap { $0 },
+                 joins { $0.route == .keyboard } ? link(Self.past1, Self.past2).map { Link(from: $0.from, to: $0.to, arrow: false, through: true) } : nil]
+                    .compactMap { $0 },
                 [link(two, three), joins { $0.route == .keyboard } ? link(Self.past2, three) : nil].compactMap { $0 },
             ]
             : [[one, Self.straight, two].compactMap { link($0, three) }]
@@ -327,6 +336,7 @@ private struct EffectFlow: View {
     static let dry = "dry"
     static let past1 = "past-1"
     static let past2 = "past-2"
+    static let past3 = "past-3"
 
     /// Where `part` goes: its effect's block, or straight on. (Swift's
     /// `App` hides the core's `Unit` by name, so it isn't named.)
@@ -344,6 +354,11 @@ private struct EffectFlow: View {
 private struct Link {
     let from: CGRect
     let to: CGRect
+    /// An arrow into `to`; none where the line runs on past an effect.
+    var arrow = true
+    /// `from` is a lane the line runs on through: it leaves from where it
+    /// came in, not from beyond it.
+    var through = false
 }
 
 /// The lines across one gap between columns, in square steps, each stretch
@@ -359,12 +374,17 @@ private struct Lines: View {
     }
 
     var body: some View {
-        let drawing = layout()
+        let square = layout()
+        let drawing = Corners.rounded(lines: square.lines, arrows: square.arrows)
         ZStack {
             Path { path in
                 for line in drawing.lines {
                     path.move(to: line.0)
                     path.addLine(to: line.1)
+                }
+                for arc in drawing.arcs {
+                    path.move(to: arc.from)
+                    path.addArc(tangent1End: arc.corner, tangent2End: arc.to, radius: arc.radius)
                 }
             }
             .stroke(Dotted.line, style: Dotted.style)
@@ -398,18 +418,30 @@ private struct Lines: View {
         for (index, target) in ordered.enumerated() {
             let into = distinct(links.filter { $0.to == target }.map(\.from))
             let y = target.midY
+            // Into a line running on: met, not pointed at.
+            let arrow = links.contains { $0.to == target && $0.arrow }
+            let end = { (from: CGPoint) in
+                let to = CGPoint(x: target.minX - (arrow ? 2 : 0), y: y)
+                if arrow { drawing.arrows.append((from, to)) } else { drawing.lines.append((from, to)) }
+            }
             if into.count == 1, abs(into[0].midY - y) < 1 {
-                drawing.arrows.append((CGPoint(x: into[0].maxX + 2, y: y), CGPoint(x: target.minX - 2, y: y)))
+                end(CGPoint(x: start(into[0]), y: y))
                 continue
             }
             let x = left + (right - left) * CGFloat(index + 1) / CGFloat(ordered.count + 1)
             for source in into {
-                drawing.lines.append((CGPoint(x: source.maxX + 2, y: source.midY), CGPoint(x: x, y: source.midY)))
+                drawing.lines.append((CGPoint(x: start(source), y: source.midY), CGPoint(x: x, y: source.midY)))
             }
             bus(at: x, through: into.map(\.midY) + [y], into: &drawing)
-            drawing.arrows.append((CGPoint(x: x, y: y), CGPoint(x: target.minX - 2, y: y)))
+            end(CGPoint(x: x, y: y))
         }
         return drawing
+    }
+
+    /// Where a line out of `source` starts: past it, or for a lane it runs
+    /// on through, where it came in.
+    private func start(_ source: CGRect) -> CGFloat {
+        links.contains { $0.from == source && $0.through } ? source.minX : source.maxX + 2
     }
 
     /// An upright line at `x` through every one of `ys`.
@@ -423,6 +455,84 @@ private struct Lines: View {
         rects.reduce(into: []) { found, rect in
             if !found.contains(rect) { found.append(rect) }
         }
+    }
+}
+
+/// The diagram's square corners rounded: wherever two lines meet end to
+/// end at a right angle, and nothing else meets there, both are cut short
+/// and an arc joins them. Where lines branch, the corner stays square.
+@MainActor
+enum Corners {
+    struct Arc {
+        let from: CGPoint
+        let corner: CGPoint
+        let to: CGPoint
+        let radius: CGFloat
+    }
+
+    struct Rounded {
+        var lines: [(CGPoint, CGPoint)]
+        var arrows: [(CGPoint, CGPoint)]
+        var arcs: [Arc]
+    }
+
+    private struct Segment {
+        var a: CGPoint
+        var b: CGPoint
+        let arrow: Bool
+
+        var level: Bool { abs(a.y - b.y) < 0.5 }
+        var length: CGFloat { hypot(b.x - a.x, b.y - a.y) }
+
+        /// Whether `point` is on it, at an end or between.
+        func has(_ point: CGPoint) -> Bool {
+            let (low, high) = level ? (min(a.x, b.x), max(a.x, b.x)) : (min(a.y, b.y), max(a.y, b.y))
+            let (along, across, line) = level ? (point.x, point.y, a.y) : (point.y, point.x, a.x)
+            return abs(across - line) < 0.5 && along > low - 0.5 && along < high + 0.5
+        }
+    }
+
+    static var radius: CGFloat { GoKeys.s(12) }
+
+    static func rounded(lines: [(CGPoint, CGPoint)], arrows: [(CGPoint, CGPoint)]) -> Rounded {
+        var segments = lines.map { Segment(a: $0.0, b: $0.1, arrow: false) }
+            + arrows.map { Segment(a: $0.0, b: $0.1, arrow: true) }
+        segments.removeAll { $0.length < 0.5 }
+        let same = { (p: CGPoint, q: CGPoint) in abs(p.x - q.x) < 0.5 && abs(p.y - q.y) < 0.5 }
+        var arcs: [Arc] = []
+        for i in segments.indices {
+            for end in [false, true] {
+                let corner = end ? segments[i].b : segments[i].a
+                let meeting = segments.indices.filter { $0 != i && segments[$0].has(corner) }
+                guard meeting.count == 1, let j = meeting.first, j > i,
+                      segments[i].level != segments[j].level
+                else { continue }
+                let other = same(segments[j].a, corner) ? false : same(segments[j].b, corner) ? true : nil
+                guard let other else { continue }
+                let r = min(radius, segments[i].length / 2, segments[j].length / 2)
+                let from = cut(&segments[i], atEnd: end, by: r)
+                let to = cut(&segments[j], atEnd: other, by: r)
+                arcs.append(Arc(from: from, corner: corner, to: to, radius: r))
+            }
+        }
+        return Rounded(
+            lines: segments.filter { !$0.arrow }.map { ($0.a, $0.b) },
+            arrows: segments.filter(\.arrow).map { ($0.a, $0.b) },
+            arcs: arcs
+        )
+    }
+
+    /// Moves one end of `segment` `by` towards its other end: where it
+    /// now ends.
+    private static func cut(_ segment: inout Segment, atEnd end: Bool, by distance: CGFloat) -> CGPoint {
+        let (moving, fixed) = end ? (segment.b, segment.a) : (segment.a, segment.b)
+        let length = max(segment.length, 1)
+        let point = CGPoint(
+            x: moving.x + (fixed.x - moving.x) / length * distance,
+            y: moving.y + (fixed.y - moving.y) / length * distance
+        )
+        if end { segment.b = point } else { segment.a = point }
+        return point
     }
 }
 
@@ -562,6 +672,22 @@ private struct Passage: View {
             .inactive(!used)
             .anchorPreference(key: BlockBounds.self, value: .bounds) { [key: $0] }
             .help(help)
+    }
+}
+
+/// Room beside an effect for a chain's line to run on past it, for the
+/// parts that join after it: the line is drawn with the others.
+private struct RunOn: View {
+    /// None for the room on the side not used.
+    let key: String?
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity, minHeight: GoKeys.s(24), maxHeight: GoKeys.s(24))
+            .anchorPreference(key: BlockBounds.self, value: .bounds) { bounds in
+                key.map { [$0: bounds] } ?? [:]
+            }
+            .accessibilityHidden(true)
     }
 }
 

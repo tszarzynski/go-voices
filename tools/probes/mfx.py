@@ -413,6 +413,32 @@ def cmd_chain(kb, args):
         print(f"(Snapshot kept in {path}.)")
 
 
+def cmd_mute(kb, args):
+    """While you play: listens for notes (their channels) for --seconds,
+    and halfway sets part --part's level to 0; puts it back at the end."""
+    level_at = plus(part(args.part), 0x07)
+    before = kb.read(level_at, 1)
+    channels = {}
+
+    def on_message(event, _):
+        msg = event[0]
+        if msg[0] & 0xF0 == 0x90 and msg[2] > 0:
+            ch = (msg[0] & 0x0F) + 1
+            channels[ch] = channels.get(ch, 0) + 1
+
+    kb.inp.set_callback(on_message)
+    print(f"Play now. Part {args.part} silenced in {args.seconds / 2:g} s.", flush=True)
+    try:
+        time.sleep(args.seconds / 2)
+        kb.write(level_at, [0])
+        print("Part silenced now.", flush=True)
+        time.sleep(args.seconds / 2)
+    finally:
+        if before and None not in before:
+            kb.write(level_at, before)
+    print("Notes the keyboard sent, by channel:", channels)
+
+
 def cmd_listen(kb, args):
     """Read only: prints the controllers and bends the keyboard sends, a
     line each time one moves on to a new value band (or reaches 0 or the
@@ -493,6 +519,47 @@ def cmd_sends(kb, args):
 
 CATALOGUE = "catalogue/data/patches.tsv"
 APP_TYPES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 35, 36, 37, 38, 39, 40, 41, 43, 44, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 61, 62, 64, 75, 78}
+
+
+def cmd_picks(kb, args):
+    """Picks sounds on part 1 as the app does (bank select and a program
+    change on the channel, one message every 10 ms), optionally asking for
+    the sound's settings straight after as the app does with the Layers tab
+    open; then reads which sound part 1 has, and counts the picks missed.
+    Puts part 1's sound back at the end."""
+    import random
+    with open(CATALOGUE) as f:
+        sounds = [line.rstrip("\n").split("\t") for line in f if line.strip()]
+    random.seed(args.seed)
+    picks = random.sample(sounds, args.count)
+    ch = args.channel - 1
+    before = kb.read(plus(part(1), 0x04), 3)
+    blocks = [([0x11, 0x00, 0x10, 0x00], 0x29)] + [
+        ([0x11, 0x00, 0x20 + 2 * n, 0x00], 154) for n in range(4)
+    ] + [([0x11, 0x00, 0x00, 0x00], 0x50)]
+    missed = []
+    try:
+        for i, (name, _, msb, lsb, pc) in enumerate(picks):
+            for msg in ([0xB0 | ch, 0, int(msb)], [0xB0 | ch, 32, int(lsb)], [0xC0 | ch, int(pc) - 1]):
+                kb.send(msg)
+                time.sleep(PACE)
+            if args.with_read:
+                for address, size in blocks:
+                    kb.send(rq1(address, size))
+                    time.sleep(PACE)
+            time.sleep(args.wait)
+            got = kb.read(plus(part(1), 0x04), 3)
+            want = [int(msb), int(lsb), int(pc) - 1]
+            ok = got == want
+            if not ok:
+                missed.append((name, want, got))
+            print(f"{i + 1:3} {'ok  ' if ok else 'MISS'} {name} {want} got {got}", flush=True)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        if before and None not in before:
+            kb.write(plus(part(1), 0x04), before)
+    print(f"\n{len(missed)} missed of {len(picks)}" + (" (with the reads)" if args.with_read else ""))
 
 
 def cmd_scan(kb, args):
@@ -600,9 +667,18 @@ def main():
     pads.add_argument("--seconds", type=float, default=120.0)
     pads.add_argument("--every", type=float, default=0.3, help="seconds between reads")
     pads.add_argument("--set", type=int, help="first set MFX3 to this type and switch it on (restored after)")
+    picks = sub.add_parser("picks", help="pick sounds on part 1 as the app does; count those the keyboard missed")
+    picks.add_argument("--count", type=int, default=30)
+    picks.add_argument("--wait", type=float, default=0.3, help="seconds before reading what part 1 has")
+    picks.add_argument("--channel", type=int, default=1)
+    picks.add_argument("--with-read", action="store_true", help="ask for the sound's settings straight after, as the Layers tab does")
+    picks.add_argument("--seed", type=int, default=1)
     chain = sub.add_parser("chain", help="by ear: effects in a row (TYPE11), part 1 into one of them")
     chain.add_argument("--run", type=int, choices=sorted(CHAIN_RUNS), required=True)
     chain.add_argument("--seconds", type=float, default=20.0)
+    mute = sub.add_parser("mute", help="by ear: a part silenced halfway while you play; logs the notes' channels")
+    mute.add_argument("--part", type=int, default=1)
+    mute.add_argument("--seconds", type=float, default=20.0)
     listen = sub.add_parser("listen", help="read only: print the controllers and bends the keyboard sends")
     listen.add_argument("--seconds", type=float, default=20.0)
     sends = sub.add_parser("sends", help="by ear: which reverb send counts for a part through an MFX")
@@ -626,7 +702,7 @@ def main():
         return
     kb = Keyboard(args.port)
     commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
-                "listen": cmd_listen, "chain": cmd_chain,
+                "listen": cmd_listen, "chain": cmd_chain, "picks": cmd_picks, "mute": cmd_mute,
                 "sends": cmd_sends, "scan": cmd_scan}
     commands[args.command](kb, args)
 

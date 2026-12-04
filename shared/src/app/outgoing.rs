@@ -157,15 +157,9 @@ fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
     if model.effect(unit).is_none() {
         return Vec::new();
     }
-    // In a chain a part reaches its effect and those after it.
-    let reaches = |index: usize| {
-        let joins = model.part_value(index, Control::Effect);
-        let at = i16::from(unit.index());
-        joins == at || model.chained() && joins < at
-    };
     let first = match unit {
         Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
-        _ => (0..model.parts.len()).find(|&index| reaches(index)),
+        _ => (0..model.parts.len()).find(|&index| model.reaches(index, unit)),
     };
     go_keys::effect_channel(unit, first.map(|index| model.part(index)))
 }

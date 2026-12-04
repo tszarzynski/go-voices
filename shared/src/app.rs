@@ -519,6 +519,15 @@ impl Model {
         self.value(Control::EffectChain) == crate::part::CHAIN
     }
 
+    /// Whether part `index`'s sound goes through effect `unit`: the one it
+    /// joins at, and in a chain those after it; side by side, the
+    /// keyboard effect too.
+    pub(crate) fn reaches(&self, index: usize, unit: Unit) -> bool {
+        let joins = self.part_value(index, Control::Effect);
+        let at = i16::from(unit.index());
+        joins == at || (self.chained() || unit == Unit::Keyboard) && joins < at
+    }
+
     /// The keyboard part part `index` plays on now.
     pub(crate) fn part(&self, index: usize) -> u8 {
         self.parts[index].playing

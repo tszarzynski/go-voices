@@ -60,6 +60,9 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     let view = sheet(&mut shell);
     assert_eq!(view.keyboard.name, "Effect 3");
     assert_eq!(view.flow, "Part 1 through Effect 1, 2 and 3");
+    // Effect 2, left to the sound: reached from Effect 1, joined by none.
+    assert!(view.units[1].on);
+    assert_eq!(view.units[1].detail, "No part joins here");
 
     shell.send(Event::ShowEffectBlock(EffectBlock::Part(0)));
     let effect = sheet(&mut shell)

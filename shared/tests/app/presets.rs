@@ -247,7 +247,7 @@ fn a_preset_recalled_with_seamless_switching_goes_to_the_idle_part() {
         bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))),
         "part 1, not part 5 that's sounding"
     );
-    assert!(contains(bytes, &go_keys::zone(5, Zone::OFF)));
+    assert!(contains(bytes, &go_keys::zone(5, Zone::PARKED)));
 }
 
 #[test]
@@ -618,5 +618,5 @@ fn new_with_seamless_switching_goes_to_the_idle_part() {
         bytes.starts_with(&grand_on_1()),
         "part 1, not part 5 that's sounding"
     );
-    assert!(contains(bytes, &go_keys::zone(5, Zone::OFF)));
+    assert!(contains(bytes, &go_keys::zone(5, Zone::PARKED)));
 }
