@@ -64,6 +64,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
   
   The app's seamless switching swaps each part with a spare this way: part 1 with 5, 2 with 6, 3 with 7 and 4 with 8. **Not checked with a sustain pedal**, where lifting the pedal may not reach the old part.
 - **With no zone 1–4 on, the keys play part 1 anyway (heard, 4 December 2026).** With zone 1 off and zone 5 on (seamless switching's spare), new notes played part 1's old sound too, and the keyboard sent them on channels 1 and 5; silencing part 1 took the old sound away. With zone 3 on instead of 5, only part 3 played. With zone 1 **on but over note 0 alone** (`0C`–`0D` = 0, 0) and zone 5 on, only part 5 played, and the notes went out on channel 5 alone. So the app parks a spare that way rather than switching it off.
+- **Chain (TYPE11) and an effect copying a sound (heard, 4 December 2026, not understood):** with part 1 into MFX1, MFX2 copying part 5's sound (`10 00 00 31` = 5) changed what part 1 sounded like, so a part goes through a later MFX's copied effect. With Fuzz Gtr written to part 5 (its zone parked), part 1 went silent in the chain and sounded in TYPE08; still silent with MFX2's switch (`01 00 00 0B`) at 0, and with MFX2 at source 0, type 0 (Thru).
 - The keyboard went on sending notes on channel 1 after zone 1 was switched off. Its MIDI output doesn't show which parts actually sound.
 
 ### Performance chorus and reverb (JUNO-DS addresses, not in GO:Plus)

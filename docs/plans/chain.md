@@ -48,6 +48,8 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - [ ] README, help, docs/go-keys-midi.md `#chain-docs`
 - [ ] Commit on a feature branch (`chain`) `#chain-commit`
 - [x] Found while testing: seamless switching left the old sound playing new notes (with no zone 1–4 on, the GO:KEYS plays part 1); the old part is now parked over note 0 instead of switched off (the person: "works", 4 Dec 2026) `#seamless-parked`
+- [ ] Known issue, parked (4 Dec 2026): in Chain, an effect left to "Sound's" that no part joins still copies some part's sound's effect, and the parts joining before it go through it: heard, with Effect 2 copying the spare part 5 (sin(EP)) and then part 1, Fonky Fonky changed. Switching it off (`01 00 00 0B` = 0) didn't take the copy away; not tried further. Way out if needed: no "Sound's" for a later effect in Chain. `#chain-sound-s-idle`
+- [ ] Known issue, not understood (4 Dec 2026): in Chain, with Fuzz Gtr written to the spare part 5 (keys parked) and Effect 2 copying it, Fonky Fonky on part 1 was silent; in Split, sound. Still silent with Effect 2 switched off, and with it its own settings, type Thru (source 0). `#chain-silent-spare`
 ### Test
 - [ ] `just` passes; unit tests on the bytes, the choices, the view, the channels `#chain-unit`
 - [ ] On the GO:KEYS, by ear, small steps: Chain through all three, from Effect 2, Effect 3 only, the sends; back to Split `#chain-hardware`
