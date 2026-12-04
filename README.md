@@ -92,7 +92,7 @@ Every setting you've changed, of the part and of each layer, named in full (Laye
 - **47 effect types** from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, pitch. Their settings sit in cards; a slicer's, step filter's or step pan's steps are bars to draw.
 - **Controls**: up to four per effect, the red pad, bend (either pad) or the sustain pedal moving one of its settings while you play (a rotary's speed, a delay's feedback …). Bend works both ways; with a part's Bend range at 0 it moves only the effect.
 - **Each part** picks its effect and its sends; **each effect** has its own sends to the chorus and reverb too.
-- **Reverb and chorus**, shared by every part: click their blocks to switch them on or off and set their level and type (the reverb's halls, rooms, stages, or **Delay** and **Pan delay** echoes; the keyboard's gentle chorus or the JUNO-DS's deeper one).
+- **Reverb and chorus**, shared by every part: click their blocks to switch them on or off and set their level and type (the reverb's halls, rooms, stages, or **Delay** and **Pan delay** echoes; **GM2**, the keyboard's gentle chorus, or **Juno**, the JUNO-DS's deeper one).
 - The keyboard's **Func + red pads** share the Keyboard effect (Help says how).
 
 ### Presets

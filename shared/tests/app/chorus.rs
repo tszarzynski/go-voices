@@ -69,3 +69,15 @@ fn compare_plays_the_sound_as_made_and_ending_it_opens_the_layers_again() {
     shell.send(Event::Compare(false));
     assert!(sent_contains(&shell, &go_keys::layers_to_chorus(1)));
 }
+
+#[test]
+fn the_chorus_types_are_named_for_what_they_are() {
+    let mut shell = Shell::connected();
+    let types = effect_settings(&mut shell, EffectBlock::Chorus)
+        .into_iter()
+        .flat_map(|group| group.controls)
+        .find(|control| control.label == "Type")
+        .unwrap();
+    let labels: Vec<&str> = types.choices.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(labels, ["GM2", "Juno"]);
+}

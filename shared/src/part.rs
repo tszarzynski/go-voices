@@ -873,16 +873,16 @@ impl Control {
                 "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
             }
             Self::ChorusType => {
-                "The chorus, for every part: the keyboard's own (GM2), gentle and set by Depth, Rate and Feedback; or Chorus, the JUNO-DS's own, deep and slow, much clearer. A part hears either only with its Chorus send up."
+                "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer. A part hears either only with its Chorus send up."
             }
             Self::ChorusDepth => {
-                "How wide the keyboard's own chorus swirls: its own is 19; try 60 to 100 for a clearer chorus. Not for Chorus, whose settings are fixed for now."
+                "How wide the keyboard's own chorus swirls: its own is 19; try 60 to 100 for a clearer chorus. Not for Juno, whose settings are fixed for now."
             }
             Self::ChorusRate => {
-                "How fast the keyboard's own chorus swirls: its own is a slow 3. Not for Chorus."
+                "How fast the keyboard's own chorus swirls: its own is a slow 3. Not for Juno."
             }
             Self::ChorusFeedback => {
-                "How much of the keyboard's own chorus is fed back into it: more gives a metallic, flanging edge. Not for Chorus."
+                "How much of the keyboard's own chorus is fed back into it: more gives a metallic, flanging edge. Not for Juno."
             }
             Self::ChorusLevel => "How loud the chorus is, for every part.",
             Self::Octave => "Moves this part's notes up or down by octaves.",
@@ -1032,7 +1032,7 @@ impl Control {
             }
             Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
             Self::ReverbType => Choices::Named(&REVERB_TYPES),
-            Self::ChorusType => Choices::Named(&["Keyboard's", "Chorus"]),
+            Self::ChorusType => Choices::Named(&["GM2", "Juno"]),
             Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),
