@@ -18,6 +18,7 @@ struct EffectsSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
+                    Wiring(control: effects.chain, send: send)
                     EffectFlow(effects: effects, send: send)
                     EffectSettings(groups: effects.groups, send: send).settingsRule()
                 }
@@ -31,6 +32,28 @@ struct EffectsSheet: View {
         .frame(minWidth: 860, idealWidth: 940, minHeight: 520, idealHeight: 760)
         #endif
     }
+}
+
+/// How the effects are wired, Split or Chain, in one line over the flow:
+/// its label, its switch, and what it does now.
+private struct Wiring: View {
+    let control: ControlView
+    let send: (Event) -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.page) {
+            CellLabel(text: control.label)
+            ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+                .frame(width: GoKeys.s(120))
+            Text(EffectFlow.chained(control) ? Self.chain : Self.split)
+                .goKeys(.detail, color: GoKeys.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+
+    static let split = "Effect 1 and 2 side by side, each for the parts set to it; then the keyboard effect, on every part."
+    static let chain = "Effect 1, then 2, then 3: a part joins at the effect it's set to and goes on through the rest."
 }
 
 /// The settings of the block picked: an effect's type in one line, label
@@ -131,7 +154,8 @@ struct EffectsWindow: View {
 /// The flow, left to right: the parts; Effect 1, Effect 2, or no effect;
 /// the keyboard effect, on every part; then out, with the chorus and
 /// reverb, which each part's sends reach, beside it. A line joins each
-/// part to its effect.
+/// part to its effect. In a chain, Effect 1, 2 and 3 one after another,
+/// a part passing beside those before the one it joins at.
 private struct EffectFlow: View {
     let effects: EffectsView
     let send: (Event) -> Void
@@ -149,22 +173,10 @@ private struct EffectFlow: View {
                     PartBlock(part: part, send: send)
                 }
             }
-            // Parts with no effect pass between Effect 1 and 2, as the dry
-            // sound passes between the chorus and reverb.
-            column {
-                if let one = effects.units.first {
-                    EffectBlockButton(block: one, send: send)
-                }
-                Passage(
-                    label: "No effect", key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
-                    help: "Parts set to no effect go straight to the keyboard effect."
-                )
-                if let two = effects.units.last {
-                    EffectBlockButton(block: two, send: send)
-                }
-            }
-            column {
-                EffectBlockButton(block: effects.keyboard, send: send)
+            if chained {
+                chain
+            } else {
+                split
             }
             // The keyboard effect's sound goes out as it is (dry) between
             // the chorus and reverb, which the parts' sends feed.
@@ -196,6 +208,64 @@ private struct EffectFlow: View {
         .accessibilityLabel(effects.flow)
     }
 
+    static func chained(_ control: ControlView) -> Bool { control.value == 10 }
+    private var chained: Bool { Self.chained(effects.chain) }
+
+    /// Whether any part's route matches.
+    private func joins(_ matches: (EffectPartView) -> Bool) -> Bool {
+        effects.parts.contains(where: matches)
+    }
+
+    /// Effect 1, then 2, then 3, a passage beside each of the first two
+    /// for the parts that join after it.
+    @ViewBuilder private var chain: some View {
+        let late = joins { $0.route != .one }
+        let last = joins { $0.route == .keyboard }
+        column {
+            if let one = effects.units.first {
+                EffectBlockButton(block: one, send: send)
+            }
+            Passage(
+                label: "Past 1", key: Self.past1, used: late,
+                help: "Parts set to Effect 2, or Effect 3 only, pass Effect 1 by."
+            )
+        }
+        column {
+            if let two = effects.units.last {
+                EffectBlockButton(block: two, send: send)
+            }
+            Passage(
+                label: "Past 2", key: Self.past2, used: last,
+                help: "Parts set to Effect 3 only pass Effect 2 by."
+            )
+        }
+        column {
+            EffectBlockButton(block: effects.keyboard, send: send)
+        }
+    }
+
+    /// Effect 1 and 2 side by side, no effect between them, then the
+    /// keyboard effect.
+    @ViewBuilder private var split: some View {
+        // Parts with no effect pass between Effect 1 and 2, as the dry
+        // sound passes between the chorus and reverb.
+        column {
+            if let one = effects.units.first {
+                EffectBlockButton(block: one, send: send)
+            }
+            Passage(
+                label: "No effect", key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
+                help: "Parts set to no effect go straight to the keyboard effect."
+            )
+            if let two = effects.units.last {
+                EffectBlockButton(block: two, send: send)
+            }
+        }
+        column {
+            EffectBlockButton(block: effects.keyboard, send: send)
+        }
+    }
+
     /// A column, its blocks as tall as their contents (not the
     /// diagram), centred down it.
     private func column(@ViewBuilder _ content: () -> some View) -> some View {
@@ -212,11 +282,22 @@ private struct EffectFlow: View {
         let keyboard = rect(EffectBlockButton.key(.unit(.keyboard)))
         let out = rect(Out.key)
         let routes = effects.parts.compactMap { part in
-            rect(PartBlock.key(part.part)).flatMap { from in rect(Self.key(route: part)).map { Link(from: from, to: $0) } }
+            rect(PartBlock.key(part.part)).flatMap { from in rect(key(route: part)).map { Link(from: from, to: $0) } }
         }
-        let into = [EffectBlockButton.key(.unit(.one)), Self.straight, EffectBlockButton.key(.unit(.two))]
-            .compactMap(rect)
-            .compactMap { from in keyboard.map { Link(from: from, to: $0) } }
+        let link = { (from: String, to: String) in rect(from).flatMap { from in rect(to).map { Link(from: from, to: $0) } } }
+        let one = EffectBlockButton.key(.unit(.one))
+        let two = EffectBlockButton.key(.unit(.two))
+        let three = EffectBlockButton.key(.unit(.keyboard))
+        // Into the third: side by side from Effect 1, 2 and straight on; in
+        // a chain, Effect 1 into 2, then 2 into 3, the parts that join
+        // later passing beside.
+        let middle: [[Link]] = chained
+            ? [
+                [link(one, two), joins { $0.route == .two } ? link(Self.past1, two) : nil,
+                 joins { $0.route == .keyboard } ? link(Self.past1, Self.past2) : nil].compactMap { $0 },
+                [link(two, three), joins { $0.route == .keyboard } ? link(Self.past2, three) : nil].compactMap { $0 },
+            ]
+            : [[one, Self.straight, two].compactMap { link($0, three) }]
         let last = (effects.sends.map { EffectBlockButton.key($0.block) } + [Self.dry]).compactMap(rect)
         let fanned = last.compactMap { to in keyboard.map { Link(from: $0, to: to) } }
         let gathered = last.compactMap { from in out.map { Link(from: from, to: $0) } }
@@ -230,8 +311,8 @@ private struct EffectFlow: View {
             }
         }
         return ZStack {
-            ForEach(Array([routes, into, fanned, gathered].enumerated()), id: \.offset) { _, links in
-                Wiring(links: links)
+            ForEach(Array(([routes] + middle + [fanned, gathered]).enumerated()), id: \.offset) { _, links in
+                Lines(links: links)
             }
             if let keyboard {
                 SendWiring(links: sent, middle: keyboard.midY)
@@ -244,12 +325,16 @@ private struct EffectFlow: View {
 
     static let straight = "straight"
     static let dry = "dry"
+    static let past1 = "past-1"
+    static let past2 = "past-2"
 
     /// Where `part` goes: its effect's block, or straight on. (Swift's
     /// `App` hides the core's `Unit` by name, so it isn't named.)
-    static func key(route part: EffectPartView) -> String {
-        switch part.route {
-        case .keyboard: straight
+    private func key(route part: EffectPartView) -> String {
+        switch (part.route, chained) {
+        case (.one, true): EffectBlockButton.key(.unit(.one))
+        case (_, true): Self.past1
+        case (.keyboard, false): Self.straight
         default: EffectBlockButton.key(.unit(part.route))
         }
     }
@@ -265,7 +350,7 @@ private struct Link {
 /// drawn once. Lines into one block meet on an upright bus that leads in
 /// with one arrow; lines out of one block (when it's the gap's only
 /// source) leave as one stub onto a bus that branches to each.
-private struct Wiring: View {
+private struct Lines: View {
     let links: [Link]
 
     private struct Drawing {

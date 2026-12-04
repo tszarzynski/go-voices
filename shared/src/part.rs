@@ -137,7 +137,20 @@ pub enum Control {
     EffectControlTarget(Unit, u8),
     /// How far, and which way, effect control `n` moves it: ±63.
     EffectControlAmount(Unit, u8),
+    /// How the three effects are wired, as written (Roland's MFX
+    /// Structure): [`SPLIT`] side by side into the third, the keyboard's
+    /// own; or [`CHAIN`], one after another, each part joining at its
+    /// effect.
+    EffectChain,
 }
+
+/// The effects side by side, both into the third (TYPE08): the keyboard's
+/// own.
+pub const SPLIT: i16 = 7;
+
+/// The effects one after another, 1 → 2 → 3 (TYPE11): a part joins at the
+/// effect it picks (heard on a GO:KEYS, 4 December 2026).
+pub const CHAIN: i16 = 10;
 
 /// How many controls an effect has.
 pub const EFFECT_CONTROLS: u8 = 4;
@@ -173,7 +186,17 @@ impl Unit {
     /// Every one, in order.
     pub const ALL: [Self; 3] = [Self::One, Self::Two, Self::Keyboard];
 
-    /// What the app calls it: its card's title.
+    /// What the app calls it with the effects wired as `chained`: the
+    /// third is Effect 3 in a chain, the keyboard effect side by side.
+    #[must_use]
+    pub const fn name(self, chained: bool) -> &'static str {
+        match self {
+            Self::Keyboard if chained => "Effect 3",
+            unit => unit.title(),
+        }
+    }
+
+    /// What the app calls it side by side: its card's title.
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
@@ -388,7 +411,7 @@ impl Control {
     ];
 
     /// The Edit panel's groups for the whole keyboard: every part.
-    pub const KEYBOARD_GROUPS: [Group; 3] = [
+    pub const KEYBOARD_GROUPS: [Group; 4] = [
         // Each effect as an effect unit reads: on, what kind, how much,
         // then its kind's own settings.
         Group {
@@ -422,6 +445,8 @@ impl Control {
             note: "For LFO rates and layer delays set to note values.",
             ..group("Tempo", &[Self::Tempo])
         },
+        // In the Effects window, above the flow it draws.
+        group("Effects", &[Self::EffectChain]),
     ];
 
     /// Whether it changes anything with the settings as they are
@@ -540,6 +565,8 @@ impl Control {
             // The performance's tempo (Performance Controller `54`): taken
             // when written (checked).
             Self::Tempo => Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
+            // Performance Common's MFX Structure.
+            Self::EffectChain => Target::Keyboard([0x10, 0x00, 0x00, 0x37]),
             Self::ChorusType | Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
                 Target::Chorus
             }
@@ -658,6 +685,7 @@ impl Control {
             Self::ReverbSwitch | Self::ChorusSwitch | Self::ChorusType => (0, 1),
             Self::ReverbType => (0, 8),
             Self::Tempo => (20, 250),
+            Self::EffectChain => (SPLIT, CHAIN),
             Self::Octave => (-3, 3),
             Self::CoarseTune => (-48, 48),
             Self::FineTune => (-50, 50),
@@ -729,6 +757,7 @@ impl Control {
             Self::ChorusRate => 3,
             Self::ChorusFeedback => 8,
             Self::Tempo => 120,
+            Self::EffectChain => SPLIT,
             Self::ChorusLevel => 127,
             // The sound's own: nothing written.
             Self::AnalogFeel => 128,
@@ -837,6 +866,9 @@ impl Control {
             }
             Self::ReverbTime => "How long the reverb rings, or the time between a delay's echoes.",
             Self::ReverbFeedback => "For Delay and Pan delay: how many echoes, from one to many.",
+            Self::EffectChain => {
+                "How the three effects are wired. Split: each part goes through Effect 1 or Effect 2, side by side, then every part through the keyboard effect. Chain: Effect 1, then 2, then 3, one after another; a part joins at the effect it picks, so Effect 1 hears all three, Effect 2 the last two."
+            }
             Self::Tempo => {
                 "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
             }
@@ -921,6 +953,7 @@ impl Control {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
+            Self::EffectChain => "Wiring",
             // The effects' levels sit beside their own switches.
             Self::Level | Self::ReverbLevel | Self::ChorusLevel => "Level",
             Self::Pan => "Pan",
@@ -991,6 +1024,7 @@ impl Control {
     #[must_use]
     pub const fn choices(self) -> Choices {
         match self {
+            Self::EffectChain => Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]),
             // "Sound's": as the sound has it.
             Self::Mono => Choices::Valued(&[(2, "Sound's"), (1, "Poly"), (0, "Mono")]),
             Self::Legato | Self::Glide | Self::LegatoRetrigger => {
@@ -1052,7 +1086,12 @@ impl Control {
     #[must_use]
     pub fn clamp(self, value: i16) -> i16 {
         let (low, high) = self.range();
-        value.clamp(low, high)
+        match self {
+            // Only the two: the nearer.
+            Self::EffectChain if value * 2 >= SPLIT + CHAIN => CHAIN,
+            Self::EffectChain => SPLIT,
+            _ => value.clamp(low, high),
+        }
     }
 
     /// The bytes that write `value`.

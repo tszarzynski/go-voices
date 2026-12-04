@@ -25,9 +25,12 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
         .collect();
     let flow = parts
         .iter()
-        .map(|part| match part.route {
-            Unit::Keyboard => format!("{} straight to the keyboard effect", part.title),
-            unit => format!("{} through {}", part.title, unit.title()),
+        .map(|part| match (part.route, model.chained()) {
+            (Unit::One, true) => format!("{} through Effect 1, 2 and 3", part.title),
+            (Unit::Two, true) => format!("{} through Effect 2 and 3", part.title),
+            (Unit::Keyboard, true) => format!("{} through Effect 3 only", part.title),
+            (Unit::Keyboard, false) => format!("{} straight to the keyboard effect", part.title),
+            (unit, false) => format!("{} through {}", part.title, unit.title()),
         })
         .collect::<Vec<_>>()
         .join("; ");
@@ -36,6 +39,7 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
             .map(|unit| unit_view(model, unit))
             .into(),
         keyboard: unit_view(model, Unit::Keyboard),
+        chain: control_view(model, Control::EffectChain),
         sends: [EffectBlock::Chorus, EffectBlock::Reverb]
             .map(|block| send_view(model, block))
             .into(),
@@ -50,7 +54,7 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
 pub(super) fn effects_line(model: &Model) -> String {
     format!(
         "{} · {}",
-        route_name(route(model, model.editing())),
+        route_name(route(model, model.editing()), model.chained()),
         sends(model, model.editing())
     )
 }
@@ -63,9 +67,11 @@ fn route(model: &Model, index: usize) -> Unit {
         .unwrap_or(Unit::Keyboard)
 }
 
-/// A route as the part's Effect choice names it.
-const fn route_name(unit: Unit) -> &'static str {
+/// A route as the part's Effect choice names it, with the effects wired
+/// as `chained`.
+pub(super) const fn route_name(unit: Unit, chained: bool) -> &'static str {
     match unit {
+        Unit::Keyboard if chained => "Effect 3 only",
         Unit::Keyboard => "No effect",
         unit => unit.title(),
     }
@@ -151,7 +157,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
     };
     EffectBlockView {
         block,
-        name: unit.title().into(),
+        name: unit.name(model.chained()).into(),
         summary: kind.text(model.value(kind)),
         detail,
         on: match unit {
@@ -292,6 +298,9 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     // change it, and the app can't see them do it.
     let note = match (kind, unit) {
         (Some(_), Unit::Keyboard) => PADS.into(),
+        (None, Unit::Keyboard) if model.chained() => {
+            format!("Last in the chain, after Effect 1 and 2. {PADS}")
+        }
         (None, Unit::Keyboard) => format!("After Effect 1 and 2, on every part. {PADS}"),
         (Some(_), _) => String::new(),
         (None, _) => {
@@ -300,7 +309,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         }
     };
     let type_card = card(
-        unit.title(),
+        unit.name(model.chained()),
         &note,
         Vec::from([control_view(model, Control::EffectType(unit))]),
     );

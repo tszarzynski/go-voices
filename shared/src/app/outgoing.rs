@@ -149,17 +149,23 @@ pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
 
 /// The channel effect `unit`'s controls listen on, if it's a type the app
 /// sets: that of the part playing the first part through it (the
-/// keyboard effect: the first part), as the pads send on every playing
+/// keyboard effect: the first part; in a chain, the first that joins at
+/// it or before), as the pads send on every playing
 /// part's, a muted one's too; none with no part through it. Left alone for
 /// a sound's own effect, its channel off since [`effect_unit`] wrote it.
 fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
     if model.effect(unit).is_none() {
         return Vec::new();
     }
+    // In a chain a part reaches its effect and those after it.
+    let reaches = |index: usize| {
+        let joins = model.part_value(index, Control::Effect);
+        let at = i16::from(unit.index());
+        joins == at || model.chained() && joins < at
+    };
     let first = match unit {
         Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
-        _ => (0..model.parts.len())
-            .find(|&index| model.part_value(index, Control::Effect) == i16::from(unit.index())),
+        _ => (0..model.parts.len()).find(|&index| reaches(index)),
     };
     go_keys::effect_channel(unit, first.map(|index| model.part(index)))
 }

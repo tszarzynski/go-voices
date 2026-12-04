@@ -9,6 +9,7 @@
 mod shell;
 
 mod browse;
+mod chain;
 mod compare;
 mod effects;
 mod keyboard;

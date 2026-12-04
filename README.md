@@ -88,6 +88,7 @@ Every setting you've changed, of the part and of each layer, named in full (Laye
 
 ![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, lit) and Effect 2 (an Overdrive), then the Keyboard effect (an Auto wah), the chorus, the reverb and out; beneath, Effect 1's type in one line, its 16 steps as bars to draw with what they do beside them, and its Slicer, Trigger and Output settings in two columns](docs/images/go-voices-effects.png)
 
+- **Split or Chain**: Effect 1 and 2 side by side, then the Keyboard effect (the keyboard's own wiring); or all three one after another, a part joining at the effect it's set to (Effect 1 goes through all three, Effect 2 the last two).
 - **47 effect types** from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, pitch. Their settings sit in cards; a slicer's, step filter's or step pan's steps are bars to draw.
 - **Controls**: up to four per effect, the red pad, bend (either pad) or the sustain pedal moving one of its settings while you play (a rotary's speed, a delay's feedback …). Bend works both ways; with a part's Bend range at 0 it moves only the effect.
 - **Each part** picks its effect and its sends; **each effect** has its own sends to the chorus and reverb too.

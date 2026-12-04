@@ -514,6 +514,11 @@ impl Model {
         control.scope(parts::number(self.editing()))
     }
 
+    /// Whether the effects are wired one after another.
+    pub(crate) fn chained(&self) -> bool {
+        self.value(Control::EffectChain) == crate::part::CHAIN
+    }
+
     /// The keyboard part part `index` plays on now.
     pub(crate) fn part(&self, index: usize) -> u8 {
         self.parts[index].playing

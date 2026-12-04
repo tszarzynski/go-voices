@@ -66,7 +66,16 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     ControlView {
         setting: Setting::Part(control),
         label: control.label().into(),
-        text: control.text(value),
+        text: match control {
+            Control::Effect if model.chained() => usize::try_from(value)
+                .ok()
+                .and_then(|n| Unit::ALL.get(n))
+                .map_or_else(
+                    || control.text(value),
+                    |&unit| effects::route_name(unit, true).into(),
+                ),
+            _ => control.text(value),
+        },
         value,
         min,
         max,
@@ -77,6 +86,16 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
         sound_value: sound,
         choices: match control {
             Control::EffectType(_) => type_choices(control.choices()),
+            // In a chain, where the part joins it.
+            Control::Effect if model.chained() => Unit::ALL
+                .into_iter()
+                .zip(0..)
+                .map(|(unit, value)| ChoiceView {
+                    value,
+                    label: effects::route_name(unit, true).into(),
+                    group: String::new(),
+                })
+                .collect(),
             _ => choices(control.choices()),
         },
         kind: kind(control.choices(), value, control.stepped()),
@@ -489,7 +508,7 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
 /// The keyboard sheet's cards: the tempo (the effects have their own
 /// sheet).
 pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
-    groups(model, &Control::KEYBOARD_GROUPS[2..])
+    groups(model, &Control::KEYBOARD_GROUPS[2..3])
 }
 
 /// Settings in their groups.

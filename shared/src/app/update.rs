@@ -102,8 +102,9 @@ pub(super) fn set_control(
     } else {
         go_keys::setting(target, control, value)
     };
-    // The part may now be the one an effect takes its sound's from.
-    if control == Control::Effect {
+    // The part may now be the one an effect takes its sound's from, or
+    // (rewired) reach another effect's controls.
+    if matches!(control, Control::Effect | Control::EffectChain) {
         bytes.extend(effect_sources(model));
     }
     commit(model, bytes)

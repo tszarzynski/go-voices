@@ -275,6 +275,9 @@ pub struct EffectsView {
     pub units: Vec<EffectBlockView>,
     /// The keyboard effect, after them, on every part.
     pub keyboard: EffectBlockView,
+    /// How they're wired: side by side (Split) or one after another
+    /// (Chain).
+    pub chain: ControlView,
     /// The chorus and reverb, which the parts' sends reach.
     pub sends: Vec<EffectBlockView>,
     /// The block picked's settings.

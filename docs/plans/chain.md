@@ -41,10 +41,10 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 ### Plan
 - [x] Find where a part joins the chain, by ear (`tools/probes/mfx.py chain`) `#chain-probe`
 ### Build
-- [ ] The structure setting: written, kept in presets, on connect, New `#chain-setting`
-- [ ] Names and choices in Chain: Effect 3, the part's choices, the Part tab's line, help `#chain-names`
-- [ ] Control channels in Chain `#chain-channels-code`
-- [ ] The Effects window: the switch, and the chain drawn `#chain-ui`
+- [x] The structure setting: written, kept in presets, on connect, New `#chain-setting`
+- [x] Names and choices in Chain: Effect 3, the part's choices, the Part tab's line, help `#chain-names`
+- [x] Control channels in Chain `#chain-channels-code`
+- [x] The Effects window: the switch, and the chain drawn `#chain-ui`
 - [ ] README, help, docs/go-keys-midi.md `#chain-docs`
 - [ ] Commit on a feature branch (`chain`) `#chain-commit`
 ### Test
