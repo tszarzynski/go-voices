@@ -270,7 +270,7 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
     .collect()
 }
 
-/// Opens every layer of part `part`'s sound to the chorus.
+/// Opens these layers (1–4) of part `part`'s sound to the chorus.
 ///
 /// Each tone's chorus send (its output to the MFX, `0D`) at full. Many sounds' layers
 /// send none, and a part's chorus send only scales what they send (heard,
@@ -280,10 +280,8 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
 ///
 /// If `part` isn't 1–16.
 #[must_use]
-pub fn layers_to_chorus(part: u8) -> Vec<u8> {
-    let sends: Bytes = (1..=layer::LAYERS)
-        .map(|tone| ((tone, 0x0D), 127))
-        .collect();
+pub fn layers_to_chorus(part: u8, layers: impl IntoIterator<Item = u8>) -> Vec<u8> {
+    let sends: Bytes = layers.into_iter().map(|tone| ((tone, 0x0D), 127)).collect();
     sound_bytes(part, &sends)
 }
 
@@ -702,7 +700,7 @@ mod tests {
     #[test]
     fn layers_to_chorus_writes_each_tone_s_chorus_send_to_the_mfx() {
         assert_eq!(
-            layers_to_chorus(5),
+            layers_to_chorus(5, 1..=4),
             [0x20, 0x22, 0x24, 0x26]
                 .into_iter()
                 .flat_map(|tone| dt1([0x12, 0x00, tone, 0x0D], &[127]))

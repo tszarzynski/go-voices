@@ -451,6 +451,14 @@ pub enum LayerControl {
     Lfo2KeyTrigger,
     /// LFO 2's offset.
     Lfo2Offset,
+    /// How much of the layer goes out as it is, 0–127 (its output to the
+    /// MFX, as every part's is).
+    DryLevel,
+    /// How much goes to the chorus, 0–127: many sounds' layers send none,
+    /// so a part's chorus send has nothing to pass on.
+    ChorusLevel,
+    /// How much goes to the reverb, 0–127.
+    ReverbLevel,
 }
 
 /// Where a setting is in a sound, whichever layer or route it's for.
@@ -715,6 +723,11 @@ impl LayerControl {
             Self::Coarse => (At::Tone(0x01), Signed),
             Self::Fine => (At::Tone(0x02), Signed),
             Self::Pan => (At::Tone(0x04), Byte),
+            // The sends with the output to the MFX (Roland's `0F`, `10` are
+            // for an output past it, which no part has).
+            Self::DryLevel => (At::Tone(0x0C), Byte),
+            Self::ChorusLevel => (At::Tone(0x0D), Byte),
+            Self::ReverbLevel => (At::Tone(0x0E), Byte),
             Self::PitchDepth => (At::Tone(0x3A), Signed),
             Self::PitchAttack => (At::Tone(0x3F), Byte),
             Self::PitchDecay => (At::Tone(0x40), Byte),

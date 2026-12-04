@@ -38,6 +38,9 @@ pub use edit::*;
 pub use reads::*;
 pub use waves::*;
 
+/// Where a tone's chorus send (to the MFX) is.
+const CHORUS_SEND: u8 = 0x0D;
+
 /// The Edit panel's tabs.
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]
@@ -143,6 +146,25 @@ impl Layers {
             .filter_map(|place| Some((place, self.byte(place)?)))
             .chain(bytes.iter().copied())
             .collect()
+    }
+
+    /// The layers (1–4) whose chorus send isn't changed here: those a
+    /// part's chorus opens.
+    pub(crate) fn chorus_unset(&self) -> Vec<u8> {
+        (1..=LAYERS)
+            .filter(|&tone| !self.edits.contains_key(&(tone, CHORUS_SEND)))
+            .collect()
+    }
+
+    /// Those layers opened to the chorus on the keyboard: so they read,
+    /// until the sound is read again.
+    pub(crate) fn chorus_opened(&mut self) {
+        let unset = self.chorus_unset();
+        if let Some(read) = &mut self.read {
+            for tone in unset {
+                read.tones[usize::from(tone - 1)][usize::from(CHORUS_SEND)] = 127;
+            }
+        }
     }
 
     /// A new sound: nothing read, nothing changed. Replies still to come

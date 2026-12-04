@@ -170,6 +170,7 @@ impl Section {
                     "Pan",
                     &[C::Pan, C::PanKeyfollow, C::RandomPan, C::AlternatePan],
                 ),
+                ("Sends", &[C::DryLevel, C::ChorusLevel, C::ReverbLevel]),
                 (
                     "Envelope",
                     &[
@@ -315,6 +316,13 @@ impl LayerControl {
             Self::Switch => "Whether this layer sounds.",
             Self::Level => "How loud this layer is in the sound's mix.",
             Self::Pan => "Where this layer sits between left and right.",
+            Self::DryLevel => {
+                "How much of this layer is heard as it is, besides the chorus and reverb."
+            }
+            Self::ChorusLevel => {
+                "How much of this layer goes to the chorus. Turning a part's Chorus up sets every layer's to full, unless you've set it here."
+            }
+            Self::ReverbLevel => "How much of this layer goes to the reverb.",
             Self::Coarse => {
                 "Transposes this layer in semitones: 12 is an octave. Layers an octave or a fifth apart thicken a sound."
             }
@@ -563,11 +571,15 @@ impl LayerControl {
 
     /// What the editor calls it: a known synth name, short in its card.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "a word or two for each setting")]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Switch => "On",
             // In the Bias card: Roland's Bias Level.
             Self::Level | Self::BiasLevel => "Level",
+            Self::DryLevel => "Dry",
+            Self::ChorusLevel => "Chorus",
+            Self::ReverbLevel => "Reverb",
             // In their cards, Pan and Bias: Roland's Bias Position.
             Self::Pan | Self::BiasPosition => "Position",
             Self::Lfo1Pan | Self::Lfo2Pan => "Pan",

@@ -50,10 +50,11 @@ pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: 
 }
 
 /// A part with its chorus send up: its sound's layers opened to the chorus,
-/// as a new sound's may send it none.
+/// as a new sound's may send it none; not a layer whose chorus is set in
+/// the Layers tab.
 pub(super) fn chorus_layers(model: &Model, index: usize) -> Vec<u8> {
     if model.part_value(index, Control::ChorusSend) > 0 {
-        go_keys::layers_to_chorus(model.part(index))
+        go_keys::layers_to_chorus(model.part(index), model.parts[index].layers.chorus_unset())
     } else {
         Vec::new()
     }

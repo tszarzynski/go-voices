@@ -110,7 +110,9 @@ pub(super) fn set_control(
     }
     // The chorus turned up from none: the layers opened to it.
     if control == Control::ChorusSend && was == 0 {
-        bytes.extend(outgoing::chorus_layers(model, model.editing()));
+        let index = model.editing();
+        bytes.extend(outgoing::chorus_layers(model, index));
+        model.parts[index].layers.chorus_opened();
     }
     commit(model, bytes)
 }

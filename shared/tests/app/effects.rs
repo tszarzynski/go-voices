@@ -438,7 +438,7 @@ fn picking_a_part_in_the_sheet_edits_it() {
     shell.sent.clear();
     set(&mut shell, Control::ChorusSend, 40);
     let mut expected = go_keys::setting(Scope::Part(2), Control::ChorusSend, 40);
-    expected.extend(go_keys::layers_to_chorus(2));
+    expected.extend(go_keys::layers_to_chorus(2, 1..=4));
     shell.assert_sent(expected);
 
     // The chorus and reverb show their own cards.
