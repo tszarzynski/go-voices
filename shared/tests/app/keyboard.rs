@@ -161,7 +161,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
     shell.assert_sent(expected);
 
-    // The JUNO-DS's CHORUS, as heard: filter off, cutoff, pre-delay 20 ms,
+    // The JUNO-DS's CHORUS, as heard: filter off, cutoff, pre-delay 2 ms,
     // the rate in Hz (a switch before it, heard 4 December 2026) at 0.5 Hz,
     // its note unused, depth 127, phase 90, feedback 0.
     shell.sent.clear();

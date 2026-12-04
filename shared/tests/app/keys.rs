@@ -97,3 +97,31 @@ fn a_preset_leaves_them_as_the_keyboard_has_them() {
     shell.send(Event::RecallPreset(id));
     assert!(!writes_any(&shell));
 }
+
+#[test]
+fn opening_the_sheet_asks_again_for_what_the_menu_may_have_changed() {
+    let mut shell = Shell::connected();
+    shell.receive(answers());
+    shell.sent.clear();
+    shell.send(Event::ShowKeyboard(true));
+    assert!(sent_contains(&shell, &go_keys::rq1(TUNE, 5)));
+    assert!(sent_contains(&shell, &go_keys::rq1(TOUCH, 2)));
+    // The keyboard's transpose moved to +2 from its own buttons.
+    shell.receive(go_keys::dt1(TUNE, &[0, 4, 7, 13, 66]));
+    assert_eq!(shown(&mut shell, "Transpose").text, "+2");
+}
+
+#[test]
+fn an_answer_older_than_a_change_here_is_ignored() {
+    let mut shell = Shell::connected();
+    shell.send(Event::SetControl {
+        control: Control::KeyCurve,
+        value: 3,
+    });
+    // The answer to the connect's ask, from before: Medium.
+    shell.receive(go_keys::dt1(TOUCH, &[0, 2]));
+    assert_eq!(shown(&mut shell, "Curve").text, "Heavy");
+    // Out of range: kept within it.
+    shell.receive(go_keys::dt1(TUNE, &[0, 4, 7, 13, 120]));
+    assert_eq!(shown(&mut shell, "Transpose").text, "+24");
+}

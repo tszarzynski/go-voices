@@ -379,10 +379,13 @@ pub struct Model {
     pub(crate) parts: Vec<Part>,
     /// The part picks and the Edit panel change.
     pub(crate) editing: usize,
-    /// The whole keyboard's changed settings.
     /// The keyboard's own playing preferences, as read from it or set
     /// here since: kept nowhere.
     pub(crate) own: Edits,
+    /// The preferences set here since they were last asked for: an answer
+    /// to that ask is older than them.
+    pub(crate) own_set: BTreeSet<Control>,
+    /// The whole keyboard's changed settings.
     pub(crate) system: Edits,
     /// The keyboard's settings the app has written since launch, so they're
     /// written again on connect even back at their defaults: the keyboard
@@ -459,6 +462,7 @@ impl Default for Model {
             editing: 0,
             system: Edits::new(),
             own: Edits::new(),
+            own_set: BTreeSet::new(),
             touched: BTreeSet::new(),
             editor: false,
             keyboard_sheet: false,

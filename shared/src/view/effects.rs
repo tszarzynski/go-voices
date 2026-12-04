@@ -40,6 +40,7 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
             .into(),
         keyboard: unit_view(model, Unit::Keyboard),
         chain: control_view(model, Control::EffectChain),
+        chained: model.chained(),
         sends: [EffectBlock::Chorus, EffectBlock::Reverb]
             .map(|block| send_view(model, block))
             .into(),

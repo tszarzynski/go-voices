@@ -18,7 +18,7 @@ struct EffectsSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
-                    Wiring(control: effects.chain, send: send)
+                    Wiring(control: effects.chain, chained: effects.chained, send: send)
                     EffectFlow(effects: effects, send: send)
                     EffectSettings(groups: effects.groups, send: send).settingsRule()
                 }
@@ -38,6 +38,7 @@ struct EffectsSheet: View {
 /// its label, its switch, and what it does now.
 private struct Wiring: View {
     let control: ControlView
+    let chained: Bool
     let send: (Event) -> Void
 
     var body: some View {
@@ -46,7 +47,7 @@ private struct Wiring: View {
             // Its own width: two short choices fit as joined buttons.
             ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
                 .fixedSize(horizontal: true, vertical: false)
-            Text(EffectFlow.chained(control) ? Self.chain : Self.split)
+            Text(chained ? Self.chain : Self.split)
                 .goKeys(.detail, color: GoKeys.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -209,8 +210,7 @@ private struct EffectFlow: View {
         .accessibilityLabel(effects.flow)
     }
 
-    static func chained(_ control: ControlView) -> Bool { control.value == 10 }
-    private var chained: Bool { Self.chained(effects.chain) }
+    private var chained: Bool { effects.chained }
 
     /// Whether any part's route matches.
     private func joins(_ matches: (EffectPartView) -> Bool) -> Bool {

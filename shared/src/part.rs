@@ -821,15 +821,15 @@ impl Control {
             Self::Pan | Self::ReverbTime => 64,
             // The sound's own setting (for the sound's settings, nothing
             // written); a bend of 2 semitones.
-            // Until read, the keyboard's own curve: medium.
-            Self::KeyCurve
-            | Self::Mono
+            Self::Mono
             | Self::Legato
             | Self::BendRange
             | Self::LegatoRetrigger
             | Self::GlideMode
             | Self::GlideType
-            | Self::GlideStart => 2,
+            | Self::GlideStart
+            // Until read, the keyboard's own curve: medium.
+            | Self::KeyCurve => 2,
             Self::ReverbSwitch | Self::ChorusSwitch => 1,
             Self::ReverbLevel => 24,
             // The keyboard's own reverb, as read from a GO:KEYS: SRV HALL,
@@ -1215,7 +1215,7 @@ impl Control {
         let (low, high) = self.range();
         match self {
             // Only the two: the nearer.
-            Self::EffectChain if value * 2 >= SPLIT + CHAIN => CHAIN,
+            Self::EffectChain if i32::from(value) * 2 >= i32::from(SPLIT + CHAIN) => CHAIN,
             Self::EffectChain => SPLIT,
             _ => value.clamp(low, high),
         }

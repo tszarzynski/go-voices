@@ -71,7 +71,9 @@ pub(super) fn set_control(
     let default = model.default_value(control);
     // Written again on connect once set here; not the keyboard's own
     // preferences, read from it then instead.
-    if model.scope(control) == Scope::Keyboard && !control.is_preference() {
+    if control.is_preference() {
+        model.own_set.insert(control);
+    } else if model.scope(control) == Scope::Keyboard {
         model.touched.insert(control);
     }
     let edits = model.edits_for_mut(control);
@@ -623,6 +625,13 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     send(model, &bytes).and(render())
 }
 
+/// Asks the keyboard for its own playing preferences: its answer shows
+/// them, unless one is set here before it comes.
+fn ask_preferences(model: &mut Model) -> Vec<u8> {
+    model.own_set.clear();
+    go_keys::read_preferences()
+}
+
 /// Lists `place`.
 pub(super) fn open(model: &mut Model, place: Place) -> Command<Effect, Event> {
     model.filters.place = place;
@@ -640,6 +649,8 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
         | Event::ShowTab(_)
         | Event::ShowEffectBlock(EffectBlock::Part(_)) => layers::end_solo(model),
         Event::SoloLayer(layer) => layers::solo(model, layer),
+        // The keyboard's menu may have changed them since.
+        Event::ShowKeyboard(true) => ask_preferences(model),
         _ => Vec::new(),
     };
     match *event {
@@ -729,9 +740,12 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 connected.push(device_id.clone());
             }
             Notice::Bytes { device_id, bytes } => {
+                // Not one set here since it was asked: the answer is older.
                 for (control, value) in go_keys::preferences(bytes) {
-                    model.own.insert(control, value);
-                    changed = true;
+                    if !model.own_set.contains(&control) {
+                        model.own.insert(control, control.clamp(value));
+                        changed = true;
+                    }
                 }
                 let received = layers::receive(model, device_id, bytes);
                 changed |= received.whole;
@@ -745,7 +759,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
         command
     } else {
         let mut bytes = state(model);
-        bytes.extend(go_keys::read_preferences());
+        bytes.extend(ask_preferences(model));
         bytes.extend(layers::reads(model));
         command.and(send_to(model, &connected, &bytes))
     };

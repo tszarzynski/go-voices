@@ -41,6 +41,7 @@ fn chain_writes_the_effects_in_a_row_and_split_puts_them_back() {
     // Only the two: a value between is taken as the nearer.
     set(&mut shell, Control::EffectChain, 9);
     assert_eq!(sheet(&mut shell).chain.value, CHAIN);
+    assert!(sheet(&mut shell).chained, "the window draws a chain");
 }
 
 #[test]
