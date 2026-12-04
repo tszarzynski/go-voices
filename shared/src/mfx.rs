@@ -75,6 +75,8 @@ pub enum Scale {
     LongTime,
     /// 0 to the given dB, written as it is.
     Decibels(i16),
+    /// −60 dB (nothing heard) to +4 dB, written 0–64.
+    Cut,
     /// Either side of the first, written from 0 to the second: `−24` to
     /// `+12` (24, 36).
     Offset(i16, i16),
@@ -118,6 +120,28 @@ const TIME_WHILE_NOTE: i16 = 500;
 
 const WAVES: &[&str] = &["Triangle", "Square", "Sine", "Saw up", "Saw down"];
 const OFF_ON: &[&str] = &["Off", "On"];
+const VOWELS: &[&str] = &["a", "e", "i", "o", "u"];
+/// Nearest the speaker first.
+const MIC_DISTANCES: &[&str] = &["1", "2", "3"];
+/// The guitar amp's and the speaker simulator's cabinets.
+const SPEAKERS: &[&str] = &[
+    "Small 1",
+    "Small 2",
+    "Middle",
+    "JC-120",
+    "Built-in 1",
+    "Built-in 2",
+    "Built-in 3",
+    "Built-in 4",
+    "Built-in 5",
+    "BG Stack 1",
+    "BG Stack 2",
+    "MS Stack 1",
+    "MS Stack 2",
+    "Metal Stack",
+    "2-Stack",
+    "3-Stack",
+];
 const NORMAL_INVERT: &[&str] = &["Normal", "Invert"];
 const AMPS: &[&str] = &["Small", "Built-in", "2-stack", "3-stack"];
 const FILTER_OFF_LOW_HIGH: &[&str] = &["Off", "Low pass", "High pass"];
@@ -160,7 +184,7 @@ const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
 const NORMAL_CROSS: &[&str] = &["Normal", "Cross"];
 
 /// The effects the app offers, in the order it lists them.
-pub const TYPES: [EffectType; 26] = [
+pub const TYPES: [EffectType; 31] = [
     EffectType {
         number: 5,
         name: "Super filter",
@@ -584,30 +608,8 @@ pub const TYPES: [EffectType; 26] = [
             param("Presence", 8, Scale::Plain(0, 127), 0),
             param("Bright", 9, Scale::Named(OFF_ON), 0),
             param("Speaker", 10, Scale::Named(OFF_ON), 1),
-            param(
-                "Speaker type",
-                11,
-                Scale::Named(&[
-                    "Small 1",
-                    "Small 2",
-                    "Middle",
-                    "JC-120",
-                    "Built-in 1",
-                    "Built-in 2",
-                    "Built-in 3",
-                    "Built-in 4",
-                    "Built-in 5",
-                    "BG Stack 1",
-                    "BG Stack 2",
-                    "MS Stack 1",
-                    "MS Stack 2",
-                    "Metal Stack",
-                    "2-Stack",
-                    "3-Stack",
-                ]),
-                14,
-            ),
-            param("Mic distance", 12, Scale::Named(&["1", "2", "3"]), 1),
+            param("Speaker type", 11, Scale::Named(SPEAKERS), 14),
+            param("Mic distance", 12, Scale::Named(MIC_DISTANCES), 1),
             param("Mic level", 13, Scale::Plain(0, 127), 127),
             param("Direct level", 14, Scale::Plain(0, 127), 0),
             param("Pan", 15, Scale::Pan, 64),
@@ -681,6 +683,111 @@ pub const TYPES: [EffectType; 26] = [
             level(7),
         ],
     },
+    // The rest of the guide's filters (pp. 41–43), each matched to a
+    // factory sound that uses it.
+    EffectType {
+        number: 2,
+        name: "Spectrum",
+        settings: &[
+            // A nasal shape: the mids up, the ends down.
+            param("250 Hz", 0, Scale::Gain, 9),
+            param("500 Hz", 1, Scale::Gain, 15),
+            param("1 kHz", 2, Scale::Gain, 24),
+            param("1.25 kHz", 3, Scale::Gain, 24),
+            param("2 kHz", 4, Scale::Gain, 15),
+            param("3.15 kHz", 5, Scale::Gain, 15),
+            param("4 kHz", 6, Scale::Gain, 12),
+            param("8 kHz", 7, Scale::Gain, 9),
+            param("Q", 8, Scale::Named(EQ_Q), 1),
+            level(9),
+        ],
+    },
+    EffectType {
+        number: 3,
+        name: "Isolator",
+        settings: &[
+            param("Low", 0, Scale::Cut, 60),
+            param("Mid", 1, Scale::Cut, 60),
+            param("High", 2, Scale::Cut, 60),
+            param("Anti-phase low", 3, Scale::Named(OFF_ON), 0),
+            param("Anti-phase low level", 4, Scale::Plain(0, 127), 127),
+            param("Anti-phase mid", 5, Scale::Named(OFF_ON), 0),
+            param("Anti-phase mid level", 6, Scale::Plain(0, 127), 127),
+            param("Low boost", 7, Scale::Named(OFF_ON), 0),
+            param("Low boost level", 8, Scale::Plain(0, 127), 64),
+            level(9),
+        ],
+    },
+    EffectType {
+        number: 6,
+        name: "Step filter",
+        settings: &[
+            param("Step 1", 0, Scale::Plain(0, 127), 127),
+            param("Step 2", 1, Scale::Plain(0, 127), 32),
+            param("Step 3", 2, Scale::Plain(0, 127), 96),
+            param("Step 4", 3, Scale::Plain(0, 127), 0),
+            param("Step 5", 4, Scale::Plain(0, 127), 127),
+            param("Step 6", 5, Scale::Plain(0, 127), 32),
+            param("Step 7", 6, Scale::Plain(0, 127), 96),
+            param("Step 8", 7, Scale::Plain(0, 127), 0),
+            param("Step 9", 8, Scale::Plain(0, 127), 64),
+            param("Step 10", 9, Scale::Plain(0, 127), 127),
+            param("Step 11", 10, Scale::Plain(0, 127), 32),
+            param("Step 12", 11, Scale::Plain(0, 127), 96),
+            param("Step 13", 12, Scale::Plain(0, 127), 0),
+            param("Step 14", 13, Scale::Plain(0, 127), 127),
+            param("Step 15", 14, Scale::Plain(0, 127), 64),
+            param("Step 16", 15, Scale::Plain(0, 127), 32),
+            // A whole bar for the 16 steps, as the slicer's.
+            param("Rate", 17, Scale::Rate, rate_note(18)),
+            param("Attack", 19, Scale::Plain(0, 127), 50),
+            param(
+                "Filter",
+                20,
+                Scale::Named(&["Low pass", "Band pass", "High pass", "Notch"]),
+                0,
+            ),
+            param(
+                "Slope",
+                21,
+                Scale::Named(&["−12 dB", "−24 dB", "−36 dB"]),
+                1,
+            ),
+            param("Resonance", 22, Scale::Plain(0, 127), 40),
+            param("Gain", 23, Scale::Plain(0, 12), 0),
+            level(24),
+        ],
+    },
+    EffectType {
+        number: 9,
+        name: "Humanizer",
+        settings: &[
+            param("Drive on", 0, Scale::Named(OFF_ON), 0),
+            param("Drive", 1, Scale::Plain(0, 127), 64),
+            param("Vowel 1", 2, Scale::Named(VOWELS), 0),
+            param("Vowel 2", 3, Scale::Named(VOWELS), 3),
+            param("Rate", 5, Scale::Rate, 20),
+            param("Depth", 7, Scale::Plain(0, 127), 127),
+            param("Sync to notes", 8, Scale::Named(OFF_ON), 0),
+            param("Threshold", 9, Scale::Plain(0, 127), 60),
+            param("Manual", 10, Scale::Plain(0, 100), 50),
+            param("Low gain", 11, Scale::Gain, 15),
+            param("High gain", 12, Scale::Gain, 15),
+            param("Pan", 13, Scale::Pan, 64),
+            level(14),
+        ],
+    },
+    EffectType {
+        number: 10,
+        name: "Speaker simulator",
+        settings: &[
+            param("Speaker type", 0, Scale::Named(SPEAKERS), 8),
+            param("Mic distance", 1, Scale::Named(MIC_DISTANCES), 1),
+            param("Mic level", 2, Scale::Plain(0, 127), 127),
+            param("Direct level", 3, Scale::Plain(0, 127), 0),
+            level(4),
+        ],
+    },
 ];
 
 /// The type menu's groups, in its order.
@@ -716,9 +823,13 @@ impl EffectType {
     #[must_use]
     pub fn group(&self) -> &'static str {
         match self.name {
-            "Super filter" | "Auto wah" => GROUPS[0],
-            "Equalizer" | "Low boost" | "Enhancer" | "Compressor" => GROUPS[1],
-            "Overdrive" | "Distortion" | "Guitar amp" | "Lo-fi compress" => GROUPS[3],
+            "Super filter" | "Auto wah" | "Step filter" | "Humanizer" => GROUPS[0],
+            "Equalizer" | "Spectrum" | "Isolator" | "Low boost" | "Enhancer" | "Compressor" => {
+                GROUPS[1]
+            }
+            "Overdrive" | "Distortion" | "Guitar amp" | "Speaker simulator" | "Lo-fi compress" => {
+                GROUPS[3]
+            }
             "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Tape echo" | "Room & hall" => {
                 GROUPS[4]
             }
@@ -735,9 +846,17 @@ impl EffectType {
         match (self.name, param.label) {
             ("Auto wah", "Filter" | "Manual" | "Peak" | "Sensitivity" | "Polarity") => "Wah",
             ("Guitar amp", "Bass" | "Middle" | "Treble" | "Presence") => "Tone",
-            ("Guitar amp", "Speaker" | "Speaker type" | "Mic distance" | "Mic level") => "Speaker",
+            ("Guitar amp", "Speaker")
+            | ("Guitar amp" | "Speaker simulator", "Speaker type" | "Mic distance" | "Mic level") => {
+                "Speaker"
+            }
             ("Guitar amp", "Direct level" | "Pan" | "Level") => "Output",
             ("Guitar amp", _) => "Pre-amp",
+            ("Humanizer", "Vowel 1" | "Vowel 2" | "Manual") => "Vowels",
+            ("Spectrum", _) if param.label != "Level" => "Bands",
+            ("Isolator", "Low" | "Mid" | "High") => "Bands",
+            ("Isolator", label) if label.starts_with("Anti-phase") => "Anti-phase",
+            ("Isolator", label) if label.starts_with("Low boost") => "Boost",
             ("Lo-fi compress", "Pre-filter" | "Lo-fi" | "Post filter" | "Cutoff") => "Lo-fi",
             ("Pitch shifter", label) if label.ends_with(" 1") => "Voice 1",
             ("Pitch shifter", label) if label.ends_with(" 2") => "Voice 2",
@@ -769,7 +888,7 @@ impl EffectType {
             ) => "Output",
             ("Tape echo", label) if label.ends_with("pan") => "Heads",
             ("Phaser", "Stages" | "Manual" | "Resonance" | "Cross feedback") => "Phaser",
-            ("Slicer", "Sync to notes" | "Threshold") => "Trigger",
+            ("Slicer" | "Humanizer", "Sync to notes" | "Threshold") => "Trigger",
             ("Slicer", _) => "Slicer",
             ("Rotary", _) => "Speed",
             (
@@ -785,7 +904,7 @@ impl EffectType {
             (_, "Wave" | "Rate" | "Depth" | "Phase" | "Sweep" | "Attack" | "Polarity") => {
                 "Modulation"
             }
-            (_, "Drive" | "Amp") => "Drive",
+            (_, "Drive on" | "Drive" | "Amp") => "Drive",
             (_, "Repeat rate" | "Intensity") => "Echo",
             (_, "Distortion" | "Wow rate" | "Wow depth") => "Tape",
             (name, _) => name,
@@ -843,6 +962,7 @@ impl Param {
             Scale::LongTime => (0, LAST_LONG_MS + NOTES.len() as i16),
             Scale::Decibels(high) | Scale::Offset(_, high) => (0, high),
             Scale::Cents | Scale::Balance => (0, 100),
+            Scale::Cut => (0, 64),
             Scale::Frequency => (0, 16),
             Scale::Damping => (0, 17),
             Scale::PreDelay => (0, 125),
@@ -902,6 +1022,7 @@ impl Param {
             Scale::LongTime if value > LAST_LONG_MS => note(value - LAST_LONG_MS - 1),
             Scale::Time | Scale::LongTime => format!("{value} ms"),
             Scale::Decibels(_) => format!("{} dB", codec::number(value, true)),
+            Scale::Cut => format!("{} dB", codec::number(value - 60, true)),
             Scale::Offset(middle, _) => codec::number(value - middle, true),
             Scale::Cents => format!("{} cents", codec::number((value - 50) * 2, true)),
             Scale::Frequency | Scale::Damping => frequency(value),
@@ -1005,6 +1126,14 @@ mod tests {
         assert_eq!(names(39), ["Pre-amp", "Tone", "Speaker", "Output"]);
         assert_eq!(names(62), ["Voice 1", "Voice 2", "EQ", "Output"]);
         assert_eq!(names(64), ["Reverb", "EQ", "Output"]);
+        assert_eq!(names(2), ["Bands", "Output"]);
+        assert_eq!(names(3), ["Bands", "Anti-phase", "Boost", "Output"]);
+        assert_eq!(names(6), ["Pattern", "Modulation", "Filter", "Output"]);
+        assert_eq!(
+            names(9),
+            ["Drive", "Vowels", "Modulation", "Trigger", "EQ", "Output"]
+        );
+        assert_eq!(names(10), ["Speaker", "Output"]);
     }
 
     use super::*;
@@ -1070,7 +1199,7 @@ mod tests {
         // Each read from a GO:KEYS (tools/probes/mfx.py scan): written back
         // as read, but for the half of a rate or time the keyboard ignores:
         // its own value while it's on a note, its note while it isn't.
-        let sounds: [(u8, &str, &[i16]); 14] = [
+        let sounds: [(u8, &str, &[i16]); 19] = [
             (1, "88StageGrand", &[1, 19, 4, 15, 0, 10, 15, 0, 1, 15, 127]),
             (4, "Fretless Bs1", &[4, 2, 0, 15, 15, 127]),
             (7, "JUNO Piano 2", &[100, 50, 23, 17, 127]),
@@ -1119,6 +1248,22 @@ mod tests {
                 ],
             ),
             (64, "Farewell", &[3, 0, 110, 14, 15, 15, 30, 127]),
+            (2, "StageEP Trem", &[13, 15, 19, 15, 19, 17, 16, 19, 0, 127]),
+            (3, "Mellow Tron", &[55, 64, 58, 0, 127, 0, 127, 0, 64, 127]),
+            (
+                6,
+                "Trevor's Pad",
+                &[
+                    60, 30, 60, 30, 60, 30, 60, 30, 60, 60, 30, 60, 60, 30, 60, 30, 1, 10, 18, 50,
+                    2, 2, 40, 0, 127,
+                ],
+            ),
+            (
+                9,
+                "Green Bullet",
+                &[1, 57, 0, 3, 0, 4, 12, 16, 0, 60, 50, 15, 15, 64, 117],
+            ),
+            (10, "StageCabinet", &[8, 1, 127, 65, 80]),
         ];
         for (number, sound, read) in sounds {
             let kind = find(number).unwrap_or_else(|| panic!("type {number}"));
@@ -1150,7 +1295,10 @@ mod tests {
                 .map(|kind| kind.name)
                 .collect()
         };
-        assert_eq!(in_group("Filter"), ["Super filter", "Auto wah"]);
+        assert_eq!(
+            in_group("Filter"),
+            ["Super filter", "Auto wah", "Step filter", "Humanizer"]
+        );
         assert_eq!(in_group("Pitch"), ["Pitch shifter"]);
     }
 
