@@ -86,6 +86,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
 |---|---|---|
 | `01 00 00 0A–0C` | Setup: MFX1–3 switch | 1, 1, 0 |
 | `10 00 00 30–32` | MFX1–3 source: 0 the performance's settings, n part n's sound's own MFX | 1, 2, 0 |
+| `10 00 00 0D` | MFX1 control channel (16 = off) | not read |
 | `10 00 00 35–36` | MFX2–3 control channel (16 = off) | 16, 16 |
 | `10 00 00 37` | MFX structure, how the units connect (0–15 for TYPE01–16) | 7 (TYPE08) |
 | `10 00 02 00` / `08 00` / `0A 00` | MFX1 / MFX2 / MFX3, `91` bytes each | MFX3: SUPER FILTER, high-pass, its switch off |
@@ -95,7 +96,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
 - **An MFX block:**
   - type `00` (0 THRU … 80 BIT CRUSHER);
   - dry (output) level `01`, chorus and reverb sends `02`/`03`, output assign `04`;
-  - four controls from `05` (source, sens as 1–127), the source being off, a CC, bend, aftertouch or SYS CTRL 1–4 as for matrix control; then the parameter each control drives, `0D…10`;
+  - four controls from `05` (source, sens as 1–127), the source being off, a CC, bend, aftertouch or SYS CTRL 1–4 as for matrix control; then the parameter each control drives, `0D…10`: 0 off, or n for the type's n-th setting the Parameter Guide marks `#` (a `#1`/`#2` pair as one; Step Reset last for the step types). The app's lists are `mfx::EffectType::controls`. A control only moves its setting from a controller sent on its MFX's control channel; the app sets it to the channel of the first part through the effect;
   - 32 parameters from `11`, 4 nibbles each, value + 32768. A sound's own MFX is the same block at `11 …02 00` in its patch.
 - **The parameters are the Parameter Guide's list in order, with two hidden things:**
   - A rate that can be a note value takes 3 slots: a Hz/note switch, the Hz value, the note value. SUPER FILTER read type 2 (HPF), slope 2 (−36 dB), cutoff 60, resonance 20, gain 0, modulation off, wave 0, rate note (1), 128, 18, depth 127, attack 0, level 127.
@@ -113,7 +114,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - **The layouts:** a scan of every factory sound's MFX (`mfx scan`, 1,383 sounds) matches the Parameter Guide's lists, slot for slot, with the hidden switch-and-note slots above. A time that can be a note takes 3 slots as a rate does (switch, ms, note).
 - **Not yet known:**
   - the other 15 structures;
-  - the MFX controls (could the red pad, SYS CTRL 1, drive an MFX setting?).
+  - the MFX controls by ear: the app writes them (4 December 2026), to be heard on the keyboard.
 
 ### MFX types the app writes
 

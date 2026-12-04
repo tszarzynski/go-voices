@@ -54,6 +54,22 @@ fn distortion_defaults() -> [i16; mfx::PARAMETERS] {
     kind.parameters(|n| kind.settings[n].default)
 }
 
+/// What writes `unit` as Distortion with these parameters and sends, no
+/// control, its controls listening on `channel`.
+fn written(
+    unit: Unit,
+    parameters: &[i16; mfx::PARAMETERS],
+    sends: go_keys::Sends,
+    channel: Option<u8>,
+) -> Vec<u8> {
+    let mut bytes = go_keys::effect(
+        unit,
+        Some((36, parameters, sends, go_keys::Controls::default())),
+    );
+    bytes.extend(go_keys::effect_channel(unit, channel));
+    bytes
+}
+
 #[test]
 fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
     let mut shell = Shell::connected();
@@ -64,10 +80,13 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
 
     shell.sent.clear();
     distortion(&mut shell, Unit::One);
-    // On, its own settings, Distortion and every parameter.
-    shell.assert_sent(go_keys::effect(
+    // On, its own settings, Distortion and every parameter; its controls
+    // on part 1's channel, the part through it.
+    shell.assert_sent(written(
         Unit::One,
-        Some((36, &distortion_defaults(), go_keys::Sends::default())),
+        &distortion_defaults(),
+        go_keys::Sends::default(),
+        Some(1),
     ));
     let effect = card(&mut shell, Unit::One);
     let labels: Vec<&str> = effect.controls.iter().map(|c| c.label.as_str()).collect();
@@ -77,6 +96,9 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
             "Type",
             "Drive",
             "Amp",
+            "Control 1",
+            "Moves",
+            "Amount",
             "Low gain",
             "High gain",
             "Pan",
@@ -86,7 +108,7 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
         ]
     );
     assert_eq!(effect.controls[2].text, "Built-in");
-    assert_eq!(effect.controls[3].text, "0 dB");
+    assert_eq!(effect.controls[6].text, "0 dB");
 }
 
 #[test]
@@ -97,9 +119,12 @@ fn a_setting_writes_its_effect_whole_and_a_new_type_starts_afresh() {
     set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
     let mut parameters = distortion_defaults();
     parameters[0] = 120;
-    shell.assert_sent(go_keys::effect(
+    // No part through it: its controls listen on no channel.
+    shell.assert_sent(written(
         Unit::Two,
-        Some((36, &parameters, go_keys::Sends::default())),
+        &parameters,
+        go_keys::Sends::default(),
+        None,
     ));
     let drive = &card(&mut shell, Unit::Two).controls[1];
     assert!(drive.edited);
@@ -139,7 +164,10 @@ fn a_part_picks_its_effect_and_the_sound_s_own_follows() {
     distortion(&mut shell, Unit::Two);
     shell.sent.clear();
     set(&mut shell, Control::Effect, 2);
-    shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Effect, 2));
+    let mut expected = go_keys::setting(Scope::Part(1), Control::Effect, 2);
+    // Its controls no longer reach a part.
+    expected.extend(go_keys::effect_channel(Unit::Two, None));
+    shell.assert_sent(expected);
 }
 
 #[test]
@@ -181,7 +209,12 @@ fn effects_are_kept_and_written_again() {
         &shell,
         &go_keys::effect(
             Unit::Keyboard,
-            Some((36, &parameters, go_keys::Sends::default()))
+            Some((
+                36,
+                &parameters,
+                go_keys::Sends::default(),
+                go_keys::Controls::default()
+            ))
         )
     ));
 }
@@ -206,7 +239,12 @@ fn a_preset_brings_its_effects_back() {
         &shell,
         &go_keys::effect(
             Unit::One,
-            Some((36, &distortion_defaults(), go_keys::Sends::default()))
+            Some((
+                36,
+                &distortion_defaults(),
+                go_keys::Sends::default(),
+                go_keys::Controls::default()
+            ))
         )
     ));
 }
@@ -277,6 +315,7 @@ fn an_effect_s_settings_are_in_cards_by_what_they_do() {
         [
             card("Effect 1", 1),
             card("Drive", 2),
+            card("Controls", 3),
             card("EQ", 2),
             card("Output", 4)
         ]
@@ -292,7 +331,9 @@ fn an_effect_s_settings_are_in_cards_by_what_they_do() {
         .collect();
     assert_eq!(
         titles,
-        ["Effect 1", "Heads", "Echo", "Tape", "EQ", "Output"]
+        [
+            "Effect 1", "Heads", "Echo", "Tape", "Controls", "EQ", "Output"
+        ]
     );
 }
 
@@ -326,10 +367,7 @@ fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
         chorus: 0,
         reverb: 90,
     };
-    shell.assert_sent(go_keys::effect(
-        Unit::One,
-        Some((36, &distortion_defaults(), sends)),
-    ));
+    shell.assert_sent(written(Unit::One, &distortion_defaults(), sends, Some(1)));
     let one = &sheet(&mut shell).units[0];
     assert_eq!(one.feeds, [EffectBlock::Reverb]);
     assert!(one.edited);
@@ -627,4 +665,168 @@ fn two_choices_other_than_off_and_on_are_both_shown() {
         matches!(amp.controls[0].kind, ControlKind::Toggle { .. }),
         "Off, On"
     );
+}
+
+/// `unit` set to Rotary.
+fn rotary(shell: &mut Shell, unit: Unit) {
+    let value = type_value(shell, unit, "Rotary");
+    set(shell, Control::EffectType(unit), value);
+}
+
+#[test]
+fn an_effect_s_control_moves_one_of_its_type_s_settings() {
+    let mut shell = Shell::connected();
+    rotary(&mut shell, Unit::One);
+    // The red pad moving Rotary's Speed, its first control, all the way.
+    set(&mut shell, Control::EffectControlSource(Unit::One, 0), 1);
+    set(&mut shell, Control::EffectControlTarget(Unit::One, 0), 1);
+    shell.sent.clear();
+    set(&mut shell, Control::EffectControlAmount(Unit::One, 0), 63);
+    let kind = mfx::find(21).unwrap();
+    let controls = go_keys::Controls {
+        sources: [1, 0, 0, 0],
+        targets: [1, 0, 0, 0],
+        amounts: [63, 0, 0, 0],
+    };
+    let mut want = go_keys::effect(
+        Unit::One,
+        Some((
+            21,
+            &kind.parameters(|n| kind.settings[n].default),
+            go_keys::Sends::default(),
+            controls,
+        )),
+    );
+    want.extend(go_keys::effect_channel(Unit::One, Some(1)));
+    shell.assert_sent(want);
+
+    // Only Speed and Level can be moved: past them, Level.
+    set(&mut shell, Control::EffectControlTarget(Unit::One, 1), 9);
+    assert!(sent_contains(&shell, &[1, 2, 0, 0]), "assigns 1 and 2");
+
+    // A new type's controls are its own: none.
+    distortion(&mut shell, Unit::One);
+    assert!(sent_contains(
+        &shell,
+        &go_keys::dt1(
+            [0x10, 0x00, 0x02, 0x05],
+            &[0, 64, 0, 64, 0, 64, 0, 64, 0, 0, 0, 0]
+        )
+    ));
+}
+
+#[test]
+fn an_effect_s_controls_follow_its_part_to_the_spare() {
+    // The pads send on each playing part's channel: the controls listen on
+    // the spare's while it plays.
+    let mut shell = seamless();
+    rotary(&mut shell, Unit::One);
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    assert!(sent_contains(
+        &shell,
+        &go_keys::effect_channel(Unit::One, Some(5))
+    ));
+    shell.sent.clear();
+    shell.send(Event::Next);
+    assert!(sent_contains(
+        &shell,
+        &go_keys::effect_channel(Unit::One, Some(1))
+    ));
+}
+
+#[test]
+fn a_preset_brings_an_effect_s_controls_back() {
+    let (mut shell, id) = with_a_preset();
+    rotary(&mut shell, Unit::Keyboard);
+    set(
+        &mut shell,
+        Control::EffectControlSource(Unit::Keyboard, 2),
+        96,
+    );
+    set(
+        &mut shell,
+        Control::EffectControlTarget(Unit::Keyboard, 2),
+        1,
+    );
+    set(
+        &mut shell,
+        Control::EffectControlAmount(Unit::Keyboard, 2),
+        -20,
+    );
+    shell.send(Event::SavePreset {
+        name: "Leslie".into(),
+    });
+    let leslie = shell.view().loaded.unwrap().id;
+    shell.send(Event::RecallPreset(id));
+    shell.sent.clear();
+    shell.send(Event::RecallPreset(leslie));
+    // Bend, at sens 44, moving Speed.
+    assert!(sent_contains(
+        &shell,
+        &[0, 64, 0, 64, 96, 44, 0, 64, 0, 0, 1, 0]
+    ));
+
+    // And through a relaunch.
+    let mut relaunched = Shell::with_settings(shell.saved.clone());
+    relaunched.connect_keyboard();
+    assert!(sent_contains(
+        &relaunched,
+        &[0, 64, 0, 64, 96, 44, 0, 64, 0, 0, 1, 0]
+    ));
+}
+
+/// `unit`'s Controls card.
+fn controls_card(shell: &mut Shell, unit: Unit) -> GroupView {
+    shell.send(Event::ShowEffectBlock(EffectBlock::Unit(unit)));
+    sheet(shell)
+        .groups
+        .into_iter()
+        .find(|group| group.title == "Controls")
+        .unwrap()
+}
+
+#[test]
+fn an_effect_s_controls_card_offers_what_its_type_can_move() {
+    let mut shell = Shell::connected();
+    rotary(&mut shell, Unit::One);
+    let titles: Vec<String> = sheet(&mut shell)
+        .groups
+        .into_iter()
+        .map(|group| group.title)
+        .collect();
+    assert_eq!(titles[titles.len() - 2..], ["Controls", "Output"]);
+
+    // One line to start: Off, and nothing to set until it has a source.
+    let card = controls_card(&mut shell, Unit::One);
+    let labels: Vec<&str> = card.controls.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(labels, ["Control 1", "Moves", "Amount"]);
+    assert_eq!(card.lines, [card.controls[0].setting]);
+    assert_eq!(card.controls[0].text, "Off");
+    assert!(!card.controls[1].active && !card.controls[2].active);
+    let moves: Vec<&str> = card.controls[1]
+        .choices
+        .iter()
+        .map(|choice| choice.label.as_str())
+        .collect();
+    assert_eq!(moves, ["Off", "Speed", "Level"]);
+    let sources: Vec<&str> = card.controls[0]
+        .choices
+        .iter()
+        .map(|choice| choice.label.as_str())
+        .collect();
+    assert_eq!(sources[..3], ["Off", "Red pad", "Silver pad"]);
+
+    // The red pad on Speed: set, and a second line for the next.
+    set(&mut shell, Control::EffectControlSource(Unit::One, 0), 1);
+    set(&mut shell, Control::EffectControlTarget(Unit::One, 0), 1);
+    set(&mut shell, Control::EffectControlAmount(Unit::One, 0), 40);
+    let card = controls_card(&mut shell, Unit::One);
+    assert_eq!(card.controls.len(), 6);
+    assert_eq!(card.controls[0].text, "Red pad");
+    assert_eq!(card.controls[1].text, "Speed");
+    assert_eq!(card.controls[2].text, "+40");
+    assert!(card.controls[1].active && card.controls[1].edited);
+    assert_eq!(card.controls[3].label, "Control 2");
+    assert!(sheet(&mut shell).units[0].edited);
 }

@@ -16,6 +16,14 @@ pub fn texts() -> ShowTexts {
             Control::EffectReverb(unit),
             Control::EffectChorus(unit),
         ]
+        .into_iter()
+        .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
+            [
+                Control::EffectControlSource(unit, n),
+                Control::EffectControlTarget(unit, n),
+                Control::EffectControlAmount(unit, n),
+            ]
+        }))
     });
     let part = Control::GROUPS
         .iter()
@@ -364,7 +372,7 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         let (layer, control) = match change {
             Change::Layer { layer, control } => (layer, control),
             Change::Sound(control) => (0, control),
-            Change::Part(_) | Change::Wave(_) => return None,
+            Change::Part(_) | Change::Wave(_) | Change::Route(_) => return None,
         };
         let value = layers::value_of_layer(model, control, layer)?;
         (layers::original_of(model, control, layer)? != value).then(|| ChangedView {
@@ -403,7 +411,41 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         .iter()
         .filter(|&&(control, _)| !own(control))
         .filter_map(|(control, place)| row(Change::Sound(*control), place.clone()));
-    own_rows.chain(sound_rows).collect()
+    own_rows
+        .chain(sound_rows)
+        .chain(changed_routes(model))
+        .collect()
+}
+
+/// The sound's other routes changed, each whole: `Modulation · Route 4`,
+/// what drives it and what it moves now (`Velocity → Cutoff`, or
+/// `Removed`).
+fn changed_routes(model: &Model) -> Vec<ChangedView> {
+    let layers = &model.edited().layers;
+    let byte = layers.sound();
+    (0..layer::ROUTE_COUNT)
+        .filter(|&route| Some(route) != layer::modulation_route(byte))
+        .filter(|&route| layer::route_changed(route, byte, |place| layers.was(place)))
+        .map(|route| {
+            let source = byte(layer::route_source(route));
+            let targets: Vec<&str> = (0..layer::ROUTE_TARGETS)
+                .map(|target| layer::route_value(route, RoutePart::Target(target), byte))
+                .filter(|&target| target != 0)
+                .map(|target| layer::target_name(u8::try_from(target).unwrap_or_default()))
+                .collect();
+            ChangedView {
+                change: Change::Route(route),
+                label: format!("Modulation · Route {}", route + 1),
+                text: if source == 0 {
+                    "Removed".into()
+                } else if targets.is_empty() {
+                    layer::source_name(source)
+                } else {
+                    format!("{} → {}", layer::source_name(source), targets.join(", "))
+                },
+            }
+        })
+        .collect()
 }
 
 /// Layer `layer`'s wave, if it's changed: named `Layer 2 · Wave`.

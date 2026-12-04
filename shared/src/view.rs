@@ -28,12 +28,12 @@ use strum::IntoEnumIterator;
 
 use crate::{
     app::{CHANNELS, Model, Place},
-    codec::Choices,
+    codec::{self, Choices},
     go_keys,
-    layer::{self, LayerControl, Section},
+    layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
-    part::{Control, EffectBlock, Group, Unit},
+    part::{Control, EFFECT_CONTROLS, EffectBlock, Group, Unit},
     parts,
     settings::{self, PartSetup, Preset, Setup},
 };

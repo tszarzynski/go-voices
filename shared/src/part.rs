@@ -129,7 +129,31 @@ pub enum Control {
     EffectReverb(Unit),
     /// How much of what comes out of an effect goes on to the chorus.
     EffectChorus(Unit),
+    /// What drives an effect's control `n` (0–3): off, a controller, bend
+    /// (Roland's MFX Control Source, its value as written).
+    EffectControlSource(Unit, u8),
+    /// What effect control `n` moves: off, or the `n`th of its type's
+    /// [`EffectType::controls`] from 1 (MFX Control Assign).
+    EffectControlTarget(Unit, u8),
+    /// How far, and which way, effect control `n` moves it: ±63.
+    EffectControlAmount(Unit, u8),
 }
+
+/// How many controls an effect has.
+pub const EFFECT_CONTROLS: u8 = 4;
+
+/// What can drive an effect's control, as written: the GO:KEYS's pads and
+/// pedal, or a controller another keyboard or pedal sends. Not aftertouch,
+/// which its keys don't send.
+pub const CONTROL_SOURCES: [(i16, &str); 7] = [
+    (0, "Off"),
+    (1, "Red pad"),
+    (96, "Silver pad"),
+    (64, "Pedal"),
+    (2, "CC 2"),
+    (4, "CC 4"),
+    (11, "Expression"),
+];
 
 /// One of the keyboard's three multi-effects: two the parts choose
 /// between, and one after them for every part (MFX1–3).
@@ -532,7 +556,10 @@ impl Control {
             Self::EffectType(unit)
             | Self::EffectSetting(unit, _)
             | Self::EffectReverb(unit)
-            | Self::EffectChorus(unit) => Target::Effect(unit),
+            | Self::EffectChorus(unit)
+            | Self::EffectControlSource(unit, _)
+            | Self::EffectControlTarget(unit, _)
+            | Self::EffectControlAmount(unit, _) => Target::Effect(unit),
         }
     }
 
@@ -592,9 +619,24 @@ impl Control {
             | Self::VibratoDelay
             | Self::Octave
             | Self::CoarseTune
-            | Self::FineTune => Encoding::Signed,
+            | Self::FineTune
+            | Self::EffectControlAmount(..) => Encoding::Signed,
             _ => Encoding::Byte,
         }
+    }
+
+    /// Whether it's one of effect `unit`'s settings that mean something
+    /// only for its type: its type's own settings, and its controls (what
+    /// they move is the type's).
+    #[must_use]
+    pub fn of_effect_type(self, unit: Unit) -> bool {
+        matches!(
+            self,
+            Self::EffectSetting(of, _)
+            | Self::EffectControlSource(of, _)
+            | Self::EffectControlTarget(of, _)
+            | Self::EffectControlAmount(of, _) if of == unit
+        )
     }
 
     /// The lowest and highest values.
@@ -625,7 +667,7 @@ impl Control {
             Self::Temperament => (0, 3), // TEMPERAMENTS' indices
 
             Self::TuningKey => (0, 11),
-            Self::VelocitySens => (-63, 63),
+            Self::VelocitySens | Self::EffectControlAmount(..) => (-63, 63),
             Self::Cutoff
             | Self::Resonance
             | Self::Attack
@@ -653,7 +695,9 @@ impl Control {
             )]
             Self::EffectType(_) => (0, mfx::TYPES.len() as i16),
             // Its type's own range, which the model knows.
-            Self::EffectSetting(..) => (0, i16::MAX),
+            Self::EffectSetting(..) | Self::EffectControlTarget(..) => (0, i16::MAX),
+            // Off, CC 1–95, bend, aftertouch, SYS CTRL 1–4.
+            Self::EffectControlSource(..) => (0, 101),
         }
     }
 
@@ -720,7 +764,11 @@ impl Control {
             | Self::ChorusType
             | Self::EffectType(_)
             // Its type's own default, which the model knows.
-            | Self::EffectSetting(..) => 0,
+            | Self::EffectSetting(..)
+            // No control.
+            | Self::EffectControlSource(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectControlAmount(..) => 0,
             // As a GO:KEYS has it: part 1 through MFX1, part 2 MFX2, the
             // rest MFX3 (switched off: none).
             Self::Effect => match scope {
@@ -858,6 +906,15 @@ impl Control {
                 "What this effect is, for the parts that pick it: Sound's plays the effect the part's sound comes with (the first part that picks it); or pick a filter, modulation, drive or delay and set it here."
             }
             Self::EffectSetting(..) => "A setting of the effect's type.",
+            Self::EffectControlSource(..) => {
+                "What moves the setting while you play: the red or silver pad, a pedal, or a controller another keyboard sends."
+            }
+            Self::EffectControlTarget(..) => {
+                "The setting it moves: only these can be. One set to a note value (1/8 …) doesn't move."
+            }
+            Self::EffectControlAmount(..) => {
+                "How far it moves the setting from where it's set: up (+) or down (−)."
+            }
         }
     }
 
@@ -903,6 +960,9 @@ impl Control {
             Self::GlideStart => "Glide from",
             Self::Effect => "Effect",
             Self::EffectSetting(..) => "Setting",
+            Self::EffectControlSource(..) => "From",
+            Self::EffectControlTarget(..) => "Moves",
+            Self::EffectControlAmount(..) => "Amount",
         }
     }
 
@@ -964,6 +1024,7 @@ impl Control {
                 Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
             }
             Self::EffectType(_) => Choices::Listed(mfx::TYPES.len() + 1, type_with_sound_s),
+            Self::EffectControlSource(..) => Choices::Valued(&CONTROL_SOURCES),
             _ => Choices::None,
         }
     }

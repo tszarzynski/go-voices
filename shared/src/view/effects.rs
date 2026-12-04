@@ -161,6 +161,13 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
         selected: model.effect_block == block,
         edited: iter::once(kind)
             .chain((0..settings).map(|n| setting(unit, n)))
+            .chain((0..EFFECT_CONTROLS).flat_map(|n| {
+                [
+                    Control::EffectControlSource(unit, n),
+                    Control::EffectControlTarget(unit, n),
+                    Control::EffectControlAmount(unit, n),
+                ]
+            }))
             .chain(effect_sends(unit).map(|(_, control)| control))
             .any(|control| model.value(control) != model.default_value(control)),
         feeds,
@@ -325,6 +332,14 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
             }
         }))
         .collect();
+    // What moves its settings while playing, before its EQ and output.
+    if let Some(kind) = kind {
+        let at = cards
+            .iter()
+            .position(|card| matches!(card.title.as_str(), "EQ" | OUTPUT))
+            .unwrap_or(cards.len());
+        cards.insert(at, controls_card(model, unit, kind));
+    }
     // Where its sound goes on to, with its level: in its Output card, last.
     if kind.is_some() {
         let sends = effect_sends(unit).map(|(_, control)| control_view(model, control));
@@ -335,6 +350,77 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     }
     cards
 }
+
+/// The card of an effect's controls, a line each: what drives it, what
+/// it moves and how far. Those in use, and one more while there's one.
+fn controls_card(model: &Model, unit: Unit, kind: &EffectType) -> GroupView {
+    let used = |n: u8| model.value(Control::EffectControlSource(unit, n)) != 0;
+    let shown = (0..EFFECT_CONTROLS)
+        .filter(|&n| used(n))
+        .chain((0..EFFECT_CONTROLS).find(|&n| !used(n)))
+        .collect::<Vec<u8>>();
+    let rows: Vec<[ControlView; 3]> = shown
+        .into_iter()
+        .map(|n| {
+            let on = used(n);
+            let source = ControlView {
+                label: format!("Control {}", n + 1),
+                ..control_view(model, Control::EffectControlSource(unit, n))
+            };
+            let target = control_target_view(model, unit, n, kind);
+            let amount = control_view(model, Control::EffectControlAmount(unit, n));
+            [
+                source,
+                ControlView {
+                    active: on,
+                    ..target
+                },
+                ControlView {
+                    active: on,
+                    ..amount
+                },
+            ]
+        })
+        .collect();
+    GroupView {
+        lines: rows.iter().map(|[source, ..]| source.setting).collect(),
+        title: CONTROLS.into(),
+        note: "The pads, a pedal or a controller moving its settings while you play.".into(),
+        controls: rows.into_iter().flatten().collect(),
+        envelope: Vec::new(),
+        steps: Vec::new(),
+        steps_from: 0,
+    }
+}
+
+/// What effect control `n` moves: off, or one of what its type lets a
+/// control move.
+fn control_target_view(model: &Model, unit: Unit, n: u8, kind: &EffectType) -> ControlView {
+    let control = Control::EffectControlTarget(unit, n);
+    let value = model.value(control);
+    let choices: Vec<ChoiceView> = iter::once("Off")
+        .chain(kind.controls().iter().copied())
+        .zip(0..)
+        .map(|(label, value)| ChoiceView {
+            value,
+            label: label.into(),
+            group: String::new(),
+        })
+        .collect();
+    ControlView {
+        text: choices
+            .iter()
+            .find(|choice| choice.value == value)
+            .map_or_else(String::new, |choice| choice.label.clone()),
+        max: i16::try_from(choices.len()).unwrap_or(1) - 1,
+        choices,
+        kind: ControlKind::Choices,
+        ..control_view(model, control)
+    }
+}
+
+/// The card of an effect's controls.
+const CONTROLS: &str = "Controls";
 
 /// An effect's setting, as its type has it, in the card called `section`.
 fn effect_setting_view(

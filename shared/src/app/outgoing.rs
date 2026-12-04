@@ -103,7 +103,17 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
         chorus: model.value(Control::EffectChorus(unit)),
         reverb: model.value(Control::EffectReverb(unit)),
     };
-    go_keys::effect(unit, Some((kind.number, &parameters, sends)))
+    let slots = |control: fn(Unit, u8) -> Control| {
+        core::array::from_fn(|n| model.value(control(unit, u8::try_from(n).unwrap_or_default())))
+    };
+    let controls = go_keys::Controls {
+        sources: slots(Control::EffectControlSource),
+        targets: slots(Control::EffectControlTarget),
+        amounts: slots(Control::EffectControlAmount),
+    };
+    let mut bytes = go_keys::effect(unit, Some((kind.number, &parameters, sends, controls)));
+    bytes.extend(effect_channel(model, unit));
+    bytes
 }
 
 /// Every effect: each one (`all`, a preset recalled), or on connect only
@@ -121,11 +131,34 @@ pub(super) fn effect_units(model: &Model, all: bool) -> Vec<u8> {
 
 /// Where Effect 1 and 2, left to the sound, take it from: the part that
 /// plays the first part to pick each, its spare while it's switched to it.
+/// Then each effect's control channel, which follows the same part.
 pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
     [Unit::One, Unit::Two]
         .into_iter()
         .flat_map(|unit| effect_source(model, unit))
+        .chain(
+            Unit::ALL
+                .into_iter()
+                .flat_map(|unit| effect_channel(model, unit)),
+        )
         .collect()
+}
+
+/// The channel effect `unit`'s controls listen on, if it's a type the app
+/// sets: that of the part playing the first part through it (the
+/// keyboard effect: the first part), as the pads send on every playing
+/// part's, a muted one's too; none with no part through it. Left alone for
+/// a sound's own effect.
+fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
+    if model.effect(unit).is_none() {
+        return Vec::new();
+    }
+    let first = match unit {
+        Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
+        _ => (0..model.parts.len())
+            .find(|&index| model.part_value(index, Control::Effect) == i16::from(unit.index())),
+    };
+    go_keys::effect_channel(unit, first.map(|index| model.part(index)))
 }
 
 /// Where effect `unit` takes the sound's own from, if it's left to the

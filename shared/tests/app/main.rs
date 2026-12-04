@@ -18,5 +18,6 @@ mod persistence;
 mod presets;
 mod reads;
 mod red_pad;
+mod routes;
 mod seamless;
 mod sound_settings;

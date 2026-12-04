@@ -29,7 +29,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     browse::{self, BankTree, Filters},
     go_keys,
-    layer::{self, LayerControl, Section},
+    layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
@@ -197,6 +197,27 @@ pub enum Event {
         /// Its hardest.
         high: u8,
     },
+    /// Set a part of one of the sound's routes other than the red pad's.
+    SetRoute {
+        /// Which route (0–3).
+        route: u8,
+        /// Its source, a target, an amount or a layer's switch.
+        part: RoutePart,
+        /// The new value: an amount ±63, the rest as Roland writes them.
+        value: i16,
+    },
+    /// Put a part of one of the sound's other routes back as the sound had
+    /// it.
+    ResetRoutePart {
+        /// Which route (0–3).
+        route: u8,
+        /// Which part.
+        part: RoutePart,
+    },
+    /// Start a route of the sound's own, if it has one free.
+    AddRoute,
+    /// Take this route of the sound's other than the red pad's away.
+    RemoveRoute(u8),
     /// Copy this layer, to paste onto another.
     CopyLayer(u8),
     /// Paste the layer copied onto this one.
@@ -537,6 +558,10 @@ impl Model {
             Control::EffectSetting(unit, n) => self
                 .effect_param(unit, n)
                 .map_or(0, |param| param.clamp(value)),
+            Control::EffectControlTarget(unit, _) => {
+                let count = self.effect(unit).map_or(0, |kind| kind.controls().len());
+                value.clamp(0, i16::try_from(count).unwrap_or_default())
+            }
             _ => control.clamp(value),
         }
     }
@@ -751,7 +776,11 @@ impl GoVoices {
             | Event::ResetLayerKeys
             | Event::SetLayerVelocities { .. }
             | Event::StepWave(_)
-            | Event::SetWave { .. } => edit_layers(model, &event),
+            | Event::SetWave { .. }
+            | Event::SetRoute { .. }
+            | Event::ResetRoutePart { .. }
+            | Event::AddRoute
+            | Event::RemoveRoute(_) => edit_layers(model, &event),
             Event::SetControl { control, value } => set_control(model, control, value),
             Event::ResetControl(control) => {
                 let value = model.default_value(control);

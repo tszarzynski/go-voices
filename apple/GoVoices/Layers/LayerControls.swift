@@ -263,6 +263,7 @@ extension ControlView {
         switch setting {
         case let .part(control): .setControl(control: control, value: value)
         case let .layer(control): .setLayerControl(control: control, value: value)
+        case let .route(route, part): .setRoute(route: route, part: part, value: value)
         }
     }
 
@@ -271,6 +272,7 @@ extension ControlView {
         switch setting {
         case let .part(control): .resetControl(control)
         case let .layer(control): .resetLayerControl(control)
+        case let .route(route, part): .resetRoutePart(route: route, part: part)
         }
     }
 }
@@ -548,37 +550,106 @@ private struct RangeBand: View {
     }
 }
 
-/// One of the sound's other routes: what drives it, then each thing it
-/// moves, how far and on which layers (only sources the GO:KEYS sends).
-struct RouteRow: View {
+/// One of the sound's other routes, to edit: what drives it, then a
+/// column for each of its four targets (what it moves, how far), and a row
+/// for each layer: Off, On or Reverse. Laid out as the red pad's card.
+struct RouteCard: View {
     let route: RouteView
+    let send: (Event) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GoKeys.tight) {
-            Text(route.source).goKeys(.name)
-            ForEach(Array(route.moves.enumerated()), id: \.offset) { _, move in
-                Text("→ \(move.target) \(signed(move.amount)) · \(layers(move.layers))")
-                    .goKeys(.readout, color: GoKeys.dim)
+        Card(title: route.title) {
+            VStack(alignment: .leading, spacing: GoKeys.page) {
+                HStack(spacing: GoKeys.page) {
+                    CellLabel(text: "From")
+                        .frame(width: ModulationCard.labels, alignment: .leading)
+                    ChoiceCell(control: route.source, labelled: false) { send(route.source.set($0)) }
+                        .frame(maxWidth: GoKeys.s(220))
+                    Spacer()
+                    Button("Remove") { send(.removeRoute(route.route)) }
+                        .buttonStyle(.borderless)
+                        .help(tip("Takes this route away: nothing drives it and it moves nothing.", "Click to remove it."))
+                }
+                RouteTable(targets: route.targets, send: send)
+                if !route.note.isEmpty {
+                    Text(route.note).goKeys(.detail, color: GoKeys.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(GoKeys.page)
+        }
+        .contextMenu {
+            Button("Remove Route") { send(.removeRoute(route.route)) }
+        }
+    }
+}
+
+/// A route's targets, a column each: their number, a row of targets, a row
+/// of amounts, then a row for each layer's switch.
+private struct RouteTable: View {
+    let targets: [RouteTargetView]
+    let send: (Event) -> Void
+
+    private var columns: [(id: Int, target: RouteTargetView)] {
+        targets.enumerated().map { (id: $0.offset + 1, target: $0.element) }
+    }
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.gap) {
+            GridRow {
+                Color.clear.frame(width: ModulationCard.labels, height: 1)
+                ForEach(columns, id: \.id) { column in
+                    Text("\(column.id)").goKeys(.readout, color: GoKeys.dim)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            GridRow {
+                CellLabel(text: "Target")
+                ForEach(columns, id: \.id) { column in
+                    let control = column.target.target
+                    ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+                }
+            }
+            GridRow {
+                CellLabel(text: "Amount")
+                ForEach(columns, id: \.id) { column in
+                    let control = column.target.amount
+                    Knob(control: control, labelled: false) { send(control.set($0)) } reset: { send(control.reset) }
+                        .inactive(!control.active)
+                }
+            }
+            ForEach(0..<(targets.first?.layers.count ?? 0), id: \.self) { layer in
+                GridRow {
+                    CellLabel(text: "Layer \(layer + 1)")
+                    ForEach(columns, id: \.id) { column in
+                        LayerSwitch(control: column.target.layers[layer], send: send)
+                    }
+                }
             }
         }
-        .accessibilityElement(children: .combine)
     }
+}
 
-    private func signed(_ amount: Int16) -> String {
-        switch amount {
-        case 1...: "+\(amount)"
-        case ..<0: "−\(-amount)"
-        default: "0"
-        }
-    }
+/// Whether a layer follows a route's target: a click steps it Off, On,
+/// Reverse.
+private struct LayerSwitch: View {
+    let control: ControlView
+    let send: (Event) -> Void
 
-    private func layers(_ layers: [UInt8]) -> String {
-        switch layers.count {
-        case 0: "no layer follows"
-        case 4: "every layer"
-        case 1: "layer \(layers[0] + 1)"
-        default: "layers " + layers.map { String($0 + 1) }.joined(separator: ", ")
+    var body: some View {
+        Button {
+            send(control.set((control.value + 1) % 3))
+        } label: {
+            Text(control.text)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
         }
+        .buttonStyle(.bordered)
+        .tint(control.value == 0 ? nil : GoKeys.accent)
+        .inactive(!control.active)
+        .disabled(!control.active)
+        .help(tip("\(control.label): \(control.text). Reverse moves it the other way.", "Click for Off, On, Reverse in turn."))
     }
 }
 

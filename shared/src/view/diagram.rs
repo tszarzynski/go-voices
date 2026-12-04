@@ -28,28 +28,128 @@ pub(super) fn follows(model: &Model) -> Vec<FollowView> {
 }
 
 /// While the Modulation block is shown, the sound's routes but the red
-/// pad's.
+/// pad's, to edit.
 fn routes(model: &Model) -> Vec<RouteView> {
     if model.section != Section::Modulation {
         return Vec::new();
     }
-    layer::other_routes(model.edited().layers.sound())
+    let sounds = &model.edited().layers;
+    let byte = sounds.sound();
+    layer::edited_routes(byte)
         .into_iter()
-        // Only what can move: a source the GO:KEYS never sends does nothing.
-        .filter(|route| layer::source_sent(route.source))
-        .map(|route| RouteView {
-            source: layer::source_name(route.source),
-            moves: route
-                .moves
-                .into_iter()
-                .map(|(target, amount, layers)| MoveView {
-                    target: layer::target_name(target).into(),
-                    amount,
-                    layers,
+        .map(|route| {
+            let view = |part| route_control(model, route, part);
+            let source = layer::route_value(route, RoutePart::Source, byte);
+            let targets: Vec<RouteTargetView> = (0..layer::ROUTE_TARGETS)
+                .map(|target| {
+                    let set = layer::route_value(route, RoutePart::Target(target), byte) != 0;
+                    let active = |control: ControlView| ControlView {
+                        active: set,
+                        ..control
+                    };
+                    RouteTargetView {
+                        target: view(RoutePart::Target(target)),
+                        amount: active(view(RoutePart::Amount(target))),
+                        layers: (0..layer::LAYERS)
+                            .map(|layer| active(view(RoutePart::Switch { target, layer })))
+                            .collect(),
+                    }
                 })
-                .collect(),
+                .collect();
+            let source_view = view(RoutePart::Source);
+            RouteView {
+                route,
+                title: format!("Route {}", route + 1),
+                edited: source_view.edited
+                    || targets.iter().any(|target| {
+                        target.target.edited
+                            || target.amount.edited
+                            || target.layers.iter().any(|layer| layer.edited)
+                    }),
+                note: if layer::source_sent(u8::try_from(source).unwrap_or_default()) {
+                    String::new()
+                } else {
+                    "The GO:KEYS never sends this source: it does nothing here.".into()
+                },
+                source: source_view,
+                targets,
+            }
         })
         .collect()
+}
+
+/// A part of route `route`, as a setting: its source and targets as
+/// choices, an amount as a knob, a layer's switch as Off, On, Reverse.
+fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
+    let sounds = &model.edited().layers;
+    let value = layer::route_value(route, part, sounds.sound());
+    let was = layer::route_value(route, part, |place| sounds.was(place).unwrap_or_default());
+    let choice = |value: u8, label: String| ChoiceView {
+        value: i16::from(value),
+        label,
+        group: String::new(),
+    };
+    // The sound's own value is kept among the choices, even one the menu
+    // doesn't offer.
+    let with_own = |offered: Vec<u8>, name: fn(u8) -> String| {
+        let own = u8::try_from(value).unwrap_or_default();
+        let mut values = offered;
+        if !values.contains(&own) {
+            values.insert(0, own);
+        }
+        values
+            .into_iter()
+            .map(|value| choice(value, name(value)))
+            .collect::<Vec<_>>()
+    };
+    let (label, choices, min, max) = match part {
+        RoutePart::Source => (
+            "From".to_string(),
+            with_own(layer::ROUTE_SOURCES.into(), layer::source_name),
+            0,
+            109,
+        ),
+        RoutePart::Target(n) => (
+            format!("Target {}", n + 1),
+            with_own(layer::route_target_choices().collect(), |target| {
+                layer::target_name(target).into()
+            }),
+            0,
+            33,
+        ),
+        RoutePart::Amount(n) => (format!("Amount {}", n + 1), Vec::new(), -63, 63),
+        RoutePart::Switch { layer, .. } => (
+            format!("Layer {}", layer + 1),
+            ["Off", "On", "Reverse"]
+                .into_iter()
+                .zip(0..)
+                .map(|(label, value)| choice(value, label.into()))
+                .collect(),
+            0,
+            2,
+        ),
+    };
+    let text = choices
+        .iter()
+        .find(|choice| choice.value == value)
+        .map_or_else(|| codec::number(value, true), |choice| choice.label.clone());
+    ControlView {
+        setting: Setting::Route { route, part },
+        label,
+        text,
+        value,
+        min,
+        max,
+        edited: value != was,
+        active: true,
+        sound_value: None,
+        kind: if choices.is_empty() {
+            ControlKind::Knob
+        } else {
+            ControlKind::Choices
+        },
+        choices,
+    }
 }
 
 /// The sound's layers, for the chips over the Layers tab's diagram.
@@ -233,6 +333,8 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         pairs: pairs(model),
         part: part_keys(model),
         routes: routes(model),
+        route_free: model.section == Section::Modulation
+            && layer::free_route(model.edited().layers.sound()).is_some(),
         follows: if section == Section::Modulation {
             follows(model)
         } else {

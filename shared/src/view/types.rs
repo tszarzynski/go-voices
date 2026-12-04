@@ -394,9 +394,12 @@ pub struct LayersView {
     /// `ToggleFollowsModulation`; empty otherwise, or if the sound has no
     /// route for the red pad.
     pub follows: Vec<FollowView>,
-    /// While the Modulation block is shown: the sound's other routes, as
-    /// they are (not edited here).
+    /// While the Modulation block is shown: the sound's other routes, to
+    /// edit.
     pub routes: Vec<RouteView>,
+    /// While the Modulation block is shown, a route is free for
+    /// `AddRoute`.
+    pub route_free: bool,
     /// The sound picks its layers by velocity (the mix's Velocity layers
     /// on): their velocity ranges count.
     pub velocity_layers: bool,
@@ -453,24 +456,33 @@ pub struct PairView {
     pub partly_apart: bool,
 }
 
-/// A route of the sound's other than the red pad's.
+/// A route of the sound's other than the red pad's, to edit.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct RouteView {
-    /// What drives it: `Velocity`, `LFO 1`.
-    pub source: String,
-    /// What it moves.
-    pub moves: Vec<MoveView>,
+    /// 0–3, for `RemoveRoute`.
+    pub route: u8,
+    /// `Route 3`.
+    pub title: String,
+    /// What drives it: a choice.
+    pub source: ControlView,
+    /// Its four targets, in order.
+    pub targets: Vec<RouteTargetView>,
+    /// Changed from the sound's own.
+    pub edited: bool,
+    /// Why it does nothing as it is, if it doesn't (its source is one the
+    /// GO:KEYS never sends). Empty otherwise.
+    pub note: String,
 }
 
-/// One target of a route.
+/// One target of a route: what it moves, how far, and on which layers.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct MoveView {
-    /// `Cutoff`.
-    pub target: String,
+pub struct RouteTargetView {
+    /// What it moves: a choice.
+    pub target: ControlView,
     /// How far, ±63: negative the other way.
-    pub amount: i16,
-    /// The layers that follow it there (from 0).
-    pub layers: Vec<u8>,
+    pub amount: ControlView,
+    /// Each layer's switch for it (Off, On, Reverse), layer 1 first.
+    pub layers: Vec<ControlView>,
 }
 
 /// One layer, following the red pad or not.
@@ -645,6 +657,8 @@ pub enum Change {
     Wave(u8),
     /// A setting of the whole sound.
     Sound(LayerControl),
+    /// One of the sound's routes but the red pad's (0–3), whole.
+    Route(u8),
 }
 
 /// Which setting a control changes.
@@ -655,6 +669,14 @@ pub enum Setting {
     Part(Control),
     /// The selected layer's: `SetLayerControl`, `ResetLayerControl`.
     Layer(LayerControl),
+    /// A part of one of the sound's other routes: `SetRoute`,
+    /// `ResetRoutePart`.
+    Route {
+        /// Which route (0–3).
+        route: u8,
+        /// Which part of it.
+        part: RoutePart,
+    },
 }
 
 /// One setting: a knob, or with `choices`, a choice.

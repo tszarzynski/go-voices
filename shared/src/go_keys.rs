@@ -475,18 +475,64 @@ pub struct Sends {
     pub reverb: i16,
 }
 
-/// Writes effect `unit` as type `number` with these 32 parameters and its
-/// sends.
+/// An effect's four controls (MFX Control 1–4), each a source (0 off, a
+/// controller, 96 bend …), what it moves (0 off, or the type's `n`th
+/// control from 1) and how far (±63).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Controls {
+    pub sources: [i16; 4],
+    pub targets: [i16; 4],
+    pub amounts: [i16; 4],
+}
+
+impl Controls {
+    /// The block's bytes from `05`: each source and its sens (±63 as
+    /// 1–127), then each assign.
+    fn data(&self) -> Vec<u8> {
+        let byte = |value: i16, high| u8::try_from(value.clamp(0, high)).unwrap_or_default();
+        self.sources
+            .iter()
+            .zip(self.amounts)
+            .flat_map(|(&source, amount)| [byte(source, 101), byte(amount + 64, 127).max(1)])
+            .chain(self.targets.iter().map(|&target| byte(target, 16)))
+            .collect()
+    }
+}
+
+/// Where each effect's control channel is: MFX1's in Performance Common
+/// `0D`, MFX2's and MFX3's at `35`–`36`.
+const CONTROL_CHANNELS: [[u8; 4]; 3] = [
+    [0x10, 0x00, 0x00, 0x0D],
+    [0x10, 0x00, 0x00, 0x35],
+    [0x10, 0x00, 0x00, 0x36],
+];
+
+/// Sets the MIDI channel effect `unit`'s controls listen on (1–16), or none.
+/// A control only moves its setting from a controller sent on it: this
+/// GO:KEYS read none for MFX2 and MFX3.
+#[must_use]
+pub fn effect_channel(unit: Unit, channel: Option<u8>) -> Vec<u8> {
+    let value = channel
+        .filter(|channel| (1..=16).contains(channel))
+        .map_or(16, |channel| channel - 1);
+    dt1(CONTROL_CHANNELS[usize::from(unit.index())], &[value])
+}
+
+/// Writes effect `unit` as type `number` with these 32 parameters, its
+/// sends and its controls.
 ///
 /// It's switched on, taking the settings written here. With none, the
 /// keyboard effect is switched off, and Effect 1 or 2 switched on to play a
 /// sound's own (its source written by [`effect_source`]). Checked on a
 /// GO:KEYS: a type and its parameters written are heard.
 #[must_use]
-pub fn effect(unit: Unit, chosen: Option<(u8, &[i16; mfx::PARAMETERS], Sends)>) -> Vec<u8> {
+pub fn effect(
+    unit: Unit,
+    chosen: Option<(u8, &[i16; mfx::PARAMETERS], Sends, Controls)>,
+) -> Vec<u8> {
     let index = unit.index();
     let switch = at(EFFECT_SWITCHES, FIRST_EFFECT_SWITCH + index);
-    let Some((number, parameters, Sends { chorus, reverb })) = chosen else {
+    let Some((number, parameters, Sends { chorus, reverb }, controls)) = chosen else {
         return dt1(switch, &[u8::from(unit != Unit::Keyboard)]);
     };
     let block = EFFECTS[usize::from(index)];
@@ -497,6 +543,7 @@ pub fn effect(unit: Unit, chosen: Option<(u8, &[i16; mfx::PARAMETERS], Sends)>) 
         dt1(at(block, 0x00), &[number]),
         dt1(at(block, 0x11), &effect_parameters(parameters)),
         dt1(at(block, 0x02), &[send(chorus), send(reverb)]),
+        dt1(at(block, 0x05), &controls.data()),
     ]
     .concat()
 }
@@ -615,13 +662,21 @@ mod tests {
             .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000))
             .collect();
         assert_eq!(
-            effect(Unit::Keyboard, Some((36, &parameters, Sends::default()))),
+            effect(
+                Unit::Keyboard,
+                Some((36, &parameters, Sends::default(), Controls::default()))
+            ),
             [
                 dt1([0x01, 0x00, 0x00, 0x0C], &[1]),
                 dt1([0x10, 0x00, 0x00, 0x32], &[0]),
                 dt1([0x10, 0x00, 0x0A, 0x00], &[36]),
                 dt1([0x10, 0x00, 0x0A, 0x11], &nibbles),
                 dt1([0x10, 0x00, 0x0A, 0x02], &[0, 0]),
+                // No control: each source off, its sens 0 (64).
+                dt1(
+                    [0x10, 0x00, 0x0A, 0x05],
+                    &[0, 64, 0, 64, 0, 64, 0, 64, 0, 0, 0, 0]
+                ),
             ]
             .concat()
         );
@@ -637,9 +692,55 @@ mod tests {
             chorus: 20,
             reverb: 90,
         };
-        let bytes = effect(Unit::One, Some((36, &parameters, sends)));
-        let tail = dt1([0x10, 0x00, 0x02, 0x02], &[20, 90]);
-        assert!(bytes.ends_with(&tail), "{bytes:02X?}");
+        let bytes = effect(
+            Unit::One,
+            Some((36, &parameters, sends, Controls::default())),
+        );
+        let sends = dt1([0x10, 0x00, 0x02, 0x02], &[20, 90]);
+        assert!(
+            bytes.windows(sends.len()).any(|window| window == sends),
+            "{bytes:02X?}"
+        );
+    }
+
+    #[test]
+    fn an_effect_s_controls_are_its_sources_and_sens_then_what_each_moves() {
+        // The JUNO-DS MIDI Implementation, Performance MFX `05`–`10`: four
+        // (source, sens 1–127) pairs, then four assigns. The red pad's CC 1
+        // moving Rotary's Speed (its first control) all the way; bend its
+        // Level down by half.
+        let parameters = [0_i16; mfx::PARAMETERS];
+        let controls = Controls {
+            sources: [1, 96, 0, 0],
+            targets: [1, 2, 0, 0],
+            amounts: [63, -32, 0, 0],
+        };
+        let bytes = effect(
+            Unit::Two,
+            Some((21, &parameters, Sends::default(), controls)),
+        );
+        let want = dt1(
+            [0x10, 0x00, 0x08, 0x05],
+            &[1, 127, 96, 32, 0, 64, 0, 64, 1, 2, 0, 0],
+        );
+        assert!(bytes.ends_with(&want), "{bytes:02X?}");
+    }
+
+    #[test]
+    fn an_effect_s_controls_listen_on_its_channel() {
+        assert_eq!(
+            effect_channel(Unit::One, Some(1)),
+            dt1([0x10, 0x00, 0x00, 0x0D], &[0])
+        );
+        assert_eq!(
+            effect_channel(Unit::Two, Some(5)),
+            dt1([0x10, 0x00, 0x00, 0x35], &[4])
+        );
+        assert_eq!(
+            effect_channel(Unit::Keyboard, None),
+            dt1([0x10, 0x00, 0x00, 0x36], &[16]),
+            "off"
+        );
     }
 
     #[test]

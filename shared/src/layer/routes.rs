@@ -114,6 +114,8 @@ pub fn source_name(source: u8) -> String {
     match source {
         0 => "Off".into(),
         1 | 98 => "Red pad".into(),
+        11 => "Expression (CC 11)".into(),
+        64 => "Pedal (CC 64)".into(),
         2..=95 => format!("CC {source}"),
         96 => "Bend (silver pad)".into(),
         97 | 99 => "Aftertouch".into(),
@@ -146,4 +148,129 @@ pub fn target_name(target: u8) -> &'static str {
         .get(usize::from(target))
         .copied()
         .unwrap_or("Unknown")
+}
+
+/// What of one of the sound's other routes is set.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum RoutePart {
+    /// What drives it (Roland's matrix control source).
+    Source,
+    /// Its `n`th target (0–3): what it moves.
+    Target(u8),
+    /// How far its `n`th target moves, ±63.
+    Amount(u8),
+    /// Whether layer `layer` follows its `target`th target: 0 no, 1 yes,
+    /// 2 the other way.
+    Switch {
+        /// Which target (0–3).
+        target: u8,
+        /// Which layer (0–3).
+        layer: u8,
+    },
+}
+
+/// The sources an other route can be given, in the menu's order.
+///
+/// How the key is played, the sound's own LFOs and envelopes, then what
+/// the keyboard or a pedal sends. Not CC 1 or system control 1, the red
+/// pad's, which would make it the red pad's route.
+pub const ROUTE_SOURCES: [u8; 13] = [102, 103, 105, 106, 107, 108, 109, 96, 104, 64, 2, 4, 11];
+
+/// The targets an other route can be given, in Roland's order: all but
+/// the layer switch (which needs the mix set up for it) and the
+/// multi-effect's controls.
+pub fn route_target_choices() -> impl Iterator<Item = u8> {
+    (0..28).chain(core::iter::once(29))
+}
+
+/// The sound's routes but the red pad's that are in use (have a source),
+/// for editing.
+#[must_use]
+pub fn edited_routes(byte: impl Fn(Place) -> u8) -> Vec<u8> {
+    let pad = modulation_route(&byte);
+    (0..ROUTE_COUNT)
+        .filter(|&route| Some(route) != pad && byte(route_source(route)) != 0)
+        .collect()
+}
+
+/// The route a new one takes: the last free one, so the red pad keeps the
+/// first; none if only the red pad's is left.
+#[must_use]
+pub fn free_route(byte: impl Fn(Place) -> u8) -> Option<u8> {
+    let pad = modulation_route(&byte);
+    (0..ROUTE_COUNT)
+        .rev()
+        .find(|&route| Some(route) != pad && byte(route_source(route)) == 0)
+}
+
+/// Where a part of route `route` is: a layer's switch in its tone, the rest
+/// in the common settings.
+#[must_use]
+pub const fn route_place(route: u8, part: RoutePart) -> Place {
+    match part {
+        RoutePart::Source => route_source(route),
+        RoutePart::Target(target) => route_target(route, target),
+        RoutePart::Amount(target) => route_amount(route, target),
+        RoutePart::Switch { target, layer } => route_switch(layer, route, target),
+    }
+}
+
+/// A part of a route as a value: an amount ±63, the rest as written.
+#[must_use]
+pub fn route_value(route: u8, part: RoutePart, byte: impl Fn(Place) -> u8) -> i16 {
+    let value = i16::from(byte(route_place(route, part)));
+    match part {
+        RoutePart::Amount(_) => value - 64,
+        _ => value,
+    }
+}
+
+/// The byte that sets a part of route `route` to `value`, kept in range.
+///
+/// None for a part out of range, or the red pad's source (CC 1, system
+/// control 1), which would take the route from the red pad's settings.
+#[must_use]
+pub fn route_byte(route: u8, part: RoutePart, value: i16) -> Option<(Place, u8)> {
+    let in_range = |high: i16| u8::try_from(value.clamp(0, high)).ok();
+    let byte = match part {
+        RoutePart::Source if matches!(value, 1 | 98) => None,
+        RoutePart::Source => in_range(109),
+        RoutePart::Target(n) | RoutePart::Amount(n) if n >= ROUTE_TARGETS => None,
+        RoutePart::Target(_) => in_range(33),
+        RoutePart::Amount(_) => u8::try_from(value.clamp(-63, 63) + 64).ok(),
+        RoutePart::Switch { target, layer } if target >= ROUTE_TARGETS || layer >= LAYERS => None,
+        RoutePart::Switch { .. } => in_range(2),
+    }?;
+    (route < ROUTE_COUNT).then_some((route_place(route, part), byte))
+}
+
+/// Every byte of route `route` set as a route with nothing: no source, no
+/// target, amounts 0, no layer following.
+#[must_use]
+pub fn route_cleared(route: u8) -> Vec<(Place, u8)> {
+    core::iter::once((route_source(route), 0))
+        .chain((0..ROUTE_TARGETS).flat_map(|target| {
+            [
+                (route_target(route, target), 0),
+                (route_amount(route, target), 64),
+            ]
+        }))
+        .chain((0..LAYERS).flat_map(move |layer| {
+            (0..ROUTE_TARGETS).map(move |target| (route_switch(layer, route, target), 0))
+        }))
+        .collect()
+}
+
+/// Whether any byte of route `route` differs from what the sound had
+/// (`was`, none for a byte never changed).
+#[must_use]
+pub fn route_changed(
+    route: u8,
+    byte: impl Fn(Place) -> u8,
+    was: impl Fn(Place) -> Option<u8>,
+) -> bool {
+    core::iter::once(route_source(route))
+        .chain(route_places(route))
+        .any(|place| was(place).is_some_and(|was| was != byte(place)))
 }

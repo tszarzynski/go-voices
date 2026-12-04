@@ -77,11 +77,12 @@ pub(super) fn set_control(
     } else {
         edits.insert(control, value);
     }
-    // A new type: its settings are its own, not the last type's.
+    // A new type: its settings are its own, not the last type's, and its
+    // controls move its own settings.
     if let Control::EffectType(unit) = control {
         model
             .system
-            .retain(|&edited, _| !matches!(edited, Control::EffectSetting(of, _) if of == unit));
+            .retain(|&edited, _| !edited.of_effect_type(unit));
     }
     let target = model.target(control);
     let mut bytes = if let Target::Effect(unit) = control.target() {
@@ -190,6 +191,7 @@ pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect,
         Change::Layer { layer, control } => layers::reset_of(model, layer, control),
         Change::Wave(layer) => layers::reset_wave(model, layer),
         Change::Sound(control) => layers::reset(model, control),
+        Change::Route(route) => layers::reset_route(model, route),
     };
     commit(model, bytes)
 }
@@ -680,6 +682,10 @@ pub(super) fn edit_layers(model: &mut Model, event: &Event) -> Command<Effect, E
         Event::SetLayerVelocities { low, high } => layers::set_velocities(model, low, high),
         Event::StepWave(forward) => layers::step_wave(model, forward),
         Event::SetWave { group, number } => layers::set_wave(model, group, number),
+        Event::SetRoute { route, part, value } => layers::set_route(model, route, part, value),
+        Event::ResetRoutePart { route, part } => layers::reset_route_part(model, route, part),
+        Event::AddRoute => layers::add_route(model),
+        Event::RemoveRoute(route) => layers::remove_route(model, route),
         _ => return Command::done(),
     };
     commit(model, bytes)

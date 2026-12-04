@@ -47,16 +47,15 @@ struct LayersContent: View {
                     } else {
                         ControlGrid(groups: layers.groups, send: send)
                     }
-                    // What else moves the sound, as it is: not edited here.
-                    if !layers.routes.isEmpty {
-                        Card(title: "Also moving this sound") {
-                            VStack(alignment: .leading, spacing: GoKeys.gap) {
-                                ForEach(Array(layers.routes.enumerated()), id: \.offset) { _, route in
-                                    RouteRow(route: route)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(GoKeys.page)
+                    // The sound's other routes, each its own card, and a
+                    // new one while a route is free.
+                    if layers.section == .modulation {
+                        ForEach(layers.routes, id: \.route) { route in
+                            RouteCard(route: route, send: send)
+                        }
+                        if layers.routeFree {
+                            Button("Add Route") { send(.addRoute) }
+                                .help(tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "Click to add one."))
                         }
                     }
                 }

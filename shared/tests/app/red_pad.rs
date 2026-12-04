@@ -361,11 +361,12 @@ fn a_free_route_is_given_cc_1() {
     ));
 }
 
-/// A route's target, amount and following layers, as shown.
-type Move = (String, i16, Vec<u8>);
+/// A route's target, amount and the layers following it (each switch's
+/// value), as shown, for each target set.
+type Move = (String, i16, Vec<i16>);
 
 #[test]
-fn the_sound_s_other_routes_are_shown_as_they_are() {
+fn the_sound_s_other_routes_are_shown_to_edit() {
     // Route 2 on velocity: cutoff +30, on layers 1 and 2. Route 3 on
     // aftertouch, which the GO:KEYS doesn't send: level −20, on every layer.
     // Route 4 on CC 64, the hold pedal's: reverb +30, on no layer.
@@ -390,25 +391,49 @@ fn the_sound_s_other_routes_are_shown_as_they_are() {
     show_red_pad(&mut shell);
     shell.receive(replies);
     let routes = modulation(&shell).routes;
-    let seen: Vec<(String, Vec<Move>)> = routes
+    let seen: Vec<(u8, String, Vec<Move>, bool)> = routes
         .into_iter()
         .map(|route| {
             let moves = route
-                .moves
+                .targets
                 .into_iter()
-                .map(|m| (m.target, m.amount, m.layers))
+                .filter(|target| target.target.value != 0)
+                .map(|target| {
+                    (
+                        target.target.text,
+                        target.amount.value,
+                        target.layers.iter().map(|layer| layer.value).collect(),
+                    )
+                })
                 .collect();
-            (route.source, moves)
+            (route.route, route.source.text, moves, route.note.is_empty())
         })
         .collect();
     assert_eq!(
         seen,
         [
-            ("Velocity".into(), vec![("Cutoff".into(), 30, vec![0, 1])]),
-            ("CC 64".into(), vec![("Reverb".into(), 30, vec![])]),
+            (
+                1,
+                "Velocity".into(),
+                vec![("Cutoff".into(), 30, vec![1, 1, 0, 0])],
+                true
+            ),
+            (
+                2,
+                "Aftertouch".into(),
+                vec![("Level".into(), -20, vec![1, 1, 1, 1])],
+                false
+            ),
+            (
+                3,
+                "Pedal (CC 64)".into(),
+                vec![("Reverb".into(), 30, vec![0, 0, 0, 0])],
+                true
+            ),
         ],
-        "the red pad's own route is the block's; aftertouch, which the GO:KEYS never sends, isn't shown; a pedal's CC is"
+        "the red pad's own route is the block's; aftertouch's says it does nothing"
     );
+    assert!(!modulation(&shell).route_free, "all four in use");
     // Not in the other blocks.
     shell.send(Event::ShowSection(Section::Mix));
     assert_eq!(modulation(&shell).routes, []);

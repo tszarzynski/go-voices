@@ -516,3 +516,81 @@ pub fn end_solo(model: &mut Model) -> Vec<u8> {
         LayerControl::Switch.value(layer, layers.sound())
     })
 }
+
+/// Sets a part of one of the sound's other routes, not the red pad's: its
+/// source, a target, an amount or a layer's switch. A target newly set
+/// moves every playing layer, until some are set apart.
+pub fn set_route(model: &mut Model, route: u8, part: RoutePart, value: i16) -> Vec<u8> {
+    edit(model, |_, layers| {
+        let byte = layers.sound();
+        if !layer::edited_routes(byte).contains(&route) {
+            return Vec::new();
+        }
+        let Some(change) = layer::route_byte(route, part, value) else {
+            return Vec::new();
+        };
+        let followers = match part {
+            RoutePart::Target(target) if change.1 != 0 => {
+                let switches =
+                    |layer| layer::route_place(route, RoutePart::Switch { target, layer });
+                if (0..LAYERS).any(|layer| byte(switches(layer)) != 0) {
+                    Vec::new()
+                } else {
+                    (0..LAYERS)
+                        .filter(|&layer| LayerControl::Switch.value(layer, byte) == 1)
+                        .map(|layer| (switches(layer), 1))
+                        .collect()
+                }
+            }
+            _ => Vec::new(),
+        };
+        core::iter::once(change).chain(followers).collect()
+    })
+}
+
+/// Puts a part of one of the sound's other routes back as the sound had it.
+pub fn reset_route_part(model: &mut Model, route: u8, part: RoutePart) -> Vec<u8> {
+    edit(model, |_, layers| {
+        if !layer::edited_routes(layers.sound()).contains(&route) {
+            return Vec::new();
+        }
+        layers.originals(core::iter::once(layer::route_place(route, part)))
+    })
+}
+
+/// Starts a route of the sound's own, on the last free one: Velocity
+/// moving nothing yet.
+pub fn add_route(model: &mut Model) -> Vec<u8> {
+    edit(model, |_, layers| {
+        layer::free_route(layers.sound())
+            .map(|route| {
+                let mut bytes = layer::route_cleared(route);
+                bytes[0].1 = layer::ROUTE_SOURCES[0];
+                bytes
+            })
+            .unwrap_or_default()
+    })
+}
+
+/// Takes one of the sound's other routes away: nothing drives it, it
+/// moves nothing, and no layer follows it.
+pub fn remove_route(model: &mut Model, route: u8) -> Vec<u8> {
+    edit(model, |_, layers| {
+        if layer::edited_routes(layers.sound()).contains(&route) {
+            layer::route_cleared(route)
+        } else {
+            Vec::new()
+        }
+    })
+}
+
+/// Puts one of the sound's other routes back whole, as the sound had it.
+pub fn reset_route(model: &mut Model, route: u8) -> Vec<u8> {
+    if route >= layer::ROUTE_COUNT {
+        return Vec::new();
+    }
+    let places: Vec<Place> = core::iter::once(layer::route_source(route))
+        .chain(layer::route_places(route))
+        .collect();
+    reset_where(model, |place| places.contains(&place))
+}

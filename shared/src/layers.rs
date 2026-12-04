@@ -25,8 +25,8 @@ use crate::{
     app::Model,
     browse, go_keys,
     layer::{
-        self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, Section,
-        Sound,
+        self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, RoutePart,
+        Section, Sound,
     },
 };
 
@@ -215,7 +215,12 @@ impl Layers {
         (0..ROUTE_COUNT)
             .filter_map(|route| {
                 let source = layer::route_source(route);
-                let (_, was) = changed(source)?;
+                let (now, was) = changed(source)?;
+                // Only CC 1, given for the red pad: a source set for a
+                // route of the sound's own stays.
+                if now != layer::CC1_SOURCE {
+                    return None;
+                }
                 let used = layer::route_places(route).any(|place| {
                     changed(place).is_some_and(|(now, _)| place.0 == COMMON || now != 0)
                 });
@@ -231,7 +236,7 @@ impl Layers {
     }
 
     /// What a byte was before any change.
-    fn was(&self, place: Place) -> Option<u8> {
+    pub(crate) fn was(&self, place: Place) -> Option<u8> {
         self.edits
             .get(&place)
             .map(|&(_, was)| was)

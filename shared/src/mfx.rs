@@ -103,6 +103,10 @@ pub const NOTES: [&str; 22] = [
     "1/8.", "1/4", "1/2T", "1/4.", "1/2", "1/1T", "1/2.", "1/1", "2/1T", "1/1.", "2/1",
 ];
 
+/// What an effect control does to a step sequence rather than a setting:
+/// starts it again from its first step (Roland's Step Reset).
+pub const RESTART_STEPS: &str = "Restart steps";
+
 /// Filter and damping frequencies, in Hz.
 pub const FREQUENCIES: [u16; 17] = [
     200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000,
@@ -1136,6 +1140,66 @@ impl EffectType {
         parameters
     }
 
+    /// What an effect control can move (its Control Assign 1–4 from 1, in
+    /// this order): the settings the Parameter Guide marks `#`, by their
+    /// labels, a pitch shifter's Pitch with its Fine (`#1`), and
+    /// [`RESTART_STEPS`] for a step sequence. Checked against the
+    /// INTEGRA-7 Editor's lists for the types the two share; Overdrive and
+    /// Distortion have no Tone here, as the JUNO-DS's lack it.
+    #[must_use]
+    pub const fn controls(&self) -> &'static [&'static str] {
+        match self.number {
+            1 => &["Low gain", "High gain", "Level"],
+            2 => &["Level"],
+            3 => &["Low", "Mid", "High"],
+            4 => &["Frequency", "Boost"],
+            5 => &["Cutoff", "Resonance", "Rate", "Attack"],
+            6 => &["Rate", "Attack", "Resonance", RESTART_STEPS],
+            7 => &["Sensitivity", "Amount"],
+            8 => &["Manual", "Sensitivity", "Rate", "Depth", "Phase"],
+            9 => &["Drive", "Rate", "Depth", "Manual", "Pan"],
+            10 => &["Mic level", "Direct level", "Level"],
+            11 => &["Manual", "Rate", "Resonance", "Mix"],
+            14 => &["Speed", "Resonance", "Mix", "Pan"],
+            17 | 18 => &["Rate", "Depth"],
+            19 => &["Rate", "Attack", RESTART_STEPS],
+            20 => &["Rate", "Attack", "Shuffle", RESTART_STEPS],
+            21 => &["Speed", "Level"],
+            22 => &["Speed", "Brake", "Level"],
+            23 | 26 | 28 | 29 => &["Rate", "Balance"],
+            24 => &["Rate", "Feedback", "Balance"],
+            35 | 36 => &["Drive", "Pan"],
+            37 | 38 => &["Drive", "Tone", "Pan"],
+            39 => &["Volume", "Master", "Pan", "Level"],
+            40 => &["Attack", "Threshold", "Level"],
+            41 => &["Release", "Threshold", "Level"],
+            43 | 47 | 52 => &["Feedback", "Balance"],
+            44 => &["Feedback", "Pan", "Balance"],
+            46 => &["Feedback", "Rate", "Balance"],
+            50 => &["Reverse feedback", "Feedback", "Balance"],
+            51 => &["Time", "Shuffle", "Feedback", "Balance"],
+            53 => &["Time", "Feedback", "Balance"],
+            54 => &["Time", "Feedback", "Pan", "Balance"],
+            55 => &["Repeat rate", "Intensity", "Echo level", "Direct level"],
+            56 => &["Noise level", "Disc level", "Hum level", "Balance"],
+            57 => &["Balance", "Level"],
+            61 => &["Pitch", "Feedback", "Balance"],
+            62 => &[
+                "Pitch 1",
+                "Feedback 1",
+                "Pan 1",
+                "Pitch 2",
+                "Feedback 2",
+                "Pan 2",
+                "Balance",
+            ],
+            64 => &["Time", "Balance"],
+            75 => &["Rate", "Chorus balance", "Feedback", "Delay balance"],
+            78 => &["Depth", "Damper"],
+            _ => &[],
+        }
+    }
+
     /// Which of [`GROUPS`] the type menu lists it under.
     #[must_use]
     pub fn group(&self) -> &'static str {
@@ -1763,5 +1827,48 @@ mod tests {
         let parameters = tremolo.parameters(|index| if index == 2 { 500 } else { 0 });
         assert_eq!(parameters[4], 127, "depth");
         assert_eq!(parameters[1..4], [0, 1, 0], "rate at least 0.05 Hz");
+    }
+
+    #[test]
+    fn each_type_s_controls_name_its_own_settings() {
+        for kind in &TYPES {
+            let controls = kind.controls();
+            assert!(!controls.is_empty(), "{}: none", kind.name);
+            assert!(
+                controls.len() <= 16,
+                "{}: Control Assign is 0–16",
+                kind.name
+            );
+            for &label in controls {
+                assert!(
+                    label == RESTART_STEPS
+                        || kind.settings.iter().any(|param| param.label == label),
+                    "{}: {label}",
+                    kind.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn controls_follow_the_parameter_guide_s_marks() {
+        // pp. 40–57, the settings marked #, in order.
+        assert_eq!(find(21).unwrap().controls(), ["Speed", "Level"], "Rotary");
+        assert_eq!(
+            find(43).unwrap().controls(),
+            ["Feedback", "Balance"],
+            "Delay"
+        );
+        assert_eq!(find(36).unwrap().controls(), ["Drive", "Pan"], "Distortion");
+        assert_eq!(
+            find(20).unwrap().controls(),
+            ["Rate", "Attack", "Shuffle", RESTART_STEPS],
+            "Slicer"
+        );
+        assert_eq!(
+            find(61).unwrap().controls(),
+            ["Pitch", "Feedback", "Balance"],
+            "Pitch shifter: Coarse and Fine as one"
+        );
     }
 }

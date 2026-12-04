@@ -71,7 +71,7 @@ Click a block to show its settings below, in cards by what they do; right-click 
 - **Step LFO:** 16 steps drawn as bars, played by an LFO whose wave is Step.
 - **Key and velocity ranges,** with fades, set by dragging (a sound can be split inside itself).
 - **Mix** (Roland's Tone Mix Table): every layer's keys and velocities as lanes over one keyboard; **velocity layers** (picked by velocity, at random or in turn); and how each pair of layers combines: apart, stacked filters, through the **booster** (drive) or **ring-modulated** (clangy, bell-like).
-- **Modulation:** what the keyboard's **red pad** (CC 1) moves (vibrato, cutoff, wah, tremolo …), how far, and which layers follow it. Other routes the sound has (velocity, LFOs, envelopes …) are shown read-only.
+- **Modulation:** what the keyboard's **red pad** (CC 1) moves (vibrato, cutoff, wah, tremolo …), how far, and which layers follow it. The sound's **other routes** are edited beneath it: what drives each (velocity, key position, an LFO, an envelope, the silver pad, a pedal …), up to four things it moves, how far, and each layer On, Off or Reverse; add one while a route is free.
 
 **All layers** edits every playing layer at once: a knob moves each by the same amount, a choice sets each alike; the wave and the ranges stay each layer's own.
 
@@ -89,6 +89,7 @@ Every setting you've changed, of the part and of each layer, named in full (Laye
 ![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, lit) and Effect 2 (an Overdrive), then the Keyboard effect (an Auto wah), the chorus, the reverb and out; beneath, Effect 1's type in one line, its 16 steps as bars to draw with what they do beside them, and its Slicer, Trigger and Output settings in two columns](docs/images/go-voices-effects.png)
 
 - **47 effect types** from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, pitch. Their settings sit in cards; a slicer's, step filter's or step pan's steps are bars to draw.
+- **Controls**: up to four per effect, the red or silver pad, a pedal or a controller moving one of its settings while you play (a rotary's speed, a delay's feedback …).
 - **Each part** picks its effect and its sends; **each effect** has its own sends to the chorus and reverb too.
 - **Reverb and chorus**, shared by every part: click their blocks to switch them on or off and set their level and type (the reverb's halls, rooms, stages, or **Delay** and **Pan delay** echoes; the keyboard's gentle chorus or the JUNO-DS's deeper one).
 - The keyboard's **Func + red pads** share the Keyboard effect (Help says how).

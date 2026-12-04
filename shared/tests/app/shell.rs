@@ -8,9 +8,9 @@ pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, Effect, EffectsView,
     Event, GoVoices, GroupView, LayersStatus, LayersView, Layout, PasteView, Place, Platform,
-    Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    RouteView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
-    layer::{self, LayerControl, Section},
+    layer::{self, LayerControl, RoutePart, Section},
     mfx,
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
