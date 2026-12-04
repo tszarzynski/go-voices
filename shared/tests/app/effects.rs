@@ -815,7 +815,7 @@ fn an_effect_s_controls_card_offers_what_its_type_can_move() {
         .iter()
         .map(|choice| choice.label.as_str())
         .collect();
-    assert_eq!(sources[..3], ["Off", "Red pad", "Silver pad"]);
+    assert_eq!(sources, ["Off", "Red pad", "Bend (both pads)", "Pedal"]);
 
     // The red pad on Speed: set, and a second line for the next.
     set(&mut shell, Control::EffectControlSource(Unit::One, 0), 1);
@@ -829,4 +829,15 @@ fn an_effect_s_controls_card_offers_what_its_type_can_move() {
     assert!(card.controls[1].active && card.controls[1].edited);
     assert_eq!(card.controls[3].label, "Control 2");
     assert!(sheet(&mut shell).units[0].edited);
+
+    // Control 1 off again with Control 2 in use: still in slot order.
+    set(&mut shell, Control::EffectControlSource(Unit::One, 1), 1);
+    set(&mut shell, Control::EffectControlSource(Unit::One, 0), 0);
+    let labels: Vec<String> = controls_card(&mut shell, Unit::One)
+        .controls
+        .iter()
+        .step_by(3)
+        .map(|control| control.label.clone())
+        .collect();
+    assert_eq!(labels, ["Control 1", "Control 2"]);
 }

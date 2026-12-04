@@ -150,7 +150,7 @@ pub const EFFECT_CONTROLS: u8 = 4;
 pub const CONTROL_SOURCES: [(i16, &str); 4] = [
     (0, "Off"),
     (1, "Red pad"),
-    (96, "Silver pad"),
+    (96, "Bend (both pads)"),
     (64, "Pedal"),
 ];
 
@@ -906,7 +906,7 @@ impl Control {
             }
             Self::EffectSetting(..) => "A setting of the effect's type.",
             Self::EffectControlSource(..) => {
-                "What moves the setting while you play: the red or silver pad, or the sustain pedal (on or off, so it jumps). The silver pad works both ways from its middle: right moves the setting as the amount says, left the other way. It bends the pitch too, unless the part's Bend range is 0."
+                "What moves the setting while you play: the red or silver pad, or the sustain pedal (on or off, so it jumps). Bend follows both pads, as both bend the pitch (the red one adds modulation on top). It works both ways from the pad's middle: right moves the setting as the amount says, left the other way. It bends the pitch too, unless the part's Bend range is 0."
             }
             Self::EffectControlTarget(..) => {
                 "The setting it moves: only these can be. One set to a note value (1/8 …) doesn't move. A switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway: hold for one, again for the other."

@@ -355,9 +355,9 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
 /// it moves and how far. Those in use, and one more while there's one.
 fn controls_card(model: &Model, unit: Unit, kind: &EffectType) -> GroupView {
     let used = |n: u8| model.value(Control::EffectControlSource(unit, n)) != 0;
+    let spare = (0..EFFECT_CONTROLS).find(|&n| !used(n));
     let shown = (0..EFFECT_CONTROLS)
-        .filter(|&n| used(n))
-        .chain((0..EFFECT_CONTROLS).find(|&n| !used(n)))
+        .filter(|&n| used(n) || Some(n) == spare)
         .collect::<Vec<u8>>();
     let rows: Vec<[ControlView; 3]> = shown
         .into_iter()

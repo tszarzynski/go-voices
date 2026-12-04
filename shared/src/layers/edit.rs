@@ -518,8 +518,8 @@ pub fn end_solo(model: &mut Model) -> Vec<u8> {
 }
 
 /// Sets a part of one of the sound's other routes, not the red pad's: its
-/// source, a target, an amount or a layer's switch. A target newly set
-/// moves every playing layer, until some are set apart.
+/// source, a target, an amount or a layer's switch. A target set where
+/// there was none moves every playing layer.
 pub fn set_route(model: &mut Model, route: u8, part: RoutePart, value: i16) -> Vec<u8> {
     edit(model, |_, layers| {
         let byte = layers.sound();
@@ -530,18 +530,15 @@ pub fn set_route(model: &mut Model, route: u8, part: RoutePart, value: i16) -> V
             return Vec::new();
         };
         let followers = match part {
-            RoutePart::Target(target) if change.1 != 0 => {
-                let switches =
-                    |layer| layer::route_place(route, RoutePart::Switch { target, layer });
-                if (0..LAYERS).any(|layer| byte(switches(layer)) != 0) {
-                    Vec::new()
-                } else {
-                    (0..LAYERS)
-                        .filter(|&layer| LayerControl::Switch.value(layer, byte) == 1)
-                        .map(|layer| (switches(layer), 1))
-                        .collect()
-                }
-            }
+            RoutePart::Target(target) if change.1 != 0 && byte(change.0) == 0 => (0..LAYERS)
+                .filter(|&layer| LayerControl::Switch.value(layer, byte) == 1)
+                .map(|layer| {
+                    (
+                        layer::route_place(route, RoutePart::Switch { target, layer }),
+                        1,
+                    )
+                })
+                .collect(),
             _ => Vec::new(),
         };
         core::iter::once(change).chain(followers).collect()

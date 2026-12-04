@@ -423,8 +423,11 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
 fn changed_routes(model: &Model) -> Vec<ChangedView> {
     let layers = &model.edited().layers;
     let byte = layers.sound();
+    // The red pad's, unless it's only the first free one: a route removed
+    // may have become that.
+    let pad = layer::modulation_route(byte).filter(|&route| byte(layer::route_source(route)) != 0);
     (0..layer::ROUTE_COUNT)
-        .filter(|&route| Some(route) != layer::modulation_route(byte))
+        .filter(|&route| Some(route) != pad)
         .filter(|&route| layer::route_changed(route, byte, |place| layers.was(place)))
         .map(|route| {
             let source = byte(layer::route_source(route));

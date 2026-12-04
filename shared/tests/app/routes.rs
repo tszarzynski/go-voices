@@ -95,6 +95,18 @@ fn a_route_added_takes_the_last_free_one_and_moves_what_it_s_set_to() {
         &written(&[((layer::COMMON, 0x2B + 27 + 2), 64 + 40)])
     ));
 
+    // Another target for it: the layers set apart stay as they are.
+    for layer in 0..4 {
+        set(&mut shell, 3, RoutePart::Switch { target: 0, layer }, 0);
+    }
+    set(&mut shell, 3, RoutePart::Target(0), 1);
+    assert!(
+        route(&shell, 3).targets[0]
+            .layers
+            .iter()
+            .all(|layer| layer.text == "Off")
+    );
+
     // The other targets wait for one: nothing to set until then.
     let second = &route(&shell, 3).targets[1];
     assert_eq!(second.target.text, "Off");
@@ -176,6 +188,33 @@ fn a_route_removed_moves_nothing_and_a_reset_brings_the_sound_s_back() {
         part: RoutePart::Amount(0),
     });
     assert_eq!(route(&shell, 1).targets[0].amount.value, 30);
+}
+
+#[test]
+fn a_route_removed_is_listed_where_the_red_pad_s_has_none_yet() {
+    // The sound's own route the first, the red pad given none: its route
+    // the first free one, the second.
+    let replies = sound_replies_routed(
+        1,
+        [102, 0, 0, 0],
+        |_, tone| tone[0x17] = 1,
+        |common| common[0x2B + 1..0x2B + 3].copy_from_slice(&[2, 64 + 30]),
+    );
+    let mut shell = editing_piano();
+    show_red_pad(&mut shell);
+    shell.receive(replies);
+    shell.send(Event::RemoveRoute(0));
+    shell.send(Event::ShowTab(Tab::Changed));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    let rows: Vec<(String, String)> = changes
+        .layers
+        .iter()
+        .map(|row| (row.label.clone(), row.text.clone()))
+        .collect();
+    assert_eq!(rows, [("Modulation · Route 1".into(), "Removed".into())]);
+    shell.send(Event::ResetChange(Change::Route(0)));
+    show_red_pad(&mut shell);
+    assert_eq!(route(&shell, 0).source.text, "Velocity");
 }
 
 #[test]

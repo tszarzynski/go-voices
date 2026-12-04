@@ -66,47 +66,6 @@ pub fn in_modulation((block, index): Place) -> bool {
         || ((1..=LAYERS).contains(&block) && switches.contains(&index))
 }
 
-/// A route of the sound's other than the red pad's: what drives it, and
-/// what it moves.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OtherRoute {
-    /// Its source: CC 1–95, Bend (96), Aftertouch (97), the system controls
-    /// (98–101), Velocity (102), Key follow (103), Tempo (104), LFO 1 and 2
-    /// (105–106), the pitch, filter and amp envelopes (107–109).
-    pub source: u8,
-    /// Each target it moves: the target, its amount (±63) and the layers
-    /// that follow it there (from 0).
-    pub moves: Vec<(u8, i16, Vec<u8>)>,
-}
-
-/// The sound's routes but the red pad's, each with a source and something
-/// it moves: what else plays on the sound (the Parameter Guide's matrix
-/// control, p. 12).
-#[must_use]
-pub fn other_routes(byte: impl Fn(Place) -> u8) -> Vec<OtherRoute> {
-    let pad = modulation_route(&byte);
-    (0..ROUTE_COUNT)
-        .filter(|&route| Some(route) != pad)
-        .filter_map(|route| {
-            let source = byte(route_source(route));
-            if source == 0 {
-                return None;
-            }
-            let moves: Vec<(u8, i16, Vec<u8>)> = (0..ROUTE_TARGETS)
-                .filter_map(|target| {
-                    let to = byte(route_target(route, target));
-                    let amount = i16::from(byte(route_amount(route, target))) - 64;
-                    let layers = (0..LAYERS)
-                        .filter(|&layer| byte(route_switch(layer, route, target)) != 0)
-                        .collect();
-                    (to != 0 && amount != 0).then_some((to, amount, layers))
-                })
-                .collect();
-            (!moves.is_empty()).then_some(OtherRoute { source, moves })
-        })
-        .collect()
-}
-
 /// A route source's name. The system controls as this GO:KEYS has them
 /// (System Common `18`–`1B`): CC 1 (the red pad), aftertouch, CC 2, CC 4.
 #[must_use]
