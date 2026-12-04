@@ -46,6 +46,7 @@ The keyboard plays a JUNO-DS-style performance of 16 parts. Each part has a patc
 | `25–30` | Scale tune, C to B | ±64 cents each, +64 | 0 |
 
 - **Checked by ear:** every setting above that the Edit panel offers. Changing the program (a pick) doesn't reset them; the app sends them again after a new sound anyway.
+- **No stepped (chromatic) glide:** the JUNO-DS's portamento only slides smoothly, by rate or in a set time (Parameter Guide p. 4: type RATE or TIME, start PITCH or NOTE). The guide's one "CHROMATIC" is the vocal Auto-Pitch's scale (p. 30), for a mic input. A glissando in semitone steps, as the Yamaha CS01 has, would have to come from the app (pitch bend stepped between joined notes, which with the keys playing locally would sound the new note first) or be faked in a sound (a key-triggered step LFO on pitch); neither tried (4 December 2026).
 - **Power-on values** were read with GO:Plus (`goplus.py --model GK part get N`) after switching the keyboard off and on. The app's RESET goes back to these, and reading part 1 back after a RESET confirmed them.
 
 ### Zone n: `10 00 (50 + n − 1) xx`
