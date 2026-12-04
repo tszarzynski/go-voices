@@ -135,6 +135,8 @@ struct FlatMenu<Content: View>: View {
     let label: String
     /// Its tooltip, if more than its name.
     var help: String?
+    /// A picture of the value, before its name.
+    var image: Image?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -142,6 +144,9 @@ struct FlatMenu<Content: View>: View {
             content
         } label: {
             HStack(spacing: GoKeys.tight) {
+                if let image {
+                    image.foregroundStyle(GoKeys.text)
+                }
                 Text(title)
                     .goKeys(.readout, color: GoKeys.text)
                     .lineLimit(1)

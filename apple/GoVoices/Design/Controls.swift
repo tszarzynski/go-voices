@@ -168,6 +168,9 @@ struct ChoiceCell: View {
                 .help(control.tooltip("Click to switch."))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
+            case .choices where control.isVelocityCurve:
+                CurveMenu(control: control, set: set)
+                    .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             case .knob, .choices:
                 ViewThatFits(in: .horizontal) {
                     ToggleGroup {
@@ -405,6 +408,16 @@ extension ControlView {
         case .toggle: return 1
         case .choices where choices.count == 3 || (choices.count == 4 && letters <= 16): return 3
         default: return 2
+        }
+    }
+
+    /// A velocity curve's: Fixed, then Roland's seven curves, drawn.
+    var isVelocityCurve: Bool {
+        switch setting {
+        case .layer(.cutoffVelocityCurve), .layer(.filterEnvVelocityCurve), .layer(.ampVelocityCurve):
+            true
+        default:
+            false
         }
     }
 
