@@ -112,4 +112,3 @@ fn seamless_switching_in_a_split_uses_part_6_for_the_lower_part() {
     );
     assert!(contains(bytes, &lower));
 }
-
