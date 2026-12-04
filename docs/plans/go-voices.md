@@ -107,7 +107,7 @@ go-voices/
 ### Test
 - [x] Rust unit tests: import (row count, no bad rows), search ranking, `Select` → exact bytes on the chosen channel, queued send on connect, next/prev wrap, persistence round-trip {#unit}
 - [x] Builds: `just apple build` for the macOS and iOS simulator schemes (swiftlint isn't installed here, so it wasn't run) {#apple-build}
-- [ ] Hardware check with the GO:KEYS on Mac and iPhone: pair, then JUNO-DS, GM2 and drum patches change the sound; confirm which channel the keyboard part listens on {#hardware}
+- [ ] (iPhone on hold, the person, 4 Dec 2026: "i hpone we abandoned for now") Hardware check with the GO:KEYS on Mac and iPhone: pair, then JUNO-DS, GM2 and drum patches change the sound; confirm which channel the keyboard part listens on {#hardware}
 
 ### Redesign
 - [x] Core: `CurrentView` gains `category`, `bank`, `address`; `CategoryChip` gains `code`; tests updated {#lcd-fields}
@@ -305,7 +305,7 @@ go-voices/
 - [x] Velocity layers (TMT velocity control: Off, On, Random, Cycle) in Whole sound; the Velocity range card says when it's not On {#velocity-layers}
 - [x] Whole envelopes: pitch, filter and amp with Roland's 4 times and 5 levels (Start, Attack, Peak, Decay, Break, Decay 2, Sustain, Release, End); Held note (Env mode: sustains or dies away); Mono & glide (legato retrigger, glide when, by, from) {#whole-envelopes}
 - [x] Stretch tuning (common `14`: off, 1–3) in Whole sound {#stretch-tune}
-- [ ] From the guide, not yet: per-layer dry, chorus and reverb levels, receive bend and hold per layer, the other modulation sources {#guide-next}
+- [ ] Next (4 Dec 2026, the person: "number 4 is probably most intersting"): per-layer dry, chorus and reverb levels. Then, if easy: key touch (the GO:KEYS menu has it), master tune and transpose. Low priority, untestable here (no sustain pedal): pedal polarity, hold per part. From the guide, not yet: receive bend and hold per layer, the other modulation sources {#guide-next}
 - [ ] Hardware: Decay 2 and Break heard, Held note "dies away", Retrigger off in a legato line, Glide when Legato {#whole-envelopes-hardware}
 - [x] Tempo in the keyboard sheet (`10 00 60 54`, 20–250 BPM, written and read back on the keyboard) {#tempo}
 - [x] Reverb type in the keyboard sheet: the keyboard's own (SRV HALL), or REVERB's Room 1 … Hall 2, Delay, Pan delay, with its time and a delay's feedback, written together {#reverb-type}
