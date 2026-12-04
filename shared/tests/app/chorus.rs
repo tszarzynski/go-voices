@@ -80,4 +80,6 @@ fn the_chorus_types_are_named_for_what_they_are() {
         .unwrap();
     let labels: Vec<&str> = types.choices.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(labels, ["GM2", "Juno"]);
+    // Two types, not off and on: a menu, not a switch.
+    assert_eq!(types.kind, ControlKind::Choices);
 }

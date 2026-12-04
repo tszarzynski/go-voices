@@ -144,7 +144,8 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
     match values[..] {
         [] => ControlKind::Knob,
         _ if stepped => ControlKind::Steps,
-        [first, second] => {
+        // A switch only for off and on; two of anything else, a menu.
+        [first, second] if is_switch(choices) => {
             let on = value == second;
             ControlKind::Toggle {
                 on,
@@ -153,6 +154,13 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
         }
         _ => ControlKind::Choices,
     }
+}
+
+/// Whether two choices are off and on (a layer ignoring or following the
+/// modulation is too).
+fn is_switch(choices: Choices) -> bool {
+    let labels: Vec<&str> = choices.iter().map(|(_, label)| label).collect();
+    matches!(labels[..], ["Off", "On"] | ["Ignores", "Follows"])
 }
 
 /// A setting of the selected layer.
