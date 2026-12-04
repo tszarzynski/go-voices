@@ -302,7 +302,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         .chain(sections.into_iter().map(|(title, members)| {
             let controls = members
                 .into_iter()
-                .map(|n| effect_setting_view(model, setting(unit, n), &settings[n]))
+                .map(|n| effect_setting_view(model, setting(unit, n), &settings[n], title))
                 .collect();
             // A pattern's steps (the slicer's) as bars to draw, as the step
             // LFO's.
@@ -336,14 +336,25 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     cards
 }
 
-/// An effect's setting, as its type has it.
-fn effect_setting_view(model: &Model, control: Control, param: &Param) -> ControlView {
+/// An effect's setting, as its type has it, in the card called `section`.
+fn effect_setting_view(
+    model: &Model,
+    control: Control,
+    param: &Param,
+    section: &str,
+) -> ControlView {
     let value = model.value(control);
     let (min, max) = param.range();
     let named = Choices::Named(param.names());
+    // Two choices that aren't off and on (White, Pink): both shown, as
+    // one pad naming only the value picked doesn't say what else there is.
+    let kind = match param.names() {
+        [first, second] if (*first, *second) != ("Off", "On") => ControlKind::Choices,
+        _ => kind(named, value, false),
+    };
     ControlView {
         setting: Setting::Part(control),
-        label: param.label.into(),
+        label: short_label(section, param.label),
         text: param.text(value),
         value,
         min,
@@ -352,6 +363,31 @@ fn effect_setting_view(model: &Model, control: Control, param: &Param) -> Contro
         active: true,
         sound_value: None,
         choices: choices(named),
-        kind: kind(named, value, false),
+        kind,
+    }
+}
+
+/// A setting's label in its card, without what the card's title says
+/// already: Reverse feedback in Reverse is Feedback, Pitch 1 in Voice 1
+/// Pitch.
+fn short_label(section: &str, label: &str) -> String {
+    let rest = label
+        .strip_prefix(section)
+        .or_else(|| label.strip_prefix(&*section.to_uppercase()))
+        .and_then(|rest| rest.strip_prefix(' '));
+    if let Some(rest) = rest {
+        let mut chars = rest.chars();
+        return chars.next().map_or_else(String::new, |first| {
+            first.to_uppercase().chain(chars).collect()
+        });
+    }
+    // Voice 1's settings, each ending in 1.
+    match section.rsplit_once(' ') {
+        Some((_, number)) if number.parse::<u8>().is_ok() => label
+            .strip_suffix(number)
+            .and_then(|rest| rest.strip_suffix(' '))
+            .unwrap_or(label)
+            .into(),
+        _ => label.into(),
     }
 }

@@ -17,16 +17,34 @@ struct StepBars: View {
     /// From the bottom: higher is more.
     private var rising: Bool { steps.allSatisfy { $0.min >= from } }
 
-    private var hint: String { rising ? Wording.risingStepsHint : Wording.stepsHint }
+    /// How to draw them; for an effect's steps, what they do too.
+    private var hint: String {
+        if !about.isEmpty { return "\(Wording.drawSteps). \(about)" }
+        return rising ? Wording.risingStepsHint : Wording.stepsHint
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GoKeys.tight) {
-            graph
-            Text(hint).goKeys(.detail, color: GoKeys.dim)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .accessibilityHidden(true)
+        if about.isEmpty {
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
+                graph
+                caption.lineLimit(1)
+            }
+        } else {
+            // An effect's steps take the card's width: what they do beside
+            // them, not under, for less height.
+            HStack(alignment: .center, spacing: GoKeys.page) {
+                graph.frame(maxWidth: GoKeys.s(560))
+                caption
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+    }
+
+    private var caption: some View {
+        Text(hint).goKeys(.detail, color: GoKeys.dim)
+            .minimumScaleFactor(0.8)
+            .accessibilityHidden(true)
     }
 
     /// The bars in a dark inset, as the envelopes' shapes. The drag is the

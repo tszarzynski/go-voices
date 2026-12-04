@@ -19,7 +19,7 @@ struct EffectsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     EffectFlow(effects: effects, send: send)
-                    ControlGrid(groups: effects.groups, send: send).settingsRule()
+                    EffectSettings(groups: effects.groups, send: send).settingsRule()
                 }
                 .padding([.horizontal, .bottom], GoKeys.page)
                 .padding(.top, done == nil ? GoKeys.page : 0)
@@ -30,6 +30,58 @@ struct EffectsSheet: View {
         #if os(macOS)
         .frame(minWidth: 860, idealWidth: 940, minHeight: 520, idealHeight: 760)
         #endif
+    }
+}
+
+/// The settings of the block picked: an effect's type in one line, label
+/// beside its menu, then its settings' cards packed in rows.
+struct EffectSettings: View {
+    let groups: [GroupView]
+    let send: (Event) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GoKeys.section) {
+            if let type = typeCard {
+                EffectTypeCard(group: type, send: send)
+                ControlGrid(groups: Array(groups.dropFirst()), packed: true, send: send)
+            } else {
+                ControlGrid(groups: groups, packed: true, send: send)
+            }
+        }
+    }
+
+    /// The first card, if it's an effect's type alone.
+    private var typeCard: GroupView? {
+        guard let first = groups.first, first.controls.count == 1,
+              case .part(.effectType) = first.controls[0].setting
+        else { return nil }
+        return first
+    }
+}
+
+/// An effect's type: its label, then its menu beside it, in one line,
+/// with what the effect is for under them.
+struct EffectTypeCard: View {
+    let group: GroupView
+    let send: (Event) -> Void
+
+    var body: some View {
+        let control = group.controls[0]
+        Card(title: group.title) {
+            VStack(alignment: .leading, spacing: GoKeys.gap) {
+                HStack(spacing: GoKeys.page) {
+                    CellLabel(text: control.label)
+                    ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+                        .frame(width: GoKeys.s(260))
+                    Spacer(minLength: 0)
+                }
+                if !group.note.isEmpty {
+                    Text(group.note).goKeys(.detail, color: GoKeys.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(GoKeys.page)
+        }
     }
 }
 

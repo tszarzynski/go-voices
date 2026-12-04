@@ -576,3 +576,55 @@ fn an_effect_s_type_and_sends_explain_themselves() {
         );
     }
 }
+
+/// The labels of the card titled `title` with `unit` set to type `name`.
+fn labels(shell: &mut Shell, unit: Unit, name: &str, title: &str) -> Vec<String> {
+    let value = type_value(shell, unit, name);
+    set(shell, Control::EffectType(unit), value);
+    let groups = sheet(shell).groups;
+    let group = groups.iter().find(|group| group.title == title).unwrap();
+    group
+        .controls
+        .iter()
+        .map(|control| control.label.clone())
+        .collect()
+}
+
+#[test]
+fn a_card_s_labels_leave_out_what_its_title_says() {
+    let mut shell = Shell::connected();
+    assert_eq!(
+        labels(&mut shell, Unit::One, "Reverse delay", "Reverse"),
+        ["Threshold", "Time", "Feedback", "Damping", "Pan", "Level"]
+    );
+    assert_eq!(
+        labels(&mut shell, Unit::One, "2-voice pitch shifter", "Voice 1"),
+        ["Pitch", "Fine", "Delay", "Feedback", "Pan", "Level"]
+    );
+    assert_eq!(
+        labels(&mut shell, Unit::One, "Equalizer", "Mid 1"),
+        ["Freq", "Gain", "Q"]
+    );
+}
+
+#[test]
+fn two_choices_other_than_off_and_on_are_both_shown() {
+    let mut shell = Shell::connected();
+    let value = type_value(&mut shell, Unit::One, "Lo-fi noise");
+    set(&mut shell, Control::EffectType(Unit::One), value);
+    let groups = sheet(&mut shell).groups;
+    let noise = groups.iter().find(|group| group.title == "Noise").unwrap();
+    assert_eq!(noise.controls[0].label, "Type");
+    assert_eq!(noise.controls[0].kind, ControlKind::Choices);
+    let value = type_value(&mut shell, Unit::One, "Guitar amp");
+    set(&mut shell, Control::EffectType(Unit::One), value);
+    let groups = sheet(&mut shell).groups;
+    let amp = groups
+        .iter()
+        .find(|group| group.title == "Pre-amp")
+        .unwrap();
+    assert!(
+        matches!(amp.controls[0].kind, ControlKind::Toggle { .. }),
+        "Off, On"
+    );
+}

@@ -195,6 +195,11 @@ struct ChoiceCell: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             }
+            // Room for a value's line, as under a knob: a card of choices
+            // alone is as tall as one with knobs.
+            if labelled {
+                Text(verbatim: " ").goKeys(.readout).hidden().accessibilityHidden(true)
+            }
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .contain)
@@ -245,9 +250,39 @@ struct ControlGrid: View {
     let groups: [GroupView]
     /// The cards' symbol, if any.
     var icon: String?
+    /// As many cards to a row as fit at their settings' width, each row
+    /// filled and its cards as tall as each other (the Effects window's
+    /// many small cards), rather than in pairs.
+    var packed = false
     let send: (Event) -> Void
 
     var body: some View {
+        if packed {
+            CardRows(
+                gap: GoKeys.page,
+                lineGap: GoKeys.section,
+                cell: GoKeys.s(70),
+                cellGap: GoKeys.page,
+                inset: GoKeys.page
+            ) {
+                ForEach(groups, id: \.key) { group in
+                    card(group, fills: true).layoutValue(key: CardCells.self, value: Self.cells(group))
+                }
+            }
+        } else {
+            pairs
+        }
+    }
+
+    /// How many cells a card's settings take in one line: none for a
+    /// card that takes a row (an envelope's, steps).
+    private static func cells(_ group: GroupView) -> Int {
+        guard group.envelope.isEmpty, group.steps.isEmpty else { return 0 }
+        // A knob a cell; a choice as wide as it's laid out in a card.
+        return group.controls.map { $0.kind == .knob ? 1 : $0.span }.reduce(0, +)
+    }
+
+    private var pairs: some View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
             ForEach(rows, id: \.first.key) { row in
                 if let second = row.second {
@@ -308,7 +343,8 @@ struct ControlGrid: View {
             GridLayout(minCell: GoKeys.s(70), gap: GoKeys.page, lineGap: GoKeys.gap) { cells(group) }
                 .padding([.horizontal, .top], GoKeys.page)
                 .padding(.bottom, GoKeys.gap)
-            if !group.note.isEmpty {
+            // Steps say theirs under their bars, with how to draw them.
+            if !group.note.isEmpty, group.steps.isEmpty {
                 Text(group.note).goKeys(.detail, color: GoKeys.dim)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, GoKeys.page)
@@ -337,8 +373,9 @@ struct ControlGrid: View {
             }
         }
         if !group.steps.isEmpty {
+            // An effect's (with a note) across the card, the note beside it.
             StepBars(steps: group.steps, from: group.stepsFrom, about: group.note, send: send)
-                .layoutValue(key: GridSpan.self, value: 6)
+                .layoutValue(key: GridSpan.self, value: group.note.isEmpty ? 6 : 64)
         }
     }
 }
@@ -392,6 +429,92 @@ extension View {
     /// be used yet.
     func inactive(_ inactive: Bool) -> some View {
         opacity(inactive ? GoKeys.disabled : 1)
+    }
+}
+
+/// How many cells a `CardRows` card's settings take in one line; 0 for a
+/// card that takes a row to itself.
+struct CardCells: LayoutValueKey {
+    static let defaultValue = 0
+}
+
+/// Cards in two equal columns: a card takes one, or both if its settings
+/// don't fit in one line in half the width (or it has a row to itself).
+/// A card left alone in a row is joined by the next that fits beside it,
+/// moved up (but never the last, the output); with none, it takes the
+/// row. A row's cards are as tall as the
+/// tallest.
+struct CardRows: SwiftUI.Layout {
+    /// Between the columns.
+    var gap: CGFloat
+    /// Between rows.
+    var lineGap: CGFloat
+    /// A setting's least width in a card, and the gap between settings.
+    var cell: CGFloat
+    var cellGap: CGFloat
+    /// A card's own, either side of its settings.
+    var inset: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? cell * 12
+        let rows = rows(width: width, subviews: subviews)
+        let height = rows.map(\.height).reduce(0, +) + lineGap * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var y = bounds.minY
+        for row in rows(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.members {
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y),
+                    proposal: ProposedViewSize(width: row.width, height: row.height)
+                )
+                x += row.width + gap
+            }
+            y += row.height + lineGap
+        }
+    }
+
+    private struct Row {
+        var members: [Int]
+        /// Each card's.
+        var width: CGFloat
+        var height: CGFloat
+    }
+
+    private func rows(width: CGFloat, subviews: Subviews) -> [Row] {
+        let half = (width - gap) / 2
+        // Whether each card fits in a column: its settings in one line.
+        let fits = subviews.map { subview -> Bool in
+            let cells = CGFloat(subview[CardCells.self])
+            return cells > 0 && cells * cell + (cells - 1) * cellGap + 2 * inset <= half
+        }
+        var waiting = Array(subviews.indices)
+        var lines: [[Int]] = []
+        while let first = waiting.first {
+            waiting.removeFirst()
+            guard fits[first] else {
+                lines.append([first])
+                continue
+            }
+            // The next card that fits beside it, moved up if need be; but
+            // never the last (the output), which stays last.
+            if let next = waiting.firstIndex(where: { fits[$0] }),
+               next == 0 || next < waiting.count - 1 {
+                lines.append([first, waiting.remove(at: next)])
+            } else {
+                lines.append([first])
+            }
+        }
+        return lines.map { members in
+            let each = members.count == 2 ? half : width
+            let height = members
+                .map { subviews[$0].sizeThatFits(ProposedViewSize(width: each, height: nil)).height }
+                .max() ?? 0
+            return Row(members: members, width: each, height: height)
+        }
     }
 }
 
