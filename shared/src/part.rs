@@ -142,17 +142,16 @@ pub enum Control {
 /// How many controls an effect has.
 pub const EFFECT_CONTROLS: u8 = 4;
 
-/// What can drive an effect's control, as written: the GO:KEYS's pads and
-/// pedal, or a controller another keyboard or pedal sends. Not aftertouch,
-/// which its keys don't send.
-pub const CONTROL_SOURCES: [(i16, &str); 7] = [
+/// What can drive an effect's control, as written: the GO:KEYS's own pads
+/// and sustain pedal.
+///
+/// Not aftertouch, which its keys don't send, nor (for now) a controller
+/// another keyboard sends, which nothing passes on to it.
+pub const CONTROL_SOURCES: [(i16, &str); 4] = [
     (0, "Off"),
     (1, "Red pad"),
     (96, "Silver pad"),
     (64, "Pedal"),
-    (2, "CC 2"),
-    (4, "CC 4"),
-    (11, "Expression"),
 ];
 
 /// One of the keyboard's three multi-effects: two the parts choose
@@ -907,7 +906,7 @@ impl Control {
             }
             Self::EffectSetting(..) => "A setting of the effect's type.",
             Self::EffectControlSource(..) => {
-                "What moves the setting while you play: the red or silver pad, a pedal, or a controller another keyboard sends. The silver pad works both ways from its middle: right moves the setting as the amount says, left the other way. It bends the pitch too, unless the part's Bend range is 0."
+                "What moves the setting while you play: the red or silver pad, or the sustain pedal (on or off, so it jumps). The silver pad works both ways from its middle: right moves the setting as the amount says, left the other way. It bends the pitch too, unless the part's Bend range is 0."
             }
             Self::EffectControlTarget(..) => {
                 "The setting it moves: only these can be. One set to a note value (1/8 …) doesn't move. A switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway: hold for one, again for the other."
