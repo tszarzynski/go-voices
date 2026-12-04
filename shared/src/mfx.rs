@@ -145,6 +145,22 @@ const SPEAKERS: &[&str] = &[
 const NORMAL_INVERT: &[&str] = &["Normal", "Invert"];
 const AMPS: &[&str] = &["Small", "Built-in", "2-stack", "3-stack"];
 const FILTER_OFF_LOW_HIGH: &[&str] = &["Off", "Low pass", "High pass"];
+const OUTPUT_MODES: &[&str] = &["Speakers", "Headphones"];
+const LOFI: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/// 16 Hz to 15 kHz in third-octaves, then none: a low pass's cutoffs.
+const THIRDS_BYPASS: &[&str] = &[
+    "16 Hz", "20 Hz", "25 Hz", "31.5 Hz", "40 Hz", "50 Hz", "63 Hz", "80 Hz", "100 Hz", "125 Hz",
+    "160 Hz", "200 Hz", "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz", "1000 Hz",
+    "1250 Hz", "1600 Hz", "2000 Hz", "2500 Hz", "3150 Hz", "4000 Hz", "5000 Hz", "6300 Hz",
+    "8000 Hz", "10000 Hz", "12500 Hz", "15000 Hz", "Bypass",
+];
+/// None, then 16 Hz to 15 kHz in third-octaves: a high pass's cutoffs.
+const BYPASS_THIRDS: &[&str] = &[
+    "Bypass", "16 Hz", "20 Hz", "25 Hz", "31.5 Hz", "40 Hz", "50 Hz", "63 Hz", "80 Hz", "100 Hz",
+    "125 Hz", "160 Hz", "200 Hz", "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz",
+    "1000 Hz", "1250 Hz", "1600 Hz", "2000 Hz", "2500 Hz", "3150 Hz", "4000 Hz", "5000 Hz",
+    "6300 Hz", "8000 Hz", "10000 Hz", "12500 Hz", "15000 Hz",
+];
 
 const fn param(label: &'static str, slot: u8, scale: Scale, default: i16) -> Param {
     Param {
@@ -184,7 +200,7 @@ const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
 const NORMAL_CROSS: &[&str] = &["Normal", "Cross"];
 
 /// The effects the app offers, in the order it lists them.
-pub const TYPES: [EffectType; 31] = [
+pub const TYPES: [EffectType; 47] = [
     EffectType {
         number: 5,
         name: "Super filter",
@@ -527,12 +543,7 @@ pub const TYPES: [EffectType; 31] = [
             param("Left level", 11, Scale::Plain(0, 127), 64),
             param("Right level", 12, Scale::Plain(0, 127), 64),
             param("Centre level", 13, Scale::Plain(0, 127), 40),
-            param(
-                "Output mode",
-                14,
-                Scale::Named(&["Speakers", "Headphones"]),
-                0,
-            ),
+            param("Output mode", 14, Scale::Named(OUTPUT_MODES), 0),
             param("Low gain", 15, Scale::Gain, 15),
             param("High gain", 16, Scale::Gain, 15),
             param("Balance", 17, Scale::Balance, 50),
@@ -626,12 +637,7 @@ pub const TYPES: [EffectType; 31] = [
                 Scale::Named(&["1 (no compressor)", "2", "3", "4", "5", "6"]),
                 5,
             ),
-            param(
-                "Lo-fi",
-                1,
-                Scale::Named(&["1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-                5,
-            ),
+            param("Lo-fi", 1, Scale::Named(LOFI), 5),
             param("Post filter", 2, Scale::Named(FILTER_OFF_LOW_HIGH), 1),
             param("Cutoff", 3, Scale::Frequency, 13),
             param("Low gain", 4, Scale::Gain, 15),
@@ -642,7 +648,7 @@ pub const TYPES: [EffectType; 31] = [
     },
     EffectType {
         number: 62,
-        name: "Pitch shifter",
+        name: "2-voice pitch shifter",
         settings: &[
             // An octave up on one side, an octave down on the other.
             param("Pitch 1", 0, Scale::Offset(24, 36), 36),
@@ -788,6 +794,312 @@ pub const TYPES: [EffectType; 31] = [
             level(4),
         ],
     },
+    // The factory sounds' next most used (Parameter Guide pp. 43–57), and
+    // a few for ambient and house: long, analog, shuffled and reversed
+    // delays, a step pan, chorus into delay, and noise.
+    EffectType {
+        number: 29,
+        name: "3D chorus",
+        settings: &[
+            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
+            param("Cutoff", 1, Scale::Frequency, 7),
+            param("Pre-delay", 2, Scale::PreDelay, 20),
+            param("Rate", 4, Scale::Rate, 10),
+            param("Depth", 6, Scale::Plain(0, 127), 40),
+            param("Phase", 7, Scale::Phase, 90),
+            param("Output mode", 8, Scale::Named(OUTPUT_MODES), 0),
+            param("Low gain", 9, Scale::Gain, 15),
+            param("High gain", 10, Scale::Gain, 15),
+            param("Balance", 11, Scale::Balance, 50),
+            level(12),
+        ],
+    },
+    EffectType {
+        number: 78,
+        name: "Sympathetic reso",
+        settings: &[
+            param("Depth", 0, Scale::Plain(0, 127), 110),
+            param("Damper", 1, Scale::Plain(0, 127), 0),
+            param("Pre low pass", 2, Scale::Named(THIRDS_BYPASS), 26),
+            param("Pre high pass", 3, Scale::Named(BYPASS_THIRDS), 0),
+            param("Peak freq", 4, Scale::Frequency, 10),
+            param("Peak gain", 5, Scale::Gain, 21),
+            param("Peak Q", 6, Scale::Named(EQ_Q), 0),
+            param("Damping", 7, Scale::Named(THIRDS_BYPASS), 24),
+            param("Low damping", 8, Scale::Named(BYPASS_THIRDS), 12),
+            param("Lid", 9, Scale::Named(&["1", "2", "3", "4", "5", "6"]), 1),
+            param("EQ low freq", 10, Scale::Named(&["200 Hz", "400 Hz"]), 0),
+            param("EQ low gain", 11, Scale::Gain, 14),
+            param("EQ mid freq", 12, Scale::Frequency, 6),
+            param("EQ mid gain", 13, Scale::Gain, 14),
+            param("EQ mid Q", 14, Scale::Named(EQ_Q), 0),
+            param(
+                "EQ high freq",
+                15,
+                Scale::Named(&["2 kHz", "4 kHz", "8 kHz"]),
+                2,
+            ),
+            param("EQ high gain", 16, Scale::Gain, 17),
+            level(17),
+        ],
+    },
+    EffectType {
+        number: 41,
+        name: "Limiter",
+        settings: &[
+            param("Release", 0, Scale::Plain(0, 127), 32),
+            param("Threshold", 1, Scale::Plain(0, 127), 64),
+            param(
+                "Ratio",
+                2,
+                Scale::Named(&["1.5:1", "2:1", "4:1", "100:1"]),
+                2,
+            ),
+            param("Post gain", 3, Scale::Decibels(18), 6),
+            param("Low gain", 4, Scale::Gain, 15),
+            param("High gain", 5, Scale::Gain, 15),
+            level(6),
+        ],
+    },
+    EffectType {
+        number: 22,
+        name: "VK rotary",
+        settings: &[
+            param("Speed", 0, Scale::Named(&["Slow", "Fast"]), 0),
+            param("Brake", 1, Scale::Named(OFF_ON), 0),
+            param("Woofer slow", 2, Scale::Hz, 8),
+            param("Woofer fast", 3, Scale::Hz, 140),
+            param("Woofer up", 4, Scale::Plain(0, 127), 97),
+            param("Woofer down", 5, Scale::Plain(0, 127), 77),
+            param("Woofer level", 6, Scale::Plain(0, 127), 107),
+            param("Tweeter slow", 7, Scale::Hz, 18),
+            param("Tweeter fast", 8, Scale::Hz, 170),
+            param("Tweeter up", 9, Scale::Plain(0, 127), 107),
+            param("Tweeter down", 10, Scale::Plain(0, 127), 87),
+            param("Tweeter level", 11, Scale::Plain(0, 127), 127),
+            param("Spread", 12, Scale::Plain(0, 10), 10),
+            param("Low gain", 13, Scale::Gain, 15),
+            param("High gain", 14, Scale::Gain, 15),
+            param("Level", 15, Scale::Plain(0, 127), 107),
+            param(
+                "Cabinet",
+                16,
+                Scale::Named(&["Standard", "Stack", "Clean"]),
+                0,
+            ),
+        ],
+    },
+    EffectType {
+        number: 38,
+        name: "VS distortion",
+        settings: &[
+            param("Drive", 0, Scale::Plain(0, 127), 127),
+            param("Tone", 1, Scale::Plain(0, 127), 61),
+            param("Amp on", 2, Scale::Named(OFF_ON), 1),
+            param("Amp", 3, Scale::Named(AMPS), 3),
+            param("Low gain", 4, Scale::Gain, 15),
+            param("High gain", 5, Scale::Gain, 15),
+            param("Pan", 6, Scale::Pan, 64),
+            param("Level", 7, Scale::Plain(0, 127), 80),
+        ],
+    },
+    EffectType {
+        number: 61,
+        name: "Pitch shifter",
+        settings: &[
+            // A fifth up.
+            param("Pitch", 0, Scale::Offset(24, 36), 31),
+            param("Fine", 1, Scale::Cents, 50),
+            param("Delay", 3, Scale::Time, 0),
+            param("Feedback", 5, Scale::Feedback, 49),
+            param("Low gain", 6, Scale::Gain, 15),
+            param("High gain", 7, Scale::Gain, 15),
+            param("Balance", 8, Scale::Balance, 50),
+            level(9),
+        ],
+    },
+    EffectType {
+        number: 37,
+        name: "VS overdrive",
+        settings: &[
+            param("Drive", 0, Scale::Plain(0, 127), 64),
+            param("Tone", 1, Scale::Plain(0, 127), 64),
+            param("Amp on", 2, Scale::Named(OFF_ON), 1),
+            param("Amp", 3, Scale::Named(AMPS), 1),
+            param("Low gain", 4, Scale::Gain, 15),
+            param("High gain", 5, Scale::Gain, 15),
+            param("Pan", 6, Scale::Pan, 64),
+            param("Level", 7, Scale::Plain(0, 127), 100),
+        ],
+    },
+    EffectType {
+        number: 50,
+        name: "Reverse delay",
+        settings: &[
+            param("Threshold", 0, Scale::Plain(0, 127), 30),
+            param("Reverse", 2, Scale::Time, time_note(15, false)),
+            param("Reverse feedback", 4, Scale::Feedback, 49),
+            param("Reverse damping", 5, Scale::Damping, 17),
+            param("Reverse pan", 6, Scale::Pan, 64),
+            param("Reverse level", 7, Scale::Plain(0, 127), 127),
+            param("Delay 1", 9, Scale::Time, time_note(12, false)),
+            param("Delay 2", 12, Scale::Time, time_note(15, false)),
+            param("Delay 3", 15, Scale::Time, time_note(15, false)),
+            param("Feedback", 17, Scale::Feedback, 54),
+            param("Damping", 18, Scale::Damping, 17),
+            param("Delay 1 pan", 19, Scale::Pan, 0),
+            param("Delay 2 pan", 20, Scale::Pan, 127),
+            param("Delay 1 level", 21, Scale::Plain(0, 127), 127),
+            param("Delay 2 level", 22, Scale::Plain(0, 127), 64),
+            param("Low gain", 23, Scale::Gain, 15),
+            param("High gain", 24, Scale::Gain, 15),
+            param("Balance", 25, Scale::Balance, 40),
+            level(26),
+        ],
+    },
+    EffectType {
+        number: 53,
+        name: "Analog delay",
+        settings: &[
+            param("Time", 1, Scale::Time, 400),
+            param("Acceleration", 3, Scale::Plain(0, 15), 10),
+            param("Feedback", 4, Scale::Feedback, 69),
+            param("Damping", 5, Scale::Damping, 10),
+            param("Low gain", 6, Scale::Gain, 15),
+            param("High gain", 7, Scale::Gain, 15),
+            param("Balance", 8, Scale::Balance, 40),
+            level(9),
+        ],
+    },
+    EffectType {
+        number: 14,
+        name: "Infinite phaser",
+        settings: &[
+            param("Mode", 0, Scale::Named(&["1", "2", "3", "4"]), 3),
+            // Up, slowly: −100 to +100, the sign its way.
+            param("Speed", 1, Scale::Offset(100, 200), 120),
+            param("Resonance", 2, Scale::Plain(0, 127), 80),
+            param("Mix", 3, Scale::Plain(0, 127), 127),
+            param("Pan", 4, Scale::Pan, 64),
+            param("Low gain", 5, Scale::Gain, 15),
+            param("High gain", 6, Scale::Gain, 15),
+            level(7),
+        ],
+    },
+    EffectType {
+        number: 44,
+        name: "Long delay",
+        settings: &[
+            param("Time", 1, Scale::LongTime, 1200),
+            param("Phase", 3, Scale::Named(NORMAL_INVERT), 0),
+            param("Feedback", 4, Scale::Feedback, 69),
+            param("Damping", 5, Scale::Damping, 12),
+            param("Pan", 6, Scale::Pan, 64),
+            param("Low gain", 7, Scale::Gain, 15),
+            param("High gain", 8, Scale::Gain, 15),
+            param("Balance", 9, Scale::Balance, 40),
+            level(10),
+        ],
+    },
+    EffectType {
+        number: 54,
+        name: "Analog long delay",
+        settings: &[
+            param("Time", 1, Scale::LongTime, 1200),
+            param("Acceleration", 3, Scale::Plain(0, 15), 10),
+            param("Feedback", 4, Scale::Feedback, 69),
+            param("Damping", 5, Scale::Damping, 10),
+            param("Pan", 6, Scale::Pan, 64),
+            param("Low gain", 7, Scale::Gain, 15),
+            param("High gain", 8, Scale::Gain, 15),
+            param("Balance", 9, Scale::Balance, 40),
+            level(10),
+        ],
+    },
+    EffectType {
+        number: 51,
+        name: "Shuffle delay",
+        settings: &[
+            param("Time", 1, Scale::LongTime, 375),
+            param("Shuffle", 3, Scale::Plain(0, 100), 60),
+            param("Acceleration", 4, Scale::Plain(0, 15), 10),
+            param("Feedback", 5, Scale::Feedback, 59),
+            param("Damping", 6, Scale::Damping, 17),
+            param("Pan A", 7, Scale::Pan, 0),
+            param("Pan B", 8, Scale::Pan, 127),
+            param("Level A", 9, Scale::Plain(0, 127), 127),
+            param("Level B", 10, Scale::Plain(0, 127), 127),
+            param("Low gain", 11, Scale::Gain, 15),
+            param("High gain", 12, Scale::Gain, 15),
+            param("Balance", 13, Scale::Balance, 40),
+            level(14),
+        ],
+    },
+    EffectType {
+        number: 19,
+        name: "Step pan",
+        settings: &[
+            param("Step 1", 0, Scale::Pan, 0),
+            param("Step 2", 1, Scale::Pan, 127),
+            param("Step 3", 2, Scale::Pan, 32),
+            param("Step 4", 3, Scale::Pan, 96),
+            param("Step 5", 4, Scale::Pan, 0),
+            param("Step 6", 5, Scale::Pan, 127),
+            param("Step 7", 6, Scale::Pan, 32),
+            param("Step 8", 7, Scale::Pan, 96),
+            param("Step 9", 8, Scale::Pan, 0),
+            param("Step 10", 9, Scale::Pan, 127),
+            param("Step 11", 10, Scale::Pan, 32),
+            param("Step 12", 11, Scale::Pan, 96),
+            param("Step 13", 12, Scale::Pan, 0),
+            param("Step 14", 13, Scale::Pan, 127),
+            param("Step 15", 14, Scale::Pan, 64),
+            param("Step 16", 15, Scale::Pan, 64),
+            // A whole bar for the 16 steps, as the slicer's.
+            param("Rate", 17, Scale::Rate, rate_note(18)),
+            param("Attack", 19, Scale::Plain(0, 127), 50),
+            param("Sync to notes", 20, Scale::Named(OFF_ON), 0),
+            param("Threshold", 21, Scale::Plain(0, 127), 60),
+            level(22),
+        ],
+    },
+    EffectType {
+        number: 75,
+        name: "Chorus → delay",
+        settings: &[
+            param("Pre-delay", 0, Scale::PreDelay, 20),
+            param("Rate", 2, Scale::Rate, 10),
+            param("Depth", 4, Scale::Plain(0, 127), 40),
+            param("Chorus balance", 5, Scale::Balance, 50),
+            param("Time", 7, Scale::LongTime, 500),
+            param("Feedback", 9, Scale::Feedback, 69),
+            param("Damping", 10, Scale::Damping, 12),
+            param("Delay balance", 11, Scale::Balance, 30),
+            level(12),
+        ],
+    },
+    EffectType {
+        number: 56,
+        name: "Lo-fi noise",
+        settings: &[
+            param("Lo-fi", 0, Scale::Named(LOFI), 1),
+            param("Post filter", 1, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
+            param("Cutoff", 2, Scale::Frequency, 13),
+            param("Noise", 3, Scale::Named(&["White", "Pink"]), 1),
+            param("Noise filter", 4, Scale::Damping, 10),
+            param("Noise level", 5, Scale::Plain(0, 127), 20),
+            param("Disc", 6, Scale::Named(&["LP", "EP", "SP", "Random"]), 0),
+            param("Disc filter", 7, Scale::Damping, 17),
+            param("Disc level", 8, Scale::Plain(0, 127), 64),
+            param("Hum", 9, Scale::Named(&["50 Hz", "60 Hz"]), 0),
+            param("Hum filter", 10, Scale::Damping, 17),
+            param("Hum level", 11, Scale::Plain(0, 127), 0),
+            param("Low gain", 12, Scale::Gain, 15),
+            param("High gain", 13, Scale::Gain, 15),
+            param("Balance", 14, Scale::Balance, 100),
+            level(15),
+        ],
+    },
 ];
 
 /// The type menu's groups, in its order.
@@ -824,16 +1136,14 @@ impl EffectType {
     pub fn group(&self) -> &'static str {
         match self.name {
             "Super filter" | "Auto wah" | "Step filter" | "Humanizer" => GROUPS[0],
-            "Equalizer" | "Spectrum" | "Isolator" | "Low boost" | "Enhancer" | "Compressor" => {
-                GROUPS[1]
-            }
-            "Overdrive" | "Distortion" | "Guitar amp" | "Speaker simulator" | "Lo-fi compress" => {
-                GROUPS[3]
-            }
-            "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Tape echo" | "Room & hall" => {
-                GROUPS[4]
-            }
-            "Pitch shifter" => GROUPS[5],
+            "Equalizer" | "Spectrum" | "Isolator" | "Low boost" | "Enhancer" | "Compressor"
+            | "Limiter" => GROUPS[1],
+            "Overdrive" | "Distortion" | "VS overdrive" | "VS distortion" | "Guitar amp"
+            | "Speaker simulator" | "Lo-fi compress" | "Lo-fi noise" => GROUPS[3],
+            "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Long delay" | "Analog delay"
+            | "Analog long delay" | "Shuffle delay" | "Reverse delay" | "Chorus → delay"
+            | "Tape echo" | "Room & hall" | "Sympathetic reso" => GROUPS[4],
+            "2-voice pitch shifter" | "Pitch shifter" => GROUPS[5],
             _ => GROUPS[2],
         }
     }
@@ -844,6 +1154,36 @@ impl EffectType {
     #[must_use]
     pub fn section(&self, param: &Param) -> &'static str {
         match (self.name, param.label) {
+            ("Sympathetic reso", label) if label.starts_with("EQ") => "EQ",
+            ("Sympathetic reso", label)
+                if label.starts_with("Pre") || label.starts_with("Peak") =>
+            {
+                "Input"
+            }
+            ("Sympathetic reso", "Depth" | "Damper" | "Damping" | "Low damping" | "Lid") => {
+                "Resonance"
+            }
+            ("Limiter", "Release" | "Threshold" | "Ratio" | "Post gain") => "Limiter",
+            ("VK rotary", "Speed" | "Brake") => "Speed",
+            ("VK rotary", "Spread" | "Cabinet") => "Cabinet",
+            ("VS overdrive" | "VS distortion", "Tone" | "Amp on") => "Drive",
+            ("Pitch shifter", "Pitch" | "Fine") => "Pitch",
+            ("Reverse delay", label) if label.starts_with("Reverse") || label == "Threshold" => {
+                "Reverse"
+            }
+            ("Reverse delay", label) if label.starts_with("Delay") => "Taps",
+            ("Shuffle delay", label) if label.ends_with(" A") || label.ends_with(" B") => "Taps",
+            (
+                "Long delay" | "Analog delay" | "Analog long delay" | "Shuffle delay",
+                "Time" | "Phase" | "Acceleration" | "Shuffle",
+            )
+            | ("Pitch shifter", "Delay" | "Feedback")
+            | ("Chorus → delay", "Time" | "Feedback" | "Damping" | "Delay balance") => "Delay",
+            ("Chorus → delay", "Pre-delay" | "Rate" | "Depth" | "Chorus balance") => "Chorus",
+            ("Lo-fi noise", label) if label.starts_with("Noise") => "Noise",
+            ("Lo-fi noise", label) if label.starts_with("Disc") => "Disc",
+            ("Lo-fi noise", label) if label.starts_with("Hum") => "Hum",
+            ("Infinite phaser", "Mode" | "Speed" | "Resonance") => "Phaser",
             ("Auto wah", "Filter" | "Manual" | "Peak" | "Sensitivity" | "Polarity") => "Wah",
             ("Guitar amp", "Bass" | "Middle" | "Treble" | "Presence") => "Tone",
             ("Guitar amp", "Speaker")
@@ -857,9 +1197,12 @@ impl EffectType {
             ("Isolator", "Low" | "Mid" | "High") => "Bands",
             ("Isolator", label) if label.starts_with("Anti-phase") => "Anti-phase",
             ("Isolator", label) if label.starts_with("Low boost") => "Boost",
-            ("Lo-fi compress", "Pre-filter" | "Lo-fi" | "Post filter" | "Cutoff") => "Lo-fi",
-            ("Pitch shifter", label) if label.ends_with(" 1") => "Voice 1",
-            ("Pitch shifter", label) if label.ends_with(" 2") => "Voice 2",
+            (
+                "Lo-fi compress" | "Lo-fi noise",
+                "Pre-filter" | "Lo-fi" | "Post filter" | "Cutoff",
+            ) => "Lo-fi",
+            ("2-voice pitch shifter", label) if label.ends_with(" 1") => "Voice 1",
+            ("2-voice pitch shifter", label) if label.ends_with(" 2") => "Voice 2",
             ("Room & hall", "Room" | "Pre-delay" | "Time" | "Damping") => "Reverb",
             ("Equalizer", "Low freq" | "Low gain") => "Low",
             ("Equalizer", "High freq" | "High gain") => "High",
@@ -888,11 +1231,12 @@ impl EffectType {
             ) => "Output",
             ("Tape echo", label) if label.ends_with("pan") => "Heads",
             ("Phaser", "Stages" | "Manual" | "Resonance" | "Cross feedback") => "Phaser",
-            ("Slicer" | "Humanizer", "Sync to notes" | "Threshold") => "Trigger",
+            ("Slicer" | "Humanizer" | "Step pan", "Sync to notes" | "Threshold") => "Trigger",
             ("Slicer", _) => "Slicer",
             ("Rotary", _) => "Speed",
             (
-                "Delay" | "Mod delay" | "3-tap delay" | "3D delay",
+                "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Long delay" | "Analog delay"
+                | "Analog long delay" | "Shuffle delay" | "Reverse delay",
                 "Feedback mode" | "Feedback" | "Damping",
             ) => "Feedback",
             (
@@ -1099,41 +1443,49 @@ mod tests {
                 kind.name
             );
         }
-        let names = |number| -> Vec<&str> {
-            super::find(number)
-                .unwrap()
-                .sections()
-                .into_iter()
-                .map(|(name, _)| name)
-                .collect()
-        };
-        assert_eq!(names(55), ["Heads", "Echo", "Tape", "EQ", "Output"]);
-        assert_eq!(names(11), ["Phaser", "Modulation", "EQ", "Output"]);
-        assert_eq!(names(43), ["Delay", "Feedback", "EQ", "Output"]);
-        assert_eq!(names(21), ["Speed", "Woofer", "Tweeter", "Output"]);
-        assert_eq!(names(1), ["Low", "Mid 1", "Mid 2", "High", "Output"]);
-        assert_eq!(names(40), ["Compressor", "EQ", "Output"]);
-        assert_eq!(names(26), ["Delay", "Modulation", "Spread", "Output"]);
-        assert_eq!(
-            names(47),
-            ["Delay", "Feedback", "Tap levels", "EQ", "Output"]
-        );
-        assert_eq!(
-            names(52),
-            ["Delay", "Feedback", "Tap levels", "EQ", "Output"]
-        );
-        assert_eq!(names(8), ["Wah", "Modulation", "EQ", "Output"]);
-        assert_eq!(names(39), ["Pre-amp", "Tone", "Speaker", "Output"]);
-        assert_eq!(names(62), ["Voice 1", "Voice 2", "EQ", "Output"]);
-        assert_eq!(names(64), ["Reverb", "EQ", "Output"]);
-        assert_eq!(names(2), ["Bands", "Output"]);
-        assert_eq!(names(3), ["Bands", "Anti-phase", "Boost", "Output"]);
-        assert_eq!(names(6), ["Pattern", "Modulation", "Filter", "Output"]);
-        assert_eq!(
-            names(9),
-            ["Drive", "Vowels", "Modulation", "Trigger", "EQ", "Output"]
-        );
-        assert_eq!(names(10), ["Speaker", "Output"]);
+    }
+
+    #[test]
+    fn each_type_s_cards_are_named_as_editors_name_them() {
+        let cards: &[(u8, &[&str])] = &[
+            (55, &["Heads", "Echo", "Tape", "EQ", "Output"]),
+            (11, &["Phaser", "Modulation", "EQ", "Output"]),
+            (43, &["Delay", "Feedback", "EQ", "Output"]),
+            (21, &["Speed", "Woofer", "Tweeter", "Output"]),
+            (1, &["Low", "Mid 1", "Mid 2", "High", "Output"]),
+            (40, &["Compressor", "EQ", "Output"]),
+            (26, &["Delay", "Modulation", "Spread", "Output"]),
+            (47, &["Delay", "Feedback", "Tap levels", "EQ", "Output"]),
+            (52, &["Delay", "Feedback", "Tap levels", "EQ", "Output"]),
+            (8, &["Wah", "Modulation", "EQ", "Output"]),
+            (39, &["Pre-amp", "Tone", "Speaker", "Output"]),
+            (62, &["Voice 1", "Voice 2", "EQ", "Output"]),
+            (64, &["Reverb", "EQ", "Output"]),
+            (2, &["Bands", "Output"]),
+            (3, &["Bands", "Anti-phase", "Boost", "Output"]),
+            (6, &["Pattern", "Modulation", "Filter", "Output"]),
+            (
+                9,
+                &["Drive", "Vowels", "Modulation", "Trigger", "EQ", "Output"],
+            ),
+            (10, &["Speaker", "Output"]),
+            (78, &["Resonance", "Input", "EQ", "Output"]),
+            (50, &["Reverse", "Taps", "Feedback", "EQ", "Output"]),
+            (51, &["Delay", "Feedback", "Taps", "EQ", "Output"]),
+            (19, &["Pattern", "Modulation", "Trigger", "Output"]),
+            (75, &["Chorus", "Delay", "Output"]),
+            (56, &["Lo-fi", "Noise", "Disc", "Hum", "EQ", "Output"]),
+            (
+                22,
+                &["Speed", "Woofer", "Tweeter", "Cabinet", "EQ", "Output"],
+            ),
+            (61, &["Pitch", "Delay", "EQ", "Output"]),
+        ];
+        for &(number, want) in cards {
+            let kind = super::find(number).unwrap();
+            let names: Vec<&str> = kind.sections().into_iter().map(|(name, _)| name).collect();
+            assert_eq!(names, want, "{}", kind.name);
+        }
     }
 
     use super::*;
@@ -1194,78 +1546,118 @@ mod tests {
         }
     }
 
+    /// Factory sounds' effects as read from a GO:KEYS (tools/probes/mfx.py
+    /// scan): the type, the sound, its parameters.
+    const FACTORY: [(u8, &str, &[i16]); 29] = [
+        (1, "88StageGrand", &[1, 19, 4, 15, 0, 10, 15, 0, 1, 15, 127]),
+        (4, "Fretless Bs1", &[4, 2, 0, 15, 15, 127]),
+        (7, "JUNO Piano 2", &[100, 50, 23, 17, 127]),
+        (26, "FM EP 1", &[0, 0, 6, 18, 64, 0, 16, 5, 100, 127]),
+        (40, "Crummy Organ", &[0, 100, 4, 18, 15, 127]),
+        (
+            46,
+            "EP Stack",
+            &[
+                1, 600, 7, 1, 600, 4, 0, 59, 17, 0, 10, 18, 20, 90, 25, 18, 50, 127,
+            ],
+        ),
+        (
+            47,
+            "AmbientPiano",
+            &[
+                1, 400, 10, 1, 800, 13, 1, 1200, 15, 64, 16, 127, 127, 127, 15, 15, 15, 127,
+            ],
+        ),
+        (
+            52,
+            "Himalaya Ice",
+            &[
+                1, 1800, 9, 1, 1800, 12, 1, 1800, 14, 69, 16, 64, 64, 40, 0, 30, 15, 20, 127,
+            ],
+        ),
+        (
+            8,
+            "Psycho EP 1",
+            &[1, 26, 26, 28, 0, 0, 98, 12, 49, 0, 15, 15, 127],
+        ),
+        (28, "R&B Organ 1", &[25, 0, 9, 12, 127, 90, 15, 21, 50, 127]),
+        (
+            39,
+            "Dist Bee",
+            &[
+                1, 4, 83, 127, 2, 127, 127, 50, 12, 0, 1, 12, 1, 127, 0, 64, 57,
+            ],
+        ),
+        (57, "LoFi PercOrg", &[1, 5, 1, 13, 25, 16, 100, 55]),
+        (
+            62,
+            "Sax Sect. 1",
+            &[
+                24, 47, 0, 21, 12, 49, 0, 127, 24, 55, 0, 40, 12, 49, 127, 127, 15, 15, 50, 127,
+            ],
+        ),
+        (64, "Farewell", &[3, 0, 110, 14, 15, 15, 30, 127]),
+        (2, "StageEP Trem", &[13, 15, 19, 15, 19, 17, 16, 19, 0, 127]),
+        (3, "Mellow Tron", &[55, 64, 58, 0, 127, 0, 127, 0, 64, 127]),
+        (
+            6,
+            "Trevor's Pad",
+            &[
+                60, 30, 60, 30, 60, 30, 60, 30, 60, 60, 30, 60, 60, 30, 60, 30, 1, 10, 18, 50, 2,
+                2, 40, 0, 127,
+            ],
+        ),
+        (
+            9,
+            "Green Bullet",
+            &[1, 57, 0, 3, 0, 4, 12, 16, 0, 60, 50, 15, 15, 64, 117],
+        ),
+        (10, "StageCabinet", &[8, 1, 127, 65, 80]),
+        (14, "Phase Lead", &[0, 140, 80, 127, 64, 30, 11, 127]),
+        (
+            22,
+            "GT Org Stack",
+            &[
+                0, 0, 8, 140, 97, 77, 107, 18, 170, 107, 87, 127, 10, 15, 15, 107, 1,
+            ],
+        ),
+        (
+            29,
+            "Masked Opera",
+            &[0, 7, 110, 0, 1, 12, 10, 90, 0, 15, 15, 50, 127],
+        ),
+        (37, "SuperDistOrg", &[20, 50, 1, 2, 16, 16, 64, 107]),
+        (38, "Punker 1", &[127, 61, 1, 3, 22, 15, 64, 91]),
+        (41, "Harpsy Clavi", &[32, 64, 3, 12, 15, 15, 45]),
+        (
+            50,
+            "Meditate Pno",
+            &[
+                30, 1, 600, 15, 49, 17, 64, 127, 1, 300, 12, 1, 600, 15, 1, 600, 15, 54, 17, 0,
+                127, 127, 64, 15, 18, 25, 127,
+            ],
+        ),
+        (
+            53,
+            "Repertition",
+            &[0, 250, 12, 10, 59, 17, 15, 15, 50, 127],
+        ),
+        (61, "Scatter", &[36, 100, 0, 500, 12, 59, 30, 15, 50, 127]),
+        (
+            78,
+            "Warm Tune",
+            &[
+                110, 0, 26, 0, 10, 21, 0, 24, 12, 1, 0, 14, 6, 14, 0, 2, 30, 127,
+            ],
+        ),
+    ];
+
     #[test]
     fn the_added_types_write_back_what_factory_sounds_hold() {
         // Each read from a GO:KEYS (tools/probes/mfx.py scan): written back
         // as read, but for the half of a rate or time the keyboard ignores:
         // its own value while it's on a note, its note while it isn't.
-        let sounds: [(u8, &str, &[i16]); 19] = [
-            (1, "88StageGrand", &[1, 19, 4, 15, 0, 10, 15, 0, 1, 15, 127]),
-            (4, "Fretless Bs1", &[4, 2, 0, 15, 15, 127]),
-            (7, "JUNO Piano 2", &[100, 50, 23, 17, 127]),
-            (26, "FM EP 1", &[0, 0, 6, 18, 64, 0, 16, 5, 100, 127]),
-            (40, "Crummy Organ", &[0, 100, 4, 18, 15, 127]),
-            (
-                46,
-                "EP Stack",
-                &[
-                    1, 600, 7, 1, 600, 4, 0, 59, 17, 0, 10, 18, 20, 90, 25, 18, 50, 127,
-                ],
-            ),
-            (
-                47,
-                "AmbientPiano",
-                &[
-                    1, 400, 10, 1, 800, 13, 1, 1200, 15, 64, 16, 127, 127, 127, 15, 15, 15, 127,
-                ],
-            ),
-            (
-                52,
-                "Himalaya Ice",
-                &[
-                    1, 1800, 9, 1, 1800, 12, 1, 1800, 14, 69, 16, 64, 64, 40, 0, 30, 15, 20, 127,
-                ],
-            ),
-            (
-                8,
-                "Psycho EP 1",
-                &[1, 26, 26, 28, 0, 0, 98, 12, 49, 0, 15, 15, 127],
-            ),
-            (28, "R&B Organ 1", &[25, 0, 9, 12, 127, 90, 15, 21, 50, 127]),
-            (
-                39,
-                "Dist Bee",
-                &[
-                    1, 4, 83, 127, 2, 127, 127, 50, 12, 0, 1, 12, 1, 127, 0, 64, 57,
-                ],
-            ),
-            (57, "LoFi PercOrg", &[1, 5, 1, 13, 25, 16, 100, 55]),
-            (
-                62,
-                "Sax Sect. 1",
-                &[
-                    24, 47, 0, 21, 12, 49, 0, 127, 24, 55, 0, 40, 12, 49, 127, 127, 15, 15, 50, 127,
-                ],
-            ),
-            (64, "Farewell", &[3, 0, 110, 14, 15, 15, 30, 127]),
-            (2, "StageEP Trem", &[13, 15, 19, 15, 19, 17, 16, 19, 0, 127]),
-            (3, "Mellow Tron", &[55, 64, 58, 0, 127, 0, 127, 0, 64, 127]),
-            (
-                6,
-                "Trevor's Pad",
-                &[
-                    60, 30, 60, 30, 60, 30, 60, 30, 60, 60, 30, 60, 60, 30, 60, 30, 1, 10, 18, 50,
-                    2, 2, 40, 0, 127,
-                ],
-            ),
-            (
-                9,
-                "Green Bullet",
-                &[1, 57, 0, 3, 0, 4, 12, 16, 0, 60, 50, 15, 15, 64, 117],
-            ),
-            (10, "StageCabinet", &[8, 1, 127, 65, 80]),
-        ];
-        for (number, sound, read) in sounds {
+        for (number, sound, read) in FACTORY {
             let kind = find(number).unwrap_or_else(|| panic!("type {number}"));
             let written = kind.parameters(|index| read_value(&kind.settings[index], read));
             for (slot, (&got, &want)) in written.iter().zip(read).enumerate() {
@@ -1299,7 +1691,10 @@ mod tests {
             in_group("Filter"),
             ["Super filter", "Auto wah", "Step filter", "Humanizer"]
         );
-        assert_eq!(in_group("Pitch"), ["Pitch shifter"]);
+        assert_eq!(
+            in_group("Pitch"),
+            ["2-voice pitch shifter", "Pitch shifter"]
+        );
     }
 
     #[test]

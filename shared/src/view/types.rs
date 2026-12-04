@@ -623,6 +623,9 @@ pub struct GroupView {
     /// For the step LFO, its steps in order, drawn as bars to drag (its
     /// controls are the rest). Empty otherwise.
     pub steps: Vec<ControlView>,
+    /// The value the steps' bars rise or fall from: the step LFO's and a
+    /// step pan's middle, the slicer's bottom.
+    pub steps_from: i16,
 }
 
 /// What a row of the Changed tab puts back.

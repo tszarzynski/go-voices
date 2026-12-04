@@ -250,6 +250,7 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
             .collect(),
         envelope: Vec::new(),
         steps: Vec::new(),
+        steps_from: 0,
     };
     Vec::from([
         card(
@@ -277,6 +278,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         controls,
         envelope: Vec::new(),
         steps: Vec::new(),
+        steps_from: 0,
     };
     // What the unit is for, while there's room: no settings beside it. The
     // keyboard effect's is always there: the keyboard's own Func + red pads
@@ -305,9 +307,18 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
             // A pattern's steps (the slicer's) as bars to draw, as the step
             // LFO's.
             if title == PATTERN {
+                let (note, from) = match kind.map(|kind| kind.name) {
+                    Some("Step pan") => (
+                        "Where each step sits, in turn: above the line right, below it left.",
+                        64,
+                    ),
+                    Some("Step filter") => ("How far the filter opens at each step, in turn.", 0),
+                    _ => ("How loud each slice of the sound is, in turn.", 0),
+                };
                 GroupView {
                     steps: controls,
-                    ..card(title, "", Vec::new())
+                    steps_from: from,
+                    ..card(title, note, Vec::new())
                 }
             } else {
                 card(title, "", controls)

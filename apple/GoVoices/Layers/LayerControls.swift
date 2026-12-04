@@ -2,18 +2,22 @@ import App
 import SwiftUI
 
 /// Steps as bars, as a step sequencer draws them: drag across them to draw
-/// a pattern. The step LFO's go up or down from a centre line; steps that
-/// can't go below nothing (the slicer's) rise from the bottom.
+/// a pattern. Each bar rises or falls from `from`: the step LFO's and a
+/// step pan's middle, the bottom for steps that can't go below nothing
+/// (the slicer's).
 struct StepBars: View {
     let steps: [ControlView]
+    var from: Int16 = 0
+    /// What the steps are, for the tooltip: the step LFO's when empty.
+    var about = ""
     let send: (Event) -> Void
 
     @State private var throttle = Throttle()
 
-    private var hint: String { rising ? Wording.risingStepsHint : Wording.stepsHint }
+    /// From the bottom: higher is more.
+    private var rising: Bool { steps.allSatisfy { $0.min >= from } }
 
-    /// No step below nothing: bars from the bottom, not the centre.
-    private var rising: Bool { steps.allSatisfy { $0.min >= 0 } }
+    private var hint: String { rising ? Wording.risingStepsHint : Wording.stepsHint }
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
@@ -31,23 +35,25 @@ struct StepBars: View {
         GeometryReader { proxy in
             let size = proxy.size
             let width = size.width / CGFloat(max(steps.count, 1))
-            // Where a step of nothing is, and how far a full one reaches.
-            let line = rising ? size.height : size.height / 2
-            let reach = rising ? size.height - GoKeys.tight : size.height / 2 - GoKeys.tight
+            let low = steps.first?.min ?? 0
+            let high = max(steps.first?.max ?? 1, low + 1)
+            // Where a value is drawn, top to bottom.
+            let top = GoKeys.tight
+            let bottom = rising ? size.height : size.height - GoKeys.tight
+            let y = { (value: Int16) in
+                bottom - CGFloat(value - low) / CGFloat(high - low) * (bottom - top)
+            }
+            let line = y(from)
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(GoKeys.dim.opacity(0.4))
                     .frame(height: 1)
-                    .offset(y: line - (rising ? 1 : 0))
+                    .offset(y: min(line, size.height - 1))
                 ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
-                    let share = CGFloat(step.value) / CGFloat(max(step.max, 1))
-                    let height = abs(share) * reach
+                    let tip = y(step.value)
                     Rectangle()
                         .fill(step.edited ? GoKeys.text : GoKeys.keys)
-                        .frame(width: max(width - 3, 1), height: max(height, 1))
-                        .offset(
-                            x: CGFloat(index) * width + 1.5,
-                            y: share >= 0 ? line - max(height, 1) : line
-                        )
+                        .frame(width: max(width - 3, 1), height: max(abs(line - tip), 1))
+                        .offset(x: CGFloat(index) * width + 1.5, y: min(min(line, tip), size.height - 1))
                 }
             }
             // The whole graph takes the drag: the bars and the line alone
@@ -60,8 +66,8 @@ struct StepBars: View {
                     let index = Int((drag.location.x / width).rounded(.down))
                     guard steps.indices.contains(index) else { return }
                     let step = steps[index]
-                    let share = (line - drag.location.y) / reach
-                    let value = Int16((share * CGFloat(step.max)).rounded())
+                    let share = (bottom - drag.location.y) / (bottom - top)
+                    let value = Int16((CGFloat(low) + share * CGFloat(high - low)).rounded())
                     let clamped = min(max(value, step.min), step.max)
                     if clamped != step.value { throttle { send(step.set(clamped)) } }
                 }
@@ -71,9 +77,9 @@ struct StepBars: View {
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .frame(height: GoKeys.s(110))
         .help(tip(
-            rising
-                ? "The slicer's 16 steps: how loud each slice of the sound is, at its rate."
-                : "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth.",
+            about.isEmpty
+                ? "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth."
+                : "The 16 steps, played at the rate. \(about)",
             hint
         ))
         // For VoiceOver, a step each to swipe up or down.

@@ -105,12 +105,68 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - **SH Sqr Lead's own DISTORTION:** the same test on part 2 through MFX2 (its Setup switch already on). Which part the keys were playing wasn't checked, so this needs repeating.
   - **A DISTORTION written by the script** (type 36 and its six parameters, above) into MFX3 is heard.
   - **MFX3 is after MFX1:** only zone 1 was on, part 1 going to MFX1. Toggling part 3's output changed nothing, but switching MFX3's type between DISTORTION and THRU did. So with structure TYPE08, MFX3 processes what comes out of MFX1, and likely MFX2's too.
+- **Found since (3–4 December 2026, `tools/probes/mfx.py`):**
+  - **The Setup switches matter:** an MFX whose switch is off isn't heard.
+  - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Keyboard effect is MFX3, so the pads change it unseen (said in Help and on its card).
+  - **The sends:** a part's chorus and reverb sends take the part before its MFX; an MFX's own sends (`02`/`03`) take what comes out of it. Both count, and they add up.
+  - **The layouts:** a scan of every factory sound's MFX (`mfx scan`, 1,383 sounds) matches the Parameter Guide's lists, slot for slot, with the hidden switch-and-note slots above. A time that can be a note takes 3 slots as a rate does (switch, ms, note).
 - **Not yet known:**
-  - whether the Setup switches do anything. MFX3's was off, and its high-pass SUPER FILTER isn't heard in normal playing. The tests that heard MFX3 had switched it on, so the switch likely matters;
-  - whether the performance pads use MFX3: a filter sweep or the like switched on while a pad is held. If they do, an effect the app puts on MFX3 may be overwritten by a pad, or override it. To check: read MFX3 and its switch while holding each pad;
   - the other 15 structures;
-  - the MFX controls (could the red pad, SYS CTRL 1, drive an MFX setting?);
-  - which types sound right on the GO:KEYS.
+  - the MFX controls (could the red pad, SYS CTRL 1, drive an MFX setting?).
+
+### MFX types the app writes
+
+47 of the 80. Each type's parameters by slot, as the app writes them; "checked against" is a factory sound read from the keyboard that the app's tests write back slot for slot ("factory scan": the first 12, checked against the scan as a whole; "guide only": no factory sound uses it). Not listed: the rest, mostly variants (2-band, 3D and step versions, chained pairs), the vocoder (it needs an input) and types no factory sound uses.
+
+| No. | Guide name | App name | Parameters by slot (0 = byte `11`) | Checked against | Heard |
+|---|---|---|---|---|---|
+| 1 | EQUALIZER | Equalizer | 0 Low freq; 1 Low gain; 2 Mid 1 freq; 3 Mid 1 gain; 4 Mid 1 Q; 5 Mid 2 freq; 6 Mid 2 gain; 7 Mid 2 Q; 8 High freq; 9 High gain; 10 Level | 88StageGrand | yes |
+| 2 | SPECTRUM | Spectrum | 0 250 Hz; 1 500 Hz; 2 1 kHz; 3 1.25 kHz; 4 2 kHz; 5 3.15 kHz; 6 4 kHz; 7 8 kHz; 8 Q; 9 Level | StageEP Trem | yes |
+| 3 | ISOLATOR | Isolator | 0 Low; 1 Mid; 2 High; 3 Anti-phase low; 4 Anti-phase low level; 5 Anti-phase mid; 6 Anti-phase mid level; 7 Low boost; 8 Low boost level; 9 Level | Mellow Tron | yes |
+| 4 | LOW-BOOST | Low boost | 0 Frequency; 1 Boost; 2 Width; 3 Low gain; 4 High gain; 5 Level | Fretless Bs1 | yes |
+| 5 | SUPER-FILTER | Super filter | 0 Filter; 1 Slope; 2 Cutoff; 3 Resonance; 4 Gain; 5 Sweep; 6 Wave; 7–9 Rate (switch, Hz, note); 10 Depth; 11 Attack; 12 Level | factory scan | yes |
+| 6 | STEP-FILTER | Step filter | 0–15 Steps 1–16; 16–18 Rate (switch, Hz, note); 19 Attack; 20 Filter; 21 Slope; 22 Resonance; 23 Gain; 24 Level | Trevor's Pad | yes |
+| 7 | ENHANCER | Enhancer | 0 Sensitivity; 1 Amount; 2 Low gain; 3 High gain; 4 Level | JUNO Piano 2 | yes |
+| 8 | AUTO-WAH | Auto wah | 0 Filter; 1 Manual; 2 Peak; 3 Sensitivity; 4 Polarity; 5–7 Rate (switch, Hz, note); 8 Depth; 9 Phase; 10 Low gain; 11 High gain; 12 Level | Psycho EP 1 | yes |
+| 9 | HUMANIZER | Humanizer | 0 Drive on; 1 Drive; 2 Vowel 1; 3 Vowel 2; 4–6 Rate (switch, Hz, note); 7 Depth; 8 Sync to notes; 9 Threshold; 10 Manual; 11 Low gain; 12 High gain; 13 Pan; 14 Level | Green Bullet | yes |
+| 10 | SPEAKER-SIM | Speaker simulator | 0 Speaker type; 1 Mic distance; 2 Mic level; 3 Direct level; 4 Level | StageCabinet | yes |
+| 11 | PHASER | Phaser | 0 Stages; 1 Manual; 2–4 Rate (switch, Hz, note); 5 Depth; 6 Polarity; 7 Resonance; 8 Cross feedback; 9 Mix; 10 Low gain; 11 High gain; 12 Level | factory scan | yes |
+| 14 | INFINITE-PHASER | Infinite phaser | 0 Mode; 1 Speed; 2 Resonance; 3 Mix; 4 Pan; 5 Low gain; 6 High gain; 7 Level | Phase Lead | not yet |
+| 17 | TREMOLO | Tremolo | 0 Wave; 1–3 Rate (switch, Hz, note); 4 Depth; 5 Low gain; 6 High gain; 7 Level | factory scan | yes |
+| 18 | AUTO-PAN | Auto pan | 0 Wave; 1–3 Rate (switch, Hz, note); 4 Depth; 5 Low gain; 6 High gain; 7 Level | factory scan | yes |
+| 19 | STEP-PAN | Step pan | 0–15 Steps 1–16; 16–18 Rate (switch, Hz, note); 19 Attack; 20 Sync to notes; 21 Threshold; 22 Level | guide only | not yet |
+| 20 | SLICER | Slicer | 0–15 Steps 1–16; 16–18 Rate (switch, Hz, note); 19 Attack; 20 Sync to notes; 21 Threshold; 22 Mode; 23 Shuffle; 24 Level | factory scan | yes |
+| 21 | ROTARY | Rotary | 0 Speed; 1 Woofer slow; 2 Woofer fast; 3 Woofer accel; 4 Woofer level; 5 Tweeter slow; 6 Tweeter fast; 7 Tweeter accel; 8 Tweeter level; 9 Separation; 10 Level | factory scan | yes |
+| 22 | VK-ROTARY | VK rotary | 0 Speed; 1 Brake; 2 Woofer slow; 3 Woofer fast; 4 Woofer up; 5 Woofer down; 6 Woofer level; 7 Tweeter slow; 8 Tweeter fast; 9 Tweeter up; 10 Tweeter down; 11 Tweeter level; 12 Spread; 13 Low gain; 14 High gain; 15 Level; 16 Cabinet | GT Org Stack | not yet |
+| 23 | CHORUS | Chorus | 0 Filter; 1 Cutoff; 2 Pre-delay; 3–5 Rate (switch, Hz, note); 6 Depth; 7 Phase; 8 Low gain; 9 High gain; 10 Balance; 11 Level | factory scan | yes |
+| 24 | FLANGER | Flanger | 0 Filter; 1 Cutoff; 2 Pre-delay; 3–5 Rate (switch, Hz, note); 6 Depth; 7 Phase; 8 Feedback; 9 Low gain; 10 High gain; 11 Balance; 12 Level | factory scan | yes |
+| 26 | HEXA-CHORUS | Hexa-chorus | 0 Pre-delay; 1–3 Rate (switch, Hz, note); 4 Depth; 5 Pre-delay spread; 6 Depth spread; 7 Pan spread; 8 Balance; 9 Level | FM EP 1 | yes |
+| 28 | SPACE-D | Space-D | 0 Pre-delay; 1–3 Rate (switch, Hz, note); 4 Depth; 5 Phase; 6 Low gain; 7 High gain; 8 Balance; 9 Level | R&B Organ 1 | yes |
+| 29 | 3D-CHORUS | 3D chorus | 0 Filter; 1 Cutoff; 2 Pre-delay; 3–5 Rate (switch, Hz, note); 6 Depth; 7 Phase; 8 Output mode; 9 Low gain; 10 High gain; 11 Balance; 12 Level | Masked Opera | not yet |
+| 35 | OVERDRIVE | Overdrive | 0 Drive; 1 Amp; 2 Low gain; 3 High gain; 4 Pan; 5 Level | factory scan | yes |
+| 36 | DISTORTION | Distortion | 0 Drive; 1 Amp; 2 Low gain; 3 High gain; 4 Pan; 5 Level | factory scan | yes |
+| 37 | VS-OVERDRIVE | VS overdrive | 0 Drive; 1 Tone; 2 Amp on; 3 Amp; 4 Low gain; 5 High gain; 6 Pan; 7 Level | SuperDistOrg | not yet |
+| 38 | VS-DISTORTION | VS distortion | 0 Drive; 1 Tone; 2 Amp on; 3 Amp; 4 Low gain; 5 High gain; 6 Pan; 7 Level | Punker 1 | not yet |
+| 39 | GUITAR-AMP-SIM | Guitar amp | 0 Pre-amp; 1 Amp type; 2 Volume; 3 Master; 4 Gain; 5 Bass; 6 Middle; 7 Treble; 8 Presence; 9 Bright; 10 Speaker; 11 Speaker type; 12 Mic distance; 13 Mic level; 14 Direct level; 15 Pan; 16 Level | Dist Bee | yes |
+| 40 | COMPRESSOR | Compressor | 0 Attack; 1 Threshold; 2 Post gain; 3 Low gain; 4 High gain; 5 Level | Crummy Organ | yes |
+| 41 | LIMITER | Limiter | 0 Release; 1 Threshold; 2 Ratio; 3 Post gain; 4 Low gain; 5 High gain; 6 Level | Harpsy Clavi | not yet |
+| 43 | DELAY | Delay | 0–2 Left (switch, ms, note); 3–5 Right (switch, ms, note); 6 Left phase; 7 Right phase; 8 Feedback mode; 9 Feedback; 10 Damping; 11 Low gain; 12 High gain; 13 Balance; 14 Level | factory scan | yes |
+| 44 | LONG-DELAY | Long delay | 0–2 Time (switch, ms, note); 3 Phase; 4 Feedback; 5 Damping; 6 Pan; 7 Low gain; 8 High gain; 9 Balance; 10 Level | guide only | not yet |
+| 46 | MOD-DELAY | Mod delay | 0–2 Left (switch, ms, note); 3–5 Right (switch, ms, note); 6 Feedback mode; 7 Feedback; 8 Damping; 9–11 Rate (switch, Hz, note); 12 Depth; 13 Phase; 14 Low gain; 15 High gain; 16 Balance; 17 Level | EP Stack | yes |
+| 47 | 3TAP-PAN-DELAY | 3-tap delay | 0–2 Left (switch, ms, note); 3–5 Right (switch, ms, note); 6–8 Centre (switch, ms, note); 9 Feedback; 10 Damping; 11 Left level; 12 Right level; 13 Centre level; 14 Low gain; 15 High gain; 16 Balance; 17 Level | AmbientPiano | yes |
+| 50 | REVERSE-DELAY | Reverse delay | 0 Threshold; 1–3 Reverse (switch, ms, note); 4 Reverse feedback; 5 Reverse damping; 6 Reverse pan; 7 Reverse level; 8–10 Delay 1 (switch, ms, note); 11–13 Delay 2 (switch, ms, note); 14–16 Delay 3 (switch, ms, note); 17 Feedback; 18 Damping; 19 Delay 1 pan; 20 Delay 2 pan; 21 Delay 1 level; 22 Delay 2 level; 23 Low gain; 24 High gain; 25 Balance; 26 Level | Meditate Pno | not yet |
+| 51 | SHUFFLE-DELAY | Shuffle delay | 0–2 Time (switch, ms, note); 3 Shuffle; 4 Acceleration; 5 Feedback; 6 Damping; 7 Pan A; 8 Pan B; 9 Level A; 10 Level B; 11 Low gain; 12 High gain; 13 Balance; 14 Level | guide only | not yet |
+| 52 | 3D-DELAY | 3D delay | 0–2 Left (switch, ms, note); 3–5 Right (switch, ms, note); 6–8 Centre (switch, ms, note); 9 Feedback; 10 Damping; 11 Left level; 12 Right level; 13 Centre level; 14 Output mode; 15 Low gain; 16 High gain; 17 Balance; 18 Level | Himalaya Ice | yes |
+| 53 | ANALOG-DELAY | Analog delay | 0–2 Time (switch, ms, note); 3 Acceleration; 4 Feedback; 5 Damping; 6 Low gain; 7 High gain; 8 Balance; 9 Level | Repertition | not yet |
+| 54 | ANALOG-LONG-DELAY | Analog long delay | 0–2 Time (switch, ms, note); 3 Acceleration; 4 Feedback; 5 Damping; 6 Pan; 7 Low gain; 8 High gain; 9 Balance; 10 Level | guide only | not yet |
+| 55 | TAPE-ECHO | Tape echo | 0 Heads; 1 Repeat rate; 2 Intensity; 3 Bass; 4 Treble; 5 Head S pan; 6 Head M pan; 7 Head L pan; 8 Distortion; 9 Wow rate; 10 Wow depth; 11 Echo level; 12 Direct level; 13 Level | factory scan | yes |
+| 56 | LOFI-NOISE | Lo-fi noise | 0 Lo-fi; 1 Post filter; 2 Cutoff; 3 Noise; 4 Noise filter; 5 Noise level; 6 Disc; 7 Disc filter; 8 Disc level; 9 Hum; 10 Hum filter; 11 Hum level; 12 Low gain; 13 High gain; 14 Balance; 15 Level | guide only | not yet |
+| 57 | LOFI-COMPRESS | Lo-fi compress | 0 Pre-filter; 1 Lo-fi; 2 Post filter; 3 Cutoff; 4 Low gain; 5 High gain; 6 Balance; 7 Level | LoFi PercOrg | yes |
+| 61 | PITCH-SHIFTER | Pitch shifter | 0 Pitch; 1 Fine; 2–4 Delay (switch, ms, note); 5 Feedback; 6 Low gain; 7 High gain; 8 Balance; 9 Level | Scatter | not yet |
+| 62 | 2VOI-PCH-SHIFTER | 2-voice pitch shifter | 0 Pitch 1; 1 Fine 1; 2–4 Delay 1 (switch, ms, note); 5 Feedback 1; 6 Pan 1; 7 Level 1; 8 Pitch 2; 9 Fine 2; 10–12 Delay 2 (switch, ms, note); 13 Feedback 2; 14 Pan 2; 15 Level 2; 16 Low gain; 17 High gain; 18 Balance; 19 Level | Sax Sect. 1 | yes |
+| 64 | REVERB | Room & hall | 0 Room; 1 Pre-delay; 2 Time; 3 Damping; 4 Low gain; 5 High gain; 6 Balance; 7 Level | Farewell | yes |
+| 75 | CHORUS>DELAY | Chorus → delay | 0 Pre-delay; 1–3 Rate (switch, Hz, note); 4 Depth; 5 Chorus balance; 6–8 Time (switch, ms, note); 9 Feedback; 10 Damping; 11 Delay balance; 12 Level | guide only | not yet |
+| 78 | SYMPATHETIC-RESO | Sympathetic reso | 0 Depth; 1 Damper; 2 Pre low pass; 3 Pre high pass; 4 Peak freq; 5 Peak gain; 6 Peak Q; 7 Damping; 8 Low damping; 9 Lid; 10 EQ low freq; 11 EQ low gain; 12 EQ mid freq; 13 EQ mid gain; 14 EQ mid Q; 15 EQ high freq; 16 EQ high gain; 17 Level | Warm Tune | not yet |
 
 ## Each part's sound: the temporary patch (`11 …`, JUNO-DS layout)
 

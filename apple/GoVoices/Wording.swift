@@ -40,7 +40,7 @@ enum Wording {
 
     /// Under the step LFO's bars, and in their tooltip.
     static var risingStepsHint: String {
-        "\(tap) or drag across the steps to draw them: higher is louder."
+        "\(tap) or drag across the steps to draw them: the higher, the more."
     }
 
     static var stepsHint: String {

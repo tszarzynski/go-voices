@@ -112,8 +112,10 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
   - [x] Part tab: the Effect choice and sends out, a summary line in; Keyboard sheet: Tempo only `#fx-move`
   - [x] Mac app: the sheet, its flow diagram in the Layers blocks' style, a toolbar button `#fx-shell`
   - [x] Help and wording `#fx-help`
-- [ ] Update docs/go-keys-midi.md with each type's slots as checked `#mfx-docs-types`
-- [ ] Commit on a feature branch `#mfx-commit`
+- [x] Update docs/go-keys-midi.md with each type's slots as checked, and what the probes found since (switches, pads, sends, the scan) `#mfx-docs-types`
+- [x] README: the Effects window `#mfx-readme`
+- [ ] README screenshot: retake with the Effects window `#mfx-screenshot`
+- [x] Commit on a feature branch (`mfx`) `#mfx-commit`
 ### Test
 - [x] The device tests written up, with probes for the pads, the sends and the scan: [mfx-device-tests.md](mfx-device-tests.md) `#mfx-device-prep`
 - [ ] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
@@ -123,6 +125,10 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Six more types from the Parameter Guide (pp. 41–55): Auto wah, Space-D, Guitar amp, Lo-fi compress, Pitch shifter, and Room & hall (an effect's own reverb, apart from the shared one); each checked against factory sounds written back as read (the person: "yes all", 4 Dec 2026) `#mfx-six-more`
 - [x] The rest of the guide's filters (pp. 41–43): Spectrum, Isolator, Step filter (its steps as bars, as the slicer's), Humanizer and Speaker simulator; each checked against a factory sound written back as read (the person: "add all of them", 4 Dec 2026) `#mfx-filters`
 - [x] By ear on the keyboard: the five added filters, each heard as named with its main setting changed; the step filter's four filter types in Super filter's order (4 Dec 2026, the person: "fine" for each) `#mfx-filters-heard`
+- [x] 16 more types (the person: "add the suggested ones and the ones from the table", 4 Dec 2026): the most used left (3D chorus, Sympathetic reso, Limiter, VK rotary, VS distortion and overdrive, Pitch shifter, Reverse and Analog delay, Infinite phaser), each checked against a factory sound written back as read; and, from the guide alone (no factory sound uses them), for ambient and house: Long and Analog long delay, Shuffle delay, Step pan, Chorus → delay, Lo-fi noise. The 2-voice shifter is renamed so the one-voice one is Pitch shifter `#mfx-sixteen-more`
+- [x] Step pan's steps as bars either way from the middle; each pattern card says what its steps do `#mfx-step-pan-bars`
+- [ ] By ear on the keyboard: the 16 added types; the guide-only six above all (their slots unchecked) `#mfx-sixteen-more-heard`
+- [x] The seven types first taken from the INTEGRA-7's lists (Equalizer, Low boost, Enhancer, Compressor, Hexa-chorus, Mod delay, 3-tap delay) checked against the JUNO-DS Parameter Guide: each matches, setting for setting (4 Dec 2026) `#mfx-integra-checked`
 - [x] The type menu in groups (Filter, Tone & dynamics, Modulation, Drive & amp, Delay & reverb, Pitch) under headings; each type keeps its value, as presets hold it `#mfx-type-groups`
 - [x] The slicer's 16 steps as bars to draw, as the step LFO's, rising from the bottom (the person: "Slicer pattern editor could use same ui as step wave editor in layers?", 4 Dec 2026) `#mfx-slicer-bars`
 - [x] By ear on the keyboard: the grouped menu, the slicer's bars, and the six added types, each heard as named with its main setting changed (4 Dec 2026, the person: "fine" for each) `#mfx-six-more-heard`

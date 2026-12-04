@@ -188,6 +188,7 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
                 })
                 .map(|&control| layer_control_view(model, control))
                 .collect(),
+            steps_from: 0,
             steps: controls
                 .iter()
                 .filter(|control| control.is_step())
@@ -459,6 +460,7 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
                 .collect(),
             envelope: Vec::new(),
             steps: Vec::new(),
+            steps_from: 0,
         })
         .collect()
 }

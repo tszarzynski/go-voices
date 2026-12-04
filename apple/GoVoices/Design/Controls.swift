@@ -337,7 +337,7 @@ struct ControlGrid: View {
             }
         }
         if !group.steps.isEmpty {
-            StepBars(steps: group.steps, send: send)
+            StepBars(steps: group.steps, from: group.stepsFrom, about: group.note, send: send)
                 .layoutValue(key: GridSpan.self, value: 6)
         }
     }

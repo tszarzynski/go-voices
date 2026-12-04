@@ -444,7 +444,7 @@ fn the_slicer_s_steps_are_bars_to_draw() {
         .find(|group| group.title == "Pattern")
         .unwrap();
     assert_eq!(pattern.controls, []);
-    assert_eq!(pattern.steps.len(), 16);
+    assert_eq!((pattern.steps.len(), pattern.steps_from), (16, 0));
     assert_eq!(
         (
             pattern.steps[0].label.as_str(),
@@ -453,4 +453,18 @@ fn the_slicer_s_steps_are_bars_to_draw() {
         ),
         ("Step 1", 0, 127)
     );
+}
+
+#[test]
+fn a_step_pan_s_bars_go_either_way_from_the_middle() {
+    let mut shell = Shell::connected();
+    let value = type_value(&mut shell, Unit::One, "Step pan");
+    set(&mut shell, Control::EffectType(Unit::One), value);
+    let groups = sheet(&mut shell).groups;
+    let pattern = groups
+        .iter()
+        .find(|group| group.title == "Pattern")
+        .unwrap();
+    assert_eq!((pattern.steps.len(), pattern.steps_from), (16, 64));
+    assert_eq!(pattern.steps[0].text, "L64");
 }
