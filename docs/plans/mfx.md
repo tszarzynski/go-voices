@@ -117,7 +117,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] The Effects window's settings rearranged (4 Dec 2026, from the person's screenshots; "lovely"): the type in one line, label beside its menu; cards in two equal columns, a card in both when its settings don't fit in one, a lone card joined by the next that fits (never the output, which stays last); a row's cards as tall as each other, and a card of choices alone as tall as one with knobs; labels without what their card's title says; two choices other than off and on both shown; an effect's steps across the card, what they do beside them `#mfx-layout`
 - [x] Code review of the branch (4 Dec 2026; the person: "yes fix and do as suggested"): a part keeps its effect when parts are removed or added (the default follows a part's place, so a moved or copied part keeps its own as a change); an added part, a reset with the sound's own settings and seamless switching write the effects' sources, before the keys; Compare leaves the part's effect as it is; the effects' sends have tooltips; tried on the keyboard (the person: "removing part keeps correct effects, compare leaves effects", 4 Dec 2026) `#mfx-review-fixes`
 - [x] Layers: the velocity curves (Fixed, 1–7) drawn in their menu, white, with names (Linear … Reverse S), the name shown when closed (the person: "let's do velocity curves only. i like the pictures idea", then "beautiful", 4 Dec 2026) `#velocity-curves`
-- [ ] README screenshot: retake with the Effects window `#mfx-screenshot`
+- [x] README screenshot: the main window again, and the Effects window (the person's, 4 Dec 2026) `#mfx-screenshot`
 - [x] Commit on a feature branch (`mfx`) `#mfx-commit`
 ### Test
 - [x] The device tests written up, with probes for the pads, the sends and the scan: [mfx-device-tests.md](mfx-device-tests.md) `#mfx-device-prep`
@@ -154,6 +154,6 @@ Read against the app at the person's request ("see if we are missing any other i
 - The other 15 MFX structures (effects in series or parallel). `#idea-mfx-structures`
 - Local Switch, off: the app playing the notes, for a stepped (chromatic) glide or an arpeggiator (the GO:KEYS has neither). `#idea-local-off`
 ### Review
-- [ ] The person tries the effects on the keyboard and approves `#mfx-review`
+- [x] The person tries the effects on the keyboard and approves (4 Dec 2026: "push and tag new release") `#mfx-review`
 ### Merge review
-- [ ] The person reviews the pull request and merges `#mfx-merge`
+- [x] Released as 0.7.0: `mfx` fast-forwarded into `main` and tagged `v0.7.0`, at the person's word, without a pull request `#mfx-merge`
