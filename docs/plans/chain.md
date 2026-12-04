@@ -20,7 +20,7 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - **Structure:** Performance Common `37`, 0–15 for TYPE01–16. This GO:KEYS reads TYPE08: MFX1 and MFX2 side by side, both into MFX3. TYPE11 is MFX1 → MFX2 → MFX3 (JUNO-DS Parameter Guide p. 24).
 - **Heard (4 Dec 2026, `tools/probes/mfx.py chain`):** in TYPE11, a part into MFX2 skips MFX1; what goes into MFX1 comes out through MFX3. A part's Output MFX Select (part `20`: 0–2) is where it joins.
 - **The app's "No effect"** already writes MFX3 (2): in Split straight to the keyboard effect, in Chain Effect 3 only. So the part's setting keeps one meaning, its entry point.
-- **Not known yet:** whether MFX1's and MFX2's own chorus and reverb sends still go to the chorus and reverb in TYPE11, or only the last's.
+- **Sends mid-chain (heard, 4 Dec 2026):** MFX1's own reverb send still works in TYPE11 with MFX1 first in the chain: at 127 a tail, at 0 none.
 
 ## Approach
 **Core.**
@@ -37,6 +37,10 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 ## Decisions
 - Only Split (TYPE08) and Chain (TYPE11): the other chain orders are the same chain with the slots' types swapped, and the side-by-side mixes add little (the person: "do we need all of them though", 4 Dec 2026).
 
+## Known issues (parked, 4 Dec 2026: the person agreed to note them and go on)
+- in Chain, an effect left to "Sound's" that no part joins still copies some part's sound's effect, and the parts joining before it go through it: heard, with Effect 2 copying the spare part 5 (sin(EP)) and then part 1, Fonky Fonky changed. Switching it off (`01 00 00 0B` = 0) didn't take the copy away; not tried further. Way out if needed: no "Sound's" for a later effect in Chain. `#chain-sound-s-idle`
+- Not understood: in Chain, with Fuzz Gtr written to the spare part 5 (keys parked) and Effect 2 copying it, Fonky Fonky on part 1 was silent; in Split, sound. Still silent with Effect 2 switched off, and with it its own settings, type Thru (source 0). `#chain-silent-spare`
+
 ## Tasks
 ### Plan
 - [x] Find where a part joins the chain, by ear (`tools/probes/mfx.py chain`) `#chain-probe`
@@ -45,13 +49,11 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - [x] Names and choices in Chain: Effect 3, the part's choices, the Part tab's line, help `#chain-names`
 - [x] Control channels in Chain `#chain-channels-code`
 - [x] The Effects window: the switch, and the chain drawn `#chain-ui`
-- [ ] README, help, docs/go-keys-midi.md `#chain-docs`
-- [ ] Commit on a feature branch (`chain`) `#chain-commit`
+- [x] README, help, docs/go-keys-midi.md `#chain-docs`
+- [x] Commit on a feature branch (`chain`) `#chain-commit`
 - [x] Found while testing: seamless switching left the old sound playing new notes (with no zone 1–4 on, the GO:KEYS plays part 1); the old part is now parked over note 0 instead of switched off (the person: "works", 4 Dec 2026) `#seamless-parked`
-- [ ] Known issue, parked (4 Dec 2026): in Chain, an effect left to "Sound's" that no part joins still copies some part's sound's effect, and the parts joining before it go through it: heard, with Effect 2 copying the spare part 5 (sin(EP)) and then part 1, Fonky Fonky changed. Switching it off (`01 00 00 0B` = 0) didn't take the copy away; not tried further. Way out if needed: no "Sound's" for a later effect in Chain. `#chain-sound-s-idle`
-- [ ] Known issue, not understood (4 Dec 2026): in Chain, with Fuzz Gtr written to the spare part 5 (keys parked) and Effect 2 copying it, Fonky Fonky on part 1 was silent; in Split, sound. Still silent with Effect 2 switched off, and with it its own settings, type Thru (source 0). `#chain-silent-spare`
 ### Test
-- [ ] `just` passes; unit tests on the bytes, the choices, the view, the channels `#chain-unit`
-- [ ] On the GO:KEYS, by ear, small steps: Chain through all three, from Effect 2, Effect 3 only, the sends; back to Split `#chain-hardware`
+- [x] `just` passes; unit tests on the bytes, the choices, the view, the channels `#chain-unit`
+- [x] On the GO:KEYS, by ear, small steps: Chain through all three, from Effect 2, Effect 3 only, the sends; back to Split `#chain-hardware`
 ### Review
 - [ ] The person tries it with the GO:KEYS `#chain-review`
