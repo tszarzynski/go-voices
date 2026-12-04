@@ -381,6 +381,38 @@ def cmd_pads(kb, args):
         print("Done; nothing was written.")
 
 
+# Which slot holds the distortion and which one part 1 goes into, for
+# each run: named by number only, so the ear isn't led.
+CHAIN_RUNS = {1: (1, 1), 2: (1, 2), 3: (3, 1)}  # run: (distortion in, part into)
+
+
+def cmd_chain(kb, args):
+    """By ear: structure TYPE11 (MFX1 → MFX2 → MFX3), a distortion in one
+    unit and THRU in the others, part 1 into one unit; held for --seconds,
+    then everything put back."""
+    dist, entry = CHAIN_RUNS[args.run]
+    snap = snapshot(kb, [1])
+    path = save(snap)
+    try:
+        kb.write(plus(PERF_SOURCES, 7), [10])  # TYPE11
+        for unit in (1, 2, 3):
+            kb.write(plus(SETUP_MFX, unit - 1), [1])
+            kb.write(plus(PERF_SOURCES, unit - 1), [0])  # the performance's
+            block = distortion_block()
+            kb.write(MFX[unit], block if unit == dist else [0] + block[1:])
+        kb.write(plus(part(1), 0x1C), [127])  # dry send
+        kb.write(plus(part(1), 0x1F), [0])  # into the effects
+        kb.write(plus(part(1), 0x20), [entry - 1])  # which one
+        print(describe("structure now", kb.read(plus(PERF_SOURCES, 7), 1)))
+        print(f"\nRun {args.run}: play now, {args.seconds:g} s.", flush=True)
+        time.sleep(args.seconds)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        restore(kb, snap)
+        print(f"(Snapshot kept in {path}.)")
+
+
 def cmd_listen(kb, args):
     """Read only: prints the controllers and bends the keyboard sends, a
     line each time one moves on to a new value band (or reaches 0 or the
@@ -568,6 +600,9 @@ def main():
     pads.add_argument("--seconds", type=float, default=120.0)
     pads.add_argument("--every", type=float, default=0.3, help="seconds between reads")
     pads.add_argument("--set", type=int, help="first set MFX3 to this type and switch it on (restored after)")
+    chain = sub.add_parser("chain", help="by ear: effects in a row (TYPE11), part 1 into one of them")
+    chain.add_argument("--run", type=int, choices=sorted(CHAIN_RUNS), required=True)
+    chain.add_argument("--seconds", type=float, default=20.0)
     listen = sub.add_parser("listen", help="read only: print the controllers and bends the keyboard sends")
     listen.add_argument("--seconds", type=float, default=20.0)
     sends = sub.add_parser("sends", help="by ear: which reverb send counts for a part through an MFX")
@@ -591,7 +626,7 @@ def main():
         return
     kb = Keyboard(args.port)
     commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
-                "listen": cmd_listen,
+                "listen": cmd_listen, "chain": cmd_chain,
                 "sends": cmd_sends, "scan": cmd_scan}
     commands[args.command](kb, args)
 

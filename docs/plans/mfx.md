@@ -153,6 +153,7 @@ Read against the app at the person's request ("see if we are missing any other i
 - A part's receive switches, Hold above all (the pedal sustaining the right hand, not the bass); they may govern only incoming MIDI, so probe first. `#idea-part-hold`
 - Master EQ (three bands) and master tune, in System. `#idea-master-eq-tune`
 - The other 15 MFX structures (effects in series or parallel). `#idea-mfx-structures`
+  - Discussed 4 Dec 2026: only "Chain" (TYPE11, Effect 1 → 2 → 3) adds something; the other orders are the same chain with the slots' types swapped. Heard: a part's choice is where it joins the chain (Effect 2 skips Effect 1). See docs/go-keys-midi.md.
 - Local Switch, off: the app playing the notes, for a stepped (chromatic) glide or an arpeggiator (the GO:KEYS has neither). `#idea-local-off`
 ### Review
 - [x] The person tries the effects on the keyboard and approves (4 Dec 2026: "push and tag new release") `#mfx-review`
