@@ -74,6 +74,7 @@ From Go:Voices, a person decides what moves what:
   - Each type's controllable settings: the guide's `#` marks, checked against the INTEGRA-7 Editor's lists for the types the two share. The guide's text came out of the PDF in mixed-up columns, so a few were taken from the INTEGRA-7 where it has the same type: Step filter, Phaser, Super filter. Overdrive and Distortion have no Tone on the JUNO-DS. The step types end with Restart steps (Step Reset).
   - Effect controls aren't in the Changed tab, as an effect's other settings aren't: they're keyboard-wide, not the part's.
   - A route of the sound's own: a newly set target moves every playing layer, until some are set apart. Velocity is its first source. The layer switch is a button stepping Off, On, Reverse.
+  - Heard (4 Dec 2026): the silver pad moves an effect setting both ways from its middle (right as the amount's sign, left the other way); with Bend range 0 it moves only the effect. The help says so.
   - Heard (4 Dec 2026): a switch destination (Rotary's Speed) flips each time CC 1 rises past halfway rather than following it; the help says so.
   - The undo of the red pad's claimed route (`stale_routes`) now only undoes CC 1 given for the red pad, so a route of the sound's own keeps its source.
 

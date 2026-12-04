@@ -115,6 +115,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
 - **MFX controls, heard (4 December 2026):**
   - The red pad (CC 1) moving Rotary's Level on Effect 1 and on the keyboard effect (its control channel off before the app set it): quieter while held, back when let go.
   - On a switch (Rotary's Speed, Slow/Fast) a control flips it each time CC 1 rises past halfway, rather than following it: hold for fast, stays fast when let go, the next press slows it.
+  - The silver pad (bend) moving Rotary's Level, amount −63: quieter to the right, louder to the left, both ways from its middle. With the part's Bend range at 0 the pitch stays put and the level still follows.
   - The red pad sends CC 1 back to 0 within half a second of letting go (`tools/probes/mfx.py listen`).
 - **Matrix control from velocity, heard (4 December 2026):** a route from Velocity (102) to Pitch, +63, made hard and soft notes clearly differ in pitch.
 - **Not yet known:**

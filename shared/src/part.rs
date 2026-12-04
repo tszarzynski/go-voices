@@ -907,7 +907,7 @@ impl Control {
             }
             Self::EffectSetting(..) => "A setting of the effect's type.",
             Self::EffectControlSource(..) => {
-                "What moves the setting while you play: the red or silver pad, a pedal, or a controller another keyboard sends."
+                "What moves the setting while you play: the red or silver pad, a pedal, or a controller another keyboard sends. The silver pad works both ways from its middle: right moves the setting as the amount says, left the other way. It bends the pitch too, unless the part's Bend range is 0."
             }
             Self::EffectControlTarget(..) => {
                 "The setting it moves: only these can be. One set to a note value (1/8 …) doesn't move. A switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway: hold for one, again for the other."
