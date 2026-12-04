@@ -331,10 +331,12 @@ fn clean_slate(patch: Vec<u8>) -> Vec<u8> {
     bytes.extend(keyboard_defaults());
     // Every effect the keyboard's own: Effect 1 and 2 the sounds', the
     // keyboard effect off.
-    // (Effect 1's source again, merged with the one waiting.)
-    bytes.extend(go_keys::effect(Unit::One, None));
-    bytes.extend(go_keys::effect(Unit::Two, None));
-    bytes.extend(go_keys::effect(Unit::Keyboard, None));
+    // (Effect 1's source again, merged with the one waiting.) None
+    // listening to the pads.
+    for unit in Unit::ALL {
+        bytes.extend(go_keys::effect(unit, None));
+        bytes.extend(go_keys::effect_channel(unit, None));
+    }
     bytes
 }
 

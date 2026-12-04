@@ -716,6 +716,22 @@ fn an_effect_s_control_moves_one_of_its_type_s_settings() {
 }
 
 #[test]
+fn an_effect_back_to_the_sound_s_own_stops_listening_to_the_pads() {
+    // The GO:KEYS's own: every effect's control channel off (read after
+    // switching it on, 4 December 2026), so a sound's own controls don't
+    // follow the pads.
+    let mut shell = Shell::connected();
+    rotary(&mut shell, Unit::Two);
+    shell.sent.clear();
+    let own = type_value(&mut shell, Unit::Two, "Sound's");
+    set(&mut shell, Control::EffectType(Unit::Two), own);
+    assert!(sent_contains(
+        &shell,
+        &go_keys::effect_channel(Unit::Two, None)
+    ));
+}
+
+#[test]
 fn an_effect_s_controls_follow_its_part_to_the_spare() {
     // The pads send on each playing part's channel: the controls listen on
     // the spare's while it plays.

@@ -88,11 +88,14 @@ pub(super) fn everything(model: &Model) -> Vec<u8> {
 }
 
 /// Effect `unit` as the app has it: its type and settings; or the sound's
-/// own (Effect 1 and 2, taken from the part that picks it), or off.
+/// own (Effect 1 and 2, taken from the part that picks it), or off. The
+/// sound's own or off doesn't follow the pads, as on the GO:KEYS (every
+/// control channel off, read 4 December 2026).
 pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
     let Some(kind) = model.effect(unit) else {
         let mut bytes = go_keys::effect(unit, None);
         bytes.extend(effect_source(model, unit));
+        bytes.extend(go_keys::effect_channel(unit, None));
         return bytes;
     };
     let parameters = kind.parameters(|n| {
@@ -148,7 +151,7 @@ pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
 /// sets: that of the part playing the first part through it (the
 /// keyboard effect: the first part), as the pads send on every playing
 /// part's, a muted one's too; none with no part through it. Left alone for
-/// a sound's own effect.
+/// a sound's own effect, its channel off since [`effect_unit`] wrote it.
 fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
     if model.effect(unit).is_none() {
         return Vec::new();

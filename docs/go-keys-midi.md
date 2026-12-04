@@ -86,7 +86,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
 |---|---|---|
 | `01 00 00 0A–0C` | Setup: MFX1–3 switch | 1, 1, 0 |
 | `10 00 00 30–32` | MFX1–3 source: 0 the performance's settings, n part n's sound's own MFX | 1, 2, 0 |
-| `10 00 00 0D` | MFX1 control channel (16 = off) | not read |
+| `10 00 00 0D` | MFX1 control channel (16 = off) | 16 (read after switching on, 4 Dec 2026) |
 | `10 00 00 35–36` | MFX2–3 control channel (16 = off) | 16, 16 |
 | `10 00 00 37` | MFX structure, how the units connect (0–15 for TYPE01–16) | 7 (TYPE08) |
 | `10 00 02 00` / `08 00` / `0A 00` | MFX1 / MFX2 / MFX3, `91` bytes each | MFX3: SUPER FILTER, high-pass, its switch off |
