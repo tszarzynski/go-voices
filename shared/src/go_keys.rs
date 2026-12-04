@@ -420,12 +420,7 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
         ));
     }
     if any(Target::Chorus) {
-        bytes.extend(chorus(
-            value(Control::ChorusType),
-            value(Control::ChorusDepth),
-            value(Control::ChorusRate),
-            value(Control::ChorusFeedback),
-        ));
+        bytes.extend(chorus(value(Control::ChorusType), value));
     }
     bytes
 }
@@ -446,14 +441,38 @@ const CHORUS: [u8; 3] = [0x10, 0x00, 0x04];
 /// filter, cutoff, pre-delay, the rate's Hz/note switch, the rate in Hz
 /// (0.05 steps) and as a note, depth, phase, feedback. The switch isn't in
 /// the Parameter Guide's list; heard 4 December 2026: depth 127 one place
-/// later was a clear chorus, the guide's order none. Written as heard: no
-/// filter, pre-delay 20 ms, 0.5 Hz, depth 127, phase 90.
-fn chorus(kind: i16, depth: i16, rate: i16, feedback: i16) -> Vec<u8> {
+/// later was a clear chorus, the guide's order none. No filter, phase 90,
+/// no feedback; its pre-delay, rate and depth as set.
+fn chorus(kind: i16, value: impl Fn(Control) -> i16) -> Vec<u8> {
     // Roland's chorus type: 1 CHORUS, 3 GM2 CHORUS.
     let (roland_type, parameters): (u8, &[i16]) = if kind == 1 {
-        (1, &[0, 8, 20, 0, 10, 0, 127, 90, 0])
+        (
+            1,
+            &[
+                0,
+                8,
+                value(Control::JunoPreDelay),
+                0,
+                value(Control::JunoRate),
+                0,
+                value(Control::JunoDepth),
+                90,
+                0,
+            ],
+        )
     } else {
-        (3, &[0, 64, feedback, 80, rate, depth, 0])
+        (
+            3,
+            &[
+                0,
+                64,
+                value(Control::ChorusFeedback),
+                80,
+                value(Control::ChorusRate),
+                value(Control::ChorusDepth),
+                0,
+            ],
+        )
     };
     [
         dt1(at(CHORUS, 0x00), &[roland_type]),

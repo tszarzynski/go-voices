@@ -142,7 +142,30 @@ pub enum Control {
     /// own; or [`CHAIN`], one after another, each part joining at its
     /// effect.
     EffectChain,
+    /// The Juno chorus: how deep it swirls, 0–127.
+    JunoDepth,
+    /// The Juno chorus: how fast it swirls, in 0.05 Hz steps (1–200).
+    JunoRate,
+    /// The Juno chorus: its delay before the swirl, as an MFX pre-delay
+    /// (0–125: 0 to 100 ms).
+    JunoPreDelay,
 }
+
+/// The Juno chorus's rate, as the MFX write theirs.
+const JUNO_RATE: mfx::Param = mfx::Param {
+    label: "Rate",
+    slot: 0,
+    scale: mfx::Scale::Hz,
+    default: 10,
+};
+
+/// The Juno chorus's pre-delay, as the MFX write theirs.
+const JUNO_PRE_DELAY: mfx::Param = mfx::Param {
+    label: "Pre-delay",
+    slot: 0,
+    scale: mfx::Scale::PreDelay,
+    default: 20,
+};
 
 /// The effects side by side, both into the third (TYPE08): the keyboard's
 /// own.
@@ -428,7 +451,7 @@ impl Control {
             )
         },
         Group {
-            note: "Shared by every part. Depth, rate and feedback are the Keyboard's chorus's; the JUNO-DS Chorus has its own.",
+            note: "Shared by every part. GM2 and Juno each have their own depth and rate.",
             ..group(
                 "Chorus",
                 &[
@@ -438,6 +461,9 @@ impl Control {
                     Self::ChorusDepth,
                     Self::ChorusRate,
                     Self::ChorusFeedback,
+                    Self::JunoDepth,
+                    Self::JunoRate,
+                    Self::JunoPreDelay,
                 ],
             )
         },
@@ -469,7 +495,10 @@ impl Control {
             | Self::ChorusLevel
             | Self::ChorusDepth
             | Self::ChorusRate
-            | Self::ChorusFeedback => value(Self::ChorusSwitch) == 1,
+            | Self::ChorusFeedback
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay => value(Self::ChorusSwitch) == 1,
             _ => true,
         }
     }
@@ -485,6 +514,7 @@ impl Control {
             Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
                 value(Self::ChorusType) == 0
             }
+            Self::JunoDepth | Self::JunoRate | Self::JunoPreDelay => value(Self::ChorusType) == 1,
             _ => true,
         }
     }
@@ -567,9 +597,13 @@ impl Control {
             Self::Tempo => Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
             // Performance Common's MFX Structure.
             Self::EffectChain => Target::Keyboard([0x10, 0x00, 0x00, 0x37]),
-            Self::ChorusType | Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
-                Target::Chorus
-            }
+            Self::ChorusType
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay => Target::Chorus,
             Self::AnalogFeel => Target::Sound(LayerControl::AnalogFeel),
             Self::StretchTune => Target::Sound(LayerControl::StretchTune),
             Self::LegatoRetrigger => Target::Sound(LayerControl::LegatoRetrigger),
@@ -681,7 +715,10 @@ impl Control {
             | Self::ReverbFeedback
             | Self::ChorusDepth
             | Self::ChorusRate
-            | Self::ChorusFeedback => (0, 127),
+            | Self::ChorusFeedback
+            | Self::JunoDepth => (0, 127),
+            Self::JunoRate => JUNO_RATE.range(),
+            Self::JunoPreDelay => JUNO_PRE_DELAY.range(),
             Self::ReverbSwitch | Self::ChorusSwitch | Self::ChorusType => (0, 1),
             Self::ReverbType => (0, 8),
             Self::Tempo => (20, 250),
@@ -756,9 +793,13 @@ impl Control {
             Self::ChorusDepth => 19,
             Self::ChorusRate => 3,
             Self::ChorusFeedback => 8,
+            // The Juno chorus as heard (4 December 2026): 0.5 Hz, 2 ms, and
+            // full depth (with the level, below).
+            Self::JunoRate => JUNO_RATE.default,
+            Self::JunoPreDelay => JUNO_PRE_DELAY.default,
             Self::Tempo => 120,
             Self::EffectChain => SPLIT,
-            Self::ChorusLevel => 127,
+            Self::ChorusLevel | Self::JunoDepth => 127,
             // The sound's own: nothing written.
             Self::AnalogFeel => 128,
             Self::StretchTune => 4,
@@ -876,15 +917,18 @@ impl Control {
                 "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer. A part hears either only with its Chorus send up."
             }
             Self::ChorusDepth => {
-                "How wide the keyboard's own chorus swirls: its own is 19; try 60 to 100 for a clearer chorus. Not for Juno, whose settings are fixed for now."
+                "How wide GM2 swirls: the keyboard's own is 19; try 60 to 100 for a clearer chorus."
             }
-            Self::ChorusRate => {
-                "How fast the keyboard's own chorus swirls: its own is a slow 3. Not for Juno."
-            }
+            Self::ChorusRate => "How fast GM2 swirls: the keyboard's own is a slow 3.",
             Self::ChorusFeedback => {
-                "How much of the keyboard's own chorus is fed back into it: more gives a metallic, flanging edge. Not for Juno."
+                "How much of GM2 is fed back into it: more gives a metallic, flanging edge."
             }
             Self::ChorusLevel => "How loud the chorus is, for every part.",
+            Self::JunoDepth => "How wide the Juno chorus swirls.",
+            Self::JunoRate => "How fast the Juno chorus swirls: slow below 1 Hz, a warble above 5.",
+            Self::JunoPreDelay => {
+                "How long before the Juno chorus starts: longer sounds more like a second player."
+            }
             Self::Octave => "Moves this part's notes up or down by octaves.",
             Self::CoarseTune => "Transposes this part in semitones.",
             Self::FineTune => {
@@ -967,8 +1011,9 @@ impl Control {
             Self::Attack => "Attack",
             Self::Decay => "Decay",
             Self::Release => "Release",
-            Self::VibratoRate | Self::ChorusRate => "Rate",
-            Self::VibratoDepth | Self::ChorusDepth => "Depth",
+            Self::VibratoRate | Self::ChorusRate | Self::JunoRate => "Rate",
+            Self::VibratoDepth | Self::ChorusDepth | Self::JunoDepth => "Depth",
+            Self::JunoPreDelay => "Pre-delay",
             Self::VibratoDelay => "Delay",
             Self::ReverbSend | Self::EffectReverb(_) => "Reverb",
             Self::ChorusSend | Self::EffectChorus(_) => "Chorus",
@@ -1077,6 +1122,8 @@ impl Control {
         }
         match (self, value) {
             (Self::Pan, v) => codec::pan(v),
+            (Self::JunoRate, v) => JUNO_RATE.text(v),
+            (Self::JunoPreDelay, v) => JUNO_PRE_DELAY.text(v),
             (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => "Sound's".into(),
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }

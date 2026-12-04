@@ -83,3 +83,80 @@ fn the_chorus_types_are_named_for_what_they_are() {
     // Two types, not off and on: a menu, not a switch.
     assert_eq!(types.kind, ControlKind::Choices);
 }
+
+/// The Juno chorus as written: filter off, cutoff 8, `pre_delay`, the rate
+/// in Hz (its switch 0) at `rate`, its note unused, `depth`, phase 90,
+/// feedback 0.
+fn juno(pre_delay: i16, rate: i16, depth: i16) -> Vec<u8> {
+    let data: Vec<u8> = [0, 8, pre_delay, 0, rate, 0, depth, 90, 0]
+        .into_iter()
+        .flat_map(|value: i16| {
+            let raw = value.cast_unsigned() ^ 0x8000;
+            [12, 8, 4, 0].map(|shift| u8::try_from((raw >> shift) & 0xF).unwrap())
+        })
+        .collect();
+    let mut bytes = go_keys::dt1([0x10, 0x00, 0x04, 0x00], &[1]);
+    bytes.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
+    bytes
+}
+
+fn chorus_card(shell: &mut Shell) -> Vec<ControlView> {
+    effect_settings(shell, EffectBlock::Chorus)
+        .into_iter()
+        .flat_map(|group| group.controls)
+        .collect()
+}
+
+fn set_control(shell: &mut Shell, control: Control, value: i16) {
+    shell.send(Event::SetControl { control, value });
+}
+
+#[test]
+fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
+    let mut shell = Shell::connected();
+    // GM2: its own three.
+    let labels = |card: &[ControlView]| -> Vec<String> {
+        card.iter().map(|control| control.label.clone()).collect()
+    };
+    let gm2 = chorus_card(&mut shell);
+    assert_eq!(
+        labels(&gm2),
+        ["Switch", "Type", "Level", "Depth", "Rate", "Feedback"]
+    );
+
+    // Juno: as heard (2 ms, 0.5 Hz, full depth), each its own setting.
+    shell.sent.clear();
+    set_control(&mut shell, Control::ChorusType, 1);
+    shell.assert_sent(juno(20, 10, 127));
+    let card = chorus_card(&mut shell);
+    assert_eq!(
+        labels(&card),
+        ["Switch", "Type", "Level", "Depth", "Rate", "Pre-delay"]
+    );
+    let text = |card: &[ControlView], label: &str| {
+        card.iter()
+            .find(|control| control.label == label)
+            .unwrap()
+            .text
+            .clone()
+    };
+    assert_eq!(text(&card, "Rate"), "0.50 Hz");
+    assert_eq!(text(&card, "Pre-delay"), "2.0 ms");
+    assert_eq!(text(&card, "Depth"), "127");
+
+    shell.sent.clear();
+    set_control(&mut shell, Control::JunoDepth, 60);
+    shell.assert_sent(juno(20, 10, 60));
+    shell.sent.clear();
+    set_control(&mut shell, Control::JunoRate, 40);
+    shell.assert_sent(juno(20, 40, 60));
+    shell.sent.clear();
+    set_control(&mut shell, Control::JunoPreDelay, 60);
+    shell.assert_sent(juno(60, 40, 60));
+    assert_eq!(text(&chorus_card(&mut shell), "Pre-delay"), "10.0 ms");
+
+    // Kept: a relaunch writes them again.
+    let mut relaunched = Shell::with_settings(shell.saved.clone());
+    relaunched.connect_keyboard();
+    assert!(sent_contains(&relaunched, &juno(60, 40, 60)));
+}
