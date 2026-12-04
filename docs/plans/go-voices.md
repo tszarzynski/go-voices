@@ -349,6 +349,10 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [x] Velocity curves drawn in their menu, with names (Linear … Reverse S) {#velocity-curves}
 - [x] README: the main window again and the Effects window {#readme-0-7}
 
+### Controls (0.8.0, 2026-12-04)
+- [x] Effect controls: a Controls card per effect, up to four controls, each the red pad, bend (both pads) or the pedal moving one of the settings its type lets a control move; heard on a GO:KEYS. The plan and findings: [controls.md](controls.md) {#effect-controls}
+- [x] The sound's other modulation routes editable in Layers, Modulation: source, four targets and amounts, each layer Off, On or Reverse; add and remove; heard on a GO:KEYS {#editable-routes}
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

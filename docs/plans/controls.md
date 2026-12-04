@@ -101,4 +101,6 @@ From Go:Voices, a person decides what moves what:
 - [x] On the GO:KEYS: the red pad moving an effect setting (Effect 1, the keyboard effect), and a route from velocity heard `#ctrl-hardware`
 - [x] `tools/probes/mfx.py listen`: what the pads send, read only `#ctrl-listen`
 ### Review
-- [ ] The person tries both with the GO:KEYS `#ctrl-review`
+- [x] The person tries both with the GO:KEYS (silver pad and Bend range 0 heard; "commit and push new version", 4 Dec 2026) `#ctrl-review`
+### Merge review
+- [x] Released as 0.8.0: `controls` fast-forwarded into `main` and tagged `v0.8.0`, at the person's word, without a pull request `#ctrl-merge`
