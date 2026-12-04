@@ -161,14 +161,16 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
     shell.assert_sent(expected);
 
-    // The JUNO-DS's CHORUS, as heard.
+    // The JUNO-DS's CHORUS, as heard: filter off, cutoff, pre-delay 20 ms,
+    // the rate in Hz (a switch before it, heard 4 December 2026) at 0.5 Hz,
+    // its note unused, depth 127, phase 90, feedback 0.
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::ChorusType,
         value: 1,
     });
     let mut expected = go_keys::dt1([0x10, 0x00, 0x04, 0x00], &[1]);
-    let data: Vec<u8> = [0, 8, 20, 10, 127, 90, 0]
+    let data: Vec<u8> = [0, 8, 20, 0, 10, 0, 127, 90, 0]
         .into_iter()
         .flat_map(param)
         .collect();

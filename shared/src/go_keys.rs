@@ -442,19 +442,22 @@ const CHORUS: [u8; 3] = [0x10, 0x00, 0x04];
 /// Writes the keyboard's chorus: its own GM2 CHORUS (`kind` 0), its
 /// parameters in Roland's GS/GM2 order: pre-LPF, level, feedback,
 /// pre-delay, rate, depth, send to reverb (a GO:KEYS read 0, 64, 8, 80, 3,
-/// 19, 0: that order's defaults); or the JUNO-DS's CHORUS (`kind` 1) as
-/// heard: its first 7 parameters 0, 8, 20, 10, 127, 90, 0 (which is its
-/// rate and depth is unknown).
+/// 19, 0: that order's defaults); or the JUNO-DS's CHORUS (`kind` 1):
+/// filter, cutoff, pre-delay, the rate's Hz/note switch, the rate in Hz
+/// (0.05 steps) and as a note, depth, phase, feedback. The switch isn't in
+/// the Parameter Guide's list; heard 4 December 2026: depth 127 one place
+/// later was a clear chorus, the guide's order none. Written as heard: no
+/// filter, pre-delay 20 ms, 0.5 Hz, depth 127, phase 90.
 fn chorus(kind: i16, depth: i16, rate: i16, feedback: i16) -> Vec<u8> {
     // Roland's chorus type: 1 CHORUS, 3 GM2 CHORUS.
-    let (roland_type, parameters) = if kind == 1 {
-        (1, [0, 8, 20, 10, 127, 90, 0])
+    let (roland_type, parameters): (u8, &[i16]) = if kind == 1 {
+        (1, &[0, 8, 20, 0, 10, 0, 127, 90, 0])
     } else {
-        (3, [0, 64, feedback, 80, rate, depth, 0])
+        (3, &[0, 64, feedback, 80, rate, depth, 0])
     };
     [
         dt1(at(CHORUS, 0x00), &[roland_type]),
-        dt1(at(CHORUS, 0x04), &effect_parameters(&parameters)),
+        dt1(at(CHORUS, 0x04), &effect_parameters(parameters)),
     ]
     .concat()
 }
