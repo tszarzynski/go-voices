@@ -433,10 +433,13 @@ fn picking_a_part_in_the_sheet_edits_it() {
     assert_eq!(labels, ["Effect", "Reverb", "Chorus"], "its sends");
     assert!(shell.view().layout.zones[1].editing);
 
-    // Its settings are the part's: set here, written to part 2.
+    // Its settings are the part's: set here, written to part 2 (the
+    // chorus with part 2's layers opened to it).
     shell.sent.clear();
     set(&mut shell, Control::ChorusSend, 40);
-    shell.assert_sent(go_keys::setting(Scope::Part(2), Control::ChorusSend, 40));
+    let mut expected = go_keys::setting(Scope::Part(2), Control::ChorusSend, 40);
+    expected.extend(go_keys::layers_to_chorus(2));
+    shell.assert_sent(expected);
 
     // The chorus and reverb show their own cards.
     let reverb = settings(&mut shell, EffectBlock::Reverb);

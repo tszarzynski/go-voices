@@ -45,7 +45,18 @@ pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: 
         bytes.extend(go_keys::sound_bytes(model.part(index), &layers));
     }
     bytes.extend(layers::solo_again(model, index));
+    bytes.extend(chorus_layers(model, index));
     bytes
+}
+
+/// A part with its chorus send up: its sound's layers opened to the chorus,
+/// as a new sound's may send it none.
+pub(super) fn chorus_layers(model: &Model, index: usize) -> Vec<u8> {
+    if model.part_value(index, Control::ChorusSend) > 0 {
+        go_keys::layers_to_chorus(model.part(index))
+    } else {
+        Vec::new()
+    }
 }
 
 /// A part's sound and every one of its settings, written to the part it

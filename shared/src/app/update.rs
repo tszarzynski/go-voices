@@ -67,6 +67,7 @@ pub(super) fn set_control(
     if control.sound_s().is_some() && model.sound(model.editing()).is_none() {
         return Command::done();
     }
+    let was = model.value(control);
     let default = model.default_value(control);
     if model.scope(control) == Scope::Keyboard {
         model.touched.insert(control);
@@ -106,6 +107,10 @@ pub(super) fn set_control(
     // (rewired) reach another effect's controls.
     if matches!(control, Control::Effect | Control::EffectChain) {
         bytes.extend(effect_sources(model));
+    }
+    // The chorus turned up from none: the layers opened to it.
+    if control == Control::ChorusSend && was == 0 {
+        bytes.extend(outgoing::chorus_layers(model, model.editing()));
     }
     commit(model, bytes)
 }

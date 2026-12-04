@@ -10,6 +10,7 @@ mod shell;
 
 mod browse;
 mod chain;
+mod chorus;
 mod compare;
 mod effects;
 mod keyboard;

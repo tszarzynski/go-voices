@@ -270,6 +270,23 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
     .collect()
 }
 
+/// Opens every layer of part `part`'s sound to the chorus.
+///
+/// Each tone's chorus send (its output to the MFX, `0D`) at full. Many sounds' layers
+/// send none, and a part's chorus send only scales what they send (heard,
+/// 4 December 2026: JUNO Piano 1's four at 0, no chorus at any part send).
+///
+/// # Panics
+///
+/// If `part` isn't 1–16.
+#[must_use]
+pub fn layers_to_chorus(part: u8) -> Vec<u8> {
+    let sends: Bytes = (1..=layer::LAYERS)
+        .map(|tone| ((tone, 0x0D), 127))
+        .collect();
+    sound_bytes(part, &sends)
+}
+
 /// Writes next to each other, in order, as runs: each write's group (a
 /// sound's block, an address's first three bytes), where in it it starts
 /// and its data. Only writes in the same group join, so a run of a sound's
@@ -659,6 +676,17 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    #[test]
+    fn layers_to_chorus_writes_each_tone_s_chorus_send_to_the_mfx() {
+        assert_eq!(
+            layers_to_chorus(5),
+            [0x20, 0x22, 0x24, 0x26]
+                .into_iter()
+                .flat_map(|tone| dt1([0x12, 0x00, tone, 0x0D], &[127]))
+                .collect::<Vec<_>>()
+        );
+    }
 
     #[test]
     fn an_effect_is_written_as_the_probe_wrote_it() {
