@@ -344,6 +344,11 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [x] Layer pads without their keys text {#layer-pad-keys}
 - [x] The window kept wide enough for the tree, the list and the Edit panel {#min-width}
 
+### Effects (0.7.0, 2026-12-04)
+- [x] The keyboard's multi-effects: an Effects window of how each part's sound flows, 47 of the JUNO-DS's effect types with their settings, each effect's own sends, all heard on a GO:KEYS; the whole plan and its findings are in [mfx.md](mfx.md) {#effects}
+- [x] Velocity curves drawn in their menu, with names (Linear … Reverse S) {#velocity-curves}
+- [x] README: the main window again and the Effects window {#readme-0-7}
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

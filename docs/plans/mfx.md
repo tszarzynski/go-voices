@@ -145,6 +145,14 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Each effect's own Reverb and Chorus sends (MFX bytes `02`/`03`), in its Output card, written with it and kept through a new type; a line from Effect 1 or 2 to what it sends to: the part's sends take it before its effect, the effect's what comes out (heard, 3 Dec 2026; the person: "yes do whatever makes sense") `#fx-effect-sends`
 - [x] With the keyboard: hold each performance pad and read MFX3 and the Setup switches, to see whether the pads use MFX3 `#mfx-pads`
 - [x] Decide how the Keyboard effect lives with Func + red pads, which switch MFX3 and write its third setting unseen: keep it and say so, in Help and on its card (the person agreed, 3 Dec 2026) `#mfx-pads-design`
+### Later: ideas from the JUNO-DS Parameter Guide (4 December 2026, not started)
+Read against the app at the person's request ("see if we are missing any other interesting feature"); none tried on a GO:KEYS yet.
+- The MFX controls: each effect's four control slots, a source (the red pad's CC 1, bend, a SYS CTRL) moving one of its settings (the rotary's speed, a wah, a delay's feedback). The app already writes the blocks. `#idea-mfx-control`
+- The sound's other modulation routes made editable (velocity, LFOs, envelopes, key follow as sources), now shown read-only. `#idea-matrix-routes`
+- A part's receive switches, Hold above all (the pedal sustaining the right hand, not the bass); they may govern only incoming MIDI, so probe first. `#idea-part-hold`
+- Master EQ (three bands) and master tune, in System. `#idea-master-eq-tune`
+- The other 15 MFX structures (effects in series or parallel). `#idea-mfx-structures`
+- Local Switch, off: the app playing the notes, for a stepped (chromatic) glide or an arpeggiator (the GO:KEYS has neither). `#idea-local-off`
 ### Review
 - [ ] The person tries the effects on the keyboard and approves `#mfx-review`
 ### Merge review

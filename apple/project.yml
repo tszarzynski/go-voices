@@ -30,7 +30,7 @@ targetTemplates:
     settings:
       PRODUCT_NAME: GoVoices
       SWIFT_VERSION: "6.0"
-      MARKETING_VERSION: 0.6.1 # as the core's
+      MARKETING_VERSION: 0.7.0 # as the core's
       CURRENT_PROJECT_VERSION: 1
       PRODUCT_BUNDLE_IDENTIFIER: com.tszarzynski.govoices
       OTHER_LDFLAGS: [-w]
