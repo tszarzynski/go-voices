@@ -51,12 +51,26 @@ pub(super) fn kit_view(model: &Model) -> KitView {
     let kit = &model.edited().kit;
     let key = model.key;
     let name = |key: u8| kit.key_name(key).unwrap_or_default();
-    let pads = kit::KEYS
+    // Whole octaves, C to B, from the lowest drum (or the key shown) to the
+    // highest: laid out as the keys are.
+    let drums: Vec<u8> = kit::KEYS
         .filter(|&each| each == key || has_drum(kit, each))
+        .collect();
+    let low = drums
+        .first()
+        .map_or(key, |&low| low - low % 12)
+        .max(*kit::KEYS.start());
+    let high = drums
+        .last()
+        .map_or(key, |&high| high - high % 12 + 11)
+        .min(*kit::KEYS.end());
+    let pads = (low..=high)
         .map(|each| KeyPadView {
             key: each,
             note: go_keys::note_name(each),
             name: name(each),
+            drum: has_drum(kit, each),
+            black: matches!(each % 12, 1 | 3 | 6 | 8 | 10),
             selected: each == key,
             edited: key_edited(kit, each),
         })

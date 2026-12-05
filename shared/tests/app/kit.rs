@@ -187,6 +187,7 @@ fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
     let pads: Vec<(&str, &str, bool)> = kit
         .pads
         .iter()
+        .filter(|pad| pad.drum)
         .map(|pad| (pad.note.as_str(), pad.name.as_str(), pad.selected))
         .collect();
     assert_eq!(pads, [("C2", "Key 36", true), ("D2", "Key 38", false)]);
@@ -255,6 +256,9 @@ fn a_changed_key_is_marked() {
     });
     let kit = kit(&shell);
     assert!(kit.pads[0].edited);
+    // Whole octaves from C2: C2 to B2, a black key among them.
+    assert_eq!(kit.pads.len(), 12);
+    assert!(kit.pads[1].black && !kit.pads[1].drum);
     assert!(kit.groups[0].controls[0].edited);
     assert!(shell.view().editor.unwrap().edited);
 }

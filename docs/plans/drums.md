@@ -44,7 +44,7 @@ The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sa
   - [x] 2b: a key's four waves chosen (step and picker, stereo pairs' right wave, switched on when chosen), reset whole ("it seems to work great", 5 Dec 2026) {#ui-waves}
   - [x] 2c: a Kit window, as Effects ("separate window"): pads in narrow columns beside the key shown, a line per wave (on, step, name, Choose, level, tune, pan), the key's cards in two columns; the Edit panel's tab called Kit, opening it. The person: "a bit disorganised … the tab should be called Kit and maybe open in a separate window"; built: "looks promising but may need some polishing" (5 Dec 2026) {#ui-window}
   - [x] 2d: the Part tab for a kit, by the probe below (no mono, glide, vibrato, scale tunings); envelopes drawn with all their times and levels; tooltips with Roland's names; the Changed tab's Kit list, each change put back alone; Compare plays the kit as made {#ui-next}
-  - [ ] 2e: polish: pads laid out as the keys, horizontally {#ui-polish}
+  - [x] 2e: polish: the keys as the keyboard's, across the top (whole octaves around the drums, names written down them, the mouse wheel scrolls them), the waves as a grid of cards, the key's cards two to a row, envelopes paired: "looks good" (5 Dec 2026) {#ui-polish}
 - [x] Probe, by ear: the Part tab's settings on a kit (`drums.py part --set …`, GM2 Analog Kit on part 1, 5 Dec 2026) {#part-on-kit}
   - **Work on the whole kit:** cutoff ("i think so"), decay ("works"), attack (slowest: "pretty much went silent", the drum ends before it fades in), release ("worked, especially on the kick"), coarse tune (the same drums higher), octave (moves the keys: other drums).
   - **Nothing:** vibrato rate and depth ("no change i think"); drum keys have no LFO.
@@ -53,7 +53,6 @@ The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sa
 - [ ] Electronic starting kits as presets (808, 909, long 808, lo-fi), tuned by ear {#kit-presets}
 
 Noted for later (5 Dec 2026):
-- The pads laid out horizontally, as the keys are ("mimicking keys layout"), in the polish step.
 - Not drums: a mute for each effect, to switch it off without losing its settings ("so i can disable without losing the settings").
 
 Out of scope unless asked: playing a key from the app (the app would send notes).

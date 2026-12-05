@@ -1,5 +1,8 @@
 import App
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 #if os(macOS)
 /// The Kit window: the part being edited's drum kit, beside the main
@@ -74,19 +77,15 @@ private struct KitWindowContent: View {
 }
 #endif
 
-/// A kit: its pads down the left, the key shown's waves and settings
-/// beside them, each scrolling on its own.
+/// A kit: its keys across the top, as the keyboard's, each with its drum;
+/// beneath, the key shown's waves and settings.
 struct KitEditor: View {
     let kit: KitView
     let send: (Event) -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ScrollView {
-                KeyPads(pads: kit.pads, whole: kit.whole, columns: 3, send: send)
-                    .padding(GoKeys.page)
-            }
-            .frame(width: GoKeys.s(380))
+        VStack(alignment: .leading, spacing: 0) {
+            KeyboardPads(pads: kit.pads, whole: kit.whole, send: send)
             ScrollView {
                 KeySettings(kit: kit, send: send)
                     .padding(GoKeys.page)
@@ -96,13 +95,16 @@ struct KitEditor: View {
     }
 }
 
-/// The key shown: its name and Reset, a line for each wave, then its own
-/// settings in cards.
+/// The key shown: its name and Reset, its four waves in a grid of cards,
+/// then its own settings two to a row, the envelopes among them.
 struct KeySettings: View {
     let kit: KitView
     let send: (Event) -> Void
 
     private var shown: KeyPadView? { kit.pads.first(where: \.selected) }
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: GoKeys.s(440)), spacing: GoKeys.page, alignment: .top)]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
@@ -117,24 +119,30 @@ struct KeySettings: View {
                         .inactive(!shown.edited)
                 }
             }
-            if !kit.waves.isEmpty {
-                Card(title: "Waves") {
-                    VStack(alignment: .leading, spacing: GoKeys.page) {
-                        ForEach(kit.waves, id: \.wave) { wave in
-                            WaveLine(wave: wave, send: send)
-                        }
-                    }
-                    .padding(GoKeys.page)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: GoKeys.section) {
+                ForEach(kit.waves, id: \.wave) { wave in
+                    WaveCard(wave: wave, send: send)
                 }
             }
-            ControlGrid(groups: kit.groups, send: send)
+            // Two to a row, in order: an envelope pairs as any card does.
+            ForEach(Array(stride(from: 0, to: kit.groups.count, by: 2)), id: \.self) { first in
+                HStack(alignment: .top, spacing: GoKeys.page) {
+                    ForEach(kit.groups[first ..< min(first + 2, kit.groups.count)], id: \.title) { group in
+                        ControlGrid(groups: [group], send: send)
+                            .frame(maxWidth: .infinity, alignment: .top)
+                    }
+                    if first + 1 == kit.groups.count {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+            }
         }
     }
 }
 
-/// One of a key's waves in a line: on or off, the wave stepped or chosen,
-/// then its level, tune and pan. Faded while it's off.
-private struct WaveLine: View {
+/// One of a key's waves: on or off, the wave stepped or chosen, then its
+/// level, tune and pan. Faded while it's off.
+private struct WaveCard: View {
     let wave: KeyWaveView
     let send: (Event) -> Void
 
@@ -143,50 +151,265 @@ private struct WaveLine: View {
     private var knobs: ArraySlice<ControlView> { wave.group.controls.dropFirst() }
 
     var body: some View {
-        HStack(alignment: .center, spacing: GoKeys.page) {
-            Text("\(wave.wave + 1)").goKeys(.readout, color: GoKeys.dim)
-            if let power {
-                ChoiceCell(control: power, labelled: false) { send(power.set($0)) }
+        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title) {
+            VStack(alignment: .leading, spacing: GoKeys.page) {
+                HStack(spacing: GoKeys.gap) {
+                    if let power {
+                        ChoiceCell(control: power, labelled: false) { send(power.set($0)) }
+                            .fixedSize()
+                    }
+                    ToggleGroup {
+                        Button { send(.stepKeyWave(wave: wave.wave, forward: false)) } label: { Image(systemName: "chevron.left") }
+                            .buttonStyle(EditPadStyle(icon: true))
+                            .help(tip("The wave before, in the list.", "Click to use it."))
+                            .accessibilityLabel("Previous wave")
+                        Button { send(.stepKeyWave(wave: wave.wave, forward: true)) } label: { Image(systemName: "chevron.right") }
+                            .buttonStyle(EditPadStyle(icon: true))
+                            .help(tip("The next wave, in the list.", "Click to use it."))
+                            .accessibilityLabel("Next wave")
+                    }
                     .fixedSize()
-            }
-            HStack(spacing: GoKeys.gap) {
-                ToggleGroup {
-                    Button { send(.stepKeyWave(wave: wave.wave, forward: false)) } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(EditPadStyle(icon: true))
-                        .help(tip("The wave before, in the list.", "Click to use it."))
-                        .accessibilityLabel("Previous wave")
-                    Button { send(.stepKeyWave(wave: wave.wave, forward: true)) } label: { Image(systemName: "chevron.right") }
-                        .buttonStyle(EditPadStyle(icon: true))
-                        .help(tip("The next wave, in the list.", "Click to use it."))
-                        .accessibilityLabel("Next wave")
-                }
-                .fixedSize()
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(wave.edited ? "\(wave.name) · edited" : wave.name).goKeys(.row).lineLimit(1)
-                    Text(wave.detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
-                }
-                .frame(minWidth: GoKeys.s(140), maxWidth: .infinity, alignment: .leading)
-                Button("Choose…") { send(.chooseKeyWave(wave.wave)) }
-                    .buttonStyle(EditPadStyle())
-                    .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
-            }
-            .inactive(!wave.on)
-            .contextMenu {
-                Button("Reset Wave \(wave.wave + 1)") {
-                    send(.resetKeyControl(wave: wave.wave, control: .wave))
-                }
-                .disabled(!wave.edited)
-            }
-            ForEach(Array(knobs), id: \.setting) { control in
-                Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
-                    .frame(width: GoKeys.s(56))
                     .inactive(!wave.on)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(wave.name).goKeys(.row).lineLimit(1)
+                        Text(wave.detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .inactive(!wave.on)
+                    Button("Choose…") { send(.chooseKeyWave(wave.wave)) }
+                        .buttonStyle(EditPadStyle())
+                        .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
+                        .fixedSize()
+                }
+                HStack(spacing: GoKeys.page) {
+                    ForEach(Array(knobs), id: \.setting) { control in
+                        Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .inactive(!wave.on)
             }
+            .padding(GoKeys.page)
+        }
+        .contextMenu {
+            Button("Reset \(wave.title)'s Wave") {
+                send(.resetKeyControl(wave: wave.wave, control: .wave))
+            }
+            .disabled(!wave.edited)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Wave \(wave.wave + 1)")
+        .accessibilityLabel(wave.title)
     }
 }
+
+/// The kit's keys laid out as the keyboard's, whole octaves from the
+/// lowest drum to the highest, scrolling across (the mouse wheel too):
+/// each key its note, and its drum written down it; silver white keys and
+/// dark black ones, the one shown lit, those with no drum dimmed. Hitting
+/// a key on the keyboard shows it here, scrolled to.
+private struct KeyboardPads: View {
+    let pads: [KeyPadView]
+    let whole: Bool
+    let send: (Event) -> Void
+
+    static var white: CGFloat { GoKeys.s(52) }
+    static var whiteHeight: CGFloat { GoKeys.s(176) }
+    static var black: CGFloat { GoKeys.s(30) }
+    static var blackHeight: CGFloat { GoKeys.s(104) }
+    static var gap: CGFloat { GoKeys.s(3) }
+
+    private var whites: [KeyPadView] { pads.filter { !$0.black } }
+    private var blacks: [KeyPadView] { pads.filter(\.black) }
+    private var shown: UInt8? { pads.first(where: \.selected)?.key }
+
+    /// A black key's left edge: centred on the gap after the white keys
+    /// before it.
+    private func left(_ pad: KeyPadView) -> CGFloat {
+        let before = CGFloat(whites.filter { $0.key < pad.key }.count)
+        return before * (Self.white + Self.gap) - Self.gap / 2 - Self.black / 2
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    ZStack(alignment: .topLeading) {
+                        HStack(alignment: .top, spacing: Self.gap) {
+                            ForEach(whites, id: \.key) { pad in
+                                KeyboardKey(pad: pad, send: send)
+                                    .frame(width: Self.white, height: Self.whiteHeight)
+                                    .id(pad.key)
+                            }
+                        }
+                        ForEach(blacks, id: \.key) { pad in
+                            KeyboardKey(pad: pad, send: send)
+                                .frame(width: Self.black, height: Self.blackHeight)
+                                .offset(x: left(pad))
+                                .id(pad.key)
+                        }
+                    }
+                    .padding(.horizontal, GoKeys.page)
+                    .padding(.bottom, GoKeys.gap)
+                }
+                #if os(macOS)
+                .modifier(WheelScrollsAcross())
+                #endif
+                .onAppear { if let shown { proxy.scrollTo(shown, anchor: .center) } }
+                .onChange(of: shown) { _, key in
+                    if let key { withAnimation { proxy.scrollTo(key, anchor: .center) } }
+                }
+            }
+            if !whole {
+                Text("Reading the rest of the kit…")
+                    .goKeys(.detail, color: GoKeys.dim)
+                    .padding(.horizontal, GoKeys.page)
+            }
+        }
+        .padding(.top, GoKeys.page)
+        .padding(.bottom, GoKeys.gap)
+        .background(GoKeys.background)
+    }
+}
+
+/// One key: its drum written down it, in the part a black key leaves
+/// clear on a white one, its note at the bottom.
+private struct KeyboardKey: View {
+    let pad: KeyPadView
+    let send: (Event) -> Void
+
+    private var lit: Pad { Pad.picked(true) }
+
+    private var fill: Color {
+        if pad.selected { return lit.base }
+        if pad.black { return pad.drum ? GoKeys.control : GoKeys.panel }
+        return pad.drum ? Pad.silver.base : GoKeys.keys
+    }
+
+    private var text: Color {
+        if pad.selected { return lit.text }
+        return pad.black ? GoKeys.text : Pad.silver.text
+    }
+
+    private var dim: Color {
+        if pad.selected { return lit.dim }
+        return pad.black ? GoKeys.dim : Pad.silver.dim
+    }
+
+    /// On a white key, the room left of and right of the black keys beside
+    /// it, where its name goes.
+    private var clear: (leading: CGFloat, trailing: CGFloat) {
+        guard !pad.black else { return (0, 0) }
+        let covered = KeyboardPads.black / 2 - KeyboardPads.gap / 2
+        let note = pad.key % 12
+        let blackBefore = [2, 4, 7, 9, 11].contains(note)
+        let blackAfter = [0, 2, 5, 7, 9].contains(note)
+        return (blackBefore ? covered : 0, blackAfter ? covered : 0)
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            if pad.drum {
+                Sideways() {
+                    Text(pad.name)
+                        .goKeys(.detail, color: text)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .rotationEffect(.degrees(90))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.leading, clear.leading)
+                .padding(.trailing, clear.trailing)
+            } else {
+                Spacer(minLength: 0)
+            }
+            Text(pad.edited ? "\(pad.note)·" : pad.note)
+                .goKeys(.readout, color: dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .padding(.vertical, GoKeys.tight + 2)
+        .padding(.horizontal, 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+        .contentShape(Rectangle())
+        .onTapGesture { send(.selectKey(pad.key)) }
+        .help(tip(pad.drum ? "\(pad.note): \(pad.name)." : "\(pad.note): no drum.", "Click to show it, or hit it on the keyboard. Right-click to reset it."))
+        .contextMenu {
+            Button("Reset \(pad.note)") { send(.resetKey(pad.key)) }
+                .disabled(!pad.edited)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { send(.selectKey(pad.key)) }
+    }
+}
+
+/// Its content turned a quarter clockwise, to read top to bottom: laid out
+/// as if the room it's given were turned too.
+private struct Sideways: SwiftUI.Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let size = content.sizeThatFits(ProposedViewSize(width: proposal.height, height: proposal.width))
+        return CGSize(width: size.height, height: size.width)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        guard let content = subviews.first else { return }
+        let turned = ProposedViewSize(width: bounds.height, height: bounds.width)
+        let size = content.sizeThatFits(turned)
+        // Its top (once turned, its start) at the bounds' top.
+        content.place(
+            at: CGPoint(x: bounds.midX, y: bounds.minY + size.width / 2),
+            anchor: .center,
+            proposal: turned
+        )
+    }
+}
+
+#if os(macOS)
+/// Over a view that scrolls across, a mouse wheel turned up or down
+/// scrolls it across.
+private struct WheelScrollsAcross: ViewModifier {
+    @State private var over = Over()
+
+    /// Whether the pointer is over it, read by the wheel's monitor.
+    private final class Over {
+        var inside = false
+        var monitor: Any?
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { over.inside = $0 }
+            .onAppear {
+                let over = over
+                over.monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+                    guard over.inside, abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),
+                          let turned = event.cgEvent?.copy() else { return event }
+                    let pairs: [(CGEventField, CGEventField)] = [
+                        (.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2),
+                        (.scrollWheelEventPointDeltaAxis1, .scrollWheelEventPointDeltaAxis2),
+                    ]
+                    for (down, across) in pairs {
+                        turned.setIntegerValueField(across, value: turned.getIntegerValueField(down))
+                        turned.setIntegerValueField(down, value: 0)
+                    }
+                    turned.setDoubleValueField(
+                        .scrollWheelEventFixedPtDeltaAxis2,
+                        value: turned.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
+                    )
+                    turned.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: 0)
+                    return NSEvent(cgEvent: turned) ?? event
+                }
+            }
+            .onDisappear {
+                if let monitor = over.monitor { NSEvent.removeMonitor(monitor) }
+                over.monitor = nil
+            }
+    }
+}
+#endif
 
 /// The kit's keys with a drum, as pads in rows: each its note and drum,
 /// silver, lit when shown. Click one to show it; right-click to put it
@@ -209,7 +432,7 @@ struct KeyPads: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
             LazyVGrid(columns: grid, alignment: .leading, spacing: GoKeys.tight) {
-                ForEach(pads, id: \.key) { pad in
+                ForEach(pads.filter { $0.drum || $0.selected }, id: \.key) { pad in
                     KeyPad(pad: pad, send: send)
                 }
             }

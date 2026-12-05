@@ -439,7 +439,8 @@ pub struct LayersView {
 pub struct KitView {
     /// The kit's name, as the keyboard has it; empty until it's back.
     pub name: String,
-    /// The keys with a drum, low to high, as far as they're back.
+    /// Every key in whole octaves from the lowest drum to the highest, as
+    /// far as they're back.
     pub pads: Vec<KeyPadView>,
     /// Over the settings: `C2 · 808 Kick 2`.
     pub title: String,
@@ -489,6 +490,10 @@ pub struct KeyWaveView {
 
 /// A key of a kit, for `SelectKey`.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things a key shows"
+)]
 pub struct KeyPadView {
     /// Its MIDI note.
     pub key: u8,
@@ -496,6 +501,10 @@ pub struct KeyPadView {
     pub note: String,
     /// The drum on it: `808 Kick 2`.
     pub name: String,
+    /// It plays a drum: one of its waves is on.
+    pub drum: bool,
+    /// A black key.
+    pub black: bool,
     /// Shown below.
     pub selected: bool,
     /// Changed from the kit's own.

@@ -33,7 +33,7 @@ struct KitContent: View {
     }
 
     private var summary: String {
-        let drums = "\(kit.pads.count) drums"
+        let drums = "\(kit.pads.filter(\.drum).count) drums"
         switch edited {
         case 0: return "\(drums), as the kit has them."
         case 1: return "\(drums), 1 changed."
