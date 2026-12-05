@@ -16,7 +16,7 @@ A set of presets that ship with the app, each a well-known sound from electronic
 | 1 | Organ bass | Robin S, "Show Me Love" (1993 remix) | Korg M1 "Organ 2" | Perc Organ 1, Organ 2, Houze Clavi | Short decay, no release, a little drive, dry |
 | 2 | House piano | Countless 90s piano-house tracks | Korg M1 piano | 88StageGrand, JUNO Piano 1 | Brighter cutoff, short release, chorus, short room |
 | 3 | FM "Lately" bass | 90s deep house and garage | Yamaha TX81Z "Lately Bass" | FM EP 1 (low), Beef FM Bass, Synth Bass 2 | Mono, short decay, low-pass a touch |
-| 26 | Gypsy Woman organ | Crystal Waters, "Gypsy Woman (She's Homeless)" (1991): an M1 organ line with M1 piano on top | Korg M1 organ and piano (the organ preset not named; "Organ 2" likely) | Perc Organ 1, Organ 2 with 88StageGrand or JUNO Piano 1 | Two parts layered (organ + piano, piano quieter); short decay, little release, short room |
+| 26 | Gypsy Woman organ | Crystal Waters, "Gypsy Woman (She's Homeless)" (1991): an M1 organ line with M1 piano on top | Korg M1 organ and piano (the organ preset not named; "Organ 2" likely) | Perc Organ 1, Organ 2 with 88StageGrand or JUNO Piano 1 | Two parts layered (organ + piano, piano quieter); short decay, little release, short room. Heard: the piano fine; Pop Organ 1 the closest organ (5 Dec 2026) |
 | 4 | Deep house chord | Late-80s/90s deep house stabs | Juno/Korg chord memory | Housechord, Sweet House, JUNO-D Maj7 | Short envelope, delay effect synced to tempo, reverb |
 
 ### Acid
