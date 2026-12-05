@@ -275,16 +275,16 @@ pub fn split_zones(split: u8) -> Vec<u8> {
     bytes
 }
 
-pub fn contains(bytes: &[u8], part: &[u8]) -> bool {
-    bytes.windows(part.len()).any(|w| w == part)
+/// What a keyboard is sent first when it connects, Patch Remain switched
+/// on, then `bytes`.
+pub fn on_connect(bytes: Vec<u8>) -> Vec<u8> {
+    let mut sent = go_keys::patch_remain();
+    sent.extend(bytes);
+    sent
 }
 
-/// Seamless switching on, with the GO:KEYS connected and nothing sent yet.
-pub fn seamless() -> Shell {
-    let mut shell = Shell::connected();
-    shell.send(Event::SetSeamless(true));
-    shell.sent.clear();
-    shell
+pub fn contains(bytes: &[u8], part: &[u8]) -> bool {
+    bytes.windows(part.len()).any(|w| w == part)
 }
 
 /// A split of 88StageGrand below JUNO Piano 1, the upper level at 80, saved

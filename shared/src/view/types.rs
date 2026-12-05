@@ -57,8 +57,6 @@ pub struct ViewModel {
     pub channel: u8,
     /// For `SetChannel`: every channel.
     pub channels: Vec<u8>,
-    /// Seamless switching is on (`SetSeamless`).
-    pub seamless: bool,
     /// Listed devices, then [`BluetoothView::found`] ones being connected.
     pub devices: Vec<DeviceView>,
     /// Pairing or scanning for Bluetooth keyboards.

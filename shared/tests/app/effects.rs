@@ -171,23 +171,6 @@ fn a_part_picks_its_effect_and_the_sound_s_own_follows() {
 }
 
 #[test]
-fn seamless_switching_moves_the_sound_s_own_effect_to_the_spare() {
-    let mut shell = seamless();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano));
-    assert!(sent_contains(&shell, &go_keys::effect_source(Unit::One, 5)));
-    shell.sent.clear();
-    shell.send(Event::Next);
-    assert!(sent_contains(&shell, &go_keys::effect_source(Unit::One, 1)));
-
-    // A type picked: the spare's sound doesn't change it.
-    distortion(&mut shell, Unit::One);
-    shell.sent.clear();
-    shell.send(Event::Next);
-    assert!(!sent_contains(&shell, &[0x10, 0x00, 0x00, 0x30]));
-}
-
-#[test]
 fn effects_are_kept_and_written_again() {
     let mut shell = Shell::with_settings(None);
     shell.connect_keyboard();
@@ -731,26 +714,6 @@ fn an_effect_back_to_the_sound_s_own_stops_listening_to_the_pads() {
     assert!(sent_contains(
         &shell,
         &go_keys::effect_channel(Unit::Two, None)
-    ));
-}
-
-#[test]
-fn an_effect_s_controls_follow_its_part_to_the_spare() {
-    // The pads send on each playing part's channel: the controls listen on
-    // the spare's while it plays.
-    let mut shell = seamless();
-    rotary(&mut shell, Unit::One);
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano));
-    assert!(sent_contains(
-        &shell,
-        &go_keys::effect_channel(Unit::One, Some(5))
-    ));
-    shell.sent.clear();
-    shell.send(Event::Next);
-    assert!(sent_contains(
-        &shell,
-        &go_keys::effect_channel(Unit::One, Some(1))
     ));
 }
 

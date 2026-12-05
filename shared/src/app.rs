@@ -114,9 +114,6 @@ pub enum Event {
         /// The part given them.
         to: u8,
     },
-    /// Turn seamless switching on or off: a new sound goes to a spare part,
-    /// so notes still sounding keep their sound.
-    SetSeamless(bool),
     /// Keep what's playing as a new preset.
     SavePreset {
         /// What to call it.
@@ -365,7 +362,7 @@ pub enum Effect {
 /// The app's state, between events.
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things showing or switched on: the editor, the keyboard sheet, a preset's name asked for, seamless switching, editing every layer"
+    reason = "independent things showing or switched on: the editor, the keyboard sheet, a preset's name asked for, a part soloed since launch, editing every layer"
 )]
 pub struct Model {
     pub(crate) catalogue: Catalogue,
@@ -428,8 +425,6 @@ pub struct Model {
     pub(crate) waves: Waves,
     /// The wave picker's search, while it's showing.
     pub(crate) wave_query: Option<String>,
-    /// New sounds go to a spare part, taking turns with the part's own.
-    pub(crate) seamless: bool,
     /// The sound reads asked of the keyboard, their replies still to come.
     pub(crate) reads: layers::Reads,
     /// The presets, in the order they were saved.
@@ -463,7 +458,7 @@ impl Default for Model {
             platform: Platform::default(),
             filters: Filters::default(),
             results,
-            parts: Vec::from([Part::new(0, None)]),
+            parts: Vec::from([Part::new(None)]),
             editing: 0,
             system: Edits::new(),
             own: Edits::new(),
@@ -484,7 +479,6 @@ impl Default for Model {
             copied: None,
             waves: Waves::builtin(),
             wave_query: None,
-            seamless: false,
             reads: layers::Reads::default(),
             presets: Vec::new(),
             loaded: None,
@@ -522,8 +516,7 @@ impl Model {
     }
 
     /// Whose setting `control` is: the part being edited's, or the whole
-    /// keyboard's. Its own part's, for defaults: a part sounds the same on
-    /// its spare.
+    /// keyboard's.
     pub(crate) fn scope(&self, control: Control) -> Scope {
         control.scope(parts::number(self.editing()))
     }
@@ -542,15 +535,10 @@ impl Model {
         joins == at || (self.chained() || unit == Unit::Keyboard) && joins < at
     }
 
-    /// The keyboard part part `index` plays on now.
-    pub(crate) fn part(&self, index: usize) -> u8 {
-        self.parts[index].playing
-    }
-
-    /// The part the part being edited plays on now, for writing `control`;
-    /// or the whole keyboard.
+    /// The part the part being edited plays on, for writing `control`; or
+    /// the whole keyboard.
     fn target(&self, control: Control) -> Scope {
-        control.scope(self.edited().playing)
+        control.scope(parts::number(self.editing()))
     }
 
     /// The edits `control` is among.
@@ -770,7 +758,6 @@ impl GoVoices {
             Event::CopyPartSettings { from, to } => {
                 copy_part_settings(model, usize::from(from), usize::from(to))
             }
-            Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::SoloPart(part) => solo_part(model, usize::from(part)),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),

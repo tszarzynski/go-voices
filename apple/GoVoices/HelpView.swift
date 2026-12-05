@@ -179,7 +179,7 @@ struct HelpView: View {
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
             point("Search", "finds sounds by name in whatever is listed."),
-            point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps)."),
+            point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps). Notes you're holding keep their sound."),
             point("Star a sound", "to keep it in Favourites."),
         ]),
         Topic(icon: "pianokeys", title: "Splits and layers", points: [
@@ -229,7 +229,6 @@ struct HelpView: View {
         ]),
         Topic(icon: "gearshape", title: "The keyboard button", points: [
             point("Keyboards", "to connect, the MIDI channel, and the tempo that synced LFOs and delays follow."),
-            point("Seamless switching:", "notes you're holding keep their sound when you pick another."),
         ]),
         Topic(icon: "textformat.size", title: "The look", points: [
             point("Text Size,", "in the View menu: Compact or Comfortable (⌘− and ⌘=)."),

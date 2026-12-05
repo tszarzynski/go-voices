@@ -30,7 +30,7 @@ fn settings_survive_a_relaunch() {
     assert!(
         relaunched.sent[0]
             .1
-            .starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1")))
+            .starts_with(&on_connect(go_keys::part_patch(1, &patch("JUNO Piano 1"))))
     );
 }
 
@@ -60,7 +60,7 @@ fn settings_that_load_after_a_keyboard_connects_are_sent_to_it() {
     assert!(
         shell.sent[0]
             .1
-            .starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1")))
+            .starts_with(&on_connect(go_keys::part_patch(1, &patch("JUNO Piano 1"))))
     );
 }
 

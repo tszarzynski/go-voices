@@ -235,22 +235,6 @@ fn presets_and_relaunches_keep_modulation_changes() {
 }
 
 #[test]
-fn a_preset_recalled_with_seamless_switching_goes_to_the_idle_part() {
-    let mut shell = seamless();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano)); // now on part 5
-    shell.send(Event::SavePreset { name: "P".into() });
-    shell.sent.clear();
-    shell.send(Event::RecallPreset(shell.view().loaded.unwrap().id));
-    let bytes = &shell.sent[0].1;
-    assert!(
-        bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))),
-        "part 1, not part 5 that's sounding"
-    );
-    assert!(contains(bytes, &go_keys::zone(5, Zone::PARKED)));
-}
-
-#[test]
 fn a_preset_recalled_ends_a_solo() {
     let mut shell = layers_read();
     shell.send(Event::SoloLayer(Some(1)));
@@ -611,20 +595,4 @@ fn revert_goes_back_to_the_preset_as_saved() {
     shell.send(Event::Revert);
     assert_eq!(shell.sent, []);
     assert_eq!(shell.view().layout.zones[0].sound, "JUNO Piano 1");
-}
-
-#[test]
-fn new_with_seamless_switching_goes_to_the_idle_part() {
-    let mut shell = seamless();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::Select(piano)); // now on part 5
-    shell.send(Event::SavePreset { name: "P".into() });
-    shell.sent.clear();
-    shell.send(Event::NewPreset(None));
-    let bytes = &shell.sent[0].1;
-    assert!(
-        bytes.starts_with(&grand_on_1()),
-        "part 1, not part 5 that's sounding"
-    );
-    assert!(contains(bytes, &go_keys::zone(5, Zone::PARKED)));
 }

@@ -38,6 +38,7 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - Only Split (TYPE08) and Chain (TYPE11): the other chain orders are the same chain with the slots' types swapped, and the side-by-side mixes add little (the person: "do we need all of them though", 4 Dec 2026).
 
 ## Known issues (parked, 4 Dec 2026: the person agreed to note them and go on)
+- **5 Dec 2026:** seamless switching and its spare parts are gone (Patch Remain keeps held notes instead), so neither issue below can come from a spare now. To check again on the keyboard.
 - in Chain, an effect left to "Sound's" that no part joins still copies some part's sound's effect, and the parts joining before it go through it: heard, with Effect 2 copying the spare part 5 (sin(EP)) and then part 1, Fonky Fonky changed. Switching it off (`01 00 00 0B` = 0) didn't take the copy away; not tried further. Way out if needed: no "Sound's" for a later effect in Chain. `#chain-sound-s-idle`
 - Not understood: in Chain, with Fuzz Gtr written to the spare part 5 (keys parked) and Effect 2 copying it, Fonky Fonky on part 1 was silent; in Split, sound. Still silent with Effect 2 switched off, and with it its own settings, type Thru (source 0). `#chain-silent-spare`
 

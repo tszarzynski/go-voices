@@ -2,8 +2,7 @@ import App
 import SwiftUI
 
 /// The keyboard: in cards, as Help is. The keyboards to connect and
-/// pairing a Bluetooth one; what's played (the channel, seamless
-/// switching); the tempo. The effects have their own sheet.
+/// pairing a Bluetooth one; what's played (the channel); the tempo. The effects have their own sheet.
 struct DevicesSheet: View {
     let view: ViewModel
     let send: (Event) -> Void
@@ -90,19 +89,12 @@ struct DevicesSheet: View {
         }
     }
 
-    /// How sounds are played: the channel, and seamless switching.
+    /// How sounds are played: the channel.
     private var playing: some View {
         Card(title: "Playing", icon: "music.note") {
             Rows {
                 CardRow(title: "MIDI channel", hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()
-                }
-                CardRow(title: Wording.seamless, hint: Wording.seamlessHint) {
-                    Button(view.seamless ? "On" : "Off") { send(.setSeamless(!view.seamless)) }
-                        .buttonStyle(FlatButtonStyle(on: view.seamless))
-                        .help(tip("\(Wording.seamless): \(Wording.seamlessHint)", "\(Wording.tap) to switch it \(view.seamless ? "off" : "on")."))
-                        .accessibilityLabel(Wording.seamless)
-                        .accessibilityValue(view.seamless ? "On" : "Off")
                 }
             }
         }

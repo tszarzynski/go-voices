@@ -105,7 +105,7 @@ Save the arrangement and bring it back in one tap, from Presets in the tree (eac
 
 ### Also
 
-- **Seamless switching** (optional): notes you're holding keep their sound when you pick a new one.
+- **Held notes keep their sound** when you pick a new one (the keyboard's own Patch Remain, which the app switches on).
 - **Everything is kept** between launches and sent again when the keyboard connects.
 - **Tempo**, in the keyboard sheet: synced LFO rates and layer delays follow it.
 - **Text size** (View › Text Size: Comfortable or Compact, ⌘− and ⌘+) and **theme** (View › Theme: Red, the keyboard's body, or Dark).

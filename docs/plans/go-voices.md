@@ -360,7 +360,9 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [x] Reverb and chorus "Sound's": the first part's sound's own (Performance Common `33`/`34`), following it to its spare; their Level dimmed (the sound's own level is used). Heard {#shared-sound-s}
 - [x] "Layer switch" works: the sound's TMT Control Switch (`28`) on while a route moves it, back as the sound had it otherwise. Heard with the probe {#tmt-control}
 - [x] Temperaments: the System's Scale Tune Switch read on; nothing to do {#scale-tune-switch}
-- [ ] Patch Remain: held notes outlive a sound change (heard). Decide whether it replaces seamless switching's spare parts (5–8), the zone swaps and the parking; check first a pick from the app with seamless off, its settings and layer edits written after the sound {#patch-remain}
+- [x] Patch Remain: held notes outlive a sound change (heard), also picked from the app with the part's settings and layer edits written after the sound (heard: kept; only the effect changes under them, as it did with seamless switching) {#patch-remain}
+- [x] Seamless switching removed (the person: "remove seamless"): no spare parts 5–8, zone swaps or parking, no setting; every pick goes to the part's own keyboard part, and each connect switches Patch Remain on (System Common `07`). Old settings with it on just play normally; parts 5–8 are still switched off on connect, as an earlier version may have left them on {#seamless-removed}
+- [ ] The person tries Chain again: both known issues there involved the spare part 5 {#chain-after-seamless}
 - Not now (the person, 5 Dec 2026): different bend up and down ("sounds niche"). Master tune: already in the Keys card.
 
 ### Review

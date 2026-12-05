@@ -2,9 +2,9 @@
 //! keys. Keys that two parts share play both (a layer); parts side by side
 //! split the keyboard. Each part's keys are set on their own.
 //!
-//! Part `i` (from 0) is the keyboard's part `i + 1`. With seamless
-//! switching it takes turns with a spare, part `i + 5`, so notes still
-//! sounding keep their sound.
+//! Part `i` (from 0) is the keyboard's part `i + 1`. Notes still sounding
+//! keep their sound when it gets a new one: the keyboard's Patch Remain,
+//! which the app switches on (heard, 5 December 2026).
 
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
@@ -22,8 +22,9 @@ use crate::{
 /// The most parts the app plays.
 pub const MOST: usize = 4;
 
-/// The parts the keyboard has from 1 to the spares' last: those the app
-/// switches off when it doesn't play them.
+/// The parts the app switches off when it doesn't play them: its own four,
+/// and the four an earlier version took turns with (seamless switching)
+/// that a keyboard may still have on.
 const USED: RangeInclusive<u8> = 1..=8;
 
 /// One part: its sound, keys, settings and layers.
@@ -40,8 +41,6 @@ pub struct Part {
     pub edits: Edits,
     /// Its sound in the Layers tab.
     pub layers: Layers,
-    /// The keyboard part it plays on now: its own, or its spare.
-    pub playing: u8,
     /// Silenced: its level is 0 on the keyboard, whatever its setting.
     /// Not kept between launches or in presets.
     pub muted: bool,
@@ -51,15 +50,14 @@ pub struct Part {
 }
 
 impl Part {
-    /// Part `index`, playing `sound` on every key.
-    pub fn new(index: usize, sound: Option<usize>) -> Self {
+    /// A part playing `sound` on every key.
+    pub fn new(sound: Option<usize>) -> Self {
         Self {
             sound,
             low: 0,
             high: 127,
             edits: Edits::new(),
             layers: Layers::default(),
-            playing: number(index),
             muted: false,
             soloed: false,
         }
@@ -108,26 +106,9 @@ pub fn number(index: usize) -> u8 {
     u8::try_from(index + 1).unwrap_or(1)
 }
 
-/// The spare part `index` takes turns with.
-pub fn spare(index: usize) -> u8 {
-    number(index) + 4
-}
-
-/// Part `index`'s settings, for defaults: its own part's, wherever it
-/// plays.
+/// Part `index`'s settings, for defaults.
 pub fn scope(index: usize) -> Scope {
     Scope::Part(number(index))
-}
-
-/// Where a part's next sound goes with seamless switching: whichever of
-/// its own part and its spare it isn't playing on.
-pub fn idle(model: &Model, index: usize) -> u8 {
-    let own = number(index);
-    if model.parts[index].playing == own {
-        spare(index)
-    } else {
-        own
-    }
 }
 
 /// Where Split starts the upper part: C4.
@@ -166,7 +147,6 @@ pub fn start(model: &mut Model, layout: Layout) {
     // The next pick is the second part's: the one with no sound of its own
     // yet.
     model.editing = model.parts.len() - 1;
-    renumber(model);
 }
 
 /// Adds a part on every key, layered over the others, which stay as they
@@ -180,7 +160,6 @@ pub fn add(model: &mut Model) -> bool {
     let route = model.part_value(model.editing(), Control::Effect);
     let mut new = model.parts[model.editing()].clone();
     new.play_every_key();
-    new.playing = number(index);
     new.muted = false;
     new.soloed = false;
     model.parts.push(new);
@@ -222,7 +201,6 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     } else {
         editing.min(model.parts.len() - 1)
     };
-    renumber(model);
     for (part, route) in routes.into_iter().enumerate() {
         keep_route(model, part, route);
     }
@@ -241,13 +219,6 @@ fn keep_route(model: &mut Model, index: usize, route: i16) {
     }
 }
 
-/// After parts move: each plays on its own part again.
-fn renumber(model: &mut Model) {
-    for (index, part) in model.parts.iter_mut().enumerate() {
-        part.playing = number(index);
-    }
-}
-
 /// Sets part `index`'s keys, on its own: other parts stay where they are,
 /// so parts can overlap (layered there) or leave keys unplayed. At the
 /// keyboard's ends they take in every key past them.
@@ -262,31 +233,21 @@ pub fn set_keys(model: &mut Model, index: usize, low: u8, high: u8) -> bool {
     changed
 }
 
-/// Which keys each part plays, written to the part it plays on now. With
-/// seamless switching, each spare not in use is switched off.
+/// Which keys each part plays.
 pub fn zones(model: &Model) -> Vec<u8> {
-    let mut bytes: Vec<u8> = model
+    model
         .parts
         .iter()
-        .flat_map(|part| go_keys::zone(part.playing, part.zone()))
-        .collect();
-    if model.seamless {
-        bytes.extend(
-            (0..model.parts.len())
-                .flat_map(|index| go_keys::zone(idle(model, index), Zone::PARKED)),
-        );
-    }
-    bytes
+        .enumerate()
+        .flat_map(|(index, part)| go_keys::zone(number(index), part.zone()))
+        .collect()
 }
 
-/// Every part from 1 to the spares' last that no part plays on, switched
-/// off: after parts move, or when a keyboard connects. Not a spare in use,
-/// which [`zones`] parks.
+/// Every part of [`USED`] that no part plays on, switched off: after parts
+/// move, or when a keyboard connects.
 pub fn others_off(model: &Model) -> Vec<u8> {
-    let parked = |number: u8| {
-        model.seamless && (0..model.parts.len()).any(|index| idle(model, index) == number)
-    };
-    USED.filter(|&number| model.parts.iter().all(|part| part.playing != number) && !parked(number))
-        .flat_map(|number| go_keys::zone(number, Zone::OFF))
+    let playing = model.parts.len();
+    USED.filter(|&part| usize::from(part) > playing)
+        .flat_map(|part| go_keys::zone(part, Zone::OFF))
         .collect()
 }

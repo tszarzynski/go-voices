@@ -651,6 +651,16 @@ pub fn shared_sources(chorus: Option<u8>, reverb: Option<u8>) -> Vec<u8> {
     )
 }
 
+/// Switches on the keyboard's Patch Remain (System Common `07`).
+///
+/// Notes still sounding keep their sound when their part gets a new one.
+/// Heard, 5 December 2026, by program change and by the part's patch
+/// written.
+#[must_use]
+pub fn patch_remain() -> Vec<u8> {
+    dt1([0x02, 0x00, 0x00, 0x07], &[1])
+}
+
 /// Makes keyboard part `part` the only one heard, or (none) every part
 /// heard (Performance Common's Solo Part Select, `0C`).
 #[must_use]
@@ -718,16 +728,6 @@ impl Zone {
     /// Not played.
     pub const OFF: Self = Self {
         on: false,
-        ..Self::FULL
-    };
-
-    /// On, but over no key the keyboard has (note 0 alone): a seamless
-    /// switch's old part, its notes ringing on. Switched off instead, with
-    /// no zone 1–4 on, the GO:KEYS plays part 1 anyway (heard, 4 December
-    /// 2026: with zone 1 off and zone 5 on, part 1 played the keys too).
-    pub const PARKED: Self = Self {
-        low: 0,
-        high: 0,
         ..Self::FULL
     };
 }
@@ -880,7 +880,7 @@ mod tests {
         assert_eq!(
             effect_source(Unit::One, 5),
             dt1([0x10, 0x00, 0x00, 0x30], &[5]),
-            "a spare's sound"
+            "part 5's sound"
         );
     }
 

@@ -133,7 +133,7 @@ pub(super) fn set_control(
 fn sound_again(model: &Model, index: usize) -> Vec<u8> {
     let mut bytes = outgoing::whole_part(model, index);
     bytes.extend(go_keys::setting(
-        Scope::Part(model.part(index)),
+        Scope::Part(parts::number(index)),
         Control::Octave,
         model.part_value(index, Control::Octave),
     ));
@@ -179,13 +179,13 @@ fn as_made(model: &Model, index: usize) -> Vec<u8> {
     let Some(sound) = model.sound(index) else {
         return Vec::new();
     };
-    let scope = Scope::Part(model.part(index));
+    let scope = Scope::Part(parts::number(index));
     // Its effect stays: another may be playing another part's sound's own.
     let defaults: Edits = Control::part_controls()
         .filter(|&control| !matches!(control, Control::Octave | Control::Effect))
         .map(|control| (control, control.default(parts::scope(index))))
         .collect();
-    let mut bytes = go_keys::part_patch(model.part(index), sound);
+    let mut bytes = go_keys::part_patch(parts::number(index), sound);
     bytes.extend(go_keys::settings(scope, &defaults));
     if model.parts[index].muted {
         bytes.extend(level(model, index));
@@ -245,7 +245,10 @@ fn reset_part(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
         }
         return commit(model, bytes);
     }
-    bytes.extend(go_keys::settings(Scope::Part(model.part(index)), &defaults));
+    bytes.extend(go_keys::settings(
+        Scope::Part(parts::number(index)),
+        &defaults,
+    ));
     if model.parts[index].muted {
         bytes.extend(level(model, index));
     }
@@ -292,7 +295,7 @@ pub(super) fn copy_part_settings(
     let mut bytes = if again {
         sound_again(model, to)
     } else {
-        let mut bytes = go_keys::settings(Scope::Part(model.part(to)), &values);
+        let mut bytes = go_keys::settings(Scope::Part(parts::number(to)), &values);
         if model.parts[to].muted {
             bytes.extend(level(model, to));
         }
@@ -341,7 +344,7 @@ pub(super) fn level(model: &Model, index: usize) -> Vec<u8> {
     } else {
         model.part_value(index, Control::Level)
     };
-    go_keys::setting(Scope::Part(part.playing), Control::Level, value)
+    go_keys::setting(Scope::Part(parts::number(index)), Control::Level, value)
 }
 
 /// Picks a patch for the part being edited: sends it to every connected
@@ -356,17 +359,8 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     model.solo = None;
     model.edited_mut().layers.forget();
     played(model, id);
-    if !model.seamless {
-        return commit(model, sound(model, index));
-    }
-    // The spare takes over: notes still sounding on the other part ring on.
-    model.parts[index].playing = parts::idle(model, index);
-    let mut bytes = whole_part(model, index);
-    // An effect playing the part's sound's own follows it to the spare,
-    // before the keys do: the first new notes have it.
-    bytes.extend(effect_sources(model));
-    bytes.extend(parts::zones(model));
-    commit(model, bytes)
+    // Notes still sounding keep their sound: the keyboard's Patch Remain.
+    commit(model, sound(model, index))
 }
 
 /// Puts patch `id` first in the recents.
@@ -523,7 +517,7 @@ fn carry_on(model: &mut Model, pending: Pending) -> Command<Effect, Event> {
 }
 
 /// Plays a preset. Every setting is written, so nothing is left from
-/// before; with seamless switching it goes to the spare parts.
+/// before.
 pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     let Some(setup) = model.preset(id).map(|preset| preset.setup.clone()) else {
         return Command::done();
@@ -549,22 +543,12 @@ fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event>
     commit(model, bytes)
 }
 
-/// Makes the model play `setup` in place of what it played, ending a solo
-/// first (its bytes returned). With seamless switching each part goes to
-/// whichever of its two it isn't sounding on.
+/// Makes the model play `setup` in place of what it played, ending a
+/// layer's solo first (its bytes returned).
 fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
     // A solo ends on the sound it's on, before that sound goes.
     let bytes = layers::end_solo(model);
-    let was_playing: Vec<u8> = model.parts.iter().map(|part| part.playing).collect();
     settings::apply(model, setup);
-    if model.seamless {
-        for (part, &playing) in model.parts.iter_mut().zip(&was_playing) {
-            part.playing = playing;
-        }
-        for index in 0..model.parts.len() {
-            model.parts[index].playing = parts::idle(model, index);
-        }
-    }
     bytes
 }
 
@@ -578,30 +562,6 @@ fn rewritten(model: &Model) -> Vec<u8> {
     ));
     bytes.extend(effect_units(model, true));
     bytes
-}
-
-/// Turns seamless switching on or off. Off, each part goes back to its own
-/// part, with its sound and settings, and the spares' keys go off.
-pub(super) fn set_seamless(model: &mut Model, on: bool) -> Command<Effect, Event> {
-    if on == model.seamless {
-        return Command::done();
-    }
-    model.seamless = on;
-    if on {
-        return commit(model, Vec::new());
-    }
-    let mut bytes = Vec::new();
-    for index in 0..model.parts.len() {
-        if model.part(index) != parts::number(index) {
-            model.parts[index].playing = parts::number(index);
-            bytes.extend(whole_part(model, index));
-        }
-    }
-    // The sources before the keys, for the first notes.
-    bytes.extend(effect_sources(model));
-    bytes.extend(parts::zones(model));
-    bytes.extend(parts::others_off(model));
-    commit(model, bytes)
 }
 
 /// The app starts on `platform`: the settings asked for, the keyboards

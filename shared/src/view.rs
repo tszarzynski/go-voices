@@ -101,7 +101,6 @@ pub fn view_model(model: &Model) -> ViewModel {
         waves: wave_picker(model),
         channel: model.channel,
         channels: CHANNELS.collect(),
-        seamless: model.seamless,
         devices,
         bluetooth: bluetooth_view(model, found),
         status: model.midi.status().cloned(),

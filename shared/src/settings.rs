@@ -47,9 +47,6 @@ pub struct Settings {
     /// The MIDI channel to send on, 1–16.
     #[serde_as(as = "DefaultOnError")]
     pub channel: u8,
-    /// Seamless switching is on.
-    #[serde_as(as = "DefaultOnError")]
-    pub seamless: bool,
     /// What's playing.
     #[serde(flatten)]
     pub setup: Setup,
@@ -279,7 +276,6 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         favourites: model.favourites.iter().filter_map(key_of).collect(),
         recents: model.recents.iter().filter_map(key_of).collect(),
         channel: model.channel,
-        seamless: model.seamless,
         setup: setup(model),
         presets: model.presets.clone(),
         loaded: model.loaded,
@@ -328,7 +324,6 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
     if CHANNELS.contains(&settings.channel) {
         model.channel = settings.channel;
     }
-    model.seamless = settings.seamless;
     model.presets.clone_from(&settings.presets);
     model.loaded = settings
         .loaded
@@ -355,7 +350,7 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
         .map(|(index, kept)| restored_part(model, index, kept))
         .collect();
     if kept.is_empty() {
-        kept.push(Part::new(0, None));
+        kept.push(Part::new(None));
     }
     model.parts = kept;
     model.editing = model.editing();
@@ -364,7 +359,7 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
 
 /// Part `index` as kept, leaving out what's no longer valid.
 fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
-    let mut part = Part::new(index, kept.sound.as_ref().and_then(|key| id(model, key)));
+    let mut part = Part::new(kept.sound.as_ref().and_then(|key| id(model, key)));
     if kept.low <= kept.high && kept.high <= 127 {
         (part.low, part.high) = go_keys::to_ends(kept.low, kept.high);
     }
@@ -511,7 +506,6 @@ mod tests {
         let settings = Settings::from_json(json).unwrap();
         assert_eq!(settings.presets.len(), 1);
         assert_eq!(settings.favourites, ["87.64.1"]);
-        assert!(!settings.seamless);
         assert_eq!(settings.loaded, None);
         assert_eq!(settings.setup.parts, [PartSetup::default()]);
     }

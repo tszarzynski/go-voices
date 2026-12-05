@@ -284,18 +284,6 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
 }
 
 #[test]
-fn sound_s_reverb_follows_the_first_part_to_its_spare() {
-    let mut shell = seamless();
-    set_control(&mut shell, Control::ReverbType, 9);
-    shell.sent.clear();
-    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    assert!(sent_contains(
-        &shell,
-        &go_keys::shared_sources(None, Some(5))
-    ));
-}
-
-#[test]
 fn the_shared_sources_are_left_alone_until_a_type_is_set() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));

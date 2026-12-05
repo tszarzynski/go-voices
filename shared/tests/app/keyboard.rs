@@ -49,7 +49,7 @@ fn a_pick_made_while_disconnected_is_sent_once_a_keyboard_connects() {
     assert!(
         shell.sent[0]
             .1
-            .starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))),
+            .starts_with(&on_connect(go_keys::part_patch(1, &patch("JUNO Piano 1")))),
         "written to part 1 directly, whatever the channel"
     );
 }
@@ -308,4 +308,21 @@ fn a_keyboard_that_connects_gets_every_setting_even_back_at_default() {
     ] {
         assert!(sets(bytes, &setting), "{setting:02X?}");
     }
+}
+
+#[test]
+fn a_keyboard_that_connects_keeps_held_notes_across_picks() {
+    // Patch Remain on first: held notes keep their sound when their part
+    // gets a new one (heard, 5 December 2026).
+    let mut shell = Shell::with_settings(None);
+    shell.connect_keyboard();
+    assert!(shell.sent[0].1.starts_with(&go_keys::patch_remain()));
+
+    // A pick goes to the part's own keyboard part, nothing to a spare.
+    shell.send(Event::AddPart);
+    shell.sent.clear();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    let bytes = &shell.sent[0].1;
+    assert!(bytes.starts_with(&go_keys::part_patch(2, &patch("JUNO Piano 1"))));
+    assert!(!contains(bytes, &go_keys::zone(6, Zone::FULL)));
 }

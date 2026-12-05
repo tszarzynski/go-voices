@@ -29,7 +29,7 @@ pub fn original_of(model: &Model, control: LayerControl, layer: u8) -> Option<i1
 /// Writes these bytes of the part being edited's sound, keeping them as
 /// changes.
 pub(super) fn write(model: &mut Model, bytes: &[(Place, u8)]) -> Vec<u8> {
-    let part = model.part(model.editing());
+    let part = parts::number(model.editing());
     let layers = current_mut(model);
     layers.change(bytes);
     let stale = layers.stale_routes();
@@ -479,7 +479,7 @@ pub fn paste(model: &mut Model, layer: u8) -> Vec<u8> {
 /// changing the sound.
 pub fn solo(model: &mut Model, layer: Option<u8>) -> Vec<u8> {
     let mut bytes = end_solo(model);
-    let part = model.part(model.editing());
+    let part = parts::number(model.editing());
     let Some(layer) = layer.filter(|&layer| layer < LAYERS && current(model).ready()) else {
         return bytes;
     };
@@ -503,13 +503,13 @@ fn switch_bytes(part: u8, on: impl Fn(u8) -> i16) -> Vec<u8> {
 }
 
 /// A solo, written again after part `index`'s sound is (a reconnect, a
-/// channel or seamless change): the sound's own switches would end it on
+/// channel change): the sound's own switches would end it on
 /// the keyboard while the app still shows it.
 pub fn solo_again(model: &Model, index: usize) -> Vec<u8> {
     model
         .solo
         .filter(|_| index == model.editing())
-        .map_or_else(Vec::new, |layer| solo_bytes(model.part(index), layer))
+        .map_or_else(Vec::new, |layer| solo_bytes(parts::number(index), layer))
 }
 
 /// Ends a solo: each layer's switch back as it is.
@@ -517,7 +517,7 @@ pub fn end_solo(model: &mut Model) -> Vec<u8> {
     if model.solo.take().is_none() {
         return Vec::new();
     }
-    let part = model.part(model.editing());
+    let part = parts::number(model.editing());
     let layers = current(model);
     switch_bytes(part, |layer| {
         LayerControl::Switch.value(layer, layers.sound())

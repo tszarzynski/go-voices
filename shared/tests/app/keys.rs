@@ -15,7 +15,8 @@ fn writes_any(shell: &Shell) -> bool {
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
     go_keys::writes(&sent)
         .iter()
-        .any(|(address, _)| address[0] == 0x02)
+        // Not Patch Remain, which every connect switches on.
+        .any(|(address, _)| address[0] == 0x02 && *address != [0x02, 0x00, 0x00, 0x07])
 }
 
 fn sheet(shell: &mut Shell) -> Vec<ControlView> {

@@ -55,8 +55,6 @@ enum Wording {
     /// without one.
     static let connect = "Connect keyboard"
 
-    static let seamless = "Seamless switching"
-    static let seamlessHint = "Held notes keep their sound when you pick a new one. Uses two more of the keyboard's parts; untested with a sustain pedal."
     static let channelHint = "The keyboard listens on channel 1 unless its settings were changed."
 
     /// What to say while no keyboard is listed.

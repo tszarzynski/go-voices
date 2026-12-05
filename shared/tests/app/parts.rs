@@ -155,7 +155,7 @@ fn a_keyboard_that_connects_gets_the_split() {
 
     shell.connect_keyboard();
     let bytes = &shell.sent[0].1;
-    assert!(bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+    assert!(bytes.starts_with(&on_connect(go_keys::part_patch(1, &patch("JUNO Piano 1")))));
     let mut keys = split_zones(60);
     keys.extend(off_from(3));
     assert!(contains(bytes, &keys));

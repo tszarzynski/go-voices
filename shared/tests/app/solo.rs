@@ -50,17 +50,6 @@ fn a_soloed_part_removed_lets_every_part_be_heard() {
 }
 
 #[test]
-fn a_soloed_part_follows_its_sound_to_the_spare() {
-    let mut shell = two_parts();
-    shell.send(Event::SetSeamless(true));
-    shell.send(Event::EditPart(0));
-    shell.send(Event::SoloPart(0));
-    shell.sent.clear();
-    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    assert!(sent_contains(&shell, &go_keys::solo(Some(5))));
-}
-
-#[test]
 fn solo_is_written_again_on_a_reconnect_and_not_kept() {
     let mut shell = two_parts();
     shell.send(Event::SoloPart(0));

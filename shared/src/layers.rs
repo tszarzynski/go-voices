@@ -28,6 +28,7 @@ use crate::{
         self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, RoutePart,
         Section, Sound,
     },
+    parts,
 };
 
 mod edit;

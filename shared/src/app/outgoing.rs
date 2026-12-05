@@ -37,14 +37,17 @@ pub(super) fn keyboard_settings(model: &Model, all: bool) -> Edits {
 /// the keyboard may reset a part's settings when its patch changes.
 pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: &Edits) -> Vec<u8> {
     let mut bytes = patch;
-    bytes.extend(go_keys::settings(Scope::Part(model.part(index)), settings));
+    bytes.extend(go_keys::settings(
+        Scope::Part(parts::number(index)),
+        settings,
+    ));
     // After the settings: a muted part stays silent whatever its level.
     if model.parts[index].muted {
         bytes.extend(level(model, index));
     }
     let layers = model.parts[index].layers.bytes();
     if !layers.is_empty() {
-        bytes.extend(go_keys::sound_bytes(model.part(index), &layers));
+        bytes.extend(go_keys::sound_bytes(parts::number(index), &layers));
     }
     bytes.extend(layers::solo_again(model, index));
     bytes.extend(chorus_layers(model, index));
@@ -56,7 +59,10 @@ pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: 
 /// the Layers tab.
 pub(super) fn chorus_layers(model: &Model, index: usize) -> Vec<u8> {
     if model.part_value(index, Control::ChorusSend) > 0 {
-        go_keys::layers_to_chorus(model.part(index), model.parts[index].layers.chorus_unset())
+        go_keys::layers_to_chorus(
+            parts::number(index),
+            model.parts[index].layers.chorus_unset(),
+        )
     } else {
         Vec::new()
     }
@@ -67,23 +73,22 @@ pub(super) fn chorus_layers(model: &Model, index: usize) -> Vec<u8> {
 pub(super) fn whole_part(model: &Model, index: usize) -> Vec<u8> {
     let patch = model
         .sound(index)
-        .map(|patch| go_keys::part_patch(model.part(index), patch))
+        .map(|patch| go_keys::part_patch(parts::number(index), patch))
         .unwrap_or_default();
     part_bytes(model, index, patch, &every_setting(model, index))
 }
 
 /// A part's new sound and its changed settings. The first part's sound goes
 /// as bank select and program change on the channel, which reaches part 1;
-/// with more parts, or with seamless switching, it's written to its part
-/// directly, like the others.
+/// with more parts, it's written to its part directly, like the others.
 pub(super) fn sound(model: &Model, index: usize) -> Vec<u8> {
     let mut patch = Vec::new();
     if let Some(sound) = model.sound(index) {
-        if index == 0 && !model.seamless {
+        if index == 0 {
             patch.extend(sound.select_bytes(model.channel));
         }
-        if model.parts.len() > 1 || model.seamless {
-            patch.extend(go_keys::part_patch(model.part(index), sound));
+        if model.parts.len() > 1 {
+            patch.extend(go_keys::part_patch(parts::number(index), sound));
         }
     }
     part_bytes(model, index, patch, &model.parts[index].edits)
@@ -146,9 +151,9 @@ pub(super) fn effect_units(model: &Model, all: bool) -> Vec<u8> {
         .collect()
 }
 
-/// Where Effect 1 and 2, left to the sound, take it from: the part that
-/// plays the first part to pick each, its spare while it's switched to it.
-/// Then each effect's control channel, which follows the same part; then
+/// Where Effect 1 and 2, left to the sound, take it from: the first part
+/// to pick each. Then each effect's control channel, which follows the
+/// same part; then
 /// the chorus's and reverb's, the first part's sound's when set to Sound's.
 pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
     let mut bytes: Vec<u8> = [Unit::One, Unit::Two]
@@ -172,7 +177,7 @@ pub(super) fn solo(model: &Model) -> Vec<u8> {
         return Vec::new();
     }
     let soloed = model.parts.iter().position(|part| part.soloed);
-    go_keys::solo(soloed.map(|index| model.part(index)))
+    go_keys::solo(soloed.map(parts::number))
 }
 
 /// Where the chorus and reverb take their type and settings from: the part
@@ -181,7 +186,7 @@ pub(super) fn solo(model: &Model) -> Vec<u8> {
 /// keeps its own otherwise.
 pub(super) fn shared_sources(model: &Model) -> Vec<u8> {
     let sound_s = |control: Control, value: i16| {
-        (model.value(control) == value && !model.parts.is_empty()).then(|| model.part(0))
+        (model.value(control) == value && !model.parts.is_empty()).then(|| parts::number(0))
     };
     let chorus = sound_s(Control::ChorusType, crate::part::SOUND_S_CHORUS);
     let reverb = sound_s(Control::ReverbType, crate::part::SOUND_S_REVERB);
@@ -208,7 +213,7 @@ fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
         Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
         _ => (0..model.parts.len()).find(|&index| model.reaches(index, unit)),
     };
-    go_keys::effect_channel(unit, first.map(|index| model.part(index)))
+    go_keys::effect_channel(unit, first.map(parts::number))
 }
 
 /// Where effect `unit` takes the sound's own from, if it's left to the
@@ -219,15 +224,17 @@ fn effect_source(model: &Model, unit: Unit) -> Vec<u8> {
     }
     (0..model.parts.len())
         .find(|&index| model.part_value(index, Control::Effect) == i16::from(unit.index()))
-        .map(|index| go_keys::effect_source(unit, model.part(index)))
+        .map(|index| go_keys::effect_source(unit, parts::number(index)))
         .unwrap_or_default()
 }
 
-/// Everything a keyboard needs to play as the app has it: every part and
-/// every setting, as they may have changed while it was away, and every
-/// other part off, as it may still be split from before.
+/// Everything a keyboard needs to play as the app has it: Patch Remain on,
+/// which picks rely on for held notes; every part and every setting, as
+/// they may have changed while it was away; and every other part off, as
+/// it may still be split from before.
 pub(super) fn state(model: &Model) -> Vec<u8> {
-    let mut bytes = everything(model);
+    let mut bytes = go_keys::patch_remain();
+    bytes.extend(everything(model));
     bytes.extend(go_keys::settings(
         Scope::Keyboard,
         &keyboard_settings(model, false),

@@ -167,7 +167,7 @@ struct KeyboardButton: View {
             }
         }
         .buttonStyle(FlatButtonStyle(compact: true))
-        .help(tip("The keyboard: its connection, MIDI channel, seamless switching and effects.", "Click to open its settings."))
+        .help(tip("The keyboard: its connection, MIDI channel and effects.", "Click to open its settings."))
         .accessibilityLabel("Keyboard: \(connection.label)")
     }
 }

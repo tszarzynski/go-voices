@@ -47,7 +47,7 @@ pub fn reads(model: &mut Model) -> Vec<u8> {
 /// Asks for part `index`'s sound, unless it's read or being read from the
 /// part it plays on now.
 pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
-    let part = model.part(index);
+    let part = parts::number(index);
     let layers = &mut model.parts[index].layers;
     if layers.ready() || layers.reading == Some(part) {
         return Vec::new();
