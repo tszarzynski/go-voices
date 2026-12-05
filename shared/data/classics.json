@@ -141,6 +141,143 @@
   "system_edits": []
  },
  {
+  "name": "Rip Groove A",
+  "parts": [
+   {
+    "sound": "87.66.81",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Attack",
+      "value": 10
+     },
+     {
+      "control": "Cutoff",
+      "value": 0
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     },
+     {
+      "control": "Resonance",
+      "value": 15
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 35
+     },
+     {
+      "control": "VibratoRate",
+      "value": 10
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Rip Groove B",
+  "parts": [
+   {
+    "sound": "87.66.81",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Attack",
+      "value": 10
+     },
+     {
+      "control": "Cutoff",
+      "value": 15
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     },
+     {
+      "control": "Resonance",
+      "value": 30
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 15
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ },
+ {
+  "name": "Rip Groove C",
+  "parts": [
+   {
+    "sound": "87.66.81",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Attack",
+      "value": 10
+     },
+     {
+      "control": "Cutoff",
+      "value": 5
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     },
+     {
+      "control": "ChorusSend",
+      "value": 100
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 20
+     },
+     {
+      "control": "VibratoRate",
+      "value": -10
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": "ChorusType",
+    "value": 1
+   }
+  ]
+ },
+ {
   "name": "House Organ Bass",
   "parts": [
    {

@@ -18,7 +18,7 @@ fn names(shell: &Shell) -> Vec<String> {
 fn a_first_launch_comes_with_them_the_person_s_picks_first() {
     let shell = Shell::first_launch();
     let names = names(&shell);
-    assert_eq!(names.len(), 28);
+    assert_eq!(names, classic_names());
     assert_eq!(
         names[..3],
         ["Gypsy House Organ", "Hide Lead", "Rip Groove Bass"]
@@ -51,10 +51,10 @@ fn they_come_after_the_person_s_own_once() {
     let shell = Shell::with_settings(Some(before));
     let saved = shell.saved.unwrap();
     assert_eq!(saved.presets[0].id, own, "theirs first");
-    assert_eq!(saved.presets.len(), 29);
+    assert_eq!(saved.presets.len(), 1 + classic_names().len());
     let mut ids: Vec<u32> = saved.presets.iter().map(|preset| preset.id).collect();
     ids.dedup();
-    assert_eq!(ids.len(), 29, "each its own id");
+    assert_eq!(ids.len(), saved.presets.len(), "each its own id");
 }
 
 #[test]
@@ -76,5 +76,5 @@ fn one_deleted_stays_deleted() {
         .as_ref()
         .map_or_else(|| names(&shell), |_| names(&relaunched));
     assert!(!names.contains(&"Hoover".into()));
-    assert_eq!(names.len(), 27);
+    assert_eq!(names.len(), classic_names().len() - 1);
 }

@@ -91,6 +91,10 @@ Their picks first: Gypsy Woman organ (#26), Hide lead (#27), RipGroove bass (#28
 - **Its make-up, from remakes:** a low triangle with a bright square an octave and a fifth up (+19 semitones); short envelopes; a low-pass with a short filter decay; a short noise click for the key hit (MusicRadar). A GarageBand remake adds chorus and a slow rotary.
 - **Heard here:** Pop Organ 1 the closest organ; of Compressor, Chorus, Enhancer and Overdrive, Chorus the closest; Hall 1 reverb with the organ's send at 100 closer again ("yeah closer let's move on for now").
 
+## RipGroove bass: tuning (5 Dec 2026)
+- Heard: Detune Bass "more like a lead than a bass"; of Jungle Bass, Doze Bass 1, Storm Bass and Sub Sonic, Doze Bass 1 the closest, its shape still off; a quicker attack better; wanted "more vibration and bit more brightness".
+- The person found it hard to describe ("i am also missing the vocabulary"), so three versions to pick between by ear, each on Doze Bass 1 with a quicker attack: **A** wobble (vibrato), **B** brighter with growl (cutoff, resonance, overdrive), **C** wide (Juno chorus, slow vibrato). Temporary: removed from the data once one is picked.
+
 ## Built (5 Dec 2026)
 The person: "can you create these presets yourself?". All 28 written as first drafts in `shared/data/classics.json` (part settings and effect types only, nothing heard yet), added once to the presets on launch, after the person's own; one deleted stays deleted (`Settings::added`). Next: hear each and tune.
 
