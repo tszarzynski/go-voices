@@ -184,6 +184,10 @@ pub enum KeyControl {
     Wave,
     /// The wave's group (1 for the keyboard's own).
     WaveGroup,
+    /// A stereo pair's right wave, 0 for none.
+    WaveRight,
+    /// The wave's group type: the keyboard's own (0).
+    WaveGroupType,
     /// The wave's gain: −6, 0, +6 or +12 dB.
     WaveGain,
     /// The wave's pitch in semitones.
@@ -232,6 +236,8 @@ impl KeyControl {
             Self::WaveSwitch => (At::Wave(0x00), Byte),
             Self::Wave => (At::Wave(0x06), Word),
             Self::WaveGroup => (At::Wave(0x02), Word),
+            Self::WaveRight => (At::Wave(0x0A), Word),
+            Self::WaveGroupType => (At::Wave(0x01), Byte),
             Self::WaveGain => (At::Wave(0x0E), Byte),
             Self::WaveCoarse => (At::Wave(0x13), Signed),
             Self::WaveFine => (At::Wave(0x14), Signed),
@@ -302,7 +308,7 @@ impl KeyControl {
                 (-63, 63)
             }
             Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
-            Self::Wave | Self::WaveGroup => (0, 16383),
+            Self::Wave | Self::WaveGroup | Self::WaveRight => (0, 16383),
             _ => (0, 127),
         }
     }
@@ -364,6 +370,8 @@ impl KeyControl {
             Self::WaveSwitch => "On",
             Self::Wave => "Wave",
             Self::WaveGroup => "Group",
+            Self::WaveRight => "Right wave",
+            Self::WaveGroupType => "Group type",
             Self::WaveGain => "Gain",
             Self::WaveCoarse => "Coarse",
             Self::WaveVelocityLow => "Softest",
@@ -734,9 +742,106 @@ pub fn set(model: &mut Model, wave: u8, control: KeyControl, value: i16) -> Vec<
     go_keys::kit_bytes(part, &bytes.into_iter().collect())
 }
 
+/// Wave `wave` of the key shown: its group and (left) number, once the
+/// key is back.
+#[must_use]
+pub fn wave(model: &Model, wave: u8) -> Option<(u16, u16)> {
+    let kit = &model.edited().kit;
+    let value = |control| {
+        kit.value(model.key, wave, control)
+            .and_then(|value| u16::try_from(value).ok())
+    };
+    Some((value(KeyControl::WaveGroup)?, value(KeyControl::Wave)?))
+}
+
+/// Gives wave `wave` of the key shown a wave, and its right one for a
+/// stereo pair, and switches it on.
+pub fn set_wave(model: &mut Model, wave: u8, group: u16, number: u16) -> Vec<u8> {
+    let Some(chosen) = model.waves.get(group, number).copied() else {
+        return Vec::new();
+    };
+    let right = model
+        .waves
+        .right_of(&chosen)
+        .map_or(0, |right| right.number);
+    let key = model.key;
+    let (part, kit) = editing(model);
+    if !kit.has(key) || wave >= WAVES {
+        return Vec::new();
+    }
+    let number_bytes: Vec<(Place, u8)> = [
+        (KeyControl::WaveGroupType, 0),
+        (KeyControl::WaveGroup, group),
+        (KeyControl::Wave, number),
+        (KeyControl::WaveRight, right),
+    ]
+    .into_iter()
+    .flat_map(|(control, value)| control.bytes(key, wave, i16::try_from(value).unwrap_or_default()))
+    .collect();
+    let switch = KeyControl::WaveSwitch.bytes(key, wave, 1);
+    kit.change(&number_bytes);
+    kit.change(&switch);
+    go_keys::kit_bytes(part, &number_bytes.into_iter().chain(switch).collect())
+}
+
+/// The next (or previous) wave the keyboard has for wave `wave` of the key
+/// shown, wrapping around; from one it hasn't, the nearest in number.
+pub fn step_wave(model: &mut Model, wave: u8, forward: bool) -> Vec<u8> {
+    let Some(now) = self::wave(model, wave) else {
+        return Vec::new();
+    };
+    let waves: Vec<(u16, u16)> = crate::layers::choosable(model)
+        .map(|wave| (wave.group, wave.number))
+        .collect();
+    let next = if waves.contains(&now) {
+        crate::browse::step(&waves, Some(now), forward)
+    } else if forward {
+        waves
+            .iter()
+            .find(|&&each| each > now)
+            .or_else(|| waves.first())
+            .copied()
+    } else {
+        waves
+            .iter()
+            .rev()
+            .find(|&&each| each < now)
+            .or_else(|| waves.last())
+            .copied()
+    };
+    next.map_or_else(Vec::new, |(group, number)| {
+        set_wave(model, wave, group, number)
+    })
+}
+
+/// Wave `wave` of the key shown is changed from the kit's.
+#[must_use]
+pub fn wave_changed(model: &Model, wave: u8) -> bool {
+    let kit = &model.edited().kit;
+    [KeyControl::WaveGroup, KeyControl::Wave]
+        .into_iter()
+        .any(|control| {
+            kit.value(model.key, wave, control) != kit.value_was(model.key, wave, control)
+        })
+}
+
 /// Puts a setting of the key shown (for wave `wave`) back as the kit had it.
+/// A wave's number goes back with its group and right wave, as it's written.
 pub fn reset(model: &mut Model, wave: u8, control: KeyControl) -> Vec<u8> {
-    let places: BTreeSet<Place> = control.places(model.key, wave).collect();
+    let controls: &[KeyControl] = match control {
+        KeyControl::Wave | KeyControl::WaveGroup | KeyControl::WaveRight => &[
+            KeyControl::WaveGroupType,
+            KeyControl::WaveGroup,
+            KeyControl::Wave,
+            KeyControl::WaveRight,
+        ],
+        _ => &[control],
+    };
+    let key = model.key;
+    let places: BTreeSet<Place> = controls
+        .iter()
+        .flat_map(|control| control.places(key, wave))
+        .collect();
     reset_where(model, |place| places.contains(&place))
 }
 

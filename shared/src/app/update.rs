@@ -676,7 +676,13 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
         Event::EditAllLayers(all) => model.all_layers = all,
         Event::ShowSection(section) => model.section = section,
         Event::CopyLayer(layer) => layers::copy(model, layer),
-        Event::SearchWaves(ref query) => model.wave_query.clone_from(query),
+        Event::SearchWaves(ref query) => {
+            model.wave_query.clone_from(query);
+            // Closed, or opened from a layer's wave.
+            if query.as_deref().is_none_or(str::is_empty) {
+                model.key_wave = None;
+            }
+        }
         _ => {}
     }
     look(model, bytes)

@@ -435,8 +435,29 @@ pub struct KitView {
     pub title: String,
     /// The key shown's settings, in cards; empty until it's back.
     pub groups: Vec<GroupView>,
+    /// The key shown's four waves; empty until it's back.
+    pub waves: Vec<KeyWaveView>,
     /// The kit has come back whole.
     pub whole: bool,
+}
+
+/// A wave of a kit's key, for `StepKeyWave` and `ChooseKeyWave`.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KeyWaveView {
+    /// Which, 0–3.
+    pub wave: u8,
+    /// `Wave 1`.
+    pub title: String,
+    /// `TR808 Snr 1`; `Wave 2190` for one the app has no name for.
+    pub name: String,
+    /// `Group 1 · 761`; `Group 1 · 2190, not on the GO:KEYS`.
+    pub detail: String,
+    /// It plays.
+    pub on: bool,
+    /// Its wave is changed from the kit's.
+    pub edited: bool,
+    /// Its settings: on, level, tune, pan.
+    pub group: GroupView,
 }
 
 /// A key of a kit, for `SelectKey`.

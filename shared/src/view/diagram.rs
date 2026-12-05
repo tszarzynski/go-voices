@@ -742,7 +742,9 @@ const VARIES: &str = "varies";
 /// The wave picker, while it's showing.
 pub(super) fn wave_picker(model: &Model) -> Option<WavePickerView> {
     let query = model.wave_query.as_deref()?;
-    let current = layers::wave(model);
+    let current = model
+        .key_wave
+        .map_or_else(|| layers::wave(model), |wave| crate::kit::wave(model, wave));
     let rows: Vec<WaveRowView> = layers::listed_waves(model, query)
         .map(|wave| WaveRowView {
             group: wave.group,

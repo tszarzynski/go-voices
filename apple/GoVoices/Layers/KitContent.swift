@@ -12,11 +12,57 @@ struct KitContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FlowGrid.gap) {
             KeyPads(pads: kit.pads, whole: kit.whole, send: send)
-            VStack(alignment: .leading, spacing: GoKeys.page) {
+            VStack(alignment: .leading, spacing: GoKeys.section) {
                 Text(kit.title).goKeys(.heading)
+                ForEach(kit.waves, id: \.wave) { wave in
+                    KeyWave(wave: wave, send: send)
+                }
                 ControlGrid(groups: kit.groups, send: send)
             }
             .settingsRule()
+        }
+    }
+}
+
+/// A wave of the key shown: which it is, stepped or chosen from the list,
+/// beside its level, tune and pan. Faded while it's off.
+private struct KeyWave: View {
+    let wave: KeyWaveView
+    let send: (Event) -> Void
+
+    private var title: String {
+        wave.edited ? "\(wave.title) · edited" : wave.title
+    }
+
+    private var row: some View {
+        WaveRow(
+            wave: WaveView(name: wave.name, detail: wave.detail),
+            title: title,
+            step: { [wave] forward in .stepKeyWave(wave: wave.wave, forward: forward) },
+            choose: .chooseKeyWave(wave.wave),
+            fills: true,
+            send: send
+        )
+        .inactive(!wave.on)
+        .contextMenu {
+            Button("Reset \(wave.title)'s Wave") {
+                send(.resetKeyControl(wave: wave.wave, control: .wave))
+            }
+            .disabled(!wave.edited)
+        }
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: GoKeys.page) {
+                row
+                ControlGrid(groups: [wave.group], send: send)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: GoKeys.section) {
+                row
+                ControlGrid(groups: [wave.group], send: send)
+            }
         }
     }
 }

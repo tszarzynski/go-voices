@@ -122,17 +122,23 @@ struct StepBars: View {
 /// from the list.
 struct WaveRow: View {
     let wave: WaveView
+    var title = "Waveform"
+    /// The next wave (true) or the one before.
+    var step: (Bool) -> Event = { .stepWave($0) }
+    /// Opens the picker.
+    var choose: Event = .searchWaves("")
+    var fills = false
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: "Waveform") {
+        Card(title: title, fills: fills) {
             HStack(spacing: GoKeys.gap) {
                 ToggleGroup {
-                    Button { send(.stepWave(false)) } label: { Image(systemName: "chevron.left") }
+                    Button { send(step(false)) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(EditPadStyle(icon: true))
                         .help(tip("The wave before, in the list.", "Click to use it."))
                         .accessibilityLabel("Previous wave")
-                    Button { send(.stepWave(true)) } label: { Image(systemName: "chevron.right") }
+                    Button { send(step(true)) } label: { Image(systemName: "chevron.right") }
                         .buttonStyle(EditPadStyle(icon: true))
                         .help(tip("The next wave, in the list.", "Click to use it."))
                         .accessibilityLabel("Next wave")
@@ -143,7 +149,7 @@ struct WaveRow: View {
                     Text(wave.detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
                 }
                 Spacer(minLength: GoKeys.gap)
-                Button("Choose…") { send(.searchWaves("")) }
+                Button("Choose…") { send(choose) }
                     .buttonStyle(EditPadStyle())
                     .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
             }

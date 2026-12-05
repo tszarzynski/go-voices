@@ -194,14 +194,20 @@ fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
     let titles: Vec<&str> = kit.groups.iter().map(|g| g.title.as_str()).collect();
     assert_eq!(
         titles,
+        ["Sound", "Amp", "Filter", "Pitch envelope", "Hits", "Sends"]
+    );
+    let waves: Vec<(&str, &str, bool)> = kit
+        .waves
+        .iter()
+        .map(|wave| (wave.name.as_str(), wave.detail.as_str(), wave.on))
+        .collect();
+    assert_eq!(
+        waves,
         [
-            "Sound",
-            "Amp",
-            "Filter",
-            "Pitch envelope",
-            "Hits",
-            "Sends",
-            "Wave 1 · TR909 Kick 1"
+            ("TR909 Kick 1", "Group 1 · 740", true),
+            ("No wave", "Group 0 · 0", false),
+            ("No wave", "Group 0 · 0", false),
+            ("No wave", "Group 0 · 0", false),
         ]
     );
     let level = &kit.groups[0].controls[0];
@@ -215,14 +221,9 @@ fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
 fn a_wave_the_app_can_t_name_says_so() {
     let mut shell = kit_read();
     shell.send(Event::SelectKey(38));
-    let titles: Vec<String> = kit(&shell).groups.into_iter().map(|g| g.title).collect();
-    assert_eq!(
-        titles[6..],
-        [
-            "Wave 1 · 2190, not on the GO:KEYS",
-            "Wave 2 · 0, not on the GO:KEYS"
-        ]
-    );
+    let wave = &kit(&shell).waves[0];
+    assert_eq!(wave.name, "Wave 2190");
+    assert_eq!(wave.detail, "Group 1 · 2190, not on the GO:KEYS");
 }
 
 #[test]
@@ -359,4 +360,97 @@ fn a_key_picked_before_it_s_back_is_asked_for_next_and_the_pads_stay() {
         shell.sent,
         [("go".to_string(), go_keys::read_kit_block(1, 80))]
     );
+}
+
+#[test]
+fn a_key_s_wave_is_picked_from_the_list_and_written_whole() {
+    let mut shell = kit_read();
+    shell.send(Event::SelectKey(38));
+    shell.send(Event::ChooseKeyWave(1));
+    let picker = shell.view().waves.unwrap();
+    assert!(
+        picker.rows.iter().all(|row| !row.current),
+        "wave 2 has none"
+    );
+    shell.sent.clear();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 761,
+    });
+    // Key 38's wave 2, from 11 10 32 3E: on, group type, group 1, 761, no
+    // right wave.
+    assert!(sent_contains(
+        &shell,
+        &go_keys::dt1(
+            [0x11, 0x10, 0x32, 0x3E],
+            &[1, 0, 0, 0, 0, 1, 0, 2, 15, 9, 0, 0, 0, 0]
+        )
+    ));
+    let wave = &kit(&shell).waves[1];
+    assert_eq!(
+        (wave.name.as_str(), wave.on, wave.edited),
+        ("TR808 Snr 1", true, true)
+    );
+    let picker = shell.view().waves.unwrap();
+    assert!(
+        picker
+            .rows
+            .iter()
+            .any(|row| row.current && row.number == 761)
+    );
+    // Closed, then opened from a layer: SetWave is a layer's again.
+    shell.send(Event::SearchWaves(None));
+    shell.send(Event::SearchWaves(Some(String::new())));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 762,
+    });
+    assert_eq!(kit(&shell).waves[1].name, "TR808 Snr 1");
+}
+
+#[test]
+fn a_key_s_wave_steps_from_one_the_keyboard_hasn_t_to_the_nearest() {
+    let mut shell = kit_read();
+    shell.send(Event::SelectKey(38));
+    // 2190 in group 1 is past its named waves: back, the last of them.
+    shell.send(Event::StepKeyWave {
+        wave: 0,
+        forward: false,
+    });
+    assert_eq!(kit(&shell).waves[0].detail, "Group 1 · 861");
+    shell.send(Event::StepKeyWave {
+        wave: 0,
+        forward: false,
+    });
+    assert_ne!(kit(&shell).waves[0].detail, "Group 1 · 861");
+    // Reset puts the kit's wave back.
+    shell.send(Event::ResetKey(38));
+    assert_eq!(kit(&shell).waves[0].name, "Wave 2190");
+}
+
+#[test]
+fn a_stereo_wave_writes_its_right_wave_too() {
+    let mut shell = kit_read();
+    shell.send(Event::ChooseKeyWave(0));
+    shell.sent.clear();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 1,
+    });
+    // Key 36's wave 1, from 11 10 2E 21: on, group 1, left 1, right 2.
+    assert!(sent_contains(
+        &shell,
+        &go_keys::dt1(
+            [0x11, 0x10, 0x2E, 0x21],
+            &[1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2]
+        )
+    ));
+    assert_eq!(kit(&shell).waves[0].detail, "Group 1 · 1–2 stereo");
+    shell.send(Event::ResetKeyControl {
+        wave: 0,
+        control: KeyControl::Wave,
+    });
+    let wave = &kit(&shell).waves[0];
+    assert_eq!((wave.name.as_str(), wave.edited), ("TR909 Kick 1", false));
+    assert!(!kit(&shell).pads[0].edited, "the right wave went back too");
 }

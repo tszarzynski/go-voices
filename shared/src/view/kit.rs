@@ -50,18 +50,17 @@ pub(super) fn kit_view(model: &Model) -> KitView {
             format!("{} · reading…", go_keys::note_name(key))
         },
         groups: key_groups(model),
+        waves: key_waves(model),
         whole: kit.ready(),
     }
 }
 
-/// The key shown's settings: the key's own cards, then a card for each
-/// wave that plays (the first always).
+/// The key shown's own settings, in cards (its waves are apart).
 fn key_groups(model: &Model) -> Vec<GroupView> {
     use KeyControl::{
         AmpAttack, AmpDecay, AmpRelease, AmpVelocity, AssignType, ChorusLevel, CutoffVelocity,
         DryLevel, EnvMode, FilterType, Fine, Level, MuteGroup, OneShot, Pan, Pitch, PitchAttack,
-        PitchDecay, PitchDepth, RandomPitch, Resonance, ReverbLevel, WaveCoarse, WaveLevel,
-        WavePan, WaveSwitch,
+        PitchDecay, PitchDepth, RandomPitch, Resonance, ReverbLevel,
     };
     let kit = &model.edited().kit;
     if !kit.has(model.key) {
@@ -79,7 +78,7 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
         steps: Vec::new(),
         steps_from: 0,
     };
-    let mut groups = Vec::from([
+    Vec::from([
         group("Sound", &[Level, Pan, Pitch, Fine]),
         group("Amp", &[AmpAttack, AmpDecay, AmpRelease, AmpVelocity]),
         group(
@@ -92,38 +91,64 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
             &[MuteGroup, AssignType, OneShot, EnvMode, RandomPitch],
         ),
         group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
-    ]);
-    for wave in 0..WAVES {
-        if wave > 0 && kit.value(model.key, wave, WaveSwitch) != Some(1) {
-            continue;
-        }
-        groups.push(GroupView {
-            lines: Vec::new(),
-            title: format!("Wave {} · {}", wave + 1, wave_name(model, wave)),
-            note: String::new(),
-            controls: [WaveSwitch, WaveLevel, WaveCoarse, WavePan]
-                .into_iter()
-                .map(|control| key_control_view(model, wave, control))
-                .collect(),
-            envelope: Vec::new(),
-            steps: Vec::new(),
-            steps_from: 0,
-        });
-    }
-    groups
+    ])
 }
 
-/// Wave `wave` of the key shown, by name: by number where the app has no
-/// name for it (most likely a wave the GO:KEYS hasn't, which is silent).
-fn wave_name(model: &Model, wave: u8) -> String {
+/// The key shown's four waves, each with its settings.
+fn key_waves(model: &Model) -> Vec<KeyWaveView> {
+    use KeyControl::{WaveCoarse, WaveFine, WaveLevel, WavePan, WaveSwitch};
     let kit = &model.edited().kit;
-    let value = |control| kit.value(model.key, wave, control).unwrap_or_default();
-    let group = u16::try_from(value(KeyControl::WaveGroup)).unwrap_or_default();
-    let number = u16::try_from(value(KeyControl::Wave)).unwrap_or_default();
-    model.waves.get(group, number).map_or_else(
-        || format!("{number}, not on the GO:KEYS"),
-        |wave| wave.shown_name().into(),
-    )
+    if !kit.has(model.key) {
+        return Vec::new();
+    }
+    (0..WAVES)
+        .map(|wave| {
+            let (name, detail) = wave_name(model, wave);
+            KeyWaveView {
+                wave,
+                title: format!("Wave {}", wave + 1),
+                name,
+                detail,
+                on: kit.value(model.key, wave, WaveSwitch) == Some(1),
+                edited: kit::wave_changed(model, wave),
+                group: GroupView {
+                    lines: Vec::new(),
+                    title: format!("Wave {} sound", wave + 1),
+                    note: String::new(),
+                    controls: [WaveSwitch, WaveLevel, WaveCoarse, WaveFine, WavePan]
+                        .into_iter()
+                        .map(|control| key_control_view(model, wave, control))
+                        .collect(),
+                    envelope: Vec::new(),
+                    steps: Vec::new(),
+                    steps_from: 0,
+                },
+            }
+        })
+        .collect()
+}
+
+/// Wave `wave` of the key shown: its name and where it is. By number where
+/// the app has no name for it (most likely a wave the GO:KEYS hasn't,
+/// which is silent).
+fn wave_name(model: &Model, wave: u8) -> (String, String) {
+    let Some((group, number)) = kit::wave(model, wave) else {
+        return (String::new(), String::new());
+    };
+    match model.waves.get(group, number) {
+        Some(found) => (
+            found.shown_name().into(),
+            model.waves.right_of(found).map_or_else(
+                || format!("Group {group} · {number}"),
+                |right| format!("Group {group} · {number}–{} stereo", right.number),
+            ),
+        ),
+        None if number == 0 => ("No wave".into(), format!("Group {group} · 0")),
+        None => (
+            format!("Wave {number}"),
+            format!("Group {group} · {number}, not on the GO:KEYS"),
+        ),
+    }
 }
 
 /// A setting of the key shown (for wave `wave`).

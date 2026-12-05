@@ -172,6 +172,17 @@ pub enum Event {
     },
     /// Put this key (a MIDI note) of the part's kit back as the kit had it.
     ResetKey(u8),
+    /// Give a wave (0–3) of the kit's key being edited the next wave (or
+    /// the previous one).
+    StepKeyWave {
+        /// Which of the key's waves.
+        wave: u8,
+        /// The next, or the previous.
+        forward: bool,
+    },
+    /// Show the wave picker for a wave (0–3) of the kit's key being
+    /// edited: `SetWave` then gives it the wave picked.
+    ChooseKeyWave(u8),
     /// Change the selected layer's setting.
     SetLayerControl {
         /// Which.
@@ -433,6 +444,9 @@ pub struct Model {
     pub(crate) layer: u8,
     /// The key of a kit the Layers tab edits, a MIDI note.
     pub(crate) key: u8,
+    /// The wave of that key (0–3) the wave picker chooses for, while it's
+    /// open for one.
+    pub(crate) key_wave: Option<u8>,
     /// The layer playing alone, if one is.
     pub(crate) solo: Option<u8>,
     /// The part heard as its sound was made (`Compare`), if one is: its
@@ -498,6 +512,7 @@ impl Default for Model {
             tab: Tab::Part,
             layer: 0,
             key: kit::FIRST_SHOWN,
+            key_wave: None,
             solo: None,
             comparing: None,
             all_layers: false,
@@ -811,6 +826,11 @@ impl GoVoices {
             | Event::ShowSection(_)
             | Event::CopyLayer(_)
             | Event::SearchWaves(_) => show(model, &event),
+            Event::SetWave { group, number } if model.key_wave.is_some() => {
+                let wave = model.key_wave.unwrap_or_default();
+                let bytes = kit::set_wave(model, wave, group, number);
+                commit(model, bytes)
+            }
             Event::SetLayerControl { .. }
             | Event::ResetLayerControl(_)
             | Event::ResetLayer(_)
@@ -846,6 +866,15 @@ impl GoVoices {
             Event::ResetKey(key) => {
                 let bytes = kit::reset_key(model, key);
                 commit(model, bytes)
+            }
+            Event::StepKeyWave { wave, forward } => {
+                let bytes = kit::step_wave(model, wave, forward);
+                commit(model, bytes)
+            }
+            Event::ChooseKeyWave(wave) => {
+                model.key_wave = Some(wave.min(kit::WAVES - 1));
+                model.wave_query = Some(String::new());
+                render()
             }
             Event::SetControl { control, value } => set_control(model, control, value),
             Event::ResetControl(control) => {
