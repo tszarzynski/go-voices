@@ -39,6 +39,9 @@ pub const KEY_SIZE: usize = 128 + 0x43;
 /// The size of the common settings, in bytes.
 pub const COMMON_SIZE: usize = 0x12;
 
+/// A name's bytes, first in the common block and in each key's.
+pub const NAME_SIZE: usize = 12;
+
 /// The size of block `block`, in bytes.
 #[must_use]
 pub const fn block_size(block: u8) -> usize {
@@ -693,10 +696,15 @@ pub struct Kit {
     incoming: KitData,
     /// The blocks whole in `incoming`.
     received: BTreeSet<u8>,
+    /// Of blocks partly back, which bytes have come.
+    arrived: BTreeMap<u8, Vec<bool>>,
     /// The blocks still to ask for, in order.
     queue: VecDeque<u8>,
     /// How many blocks are asked for and not back.
     out: usize,
+    /// How many replies have come for it: a check finding none since
+    /// takes those out as lost.
+    pub(crate) heard: u32,
     /// Asked for from this keyboard part, not all back yet.
     pub(crate) reading: Option<u8>,
     /// Which read it asked for: a reply to any other is another kit's.
@@ -802,6 +810,11 @@ impl Kit {
         }
     }
 
+    /// Blocks are asked for and not all back.
+    pub(crate) const fn waiting(&self) -> bool {
+        self.out > 0
+    }
+
     /// A block asked for whose reply was lost: asked for again first.
     pub(crate) fn lost(&mut self, block: u8) {
         if !self.received.contains(&block) && !self.queue.contains(&block) {
@@ -817,7 +830,22 @@ impl Kit {
             return false;
         }
         self.incoming.fill(block, index, data);
-        let done = index + data.len() >= block_size(block) && self.received.insert(block);
+        self.heard = self.heard.wrapping_add(1);
+        // Whole once every byte has come: a reply lost before the last
+        // one leaves it partly back.
+        let size = block_size(block);
+        let bytes = self
+            .arrived
+            .entry(block)
+            .or_insert_with(|| alloc::vec![false; size]);
+        for slot in bytes.iter_mut().skip(index).take(data.len()) {
+            *slot = true;
+        }
+        let whole = bytes.iter().all(|&byte| byte);
+        if whole {
+            self.arrived.remove(&block);
+        }
+        let done = whole && self.received.insert(block);
         if done {
             self.out = self.out.saturating_sub(1);
         }
@@ -906,7 +934,9 @@ fn editing(model: &mut Model) -> (u8, &mut Kit) {
 /// The keyboard sends what's played on each sounding part's channel, part
 /// n on channel n.
 pub fn follow_played(model: &mut Model, bytes: &[u8]) -> bool {
-    if !crate::layers::kit_shown(model) || !model.kit_follow {
+    // Not while the wave picker is open for the key shown: the wave
+    // chosen is for it.
+    if !crate::layers::kit_shown(model) || !model.kit_follow || model.key_wave.is_some() {
         return false;
     }
     let note_on = 0x90 | (parts::number(model.editing()) - 1);
@@ -1165,6 +1195,17 @@ mod tests {
         tone[0x27..0x2B].copy_from_slice(&[0, 8, 8, 14]);
         kit.receive(38, 0, &tone);
         kit
+    }
+
+    #[test]
+    fn a_key_whose_first_reply_is_lost_isn_t_back() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        let snare = tone(b"808 Snare 1 ");
+        assert!(!kit.receive(38, 128, &snare[128..]), "its end alone");
+        assert!(!kit.has(38));
+        assert!(kit.receive(38, 0, &snare[..128]));
+        assert_eq!(kit.key_name(38).as_deref(), Some("808 Snare 1"));
     }
 
     #[test]

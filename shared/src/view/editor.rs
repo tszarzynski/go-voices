@@ -423,7 +423,11 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         let (layer, control) = match change {
             Change::Layer { layer, control } => (layer, control),
             Change::Sound(control) => (0, control),
-            Change::Part(_) | Change::Wave(_) | Change::Route(_) | Change::Key { .. } => {
+            Change::Part(_)
+            | Change::Wave(_)
+            | Change::Route(_)
+            | Change::Key { .. }
+            | Change::KeyName(_) => {
                 return None;
             }
         };

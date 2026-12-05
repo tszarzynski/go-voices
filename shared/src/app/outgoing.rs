@@ -263,6 +263,19 @@ pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
     send_to(model, &devices, bytes)
 }
 
+/// How long a kit's read waits for a reply before taking those still out
+/// as lost: a block comes back in well under a tenth of this.
+pub(super) const KIT_WAIT: Duration = Duration::from_millis(1500);
+
+/// A check, after [`KIT_WAIT`], that a kit's read asked more of got some.
+fn kit_check(model: &mut Model) -> Command<Effect, Event> {
+    let Some((read, heard)) = layers::take_kit_check(model) else {
+        return Command::done();
+    };
+    let (timer, _) = crux_time::clock::Time::notify_after(KIT_WAIT);
+    timer.then_send(move |_| Event::CheckKitRead { read, heard })
+}
+
 /// Sends these bytes, if any, to these keyboards: whole messages, each data
 /// set keyed by where it writes, so a newer one for the same place replaces
 /// it while it waits its turn.
@@ -271,8 +284,9 @@ pub(super) fn send_to(
     devices: &[String],
     bytes: &[u8],
 ) -> Command<Effect, Event> {
+    let check = kit_check(model);
     if bytes.is_empty() {
-        return Command::done();
+        return check;
     }
     let messages: Vec<MidiMessage> = go_keys::messages(bytes)
         .into_iter()
@@ -281,12 +295,12 @@ pub(super) fn send_to(
             key: message.place.map(Vec::from),
         })
         .collect();
-    Command::all(
+    check.and(Command::all(
         devices
             .iter()
             .map(|device| model.midi.send(device, messages.iter().cloned()))
             .collect::<Vec<_>>(),
-    )
+    ))
 }
 
 /// After a change: keeps the settings, sends these bytes (if any) to every

@@ -13,6 +13,9 @@ pub struct Reads {
     owed: BTreeMap<String, VecDeque<Owed>>,
     /// The last read asked for.
     last: u32,
+    /// A kit's read asked more of: to check, a while on, that some came
+    /// (its read, and how many replies it had then).
+    check: Option<(u32, u32)>,
 }
 
 /// A reply still to come for a read.
@@ -94,6 +97,9 @@ fn ask_more(model: &mut Model, index: usize) -> Vec<u8> {
     };
     let read = kit.read_id;
     let blocks = kit.next_blocks();
+    if !blocks.is_empty() {
+        model.reads.check = Some((read, kit.heard));
+    }
     for link in model.midi.connected() {
         model
             .reads
@@ -111,6 +117,40 @@ fn ask_more(model: &mut Model, index: usize) -> Vec<u8> {
         .into_iter()
         .flat_map(|block| go_keys::read_kit_block(part, block))
         .collect()
+}
+
+/// A check to make of a kit's read, a while on, if more was asked of it:
+/// its read and how many replies it had.
+pub const fn take_kit_check(model: &mut Model) -> Option<(u32, u32)> {
+    model.reads.check.take()
+}
+
+/// A while after kit read `read` was asked more of, with `heard` replies:
+/// if none has come since and blocks are still out, their replies are
+/// lost (the last ones, with no later reply to tell). Those blocks are
+/// asked for again.
+pub fn kit_check(model: &mut Model, read: u32, heard: u32) -> Vec<u8> {
+    let Some(index) = model.parts.iter().position(|part| {
+        let kit = &part.kit;
+        kit.read_id == read && kit.reading.is_some() && kit.heard == heard && kit.waiting()
+    }) else {
+        return Vec::new();
+    };
+    let mut lost = Vec::new();
+    for owed in model.reads.owed.values_mut() {
+        owed.retain(|each| {
+            let ours = each.kit && each.read == read;
+            if ours {
+                lost.push(each.block);
+            }
+            !ours
+        });
+    }
+    let kit = &mut model.parts[index].kit;
+    for block in lost.into_iter().rev() {
+        kit.lost(block);
+    }
+    ask_more(model, index)
 }
 
 /// The part whose kit is being read by `read` from keyboard part `part`.

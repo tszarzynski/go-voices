@@ -174,6 +174,16 @@ pub enum Event {
     ResetKey(u8),
     /// Put every key of the part's kit back as the kit had it.
     ResetKit,
+    /// A while after a kit's read (`read`) was asked more of, with
+    /// `heard` replies: if none has come since, those out are lost.
+    #[serde(skip)]
+    #[facet(skip)]
+    CheckKitRead {
+        /// Which read.
+        read: u32,
+        /// How many replies it had.
+        heard: u32,
+    },
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
@@ -887,6 +897,10 @@ impl GoVoices {
             Event::ResetKey(key) => {
                 let bytes = kit::reset_key(model, key);
                 commit(model, bytes)
+            }
+            Event::CheckKitRead { read, heard } => {
+                let bytes = layers::kit_check(model, read, heard);
+                look(model, bytes)
             }
             Event::FollowKeys(on) => {
                 model.kit_follow = on;

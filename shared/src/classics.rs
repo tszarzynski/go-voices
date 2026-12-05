@@ -28,7 +28,8 @@ fn all() -> Vec<Preset> {
 
 /// Adds those not added before, after the person's own: each once, so one
 /// deleted stays deleted. Nor one by a name already there: an older build
-/// keeps no record of those added. Whether any was.
+/// keeps no record of those added (recorded now). Whether any was, or
+/// recorded.
 pub fn add(model: &mut Model) -> bool {
     let new: Vec<Preset> = all()
         .into_iter()
@@ -40,7 +41,20 @@ pub fn add(model: &mut Model) -> bool {
                     .any(|preset| preset.name == classic.name)
         })
         .collect();
-    let any = !new.is_empty();
+    // Those skipped for a name already there are recorded too: deleted,
+    // they stay deleted.
+    let recorded = model.added.len();
+    for classic in all() {
+        if !model.added.contains(&classic.name)
+            && model
+                .presets
+                .iter()
+                .any(|preset| preset.name == classic.name)
+        {
+            model.added.push(classic.name);
+        }
+    }
+    let any = !new.is_empty() || model.added.len() != recorded;
     for mut classic in new {
         classic.id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
         model.added.push(classic.name.clone());

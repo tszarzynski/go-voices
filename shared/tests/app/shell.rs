@@ -34,6 +34,8 @@ pub struct Shell {
     pub saved: Option<Settings>,
     /// The tooltips, from `ShowTexts`.
     pub texts: Option<ShowTexts>,
+    /// Timers longer than a pacing gap, waiting for `pass_time`.
+    pub timers: Vec<Request<crux_time::operation::NotifyAfter>>,
 }
 
 impl Shell {
@@ -47,6 +49,7 @@ impl Shell {
             wires: BTreeMap::new(),
             saved: None,
             texts: None,
+            timers: Vec::new(),
         };
         shell.send(Event::Start {
             platform: Platform::Ios,
@@ -97,6 +100,15 @@ impl Shell {
         self.handle(effects);
     }
 
+    /// Lets every timer waiting run out.
+    pub fn pass_time(&mut self) {
+        for mut request in core::mem::take(&mut self.timers) {
+            let id = request.operation.id;
+            let effects = self.core.resolve(&mut request, id).unwrap();
+            self.handle(effects);
+        }
+    }
+
     /// Takes the core's effects. Its sends, a message each, are kept as
     /// one run of bytes for each device per event, as the core wrote them.
     pub fn handle(&mut self, effects: Vec<Effect>) {
@@ -129,10 +141,15 @@ impl Shell {
                         None => sent.push((op.device_id, bytes)),
                     }
                 }
-                // Paced sending: each gap passes at once.
+                // Paced sending: each gap passes at once. Longer waits (a
+                // kit read's check) wait for `pass_time`.
                 Effect::NotifyAfter(mut request) => {
-                    let id = request.operation.id;
-                    effects.extend(self.core.resolve(&mut request, id).unwrap());
+                    if request.operation.duration == crux_time::Duration::from_millis(10) {
+                        let id = request.operation.id;
+                        effects.extend(self.core.resolve(&mut request, id).unwrap());
+                    } else {
+                        self.timers.push(request);
+                    }
                 }
                 Effect::ClearTimer(mut request) => {
                     let id = request.operation.id;

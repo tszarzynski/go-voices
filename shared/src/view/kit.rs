@@ -111,7 +111,7 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
         FilterLevel4, FilterRelease, FilterSustain, FilterTime3, FilterType, Fine, Level,
         MuteGroup, OneShot, Pan, Pitch, PitchAttack, PitchDecay, PitchDepth, PitchLevel0,
         PitchLevel1, PitchLevel2, PitchLevel3, PitchLevel4, PitchRelease, PitchTime3, RandomPan,
-        RandomPitch, Resonance, ReverbLevel,
+        RandomPitch, Resonance, ReverbLevel, VelocityControl,
     };
     let kit = &model.edited().kit;
     if !kit.has(model.key) {
@@ -162,7 +162,10 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
         ),
         GroupView {
             note: choked_with(model),
-            ..group("Hits", &[MuteGroup, AssignType, OneShot, EnvMode])
+            ..group(
+                "Hits",
+                &[MuteGroup, AssignType, OneShot, EnvMode, VelocityControl],
+            )
         },
         group("Random", &[RandomPitch, RandomPan, AlternatePan]),
         group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
@@ -367,49 +370,62 @@ pub(super) fn changed_kit(model: &Model) -> Vec<ChangedView> {
                 go_keys::note_name(key),
                 kit.key_name(key).unwrap_or_default()
             );
-            KeyControl::iter()
-                .filter(|control| {
-                    !matches!(
-                        control,
-                        KeyControl::WaveGroup | KeyControl::WaveRight | KeyControl::WaveGroupType
-                    )
-                })
-                .flat_map(move |control| {
-                    let waves = if control.of_wave() { 0..WAVES } else { 0..1 };
-                    waves.map(move |wave| (control, wave))
-                })
-                .filter_map(move |(control, wave)| {
-                    let changed = if control == KeyControl::Wave {
-                        kit::wave_of(model, key, wave) != was_wave(model, key, wave)
-                    } else {
-                        kit.value(key, wave, control) != kit.value_was(key, wave, control)
-                    };
-                    if !changed {
-                        return None;
-                    }
-                    let value = kit.value(key, wave, control)?;
-                    let (label, text) = if control == KeyControl::Wave {
-                        (
-                            format!("{drum} · Wave {}", wave + 1),
-                            wave_name_of(model, key, wave).0,
-                        )
-                    } else if control.of_wave() {
-                        (
-                            format!("{drum} · Wave {} · {}", wave + 1, control.label()),
-                            control.text(value),
-                        )
-                    } else {
-                        (
-                            format!("{drum} · {} · {}", card_of(control), control.label()),
-                            control.text(value),
-                        )
-                    };
-                    Some(ChangedView {
-                        change: Change::Key { key, wave, control },
-                        label,
-                        text,
-                    })
-                })
+            let named = (0..kit::NAME_SIZE)
+                .filter_map(|index| u8::try_from(index).ok())
+                .any(|index| kit.byte((key, index)) != kit.was((key, index)));
+            let name = named.then(|| ChangedView {
+                change: Change::KeyName(key),
+                label: format!("{} · Name", go_keys::note_name(key)),
+                text: kit.key_name(key).unwrap_or_default(),
+            });
+            name.into_iter()
+                .chain(
+                    KeyControl::iter()
+                        .filter(|control| {
+                            !matches!(
+                                control,
+                                KeyControl::WaveGroup
+                                    | KeyControl::WaveRight
+                                    | KeyControl::WaveGroupType
+                            )
+                        })
+                        .flat_map(move |control| {
+                            let waves = if control.of_wave() { 0..WAVES } else { 0..1 };
+                            waves.map(move |wave| (control, wave))
+                        })
+                        .filter_map(move |(control, wave)| {
+                            let changed = if control == KeyControl::Wave {
+                                kit::wave_of(model, key, wave) != was_wave(model, key, wave)
+                            } else {
+                                kit.value(key, wave, control) != kit.value_was(key, wave, control)
+                            };
+                            if !changed {
+                                return None;
+                            }
+                            let value = kit.value(key, wave, control)?;
+                            let (label, text) = if control == KeyControl::Wave {
+                                (
+                                    format!("{drum} · Wave {}", wave + 1),
+                                    wave_name_of(model, key, wave).0,
+                                )
+                            } else if control.of_wave() {
+                                (
+                                    format!("{drum} · Wave {} · {}", wave + 1, control.label()),
+                                    control.text(value),
+                                )
+                            } else {
+                                (
+                                    format!("{drum} · {} · {}", card_of(control), control.label()),
+                                    control.text(value),
+                                )
+                            };
+                            Some(ChangedView {
+                                change: Change::Key { key, wave, control },
+                                label,
+                                text,
+                            })
+                        }),
+                )
                 .collect::<Vec<_>>()
         })
         .collect()

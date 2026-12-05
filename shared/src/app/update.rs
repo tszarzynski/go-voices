@@ -210,6 +210,9 @@ pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect,
         Change::Sound(control) => layers::reset(model, control),
         Change::Route(route) => layers::reset_route(model, route),
         Change::Key { key, wave, control } => kit::reset_of(model, key, wave, control),
+        Change::KeyName(key) => kit::reset_where(model, |(block, index)| {
+            block == key && usize::from(index) < kit::NAME_SIZE
+        }),
     };
     commit(model, bytes)
 }
@@ -682,11 +685,13 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
         Event::ShowSection(section) => model.section = section,
         Event::CopyLayer(layer) => layers::copy(model, layer),
         Event::SearchWaves(ref query) => {
-            model.wave_query.clone_from(query);
-            // Closed, or opened from a layer's wave.
-            if query.as_deref().is_none_or(str::is_empty) {
+            // Closed, or opened from a layer's wave (an empty search while
+            // it was closed); not a search typed and cleared.
+            let opened = model.wave_query.is_none() && query.as_deref() == Some("");
+            if query.is_none() || opened {
                 model.key_wave = None;
             }
+            model.wave_query.clone_from(query);
         }
         _ => {}
     }

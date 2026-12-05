@@ -773,6 +773,8 @@ pub enum Change {
         /// Which setting; `Wave` for the wave itself.
         control: KeyControl,
     },
+    /// A kit's key's name (a MIDI note), changed by a paste.
+    KeyName(u8),
 }
 
 /// Which setting a control changes.

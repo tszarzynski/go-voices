@@ -739,3 +739,100 @@ fn a_wave_s_velocity_range_shows_with_waves_by_velocity_on() {
     set(&mut shell, KeyControl::VelocityControl, 2);
     assert!(!labels(&shell).contains(&"Softest".to_owned()), "Random");
 }
+
+#[test]
+fn a_search_typed_and_cleared_keeps_choosing_for_the_key() {
+    let mut shell = kit_read();
+    shell.send(Event::ChooseKeyWave(0));
+    shell.send(Event::SearchWaves(Some("kick".into())));
+    shell.send(Event::SearchWaves(Some(String::new())));
+    assert!(shell.view().waves.unwrap().kit, "still the key's");
+    shell.send(Event::SearchWaves(None));
+    // Opened from a layer: an empty search while closed.
+    shell.send(Event::SearchWaves(Some(String::new())));
+    assert!(!shell.view().waves.unwrap().kit);
+}
+
+#[test]
+fn a_key_hit_while_choosing_a_wave_leaves_the_key_shown() {
+    let mut shell = kit_read();
+    shell.send(Event::ChooseKeyWave(0));
+    shell.receive(vec![0x90, 38, 100]);
+    assert_eq!(kit(&shell).title, "C2 · Key 36");
+}
+
+#[test]
+fn waves_by_velocity_is_in_the_hits_card() {
+    let shell = kit_read();
+    let hits = kit(&shell)
+        .groups
+        .into_iter()
+        .find(|group| group.title == "Hits")
+        .unwrap();
+    assert!(
+        hits.controls
+            .iter()
+            .any(|control| control.label == "Waves by velocity")
+    );
+}
+
+#[test]
+fn a_pasted_name_is_listed_as_changed_and_put_back() {
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    shell.send(Event::PasteKey(38));
+    shell.send(Event::ShowTab(Tab::Changed));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    let name = changes
+        .kit
+        .iter()
+        .find(|row| row.label == "D2 · Name")
+        .unwrap()
+        .clone();
+    assert_eq!(name.text, "Key 36");
+    shell.send(Event::ResetChange(name.change));
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.send(Event::SelectKey(38));
+    assert_eq!(kit(&shell).title, "D2 · Key 38");
+}
+
+#[test]
+fn a_read_whose_last_replies_are_all_lost_asks_again_a_while_on() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Layers));
+    let replies = kit_replies(1, b"Pop Kit 1   ", |_, _| {});
+    let last = go_keys::read_kit_block(1, 108);
+    let mut dropped = false;
+    loop {
+        let asked: Vec<Vec<u8>> = shell
+            .sent
+            .drain(..)
+            .flat_map(|(_, bytes)| {
+                bytes
+                    .split_inclusive(|&byte| byte == 0xF7)
+                    .map(<[u8]>::to_vec)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        // The round asking for key 108: every reply lost, none after.
+        if !dropped && asked.contains(&last) {
+            dropped = true;
+            continue;
+        }
+        let answers: Vec<u8> = asked
+            .iter()
+            .filter_map(|request| replies.get(request))
+            .flatten()
+            .copied()
+            .collect();
+        if answers.is_empty() {
+            break;
+        }
+        shell.receive(answers);
+    }
+    assert!(dropped);
+    assert!(!kit(&shell).whole, "stalled");
+    shell.pass_time();
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
+    assert!(kit(&shell).whole, "asked again and finished");
+}

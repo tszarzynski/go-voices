@@ -91,3 +91,27 @@ fn settings_from_an_older_build_get_no_second_copies() {
         .map_or(older.presets.len(), |s| s.presets.len());
     assert_eq!(presets, classic_names().len());
 }
+
+#[test]
+fn one_from_an_older_build_deleted_stays_deleted() {
+    let shell = Shell::first_launch();
+    let mut older = shell.saved.unwrap();
+    older.added.clear();
+    let mut relaunched = Shell::with_settings(Some(older));
+    let hoover = relaunched
+        .saved
+        .as_ref()
+        .unwrap()
+        .presets
+        .iter()
+        .find(|p| p.name == "Hoover")
+        .unwrap()
+        .id;
+    relaunched.send(Event::DeletePreset(hoover));
+    let again = Shell::with_settings(relaunched.saved.clone());
+    let names = again
+        .saved
+        .as_ref()
+        .map_or_else(|| names(&relaunched), |_| names(&again));
+    assert!(!names.contains(&"Hoover".into()));
+}
