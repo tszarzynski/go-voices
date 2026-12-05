@@ -23,6 +23,31 @@ GROUP_TYPE, GROUP, LEFT, RIGHT = 0x01, 0x02, 0x06, 0x0A
 # The 808 Kit's drums whole, its percussion above (C4 to C6) a long 808.
 LONG = {key: None for key in range(60, 85)}
 
+# A lo-fi kit: the 808 Kit's drums (C1 to B3) darker, shorter, less
+# exact: a low cutoff, decays at 70 %, a little random pitch; the part
+# through the keyboard's Lo-fi compress effect (squashed, fewer bits, dull;
+# Lo-fi noise's crackle "gets a bit annoying after a while").
+LOFI_KEYS = range(24, 60)
+
+
+def lofi(tone):
+    times = tone[128 + 0x3A:128 + 0x3E]
+    return {"filter": "low", "cutoff": 72, "resonance": 0, "random_pitch": 6,
+            "amp_times": [times[0], round(times[1] * 0.7), round(times[2] * 0.7), times[3]]}
+
+
+# Settings of a preset's part, and the keyboard's (its effects), as the
+# app keeps them: Effect 1 as Lo-fi compress (type 24 in the app's list).
+SETTINGS = {
+    "Lo-fi Kit": ([], [
+        {"control": {"EffectType": "One"}, "value": 24},
+        {"control": {"EffectSetting": ["One", 0]}, "value": 3},   # pre-filter 4
+        {"control": {"EffectSetting": ["One", 1]}, "value": 3},   # Lo-fi 4
+        {"control": {"EffectSetting": ["One", 2]}, "value": 1},   # low pass after
+        {"control": {"EffectSetting": ["One", 3]}, "value": 11},  # its cutoff
+    ]),
+}
+
 # Each kit's silent keys and the wave each is given (TR808, TR909 … by name).
 REPAIRS = {
     "808 Kit Whole": ("86/65/4", {
@@ -40,6 +65,10 @@ REPAIRS = {
     "808 Kit Long": ("86/65/4", {
         35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
         42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH", **LONG,
+    }),
+    "Lo-fi Kit": ("86/65/4", {
+        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
+        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH",
     }),
     "EDM Kit 1 Whole": ("86/65/6", {
         36: "TR909 Kick 1", 38: "Analog Snr", 40: "TR808 Snr 2", 51: "Ride Cymbal",
@@ -61,6 +90,7 @@ KEY = {
     "amp_levels": (128 + 0x3E, False),
     "one_shot": (128 + 0x41, False),
     "assign": (0x0C, False), "mute_group": (0x0D, False),
+    "random_pitch": (0x11, False),
 }
 FILTERS = {"off": 0, "low": 1, "band": 2, "high": 3}
 # A wave's own: switch, coarse and fine (signed), pan, level.
@@ -156,7 +186,7 @@ def built(tone, key, recipe, named):
     number is written, as the keyboard takes it only whole; a byte already
     as wanted is left out otherwise."""
     new = {}
-    for slot in range(4):
+    for slot in range(4 if recipe["waves"] is not None else 0):
         first = WAVE_FIRST + WAVE_SIZE * slot
         if slot >= len(recipe["waves"]):
             new[first] = 0
@@ -206,11 +236,20 @@ def main():
             if not found:
                 sys.exit(f"{name}: key {key} has no silent wave")
             kit += found
+        if name == "Lo-fi Kit":
+            for key in LOFI_KEYS:
+                tone = keys[str(key)]
+                if bytes(tone[:12]).strip(b" \0"):
+                    ours = {(e["block"], e["index"]) for e in kit}
+                    kit += [e for e in built(tone, key, {"waves": None, **lofi(tone)}, named)
+                            if (e["block"], e["index"]) not in ours]
+        kit.sort(key=lambda edit: (edit["block"], edit["index"]))  # as the app keeps them
+        part_edits, system_edits = SETTINGS.get(name, ([], []))
         preset = {
             "name": name,
             "parts": [{"sound": address.replace("/", "."), "low": 0, "high": 127,
-                       "edits": [], "layers": [], "kit": kit, "muted": False}],
-            "system_edits": [],
+                       "edits": part_edits, "layers": [], "kit": kit, "muted": False}],
+            "system_edits": system_edits,
         }
         presets = [p for p in presets if p["name"] != name] + [preset]
         print(f"{name}: {len(repairs)} keys, {len(kit)} bytes")

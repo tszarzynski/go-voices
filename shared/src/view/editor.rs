@@ -118,7 +118,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
 }
 
 /// An effect's types, each under its group, the groups in the menu's
-/// order; Sound's or Off first, on its own. Their values stay their
+/// order and each alphabetical; Sound's or Off first, on its own. Their values stay their
 /// places in [`crate::mfx::TYPES`], which presets keep.
 fn type_choices(all: Choices) -> Vec<ChoiceView> {
     let mut listed: Vec<ChoiceView> = choices(all)
@@ -131,11 +131,18 @@ fn type_choices(all: Choices) -> Vec<ChoiceView> {
             ..choice
         })
         .collect();
-    listed.sort_by_key(|choice| {
-        crate::mfx::GROUPS
+    listed.sort_by_cached_key(|choice| {
+        let group = crate::mfx::GROUPS
             .iter()
             .position(|&group| group == choice.group)
-            .map_or(0, |at| at + 1)
+            .map_or(0, |at| at + 1);
+        // Sound's and Off as they come, ahead of the rest.
+        let name = if group == 0 {
+            String::new()
+        } else {
+            choice.label.to_lowercase()
+        };
+        (group, name)
     });
     listed
 }
@@ -566,4 +573,25 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
         })
         .filter(|group| !group.controls.is_empty())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::part::Control;
+
+    #[test]
+    fn the_effect_types_are_alphabetical_in_each_group() {
+        let listed = type_choices(Control::EffectType(Unit::One).choices());
+        for group in crate::mfx::GROUPS {
+            let names: Vec<String> = listed
+                .iter()
+                .filter(|choice| choice.group == group)
+                .map(|choice| choice.label.to_lowercase())
+                .collect();
+            assert!(names.is_sorted(), "{group}: {names:?}");
+            assert!(!names.is_empty(), "{group}");
+        }
+        assert!(listed[0].group.is_empty(), "the sound's own first");
+    }
 }

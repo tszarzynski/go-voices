@@ -71,6 +71,7 @@ mod tests {
                 classic.name.ends_with(" Whole")
                     || classic.name.ends_with(" Rebuilt")
                     || classic.name.ends_with(" Long")
+                    || classic.name == "Lo-fi Kit"
             })
             .map(|classic| (classic.name, classic.setup.parts[0].kit.len()))
             .collect();
@@ -80,10 +81,27 @@ mod tests {
                 ("808 Kit Whole".into(), 91),
                 ("909 Kit Rebuilt".into(), 369),
                 ("808 Kit Long".into(), 981),
+                ("Lo-fi Kit".into(), 207),
                 ("EDM Kit 1 Whole".into(), 52),
                 ("Drum&Bs Kit Whole".into(), 26),
             ],
             "every byte read: none dropped as corrupt"
         );
+    }
+
+    #[test]
+    fn the_lo_fi_kit_plays_through_lo_fi_compress() {
+        let classic = all()
+            .into_iter()
+            .find(|classic| classic.name == "Lo-fi Kit")
+            .unwrap();
+        let edits = &classic.setup.system_edits;
+        assert_eq!(edits.len(), 5, "every setting read: none dropped");
+        let kind = edits
+            .iter()
+            .find(|edit| edit.control == crate::part::Control::EffectType(crate::part::Unit::One))
+            .and_then(|edit| crate::part::Unit::kind(edit.value))
+            .unwrap();
+        assert_eq!(kind.name, "Lo-fi compress");
     }
 }
