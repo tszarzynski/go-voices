@@ -144,6 +144,20 @@ pub enum KeyControl {
     PitchAttack,
     /// Its decay time.
     PitchDecay,
+    /// Its second decay time.
+    PitchTime3,
+    /// Its release time.
+    PitchRelease,
+    /// Its pitch at the start, −63 to +63 of its depth.
+    PitchLevel0,
+    /// After the attack.
+    PitchLevel1,
+    /// After the decay.
+    PitchLevel2,
+    /// Held.
+    PitchLevel3,
+    /// After the release.
+    PitchLevel4,
     /// The filter: off, low pass, band pass …
     FilterType,
     /// Where the filter cuts.
@@ -158,6 +172,16 @@ pub enum KeyControl {
     FilterAttack,
     /// Its decay time.
     FilterDecay,
+    /// Its second decay time.
+    FilterTime3,
+    /// Its level at the start.
+    FilterLevel0,
+    /// After the attack.
+    FilterLevel1,
+    /// After the decay.
+    FilterLevel2,
+    /// After the release.
+    FilterLevel4,
     /// Its sustain level.
     FilterSustain,
     /// Its release time.
@@ -248,6 +272,13 @@ impl KeyControl {
             Self::PitchDepth => (At::Key(128 + 0x15), Signed),
             Self::PitchAttack => (At::Key(128 + 0x19), Byte),
             Self::PitchDecay => (At::Key(128 + 0x1A), Byte),
+            Self::PitchTime3 => (At::Key(128 + 0x1B), Byte),
+            Self::PitchRelease => (At::Key(128 + 0x1C), Byte),
+            Self::PitchLevel0 => (At::Key(128 + 0x1D), Signed),
+            Self::PitchLevel1 => (At::Key(128 + 0x1E), Signed),
+            Self::PitchLevel2 => (At::Key(128 + 0x1F), Signed),
+            Self::PitchLevel3 => (At::Key(128 + 0x20), Signed),
+            Self::PitchLevel4 => (At::Key(128 + 0x21), Signed),
             Self::FilterType => (At::Key(128 + 0x22), Byte),
             Self::Cutoff => (At::Key(128 + 0x23), Byte),
             Self::CutoffVelocity => (At::Key(128 + 0x25), Signed),
@@ -255,6 +286,11 @@ impl KeyControl {
             Self::FilterDepth => (At::Key(128 + 0x28), Signed),
             Self::FilterAttack => (At::Key(128 + 0x2D), Byte),
             Self::FilterDecay => (At::Key(128 + 0x2E), Byte),
+            Self::FilterTime3 => (At::Key(128 + 0x2F), Byte),
+            Self::FilterLevel0 => (At::Key(128 + 0x31), Byte),
+            Self::FilterLevel1 => (At::Key(128 + 0x32), Byte),
+            Self::FilterLevel2 => (At::Key(128 + 0x33), Byte),
+            Self::FilterLevel4 => (At::Key(128 + 0x35), Byte),
             Self::FilterRelease => (At::Key(128 + 0x30), Byte),
             Self::FilterSustain => (At::Key(128 + 0x34), Byte),
             Self::AmpVelocity => (At::Key(128 + 0x37), Signed),
@@ -266,6 +302,156 @@ impl KeyControl {
             Self::AmpLevel2 => (At::Key(128 + 0x3F), Byte),
             Self::AmpSustain => (At::Key(128 + 0x40), Byte),
             Self::OneShot => (At::Key(128 + 0x41), Byte),
+        }
+    }
+
+    /// What it does, for its tooltip.
+    #[must_use]
+    pub const fn help(self) -> &'static str {
+        match self {
+            Self::Level => "The drum's volume.",
+            Self::Pitch => {
+                "The note its waves play at: lower for a deeper drum, higher for a tighter one. C4 plays them as recorded."
+            }
+            Self::Fine => "Its pitch in cents, to tune it between notes.",
+            Self::RandomPitch => {
+                "Each hit a little off in pitch, at random: less mechanical repeats."
+            }
+            Self::Pan => "Where it sits, left to right.",
+            Self::RandomPan => "Each hit placed somewhere else, at random.",
+            Self::AlternatePan => {
+                "Hits swap sides, left then right; negative starts on the other side."
+            }
+            Self::MuteGroup => {
+                "Keys in the same group cut each other off: an open hi-hat stopped by the closed one. None plays over the others."
+            }
+            Self::AssignType => {
+                "Hit again while it rings: Multi lets both ring, Single stops the first."
+            }
+            Self::OneShot => {
+                "On: it plays to its end however short you hold the key. Off: it stops when you let go, after its release."
+            }
+            Self::EnvMode => {
+                "Dies away: it fades on its own, held or not. Sustains: it holds while the key does."
+            }
+            Self::VelocityControl => {
+                "Which of its waves a hit plays: Off plays them all, On picks by how hard you hit (each wave's softest and hardest), Random one at random."
+            }
+            Self::DryLevel => "How much of it goes straight out, past the part's effect.",
+            Self::ChorusLevel => "How much goes to the chorus.",
+            Self::ReverbLevel => "How much goes to the reverb.",
+            Self::PitchDepth => {
+                "How far the pitch envelope bends it, up to an octave either way: a falling kick's thump, a laser zap."
+            }
+            Self::PitchAttack => "How long the pitch takes to reach its peak.",
+            Self::PitchDecay => "How long it takes from the peak to the break.",
+            Self::PitchTime3 => "How long the pitch takes from the break to the sustain.",
+            Self::PitchRelease => "How long after you let go the pitch takes to reach its end.",
+            Self::PitchLevel0 => "The pitch it starts at, as a share of the depth.",
+            Self::PitchLevel1 => "The pitch at its peak.",
+            Self::PitchLevel2 => "The pitch at the break.",
+            Self::PitchLevel3 => "The pitch it holds at.",
+            Self::PitchLevel4 => "The pitch it ends at.",
+            Self::FilterType => {
+                "The filter: low pass darkens it, high pass thins it, band pass leaves the middle, peaking boosts at the cutoff."
+            }
+            Self::Cutoff => "Where the filter cuts.",
+            Self::Resonance => "A peak at the cutoff: more for a ringing, synthetic edge.",
+            Self::CutoffVelocity => "How much harder hits open the filter: brighter when hit hard.",
+            Self::FilterDepth => {
+                "How far the filter envelope moves the cutoff; negative moves it down."
+            }
+            Self::FilterAttack => "How long the filter takes to open to its peak.",
+            Self::FilterDecay => "How long from the peak to the break.",
+            Self::FilterTime3 => "How long from the break to the sustain.",
+            Self::FilterRelease => "How long after you let go it takes to reach its end.",
+            Self::FilterLevel0 => "Where the cutoff starts.",
+            Self::FilterLevel1 => "Where it peaks.",
+            Self::FilterLevel2 => "Where it is at the break.",
+            Self::FilterSustain => "Where it holds.",
+            Self::FilterLevel4 => "Where it ends.",
+            Self::AmpVelocity => "How much louder harder hits are; 0 plays every hit the same.",
+            Self::AmpAttack => {
+                "How long it takes to reach its peak: 0 for a hard hit, more to fade it in."
+            }
+            Self::AmpDecay => "How long from the peak to the break: short for a tight drum.",
+            Self::AmpTime3 => "How long from the break to the sustain: the tail.",
+            Self::AmpRelease => "How long it rings after you let go (with One-shot off).",
+            Self::AmpLevel1 => "Its level at the peak.",
+            Self::AmpLevel2 => "Its level at the break.",
+            Self::AmpSustain => "The level it holds at (with Held on Sustains).",
+            Self::WaveSwitch => "This wave plays, or not. A drum can stack up to four.",
+            Self::WaveGain => "The wave's gain, before its level.",
+            Self::WaveCoarse => "This wave's pitch in semitones, from the drum's.",
+            Self::WaveFine => "This wave's pitch in cents.",
+            Self::WavePan => "Where this wave sits, left to right.",
+            Self::WaveLevel => "This wave's volume, in the drum.",
+            Self::WaveVelocityLow => "The softest hit it plays at, with Waves by velocity on.",
+            Self::WaveVelocityHigh => "The hardest.",
+            _ => "",
+        }
+    }
+
+    /// Roland's name for it, as in the JUNO-DS's manuals.
+    #[must_use]
+    pub const fn roland(self) -> Option<&'static str> {
+        match self {
+            Self::Level => Some("Tone Level"),
+            Self::Pitch => Some("Tone Coarse Tune"),
+            Self::Fine => Some("Tone Fine Tune"),
+            Self::RandomPitch => Some("Tone Random Pitch Depth"),
+            Self::Pan => Some("Tone Pan"),
+            Self::RandomPan => Some("Tone Random Pan Depth"),
+            Self::AlternatePan => Some("Tone Alternate Pan Depth"),
+            Self::MuteGroup => Some("Mute Group"),
+            Self::AssignType => Some("Assign Type"),
+            Self::OneShot => Some("One Shot Mode"),
+            Self::EnvMode => Some("Tone Env Mode"),
+            Self::VelocityControl => Some("WMT Velocity Control"),
+            Self::DryLevel => Some("Tone Output Level"),
+            Self::ChorusLevel => Some("Tone Chorus Send Level"),
+            Self::ReverbLevel => Some("Tone Reverb Send Level"),
+            Self::PitchDepth => Some("Pitch Env Depth"),
+            Self::PitchAttack => Some("Pitch Env Time 1"),
+            Self::PitchDecay => Some("Pitch Env Time 2"),
+            Self::PitchTime3 => Some("Pitch Env Time 3"),
+            Self::PitchRelease => Some("Pitch Env Time 4"),
+            Self::PitchLevel0 => Some("Pitch Env Level 0"),
+            Self::PitchLevel1 => Some("Pitch Env Level 1"),
+            Self::PitchLevel2 => Some("Pitch Env Level 2"),
+            Self::PitchLevel3 => Some("Pitch Env Level 3"),
+            Self::PitchLevel4 => Some("Pitch Env Level 4"),
+            Self::FilterType => Some("TVF Filter Type"),
+            Self::Cutoff => Some("TVF Cutoff Frequency"),
+            Self::Resonance => Some("TVF Resonance"),
+            Self::CutoffVelocity => Some("TVF Cutoff Velocity Sens"),
+            Self::FilterDepth => Some("TVF Env Depth"),
+            Self::FilterAttack => Some("TVF Env Time 1"),
+            Self::FilterDecay => Some("TVF Env Time 2"),
+            Self::FilterTime3 => Some("TVF Env Time 3"),
+            Self::FilterRelease => Some("TVF Env Time 4"),
+            Self::FilterLevel0 => Some("TVF Env Level 0"),
+            Self::FilterLevel1 => Some("TVF Env Level 1"),
+            Self::FilterLevel2 => Some("TVF Env Level 2"),
+            Self::FilterSustain => Some("TVF Env Level 3"),
+            Self::FilterLevel4 => Some("TVF Env Level 4"),
+            Self::AmpVelocity => Some("TVA Level Velocity Sens"),
+            Self::AmpAttack => Some("TVA Env Time 1"),
+            Self::AmpDecay => Some("TVA Env Time 2"),
+            Self::AmpTime3 => Some("TVA Env Time 3"),
+            Self::AmpRelease => Some("TVA Env Time 4"),
+            Self::AmpLevel1 => Some("TVA Env Level 1"),
+            Self::AmpLevel2 => Some("TVA Env Level 2"),
+            Self::AmpSustain => Some("TVA Env Level 3"),
+            Self::WaveSwitch => Some("WMT Wave Switch"),
+            Self::WaveGain => Some("WMT Wave Gain"),
+            Self::WaveCoarse => Some("WMT Wave Coarse Tune"),
+            Self::WaveFine => Some("WMT Wave Fine Tune"),
+            Self::WavePan => Some("WMT Wave Pan"),
+            Self::WaveLevel => Some("WMT Wave Level"),
+            Self::WaveVelocityLow => Some("WMT Velocity Range Lower"),
+            Self::WaveVelocityHigh => Some("WMT Velocity Range Upper"),
+            _ => None,
         }
     }
 
@@ -304,9 +490,15 @@ impl KeyControl {
             Self::WaveCoarse => (-48, 48),
             Self::PitchDepth => (-12, 12),
             Self::FilterType => (0, 6),
-            Self::AlternatePan | Self::CutoffVelocity | Self::FilterDepth | Self::AmpVelocity => {
-                (-63, 63)
-            }
+            Self::AlternatePan
+            | Self::CutoffVelocity
+            | Self::FilterDepth
+            | Self::AmpVelocity
+            | Self::PitchLevel0
+            | Self::PitchLevel1
+            | Self::PitchLevel2
+            | Self::PitchLevel3
+            | Self::PitchLevel4 => (-63, 63),
             Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
             Self::Wave | Self::WaveGroup | Self::WaveRight => (0, 16383),
             _ => (0, 127),
@@ -358,11 +550,13 @@ impl KeyControl {
             Self::PitchDepth | Self::FilterDepth => "Depth",
             Self::PitchAttack | Self::FilterAttack | Self::AmpAttack => "Attack",
             Self::PitchDecay | Self::FilterDecay | Self::AmpDecay => "Decay",
-            Self::AmpTime3 => "Decay 2",
-            Self::FilterSustain | Self::AmpSustain => "Sustain",
-            Self::FilterRelease | Self::AmpRelease => "Release",
-            Self::AmpLevel1 => "Peak",
-            Self::AmpLevel2 => "Break",
+            Self::AmpTime3 | Self::FilterTime3 | Self::PitchTime3 => "Decay 2",
+            Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => "Sustain",
+            Self::FilterRelease | Self::AmpRelease | Self::PitchRelease => "Release",
+            Self::FilterLevel0 | Self::PitchLevel0 => "Start",
+            Self::AmpLevel1 | Self::FilterLevel1 | Self::PitchLevel1 => "Peak",
+            Self::AmpLevel2 | Self::FilterLevel2 | Self::PitchLevel2 => "Break",
+            Self::FilterLevel4 | Self::PitchLevel4 => "End",
             Self::FilterType => "Type",
             Self::Cutoff => "Cutoff",
             Self::Resonance => "Resonance",

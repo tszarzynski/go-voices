@@ -194,7 +194,26 @@ fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
     let titles: Vec<&str> = kit.groups.iter().map(|g| g.title.as_str()).collect();
     assert_eq!(
         titles,
-        ["Sound", "Amp", "Filter", "Pitch envelope", "Hits", "Sends"]
+        [
+            "Sound",
+            "Filter",
+            "Amp envelope",
+            "Filter envelope",
+            "Pitch envelope",
+            "Hits",
+            "Random",
+            "Sends"
+        ]
+    );
+    // An envelope drawn, its levels on a line of their own.
+    let amp = &kit.groups[2];
+    assert_eq!(amp.envelope.len(), 6);
+    assert_eq!(
+        amp.lines,
+        [Setting::Key {
+            wave: 0,
+            control: KeyControl::AmpLevel1
+        }]
     );
     let waves: Vec<(&str, &str, bool)> = kit
         .waves
@@ -497,4 +516,45 @@ fn the_kit_window_on_a_part_with_no_kit_shows_none() {
     assert_eq!((window.kit, window.status), (None, None));
     assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 0)));
     assert!(!shell.view().editor.unwrap().kit);
+}
+
+#[test]
+fn a_kit_s_part_tab_shows_only_what_works_on_drums() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Part));
+    let editor = shell.view().editor.unwrap();
+    let titles: Vec<&str> = editor.groups.iter().map(|g| g.title.as_str()).collect();
+    assert!(
+        !titles.contains(&"Mono") && !titles.contains(&"Glide") && !titles.contains(&"Vibrato")
+    );
+    let tune = editor.groups.iter().find(|g| g.title == "Tune").unwrap();
+    let labels: Vec<&str> = tune.controls.iter().map(|c| c.label.as_str()).collect();
+    assert!(labels.contains(&"Coarse") || labels.iter().any(|l| l.contains("Coarse")));
+    assert!(!labels.iter().any(|l| l.contains("Temperament")));
+    // A sound that isn't a kit shows them all.
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    let editor = shell.view().editor.unwrap();
+    assert!(editor.groups.iter().any(|g| g.title == "Vibrato"));
+}
+
+#[test]
+fn every_kit_setting_shown_has_a_tooltip() {
+    let shell = kit_read();
+    let texts = shell.texts.clone().unwrap();
+    let kit = kit(&shell);
+    let shown = kit
+        .groups
+        .iter()
+        .chain(kit.waves.iter().map(|wave| &wave.group))
+        .flat_map(|group| &group.controls);
+    for control in shown {
+        assert!(
+            texts
+                .settings
+                .iter()
+                .any(|text| text.setting == control.setting && !text.help.is_empty()),
+            "{} has none",
+            control.label
+        );
+    }
 }

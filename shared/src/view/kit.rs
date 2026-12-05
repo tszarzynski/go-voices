@@ -76,15 +76,70 @@ pub(super) fn kit_view(model: &Model) -> KitView {
 /// The key shown's own settings, in cards (its waves are apart).
 fn key_groups(model: &Model) -> Vec<GroupView> {
     use KeyControl::{
-        AmpAttack, AmpDecay, AmpRelease, AmpVelocity, AssignType, ChorusLevel, CutoffVelocity,
-        DryLevel, EnvMode, FilterType, Fine, Level, MuteGroup, OneShot, Pan, Pitch, PitchAttack,
-        PitchDecay, PitchDepth, RandomPitch, Resonance, ReverbLevel,
+        AlternatePan, AmpAttack, AmpDecay, AmpLevel1, AmpLevel2, AmpRelease, AmpSustain, AmpTime3,
+        AmpVelocity, AssignType, ChorusLevel, Cutoff, CutoffVelocity, DryLevel, EnvMode,
+        FilterAttack, FilterDecay, FilterDepth, FilterLevel0, FilterLevel1, FilterLevel2,
+        FilterLevel4, FilterRelease, FilterSustain, FilterTime3, FilterType, Fine, Level,
+        MuteGroup, OneShot, Pan, Pitch, PitchAttack, PitchDecay, PitchDepth, PitchLevel0,
+        PitchLevel1, PitchLevel2, PitchLevel3, PitchLevel4, PitchRelease, PitchTime3, RandomPan,
+        RandomPitch, Resonance, ReverbLevel,
     };
     let kit = &model.edited().kit;
     if !kit.has(model.key) {
         return Vec::new();
     }
-    let group = |title: &str, controls: &[KeyControl]| GroupView {
+    let group = |title: &str, controls: &[KeyControl]| key_group(model, title, controls);
+    let envelope = |title, lead, times, levels| envelope_group(model, title, lead, times, levels);
+    Vec::from([
+        group("Sound", &[Level, Pan, Pitch, Fine]),
+        group("Filter", &[FilterType, Cutoff, Resonance, CutoffVelocity]),
+        envelope(
+            "Amp envelope",
+            &[AmpVelocity],
+            [AmpAttack, AmpDecay, AmpTime3, AmpRelease],
+            [
+                None,
+                Some(AmpLevel1),
+                Some(AmpLevel2),
+                Some(AmpSustain),
+                None,
+            ],
+        ),
+        envelope(
+            "Filter envelope",
+            &[FilterDepth],
+            [FilterAttack, FilterDecay, FilterTime3, FilterRelease],
+            [
+                FilterLevel0,
+                FilterLevel1,
+                FilterLevel2,
+                FilterSustain,
+                FilterLevel4,
+            ]
+            .map(Some),
+        ),
+        envelope(
+            "Pitch envelope",
+            &[PitchDepth],
+            [PitchAttack, PitchDecay, PitchTime3, PitchRelease],
+            [
+                PitchLevel0,
+                PitchLevel1,
+                PitchLevel2,
+                PitchLevel3,
+                PitchLevel4,
+            ]
+            .map(Some),
+        ),
+        group("Hits", &[MuteGroup, AssignType, OneShot, EnvMode]),
+        group("Random", &[RandomPitch, RandomPan, AlternatePan]),
+        group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
+    ])
+}
+
+/// A card of the key shown's settings.
+fn key_group(model: &Model, title: &str, controls: &[KeyControl]) -> GroupView {
+    GroupView {
         lines: Vec::new(),
         title: title.into(),
         note: String::new(),
@@ -95,21 +150,53 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
         envelope: Vec::new(),
         steps: Vec::new(),
         steps_from: 0,
+    }
+}
+
+/// An envelope's card: what leads it, its times, then its levels on a line
+/// of their own, drawn as a shape. Levels are 0–127, or −63 to +63 for the
+/// pitch's; the amp's first and last are none (silence).
+fn envelope_group(
+    model: &Model,
+    title: &str,
+    lead: &[KeyControl],
+    times: [KeyControl; 4],
+    levels: [Option<KeyControl>; 5],
+) -> GroupView {
+    let kit = &model.edited().kit;
+    let value = |control| i32::from(kit.value(model.key, 0, control).unwrap_or_default());
+    let level = |control: Option<KeyControl>| {
+        control.map_or(0, |control: KeyControl| {
+            let value = value(control);
+            let value = if control.range().0 < 0 {
+                (value + 63) * 127 / 126
+            } else {
+                value
+            };
+            u16::try_from(value.clamp(0, 127) * 1000 / 127).unwrap_or_default()
+        })
     };
-    Vec::from([
-        group("Sound", &[Level, Pan, Pitch, Fine]),
-        group("Amp", &[AmpAttack, AmpDecay, AmpRelease, AmpVelocity]),
-        group(
-            "Filter",
-            &[FilterType, KeyControl::Cutoff, Resonance, CutoffVelocity],
-        ),
-        group("Pitch envelope", &[PitchDepth, PitchAttack, PitchDecay]),
-        group(
-            "Hits",
-            &[MuteGroup, AssignType, OneShot, EnvMode, RandomPitch],
-        ),
-        group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
-    ])
+    let time =
+        |control| u16::try_from(value(control).clamp(0, 127) * 200 / 127).unwrap_or_default();
+    let shown: Vec<KeyControl> = lead
+        .iter()
+        .copied()
+        .chain(times)
+        .chain(levels.into_iter().flatten())
+        .collect();
+    GroupView {
+        lines: levels
+            .into_iter()
+            .flatten()
+            .take(1)
+            .map(|control| Setting::Key { wave: 0, control })
+            .collect(),
+        envelope: crate::layer::shape(levels.map(level), times.map(time))
+            .into_iter()
+            .map(|(x, y)| PointView { x, y })
+            .collect(),
+        ..key_group(model, title, &shown)
+    }
 }
 
 /// The key shown's four waves, each with its settings.

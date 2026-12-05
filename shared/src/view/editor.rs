@@ -5,7 +5,7 @@
     reason = "the parent's imports and siblings, as one module"
 )]
 use super::*;
-use crate::roland;
+use crate::{kit, roland};
 
 /// Every one of the editor's settings and blocks, explained.
 #[must_use]
@@ -43,8 +43,22 @@ pub fn texts() -> ShowTexts {
             setting: Setting::Layer(control),
             help: roland::with_name(control.help(), Some(roland::layer(control))),
         });
+    // A kit key's: a wave's for each of its waves.
+    let key = KeyControl::iter()
+        .filter(|control| !control.help().is_empty())
+        .flat_map(|control| {
+            let waves = if control.of_wave() {
+                0..kit::WAVES
+            } else {
+                0..1
+            };
+            waves.map(move |wave| SettingText {
+                setting: Setting::Key { wave, control },
+                help: roland::with_name(control.help(), control.roland()),
+            })
+        });
     ShowTexts {
-        settings: part.chain(layer).collect(),
+        settings: part.chain(layer).chain(key).collect(),
         blocks: Section::iter()
             .map(|section| BlockText {
                 name: section.title().into(),
@@ -523,6 +537,8 @@ pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
 
 /// Settings in their groups.
 pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
+    // A kit's part: only what does something on drums.
+    let kit = layers::drums(model);
     groups
         .iter()
         .map(|group| GroupView {
@@ -538,11 +554,13 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
                 .controls
                 .iter()
                 .filter(|control| control.applies(|other| model.value(other)))
+                .filter(|control| !kit || control.on_kit())
                 .map(|&control| control_view(model, control))
                 .collect(),
             envelope: Vec::new(),
             steps: Vec::new(),
             steps_from: 0,
         })
+        .filter(|group| !group.controls.is_empty())
         .collect()
 }

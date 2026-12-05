@@ -51,4 +51,8 @@ The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sa
 - [ ] The kit's own MFX in the Effects window {#kit-mfx}
 - [ ] Electronic starting kits as presets (808, 909, long 808, lo-fi), tuned by ear {#kit-presets}
 
+Noted for later (5 Dec 2026):
+- The pads laid out horizontally, as the keys are ("mimicking keys layout"), in the polish step.
+- Not drums: a mute for each effect, to switch it off without losing its settings ("so i can disable without losing the settings").
+
 Out of scope unless asked: playing a key from the app (the app would send notes).

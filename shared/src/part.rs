@@ -403,6 +403,32 @@ pub enum Target {
 }
 
 impl Control {
+    /// It does something on a part playing a drum kit. Heard (5 Dec 2026):
+    /// the offsets, tuning and octave work on the whole kit, vibrato does
+    /// nothing (a drum key has no LFO). Mono, legato and glide, and the
+    /// tunings that bend a scale, make no sense on drums.
+    #[must_use]
+    pub const fn on_kit(self) -> bool {
+        !matches!(
+            self,
+            Self::Mono
+                | Self::Legato
+                | Self::LegatoRetrigger
+                | Self::Glide
+                | Self::GlideTime
+                | Self::GlideMode
+                | Self::GlideType
+                | Self::GlideStart
+                | Self::Temperament
+                | Self::TuningKey
+                | Self::StretchTune
+                | Self::AnalogFeel
+                | Self::VibratoRate
+                | Self::VibratoDepth
+                | Self::VibratoDelay
+        )
+    }
+
     /// The Edit panel's groups for the part being edited, in order.
     pub const GROUPS: [Group; 9] = [
         // Not "Mix": that's how a sound's layers combine.

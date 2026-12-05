@@ -81,9 +81,12 @@ fn raw_byte(control: LayerControl, layer: u8, byte: impl Fn(Place) -> u8) -> u32
 }
 
 /// An envelope's points, from its levels L0–L4 and the widths of its times
-/// T1–T4: the first three times one after another, the release ending at
-/// 1000 from the sustain's level (L3), and the last level at the end.
-fn shape(levels: [u16; 5], widths: [u16; 4]) -> Vec<(u16, u16)> {
+/// T1–T4.
+///
+/// The first three times come one after another, the release ends at 1000
+/// from the sustain's level (L3), and the last level is at the end.
+#[must_use]
+pub fn shape(levels: [u16; 5], widths: [u16; 4]) -> Vec<(u16, u16)> {
     let mut x = 0;
     let mut points = Vec::from([(0, levels[0])]);
     for (&width, &level) in widths[..3].iter().zip(&levels[1..4]) {
