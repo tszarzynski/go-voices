@@ -1,0 +1,536 @@
+[
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 1,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 2,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 3,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 4,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 5,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 6,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 7,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 8,
+  "name": "INIT DRUMKIT"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 9,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 10,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 11,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 0,
+  "program": 12,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 1,
+  "name": "Pop Kit 1"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 2,
+  "name": "Rock Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 3,
+  "name": "Brush Jz Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 4,
+  "name": "HipHop Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 5,
+  "name": "R&B Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 6,
+  "name": "Dance Kit 1"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 7,
+  "name": "Dance Kit 2"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 8,
+  "name": "Dance Kit 3"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 9,
+  "name": "Pop Kit 2"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 10,
+  "name": "Dance Kit 4"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 11,
+  "name": "Ambi Pop 1"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 12,
+  "name": "Ambi Rock"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 13,
+  "name": "Ambi BrushJz"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 14,
+  "name": "Ambi HipHop"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 15,
+  "name": "Ambi R&B"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 16,
+  "name": "Ambi Dance 1"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 17,
+  "name": "Ambi Dance 2"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 18,
+  "name": "Ambi Dance 3"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 19,
+  "name": "Ambi Pop 2"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 20,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 21,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 22,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 23,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 24,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 25,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 26,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 27,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 28,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 29,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 30,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 31,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 64,
+  "program": 32,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 1,
+  "name": "StudioKt DS1"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 2,
+  "name": "StudioKt DS2"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 3,
+  "name": "EEU-Oriental"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 4,
+  "name": "808 Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 5,
+  "name": "909 Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 6,
+  "name": "EDM Kit 1"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 7,
+  "name": "EDM Kit 2"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 8,
+  "name": "Drum&Bs Kit"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 9,
+  "name": "DanceMixKit"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 10,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 11,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 12,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 13,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 14,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 15,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 65,
+  "program": 16,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 1,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 2,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 3,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 4,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 5,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 6,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 7,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 8,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 9,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 10,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 11,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 12,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 13,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 14,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 15,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 86,
+  "lsb": 66,
+  "program": 16,
+  "name": "<<No media>>"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 1,
+  "name": "GM2 STANDARD"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 9,
+  "name": "GM2 ROOM"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 10,
+  "name": "GM2 ROOM"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 17,
+  "name": "GM2 POWER"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 18,
+  "name": "GM2 POWER"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 25,
+  "name": "GM2 ELECTRIC"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 26,
+  "name": "GM2 ANALOG"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 33,
+  "name": "GM2 JAZZ"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 41,
+  "name": "GM2 BRUSH"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 42,
+  "name": "GM2 BRUSH"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 47,
+  "name": "GM2 BRUSH"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 49,
+  "name": "GM2 ORCHSTRA"
+ },
+ {
+  "msb": 120,
+  "lsb": 0,
+  "program": 57,
+  "name": "GM2 SFX"
+ }
+]

@@ -1,6 +1,6 @@
 # Go:Voices
 
-Browse, search and pick any of the ~1,380 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches and the GM2 set), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
+Browse, search and pick any of the ~1,410 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches, the GM2 set and 29 drum kits), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
 
 ![Go:Voices on the Mac: the preset Dorian 1 Bass, edited, with Save and the Effects and keyboard buttons; two parts of Unplug it! above the keys, part 1 on every key in silver and part 2, up to F5, lit amber with its star and EDIT; the tree of banks and the sound list; and the Edit panel's Layers tab, its layer pads over the diagram of blocks (wave, pitch, filter, amp, the LFOs, the step LFO, mix and modulation) with the wave's settings beneath](docs/images/go-voices-mac.png)
 
@@ -119,7 +119,7 @@ What the app writes to the keyboard, and what we found by trying it, is in [docs
 
 | Path | What |
 |---|---|
-| `catalogue/` | The sounds (`data/patches.tsv`), categories, banks, search. `no_std`. |
+| `catalogue/` | The sounds (`data/patches.tsv`, and the drum kits read from the keyboard in `data/kits.tsv`), categories, banks, search. `no_std`. |
 | `shared/` | The Crux core: the tree of places, search, selection, favourites and recents, the parts and their keys, the Edit panel's settings and their SysEx, saved settings, the view model. |
 | `shared_ffi/` | BoltFFI bridge and Swift type generator. |
 | `apple/` | SwiftUI app for macOS 15 (XcodeGen). iPhone and iPad are parked: their code stays, unbuilt. |

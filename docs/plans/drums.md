@@ -1,0 +1,44 @@
+# Drum kit editor
+
+The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sampling and making electronic music mostly"; the plan below: "i like it let's go".
+
+## What a kit is (JUNO-DS MIDI Implementation, "Drum Common", "Drum Tone")
+- Each part's kit is at its temporary patch + `10 00 00`: Drum Common `00 00 00` (name, level `0C`, output assign `11`; size `12`), its own MFX `00 02 00`, chorus `00 04 00`, reverb `00 06 00`.
+- A drum tone per key, A0 to C8 (keys 21–108), at `00 10 00` + 2 × (key − 21) in the middle byte (7-bit carry: key 108 at `01 3E 00`), `01 43` bytes each:
+  - name `00`–`0B`, assign type `0C` (multi/single), mute group `0D` (0–31);
+  - level `0E`, coarse tune `0F` (the note the wave plays at), fine `10`, random pitch `11`, pan `12`, random pan `13`, alternate pan `14`, env mode `15`;
+  - sends: dry `16`, chorus `17`, reverb `18`, (non-MFX) `19`/`1A`, output assign `1B`; bend range `1C`; receive expression, hold, pan mode `1D`–`1F`;
+  - WMT velocity control `20` (off/on/random); waves 1–4 from `21`, `3E`, `5B`, `78`, `1D` bytes each: switch, wave L and R (4 × 4 bits at `+06`, `+0A`), gain, FXM switch/colour/depth, tempo sync, coarse, fine, pan, random pan, alternate pan, level, velocity range and fades;
+  - pitch envelope `01 15`–`01 21`; filter `01 22`–`01 35` (type, cutoff, velocity curve and sens, resonance, envelope); amp `01 36`–`01 40` (velocity curve and sens, envelope times 1–4, levels 1–3); one-shot `01 41`; relative level `01 42`.
+- No LFOs, step LFO or matrix control on a drum key; no sample start or reverse. The user kits' area (`40 00 00 00`, 8 kits) is in the map; the GO:KEYS has the 8 slots (see below).
+- Banks on the JUNO-DS: user 86/0 (1–8), preset 86/64 (1–21), DS 86/65 (1–9), GM 120 (1–57). The catalogue has only 120/0 1 and 57.
+
+## Steps
+- [x] Probe: which kits the GO:KEYS has, by name (`tools/probes/drums.py kits`, 5 Dec 2026; `tools/probes/drum-kits-20261205-190444.json`) {#kits-probe}
+  - **Preset 86/64, 1–19:** Pop Kit 1, Rock Kit, Brush Jz Kit, HipHop Kit, R&B Kit, Dance Kit 1–3, Pop Kit 2, Dance Kit 4, then Ambi versions of the first ten but Dance Kit 4 (11–19). 20 on: "<<No media>>" (an empty slot's name, not a kit).
+  - **DS 86/65, 1–9:** StudioKt DS1, StudioKt DS2, EEU-Oriental, 808 Kit, 909 Kit, EDM Kit 1, EDM Kit 2, Drum&Bs Kit, DanceMixKit.
+  - **GM2 120/0:** Standard 1, Room 9, Power 17, Electric 25, Analog 26, Jazz 33, Brush 41, Orchestra 49, SFX 57 (other programs fall back to the kit below).
+  - **User 86/0, 1–8:** eight "INIT DRUMKIT": user kit slots exist. Whether they can be written and kept (`40 n0 00 00`) is a later probe.
+  - 86/66: nothing.
+- [x] Probe: the 808 Kit read whole (`drums.py kit`; every kit is in the scan below). Sizes in the map are 7-bit: a key is `01 43` = 195 bytes (the first run asked for 323 and timed out on every key, so no timing yet). {#kit-read}
+  - Keys 31–100 hold drums; mute groups used for the hats (1), whistles, guiros, cuicas, triangles (2–5); one-shot on a kick and the hats.
+  - **Waves past the 1,045 named:** the 808 kicks, snares and hats are group 1 waves 2096, 2103, 2109, 2184, 2185, 2190, 2191; `waves.tsv` names group 1 only up to 861. The editor must show unnamed waves by number; the kits' key names can name them (a later probe reading every kit).
+- [x] Probe, by ear: a key's wave and amp envelope written, heard; pitch, mute group and one-shot left for the editor itself {#key-probe}
+  - **A kit is picked by bank select and program change** (heard, 5 Dec 2026). Writing the bank to the part (`10 00 2n 04`), which works for a patch, loads the kit's data (it reads back) but the part goes on playing its old sound.
+  - **808 Kit's snare (key 38, wave 2190) is silent; with wave 761 (TR808 Snr 1) written to it, an 808 snare was heard** ("i think i heard 808 snare later on"). So the waves past the named list are likely missing on the GO:KEYS (JUNO-DS-only), the DS kits are partly silent here, and writing a key's wave works.
+- [x] Probe: every kit's keys and waves (`drums.py scan`, `tools/probes/drum-scan-20261205-193340.json`). Keys only on waves past 861 (likely silent):
+  - **Whole:** the 19 preset kits (86/64), the 9 GM2 kits (GM2 Analog is the 808 set on named waves), EDM Kit 2.
+  - **Gaps, the main hits:** 808 Kit (7: kicks, snares, hats), 909 Kit (18: nearly everything), EDM Kit 1 (4: kick, snares, ride), Drum&Bs Kit (2: kick, snare), DanceMixKit (30).
+  - **Nearly empty:** StudioKt DS1 and DS2 (74 of 79), EEU-Oriental (85 of 88).
+  - So the catalogue adds the whole kits; the gapped ones only if the editor (or a shipped fix) fills their silent keys with named waves.
+  - **Amp envelope heard** (GM2 Analog's snare, key 38, times 2–4 to 20/20/10 and levels 2–3 to 0, hidden from the listener): "went lower, quieter", i.e. its tail cut.
+  - Aside: with zones 1 and 2 on, notes also went out on channel 5 (Phat Pad, zone off); the old seamless spare's leftover? To look at in the app.
+- [x] Probe: a whole kit (88 keys × 195 bytes, one read each) takes **10.8 s** over Bluetooth, 0 lost. The app reads the key shown first, the rest after {#read-time}
+- [x] Catalogue: the 27 whole kits it lacked in `catalogue/data/kits.tsv` (19 JUNO-DS presets, EDM Kit 2, GM2's Room, Power, Electronic, Analog, Jazz, Brush, Orchestra), a JUNO-DS Drums bank (MSB 86) in the tree; a kit told by bank (`Patch::kit`), so Mix Drum 1 and 2 (87/72) open in Layers and GM2's SFX Kit doesn't {#catalogue}
+- [x] Hardware: a JUNO-DS kit and a new GM2 kit picked in the app play; Mix Drum 1's layers read ("works", 5 Dec 2026) {#catalogue-hardware}
+- [ ] Core: the kit model (a spec table per key on `codec`), reading, writing, resets, presets, Changed {#core}
+- [ ] Kit tab: pads named by drum, a key hit on the GO:KEYS selects it, Waves 1–4 → Pitch → Filter → Amp and a Key block (choke, trigger, sends), copy and paste a key {#ui}
+- [ ] The kit's own MFX in the Effects window {#kit-mfx}
+- [ ] Electronic starting kits as presets (808, 909, long 808, lo-fi), tuned by ear {#kit-presets}
+
+Out of scope unless asked: playing a key from the app (the app would send notes).

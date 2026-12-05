@@ -189,8 +189,9 @@ mod tests {
                 Vec::from([(Category::Piano, 1), (Category::SoftPad, 2)])
             )
         );
-        assert_eq!(tree[1], (Bank::Gm2, 1, Vec::from([(Category::Piano, 1)])));
-        assert_eq!(tree[2], (Bank::Gm2Drums, 0, Vec::new()));
+        assert_eq!(tree[1], (Bank::JunoDsDrums, 0, Vec::new()));
+        assert_eq!(tree[2], (Bank::Gm2, 1, Vec::from([(Category::Piano, 1)])));
+        assert_eq!(tree[3], (Bank::Gm2Drums, 0, Vec::new()));
     }
 
     #[test]

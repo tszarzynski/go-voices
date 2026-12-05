@@ -29,6 +29,8 @@ pub struct Patch {
 pub enum Bank {
     /// The JUNO-DS patches (MSB 87).
     JunoDs,
+    /// The JUNO-DS drum kits (MSB 86).
+    JunoDsDrums,
     /// General MIDI 2 (MSB 121).
     Gm2,
     /// General MIDI 2 drum kits (MSB 120).
@@ -37,13 +39,14 @@ pub enum Bank {
 
 impl Bank {
     /// Every bank, in display order.
-    pub const ALL: [Self; 3] = [Self::JunoDs, Self::Gm2, Self::Gm2Drums];
+    pub const ALL: [Self; 4] = [Self::JunoDs, Self::JunoDsDrums, Self::Gm2, Self::Gm2Drums];
 
     /// The bank with this bank select MSB, if the keyboard has one.
     #[must_use]
     pub const fn from_msb(msb: u8) -> Option<Self> {
         match msb {
             87 => Some(Self::JunoDs),
+            86 => Some(Self::JunoDsDrums),
             121 => Some(Self::Gm2),
             120 => Some(Self::Gm2Drums),
             _ => None,
@@ -55,6 +58,7 @@ impl Bank {
     pub const fn name(self) -> &'static str {
         match self {
             Self::JunoDs => "JUNO-DS",
+            Self::JunoDsDrums => "JUNO-DS Drums",
             Self::Gm2 => "GM2",
             Self::Gm2Drums => "GM2 Drums",
         }
@@ -67,6 +71,14 @@ impl Patch {
     #[must_use]
     pub const fn bank(&self) -> Option<Bank> {
         Bank::from_msb(self.msb)
+    }
+
+    /// A drum kit, told by its bank: a sound on every key rather than
+    /// layers. Not every kit is filed under Drums (GM2's SFX Kit), nor is
+    /// every sound filed there a kit (the JUNO-DS's Mix Drum 1 and 2).
+    #[must_use]
+    pub const fn kit(&self) -> bool {
+        matches!(self.bank(), Some(Bank::JunoDsDrums | Bank::Gm2Drums))
     }
 
     /// The MIDI that selects it on `channel` (1–16): bank select MSB and
@@ -207,6 +219,13 @@ mod tests {
         assert_eq!(error("A\tPNO\t87\t128\t1"), PatchError::Lsb(128));
         assert_eq!(error("A\tPNO\t87\t64\t0"), PatchError::Program(0));
         assert!(matches!(error("A\tPNO\t87\t64\tx"), PatchError::Number(_)));
+    }
+
+    #[test]
+    fn a_kit_is_told_by_its_bank() {
+        assert!(patch("Pop Kit 1\tDRM\t86\t64\t1").kit());
+        assert!(patch("SFX Kit\tSFX\t120\t0\t57").kit());
+        assert!(!patch("Mix Drum 1\tDRM\t87\t72\t53").kit());
     }
 
     #[test]

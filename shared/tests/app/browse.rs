@@ -6,7 +6,7 @@ use crate::shell::*;
 fn lists_every_sound_by_category() {
     let shell = Shell::with_settings(None);
     let view = shell.view();
-    assert_eq!(view.count, "1,383 sounds");
+    assert_eq!(view.count, "1,410 sounds");
     assert_eq!(view.search_prompt, "Search all sounds");
     assert_eq!(view.sections[0].title, "Acoustic piano");
     assert_eq!(view.sections[0].rows[0].name, "88StageGrand");
@@ -108,16 +108,17 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     assert_eq!(
         places,
         [
-            ("All sounds", "1,383", true),
+            ("All sounds", "1,410", true),
             ("Favourites", "0", false),
             ("Recent", "0", false),
             ("Presets", "0", false)
         ]
     );
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
-    assert_eq!(banks, ["JUNO-DS", "GM2", "GM2 Drums"]);
-    let drums = &view.banks[2];
-    assert_eq!(drums.bank.count, "2"); // a drum kit and an SFX kit
+    assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
+    assert_eq!(view.banks[1].bank.count, "20");
+    let drums = &view.banks[3];
+    assert_eq!(drums.bank.count, "9"); // eight drum kits and an SFX kit
     assert!(!drums.holds_selection);
 
     let organ = Place::Category {
@@ -148,7 +149,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     shell.send(Event::Search(String::new()));
 
     shell.send(Event::Open(Place::Bank(Bank::Gm2Drums)));
-    assert_eq!(shell.view().count, "2 sounds");
+    assert_eq!(shell.view().count, "9 sounds");
 }
 
 #[test]

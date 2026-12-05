@@ -17,7 +17,7 @@ use alloc::{
     vec::Vec,
 };
 
-use catalogue::{Category, Wave};
+use catalogue::{Patch, Wave};
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
@@ -328,9 +328,7 @@ fn current_mut(model: &mut Model) -> &mut Layers {
 
 /// The part being edited plays a drum kit, which has no layers.
 pub fn drums(model: &Model) -> bool {
-    model
-        .sound(model.editing())
-        .is_some_and(|patch| patch.category == Category::Drums)
+    model.sound(model.editing()).is_some_and(Patch::kit)
 }
 
 /// The Layers tab is showing.
