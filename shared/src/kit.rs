@@ -15,6 +15,15 @@ use alloc::{
 };
 use core::{iter, ops::RangeInclusive};
 
+use facet::Facet;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    app::Model,
+    codec::{Choices, Encoding},
+    go_keys, parts,
+};
+
 /// The block of the kit's common settings.
 pub const COMMON: u8 = 0;
 
@@ -52,6 +61,270 @@ pub type Place = (u8, u8);
 
 /// Bytes of a kit, by place.
 pub type Bytes = BTreeMap<Place, u8>;
+
+/// How many waves a key can stack (Roland's wave mix table).
+pub const WAVES: u8 = 4;
+
+/// Where a key's wave `n`'s settings start, and how far apart they are.
+const WAVE_FIRST: u8 = 0x21;
+const WAVE_SIZE: u8 = 0x1D;
+
+/// The key a kit's editor shows first: C2, the GO:KEYS' lowest, a kick
+/// in most kits.
+pub const FIRST_SHOWN: u8 = 36;
+
+/// One setting of a kit's key.
+#[derive(
+    Facet,
+    Serialize,
+    Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    strum::EnumIter,
+)]
+#[repr(C)]
+pub enum KeyControl {
+    /// Its volume.
+    Level,
+    /// The note its waves play at: 60 as recorded, each step a semitone.
+    Pitch,
+    /// Its pitch in cents.
+    Fine,
+    /// How far each hit's pitch strays, at random (an index, as a layer's).
+    RandomPitch,
+    /// Left to right.
+    Pan,
+    /// How far each hit's pan strays, at random.
+    RandomPan,
+    /// How far hits alternate left and right.
+    AlternatePan,
+    /// The keys that cut each other off (a closed hat the open one): 0
+    /// none, or a group 1–31.
+    MuteGroup,
+    /// A hit again while one sounds: both ring (Multi), or the first is cut
+    /// (Single).
+    AssignType,
+    /// Plays through whatever the key's release: a hit, not a held note.
+    OneShot,
+    /// Whether a held key sustains, or dies away.
+    EnvMode,
+    /// How velocity picks the waves: off, by their ranges, at random.
+    VelocityControl,
+    /// How much goes out as it is.
+    DryLevel,
+    /// How much goes to the chorus.
+    ChorusLevel,
+    /// How much goes to the reverb.
+    ReverbLevel,
+    /// How far the pitch envelope bends, in semitones.
+    PitchDepth,
+    /// The pitch envelope's attack time.
+    PitchAttack,
+    /// Its decay time.
+    PitchDecay,
+    /// The filter: off, low pass, band pass …
+    FilterType,
+    /// Where the filter cuts.
+    Cutoff,
+    /// The peak at the cutoff.
+    Resonance,
+    /// How much harder hits open the filter.
+    CutoffVelocity,
+    /// How far the filter envelope moves the cutoff.
+    FilterDepth,
+    /// The filter envelope's attack time.
+    FilterAttack,
+    /// Its decay time.
+    FilterDecay,
+    /// Its sustain level.
+    FilterSustain,
+    /// Its release time.
+    FilterRelease,
+    /// How much harder hits raise the level.
+    AmpVelocity,
+    /// The amp envelope's attack time.
+    AmpAttack,
+    /// Its decay time.
+    AmpDecay,
+    /// Its second decay time.
+    AmpTime3,
+    /// Its release time.
+    AmpRelease,
+    /// Its level after the attack.
+    AmpLevel1,
+    /// Its level after the first decay.
+    AmpLevel2,
+    /// Its sustain level.
+    AmpSustain,
+    /// A wave plays, or not.
+    WaveSwitch,
+    /// Which wave: its number in its group.
+    Wave,
+    /// The wave's gain: −6, 0, +6 or +12 dB.
+    WaveGain,
+    /// The wave's pitch in semitones.
+    WaveCoarse,
+    /// The wave's pitch in cents.
+    WaveFine,
+    /// The wave left to right.
+    WavePan,
+    /// The wave's volume.
+    WaveLevel,
+    /// The softest hit it plays at.
+    WaveVelocityLow,
+    /// The hardest.
+    WaveVelocityHigh,
+}
+
+/// Where a key setting is: in the key's tone, or in one of its waves'.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum At {
+    /// In the key's tone.
+    Key(u8),
+    /// In wave n's settings, from where they start.
+    Wave(u8),
+}
+
+impl KeyControl {
+    /// Where it is and how it's written: the one table of where each key
+    /// setting lives (Roland's "Drum Tone"; `01 xx` is 128 + xx).
+    const fn spec(self) -> (At, Encoding) {
+        use Encoding::{Byte, Signed, Word};
+        match self {
+            Self::AssignType => (At::Key(0x0C), Byte),
+            Self::MuteGroup => (At::Key(0x0D), Byte),
+            Self::Level => (At::Key(0x0E), Byte),
+            Self::Pitch => (At::Key(0x0F), Byte),
+            Self::Fine => (At::Key(0x10), Signed),
+            Self::RandomPitch => (At::Key(0x11), Byte),
+            Self::Pan => (At::Key(0x12), Byte),
+            Self::RandomPan => (At::Key(0x13), Byte),
+            Self::AlternatePan => (At::Key(0x14), Signed),
+            Self::EnvMode => (At::Key(0x15), Byte),
+            Self::DryLevel => (At::Key(0x16), Byte),
+            Self::ChorusLevel => (At::Key(0x17), Byte),
+            Self::ReverbLevel => (At::Key(0x18), Byte),
+            Self::VelocityControl => (At::Key(0x20), Byte),
+            Self::WaveSwitch => (At::Wave(0x00), Byte),
+            Self::Wave => (At::Wave(0x06), Word),
+            Self::WaveGain => (At::Wave(0x0E), Byte),
+            Self::WaveCoarse => (At::Wave(0x13), Signed),
+            Self::WaveFine => (At::Wave(0x14), Signed),
+            Self::WavePan => (At::Wave(0x15), Byte),
+            Self::WaveLevel => (At::Wave(0x18), Byte),
+            Self::WaveVelocityLow => (At::Wave(0x19), Byte),
+            Self::WaveVelocityHigh => (At::Wave(0x1A), Byte),
+            Self::PitchDepth => (At::Key(128 + 0x15), Signed),
+            Self::PitchAttack => (At::Key(128 + 0x19), Byte),
+            Self::PitchDecay => (At::Key(128 + 0x1A), Byte),
+            Self::FilterType => (At::Key(128 + 0x22), Byte),
+            Self::Cutoff => (At::Key(128 + 0x23), Byte),
+            Self::CutoffVelocity => (At::Key(128 + 0x25), Signed),
+            Self::Resonance => (At::Key(128 + 0x26), Byte),
+            Self::FilterDepth => (At::Key(128 + 0x28), Signed),
+            Self::FilterAttack => (At::Key(128 + 0x2D), Byte),
+            Self::FilterDecay => (At::Key(128 + 0x2E), Byte),
+            Self::FilterRelease => (At::Key(128 + 0x30), Byte),
+            Self::FilterSustain => (At::Key(128 + 0x34), Byte),
+            Self::AmpVelocity => (At::Key(128 + 0x37), Signed),
+            Self::AmpAttack => (At::Key(128 + 0x3A), Byte),
+            Self::AmpDecay => (At::Key(128 + 0x3B), Byte),
+            Self::AmpTime3 => (At::Key(128 + 0x3C), Byte),
+            Self::AmpRelease => (At::Key(128 + 0x3D), Byte),
+            Self::AmpLevel1 => (At::Key(128 + 0x3E), Byte),
+            Self::AmpLevel2 => (At::Key(128 + 0x3F), Byte),
+            Self::AmpSustain => (At::Key(128 + 0x40), Byte),
+            Self::OneShot => (At::Key(128 + 0x41), Byte),
+        }
+    }
+
+    /// A setting of each of the key's waves, not of the key.
+    #[must_use]
+    pub const fn of_wave(self) -> bool {
+        matches!(self.spec().0, At::Wave(_))
+    }
+
+    /// Where its first byte is, on key `key`, for wave `wave` (0–3; only
+    /// a wave's setting looks at it).
+    const fn place(self, key: u8, wave: u8) -> Place {
+        match self.spec().0 {
+            At::Key(index) => (key, index),
+            At::Wave(index) => (key, WAVE_FIRST + WAVE_SIZE * wave + index),
+        }
+    }
+
+    /// Every byte it takes, on key `key` for wave `wave`.
+    fn places(self, key: u8, wave: u8) -> impl Iterator<Item = Place> {
+        let (block, first) = self.place(key, wave);
+        (0..self.spec().1.size()).map(move |n| (block, first + n))
+    }
+
+    /// The lowest and highest values.
+    #[must_use]
+    pub const fn range(self) -> (i16, i16) {
+        match self {
+            Self::AssignType | Self::OneShot | Self::EnvMode | Self::WaveSwitch => (0, 1),
+            Self::VelocityControl => (0, 2),
+            Self::WaveGain => (0, 3),
+            Self::MuteGroup => (0, 31),
+            Self::RandomPitch => (0, 30),
+            Self::RandomPan => (0, 63),
+            Self::Fine | Self::WaveFine => (-50, 50),
+            Self::WaveCoarse => (-48, 48),
+            Self::PitchDepth => (-12, 12),
+            Self::FilterType => (0, 6),
+            Self::AlternatePan | Self::CutoffVelocity | Self::FilterDepth | Self::AmpVelocity => {
+                (-63, 63)
+            }
+            Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
+            Self::Wave => (0, 16383),
+            _ => (0, 127),
+        }
+    }
+
+    /// The choices, for a setting that's a choice rather than a knob.
+    #[must_use]
+    pub const fn choices(self) -> Choices {
+        use Choices::Named;
+        match self {
+            Self::AssignType => Named(&["Multi", "Single"]),
+            Self::OneShot | Self::WaveSwitch => Named(&["Off", "On"]),
+            Self::EnvMode => Named(&["Dies away", "Sustains"]),
+            Self::VelocityControl => Named(&["Off", "On", "Random"]),
+            Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
+            Self::FilterType => Named(&[
+                "Off",
+                "Low pass",
+                "Band pass",
+                "High pass",
+                "Peaking",
+                "Low pass 2",
+                "Low pass 3",
+            ]),
+            _ => Choices::None,
+        }
+    }
+
+    /// Its value on key `key` (for wave `wave`), each byte read by `byte`.
+    fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
+        let bytes: Vec<u8> = self.places(key, wave).map(byte).collect::<Option<_>>()?;
+        Some(self.spec().1.decode(|n| bytes[usize::from(n)]))
+    }
+
+    /// The bytes that set it to `value` on key `key` (for wave `wave`),
+    /// held in its range.
+    fn bytes(self, key: u8, wave: u8, value: i16) -> Vec<(Place, u8)> {
+        let (low, high) = self.range();
+        let encoded = self.spec().1.encode(value.clamp(low, high));
+        self.places(key, wave).zip(encoded).collect()
+    }
+}
 
 /// A kit's bytes, as read from the keyboard.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -222,6 +495,109 @@ impl Kit {
     pub(crate) fn received(&self, block: u8) -> bool {
         self.received.contains(&block)
     }
+
+    /// A setting's value on key `key` (for wave `wave`), once it's back.
+    #[must_use]
+    pub fn value(&self, key: u8, wave: u8, control: KeyControl) -> Option<i16> {
+        control.value(key, wave, |place| self.byte(place))
+    }
+
+    /// What it was before any change.
+    #[must_use]
+    pub fn value_was(&self, key: u8, wave: u8, control: KeyControl) -> Option<i16> {
+        control.value(key, wave, |place| self.was(place))
+    }
+
+    /// Changes one setting's bytes, remembering what each was: all of them
+    /// kept while any differs, so the value is written whole; none once
+    /// it's back to what it was.
+    fn change(&mut self, bytes: &[(Place, u8)]) {
+        let Some(was) = bytes
+            .iter()
+            .map(|&(place, _)| self.was(place))
+            .collect::<Option<Vec<u8>>>()
+        else {
+            return;
+        };
+        let changed = bytes.iter().zip(&was).any(|(&(_, now), &was)| now != was);
+        for (&(place, now), &was) in bytes.iter().zip(&was) {
+            if changed {
+                self.edits.insert(place, (now, was));
+            } else {
+                self.edits.remove(&place);
+            }
+        }
+    }
+
+    /// The changed bytes, to write after the kit.
+    #[must_use]
+    pub fn bytes(&self) -> Bytes {
+        self.edits
+            .iter()
+            .map(|(&place, &(value, _))| (place, value))
+            .collect()
+    }
+
+    /// Changes kept from before (settings saved).
+    pub(crate) fn restore(&mut self, edits: BTreeMap<Place, (u8, u8)>) {
+        self.edits = edits;
+    }
+
+    /// The changed bytes `which` picks, as they were: to put back.
+    fn originals(&self, which: impl Fn(Place) -> bool) -> Vec<(Place, u8)> {
+        self.edits
+            .iter()
+            .filter(|&(&place, _)| which(place))
+            .map(|(&place, &(_, was))| (place, was))
+            .collect()
+    }
+
+    /// Puts these bytes back as they were: no longer changes.
+    fn put_back(&mut self, bytes: &[(Place, u8)]) {
+        for (place, _) in bytes {
+            self.edits.remove(place);
+        }
+    }
+}
+
+/// The part being edited's kit, to change, with its keyboard part.
+fn editing(model: &mut Model) -> (u8, &mut Kit) {
+    let part = parts::number(model.editing());
+    (part, &mut model.edited_mut().kit)
+}
+
+/// Sets a setting of the key shown (for wave `wave`), once the key is back.
+pub fn set(model: &mut Model, wave: u8, control: KeyControl, value: i16) -> Vec<u8> {
+    let key = model.key;
+    let (part, kit) = editing(model);
+    if !kit.has(key) || wave >= WAVES {
+        return Vec::new();
+    }
+    let bytes = control.bytes(key, wave, value);
+    kit.change(&bytes);
+    go_keys::kit_bytes(part, &bytes.into_iter().collect())
+}
+
+/// Puts a setting of the key shown (for wave `wave`) back as the kit had it.
+pub fn reset(model: &mut Model, wave: u8, control: KeyControl) -> Vec<u8> {
+    let places: BTreeSet<Place> = control.places(model.key, wave).collect();
+    reset_where(model, |place| places.contains(&place))
+}
+
+/// Puts key `key` back as the kit had it.
+pub fn reset_key(model: &mut Model, key: u8) -> Vec<u8> {
+    reset_where(model, |(block, _)| block == key)
+}
+
+/// Puts the changes `which` picks back as the kit had them.
+pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> {
+    let (part, kit) = editing(model);
+    let originals = kit.originals(which);
+    kit.put_back(&originals);
+    if originals.is_empty() {
+        return Vec::new();
+    }
+    go_keys::kit_bytes(part, &originals.into_iter().collect())
 }
 
 #[cfg(test)]
@@ -260,6 +636,51 @@ mod tests {
         assert_eq!(kit.reading, None);
         assert_eq!(kit.key_name(36).as_deref(), Some("Off"));
         assert_eq!(kit.key_name(38).as_deref(), Some("808 Snare 1"));
+    }
+
+    /// A kit with key 38 back: level 100, wave 1 on as wave 2190.
+    fn snare() -> Kit {
+        let mut kit = Kit::default();
+        kit.ask(1, 1);
+        let mut tone = tone(b"808 Snare 1 ");
+        tone[0x0E] = 100;
+        tone[0x21] = 1;
+        tone[0x27..0x2B].copy_from_slice(&[0, 8, 8, 14]);
+        kit.receive(38, 0, &tone);
+        kit
+    }
+
+    #[test]
+    fn a_setting_is_read_where_the_drum_tone_has_it() {
+        let kit = snare();
+        assert_eq!(kit.value(38, 0, KeyControl::Level), Some(100));
+        assert_eq!(kit.value(38, 0, KeyControl::WaveSwitch), Some(1));
+        assert_eq!(kit.value(38, 0, KeyControl::Wave), Some(2190));
+        assert_eq!(kit.value(38, 1, KeyControl::WaveSwitch), Some(0));
+        assert_eq!(kit.value(36, 0, KeyControl::Level), None, "not back");
+        // 01 3B, the amp's decay: 128 + 0x3B.
+        assert_eq!(KeyControl::AmpDecay.place(38, 0), (38, 187));
+        assert_eq!(KeyControl::OneShot.place(38, 0), (38, 193));
+        assert_eq!(KeyControl::WaveLevel.place(38, 3), (38, 0x78 + 0x18));
+    }
+
+    #[test]
+    fn a_value_of_several_bytes_is_changed_whole() {
+        let mut kit = snare();
+        // 761, TR808 Snr 1: only the low bytes differ from 2190's.
+        kit.change(&KeyControl::Wave.bytes(38, 0, 761));
+        assert_eq!(kit.value(38, 0, KeyControl::Wave), Some(761));
+        assert_eq!(kit.bytes().len(), 4, "all four written");
+        kit.change(&KeyControl::Wave.bytes(38, 0, 2190));
+        assert!(kit.bytes().is_empty(), "back as it was");
+    }
+
+    #[test]
+    fn a_value_is_held_in_its_range() {
+        let mut kit = snare();
+        kit.change(&KeyControl::Level.bytes(38, 0, 200));
+        assert_eq!(kit.value(38, 0, KeyControl::Level), Some(127));
+        assert_eq!(kit.value_was(38, 0, KeyControl::Level), Some(100));
     }
 
     #[test]

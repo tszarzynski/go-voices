@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     browse::{self, BankTree, Filters},
     classics, go_keys,
+    kit::{self, KeyControl},
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
@@ -151,6 +152,26 @@ pub enum Event {
     ShowTab(Tab),
     /// Edit this layer (0–3) in the Layers tab.
     SelectLayer(u8),
+    /// Edit this key (a MIDI note) of the part's kit.
+    SelectKey(u8),
+    /// Change a setting of the kit's key being edited.
+    SetKeyControl {
+        /// For a wave's setting, which wave (0–3).
+        wave: u8,
+        /// Which.
+        control: KeyControl,
+        /// The new value, in its range.
+        value: i16,
+    },
+    /// Put a setting of the kit's key being edited back as the kit had it.
+    ResetKeyControl {
+        /// For a wave's setting, which wave (0–3).
+        wave: u8,
+        /// Which.
+        control: KeyControl,
+    },
+    /// Put this key (a MIDI note) of the part's kit back as the kit had it.
+    ResetKey(u8),
     /// Change the selected layer's setting.
     SetLayerControl {
         /// Which.
@@ -410,6 +431,8 @@ pub struct Model {
     pub(crate) tab: Tab,
     /// The layer the Layers tab edits, 0–3.
     pub(crate) layer: u8,
+    /// The key of a kit the Layers tab edits, a MIDI note.
+    pub(crate) key: u8,
     /// The layer playing alone, if one is.
     pub(crate) solo: Option<u8>,
     /// The part heard as its sound was made (`Compare`), if one is: its
@@ -474,6 +497,7 @@ impl Default for Model {
             stored: Stored::Loading,
             tab: Tab::Part,
             layer: 0,
+            key: kit::FIRST_SHOWN,
             solo: None,
             comparing: None,
             all_layers: false,
@@ -620,10 +644,11 @@ impl Model {
     /// without: its settings or its layers.
     pub(crate) fn comparable(&self, index: usize) -> bool {
         self.sound(index).is_some()
-            && self
-                .parts
-                .get(index)
-                .is_some_and(|part| !part.edits.is_empty() || !part.layers.edits.is_empty())
+            && self.parts.get(index).is_some_and(|part| {
+                !part.edits.is_empty()
+                    || !part.layers.edits.is_empty()
+                    || !part.kit.edits.is_empty()
+            })
     }
 
     /// The sound picked for part `index`.
@@ -802,6 +827,26 @@ impl GoVoices {
             | Event::ResetRoutePart { .. }
             | Event::AddRoute
             | Event::RemoveRoute(_) => edit_layers(model, &event),
+            Event::SelectKey(key) => {
+                model.key = key.clamp(*kit::KEYS.start(), *kit::KEYS.end());
+                render()
+            }
+            Event::SetKeyControl {
+                wave,
+                control,
+                value,
+            } => {
+                let bytes = kit::set(model, wave, control, value);
+                commit(model, bytes)
+            }
+            Event::ResetKeyControl { wave, control } => {
+                let bytes = kit::reset(model, wave, control);
+                commit(model, bytes)
+            }
+            Event::ResetKey(key) => {
+                let bytes = kit::reset_key(model, key);
+                commit(model, bytes)
+            }
             Event::SetControl { control, value } => set_control(model, control, value),
             Event::ResetControl(control) => {
                 let value = model.default_value(control);

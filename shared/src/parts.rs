@@ -138,6 +138,7 @@ pub fn start(model: &mut Model, layout: Layout) {
             let mut copy = model.parts[0].clone();
             copy.edits = Edits::new();
             copy.layers = Layers::default();
+            copy.kit = Kit::default();
             copy
         });
         other.play_every_key();

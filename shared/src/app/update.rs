@@ -219,11 +219,13 @@ pub(super) fn reset_editor(model: &mut Model) -> Command<Effect, Event> {
     match model.tab {
         Tab::Part => reset_part(model, Vec::new()),
         Tab::Layers => {
-            let bytes = layers::reset_where(model, |_| true);
+            let mut bytes = layers::reset_where(model, |_| true);
+            bytes.extend(kit::reset_where(model, |_| true));
             commit(model, bytes)
         }
         Tab::Changed => {
-            let bytes = layers::reset_where(model, |_| true);
+            let mut bytes = layers::reset_where(model, |_| true);
+            bytes.extend(kit::reset_where(model, |_| true));
             reset_part(model, bytes)
         }
     }

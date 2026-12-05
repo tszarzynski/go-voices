@@ -20,6 +20,8 @@ pub enum Encoding {
     /// Four bytes of four bits each, offset by 1024: the master tune, in
     /// tenths of a cent.
     Tune,
+    /// Four bytes of four bits each, as it is: a wave's number.
+    Word,
 }
 
 impl Encoding {
@@ -29,7 +31,7 @@ impl Encoding {
         match self {
             Self::Byte | Self::Signed => 1,
             Self::Nibbles => 2,
-            Self::Tune => 4,
+            Self::Tune | Self::Word => 4,
         }
     }
 
@@ -45,6 +47,10 @@ impl Encoding {
                 .into_iter()
                 .map(|shift| byte((value + 1024) >> shift & 0x0F))
                 .collect(),
+            Self::Word => [12, 8, 4, 0]
+                .into_iter()
+                .map(|shift| byte(value >> shift & 0x0F))
+                .collect(),
         }
     }
 
@@ -57,6 +63,7 @@ impl Encoding {
             Self::Signed => first - 64,
             Self::Nibbles => (first & 0x0F) << 4 | i16::from(byte(1) & 0x0F),
             Self::Tune => (0..4).fold(0, |value, n| value << 4 | i16::from(byte(n) & 0x0F)) - 1024,
+            Self::Word => (0..4).fold(0, |value, n| value << 4 | i16::from(byte(n) & 0x0F)),
         }
     }
 }
@@ -157,12 +164,15 @@ mod tests {
             (Encoding::Byte, 100),
             (Encoding::Signed, -20),
             (Encoding::Nibbles, 140),
+            (Encoding::Word, 2190),
         ] {
             let bytes = encoding.encode(value);
             assert_eq!(bytes.len(), usize::from(encoding.size()));
             assert_eq!(encoding.decode(|i| bytes[usize::from(i)]), value);
         }
         assert_eq!(Encoding::Nibbles.encode(140), [8, 12]);
+        // The 808 Kit's snare, 2190, as the probe read it.
+        assert_eq!(Encoding::Word.encode(2190), [0, 8, 8, 14]);
     }
 
     #[test]

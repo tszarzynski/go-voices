@@ -22,6 +22,7 @@ use catalogue::Patch;
 use crate::{
     app::{CHANNELS, DEFAULT_SOUND, Model, RECENTS},
     go_keys,
+    kit::{self, Kit},
     layer::{self, Place},
     layers::Layers,
     part::{self, Edit, Scope},
@@ -110,6 +111,9 @@ pub struct PartSetup {
     /// Its sound's changed layers.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub layers: Vec<LayerEdit>,
+    /// Its kit's changed keys, when its sound is a kit.
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub kit: Vec<KitEdit>,
     /// It's muted: silent on the keyboard, its level kept.
     #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
@@ -123,6 +127,7 @@ impl Default for PartSetup {
             high: 127,
             edits: Vec::new(),
             layers: Vec::new(),
+            kit: Vec::new(),
             muted: false,
         }
     }
@@ -196,6 +201,29 @@ impl From<RawSetup> for Setup {
             parts,
             system_edits: raw.system_edits,
         }
+    }
+}
+
+/// One changed byte of a kit.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KitEdit {
+    /// The common settings (0) or a key's (its MIDI note, 21–108).
+    pub block: u8,
+    /// Where in it.
+    pub index: u8,
+    /// Its value.
+    pub value: u8,
+    /// What the kit had.
+    pub was: u8,
+}
+
+impl KitEdit {
+    /// In its block and of 7 bits: not corrupt.
+    fn is_valid(self) -> bool {
+        (self.block == kit::COMMON || kit::KEYS.contains(&self.block))
+            && usize::from(self.index) < kit::block_size(self.block)
+            && self.value < 0x80
+            && self.was < 0x80
     }
 }
 
@@ -305,6 +333,17 @@ pub(crate) fn setup(model: &Model) -> Setup {
                     .iter()
                     .map(|(&place, &byte)| LayerEdit::from((place, byte)))
                     .collect(),
+                kit: part
+                    .kit
+                    .edits
+                    .iter()
+                    .map(|(&(block, index), &(value, was))| KitEdit {
+                        block,
+                        index,
+                        value,
+                        was,
+                    })
+                    .collect(),
             })
             .collect(),
         system_edits: part::to_list(&model.system),
@@ -340,6 +379,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
     if picked.is_some() && picked != model.parts[0].sound {
         model.parts[0].sound = picked;
         model.parts[0].layers = Layers::default();
+        model.parts[0].kit = Kit::default();
     }
     model.refresh();
 }
@@ -379,6 +419,13 @@ fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
             // block, of 7 bits (corrupt ones dropped).
             .filter(|&edit| edit.is_valid())
             .map(Into::into)
+            .collect(),
+    );
+    part.kit.restore(
+        kept.kit
+            .iter()
+            .filter(|edit| edit.is_valid())
+            .map(|edit| ((edit.block, edit.index), (edit.value, edit.was)))
             .collect(),
     );
     part

@@ -32,7 +32,8 @@ pub(super) fn keyboard_settings(model: &Model, all: bool) -> Edits {
         .collect()
 }
 
-/// A part's sound (as `patch`), these settings, then its changed layers,
+/// A part's sound (as `patch`), these settings, then its changed layers
+/// (or kit),
 /// written to the part it plays on now. The settings go after the sound:
 /// the keyboard may reset a part's settings when its patch changes.
 pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: &Edits) -> Vec<u8> {
@@ -48,6 +49,10 @@ pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: 
     let layers = model.parts[index].layers.bytes();
     if !layers.is_empty() {
         bytes.extend(go_keys::sound_bytes(parts::number(index), &layers));
+    }
+    let kit = model.parts[index].kit.bytes();
+    if !kit.is_empty() {
+        bytes.extend(go_keys::kit_bytes(parts::number(index), &kit));
     }
     bytes.extend(layers::solo_again(model, index));
     bytes.extend(chorus_layers(model, index));

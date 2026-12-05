@@ -10,12 +10,13 @@ pub use shared::{
     Event, GoVoices, GroupView, LayersStatus, LayersView, Layout, PasteView, Place, Platform,
     RouteView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
+    kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
     mfx,
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
     part::{Control, Edits, EffectBlock, Scope, Unit},
-    settings::{LoadSettings, PartSetup, Preset, Settings, Setup, StoredSettings},
+    settings::{KitEdit, LoadSettings, PartSetup, Preset, Settings, Setup, StoredSettings},
 };
 
 /// A shell that keeps every open request and records what was sent.
