@@ -85,6 +85,12 @@ A set of presets that ship with the app, each a well-known sound from electronic
 ## Order (the person, 5 Dec 2026: "i like your approach")
 Their picks first: Gypsy Woman organ (#26), Hide lead (#27), RipGroove bass (#28); then the rest.
 
+## Gypsy Woman organ: what's known (researched 5 Dec 2026)
+- **Instrument:** Korg M1 organ, with M1 piano on top (Dubspot; TV90s credits Neal Conway and Teddy Douglas of the Basement Boys with an M1). The preset is most likely "Organ 2", the punchy one ("Organ 1 isn't as punchy"), but no primary source names it.
+- **The preset's own effects:** a heavy hall reverb is built in (Reverb Machine); one player of the riff on an M1 says the reverb is the preset's own, no processing after. No source gives its chorus or other settings.
+- **Its make-up, from remakes:** a low triangle with a bright square an octave and a fifth up (+19 semitones); short envelopes; a low-pass with a short filter decay; a short noise click for the key hit (MusicRadar). A GarageBand remake adds chorus and a slow rotary.
+- **Heard here:** Pop Organ 1 the closest organ; of Compressor, Chorus, Enhancer and Overdrive, Chorus the closest.
+
 ## Built (5 Dec 2026)
 The person: "can you create these presets yourself?". All 28 written as first drafts in `shared/data/classics.json` (part settings and effect types only, nothing heard yet), added once to the presets on launch, after the person's own; one deleted stays deleted (`Settings::added`). Next: hear each and tune.
 
