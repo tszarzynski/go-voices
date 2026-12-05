@@ -1,0 +1,101 @@
+# Classic electronic sounds, to remake as preloaded presets
+
+## Outcome
+A set of presets that ship with the app, each a well-known sound from electronic music remade from a GO:KEYS sound and the app's settings (filter, envelopes, LFO, glide, bend, effects, chorus and reverb, layers). Names say what the sound is, not whose record it's from.
+
+## How to read the list
+- **Reference:** where the sound is heard. Instrument facts are from gear write-ups and interviews (sources at the end); ones the sources disagree on are marked "reported".
+- **Start from:** GO:KEYS sounds in the app's catalogue that are nearest, to pick between by ear.
+- **Shape with:** what the app changes to get there.
+
+## The list
+
+### House (Chicago, New York, 90s)
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 1 | Organ bass | Robin S, "Show Me Love" (1993 remix) | Korg M1 "Organ 2" | Perc Organ 1, Organ 2, Houze Clavi | Short decay, no release, a little drive, dry |
+| 2 | House piano | Countless 90s piano-house tracks | Korg M1 piano | 88StageGrand, JUNO Piano 1 | Brighter cutoff, short release, chorus, short room |
+| 3 | FM "Lately" bass | 90s deep house and garage | Yamaha TX81Z "Lately Bass" | FM EP 1 (low), Beef FM Bass, Synth Bass 2 | Mono, short decay, low-pass a touch |
+| 4 | Deep house chord | Late-80s/90s deep house stabs | Juno/Korg chord memory | Housechord, Sweet House, JUNO-D Maj7 | Short envelope, delay effect synced to tempo, reverb |
+
+### Acid
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 5 | Acid line | Phuture, "Acid Tracks" (1987) | Roland TB-303 | SC-303, JUNO Acid Bs, Waving TB303, MC-TB Bass | Mono + legato + glide, high resonance, cutoff swept by hand (knob) |
+
+### Detroit techno
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 6 | Reese bass | Reese (Kevin Saunderson), "Just Want Another Chance" (1988) | Two detuned saws | Detune Bass, Unison Bass, Saw&MG Bass1 | Mono, slow filter LFO, chorus off, dry |
+| 7 | Detroit strings | Detroit techno pads and stabs | String machines, Juno pads | JUNO-106 Str, String Ens, Syn Strings1 | Slow attack, Juno chorus, long reverb |
+
+### Rave and hardcore
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 8 | Hoover | Joey Beltram, "Mentasm" (1991); The Prodigy, "Charly" | Roland Alpha Juno "What the" patch | Hoover Again | Glide, pitch bend down, more chorus |
+| 9 | Rave stab | Early-90s rave piano and organ stabs | Samplers, M1 | Ravers Awake, Housechord | Short decay, hard reverb |
+
+### Trance
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 10 | Supersaw lead | Late-90s trance anthems | Roland JP-8000 supersaw | Super Saw, Silky JP, JUNO Trance1 | Detune, tempo delay, big reverb |
+| 11 | Gated pad | Trance breakdowns | Synth pad through a gate | Auto Trance1, Step Trance, Trance Split | Tempo-synced effect, filter swept |
+
+### French touch (filter house)
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 12 | Filtered disco chords | Daft Punk, Stardust, late-90s Paris | Sampled disco through a filter | Sweet House, Phase Stg EP, 80s Str 1 | Cutoff swept slowly by hand, phaser, compressor |
+| 13 | Funk-acid lead | Daft Punk, "Da Funk" (reported TB-303) | TB-303 | SC-303, Acid Lead | Mono, drive, resonance, short glide |
+
+### Air (Moon Safari, downtempo)
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 14 | MS-20 flanged lead | Air, "La Femme d'Argent" (MS-20 through a flanger) | Korg MS-20 | Mini Growl, Saw Lead 1, Big Mini 1 | Mono, glide, resonance, flanger effect |
+| 15 | Solina strings | Air, Moon Safari | Eminent Solina String Ensemble | String Ens, JUNO-106 Str, PhaseStrings | Slow attack, phaser or ensemble chorus, reverb |
+| 16 | Dreamy Rhodes | Air, Moon Safari | Fender Rhodes | Vintage EP, EP Trem 1, Pure EP Trem | Tremolo, warm cutoff, spring-like reverb |
+| 17 | Minimoog bass | Air, Moon Safari | Minimoog | Big Mini 2, Moogy Bass 1 | Mono, round filter, little release |
+| 18 | Robot voice | Air, "Kelly Watch the Stars", "Sexy Boy" (reported Korg VC-10, Roland VP-330, Korg DVP-1 vocoders) | Vocoder | Analog Voice, JUNO Synvox, Vox Pad | An approximation only: the GO:KEYS has no vocoder or mic input |
+
+### Dorian Concept (microKORG, jazzy and playful)
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 19 | Growl lead | Dorian Concept, "Draft Culture" (Joined Ends, 2014) | microKORG, mono legato | Mini Growl, Saw&MG Bass2, Gashed Bass | Mono + legato, fast glide, drive, wide bend range for bends |
+| 20 | Wobbly keys | His live microKORG playing: chords bent and wobbled by the wheels | microKORG | JUNO Poly, Analog Dream, FM EPad | Bend range wide, vibrato on the mod wheel, short reverb |
+
+### 80s electronic and synthwave
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 21 | CS-80 brass | Vangelis, "Blade Runner" | Yamaha CS-80 | 80s Brass 1, Ana Brass, Poly Brass | Slow attack, filter envelope, vibrato on the wheel, big reverb |
+| 22 | Kraftwerk lead | Kraftwerk, "The Model" (saw lead, LFO on the filter) | Analogue mono synth | Saw Lead 1, Naked Lead | Filter LFO, little reverb |
+
+### Ambient and IDM
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 23 | Warbly tape pad | Boards of Canada | Detuned analogue pads, worn tape | Soft OB Pad, Warm Pad, JX Warm Pad | Slow pitch LFO (warble), chorus, dark cutoff |
+
+### Bass music (drum and bass, dubstep, garage)
+| # | Sound | Reference | Original | Start from | Shape with |
+|---|---|---|---|---|---|
+| 24 | Wobble bass | Dubstep | LFO on the filter, synced to tempo | Saw&MG Bass1, Monster Bass, Motion Bass | Filter LFO in note values from the tempo |
+| 25 | Garage organ bass | UK garage, 2-step | Organ and FM bass | Garage Bass1, Garage Bass2 | Short decay, drive |
+
+## What it takes
+- **Each sound:** pick the nearest start by ear, then set it in the app and save as a preset. One sound per step, heard on the GO:KEYS.
+- **Preloaded presets:** the app has no built-in presets yet; they'd ship with the app and be marked as such, not overwritten by the person's own.
+- **Limits:** only what the keyboard already does (no vocoder, no arpeggiator). Some remakes will be "in the style of".
+
+## Sources
+- [Red Bull Music Academy: Dorian Concept on the microKORG](https://daily.redbullmusicacademy.com/2013/05/studio-tutorial-dorian-concept)
+- [Syntorial: Draft Culture lead recipe](https://www.syntorial.com/preset-recipe/draft-culture-dorian-concept-lead)
+- [MusicRadar: Dorian Concept interview](https://www.musicradar.com/news/dorian-concept-interview)
+- [Gearnews: How to sound like Air's Moon Safari](https://www.gearnews.com/how-to-sound-like-airs-moon-safari)
+- [Happy Mag: Engineering the sound, Air's Moon Safari](https://happymag.tv/engineering-the-sound-air-moon-safari/)
+- [Equipboard: Air's gear](https://equipboard.com/air)
+- [MatrixSynth: The Air vocoder](https://www.matrixsynth.com/2023/06/the-air-vocoder.html?m=1)
+- [MusicRadar: Classic house organ like Show Me Love](https://www.musicradar.com/how-to/classic-house-organ-robin-s-show-me-love)
+- [MusicRadar: Classic house sounds with the Korg M1](https://www.musicradar.com/news/how-to-create-classic-house-sounds-with-the-korg-m1-and-when-to-use-them)
+- [MusicRadar: 5 classic house bass sounds](https://www.musicradar.com/news/5-house-bass-sounds)
+- [Gearnews: Famous synth presets](https://www.gearnews.com/famous-synth-presets/)
+- [MusicRadar: The 40 greatest synth sounds](https://www.musicradar.com/news/tech/the-40-greatest-synth-sounds-of-all-time-ever-306114)
+- [Perfect Circuit: Rave synthesizers](https://www.perfectcircuit.com/signal/rave-synthesizers)
+- [Google Arts & Culture: The synthesizers behind 10 iconic tracks](https://artsandculture.google.com/story/bAXhk5CyN9w2KA)
