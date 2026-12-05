@@ -37,6 +37,8 @@ The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sa
 - [x] Catalogue: the 27 whole kits it lacked in `catalogue/data/kits.tsv` (19 JUNO-DS presets, EDM Kit 2, GM2's Room, Power, Electronic, Analog, Jazz, Brush, Orchestra), a JUNO-DS Drums bank (MSB 86) in the tree; a kit told by bank (`Patch::kit`), so Mix Drum 1 and 2 (87/72) open in Layers and GM2's SFX Kit doesn't {#catalogue}
 - [x] Hardware: a JUNO-DS kit and a new GM2 kit picked in the app play; Mix Drum 1's layers read ("works", 5 Dec 2026) {#catalogue-hardware}
 - [ ] Core: the kit model (a spec table per key on `codec`), reading, writing, resets, presets, Changed {#core}
+  - [x] 1a: a part's kit read when the Layers tab shows one (`kit.rs`, `go_keys::read_kit`/`in_kit`/`kit_bytes`): common settings then 88 keys, replies matched per link with the sounds' (`Owed::kit`), a key usable as soon as it's back, asked again on coming back to it, forgotten with a new sound {#core-read}
+  - [ ] 1b: a key's settings changed and written (level, pitch, pan, amp envelope, filter, wave), reset, kept in presets and between launches {#core-edit}
 - [ ] Kit tab: pads named by drum, a key hit on the GO:KEYS selects it, Waves 1–4 → Pitch → Filter → Amp and a Key block (choke, trigger, sends), copy and paste a key {#ui}
 - [ ] The kit's own MFX in the Effects window {#kit-mfx}
 - [ ] Electronic starting kits as presets (808, 909, long 808, lo-fi), tuned by ear {#kit-presets}

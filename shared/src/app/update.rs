@@ -358,6 +358,7 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     // A new sound: its layers are the keyboard's again.
     model.solo = None;
     model.edited_mut().layers.forget();
+    model.edited_mut().kit.forget();
     played(model, id);
     // Notes still sounding keep their sound: the keyboard's Patch Remain.
     commit(model, sound(model, index))

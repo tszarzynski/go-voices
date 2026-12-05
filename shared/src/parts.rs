@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::Model,
     go_keys::{self, Zone},
+    kit::Kit,
     layers::Layers,
     part::{Control, Edits, Scope},
 };
@@ -41,6 +42,8 @@ pub struct Part {
     pub edits: Edits,
     /// Its sound in the Layers tab.
     pub layers: Layers,
+    /// Its drum kit, when its sound is one.
+    pub kit: Kit,
     /// Silenced: its level is 0 on the keyboard, whatever its setting.
     /// Not kept between launches or in presets.
     pub muted: bool,
@@ -58,6 +61,7 @@ impl Part {
             high: 127,
             edits: Edits::new(),
             layers: Layers::default(),
+            kit: Kit::default(),
             muted: false,
             soloed: false,
         }

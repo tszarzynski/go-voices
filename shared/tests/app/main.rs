@@ -16,6 +16,7 @@ mod compare;
 mod effects;
 mod keyboard;
 mod keys;
+mod kit;
 mod layers;
 mod parts;
 mod persistence;

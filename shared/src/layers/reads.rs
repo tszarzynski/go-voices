@@ -20,28 +20,82 @@ pub struct Reads {
 struct Owed {
     /// The keyboard part it was asked from.
     part: u8,
-    /// The block it answers.
+    /// The block it answers: of a sound, or of a kit.
     block: u8,
+    /// A kit's block, not a sound's.
+    kit: bool,
     /// The read it answers: taken only by a part still waiting for it.
     read: u32,
 }
 
-/// Asks for sounds to be read: the part being edited's, if the Sound or
-/// Layers tab shows it; and any part's whose changes hold part of a value,
-/// to make them whole. Each once, unless read or being read.
+impl Owed {
+    /// Where an address is in what it was asked for: its block and index,
+    /// if it's this block.
+    fn place(self, address: [u8; 4]) -> Option<(u8, usize)> {
+        let place = if self.kit {
+            go_keys::in_kit(self.part, address)
+        } else {
+            go_keys::in_sound(self.part, address)
+        };
+        place.filter(|&(block, _)| block == self.block)
+    }
+
+    /// The size of its block.
+    const fn size(self) -> usize {
+        if self.kit {
+            crate::kit::block_size(self.block)
+        } else {
+            layer::block_size(self.block)
+        }
+    }
+}
+
+/// Asks for sounds to be read: the part being edited's (or its kit), if
+/// the Layers tab shows it; and any part's whose changes hold part of a
+/// value, to make them whole. Each once, unless read or being read.
 pub fn reads(model: &mut Model) -> Vec<u8> {
     if model.midi.connected().next().is_none() {
         return Vec::new();
     }
     let editing = model.editing();
-    let shown = showing(model) && !drums(model);
+    let shown = showing(model);
+    let kit = drums(model);
     let mut bytes = Vec::new();
     for index in 0..model.parts.len() {
-        if (shown && index == editing) || model.parts[index].layers.partial() {
+        if shown && index == editing && kit {
+            bytes.extend(read_kit(model, index));
+        } else if (shown && index == editing) || model.parts[index].layers.partial() {
             bytes.extend(read(model, index));
         }
     }
     bytes
+}
+
+/// Asks for part `index`'s kit, unless it's read or being read from the
+/// part it plays on now.
+fn read_kit(model: &mut Model, index: usize) -> Vec<u8> {
+    let part = parts::number(index);
+    let kit = &mut model.parts[index].kit;
+    if kit.ready() || kit.reading == Some(part) {
+        return Vec::new();
+    }
+    model.reads.last += 1;
+    let read = model.reads.last;
+    kit.ask(part, read);
+    for link in model.midi.connected() {
+        model
+            .reads
+            .owed
+            .entry(link.into())
+            .or_default()
+            .extend(crate::kit::blocks().map(|block| Owed {
+                part,
+                block,
+                kit: true,
+                read,
+            }));
+    }
+    go_keys::read_kit(part)
 }
 
 /// Asks for part `index`'s sound, unless it's read or being read from the
@@ -63,7 +117,12 @@ pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
             .owed
             .entry(link.into())
             .or_default()
-            .extend(go_keys::sound_blocks().map(|block| Owed { part, block, read }));
+            .extend(go_keys::sound_blocks().map(|block| Owed {
+                part,
+                block,
+                kit: false,
+                read,
+            }));
     }
     go_keys::read_sound(part)
 }
@@ -76,8 +135,9 @@ pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
 pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
     let mut whole = false;
     let mut writes = Vec::new();
-    // Parts whose read lost a reply: asked again once these are taken.
-    let mut again: Vec<usize> = Vec::new();
+    // Parts whose read (of a kit, or not) lost a reply: asked again once
+    // these are taken.
+    let mut again: Vec<(usize, bool)> = Vec::new();
     if let Some(owed) = model.reads.owed.get_mut(link) {
         for (address, data) in go_keys::writes(bytes) {
             let Some((asked, (block, index), unanswered)) = answer(owed, address, data.len())
@@ -88,6 +148,19 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
                 if !again.contains(&index) {
                     again.push(index);
                 }
+            }
+            if asked.kit {
+                let kit = model
+                    .parts
+                    .iter_mut()
+                    .map(|part| &mut part.kit)
+                    .find(|kit| kit.read_id == asked.read && kit.reading == Some(asked.part));
+                if let Some(kit) = kit {
+                    // A key back is shown as it comes.
+                    kit.receive(block, index, &data);
+                    whole = true;
+                }
+                continue;
             }
             let Some(layers) = model
                 .parts
@@ -107,9 +180,14 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
         }
     }
     let mut asks = Vec::new();
-    for index in again {
-        model.parts[index].layers.reading = None;
-        asks.extend(read(model, index));
+    for (index, kit) in again {
+        if kit {
+            model.parts[index].kit.reading = None;
+            asks.extend(read_kit(model, index));
+        } else {
+            model.parts[index].layers.reading = None;
+            asks.extend(read(model, index));
+        }
     }
     Received {
         whole,
@@ -127,35 +205,45 @@ fn answer(
     address: [u8; 4],
     len: usize,
 ) -> Option<(Owed, (u8, usize), Vec<Owed>)> {
-    let (at, (block, index)) = owed.iter().enumerate().find_map(|(at, owed)| {
-        go_keys::in_sound(owed.part, address)
-            .filter(|&(block, _)| block == owed.block)
-            .map(|place| (at, place))
-    })?;
+    let (at, (block, index)) = owed
+        .iter()
+        .enumerate()
+        .find_map(|(at, owed)| owed.place(address).map(|place| (at, place)))?;
     let asked = owed[at];
     let unanswered = owed.drain(..at).collect();
-    if index + len >= layer::block_size(block) {
+    if index + len >= asked.size() {
         owed.pop_front();
     }
     Some((asked, (block, index), unanswered))
 }
 
 /// The parts whose read still waits for a block one of these lost replies
-/// was to bring: it can't finish now, so it's asked again.
-fn waiting(parts: &[Part], lost: Vec<Owed>) -> impl Iterator<Item = usize> + '_ {
+/// was to bring: it can't finish now, so it's asked again. Each with
+/// whether it's its kit's read.
+fn waiting(parts: &[Part], lost: Vec<Owed>) -> impl Iterator<Item = (usize, bool)> + '_ {
     lost.into_iter().filter_map(|lost| {
-        parts.iter().position(|part| {
-            let layers = &part.layers;
-            layers.read_id == lost.read
-                && layers.reading == Some(lost.part)
-                && !layers.received[usize::from(lost.block)]
-        })
+        parts
+            .iter()
+            .position(|part| {
+                if lost.kit {
+                    let kit = &part.kit;
+                    kit.read_id == lost.read
+                        && kit.reading == Some(lost.part)
+                        && !kit.received(lost.block)
+                } else {
+                    let layers = &part.layers;
+                    layers.read_id == lost.read
+                        && layers.reading == Some(lost.part)
+                        && !layers.received[usize::from(lost.block)]
+                }
+            })
+            .map(|index| (index, lost.kit))
     })
 }
 
 /// What replies did.
 pub struct Received {
-    /// A sound is now whole.
+    /// A sound is now whole, or a kit's key came back: something to show.
     pub whole: bool,
     /// With it, bytes of older saved changes made whole: changes, to keep
     /// and write.
@@ -169,12 +257,16 @@ pub struct Received {
 /// replies would never come. Its requests still waiting are dropped, so
 /// the new read's replies aren't taken as theirs.
 pub fn ask_again(model: &mut Model) {
-    let layers = &mut model.edited_mut().layers;
-    if layers.ready() || layers.reading.is_none() {
+    let part = model.edited_mut();
+    let read = if !part.layers.ready() && part.layers.reading.is_some() {
+        part.layers.reading = None;
+        part.layers.read_id
+    } else if !part.kit.ready() && part.kit.reading.is_some() {
+        part.kit.reading = None;
+        part.kit.read_id
+    } else {
         return;
-    }
-    layers.reading = None;
-    let read = layers.read_id;
+    };
     for owed in model.reads.owed.values_mut() {
         owed.retain(|owed| owed.read != read);
     }
@@ -186,5 +278,6 @@ pub fn forget_reads(model: &mut Model) {
     model.reads.owed.clear();
     for part in &mut model.parts {
         part.layers.reading = None;
+        part.kit.reading = None;
     }
 }

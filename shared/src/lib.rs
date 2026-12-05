@@ -18,6 +18,8 @@ mod classics;
 pub mod codec;
 /// The GO:KEYS' SysEx: sounds, keys and settings.
 pub mod go_keys;
+/// A part's drum kit, a sound on each key, which the Kit editor changes.
+pub mod kit;
 /// A sound's layers, which the Layers editor changes.
 pub mod layer;
 mod layers;

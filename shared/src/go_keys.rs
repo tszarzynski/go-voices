@@ -14,6 +14,7 @@ use core::ops::RangeInclusive;
 use catalogue::Patch;
 
 use crate::{
+    kit,
     layer::{self, Bytes},
     mfx,
     part::{self, Control, Edits, Scope, Target, Unit},
@@ -311,6 +312,95 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
     )
     .into_iter()
     .flat_map(|(block, index, data)| dt1(sound_byte(part, block, usize::from(index)), &data))
+    .collect()
+}
+
+/// A 7-bit address as one number.
+const fn linear(address: [u8; 4]) -> u32 {
+    let [a, b, c, d] = address;
+    (a as u32) << 21 | (b as u32) << 14 | (c as u32) << 7 | d as u32
+}
+
+/// One number as a 7-bit address.
+const fn seven_bit(n: u32) -> [u8; 4] {
+    [
+        (n >> 21 & 0x7F) as u8,
+        (n >> 14 & 0x7F) as u8,
+        (n >> 7 & 0x7F) as u8,
+        (n & 0x7F) as u8,
+    ]
+}
+
+/// Where part `part`'s drum kit starts: its sound's address and
+/// `00 10 00 00` (Roland's "Temporary Drum").
+const fn kit_address(part: u8) -> u32 {
+    linear(sound_address(part)) + (0x10 << 14)
+}
+
+/// Where a block of a kit starts, from the kit's start: the common
+/// settings at `00 00 00`, key k's tone at `00 10 00` + 2(k − 21) in the
+/// middle byte, carrying (key 108 at `01 3E 00`).
+const fn kit_block_offset(block: u8) -> u32 {
+    if block == kit::COMMON {
+        0
+    } else {
+        (0x10 + 2 * (block - *kit::KEYS.start()) as u32) << 7
+    }
+}
+
+/// The address of `index` in `block` of part `part`'s kit.
+fn kit_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
+    let index = u32::try_from(index).unwrap_or_default();
+    seven_bit(kit_address(part) + kit_block_offset(block) + index)
+}
+
+/// Asks for part `part`'s kit: its common settings, then each key's tone
+/// (88 reads; about 11 s over Bluetooth, checked).
+///
+/// # Panics
+///
+/// If `part` isn't 1–16.
+#[must_use]
+pub fn read_kit(part: u8) -> Vec<u8> {
+    assert_part(part);
+    kit::blocks()
+        .flat_map(|block| rq1(kit_byte(part, block, 0), kit::block_size(block)))
+        .collect()
+}
+
+/// For an address in part `part`'s kit: its block and index there.
+#[must_use]
+pub fn in_kit(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
+    let from = usize::try_from(linear(address).checked_sub(kit_address(part))?).ok()?;
+    if from < kit::COMMON_SIZE {
+        return Some((kit::COMMON, from));
+    }
+    // Each key's tone in two rows of 128.
+    let first = usize::try_from(kit_block_offset(*kit::KEYS.start())).ok()?;
+    let keys = from.checked_sub(first)?;
+    let key = u8::try_from(keys / 256)
+        .ok()?
+        .checked_add(*kit::KEYS.start())?;
+    let index = keys % 256;
+    (kit::KEYS.contains(&key) && index < kit::KEY_SIZE).then_some((key, index))
+}
+
+/// Writes these bytes of part `part`'s kit, one DT1 for each run of bytes
+/// next to each other.
+///
+/// # Panics
+///
+/// If `part` isn't 1–16.
+#[must_use]
+pub fn kit_bytes(part: u8, bytes: &kit::Bytes) -> Vec<u8> {
+    assert_part(part);
+    runs(
+        bytes
+            .iter()
+            .map(|(&(block, index), &byte)| (block, index, [byte])),
+    )
+    .into_iter()
+    .flat_map(|(block, index, data)| dt1(kit_byte(part, block, usize::from(index)), &data))
     .collect()
 }
 
@@ -775,6 +865,50 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    #[test]
+    fn a_kit_is_where_the_probe_found_it() {
+        // tools/probes/drums.py: part 1's kit at 11 10 00 00, key 21 at
+        // 11 10 10 00, key 36 at 11 10 2E 00, key 108 at 11 11 3E 00; part
+        // 8's at 12 70 00 00.
+        let read = read_kit(1);
+        assert!(read.starts_with(&rq1([0x11, 0x10, 0x00, 0x00], 0x12)));
+        assert!(contains(&read, &rq1([0x11, 0x10, 0x10, 0x00], 195)));
+        assert!(contains(&read, &rq1([0x11, 0x10, 0x2E, 0x00], 195)));
+        assert!(read.ends_with(&rq1([0x11, 0x11, 0x3E, 0x00], 195)));
+        assert_eq!(read.len(), 89 * rq1([0; 4], 1).len());
+        assert!(read_kit(8).starts_with(&rq1([0x12, 0x70, 0x00, 0x00], 0x12)));
+    }
+
+    #[test]
+    fn an_address_in_a_kit_is_its_block_and_index() {
+        assert_eq!(in_kit(1, [0x11, 0x10, 0x00, 0x0C]), Some((kit::COMMON, 12)));
+        assert_eq!(in_kit(1, [0x11, 0x10, 0x2E, 0x00]), Some((36, 0)));
+        // A key's second row: 01 41, its one-shot switch.
+        assert_eq!(in_kit(1, [0x11, 0x10, 0x2F, 0x41]), Some((36, 193)));
+        assert_eq!(in_kit(1, [0x11, 0x11, 0x3E, 0x00]), Some((108, 0)));
+        assert_eq!(in_kit(1, [0x11, 0x10, 0x2F, 0x43]), None, "past the tone");
+        assert_eq!(in_kit(1, [0x11, 0x00, 0x20, 0x00]), None, "the sound's");
+        assert_eq!(in_kit(2, [0x11, 0x10, 0x2E, 0x00]), None, "part 1's");
+    }
+
+    #[test]
+    fn a_kit_s_bytes_are_written_in_runs() {
+        let bytes = kit::Bytes::from([((36, 0x0E), 90), ((36, 0x0F), 67), ((38, 193), 1)]);
+        assert_eq!(
+            kit_bytes(1, &bytes),
+            [
+                dt1([0x11, 0x10, 0x2E, 0x0E], &[90, 67]),
+                dt1([0x11, 0x10, 0x33, 0x41], &[1]),
+            ]
+            .concat()
+        );
+    }
+
+    /// `part` is somewhere in `bytes`.
+    fn contains(bytes: &[u8], part: &[u8]) -> bool {
+        bytes.windows(part.len()).any(|window| window == part)
+    }
 
     #[test]
     fn layers_to_chorus_writes_each_tone_s_chorus_send_to_the_mfx() {
