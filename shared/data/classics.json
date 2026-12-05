@@ -17,7 +17,7 @@
      },
      {
       "control": "ReverbSend",
-      "value": 25
+      "value": 100
      }
     ],
     "layers": [],
@@ -45,7 +45,18 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 4
+   },
+   {
+    "control": "ReverbType",
+    "value": 5
+   }
+  ]
  },
  {
   "name": "Hide Lead",
