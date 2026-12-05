@@ -6,7 +6,7 @@ use crate::shell::*;
 fn lists_every_sound_by_category() {
     let shell = Shell::with_settings(None);
     let view = shell.view();
-    assert_eq!(view.count, "1,410 sounds");
+    assert_eq!(view.count, "1,414 sounds");
     assert_eq!(view.search_prompt, "Search all sounds");
     assert_eq!(view.sections[0].title, "Acoustic piano");
     assert_eq!(view.sections[0].rows[0].name, "88StageGrand");
@@ -108,7 +108,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     assert_eq!(
         places,
         [
-            ("All sounds", "1,410", true),
+            ("All sounds", "1,414", true),
             ("Favourites", "0", false),
             ("Recent", "0", false),
             ("Presets", "0", false)
@@ -116,7 +116,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     );
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
     assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
-    assert_eq!(view.banks[1].bank.count, "20");
+    assert_eq!(view.banks[1].bank.count, "24");
     let drums = &view.banks[3];
     assert_eq!(drums.bank.count, "9"); // eight drum kits and an SFX kit
     assert!(!drums.holds_selection);

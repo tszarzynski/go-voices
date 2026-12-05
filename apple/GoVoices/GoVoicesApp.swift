@@ -84,7 +84,7 @@ struct GoVoicesApp: App {
         }
         .defaultSize(width: 940, height: 760)
 
-        Window("Kit", id: KitWindow.id) {
+        Window("Drum Kit", id: KitWindow.id) {
             KitWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }

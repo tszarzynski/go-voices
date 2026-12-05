@@ -105,7 +105,7 @@ struct ChangedContent: View {
             VStack(alignment: .leading, spacing: GoKeys.section) {
                 ChangedList(title: both ? "Part" : nil, rows: changes.part, send: send)
                 ChangedList(title: both ? "Layers" : nil, rows: changes.layers, send: send)
-                ChangedList(title: both ? "Kit" : nil, rows: changes.kit, send: send)
+                ChangedList(title: both ? "Drum Kit" : nil, rows: changes.kit, send: send)
             }
             .settingsRule()
         }

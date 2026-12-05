@@ -16,9 +16,9 @@ struct KitContent: View {
     var body: some View {
         #if os(macOS)
         VStack(alignment: .leading, spacing: GoKeys.section) {
-            Card(title: kit.name.isEmpty ? "Kit" : kit.name, icon: "square.grid.3x3") {
+            Card(title: kit.name.isEmpty ? "Drum Kit" : kit.name, icon: "square.grid.3x3") {
                 CardRow(title: summary) {
-                    Button("Open Kit Window") { openWindow(id: KitWindow.id) }
+                    Button("Open Drum Kit Window") { openWindow(id: KitWindow.id) }
                         .buttonStyle(FlatButtonStyle())
                 }
             }

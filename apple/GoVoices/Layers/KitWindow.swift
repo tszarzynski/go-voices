@@ -66,7 +66,7 @@ private struct KitWindowContent: View {
                 .help(tip("Compare: hear the kit as it was made.", "Hold to hear it without your changes; let go to hear them again."))
                 .disabled(!window.compare)
                 .inactive(!window.compare)
-            Button("Reset Kit") { send(.resetKit) }
+            Button("Reset Drum Kit") { send(.resetKit) }
                 .buttonStyle(EditPadStyle())
                 .help(tip("Puts every key back as the kit had it.", "Click to reset them."))
                 .disabled(!window.edited)

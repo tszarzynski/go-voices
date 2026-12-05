@@ -1,6 +1,6 @@
 # Go:Voices
 
-Browse, search and pick any of the ~1,410 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches, the GM2 set and 29 drum kits), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
+Browse, search and pick any of the ~1,414 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches, the GM2 set and 33 drum kits), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
 
 ![Go:Voices on the Mac: the preset Dorian 1 Bass, edited, with Save and the Effects and keyboard buttons; two parts of Unplug it! above the keys, part 1 on every key in silver and part 2, up to F5, lit amber with its star and EDIT; the tree of banks and the sound list; and the Edit panel's Layers tab, its layer pads over the diagram of blocks (wave, pitch, filter, amp, the LFOs, the step LFO, mix and modulation) with the wave's settings beneath](docs/images/go-voices-mac.png)
 

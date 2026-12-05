@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn the_builtin_catalogue_has_every_sound() {
         let catalogue = Catalogue::builtin();
-        assert_eq!(catalogue.patches().len(), 1383 + 27);
+        assert_eq!(catalogue.patches().len(), 1383 + 31);
         let first = &catalogue.patches()[0];
         assert_eq!(first.name, "88StageGrand");
         assert_eq!((first.msb, first.lsb, first.pc), (87, 64, 1));
@@ -146,13 +146,18 @@ mod tests {
     fn the_kits_are_listed_once_each() {
         let catalogue = Catalogue::builtin();
         let kits = catalogue.patches().iter().filter(|p| p.kit()).count();
-        assert_eq!(kits, 29, "the 27 in kits.tsv and GM2's Standard and SFX");
+        assert_eq!(kits, 33, "the 31 in kits.tsv and GM2's Standard and SFX");
         let analog = catalogue.get(catalogue.id(120, 0, 26).unwrap()).unwrap();
         assert_eq!(analog.name, "Analog Kit");
         assert_eq!(analog.bank(), Some(Bank::Gm2Drums));
         let pop = catalogue.get(catalogue.id(86, 64, 1).unwrap()).unwrap();
         assert_eq!(pop.bank(), Some(Bank::JunoDsDrums));
-        assert!(catalogue.id(86, 65, 4).is_none(), "808 Kit: silent keys");
+        // Its silent keys made whole by a preset.
+        assert!(catalogue.id(86, 65, 4).is_some(), "808 Kit");
+        assert!(
+            catalogue.id(86, 65, 1).is_none(),
+            "StudioKt DS1: nearly all silent"
+        );
     }
 
     #[test]

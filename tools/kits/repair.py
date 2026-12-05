@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Writes the presets that make the JUNO-DS's gapped kits whole on the
+GO:KEYS: each silent key (on a wave past the 1,045 the GO:KEYS has) given
+the nearest wave it has. Into `shared/data/classics.json`, replacing any
+preset of the same name; the rest are left as they are.
+
+    python3 tools/kits/repair.py tools/probes/drum-dumps-20261205-221239.json
+
+The dump (`drums.py dump`) has every byte of each kit, so each change is
+kept with what the kit had: Reset puts it back.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CLASSICS = ROOT / "shared/data/classics.json"
+WAVES = ROOT / "catalogue/data/waves.tsv"
+WAVE_FIRST, WAVE_SIZE = 0x21, 0x1D
+GROUP_TYPE, GROUP, LEFT, RIGHT = 0x01, 0x02, 0x06, 0x0A
+
+# Each kit's silent keys and the wave each is given (TR808, TR909 … by name).
+REPAIRS = {
+    "808 Kit Whole": ("86/65/4", {
+        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
+        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH",
+    }),
+    # The GO:KEYS has only the 909's kicks and snares: the rest the nearest.
+    "909 Kit Rebuilt": ("86/65/5", {
+        33: "TR909 Kick 1", 35: "TR909 Kick 1", 36: "TR909 Kick 2", 37: "TR808 Rim",
+        38: "TR909 Snr 1", 39: "TR808 Clap 1", 40: "TR909 Snr 2", 41: "Deep Tom",
+        42: "Noise CHH", 43: "TR808 Tom", 44: "Noise CHH", 45: "Deep Tom",
+        46: "TR606 OHH", 47: "TR808 Tom", 48: "Deep Tom", 49: "Rock Crash",
+        50: "TR808 Tom", 51: "Ride Cymbal",
+    }),
+    "EDM Kit 1 Whole": ("86/65/6", {
+        36: "TR909 Kick 1", 38: "Analog Snr", 40: "TR808 Snr 2", 51: "Ride Cymbal",
+    }),
+    "Drum&Bs Kit Whole": ("86/65/8", {36: "SH32 Kick", 40: "TR909 Snr 2"}),
+}
+NAMED = 861  # group 1's last wave the GO:KEYS has
+
+# A key's own settings, by Roland's Drum Tone: where (01 xx is 128 + xx)
+# and whether it's written +64 (signed).
+KEY = {
+    "level": (0x0E, False), "pitch": (0x0F, False), "env_mode": (0x15, False),
+    "pitch_depth": (128 + 0x15, True),
+    "pitch_times": (128 + 0x19, False),   # 4 times, then 5 levels (signed)
+    "pitch_levels": (128 + 0x1D, True),
+    "filter": (128 + 0x22, False), "cutoff": (128 + 0x23, False),
+    "resonance": (128 + 0x26, False),
+    "amp_times": (128 + 0x3A, False),     # 4 times, then levels 1-3
+    "amp_levels": (128 + 0x3E, False),
+    "one_shot": (128 + 0x41, False),
+}
+FILTERS = {"off": 0, "low": 1, "band": 2, "high": 3}
+# A wave's own: switch, coarse and fine (signed), pan, level.
+COARSE, FINE, PAN, LEVEL = 0x13, 0x14, 0x15, 0x18
+
+# Keys built afresh, as the 909 made its sounds (see docs/plans/drums.md):
+# each its waves (name, coarse, level) and its own settings. A tom is two
+# triangles a fifth apart, the fifth quieter, with a breath of noise,
+# through a low cutoff, its pitch falling fast; a clap the 808's, band
+# passed; hats and cymbals metallic noise, high passed with resonance.
+def tom(note):
+    return {
+        "waves": [("Syn Triangle", 0, 127), ("Syn Triangle", 7, 90), ("White Noise", 0, 30)],
+        "pitch": note, "filter": "low", "cutoff": 70, "resonance": 10,
+        "pitch_depth": 5, "pitch_times": [0, 40, 0, 0], "pitch_levels": [63, 63, 0, 0, 0],
+        "amp_times": [0, 70, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0, "one_shot": 1,
+    }
+
+
+BUILT = {
+    "909 Kit Rebuilt": {
+        41: tom(43), 43: tom(45), 45: tom(49), 47: tom(52), 48: tom(55), 50: tom(58),
+        37: {"waves": [("TR808 Rim", 3, 127), ("Sine", 24, 60)],
+             "amp_times": [0, 20, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
+        39: {"waves": [("TR808 Clap 1", 0, 127), ("TR808 Clap 2", 2, 80)],
+             "filter": "band", "cutoff": 92, "resonance": 20},
+        42: {"waves": [("TR808 CHH", 0, 110), ("Noise CHH", 0, 90)],
+             "filter": "high", "cutoff": 95, "resonance": 40,
+             "amp_times": [0, 25, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
+        44: {"waves": [("TR808 CHH", -2, 100), ("Noise CHH", 0, 80)],
+             "filter": "high", "cutoff": 92, "resonance": 40,
+             "amp_times": [0, 18, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
+        46: {"waves": [("TR606 OHH", 0, 120), ("White Noise", 0, 40)],
+             "filter": "high", "cutoff": 90, "resonance": 35,
+             "amp_times": [0, 70, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
+        49: {"waves": [("Rock Crash", 2, 127)], "filter": "high", "cutoff": 70, "resonance": 15},
+        51: {"waves": [("Ride Cymbal", 1, 127)], "filter": "high", "cutoff": 65, "resonance": 15},
+    },
+}
+
+
+def nibbles(value):
+    return [(value >> shift) & 0x0F for shift in (12, 8, 4, 0)]
+
+
+def word(tone, at):
+    return sum(n << shift for n, shift in zip(tone[at:at + 4], (12, 8, 4, 0)))
+
+
+def waves():
+    named = {}
+    for line in WAVES.read_text().splitlines():
+        group, number, name = line.split("\t")[:3]
+        named[(int(group), name)] = int(number)
+    return named
+
+
+def edits(tone, key, wave):
+    """The changes giving each silent wave of `tone` wave `wave` (group 1,
+    no right wave): every byte of each value written, as the keyboard takes
+    them only whole."""
+    out = []
+    for slot in range(4):
+        first = WAVE_FIRST + WAVE_SIZE * slot
+        if tone[first] != 1 or word(tone, first + LEFT) <= NAMED:
+            continue
+        new = {first + GROUP_TYPE: 0}
+        for at, value in ((GROUP, 1), (LEFT, wave), (RIGHT, 0)):
+            new.update(zip(range(first + at, first + at + 4), nibbles(value)))
+        out += [{"block": key, "index": index, "value": value, "was": tone[index]}
+                for index, value in sorted(new.items())]
+    return out
+
+
+def built(tone, key, recipe, named):
+    """The changes that build key `key` from `recipe`: its waves in order
+    (the rest switched off), then its own settings. Every byte of a wave's
+    number is written, as the keyboard takes it only whole; a byte already
+    as wanted is left out otherwise."""
+    new = {}
+    for slot in range(4):
+        first = WAVE_FIRST + WAVE_SIZE * slot
+        if slot >= len(recipe["waves"]):
+            new[first] = 0
+            continue
+        name, coarse, level = recipe["waves"][slot]
+        whole = {first: 1, first + GROUP_TYPE: 0, first + COARSE: 64 + coarse,
+                 first + FINE: 64, first + PAN: 64, first + LEVEL: level}
+        for at, value in ((GROUP, 1), (LEFT, named[(1, name)]), (RIGHT, 0)):
+            whole.update(zip(range(first + at, first + at + 4), nibbles(value)))
+        new.update(whole)
+    for setting, value in recipe.items():
+        if setting == "waves":
+            continue
+        index, signed = KEY[setting]
+        values = value if isinstance(value, list) else [FILTERS.get(value, value)]
+        for offset, each in enumerate(values):
+            new[index + offset] = each + 64 if signed else each
+    # A byte as wanted is left out, but a wave's number goes whole if any
+    # of its four bytes changes.
+    keep = {index for index, value in new.items() if value != tone[index]}
+    for slot in range(4):
+        for at in (GROUP, LEFT, RIGHT):
+            start = WAVE_FIRST + WAVE_SIZE * slot + at
+            word_bytes = set(range(start, start + 4))
+            if keep & word_bytes:
+                keep |= word_bytes & set(new)
+    return [{"block": key, "index": index, "value": new[index], "was": tone[index]}
+            for index in sorted(keep)]
+
+
+def main():
+    dumps = json.loads(Path(sys.argv[1]).read_text())
+    named = waves()
+    presets = json.loads(CLASSICS.read_text())
+    for name, (address, repairs) in REPAIRS.items():
+        keys = dumps[address]["keys"]
+        kit = []
+        for key, wave in repairs.items():
+            recipe = BUILT.get(name, {}).get(key)
+            if recipe:
+                kit += built(keys[str(key)], key, recipe, named)
+                continue
+            found = edits(keys[str(key)], key, named[(1, wave)])
+            if not found:
+                sys.exit(f"{name}: key {key} has no silent wave")
+            kit += found
+        preset = {
+            "name": name,
+            "parts": [{"sound": address.replace("/", "."), "low": 0, "high": 127,
+                       "edits": [], "layers": [], "kit": kit, "muted": False}],
+            "system_edits": [],
+        }
+        presets = [p for p in presets if p["name"] != name] + [preset]
+        print(f"{name}: {len(repairs)} keys, {len(kit)} bytes")
+    CLASSICS.write_text(json.dumps(presets, indent=1, ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    main()

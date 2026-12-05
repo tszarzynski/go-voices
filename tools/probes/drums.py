@@ -131,6 +131,34 @@ def cmd_kit(kb, args):
     print(f"Written to {out}. Part {args.part}'s sound put back.")
 
 
+DUMPS = [(86, 65, 4), (86, 65, 5), (86, 65, 6), (86, 65, 8)]  # 808, 909, EDM 1, Drum&Bs
+
+
+def cmd_dump(kb, args):
+    """Every byte of the gapped kits, read on a part nobody plays, for the
+    presets that repair them (their bytes as the kit has them)."""
+    part = performance_part(args.part)
+    before = kb.read(plus(part, 0x04), 3)
+    if not before or None in before:
+        sys.exit(f"Couldn't read part {args.part}; nothing written.")
+    dumps = {}
+    try:
+        for msb, lsb, program in DUMPS:
+            kb.write(plus(part, 0x04), [msb, lsb, program - 1])
+            time.sleep(SETTLE)
+            common = kb.read(drum(args.part), 0x12)
+            keys = {note: kb.read(drum_tone(args.part, note), TONE_SIZE) for note in range(21, 109)}
+            missing = [n for n, tone in keys.items() if not tone or None in tone]
+            print(f"  {msb}/{lsb}/{program} {text(common[:12]) if common else None!r}:"
+                  f" {len(missing)} keys incomplete {missing or ''}", flush=True)
+            dumps[f"{msb}/{lsb}/{program}"] = {"common": common, "keys": keys}
+    finally:
+        kb.write(plus(part, 0x04), before)
+    out = Path(__file__).parent / f"drum-dumps-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out.write_text(json.dumps(dumps))
+    print(f"Written to {out}. Part {args.part}'s sound put back.")
+
+
 TVA_TIMES = to_int([0x00, 0x00, 0x01, 0x3A])  # times 1-4, then levels 1-3
 WAVE_L = 0x27  # wave 1's left number, four 4-bit bytes
 CHANGES = {
@@ -353,9 +381,10 @@ def main():
     sub.add_parser("check", help="silent: the 808 Kit on part 1, read back")
     sub.add_parser("who", help="read only: zones, parts' sounds, notes by channel")
     sub.add_parser("scan", help="silent: every kit's keys and waves, on part 8")
+    sub.add_parser("dump", help="silent: every byte of the 808, 909, EDM 1 and Drum&Bs kits, on part 8")
     args = ap.parse_args()
     kb = Keyboard(args.port)
-    {"kits": cmd_kits, "key": cmd_key, "kit": cmd_kit, "ear": cmd_ear, "check": cmd_check, "part": cmd_part, "who": cmd_who, "scan": cmd_scan}[args.command](kb, args)
+    {"kits": cmd_kits, "key": cmd_key, "kit": cmd_kit, "ear": cmd_ear, "check": cmd_check, "part": cmd_part, "who": cmd_who, "scan": cmd_scan, "dump": cmd_dump}[args.command](kb, args)
 
 
 if __name__ == "__main__":
