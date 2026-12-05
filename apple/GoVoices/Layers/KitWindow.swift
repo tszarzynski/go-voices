@@ -61,6 +61,11 @@ private struct KitWindowContent: View {
         HStack(spacing: GoKeys.gap) {
             Text(window.title).goKeys(.title).lineLimit(1)
             Spacer(minLength: GoKeys.gap)
+            if window.kit != nil {
+                Button("Follow Keys") { send(.followKeys(!window.follow)) }
+                    .buttonStyle(EditPadStyle(on: window.follow))
+                    .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "Click to keep the key shown." : "Click to show each key you hit."))
+            }
             Button("Compare") {}
                 .buttonStyle(ComparePadStyle(on: window.comparing) { send(.compare($0)) })
                 .help(tip("Compare: hear the kit as it was made.", "Hold to hear it without your changes; let go to hear them again."))
@@ -241,35 +246,80 @@ private struct KeyboardPads: View {
         return before * (Self.white + Self.gap) - Self.gap / 2 - Self.black / 2
     }
 
+    @State private var position = ScrollPosition()
+    /// What of the strip is in view, and how wide it all is.
+    @State private var visible: CGRect = .zero
+    @State private var contentWidth: CGFloat = 0
+
+    /// Key `key`'s left and right edges along the strip.
+    private func span(_ key: UInt8) -> (CGFloat, CGFloat)? {
+        if let black = blacks.first(where: { $0.key == key }) {
+            let x = GoKeys.page + left(black)
+            return (x, x + Self.black)
+        }
+        guard let index = whites.firstIndex(where: { $0.key == key }) else { return nil }
+        let x = GoKeys.page + CGFloat(index) * (Self.white + Self.gap)
+        return (x, x + Self.white)
+    }
+
+    /// Scrolls key `key` into view with two white keys' room beyond it, as
+    /// little as that takes: not at all if it's already so; centred when
+    /// `centre`.
+    private func reveal(_ key: UInt8, centre: Bool = false) {
+        guard let (low, high) = span(key), visible.width > 0 else { return }
+        let room = 2 * (Self.white + Self.gap)
+        var x = visible.minX
+        if centre {
+            x = (low + high) / 2 - visible.width / 2
+        } else if low - room < visible.minX {
+            x = low - room
+        } else if high + room > visible.maxX {
+            x = high + room - visible.width
+        } else {
+            return
+        }
+        x = min(max(0, x), max(0, contentWidth - visible.width))
+        guard abs(x - visible.minX) > 0.5 else { return }
+        if centre {
+            position.scrollTo(x: x)
+        } else {
+            withAnimation { position.scrollTo(x: x) }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    ZStack(alignment: .topLeading) {
-                        HStack(alignment: .top, spacing: Self.gap) {
-                            ForEach(whites, id: \.key) { pad in
-                                KeyboardKey(pad: pad, copied: copied, send: send)
-                                    .frame(width: Self.white, height: Self.whiteHeight)
-                                    .id(pad.key)
-                            }
-                        }
-                        ForEach(blacks, id: \.key) { pad in
+            ScrollView(.horizontal) {
+                ZStack(alignment: .topLeading) {
+                    HStack(alignment: .top, spacing: Self.gap) {
+                        ForEach(whites, id: \.key) { pad in
                             KeyboardKey(pad: pad, copied: copied, send: send)
-                                .frame(width: Self.black, height: Self.blackHeight)
-                                .offset(x: left(pad))
-                                .id(pad.key)
+                                .frame(width: Self.white, height: Self.whiteHeight)
                         }
                     }
-                    .padding(.horizontal, GoKeys.page)
-                    .padding(.bottom, GoKeys.gap)
+                    ForEach(blacks, id: \.key) { pad in
+                        KeyboardKey(pad: pad, copied: copied, send: send)
+                            .frame(width: Self.black, height: Self.blackHeight)
+                            .offset(x: left(pad))
+                    }
                 }
-                #if os(macOS)
-                .modifier(WheelScrollsAcross())
-                #endif
-                .onAppear { if let shown { proxy.scrollTo(shown, anchor: .center) } }
-                .onChange(of: shown) { _, key in
-                    if let key { withAnimation { proxy.scrollTo(key, anchor: .center) } }
-                }
+                .padding(.horizontal, GoKeys.page)
+                .padding(.bottom, GoKeys.gap)
+            }
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: [CGFloat].self) { geometry in
+                [geometry.visibleRect.minX, geometry.visibleRect.width, geometry.contentSize.width]
+            } action: { old, now in
+                visible = CGRect(x: now[0], y: 0, width: now[1], height: 1)
+                contentWidth = now[2]
+                // First laid out: the key shown in the middle.
+                if old[1] == 0, now[1] > 0, let shown { reveal(shown, centre: true) }
+            }
+            #if os(macOS)
+            .modifier(WheelScrollsAcross())
+            #endif
+            .onChange(of: shown) { _, key in
+                if let key { reveal(key) }
             }
             if !whole {
                 Text("Reading the rest of the kit…")
@@ -308,6 +358,12 @@ private struct KeyboardKey: View {
         return pad.black ? GoKeys.dim : Pad.silver.dim
     }
 
+    private var summary: String {
+        guard pad.drum else { return "\(pad.note): no drum." }
+        let choke = pad.choke > 0 ? " Choke group \(pad.choke)." : ""
+        return "\(pad.note): \(pad.name).\(choke)"
+    }
+
     /// On a white key, the room left of and right of the black keys beside
     /// it, where its name goes.
     private var clear: (leading: CGFloat, trailing: CGFloat) {
@@ -336,6 +392,14 @@ private struct KeyboardKey: View {
             } else {
                 Spacer(minLength: 0)
             }
+            if pad.choke > 0 {
+                // Its choke group: the keys sharing a number cut each other off.
+                Text("\(pad.choke)")
+                    .goKeys(.readout, color: text)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .background(pad.selected ? lit.dim.opacity(0.3) : GoKeys.panel.opacity(0.6), in: Capsule())
+            }
             Text(pad.edited ? "\(pad.note)·" : pad.note)
                 .goKeys(.readout, color: dim)
                 .lineLimit(1)
@@ -347,7 +411,7 @@ private struct KeyboardKey: View {
         .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip(pad.drum ? "\(pad.note): \(pad.name)." : "\(pad.note): no drum.", "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
+        .help(tip(summary, "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
@@ -497,3 +561,4 @@ private struct KeyMenu: View {
             .disabled(!pad.edited)
     }
 }
+

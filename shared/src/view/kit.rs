@@ -33,6 +33,7 @@ pub(super) fn kit_window_view(model: &Model) -> KitWindowView {
         edited: drums && !model.edited().kit.edits.is_empty(),
         compare: drums && model.comparable(model.editing()),
         comparing: model.comparing == Some(model.editing()),
+        follow: model.kit_follow,
     }
 }
 
@@ -73,6 +74,7 @@ pub(super) fn kit_view(model: &Model) -> KitView {
             black: matches!(each % 12, 1 | 3 | 6 | 8 | 10),
             selected: each == key,
             edited: key_edited(kit, each),
+            choke: choke(kit, each),
         })
         .collect();
     KitView {
@@ -158,13 +160,48 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
             ]
             .map(Some),
         ),
-        group("Hits", &[MuteGroup, AssignType, OneShot, EnvMode]),
+        GroupView {
+            note: choked_with(model),
+            ..group("Hits", &[MuteGroup, AssignType, OneShot, EnvMode])
+        },
         group("Random", &[RandomPitch, RandomPan, AlternatePan]),
         group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
     ])
 }
 
 /// A card of the key shown's settings.
+/// Key `key`'s choke group, 0 if none or it isn't back.
+fn choke(kit: &kit::Kit, key: u8) -> u8 {
+    kit.value(key, 0, KeyControl::MuteGroup)
+        .and_then(|group| u8::try_from(group).ok())
+        .unwrap_or_default()
+}
+
+/// The keys the key shown chokes and is choked by: `Choke group 1, with
+/// F#2 Closed Hat and A#2 Open Hat.` Empty if it's in none.
+fn choked_with(model: &Model) -> String {
+    let kit = &model.edited().kit;
+    let group = choke(kit, model.key);
+    if group == 0 {
+        return String::new();
+    }
+    let others: Vec<String> = kit::KEYS
+        .filter(|&key| key != model.key && has_drum(kit, key) && choke(kit, key) == group)
+        .map(|key| {
+            format!(
+                "{} {}",
+                go_keys::note_name(key),
+                kit.key_name(key).unwrap_or_default()
+            )
+        })
+        .collect();
+    match others.as_slice() {
+        [] => format!("Choke group {group}: no other key in it yet."),
+        [one] => format!("Choke group {group}, with {one}."),
+        [rest @ .., last] => format!("Choke group {group}, with {} and {last}.", rest.join(", ")),
+    }
+}
+
 fn key_group(model: &Model, title: &str, controls: &[KeyControl]) -> GroupView {
     GroupView {
         lines: Vec::new(),

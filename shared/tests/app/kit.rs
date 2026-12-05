@@ -264,6 +264,17 @@ fn a_changed_key_is_marked() {
 }
 
 #[test]
+fn a_key_hit_stays_unshown_while_following_is_off() {
+    let mut shell = kit_read();
+    shell.send(Event::FollowKeys(false));
+    shell.receive(vec![0x90, 38, 100]);
+    assert_eq!(kit(&shell).title, "C2 · Key 36");
+    shell.send(Event::FollowKeys(true));
+    shell.receive(vec![0x90, 38, 100]);
+    assert_eq!(kit(&shell).title, "D2 · Key 38");
+}
+
+#[test]
 fn a_key_hit_on_the_keyboard_is_shown() {
     let mut shell = kit_read();
     // Note on, D2, on part 1's channel; one on channel 2 isn't part 1's.
@@ -667,4 +678,34 @@ fn pasting_onto_the_key_copied_changes_nothing() {
     shell.send(Event::CopyKey(36));
     shell.send(Event::PasteKey(36));
     assert_eq!(shell.saved.clone().unwrap().setup.parts[0].kit, []);
+}
+
+#[test]
+fn a_choke_group_names_the_keys_in_it_and_marks_them() {
+    let mut shell = kit_read();
+    let hits = |shell: &Shell| {
+        kit(shell)
+            .groups
+            .into_iter()
+            .find(|group| group.title == "Hits")
+            .unwrap()
+    };
+    assert_eq!(hits(&shell).note, "", "in no group");
+    set(&mut shell, KeyControl::MuteGroup, 1);
+    assert_eq!(hits(&shell).note, "Choke group 1: no other key in it yet.");
+    shell.send(Event::SelectKey(38));
+    set(&mut shell, KeyControl::MuteGroup, 1);
+    assert_eq!(hits(&shell).note, "Choke group 1, with C2 Key 36.");
+    let marked: Vec<(u8, u8)> = kit(&shell)
+        .pads
+        .iter()
+        .filter(|pad| pad.choke != 0)
+        .map(|pad| (pad.key, pad.choke))
+        .collect();
+    assert_eq!(marked, [(36, 1), (38, 1)]);
+    assert_eq!(
+        hits(&shell).controls[0].label,
+        "Choke group",
+        "as drum machines call it"
+    );
 }

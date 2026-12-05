@@ -323,7 +323,7 @@ impl KeyControl {
                 "Hits swap sides, left then right; negative starts on the other side."
             }
             Self::MuteGroup => {
-                "Keys in the same group cut each other off: an open hi-hat stopped by the closed one. None plays over the others."
+                "Keys in the same choke group cut each other off: an open hi-hat stopped by the closed one. None plays over the others."
             }
             Self::AssignType => {
                 "Hit again while it rings: Multi lets both ring, Single stops the first."
@@ -539,7 +539,7 @@ impl KeyControl {
             Self::Pan | Self::WavePan => "Pan",
             Self::RandomPan => "Random pan",
             Self::AlternatePan => "Alternate pan",
-            Self::MuteGroup => "Mute group",
+            Self::MuteGroup => "Choke group",
             Self::AssignType => "Hit again",
             Self::OneShot => "One-shot",
             Self::EnvMode => "Held",
@@ -906,7 +906,7 @@ fn editing(model: &mut Model) -> (u8, &mut Kit) {
 /// The keyboard sends what's played on each sounding part's channel, part
 /// n on channel n.
 pub fn follow_played(model: &mut Model, bytes: &[u8]) -> bool {
-    if !crate::layers::kit_shown(model) {
+    if !crate::layers::kit_shown(model) || !model.kit_follow {
         return false;
     }
     let note_on = 0x90 | (parts::number(model.editing()) - 1);

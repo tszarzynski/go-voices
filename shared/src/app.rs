@@ -174,6 +174,8 @@ pub enum Event {
     ResetKey(u8),
     /// Put every key of the part's kit back as the kit had it.
     ResetKit,
+    /// Show each key hit on the keyboard (or keep the key shown).
+    FollowKeys(bool),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
     CopyKey(u8),
     /// Make this key (a MIDI note) of the part's kit the key copied.
@@ -457,6 +459,9 @@ pub struct Model {
     /// The wave of that key (0–3) the wave picker chooses for, while it's
     /// open for one.
     pub(crate) key_wave: Option<u8>,
+    /// A key hit on the keyboard is shown in the kit; off, the key shown
+    /// stays.
+    pub(crate) kit_follow: bool,
     /// A kit's key copied, every byte, to paste on another (in any kit).
     pub(crate) copied_key: Option<Vec<u8>>,
     /// The layer playing alone, if one is.
@@ -526,6 +531,7 @@ impl Default for Model {
             layer: 0,
             key: kit::FIRST_SHOWN,
             key_wave: None,
+            kit_follow: true,
             copied_key: None,
             solo: None,
             comparing: None,
@@ -881,6 +887,10 @@ impl GoVoices {
             Event::ResetKey(key) => {
                 let bytes = kit::reset_key(model, key);
                 commit(model, bytes)
+            }
+            Event::FollowKeys(on) => {
+                model.kit_follow = on;
+                render()
             }
             Event::CopyKey(key) => {
                 model.copied_key = kit::copy_key(model, key);

@@ -456,6 +456,10 @@ pub struct KitView {
 
 /// The Kit window: the part being edited, and its kit if it plays one.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the window header's switches"
+)]
 pub struct KitWindowView {
     /// `Part 1 · EDM Kit 2`.
     pub title: String,
@@ -469,6 +473,8 @@ pub struct KitWindowView {
     pub compare: bool,
     /// Compare is held.
     pub comparing: bool,
+    /// A key hit on the keyboard is shown; off, the key shown stays.
+    pub follow: bool,
 }
 
 /// A wave of a kit's key, for `StepKeyWave` and `ChooseKeyWave`.
@@ -511,6 +517,8 @@ pub struct KeyPadView {
     pub selected: bool,
     /// Changed from the kit's own.
     pub edited: bool,
+    /// Its choke group: keys sharing one cut each other off; 0 for none.
+    pub choke: u8,
 }
 
 /// A block of the Layers tab's diagram: a part of the layer, summed up.
