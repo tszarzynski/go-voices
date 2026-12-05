@@ -20,6 +20,9 @@ WAVES = ROOT / "catalogue/data/waves.tsv"
 WAVE_FIRST, WAVE_SIZE = 0x21, 0x1D
 GROUP_TYPE, GROUP, LEFT, RIGHT = 0x01, 0x02, 0x06, 0x0A
 
+# The 808 Kit's drums whole, its percussion above (C4 to C6) a long 808.
+LONG = {key: None for key in range(60, 85)}
+
 # Each kit's silent keys and the wave each is given (TR808, TR909 … by name).
 REPAIRS = {
     "808 Kit Whole": ("86/65/4", {
@@ -33,6 +36,10 @@ REPAIRS = {
         42: "Noise CHH", 43: "TR808 Tom", 44: "Noise CHH", 45: "Deep Tom",
         46: "TR606 OHH", 47: "TR808 Tom", 48: "Deep Tom", 49: "Rock Crash",
         50: "TR808 Tom", 51: "Ride Cymbal",
+    }),
+    "808 Kit Long": ("86/65/4", {
+        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
+        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH", **LONG,
     }),
     "EDM Kit 1 Whole": ("86/65/6", {
         36: "TR909 Kick 1", 38: "Analog Snr", 40: "TR808 Snr 2", 51: "Ride Cymbal",
@@ -53,6 +60,7 @@ KEY = {
     "amp_times": (128 + 0x3A, False),     # 4 times, then levels 1-3
     "amp_levels": (128 + 0x3E, False),
     "one_shot": (128 + 0x41, False),
+    "assign": (0x0C, False), "mute_group": (0x0D, False),
 }
 FILTERS = {"off": 0, "low": 1, "band": 2, "high": 3}
 # A wave's own: switch, coarse and fine (signed), pan, level.
@@ -72,7 +80,22 @@ def tom(note):
     }
 
 
+def bass(key):
+    """A long 808 on `key`: a sine two octaves down carries the note (it
+    lasts as long as the key is held, as the kick sample doesn't), the
+    808 kick on top at the same pitch on every key, for the hit. The
+    pitch drops a little at the start; a new note cuts the last one."""
+    return {
+        "name": "808 Bass",
+        "waves": [("Sine", -24, 127), ("TR808 Kick", 60 - key, 100)],
+        "pitch": key, "filter": "off", "assign": 1, "mute_group": 7, "one_shot": 0,
+        "pitch_depth": 2, "pitch_times": [0, 20, 0, 0], "pitch_levels": [63, 63, 0, 0, 0],
+        "env_mode": 1, "amp_times": [0, 90, 110, 45], "amp_levels": [127, 90, 40],
+    }
+
+
 BUILT = {
+    "808 Kit Long": {key: bass(key) for key in LONG},
     "909 Kit Rebuilt": {
         41: tom(43), 43: tom(45), 45: tom(49), 47: tom(52), 48: tom(55), 50: tom(58),
         37: {"waves": [("TR808 Rim", 3, 127), ("Sine", 24, 60)],
@@ -146,6 +169,9 @@ def built(tone, key, recipe, named):
         new.update(whole)
     for setting, value in recipe.items():
         if setting == "waves":
+            continue
+        if setting == "name":
+            new.update(enumerate(value.ljust(12)[:12].encode("ascii")))
             continue
         index, signed = KEY[setting]
         values = value if isinstance(value, list) else [FILTERS.get(value, value)]

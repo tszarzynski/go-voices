@@ -54,10 +54,11 @@ The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sa
   - [x] The gapped kits made whole (`tools/kits/repair.py`, from `drums.py dump`: every byte of 808, 909, EDM 1, Drum&Bs): each silent key given the nearest wave the GO:KEYS has; the four kits in the catalogue, their presets "… Whole"
   - The 909 Kit's waves past 861 all silent ("i check all silent", 5 Dec 2026): of the 909, the GO:KEYS has only TR909 Kick 1–2 and Snr 1–2.
   - [x] 909 Kit Rebuilt ("i like it", 5 Dec 2026), built as the 909 made its sounds (research, 5 Dec 2026): toms two oscillators a fifth apart, the fifth quieter, through a low cutoff, pitch falling over 100–200 ms (Sound On Sound; emulations); clap analogue, a noise burst through band pass with a tail (the 808 clap built alike); rim three short pitched layers; hats and cymbals were samples (8 bits or so), so approximated: metallic noise, high pass with resonance, short envelopes, layered
+  - [x] 808 Kit Long ("yeah sounds cool", 5 Dec 2026): the 808 Kit whole, C4–C6 a long 808 bass: a sine two octaves down for the note, the 808 kick on top at one pitch for the hit, a small pitch drop, sustain while held, one note at a time (mute group 7)
+  - [ ] Lo-fi kit
   - Uploading the missing waves: last resort, and likely impossible on the GO:KEYS (GO-61K): no wave expansion or sample import found for it (the GO:KEYS 3 and 5, ZEN-Core, take Roland's wave expansions), and the MIDI map has no wave memory.
 
 Noted for later (5 Dec 2026):
-- The wave cards' knobs at the standard gap, not stretched across the card.
 - Not drums: a mute for each effect, to switch it off without losing its settings ("so i can disable without losing the settings").
 
 Out of scope unless asked: playing a key from the app (the app would send notes).

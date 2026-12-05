@@ -68,7 +68,9 @@ mod tests {
         let kits: Vec<(String, usize)> = all()
             .into_iter()
             .filter(|classic| {
-                classic.name.ends_with(" Whole") || classic.name.ends_with(" Rebuilt")
+                classic.name.ends_with(" Whole")
+                    || classic.name.ends_with(" Rebuilt")
+                    || classic.name.ends_with(" Long")
             })
             .map(|classic| (classic.name, classic.setup.parts[0].kit.len()))
             .collect();
@@ -77,6 +79,7 @@ mod tests {
             [
                 ("808 Kit Whole".into(), 91),
                 ("909 Kit Rebuilt".into(), 369),
+                ("808 Kit Long".into(), 981),
                 ("EDM Kit 1 Whole".into(), 52),
                 ("Drum&Bs Kit Whole".into(), 26),
             ],
