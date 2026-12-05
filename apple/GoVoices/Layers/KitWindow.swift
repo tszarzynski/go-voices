@@ -181,11 +181,13 @@ private struct WaveCard: View {
                         .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
                         .fixedSize()
                 }
-                HStack(spacing: GoKeys.page) {
+                // As a card's settings: a cell each, the standard gap.
+                HStack(alignment: .top, spacing: GoKeys.page) {
                     ForEach(Array(knobs), id: \.setting) { control in
                         Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
-                            .frame(maxWidth: .infinity)
+                            .frame(width: GoKeys.s(70))
                     }
+                    Spacer(minLength: 0)
                 }
                 .inactive(!wave.on)
             }
