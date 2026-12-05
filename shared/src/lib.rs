@@ -25,6 +25,7 @@ pub mod mfx;
 /// The part and keyboard settings the Edit panel changes.
 pub mod part;
 mod parts;
+mod roland;
 /// What the app keeps between launches, and the effects that keep it.
 pub mod settings;
 mod view;

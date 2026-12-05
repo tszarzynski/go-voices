@@ -5,6 +5,7 @@
     reason = "the parent's imports and siblings, as one module"
 )]
 use super::*;
+use crate::roland;
 
 /// Every one of the editor's settings and blocks, explained.
 #[must_use]
@@ -33,14 +34,14 @@ pub fn texts() -> ShowTexts {
         .chain(effects)
         .map(|control| SettingText {
             setting: Setting::Part(control),
-            help: control.help().into(),
+            help: roland::with_name(control.help(), roland::part(control)),
         });
     let layer = Section::iter()
         .flat_map(Section::groups)
         .flat_map(|&(_, controls)| controls)
         .map(|&control| SettingText {
             setting: Setting::Layer(control),
-            help: control.help().into(),
+            help: roland::with_name(control.help(), Some(roland::layer(control))),
         });
     ShowTexts {
         settings: part.chain(layer).collect(),
