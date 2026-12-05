@@ -1,12 +1,12 @@
 # GO Voices. `just --list --list-submodules` shows every recipe.
 #
-#   just               check + test (run before committing)
+#   just               check + test + check-nostd, as CI (run before committing)
 #   just apple build   the Mac app (apple/Justfile; iPhone and iPad are parked)
 #   just apple test    the shell's own tests, on the Mac
 
 mod apple
 
-default: check test
+default: check test check-nostd
 
 # format Rust code
 fix:
