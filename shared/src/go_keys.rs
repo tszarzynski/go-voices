@@ -454,14 +454,16 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
         let offsets = part::scale(value(Control::Temperament), value(Control::TuningKey));
         bytes.extend(scale(part, offsets));
     }
-    if any(Target::Reverb) {
+    // The sound's own reverb or chorus: its source, written with the
+    // effects' (`shared_sources`), brings its type and settings.
+    if any(Target::Reverb) && value(Control::ReverbType) != part::SOUND_S_REVERB {
         bytes.extend(reverb(
             value(Control::ReverbType),
             value(Control::ReverbTime),
             value(Control::ReverbFeedback),
         ));
     }
-    if any(Target::Chorus) {
+    if any(Target::Chorus) && value(Control::ChorusType) != part::SOUND_S_CHORUS {
         bytes.extend(chorus(value(Control::ChorusType), value));
     }
     bytes
@@ -636,6 +638,24 @@ pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {
         at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + unit.index()),
         &[part],
     )
+}
+
+/// Makes the keyboard's chorus and reverb those of keyboard part `chorus`'s
+/// and `reverb`'s sounds, or (none) the performance's own (Performance
+/// Common's Chorus and Reverb Source, `33` and `34`).
+#[must_use]
+pub fn shared_sources(chorus: Option<u8>, reverb: Option<u8>) -> Vec<u8> {
+    dt1(
+        at(EFFECT_SOURCES, 0x33),
+        &[chorus.unwrap_or_default(), reverb.unwrap_or_default()],
+    )
+}
+
+/// Makes keyboard part `part` the only one heard, or (none) every part
+/// heard (Performance Common's Solo Part Select, `0C`).
+#[must_use]
+pub fn solo(part: Option<u8>) -> Vec<u8> {
+    dt1(at(EFFECT_SOURCES, 0x0C), &[part.unwrap_or_default()])
 }
 
 /// Where the keyboard's reverb is (the performance's).

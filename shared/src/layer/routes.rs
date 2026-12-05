@@ -34,6 +34,24 @@ pub const fn route_switch(layer: u8, route: u8, target: u8) -> Place {
     (layer + 1, ROUTE_SWITCHES + ROUTE_TARGETS * route + target)
 }
 
+/// Roland's TMT Control Switch (Patch Common `28`).
+///
+/// A route moving "Layer switch" only switches layers with it on (heard,
+/// 5 December 2026: the red pad switched layers only once it was on; every
+/// sound read had it off).
+pub const TMT_CONTROL: Place = (COMMON, 0x28);
+
+/// The target "Layer switch" (Roland's TMT).
+pub const LAYER_SWITCH: u8 = 28;
+
+/// Whether a route with a source moves "Layer switch".
+pub fn switches_layers(byte: impl Fn(Place) -> u8) -> bool {
+    (0..ROUTE_COUNT).any(|route| {
+        byte(route_source(route)) != 0
+            && (0..ROUTE_TARGETS).any(|target| byte(route_target(route, target)) == LAYER_SWITCH)
+    })
+}
+
 /// Every place of route `route` but its source: its targets and amounts,
 /// and each layer's switches for it.
 pub fn route_places(route: u8) -> impl Iterator<Item = Place> {

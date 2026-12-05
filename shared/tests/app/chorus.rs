@@ -79,8 +79,8 @@ fn the_chorus_types_are_named_for_what_they_are() {
         .find(|control| control.label == "Type")
         .unwrap();
     let labels: Vec<&str> = types.choices.iter().map(|c| c.label.as_str()).collect();
-    assert_eq!(labels, ["GM2", "Juno"]);
-    // Two types, not off and on: a menu, not a switch.
+    assert_eq!(labels, ["GM2", "Juno", "Sound's"]);
+    // Not off and on: a menu, not a switch.
     assert_eq!(types.kind, ControlKind::Choices);
 }
 
@@ -127,7 +127,9 @@ fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
     // Juno: as heard (2 ms, 0.5 Hz, full depth), each its own setting.
     shell.sent.clear();
     set_control(&mut shell, Control::ChorusType, 1);
-    shell.assert_sent(juno(20, 10, 127));
+    let mut expected = juno(20, 10, 127);
+    expected.extend(go_keys::shared_sources(None, None));
+    shell.assert_sent(expected);
     let card = chorus_card(&mut shell);
     assert_eq!(
         labels(&card),
@@ -230,4 +232,72 @@ fn the_part_s_chorus_leaves_a_layer_s_own_chorus_as_set() {
     // And shown as the keyboard has them now.
     assert_eq!(layer_value(&mut shell, 0, LayerControl::ChorusLevel), 127);
     assert_eq!(layer_value(&mut shell, 1, LayerControl::ChorusLevel), 30);
+}
+
+#[test]
+fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+
+    // Sound's: the source is part 1, and no type or settings of its own.
+    shell.sent.clear();
+    set_control(&mut shell, Control::ReverbType, 9);
+    shell.assert_sent(go_keys::shared_sources(None, Some(1)));
+    assert!(
+        !effect_settings(&mut shell, EffectBlock::Reverb)
+            .into_iter()
+            .flat_map(|group| group.controls)
+            .any(|control| control.label == "Time")
+    );
+
+    shell.sent.clear();
+    set_control(&mut shell, Control::ChorusType, 2);
+    shell.assert_sent(go_keys::shared_sources(Some(1), Some(1)));
+    // Their levels the sounds' own: dimmed (heard, 5 December 2026).
+    for block in [EffectBlock::Reverb, EffectBlock::Chorus] {
+        let level = effect_settings(&mut shell, block)
+            .into_iter()
+            .flat_map(|group| group.controls)
+            .find(|control| control.label == "Level")
+            .unwrap();
+        assert!(!level.active, "{block:?}");
+    }
+
+    // Kept on a reconnect.
+    shell.sent.clear();
+    shell.reconnect_keyboard();
+    assert!(sent_contains(
+        &shell,
+        &go_keys::shared_sources(Some(1), Some(1))
+    ));
+
+    // A hall again: its own, written, and the source back to the
+    // performance's.
+    shell.sent.clear();
+    set_control(&mut shell, Control::ReverbType, 5);
+    let bytes = &shell.sent[0].1;
+    assert!(contains(
+        bytes,
+        &go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1])
+    ));
+    assert!(contains(bytes, &go_keys::shared_sources(Some(1), None)));
+}
+
+#[test]
+fn sound_s_reverb_follows_the_first_part_to_its_spare() {
+    let mut shell = seamless();
+    set_control(&mut shell, Control::ReverbType, 9);
+    shell.sent.clear();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    assert!(sent_contains(
+        &shell,
+        &go_keys::shared_sources(None, Some(5))
+    ));
+}
+
+#[test]
+fn the_shared_sources_are_left_alone_until_a_type_is_set() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    assert!(!sent_contains(&shell, &go_keys::shared_sources(None, None)));
 }

@@ -202,6 +202,14 @@ extension View {
         help("\(zone.muted ? "Unmute" : "Mute") \(zone.title) (⌥⌘\(zone.part + 1))")
             .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
     }
+
+    /// A solo button's tooltip and VoiceOver label.
+    func solo(_ zone: ZoneView) -> some View {
+        help(zone.soloed
+            ? tip("\(zone.title) alone: every other part is silent.", "Click to hear every part again.")
+            : tip("Hear \(zone.title) alone.", "Click to silence every other part; click again to hear them."))
+            .accessibilityLabel(zone.soloed ? "Unsolo" : "Solo")
+    }
 }
 
 /// A dotted line down the settings' edge, as the Layers diagram's lines:

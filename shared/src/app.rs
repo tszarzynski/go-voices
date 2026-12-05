@@ -93,6 +93,8 @@ pub enum Event {
     RemovePart(u8),
     /// Silence a part (from 0), or let it sound again.
     MutePart(u8),
+    /// Hear only this part (from 0), or every part again.
+    SoloPart(u8),
     /// Set a part's lowest and highest keys (MIDI notes), on its own: other
     /// parts stay where they are. At the keyboard's ends, every key past
     /// them too.
@@ -391,6 +393,9 @@ pub struct Model {
     /// written again on connect even back at their defaults: the keyboard
     /// may still have the app's earlier value.
     pub(crate) touched: BTreeSet<Control>,
+    /// A part was soloed since launch: which one (or none) is written again
+    /// as parts move, the keyboard may still have it.
+    pub(crate) solo_set: bool,
     /// The Edit panel is showing.
     pub(crate) editor: bool,
     /// Whether the keyboard sheet is open: its settings are only built
@@ -464,6 +469,7 @@ impl Default for Model {
             own: Edits::new(),
             own_set: BTreeSet::new(),
             touched: BTreeSet::new(),
+            solo_set: false,
             editor: false,
             keyboard_sheet: false,
             effects_sheet: false,
@@ -766,6 +772,7 @@ impl GoVoices {
             }
             Event::SetSeamless(on) => set_seamless(model, on),
             Event::MutePart(part) => mute_part(model, usize::from(part)),
+            Event::SoloPart(part) => solo_part(model, usize::from(part)),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),
             Event::NewPreset(sound) => new(model, sound.map(|id| id as usize)),
             Event::Unsaved(answer) => unsaved(model, answer),

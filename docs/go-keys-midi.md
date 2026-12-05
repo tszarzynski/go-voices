@@ -249,6 +249,18 @@ The GO:KEYS takes the JUNO-DS's full patch map. [GO Tone Bridge](https://github.
     - cutoff velocity sens (tone `4C`) at +63: soft notes dark, hard notes bright;
     - level velocity sens (tone `62`) at +63: soft notes (velocity 20) all but silent, so a usable amount is well below the maximum.
 
+### Checked against the JUNO-DS documents (5 December 2026)
+
+The MIDI Implementation's whole address map and the Parameter Guide's Performance, Part, Effects and System pages, read against what the app writes. Probes: `tools/probes/system.py`.
+
+- **No velocity range per part:** Performance Part `17`–`1A` are reserved. Velocity layers exist only inside a sound (the tone mix table).
+- **Solo Part Select** (Performance Common `0C`: 0 off, n part n): **heard**, only the soloed part sounds. The app's lane headphones write it.
+- **Chorus and Reverb Source** (Performance Common `33`, `34`: 0 the performance's, n part n's sound's): **heard** on Mystic Str, whose own reverb is SRV PLATE at 127 (the keyboard's: SRV HALL at 24) and own chorus DELAY at 127: the plate much bigger, and the sound's **delay echoed** (the performance chorus written as a delay never did). The performance's Chorus and Reverb Level (`04 01`, `06 01`) **do nothing** then: the sound's own level is used.
+- **TMT Control Switch** (Patch Common `28`): every sound read had it 0. **Heard:** with layer 1 and 2 an octave apart, velocity layers off, ranges 1–63 and 64–127, and the red pad's route moving "Layer switch" (destination 28) at +63, the red pad switched layers only with `28` = 1. The app turns it on while a route moves "Layer switch".
+- **System Common** (`02 00 00 xx`) read: Scale Tune Switch (`06`) **1**, so part temperaments aren't blocked; **Patch Remain** (`07`) **1**.
+- **Patch Remain heard:** a chord held on part 1 (Mystic Str) **keeps sounding** when part 1 changes to Pop Organ 1, by bank select and program change and by writing the part's patch (`10 00 20 04`) alike; new notes play the new sound. The held notes' **effect changes** under them (the part's effect follows its new sound's own). Not tried: with the app's settings and layer edits written after the sound, and with a sustain pedal.
+- **Not in the map, or not worth it here:** master EQ (only as a knob assignment), MIDI clock follow (Sync Mode isn't addressable), per-channel receive switches, velocity curve and phase lock (they shape incoming MIDI), voice reserve and patch priority, per-tone receive bender/hold/expression, redamper, wave tempo sync, release velocity. Different bend up and down (Patch Common `29`/`2A`, 0–48) exists; left out for now.
+
 ## Setup (`01 00 00 xx`)
 
 | Address | Setting | Result |

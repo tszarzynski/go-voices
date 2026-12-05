@@ -45,6 +45,9 @@ pub struct Part {
     /// Silenced: its level is 0 on the keyboard, whatever its setting.
     /// Not kept between launches or in presets.
     pub muted: bool,
+    /// The only part heard: every other is silent while it's soloed. One
+    /// at most; not kept between launches or in presets.
+    pub soloed: bool,
 }
 
 impl Part {
@@ -58,6 +61,7 @@ impl Part {
             layers: Layers::default(),
             playing: number(index),
             muted: false,
+            soloed: false,
         }
     }
 
@@ -178,6 +182,7 @@ pub fn add(model: &mut Model) -> bool {
     new.play_every_key();
     new.playing = number(index);
     new.muted = false;
+    new.soloed = false;
     model.parts.push(new);
     keep_route(model, index, route);
     model.editing = index;

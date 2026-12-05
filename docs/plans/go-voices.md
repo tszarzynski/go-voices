@@ -354,6 +354,15 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [x] Effect controls: a Controls card per effect, up to four controls, each the red pad, bend (both pads) or the pedal moving one of the settings its type lets a control move; heard on a GO:KEYS. The plan and findings: [controls.md](controls.md) {#effect-controls}
 - [x] The sound's other modulation routes editable in Layers, Modulation: source, four targets and amounts, each layer Off, On or Reverse; add and remove; heard on a GO:KEYS {#editable-routes}
 
+### From the JUNO-DS documents (5 December 2026)
+- [x] Read the MIDI Implementation's address map and the Parameter Guide against the app; findings in `docs/go-keys-midi.md` ("Checked against the JUNO-DS documents"); probes in `tools/probes/system.py` {#juno-docs}
+- [x] Part solo: headphones on each lane (with more than one part), one part at a time, the others faded; Performance Common `0C`, following a part to its spare; not kept. Heard {#part-solo}
+- [x] Reverb and chorus "Sound's": the first part's sound's own (Performance Common `33`/`34`), following it to its spare; their Level dimmed (the sound's own level is used). Heard {#shared-sound-s}
+- [x] "Layer switch" works: the sound's TMT Control Switch (`28`) on while a route moves it, back as the sound had it otherwise. Heard with the probe {#tmt-control}
+- [x] Temperaments: the System's Scale Tune Switch read on; nothing to do {#scale-tune-switch}
+- [ ] Patch Remain: held notes outlive a sound change (heard). Decide whether it replaces seamless switching's spare parts (5–8), the zone swaps and the parking; check first a pick from the app with seamless off, its settings and layer edits written after the sound {#patch-remain}
+- Not now (the person, 5 Dec 2026): different bend up and down ("sounds niche"). Master tune: already in the Keys card.
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

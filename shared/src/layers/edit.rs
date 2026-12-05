@@ -34,7 +34,14 @@ pub(super) fn write(model: &mut Model, bytes: &[(Place, u8)]) -> Vec<u8> {
     layers.change(bytes);
     let stale = layers.stale_routes();
     layers.change(&stale);
-    let all: Vec<(Place, u8)> = bytes.iter().chain(&stale).copied().collect();
+    let switching = layers.layer_switching();
+    layers.change(&switching);
+    let all: Vec<(Place, u8)> = bytes
+        .iter()
+        .chain(&stale)
+        .chain(&switching)
+        .copied()
+        .collect();
     go_keys::sound_bytes(part, &layers.whole(&all))
 }
 

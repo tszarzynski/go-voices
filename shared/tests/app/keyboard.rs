@@ -113,6 +113,8 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     let mut expected = go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1]);
     let data: Vec<u8> = [6, 64, 13, 40].into_iter().flat_map(param).collect();
     expected.extend(go_keys::dt1([0x10, 0x00, 0x06, 0x03], &data));
+    // Its own, not a sound's.
+    expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
 
     // Its feedback rewrites them together.
@@ -175,6 +177,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         .flat_map(param)
         .collect();
     expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
+    expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
 
     // Sent again when the keyboard reconnects.

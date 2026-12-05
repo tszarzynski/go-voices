@@ -257,6 +257,21 @@ impl Layers {
             .collect()
     }
 
+    /// The TMT Control Switch as the routes need it: on while one moves
+    /// "Layer switch", else as the sound had it. Nothing if it's that.
+    fn layer_switching(&self) -> Vec<(Place, u8)> {
+        let place = layer::TMT_CONTROL;
+        let want = if layer::switches_layers(self.sound()) {
+            1
+        } else {
+            self.was(place).unwrap_or_default()
+        };
+        (self.sound()(place) != want)
+            .then_some((place, want))
+            .into_iter()
+            .collect()
+    }
+
     /// What a byte was before any change.
     pub(crate) fn was(&self, place: Place) -> Option<u8> {
         self.edits

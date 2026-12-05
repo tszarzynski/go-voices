@@ -227,6 +227,8 @@ pub struct ZoneView {
     pub editing: bool,
     /// It's muted (`MutePart`).
     pub muted: bool,
+    /// It's soloed (`SoloPart`): the only part heard.
+    pub soloed: bool,
 }
 
 /// A key marked under the zone map.

@@ -112,6 +112,11 @@ pub(super) fn set_control(
     if matches!(control, Control::Effect | Control::EffectChain) {
         bytes.extend(effect_sources(model));
     }
+    // The reverb or chorus may now take the first part's sound's, or its
+    // own again.
+    if matches!(control, Control::ReverbType | Control::ChorusType) {
+        bytes.extend(outgoing::shared_sources(model));
+    }
     // The chorus turned up from none: the layers opened to it.
     if control == Control::ChorusSend && was == 0 {
         let index = model.editing();
@@ -309,6 +314,22 @@ pub(super) fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Even
     let bytes = level(model, index);
     // Kept, as the part's other settings are.
     commit(model, bytes)
+}
+
+/// Solos part `index`, the only part heard, or unsolos it; another part
+/// soloed before isn't any more.
+pub(super) fn solo_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
+    if index >= model.parts.len() {
+        return Command::done();
+    }
+    let on = !model.parts[index].soloed;
+    for (n, part) in model.parts.iter_mut().enumerate() {
+        part.soloed = on && n == index;
+    }
+    model.solo_set = true;
+    let bytes = outgoing::solo(model);
+    // Not kept: nothing to save.
+    look(model, bytes)
 }
 
 /// Part `index`'s level as the keyboard should have it: 0 while it's

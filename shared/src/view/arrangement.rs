@@ -40,6 +40,7 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
                     octave: part.octave(),
                     editing: index == editing,
                     muted: part.muted,
+                    soloed: part.soloed,
                 }
             })
             .collect(),

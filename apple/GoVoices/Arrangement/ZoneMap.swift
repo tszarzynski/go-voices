@@ -109,6 +109,11 @@ struct ZoneLane: View {
     let keyboard: KeyAxis
     let send: (Event) -> Void
 
+    /// With other parts, it can be heard alone.
+    private var soloable: Bool { !others.isEmpty }
+    /// Silent: muted, or another part soloed.
+    private var silent: Bool { zone.muted || others.contains { $0.soloed } }
+
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
     /// When the band was last tapped, for a double tap.
@@ -138,6 +143,9 @@ struct ZoneLane: View {
         .contextMenu {
             Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
             Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
+            if soloable {
+                Button(zone.soloed ? "Unsolo \(zone.title)" : "Solo \(zone.title)") { send(.soloPart(zone.part)) }
+            }
             copyMenu
             if let remove = zone.remove {
                 Button(remove, role: .destructive) { send(.removePart(zone.part)) }
@@ -150,6 +158,7 @@ struct ZoneLane: View {
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
         .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
+        .accessibilityAction(named: zone.soloed ? "Unsolo" : "Solo") { send(.soloPart(zone.part)) }
         .accessibilityActions {
             ForEach(others, id: \.part) { other in
                 Button("Copy Settings to \(name(other))") { copy(to: other) }
@@ -203,8 +212,9 @@ struct ZoneLane: View {
         }
         .frame(width: max(to - from, 4), height: size.height)
         .clipped()
-        // Muted: faded, so it reads as off at a glance.
-        .opacity(zone.muted ? GoKeys.off : 1)
+        // Muted, or another part soloed: faded, so it reads as off at a
+        // glance.
+        .opacity(silent ? GoKeys.off : 1)
         .offset(x: from)
     }
 
@@ -236,6 +246,9 @@ struct ZoneLane: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            if soloable {
+                soloButton(pad)
+            }
             muteButton(pad)
             Button { send(.toggleEditor) } label: {
                 Text(caps: "Edit").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
@@ -282,6 +295,9 @@ struct ZoneLane: View {
                 .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
                 .lineLimit(1)
                 .layoutPriority(dragging == nil ? 0 : 3)
+            if soloable {
+                soloIcon(pad)
+            }
             muteIcon(pad)
         }
         .padding(.leading, GoKeys.gap)
@@ -311,6 +327,31 @@ struct ZoneLane: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .mute(zone)
+    }
+
+    /// Solos the part, the only one heard, or unsolos it: a round outline
+    /// like Mute's, filled while it's soloed.
+    private func soloButton(_ pad: Pad) -> some View {
+        Button { send(.soloPart(zone.part)) } label: {
+            Image(systemName: "headphones").font(.system(size: GoKeys.t(14), weight: .semibold))
+        }
+        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.soloed))
+        .solo(zone)
+    }
+
+    /// The same on another part's line: just the headphones, lit while
+    /// soloed.
+    private func soloIcon(_ pad: Pad) -> some View {
+        Button { send(.soloPart(zone.part)) } label: {
+            Image(systemName: "headphones")
+                .font(.system(size: GoKeys.t(12), weight: .semibold))
+                .foregroundStyle(zone.soloed ? pad.text : pad.dim)
+                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .solo(zone)
     }
 
     /// How soon a second tap makes a double tap: on the Mac, its own

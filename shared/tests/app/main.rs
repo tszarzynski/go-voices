@@ -23,4 +23,5 @@ mod reads;
 mod red_pad;
 mod routes;
 mod seamless;
+mod solo;
 mod sound_settings;

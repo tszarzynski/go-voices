@@ -148,9 +148,10 @@ pub(super) fn effect_units(model: &Model, all: bool) -> Vec<u8> {
 
 /// Where Effect 1 and 2, left to the sound, take it from: the part that
 /// plays the first part to pick each, its spare while it's switched to it.
-/// Then each effect's control channel, which follows the same part.
+/// Then each effect's control channel, which follows the same part; then
+/// the chorus's and reverb's, the first part's sound's when set to Sound's.
 pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
-    [Unit::One, Unit::Two]
+    let mut bytes: Vec<u8> = [Unit::One, Unit::Two]
         .into_iter()
         .flat_map(|unit| effect_source(model, unit))
         .chain(
@@ -158,7 +159,39 @@ pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
                 .into_iter()
                 .flat_map(|unit| effect_channel(model, unit)),
         )
-        .collect()
+        .collect();
+    bytes.extend(shared_sources(model));
+    bytes.extend(solo(model));
+    bytes
+}
+
+/// The part soloed, where it plays now, or none; once one was soloed since
+/// launch (the keyboard has none otherwise).
+pub(super) fn solo(model: &Model) -> Vec<u8> {
+    if !model.solo_set {
+        return Vec::new();
+    }
+    let soloed = model.parts.iter().position(|part| part.soloed);
+    go_keys::solo(soloed.map(|index| model.part(index)))
+}
+
+/// Where the chorus and reverb take their type and settings from: the part
+/// playing the first part, for one set to Sound's; else their own. Written
+/// only with one at Sound's or either type set since launch: the keyboard
+/// keeps its own otherwise.
+pub(super) fn shared_sources(model: &Model) -> Vec<u8> {
+    let sound_s = |control: Control, value: i16| {
+        (model.value(control) == value && !model.parts.is_empty()).then(|| model.part(0))
+    };
+    let chorus = sound_s(Control::ChorusType, crate::part::SOUND_S_CHORUS);
+    let reverb = sound_s(Control::ReverbType, crate::part::SOUND_S_REVERB);
+    let touched = [Control::ChorusType, Control::ReverbType]
+        .iter()
+        .any(|control| model.touched.contains(control));
+    if chorus.is_none() && reverb.is_none() && !touched {
+        return Vec::new();
+    }
+    go_keys::shared_sources(chorus, reverb)
 }
 
 /// The channel effect `unit`'s controls listen on, if it's a type the app

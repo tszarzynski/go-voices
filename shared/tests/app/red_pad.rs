@@ -438,3 +438,33 @@ fn the_sound_s_other_routes_are_shown_to_edit() {
     shell.send(Event::ShowSection(Section::Mix));
     assert_eq!(modulation(&shell).routes, []);
 }
+
+#[test]
+fn layer_switch_turns_on_the_sound_s_tmt_control_and_its_reset_puts_it_back() {
+    let mut shell = modulation_read_with([98, 99, 100, 101]);
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::ModTarget1,
+        value: 28,
+    });
+    assert!(
+        sent_contains(&shell, &written(&[(layer::TMT_CONTROL, 1)])),
+        "the switch on: {:02X?}",
+        shell.sent
+    );
+
+    // Another target: the switch as the sound had it.
+    shell.sent.clear();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::ModTarget1,
+        value: 2,
+    });
+    assert!(sent_contains(&shell, &written(&[(layer::TMT_CONTROL, 0)])));
+
+    // Again, then reset: nothing left changed.
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::ModTarget1,
+        value: 28,
+    });
+    shell.send(Event::ResetLayerControl(LayerControl::ModTarget1));
+    assert!(!shell.view().editor.unwrap().edited, "nothing left changed");
+}

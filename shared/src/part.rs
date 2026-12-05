@@ -293,8 +293,9 @@ fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
 }
 
 /// The reverb's types: the keyboard's own, then Roland's REVERB's
-/// characters in its order (the JUNO-DS Parameter Guide, p. 58).
-pub const REVERB_TYPES: [&str; 9] = [
+/// characters in its order (the JUNO-DS Parameter Guide, p. 58), then the
+/// first part's sound's own.
+pub const REVERB_TYPES: [&str; 10] = [
     "Keyboard's",
     "Room 1",
     "Room 2",
@@ -304,7 +305,14 @@ pub const REVERB_TYPES: [&str; 9] = [
     "Hall 2",
     "Delay",
     "Pan delay",
+    "Sound's",
 ];
+
+/// The reverb type that's the first part's sound's own reverb.
+pub const SOUND_S_REVERB: i16 = 9;
+
+/// The chorus type that's the first part's sound's own chorus.
+pub const SOUND_S_CHORUS: i16 = 2;
 
 /// The reverb types that are delays, whose feedback sets how many echoes.
 const REVERB_DELAYS: [i16; 2] = [7, 8];
@@ -512,11 +520,18 @@ impl Control {
             Self::TuningKey => value(Self::Temperament) != 0,
             // The curve shapes the keys' real velocity.
             Self::KeyCurve => value(Self::KeyVelocity) == 0,
-            Self::ReverbType | Self::ReverbLevel | Self::ReverbTime | Self::ReverbFeedback => {
+            // The sound's own reverb or chorus comes at its own level
+            // (heard, 5 December 2026).
+            Self::ReverbLevel => {
+                value(Self::ReverbSwitch) == 1 && value(Self::ReverbType) != SOUND_S_REVERB
+            }
+            Self::ChorusLevel => {
+                value(Self::ChorusSwitch) == 1 && value(Self::ChorusType) != SOUND_S_CHORUS
+            }
+            Self::ReverbType | Self::ReverbTime | Self::ReverbFeedback => {
                 value(Self::ReverbSwitch) == 1
             }
             Self::ChorusType
-            | Self::ChorusLevel
             | Self::ChorusDepth
             | Self::ChorusRate
             | Self::ChorusFeedback
@@ -535,6 +550,8 @@ impl Control {
     pub fn applies(self, value: impl Fn(Self) -> i16) -> bool {
         match self {
             Self::ReverbFeedback => REVERB_DELAYS.contains(&value(Self::ReverbType)),
+            // The sound's own reverb comes with its own time.
+            Self::ReverbTime => value(Self::ReverbType) != SOUND_S_REVERB,
             Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
                 value(Self::ChorusType) == 0
             }
@@ -764,8 +781,9 @@ impl Control {
             Self::MasterTune => (-1000, 1000),
             Self::Transpose => (-24, 24),
             Self::JunoPreDelay => JUNO_PRE_DELAY.range(),
-            Self::ReverbSwitch | Self::ChorusSwitch | Self::ChorusType => (0, 1),
-            Self::ReverbType => (0, 8),
+            Self::ReverbSwitch | Self::ChorusSwitch => (0, 1),
+            Self::ChorusType => (0, SOUND_S_CHORUS),
+            Self::ReverbType => (0, SOUND_S_REVERB),
             Self::Tempo => (20, 250),
             Self::EffectChain => (SPLIT, CHAIN),
             Self::Octave => (-3, 3),
@@ -954,9 +972,11 @@ impl Control {
             }
             Self::ReverbSwitch => "The keyboard's reverb, on or off, for every part.",
             Self::ChorusSwitch => "The keyboard's chorus, on or off, for every part.",
-            Self::ReverbLevel => "How loud the reverb is, for every part.",
+            Self::ReverbLevel => {
+                "How loud the reverb is, for every part. Sound's comes at the sound's own level."
+            }
             Self::ReverbType => {
-                "The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right). Turn up a part's Reverb send to hear it."
+                "The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right); or Sound's, the reverb the first part's sound was made with. Turn up a part's Reverb send to hear it."
             }
             Self::ReverbTime => "How long the reverb rings, or the time between a delay's echoes.",
             Self::ReverbFeedback => "For Delay and Pan delay: how many echoes, from one to many.",
@@ -967,7 +987,7 @@ impl Control {
                 "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
             }
             Self::ChorusType => {
-                "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer. A part hears either only with its Chorus send up."
+                "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer; or Sound's, the chorus the first part's sound was made with. A part hears it only with its Chorus send up."
             }
             Self::ChorusDepth => {
                 "How wide GM2 swirls: the keyboard's own is 19; try 60 to 100 for a clearer chorus."
@@ -976,7 +996,9 @@ impl Control {
             Self::ChorusFeedback => {
                 "How much of GM2 is fed back into it: more gives a metallic, flanging edge."
             }
-            Self::ChorusLevel => "How loud the chorus is, for every part.",
+            Self::ChorusLevel => {
+                "How loud the chorus is, for every part. Sound's comes at the sound's own level."
+            }
             Self::KeyVelocity => {
                 "How hard each note plays: Real, as you play it; or Fixed, every note at the same velocity (turn it up from Real), as the GO:KEYS menu's Fixed."
             }
@@ -1146,7 +1168,7 @@ impl Control {
             }
             Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
             Self::ReverbType => Choices::Named(&REVERB_TYPES),
-            Self::ChorusType => Choices::Named(&["GM2", "Juno"]),
+            Self::ChorusType => Choices::Named(&["GM2", "Juno", "Sound's"]),
             Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),

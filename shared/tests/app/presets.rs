@@ -322,11 +322,15 @@ fn keyboard_defaults() -> Vec<u8> {
 /// The one part a clean slate has, on part 1, written after `patch` (its
 /// sound, if any): every setting at its own, every key, the rest off; then
 /// the keyboard's settings.
-fn clean_slate(patch: Vec<u8>) -> Vec<u8> {
+fn clean_slate(patch: Vec<u8>, type_set: bool) -> Vec<u8> {
     let mut bytes = patch;
     bytes.extend(part_defaults(1, 1));
     // Effect 1 plays the sound's own, from part 1.
     bytes.extend(go_keys::effect_source(Unit::One, 1));
+    // The reverb and chorus their own, once a type was set since launch.
+    if type_set {
+        bytes.extend(go_keys::shared_sources(None, None));
+    }
     bytes.extend(go_keys::zone(1, Zone::FULL));
     bytes.extend(off_from(2));
     bytes.extend(keyboard_defaults());
@@ -385,7 +389,7 @@ fn new_starts_from_a_clean_slate() {
     assert_eq!(saved.loaded, None);
     assert_eq!(saved.presets, presets, "the presets as they were");
     // The first sound, then every setting at the keyboard's own.
-    shell.assert_sent(clean_slate(grand_on_1()));
+    shell.assert_sent(clean_slate(grand_on_1(), true));
 }
 
 #[test]
@@ -416,7 +420,10 @@ fn new_with_a_sound_plays_it_on_every_key() {
         fresh(),
         "the clean slate, but for its sound"
     );
-    shell.assert_sent(clean_slate(go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+    shell.assert_sent(clean_slate(
+        go_keys::part_patch(1, &patch("JUNO Piano 1")),
+        false,
+    ));
 }
 
 #[test]
@@ -426,7 +433,7 @@ fn new_asks_nothing_when_nothing_has_changed() {
     shell.sent.clear();
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved);
-    shell.assert_sent(clean_slate(grand_on_1()));
+    shell.assert_sent(clean_slate(grand_on_1(), false));
     // New again, unchanged: nothing to ask either.
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved);
