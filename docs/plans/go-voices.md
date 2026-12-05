@@ -365,6 +365,9 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [x] The person tries Chain again: both known issues resolved (an effect no part picks now passes through; the silent part doesn't happen with real parts), see `chain.md` {#chain-after-seamless}
 - Not now (the person, 5 Dec 2026): different bend up and down ("sounds niche"). Master tune: already in the Keys card.
 
+### 0.9.0 (2026-12-05)
+- [x] Released: effects Split or Chain, the Juno chorus's own settings, per-layer dry/chorus/reverb sends, the Keys card (velocity, curve, master tune, transpose), part solo, Patch Remain in place of seamless switching, the JUNO-DS document fixes. Without the classic-sound presets, which carry on on the `presets` branch (the person: "keep presets work on a separate branch") {#release-0-9}
+
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
 

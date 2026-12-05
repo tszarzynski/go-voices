@@ -29,6 +29,7 @@ The centre of the app, across the top: up to four parts, each a whole sound on i
 - **The selected part** is lit amber like the keyboard's display, twice as tall, with its sound's star and EDIT; the others are silver pads.
 - **Keys:** drag either end of a lane to set its keys, or its middle to move it. Side by side the parts split the keyboard; overlapping, they layer.
 - **Mute:** a speaker on each lane (⌥⌘1 to ⌥⌘4 on the Mac). ⌘1 to ⌘4 select a part.
+- **Solo:** headphones on each lane, with more than one part, to hear only that part; the others fade until you click again.
 - **Pick and edit:** tap a lane to pick sounds for that part; double-tap it to edit it.
 - **Add part**, under the lanes, adds a part on every key, over the others. **Remove**, in a lane's menu (right-click), gives its keys to a neighbour.
 - **Copy Settings to**, in the same menu, gives another part this one's Part-tab settings (not its sound, layers or keys). **Back to One Sound**, in the preset's menu, keeps only the selected part.
@@ -64,7 +65,7 @@ Click a block to show its settings below, in cards by what they do; right-click 
 - **Wave:** step through the 1,045 waves or search them by name; its **gain** and **FXM** (the wave modulating itself, for grit).
 - **Pitch:** coarse, fine, random pitch for a slightly-out feel, key follow, and the **pitch envelope**.
 - **Filter:** type, cutoff, resonance, key follow, velocity and its curve (each curve drawn in its menu), and the **filter envelope**.
-- **Amp:** level, pan, velocity and its curve, pan follow, random and alternate pan, a bias that fades it across the keys, and the **amp envelope** (whether a held note sustains or dies away).
+- **Amp:** level, pan, velocity and its curve, pan follow, random and alternate pan, a bias that fades it across the keys, and the **amp envelope** (whether a held note sustains or dies away). Its **sends**: how much of the layer is heard dry, and how much goes to the chorus and the reverb (a part's Chorus and Reverb scale them).
 - **Envelopes** are Roland's whole: start, attack, peak, decay, break, decay 2, sustain, release, end, with velocity and time follow.
 - **Layer start:** come in after a delay, or on release.
 - **LFO 1 and 2:** wave, rate and its detune, delay, fade in or out, key trigger, offset, and how far each moves pitch, filter, amp and pan.
@@ -91,7 +92,7 @@ Every setting you've changed, of the part and of each layer, named in full (Laye
 - **Split or Chain**: Effect 1 and 2 side by side, then the Keyboard effect (the keyboard's own wiring); or all three one after another, a part joining at the effect it's set to (Effect 1 goes through all three, Effect 2 the last two).
 - **47 effect types** from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, pitch. Their settings sit in cards; a slicer's, step filter's or step pan's steps are bars to draw.
 - **Controls**: up to four per effect, the red pad, bend (either pad) or the sustain pedal moving one of its settings while you play (a rotary's speed, a delay's feedback …). Bend works both ways; with a part's Bend range at 0 it moves only the effect.
-- **Each part** picks its effect and its sends; **each effect** has its own sends to the chorus and reverb too.
+- **Each part** picks its effect and its sends; **each effect** has its own sends to the chorus and reverb too. A part's sends scale what its sound's layers send; turning a part's Chorus up opens the layers that send none.
 - **Reverb and chorus**, shared by every part: click their blocks to switch them on or off and set their level and type (the reverb's halls, rooms, stages, or **Delay** and **Pan delay** echoes; **GM2**, the keyboard's gentle chorus, or **Juno**, the JUNO-DS's deeper one).
 - The keyboard's **Func + red pads** share the Keyboard effect (Help says how).
 
@@ -108,6 +109,7 @@ Save the arrangement and bring it back in one tap, from Presets in the tree (eac
 - **Held notes keep their sound** when you pick a new one (the keyboard's own Patch Remain, which the app switches on).
 - **Everything is kept** between launches and sent again when the keyboard connects.
 - **Tempo**, in the keyboard sheet: synced LFO rates and layer delays follow it.
+- **Keys**, in the keyboard sheet: velocity (Real or Fixed), its curve, master tune and transpose, read from the keyboard and changed there too; they're the keyboard's own, not kept in presets.
 - **Text size** (View › Text Size: Comfortable or Compact, ⌘− and ⌘+) and **theme** (View › Theme: Red, the keyboard's body, or Dark).
 - **Help and About**, in the Help and app menus (⌘?).
 
