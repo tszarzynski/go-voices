@@ -148,16 +148,19 @@ struct AboutView: View {
 // MARK: - Help
 
 /// How to use the app, a topic at a time: each a card of short points,
-/// the thing to do first, then how.
+/// the thing to do first, then how, with the detail as bullets under it;
+/// some topics open with a picture. An index at the top jumps to each.
 struct HelpView: View {
     private struct Point: Hashable {
         let lead: String
         let text: String
+        let more: [String]
     }
 
     private struct Topic: Identifiable {
         let icon: String
         let title: String
+        var diagram: HelpDiagram?
         let points: [Point]
         var id: String { title }
     }
@@ -167,65 +170,138 @@ struct HelpView: View {
     /// The cards and their margins: the window's width to open at.
     static var width: CGFloat { column + GoKeys.section * 2 }
 
-    private static func point(_ lead: String, _ text: String) -> Point { Point(lead: lead, text: text) }
+    private static func point(_ lead: String, _ text: String, _ more: String...) -> Point {
+        Point(lead: lead, text: text, more: more)
+    }
 
     private static let topics: [Topic] = [
         Topic(icon: "dot.radiowaves.left.and.right", title: "Connecting", points: [
             point("Pair once.", pairing),
-            point("Then it connects by itself.", "The keyboard button's light is green when connected, amber while connecting and red when not."),
-            point("No keyboard yet?", "The Layers tab needs one to read the sound from: its Connect keyboard button opens the keyboards, as the keyboard button does."),
+            point("Then it connects by itself.", "The keyboard button's light says how it's going:",
+                  "Green: connected", "Amber: connecting", "Red: not connected"),
+            point("No keyboard yet?", "The Layers tab needs one to read the sound from. Its Connect keyboard button opens the keyboards."),
             point("Channel 1,", "unless you pick another from the keyboard button."),
         ]),
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
             point("Search", "finds sounds by name in whatever is listed."),
-            point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps). Notes you're holding keep their sound."),
+            point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps).",
+                  "Notes you're holding keep their sound."),
             point("Star a sound", "to keep it in Favourites."),
         ]),
-        Topic(icon: "pianokeys", title: "Splits and layers", points: [
-            point("Each lane is a part:", "a sound on its own keys, up to four, with its octave if it's shifted (Oct +1). The lit one is selected: the sound you pick goes to it."),
-            point("Drag a lane's ends", "to set its keys, or its middle to move it. Side by side, parts split the keyboard; over the same keys, they layer."),
-            point("Add part", "adds a part on every key, over the others, which stay as they are: drag its ends to give it its own keys. Remove, in a lane's menu, gives its keys to a neighbour."),
-            point("The speaker", "on a lane mutes its part, and unmutes it: a round button on the lit lane, just the icon on the others. Muted lanes fade."),
-            point("The headphones", "on a lane solo its part: only it is heard, the other lanes fade. Click again, or another part's, to hear them. A solo lasts until the app quits."),
-            point("Copy Settings to,", "in a lane's menu, gives another part this one's Part-tab settings (level, tuning, glide …): not its sound, layers or keys."),
+        Topic(icon: "pianokeys", title: "Splits and layers", diagram: .splitAndLayer, points: [
+            point("Each lane is a part:", "a sound on its own keys, up to four.",
+                  "The lit lane is selected: the sound you pick goes to it.",
+                  "Oct +1 on a lane: its octave is shifted."),
+            point("Drag a lane's ends", "to set its keys, or its middle to move it.",
+                  "Side by side, parts split the keyboard.",
+                  "Over the same keys, they layer."),
+            point("Add part", "puts a new part on every key, over the others.",
+                  "Drag its ends to give it its own keys.",
+                  "Remove, in a lane's menu, gives its keys to a neighbour."),
+            point("The speaker", "on a lane mutes or unmutes its part. Muted lanes fade."),
+            point("The headphones", "on a lane solo its part: only it is heard.",
+                  "\(Wording.tap) again, or another part's, to hear them all.",
+                  "A solo lasts until the app quits."),
+            point("Copy Settings to,", "in a lane's menu, gives another part this one's Part-tab settings (level, tuning, glide …).",
+                  "Not its sound, layers or keys."),
             point("Back to one sound,", "in the menu on the preset's name, keeps only the selected part, on every key."),
             point("\(Wording.doubleTap) a lane", "to edit its part."),
         ]),
         Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
-            point("Part:", "how you play this part: level, pan, octave, mono and glide, tuning (with stretch tuning and analog feel), offsets on the sound's filter, envelope and vibrato, with a line saying which effect it plays through and its sends, which opens Effects. Kept when you pick another sound; Sound's leaves a setting to the sound until you set it."),
-            point("Layers:", "a pad for each layer (Roland calls them tones), since each has its own wave, pitch, filter and amp, its own LFOs and step LFO: an arrow runs from the one picked to its blocks, and its path runs on into the whole sound's Mix. \(Wording.tap) a block to show its settings below; \(Wording.menu) it to reset it."),
-            point("Whole sound:", "the Mix, Roland's Tone Mix Table: how the layers combine (in pairs, through the booster or ring modulation, or picked by velocity), and every layer's keys and velocities as lanes to drag, all four over one keyboard; and Modulation: what the keyboard's red pad moves as you hold it (its modulation builds up wherever you touch; the amounts set how far and which way), and which layers follow it. Both pads bend the pitch, up or down from their middle, as far as Bend range in the Part tab; holding the red one also builds up the modulation."),
-            point("The sound's other routes", "are under the red pad's, a card each: what drives it (velocity, key position, an LFO, an envelope, the silver pad, the sustain pedal …), up to four things it moves, how far, and for each layer Off, On or Reverse (the other way). Add Route starts one while the sound has a route free; Remove takes one away."),
-            point("A layer's pad", "has a power icon (faded while it's off) and headphones to play it alone; beneath its wave, its keys; its menu also copies, pastes or resets it. All edits every playing layer at once: a knob moves each by the same amount."),
-            point("Playing a layer alone", "lasts while you shape it, so you hear only the layer you're changing; switching a layer on or off brings the others back."),
+            point("Part tab:", "how you play this part.",
+                  "Level, pan, octave, mono and glide",
+                  "Tuning, with stretch tuning and analog feel",
+                  "Offsets on the sound's filter, envelope and vibrato",
+                  "Which effect it plays through, and its sends: \(Wording.tap.lowercased()) the line to open Effects",
+                  "Kept when you pick another sound. Sound's leaves a setting to the sound until you set it."),
+            point(Wording.hover, "to see what it does to the sound, and Roland's name for it."),
+            point("Changed settings", "show a red ring. The tab's Reset puts them back:",
+                  "Reset Part: the part's settings",
+                  "Reset All Layers: the sound's layers, mix and modulation",
+                  "Reset All: both"),
+            point("Compare,", "beside Reset: hold it to hear the sound as it was made; let go to hear your changes again."),
+            point("Changed tab:", "every setting you've changed, with its value, to put back one at a time.",
+                  "Named by where it is: Layer 2 · Filter · Cutoff",
+                  "Its Reset All puts back all of them."),
+        ]),
+        Topic(icon: "square.3.layers.3d", title: "Shaping a sound", diagram: .sound, points: [
+            point("A sound is up to four layers", "(Roland calls them tones), mixed together.",
+                  "Each has its own wave, pitch, filter and amp, two LFOs and a step LFO."),
+            point("A layer's pad", "picks it in the Layers tab; an arrow runs to its blocks.",
+                  "Power icon: switch it on or off (faded while off)",
+                  "Headphones: play it alone while you shape it; switching a layer on or off brings the others back",
+                  "Its menu copies, pastes or resets it",
+                  "All edits every playing layer at once, each by the same amount"),
+            point("\(Wording.tap) a block", "to show its settings below; \(Wording.menu) it to reset it."),
             point("Its wave:", "‹ and › step through the keyboard's waves; Choose… lists them all, to search by name."),
             point("The step LFO's bars", "are its steps, up or down from the middle: drag across them to draw a pattern."),
-            point(Wording.hover, "to see what it does to the sound."),
-            point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play, along its curve: each curve is drawn in its menu, from Linear to Reverse S, or Fixed to ignore how hard you play."),
-            point("Changed settings", "show a red ring; the tab's Reset puts it back: Reset Part the part's settings, Reset All Layers the sound's layers, mix and modulation, Reset All both."),
-            point("Compare,", "beside Reset: hold it to hear the sound as it was made, without your changes; let go to hear them again."),
-            point("Changed:", "every setting you've changed, of the part and of each layer (Layer 2 · Filter · Cutoff, Layer 2 · Wave), with its value, to put back one at a time; its Reset All puts back all of them."),
+            point("Playing it:", "key follow brightens a layer up the keys; velocity makes it brighter or louder the harder you play.",
+                  "Each velocity curve is drawn in its menu, from Linear to Reverse S",
+                  "Fixed ignores how hard you play"),
+            point("Mix", "(Roland's Tone Mix Table): how the layers combine.",
+                  "In pairs, through the booster or ring modulation, or picked by velocity",
+                  "Each layer's keys and velocities as lanes to drag, all four over one keyboard"),
+            point("Modulation:", "what the keyboard's red pad moves as you hold it, and which layers follow it.",
+                  "Its modulation builds up wherever you touch; the amounts set how far and which way",
+                  "Both pads bend the pitch from their middle, as far as Bend range in the Part tab"),
+            point("Other routes,", "under the red pad's, a card each.",
+                  "What drives it: velocity, key position, an LFO, an envelope, the silver pad, the sustain pedal …",
+                  "Up to four things it moves, and how far",
+                  "For each layer: Off, On or Reverse (the other way)",
+                  "Add Route starts one while the sound has one free; Remove takes one away"),
         ]),
         Topic(icon: "square.stack", title: "Presets", points: [
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),
-            point("Save one", "from the menu on its name, at the top left; once it's changed, Save updates it."),
+            point("Save one", "from the menu on its name, at the top left. Once it's changed, Save updates it."),
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
-            point("New,", "in the same menu, starts again from one part playing 88StageGrand, every setting the keyboard's own; a sound's menu starts one with that sound. Revert to Saved throws a preset's changes away. Before you leave unsaved changes, the app asks whether to save them."),
+            point("New,", "in the same menu, starts again: one part playing 88StageGrand, every setting the keyboard's own.",
+                  "A sound's menu starts one with that sound.",
+                  "Revert to Saved throws a preset's changes away.",
+                  "Before you leave unsaved changes, the app asks whether to save them."),
         ]),
-        Topic(icon: "wand.and.rays", title: "Effects", points: [
-            point("Effects,", "beside the keyboard button at the top, opens its own window (keep it open while you play and pick sounds). It shows how each part's sound flows: from the part, through Effect 1, Effect 2 or no effect, then the Keyboard effect, then out, as it is and through the chorus and reverb. A line joins each part to its effect; faded blocks do nothing as things are."),
-            point("\(Wording.tap) a block", "to set it below: a part's effect and its reverb and chorus sends (\(Wording.menu) a part to pick its effect), or an effect's type and settings."),
-            point("Effect 1 and Effect 2", "are multi-effects that parts pick between; the Keyboard effect comes after them, on every part. Sound's plays the effect the first part's sound comes with."),
-            point("Wiring,", "over the flow: Split, as the keyboard has them (Effect 1 and 2 side by side, then the Keyboard effect); or Chain, Effect 1, then 2, then 3, one after another, for stacking effects on one sound (a drive, a rotary, a delay). In a chain a part joins at the effect it's set to and goes on through the rest: Effect 1 hears all three, Effect 2 the last two, Effect 3 only the last."),
-            point("Or pick one of 47 types,", "in groups: filters (a step filter, wah, a talking vowel filter); tone and dynamics (equalizer, isolator, compressor, limiter …); modulation (phasers, choruses, Space-D, tremolo, a step pan, rotaries …); drive and amps; delays (long, analog, shuffled, reversed …), reverb and a piano's string resonance; and pitch shifters for harmonies. Its settings follow in cards."),
-            point("A slicer's, step filter's or step pan's", "16 steps are bars to draw, as the step LFO's: drag across them."),
-            point("Controls", "move an effect's settings while you play: up to four, each from the red pad, bend (either pad: both bend the pitch) or the sustain pedal, moving one of the settings the type lets a control move (a rotary's speed, a delay's feedback, a drive …) by an amount, up or down. A setting set to a note value (1/8 …) doesn't move; a switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway (hold for fast, again for slow). Bend works both ways: right as the amount says, left the other way; with the part's Bend range at 0 it moves only the effect, not the pitch. The controls listen on the first part through the effect."),
-            point("The keyboard's own Func + red pads", "switch the Keyboard effect on and off and change one of its settings. The type you picked stays, but the app doesn't see the change."),
-            point("Two sends to the reverb and chorus:", "a part's own (Reverb and Chorus, on its block) send the part as it is before its effect; an effect's own (in its Output settings) send what comes out of it, such as the echoes of a delay. They add up. An effect's start at 0, as the keyboard has them; a line runs from an effect that sends."),
-            point("A part's sends scale its layers':", "each layer of a sound has its own dry, chorus and reverb levels (Layers, Amp, Sends), and a part's Reverb and Chorus only pass on what they send. Many sounds' layers send nothing to the chorus, so turning a part's Chorus up sets every layer's to full, except one you've set yourself."),
-            point("Reverb and Chorus", "are shared by every part (the reverb can be a Delay, for echoes). Switch them on or off in their settings."),
+        Topic(icon: "wand.and.rays", title: "Effects", diagram: .effects, points: [
+            point("Effects,", "beside the keyboard button, opens its own window: keep it open while you play.",
+                  "It draws how each part's sound flows, from the part to out",
+                  "A line joins each part to its effect; faded blocks do nothing as things are"),
+            point("\(Wording.tap) a block", "to set it below.",
+                  "A part: its effect and its reverb and chorus sends (\(Wording.menu) it to pick its effect)",
+                  "An effect: its type and settings"),
+            point("Effect 1 and Effect 2", "are multi-effects that parts pick between.",
+                  "The Keyboard effect comes after them, on every part",
+                  "Sound's plays the effect the first part's sound comes with"),
+            point("Wiring,", "over the flow: Split or Chain.",
+                  "Split: Effect 1 and 2 side by side, then the Keyboard effect, as the keyboard has them",
+                  "Chain: Effect 1, then 2, then 3, for stacking effects on one sound (a drive, a rotary, a delay)",
+                  "In a chain, Effect 1 hears all three, Effect 2 the last two, Effect 3 only the last"),
+            point("47 types,", "in groups; the type's settings follow in cards.",
+                  "Filters: a step filter, wah, a talking vowel filter",
+                  "Tone and dynamics: equalizer, isolator, compressor, limiter …",
+                  "Modulation: phasers, choruses, Space-D, tremolo, a step pan, rotaries …",
+                  "Drive and amps",
+                  "Delays (long, analog, shuffled, reversed …), reverb and a piano's string resonance",
+                  "Pitch shifters, for harmonies"),
+            point("Step bars:", "a slicer's, step filter's or step pan's 16 steps; drag across them, as the step LFO's."),
+            point("Controls", "move an effect's settings while you play, up to four.",
+                  "From the red pad, bend (either pad) or the sustain pedal",
+                  "Each moves a setting the type allows (a rotary's speed, a delay's feedback, a drive …), up or down",
+                  "A setting set to a note value (1/8 …) doesn't move",
+                  "A switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway",
+                  "Bend: right as the amount says, left the other way; with Bend range at 0 it moves only the effect",
+                  "They listen on the first part through the effect"),
+            point("Func + red pads,", "on the keyboard, switch the Keyboard effect and change one of its settings.",
+                  "The type you picked stays, but the app doesn't see the change."),
+            point("Two sends to the reverb and chorus", "add up.",
+                  "A part's own (on its block) send the part before its effect",
+                  "An effect's own (in its Output settings) send what comes out of it, such as a delay's echoes",
+                  "An effect's start at 0, as the keyboard has them; a line runs from one that sends"),
+            point("A part's sends scale its layers'.", "Each layer has its own dry, chorus and reverb levels (Layers › Amp › Sends).",
+                  "Many sounds' layers send nothing to the chorus, so turning a part's Chorus up sets every layer's to full, except one you've set yourself."),
+            point("Reverb and Chorus", "are shared by every part.",
+                  "The reverb can be a Delay, for echoes",
+                  "Switch them on or off in their settings",
+                  "Sound's uses the first part's sound's own; its Level then does nothing"),
         ]),
         Topic(icon: "gearshape", title: "The keyboard button", points: [
             point("Keyboards", "to connect, the MIDI channel, and the tempo that synced LFOs and delays follow."),
@@ -266,61 +342,171 @@ struct HelpView: View {
         Shortcut(keys: ["⌘", "?"], action: "This help"),
     ]
 
+    private static let shortcutsTitle = "Shortcuts"
+
+    /// The topics to jump to, as the index lists them.
+    private static var index: [(title: String, icon: String)] {
+        var all = topics.map { ($0.title, $0.icon) }
+        #if os(macOS)
+        all.append((shortcutsTitle, "command"))
+        #endif
+        return all
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: GoKeys.section) {
-                HStack(spacing: GoKeys.page) {
-                    AppBadge(size: GoKeys.s(44))
-                    VStack(alignment: .leading, spacing: GoKeys.tight) {
-                        #if os(iOS)
-                        // The Mac's window has it in its title bar.
-                        Text("Go:Voices Help").goKeys(.title)
-                        #endif
-                        Text(Wording.tagline).goKeys(.detail, color: GoKeys.dim)
-                    }
-                    Spacer(minLength: 0)
-                    DoneButton()
-                }
-                ForEach(Self.topics) { topic in
-                    Card(title: topic.title, icon: topic.icon) {
-                        Rows {
-                            ForEach(topic.points, id: \.self) { point in
-                                Text("\(Text(point.lead).fontWeight(.semibold).foregroundStyle(GoKeys.text)) \(point.text)")
-                                    .font(GoKeysText.row.font)
-                                    .foregroundStyle(GoKeys.dim)
-                                    .lineSpacing(GoKeys.s(3))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .padding(GoKeys.page)
-                            }
-                        }
-                    }
-                }
-                #if os(macOS)
-                Card(title: "Shortcuts", icon: "command") {
-                    Rows {
-                        ForEach(Self.shortcuts, id: \.self) { shortcut in
-                            HStack(spacing: GoKeys.page) {
-                                HStack(spacing: GoKeys.joined) {
-                                    ForEach(shortcut.keys, id: \.self) { Keycap(key: $0) }
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: GoKeys.section) {
+                    header
+                    topicIndex(scroller)
+                    ForEach(Self.topics) { topic in
+                        Card(title: topic.title, icon: topic.icon) {
+                            Rows {
+                                if let diagram = topic.diagram {
+                                    diagram.view
+                                        .padding(GoKeys.page)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel(diagram.description)
                                 }
-                                .frame(width: GoKeys.s(84), alignment: .leading)
-                                Text(shortcut.action).goKeys(.row)
+                                ForEach(topic.points, id: \.self) { pointView($0) }
                             }
-                            .padding(.horizontal, GoKeys.page)
-                            .padding(.vertical, GoKeys.gap)
-                            .accessibilityElement(children: .combine)
                         }
+                        .id(topic.title)
                     }
+                    #if os(macOS)
+                    shortcutsCard.id(Self.shortcutsTitle)
+                    #endif
                 }
-                #endif
+                .frame(maxWidth: Self.column, alignment: .leading)
+                .padding(GoKeys.section)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: Self.column, alignment: .leading)
-            .padding(.horizontal, GoKeys.section)
-            .padding(.top, GoKeys.section)
-            .padding(.bottom, GoKeys.section)
-            .frame(maxWidth: .infinity)
         }
         .background(GoKeys.panel)
+    }
+
+    private var header: some View {
+        HStack(spacing: GoKeys.page) {
+            AppBadge(size: GoKeys.s(44))
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
+                #if os(iOS)
+                // The Mac's window has it in its title bar.
+                Text("Go:Voices Help").goKeys(.title)
+                #endif
+                Text(Wording.tagline).goKeys(.detail, color: GoKeys.dim)
+            }
+            Spacer(minLength: 0)
+            DoneButton()
+        }
+    }
+
+    /// Every topic as a button that scrolls to it, wrapping as wide as the
+    /// cards.
+    private func topicIndex(_ scroller: ScrollViewProxy) -> some View {
+        FlowLayout(spacing: GoKeys.tight) {
+            ForEach(Self.index, id: \.title) { entry in
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo(entry.title, anchor: .top) }
+                } label: {
+                    Label(entry.title, systemImage: entry.icon)
+                }
+                .buttonStyle(FlatButtonStyle())
+            }
+        }
+    }
+
+    /// A point: its lead and short text, then any detail as bullets.
+    private func pointView(_ point: Point) -> some View {
+        VStack(alignment: .leading, spacing: GoKeys.gap) {
+            Text("\(Text(point.lead).fontWeight(.semibold).foregroundStyle(GoKeys.text)) \(point.text)")
+                .font(GoKeysText.row.font)
+                .foregroundStyle(GoKeys.dim)
+                .lineSpacing(GoKeys.s(3))
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(point.more, id: \.self) { line in
+                HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                    Circle().fill(GoKeys.faint).frame(width: GoKeys.s(5), height: GoKeys.s(5))
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] + GoKeys.s(2) }
+                    Text(line)
+                        .font(GoKeysText.row.font)
+                        .foregroundStyle(GoKeys.dim)
+                        .lineSpacing(GoKeys.s(3))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.leading, GoKeys.tight)
+            }
+        }
+        .padding(GoKeys.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    #if os(macOS)
+    private var shortcutsCard: some View {
+        Card(title: Self.shortcutsTitle, icon: "command") {
+            Rows {
+                ForEach(Self.shortcuts, id: \.self) { shortcut in
+                    HStack(spacing: GoKeys.page) {
+                        HStack(spacing: GoKeys.joined) {
+                            ForEach(shortcut.keys, id: \.self) { Keycap(key: $0) }
+                        }
+                        .frame(width: GoKeys.s(84), alignment: .leading)
+                        Text(shortcut.action).goKeys(.row)
+                    }
+                    .padding(.horizontal, GoKeys.page)
+                    .padding(.vertical, GoKeys.gap)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+    #endif
+}
+
+/// Views in rows, each as wide as it needs, wrapping onto the next row.
+private struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.last.map { $0.y + $0.height } ?? 0
+        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for row in arrange(subviews, width: bounds.width) {
+            for (index, x) in zip(row.items, row.xs) {
+                subviews[index].place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + row.y), proposal: .unspecified)
+            }
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var xs: [CGFloat] = []
+        var y: CGFloat = 0
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows = [Row()]
+        for (index, subview) in subviews.enumerated() {
+            let size = subview.sizeThatFits(.unspecified)
+            if !rows[rows.count - 1].items.isEmpty, rows[rows.count - 1].width + spacing + size.width > width {
+                let last = rows[rows.count - 1]
+                rows.append(Row(y: last.y + last.height + spacing))
+            }
+            var row = rows[rows.count - 1]
+            let x = row.items.isEmpty ? 0 : row.width + spacing
+            row.items.append(index)
+            row.xs.append(x)
+            row.width = x + size.width
+            row.height = max(row.height, size.height)
+            rows[rows.count - 1] = row
+        }
+        return rows
     }
 }
 

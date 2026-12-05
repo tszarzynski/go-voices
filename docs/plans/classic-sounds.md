@@ -16,6 +16,7 @@ A set of presets that ship with the app, each a well-known sound from electronic
 | 1 | Organ bass | Robin S, "Show Me Love" (1993 remix) | Korg M1 "Organ 2" | Perc Organ 1, Organ 2, Houze Clavi | Short decay, no release, a little drive, dry |
 | 2 | House piano | Countless 90s piano-house tracks | Korg M1 piano | 88StageGrand, JUNO Piano 1 | Brighter cutoff, short release, chorus, short room |
 | 3 | FM "Lately" bass | 90s deep house and garage | Yamaha TX81Z "Lately Bass" | FM EP 1 (low), Beef FM Bass, Synth Bass 2 | Mono, short decay, low-pass a touch |
+| 26 | Gypsy Woman organ | Crystal Waters, "Gypsy Woman (She's Homeless)" (1991): an M1 organ line with M1 piano on top | Korg M1 organ and piano (the organ preset not named; "Organ 2" likely) | Perc Organ 1, Organ 2 with 88StageGrand or JUNO Piano 1 | Two parts layered (organ + piano, piano quieter); short decay, little release, short room |
 | 4 | Deep house chord | Late-80s/90s deep house stabs | Juno/Korg chord memory | Housechord, Sweet House, JUNO-D Maj7 | Short envelope, delay effect synced to tempo, reverb |
 
 ### Acid
@@ -60,6 +61,7 @@ A set of presets that ship with the app, each a well-known sound from electronic
 | # | Sound | Reference | Original | Start from | Shape with |
 |---|---|---|---|---|---|
 | 19 | Growl lead | Dorian Concept, "Draft Culture" (Joined Ends, 2014) | microKORG, mono legato | Mini Growl, Saw&MG Bass2, Gashed Bass | Mono + legato, fast glide, drive, wide bend range for bends |
+| 27 | Hide lead | Dorian Concept, "Hide": its demo was "Fooling around on Yamaha CS01" | Yamaha CS-01, a small mono synth (saw or pulse, one low-pass filter) | SH-2 Lead, Pulse Lead 1, Sqr Lead 1, Soft Lead | Mono + legato, glide, pulse-width or vibrato on the wheel, warm cutoff, wide bend range |
 | 20 | Wobbly keys | His live microKORG playing: chords bent and wobbled by the wheels | microKORG | JUNO Poly, Analog Dream, FM EPad | Bend range wide, vibrato on the mod wheel, short reverb |
 
 ### 80s electronic and synthwave
@@ -77,7 +79,11 @@ A set of presets that ship with the app, each a well-known sound from electronic
 | # | Sound | Reference | Original | Start from | Shape with |
 |---|---|---|---|---|---|
 | 24 | Wobble bass | Dubstep | LFO on the filter, synced to tempo | Saw&MG Bass1, Monster Bass, Motion Bass | Filter LFO in note values from the tempo |
+| 28 | Ripgroove bass | Double 99, "RipGroove" (1997): a bass that sounds played backwards, from a low-pass filter opening on each note | A jungle-style "Reese/Dred" bass | Detune Bass, Jungle Bass, Doze Bass 1, Storm Bass | Mono, slower filter and amp attack (the "reverse" swell), resonance, dry |
 | 25 | Garage organ bass | UK garage, 2-step | Organ and FM bass | Garage Bass1, Garage Bass2 | Short decay, drive |
+
+## Order (the person, 5 Dec 2026: "i like your approach")
+Their picks first: Gypsy Woman organ (#26), Hide lead (#27), RipGroove bass (#28); then the rest.
 
 ## What it takes
 - **Each sound:** pick the nearest start by ear, then set it in the app and save as a preset. One sound per step, heard on the GO:KEYS.
@@ -85,6 +91,12 @@ A set of presets that ship with the app, each a well-known sound from electronic
 - **Limits:** only what the keyboard already does (no vocoder, no arpeggiator). Some remakes will be "in the style of".
 
 ## Sources
+- [Dorian Concept, Hide (Bandcamp)](https://dorianconcept.bandcamp.com/album/hide-2)
+- [Dubspot: the Korg M1 (Gypsy Woman's organ and piano)](https://blog.dubspot.com/korg-m1)
+- [Imaginando: Gypsy Woman, how to make](https://imaginando.pt/media/crystal-waters-gypsy-woman-how-to-make-with-drc)
+- [Native Instruments: UK garage (RipGroove's opening filter)](https://www.native-instruments.com/blogs/blog/uk-garage-music)
+- [MusicRadar: grime production tricks (reverse bass from attack)](https://www.musicradar.com/tuition/tech/22-pro-grime-production-tricks-170428)
+- [DJ Mag: How RipGroove lit the fuse for speed garage](https://www.djmag.com/features/how-double-99s-ripgroove-lit-fuse-speed-garage-uk)
 - [Red Bull Music Academy: Dorian Concept on the microKORG](https://daily.redbullmusicacademy.com/2013/05/studio-tutorial-dorian-concept)
 - [Syntorial: Draft Culture lead recipe](https://www.syntorial.com/preset-recipe/draft-culture-dorian-concept-lead)
 - [MusicRadar: Dorian Concept interview](https://www.musicradar.com/news/dorian-concept-interview)
