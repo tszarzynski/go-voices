@@ -2,6 +2,8 @@
 //! settings in cards.
 
 use super::*;
+use alloc::collections::BTreeSet;
+
 use crate::kit::{self, Kit, WAVES};
 
 /// Why the kit can't be shown yet, if it can't: until its common settings
@@ -237,7 +239,12 @@ fn key_waves(model: &Model) -> Vec<KeyWaveView> {
 /// the app has no name for it (most likely a wave the GO:KEYS hasn't,
 /// which is silent).
 fn wave_name(model: &Model, wave: u8) -> (String, String) {
-    let Some((group, number)) = kit::wave(model, wave) else {
+    wave_name_of(model, model.key, wave)
+}
+
+/// Wave `wave` of key `key`: its name and where it is.
+fn wave_name_of(model: &Model, key: u8, wave: u8) -> (String, String) {
+    let Some((group, number)) = kit::wave_of(model, key, wave) else {
         return (String::new(), String::new());
     };
     match model.waves.get(group, number) {
@@ -273,5 +280,116 @@ fn key_control_view(model: &Model, wave: u8, control: KeyControl) -> ControlView
         sound_value: None,
         choices: choices(control.choices()),
         kind: kind(control.choices(), value, false),
+    }
+}
+
+/// The kit's changed settings, key by key: each named with its key and
+/// where it's shown (`D2 Snare · Amp envelope · Decay`), a wave by name.
+pub(super) fn changed_kit(model: &Model) -> Vec<ChangedView> {
+    let kit = &model.edited().kit;
+    let keys: BTreeSet<u8> = kit.edits.keys().map(|&(block, _)| block).collect();
+    keys.into_iter()
+        .filter(|&key| key != kit::COMMON && kit.has(key))
+        .flat_map(|key| {
+            let drum = format!(
+                "{} {}",
+                go_keys::note_name(key),
+                kit.key_name(key).unwrap_or_default()
+            );
+            KeyControl::iter()
+                .filter(|control| {
+                    !matches!(
+                        control,
+                        KeyControl::WaveGroup | KeyControl::WaveRight | KeyControl::WaveGroupType
+                    )
+                })
+                .flat_map(move |control| {
+                    let waves = if control.of_wave() { 0..WAVES } else { 0..1 };
+                    waves.map(move |wave| (control, wave))
+                })
+                .filter_map(move |(control, wave)| {
+                    let changed = if control == KeyControl::Wave {
+                        kit::wave_of(model, key, wave) != was_wave(model, key, wave)
+                    } else {
+                        kit.value(key, wave, control) != kit.value_was(key, wave, control)
+                    };
+                    if !changed {
+                        return None;
+                    }
+                    let value = kit.value(key, wave, control)?;
+                    let (label, text) = if control == KeyControl::Wave {
+                        (
+                            format!("{drum} · Wave {}", wave + 1),
+                            wave_name_of(model, key, wave).0,
+                        )
+                    } else if control.of_wave() {
+                        (
+                            format!("{drum} · Wave {} · {}", wave + 1, control.label()),
+                            control.text(value),
+                        )
+                    } else {
+                        (
+                            format!("{drum} · {} · {}", card_of(control), control.label()),
+                            control.text(value),
+                        )
+                    };
+                    Some(ChangedView {
+                        change: Change::Key { key, wave, control },
+                        label,
+                        text,
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Wave `wave` of key `key` as the kit had it.
+fn was_wave(model: &Model, key: u8, wave: u8) -> Option<(u16, u16)> {
+    let kit = &model.edited().kit;
+    let value = |control| {
+        kit.value_was(key, wave, control)
+            .and_then(|value| u16::try_from(value).ok())
+    };
+    Some((value(KeyControl::WaveGroup)?, value(KeyControl::Wave)?))
+}
+
+/// The card a key's setting is in.
+const fn card_of(control: KeyControl) -> &'static str {
+    use KeyControl as K;
+    match control {
+        K::FilterType | K::Cutoff | K::Resonance | K::CutoffVelocity => "Filter",
+        K::AmpVelocity
+        | K::AmpAttack
+        | K::AmpDecay
+        | K::AmpTime3
+        | K::AmpRelease
+        | K::AmpLevel1
+        | K::AmpLevel2
+        | K::AmpSustain => "Amp envelope",
+        K::FilterDepth
+        | K::FilterAttack
+        | K::FilterDecay
+        | K::FilterTime3
+        | K::FilterRelease
+        | K::FilterLevel0
+        | K::FilterLevel1
+        | K::FilterLevel2
+        | K::FilterSustain
+        | K::FilterLevel4 => "Filter envelope",
+        K::PitchDepth
+        | K::PitchAttack
+        | K::PitchDecay
+        | K::PitchTime3
+        | K::PitchRelease
+        | K::PitchLevel0
+        | K::PitchLevel1
+        | K::PitchLevel2
+        | K::PitchLevel3
+        | K::PitchLevel4 => "Pitch envelope",
+        K::MuteGroup | K::AssignType | K::OneShot | K::EnvMode | K::VelocityControl => "Hits",
+        K::RandomPitch | K::RandomPan | K::AlternatePan => "Random",
+        K::DryLevel | K::ChorusLevel | K::ReverbLevel => "Sends",
+        _ => "Sound",
     }
 }

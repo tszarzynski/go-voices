@@ -940,9 +940,16 @@ pub fn set(model: &mut Model, wave: u8, control: KeyControl, value: i16) -> Vec<
 /// key is back.
 #[must_use]
 pub fn wave(model: &Model, wave: u8) -> Option<(u16, u16)> {
+    wave_of(model, model.key, wave)
+}
+
+/// Wave `wave` of key `key`: its group and (left) number, once the key is
+/// back.
+#[must_use]
+pub fn wave_of(model: &Model, key: u8, wave: u8) -> Option<(u16, u16)> {
     let kit = &model.edited().kit;
     let value = |control| {
-        kit.value(model.key, wave, control)
+        kit.value(key, wave, control)
             .and_then(|value| u16::try_from(value).ok())
     };
     Some((value(KeyControl::WaveGroup)?, value(KeyControl::Wave)?))
@@ -1022,6 +1029,12 @@ pub fn wave_changed(model: &Model, wave: u8) -> bool {
 /// Puts a setting of the key shown (for wave `wave`) back as the kit had it.
 /// A wave's number goes back with its group and right wave, as it's written.
 pub fn reset(model: &mut Model, wave: u8, control: KeyControl) -> Vec<u8> {
+    reset_of(model, model.key, wave, control)
+}
+
+/// Puts a setting of key `key` (for wave `wave`) back as the kit had it,
+/// a wave whole.
+pub fn reset_of(model: &mut Model, key: u8, wave: u8, control: KeyControl) -> Vec<u8> {
     let controls: &[KeyControl] = match control {
         KeyControl::Wave | KeyControl::WaveGroup | KeyControl::WaveRight => &[
             KeyControl::WaveGroupType,
@@ -1031,7 +1044,6 @@ pub fn reset(model: &mut Model, wave: u8, control: KeyControl) -> Vec<u8> {
         ],
         _ => &[control],
     };
-    let key = model.key;
     let places: BTreeSet<Place> = controls
         .iter()
         .flat_map(|control| control.places(key, wave))

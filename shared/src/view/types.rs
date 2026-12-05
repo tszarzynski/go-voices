@@ -352,6 +352,8 @@ pub struct ChangesView {
     /// The layers', in the Layers tab's order: layer by layer, then the
     /// whole sound's.
     pub layers: Vec<ChangedView>,
+    /// The kit's, key by key, low to high.
+    pub kit: Vec<ChangedView>,
 }
 
 /// A changed setting, in the Changed tab.
@@ -743,6 +745,15 @@ pub enum Change {
     Sound(LayerControl),
     /// One of the sound's routes but the red pad's (0–3), whole.
     Route(u8),
+    /// A setting of a kit's key.
+    Key {
+        /// Which key, a MIDI note.
+        key: u8,
+        /// For a wave's setting, which wave (0–3).
+        wave: u8,
+        /// Which setting; `Wave` for the wave itself.
+        control: KeyControl,
+    },
 }
 
 /// Which setting a control changes.

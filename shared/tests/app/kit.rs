@@ -558,3 +558,66 @@ fn every_kit_setting_shown_has_a_tooltip() {
         );
     }
 }
+
+#[test]
+fn the_changed_tab_lists_a_kit_s_changes_each_put_back_alone() {
+    let mut shell = kit_read();
+    shell.send(Event::SetKeyControl {
+        wave: 0,
+        control: KeyControl::AmpDecay,
+        value: 20,
+    });
+    shell.send(Event::SelectKey(38));
+    shell.send(Event::ChooseKeyWave(1));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 761,
+    });
+    shell.send(Event::SearchWaves(None));
+    shell.send(Event::ShowTab(Tab::Changed));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    let rows: Vec<(&str, &str)> = changes
+        .kit
+        .iter()
+        .map(|row| (row.label.as_str(), row.text.as_str()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("C2 Key 36 · Amp envelope · Decay", "20"),
+            ("D2 Key 38 · Wave 2", "TR808 Snr 1"),
+        ]
+    );
+    let decay = changes.kit[0].change;
+    shell.send(Event::ResetChange(decay));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    assert_eq!(changes.kit.len(), 1);
+    // The wave goes back whole: its group, number and right wave.
+    let wave = changes.kit[0].change;
+    shell.send(Event::ResetChange(wave));
+    let changes = shell.view().editor.unwrap().changed.unwrap();
+    assert_eq!(changes.kit, []);
+    assert!(!shell.view().editor.unwrap().edited);
+}
+
+#[test]
+fn compare_plays_the_kit_as_made_and_its_changes_again_after() {
+    let mut shell = kit_read();
+    shell.send(Event::SetKeyControl {
+        wave: 0,
+        control: KeyControl::Level,
+        value: 90,
+    });
+    shell.sent.clear();
+    shell.send(Event::Compare(true));
+    assert!(!sent_contains(
+        &shell,
+        &go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
+    ));
+    shell.sent.clear();
+    shell.send(Event::Compare(false));
+    assert!(sent_contains(
+        &shell,
+        &go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
+    ));
+}

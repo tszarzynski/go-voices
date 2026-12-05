@@ -209,6 +209,7 @@ pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect,
         Change::Wave(layer) => layers::reset_wave(model, layer),
         Change::Sound(control) => layers::reset(model, control),
         Change::Route(route) => layers::reset_route(model, route),
+        Change::Key { key, wave, control } => kit::reset_of(model, key, wave, control),
     };
     commit(model, bytes)
 }

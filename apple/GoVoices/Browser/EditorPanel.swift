@@ -95,14 +95,17 @@ struct ChangedContent: View {
     let send: (Event) -> Void
 
     var body: some View {
-        let both = !changes.part.isEmpty && !changes.layers.isEmpty
-        if changes.part.isEmpty && changes.layers.isEmpty {
+        // Headings when more than one list has changes.
+        let lists = [changes.part, changes.layers, changes.kit].filter { !$0.isEmpty }.count
+        let both = lists > 1
+        if lists == 0 {
             Text("Nothing changed from the sound.").goKeys(.detail, color: GoKeys.dim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: GoKeys.section) {
                 ChangedList(title: both ? "Part" : nil, rows: changes.part, send: send)
                 ChangedList(title: both ? "Layers" : nil, rows: changes.layers, send: send)
+                ChangedList(title: both ? "Kit" : nil, rows: changes.kit, send: send)
             }
             .settingsRule()
         }

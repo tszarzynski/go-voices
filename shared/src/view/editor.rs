@@ -338,9 +338,10 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
     let changed = (model.tab == Tab::Changed).then(|| ChangesView {
         part: changed_part(model),
         layers: changed_layers(model),
+        kit: changed_kit(model),
     });
     let edited = match &changed {
-        Some(list) => !list.part.is_empty() || !list.layers.is_empty(),
+        Some(list) => !list.part.is_empty() || !list.layers.is_empty() || !list.kit.is_empty(),
         None if model.tab == Tab::Part => Control::part_controls()
             .any(|control| model.value(control) != model.default_value(control)),
         None => !model.edited().layers.edits.is_empty() || !model.edited().kit.edits.is_empty(),
@@ -415,7 +416,9 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         let (layer, control) = match change {
             Change::Layer { layer, control } => (layer, control),
             Change::Sound(control) => (0, control),
-            Change::Part(_) | Change::Wave(_) | Change::Route(_) => return None,
+            Change::Part(_) | Change::Wave(_) | Change::Route(_) | Change::Key { .. } => {
+                return None;
+            }
         };
         let value = layers::value_of_layer(model, control, layer)?;
         (layers::original_of(model, control, layer)? != value).then(|| ChangedView {
