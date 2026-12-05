@@ -72,30 +72,52 @@ pub fn reads(model: &mut Model) -> Vec<u8> {
 }
 
 /// Asks for part `index`'s kit, unless it's read or being read from the
-/// part it plays on now.
+/// part it plays on now: a few blocks at a time, the key shown first.
 fn read_kit(model: &mut Model, index: usize) -> Vec<u8> {
     let part = parts::number(index);
+    let shown = model.key;
     let kit = &mut model.parts[index].kit;
     if kit.ready() || kit.reading == Some(part) {
         return Vec::new();
     }
     model.reads.last += 1;
     let read = model.reads.last;
-    kit.ask(part, read);
+    kit.ask(part, read, shown);
+    ask_more(model, index)
+}
+
+/// Asks for the next blocks of part `index`'s kit, as many as may be out.
+fn ask_more(model: &mut Model, index: usize) -> Vec<u8> {
+    let kit = &mut model.parts[index].kit;
+    let Some(part) = kit.reading else {
+        return Vec::new();
+    };
+    let read = kit.read_id;
+    let blocks = kit.next_blocks();
     for link in model.midi.connected() {
         model
             .reads
             .owed
             .entry(link.into())
             .or_default()
-            .extend(crate::kit::blocks().map(|block| Owed {
+            .extend(blocks.iter().map(|&block| Owed {
                 part,
                 block,
                 kit: true,
                 read,
             }));
     }
-    go_keys::read_kit(part)
+    blocks
+        .into_iter()
+        .flat_map(|block| go_keys::read_kit_block(part, block))
+        .collect()
+}
+
+/// The part whose kit is being read by `read` from keyboard part `part`.
+fn reading_kit(parts: &[Part], part: u8, read: u32) -> Option<usize> {
+    parts
+        .iter()
+        .position(|each| each.kit.read_id == read && each.kit.reading == Some(part))
 }
 
 /// Asks for part `index`'s sound, unless it's read or being read from the
@@ -135,29 +157,35 @@ pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
 pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
     let mut whole = false;
     let mut writes = Vec::new();
-    // Parts whose read (of a kit, or not) lost a reply: asked again once
-    // these are taken.
-    let mut again: Vec<(usize, bool)> = Vec::new();
+    // Parts whose sound's read lost a reply: asked again once these are
+    // taken.
+    let mut again: Vec<usize> = Vec::new();
+    // Parts whose kit has blocks to ask for: a reply came, or one was lost.
+    let mut more: Vec<usize> = Vec::new();
     if let Some(owed) = model.reads.owed.get_mut(link) {
         for (address, data) in go_keys::writes(bytes) {
             let Some((asked, (block, index), unanswered)) = answer(owed, address, data.len())
             else {
                 continue;
             };
+            for lost in unanswered.iter().filter(|lost| lost.kit) {
+                // A kit's lost block, asked for again alone.
+                if let Some(at) = reading_kit(&model.parts, lost.part, lost.read) {
+                    model.parts[at].kit.lost(lost.block);
+                    more.push(at);
+                }
+            }
             for index in waiting(&model.parts, unanswered) {
                 if !again.contains(&index) {
                     again.push(index);
                 }
             }
             if asked.kit {
-                let kit = model
-                    .parts
-                    .iter_mut()
-                    .map(|part| &mut part.kit)
-                    .find(|kit| kit.read_id == asked.read && kit.reading == Some(asked.part));
-                if let Some(kit) = kit {
-                    // A key back is shown as it comes.
-                    kit.receive(block, index, &data);
+                if let Some(at) = reading_kit(&model.parts, asked.part, asked.read) {
+                    // A key back is shown as it comes, and the next asked for.
+                    if model.parts[at].kit.receive(block, index, &data) {
+                        more.push(at);
+                    }
                     whole = true;
                 }
                 continue;
@@ -180,14 +208,14 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
         }
     }
     let mut asks = Vec::new();
-    for (index, kit) in again {
-        if kit {
-            model.parts[index].kit.reading = None;
-            asks.extend(read_kit(model, index));
-        } else {
-            model.parts[index].layers.reading = None;
-            asks.extend(read(model, index));
-        }
+    for index in again {
+        model.parts[index].layers.reading = None;
+        asks.extend(read(model, index));
+    }
+    more.sort_unstable();
+    more.dedup();
+    for index in more {
+        asks.extend(ask_more(model, index));
     }
     Received {
         whole,
@@ -217,28 +245,20 @@ fn answer(
     Some((asked, (block, index), unanswered))
 }
 
-/// The parts whose read still waits for a block one of these lost replies
-/// was to bring: it can't finish now, so it's asked again. Each with
-/// whether it's its kit's read.
-fn waiting(parts: &[Part], lost: Vec<Owed>) -> impl Iterator<Item = (usize, bool)> + '_ {
-    lost.into_iter().filter_map(|lost| {
-        parts
-            .iter()
-            .position(|part| {
-                if lost.kit {
-                    let kit = &part.kit;
-                    kit.read_id == lost.read
-                        && kit.reading == Some(lost.part)
-                        && !kit.received(lost.block)
-                } else {
-                    let layers = &part.layers;
-                    layers.read_id == lost.read
-                        && layers.reading == Some(lost.part)
-                        && !layers.received[usize::from(lost.block)]
-                }
+/// The parts whose sound's read still waits for a block one of these lost
+/// replies was to bring: it can't finish now, so it's asked again. (A
+/// kit's lost blocks are asked for again alone.)
+fn waiting(parts: &[Part], lost: Vec<Owed>) -> impl Iterator<Item = usize> + '_ {
+    lost.into_iter()
+        .filter(|lost| !lost.kit)
+        .filter_map(|lost| {
+            parts.iter().position(|part| {
+                let layers = &part.layers;
+                layers.read_id == lost.read
+                    && layers.reading == Some(lost.part)
+                    && !layers.received[usize::from(lost.block)]
             })
-            .map(|index| (index, lost.kit))
-    })
+        })
 }
 
 /// What replies did.

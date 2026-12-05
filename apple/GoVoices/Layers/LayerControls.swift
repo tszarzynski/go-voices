@@ -263,6 +263,7 @@ extension ControlView {
         switch setting {
         case let .part(control): .setControl(control: control, value: value)
         case let .layer(control): .setLayerControl(control: control, value: value)
+        case let .key(wave, control): .setKeyControl(wave: wave, control: control, value: value)
         case let .route(route, part): .setRoute(route: route, part: part, value: value)
         }
     }
@@ -272,6 +273,7 @@ extension ControlView {
         switch setting {
         case let .part(control): .resetControl(control)
         case let .layer(control): .resetLayerControl(control)
+        case let .key(wave, control): .resetKeyControl(wave: wave, control: control)
         case let .route(route, part): .resetRoutePart(route: route, part: part)
         }
     }

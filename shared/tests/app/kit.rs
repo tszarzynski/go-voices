@@ -11,44 +11,99 @@ fn editing_kit(kit: &str) -> Shell {
     shell
 }
 
-/// Part `part`'s kit as the keyboard sends it back: its name, then 88 keys,
-/// each named for its note.
-fn kit_replies(part: u8, name: &[u8; 12]) -> Vec<u8> {
-    kit_replies_tweaked(part, name, |_, _| {})
+/// Answers the kit reads the app sends, as the keyboard would, until it
+/// asks for no more: part `part`'s kit, its name, then 88 keys, each named
+/// for its note.
+fn answer_kit(shell: &mut Shell, part: u8, name: &[u8; 12]) {
+    answer_kit_tweaked(shell, part, name, |_, _| {});
 }
 
 /// The same, each key's tone changed by `tweak` (its MIDI note).
-fn kit_replies_tweaked(part: u8, name: &[u8; 12], tweak: impl Fn(u32, &mut [u8; 195])) -> Vec<u8> {
+fn answer_kit_tweaked(
+    shell: &mut Shell,
+    part: u8,
+    name: &[u8; 12],
+    tweak: impl Fn(u32, &mut [u8; 195]),
+) {
+    let replies = kit_replies(part, name, tweak);
+    loop {
+        let asked: Vec<Vec<u8>> = shell
+            .sent
+            .drain(..)
+            .flat_map(|(_, bytes)| {
+                bytes
+                    .split_inclusive(|&byte| byte == 0xF7)
+                    .map(<[u8]>::to_vec)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let answers: Vec<u8> = asked
+            .iter()
+            .filter_map(|request| replies.get(request))
+            .flatten()
+            .copied()
+            .collect();
+        if answers.is_empty() {
+            return;
+        }
+        shell.receive(answers);
+    }
+}
+
+/// Part `part`'s kit as the keyboard sends it back, by the request each
+/// block answers.
+fn kit_replies(
+    part: u8,
+    name: &[u8; 12],
+    tweak: impl Fn(u32, &mut [u8; 195]),
+) -> BTreeMap<Vec<u8>, Vec<u8>> {
     let start =
         u32::from(0x11 + (part - 1) / 4) << 21 | u32::from((part - 1) % 4 * 0x20 + 0x10) << 14;
     let address = |n: u32| [21, 14, 7, 0].map(|shift| (n >> shift & 0x7F) as u8);
     let mut common = [0u8; 0x12];
     common[..12].copy_from_slice(name);
-    let mut bytes = go_keys::dt1(address(start), &common);
+    let mut replies = BTreeMap::from([(
+        go_keys::read_kit_block(part, 0),
+        go_keys::dt1(address(start), &common),
+    )]);
     for key in 21..=108u32 {
         let mut tone = [0u8; 195];
         tone[..12].copy_from_slice(format!("Key {key:<8}").as_bytes());
         tweak(key, &mut tone);
         let at = start + ((0x10 + 2 * (key - 21)) << 7);
         // In two replies, as a long block may come.
-        bytes.extend(go_keys::dt1(address(at), &tone[..128]));
+        let mut bytes = go_keys::dt1(address(at), &tone[..128]);
         bytes.extend(go_keys::dt1(address(at + 128), &tone[128..]));
+        replies.insert(
+            go_keys::read_kit_block(part, u8::try_from(key).unwrap()),
+            bytes,
+        );
     }
-    bytes
+    replies
+}
+
+/// The reads of a kit's first blocks: its common settings, then the key
+/// shown and the next keys, four at once.
+fn first_reads(part: u8, shown: u8) -> Vec<u8> {
+    let next: Vec<u8> = (36..).filter(|&key| key != shown).take(2).collect();
+    [0, shown, next[0], next[1]]
+        .into_iter()
+        .flat_map(|block| go_keys::read_kit_block(part, block))
+        .collect()
 }
 
 #[test]
 fn the_layers_tab_on_a_kit_reads_the_kit_once() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));
-    assert!(sent_contains(&shell, &go_keys::read_kit(1)));
+    assert!(sent_contains(&shell, &first_reads(1, 36)));
     assert!(!sent_contains(&shell, &go_keys::read_sound(1)), "no layers");
-    shell.receive(kit_replies(1, b"Pop Kit 1   "));
-    shell.sent.clear();
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
+    assert!(kit(&shell).whole);
     // Read: not asked again on coming back to it.
     shell.send(Event::ShowTab(Tab::Part));
     shell.send(Event::ShowTab(Tab::Layers));
-    assert!(!sent_contains(&shell, &go_keys::read_kit(1)));
+    assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 0)));
 }
 
 #[test]
@@ -58,41 +113,138 @@ fn a_kit_not_all_back_is_asked_again_on_coming_back_to_it() {
     shell.sent.clear();
     shell.send(Event::ShowTab(Tab::Part));
     shell.send(Event::ShowTab(Tab::Layers));
-    assert!(sent_contains(&shell, &go_keys::read_kit(1)));
+    assert!(sent_contains(&shell, &first_reads(1, 36)));
+}
+
+#[test]
+fn a_lost_reply_asks_again_for_its_key_alone_and_keeps_the_rest() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.sent.clear();
+    // The common settings and key 37 come back; 36's reply was lost.
+    let replies = kit_replies(1, b"Pop Kit 1   ", |_, _| {});
+    shell.receive(replies[&go_keys::read_kit_block(1, 0)].clone());
+    shell.receive(replies[&go_keys::read_kit_block(1, 37)].clone());
+    // 36 asked again, and the next after the four (common, 36, 37, 38).
+    assert!(sent_contains(&shell, &go_keys::read_kit_block(1, 36)));
+    assert!(sent_contains(&shell, &go_keys::read_kit_block(1, 39)));
+    assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 37)));
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
+    assert!(kit(&shell).whole);
 }
 
 #[test]
 fn another_kit_is_read_afresh() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));
-    shell.receive(kit_replies(1, b"Pop Kit 1   "));
-    shell.sent.clear();
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
     shell.send(Event::Select(shell.id_of("Analog Kit")));
-    assert!(sent_contains(&shell, &go_keys::read_kit(1)));
+    assert!(sent_contains(&shell, &first_reads(1, 36)));
 }
 
 #[test]
 fn a_sound_after_a_kit_reads_its_layers() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));
-    shell.receive(kit_replies(1, b"Pop Kit 1   "));
-    shell.sent.clear();
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     assert!(sent_contains(&shell, &go_keys::read_sound(1)));
-    assert!(!sent_contains(&shell, &go_keys::read_kit(1)));
+    assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 0)));
 }
 
-/// Connected, Pop Kit 1 on part 1, its kit read: key 36 at level 100.
+/// Connected, Pop Kit 1 on part 1, its kit read: key 36 at level 100,
+/// keys 36 and 38 with wave 1 on (the snare as 2190, a wave the GO:KEYS
+/// hasn't), 38 with wave 2 too.
 fn kit_read() -> Shell {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));
-    shell.receive(kit_replies_tweaked(1, b"Pop Kit 1   ", |key, tone| {
+    answer_kit_tweaked(&mut shell, 1, b"Pop Kit 1   ", |key, tone| {
         if key == 36 {
             tone[0x0E] = 100;
+            tone[0x21] = 1;
+            tone[0x23..0x2B].copy_from_slice(&[0, 0, 0, 1, 0, 2, 14, 4]);
         }
-    }));
+        if key == 38 {
+            tone[0x21] = 1;
+            tone[0x23..0x2B].copy_from_slice(&[0, 0, 0, 1, 0, 8, 8, 14]);
+            tone[0x3E] = 1;
+        }
+    });
     shell.sent.clear();
     shell
+}
+
+fn kit(shell: &Shell) -> KitView {
+    layers(shell).kit.unwrap()
+}
+
+#[test]
+fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
+    let shell = kit_read();
+    let kit = kit(&shell);
+    assert_eq!(kit.name, "Pop Kit 1");
+    assert!(kit.whole);
+    let pads: Vec<(&str, &str, bool)> = kit
+        .pads
+        .iter()
+        .map(|pad| (pad.note.as_str(), pad.name.as_str(), pad.selected))
+        .collect();
+    assert_eq!(pads, [("C2", "Key 36", true), ("D2", "Key 38", false)]);
+    assert_eq!(kit.title, "C2 · Key 36");
+    let titles: Vec<&str> = kit.groups.iter().map(|g| g.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        [
+            "Sound",
+            "Amp",
+            "Filter",
+            "Pitch envelope",
+            "Hits",
+            "Sends",
+            "Wave 1 · TR909 Kick 1"
+        ]
+    );
+    let level = &kit.groups[0].controls[0];
+    assert_eq!(
+        (level.label.as_str(), level.text.as_str()),
+        ("Level", "100")
+    );
+}
+
+#[test]
+fn a_wave_the_app_can_t_name_says_so() {
+    let mut shell = kit_read();
+    shell.send(Event::SelectKey(38));
+    let titles: Vec<String> = kit(&shell).groups.into_iter().map(|g| g.title).collect();
+    assert_eq!(
+        titles[6..],
+        [
+            "Wave 1 · 2190, not on the GO:KEYS",
+            "Wave 2 · 0, not on the GO:KEYS"
+        ]
+    );
+}
+
+#[test]
+fn a_changed_key_is_marked() {
+    let mut shell = kit_read();
+    shell.send(Event::SetKeyControl {
+        wave: 0,
+        control: KeyControl::Level,
+        value: 90,
+    });
+    let kit = kit(&shell);
+    assert!(kit.pads[0].edited);
+    assert!(kit.groups[0].controls[0].edited);
+    assert!(shell.view().editor.unwrap().edited);
+}
+
+#[test]
+fn a_key_hit_on_the_keyboard_is_shown() {
+    let mut shell = kit_read();
+    // Note on, D2, on part 1's channel; one on channel 2 isn't part 1's.
+    shell.receive(vec![0x90, 38, 100, 0x91, 40, 100]);
+    assert_eq!(kit(&shell).title, "D2 · Key 38");
 }
 
 /// Sets a key setting of the key shown.
@@ -188,4 +340,23 @@ fn reset_all_puts_the_kit_back() {
     shell.sent.clear();
     shell.send(Event::ResetEditor);
     shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[100]));
+}
+
+#[test]
+fn a_key_picked_before_it_s_back_is_asked_for_next_and_the_pads_stay() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.sent.clear();
+    let replies = kit_replies(1, b"Pop Kit 1   ", |_, _| {});
+    shell.receive(replies[&go_keys::read_kit_block(1, 0)].clone());
+    shell.sent.clear();
+    shell.send(Event::SelectKey(80));
+    let kit = kit(&shell);
+    assert_eq!(kit.title, "G#5 · reading…");
+    assert_eq!(kit.groups, []);
+    shell.receive(replies[&go_keys::read_kit_block(1, 36)].clone());
+    assert_eq!(
+        shell.sent,
+        [("go".to_string(), go_keys::read_kit_block(1, 80))]
+    );
 }

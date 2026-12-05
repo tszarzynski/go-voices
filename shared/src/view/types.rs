@@ -419,6 +419,39 @@ pub struct LayersView {
     pub first: u8,
     /// Its last key.
     pub last: u8,
+    /// For a kit, in place of the layers: its keys, and the one shown.
+    pub kit: Option<KitView>,
+}
+
+/// A drum kit in the Layers tab: a pad for each key with a drum, and the
+/// key shown's settings.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KitView {
+    /// The kit's name, as the keyboard has it; empty until it's back.
+    pub name: String,
+    /// The keys with a drum, low to high, as far as they're back.
+    pub pads: Vec<KeyPadView>,
+    /// Over the settings: `C2 · 808 Kick 2`.
+    pub title: String,
+    /// The key shown's settings, in cards; empty until it's back.
+    pub groups: Vec<GroupView>,
+    /// The kit has come back whole.
+    pub whole: bool,
+}
+
+/// A key of a kit, for `SelectKey`.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KeyPadView {
+    /// Its MIDI note.
+    pub key: u8,
+    /// `C2`.
+    pub note: String,
+    /// The drum on it: `808 Kick 2`.
+    pub name: String,
+    /// Shown below.
+    pub selected: bool,
+    /// Changed from the kit's own.
+    pub edited: bool,
 }
 
 /// A block of the Layers tab's diagram: a part of the layer, summed up.
@@ -509,8 +542,6 @@ pub struct FollowView {
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum LayersStatus {
-    /// A drum kit: no layers to edit here.
-    Drums,
     /// No keyboard to read the sound from.
     NotConnected,
     /// Reading the sound from the keyboard.
@@ -674,6 +705,13 @@ pub enum Setting {
     Part(Control),
     /// The selected layer's: `SetLayerControl`, `ResetLayerControl`.
     Layer(LayerControl),
+    /// The kit's key shown's: `SetKeyControl`, `ResetKeyControl`.
+    Key {
+        /// For a wave's setting, which wave (0–3).
+        wave: u8,
+        /// Which.
+        control: KeyControl,
+    },
     /// A part of one of the sound's other routes: `SetRoute`,
     /// `ResetRoutePart`.
     Route {

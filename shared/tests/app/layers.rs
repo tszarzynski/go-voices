@@ -740,7 +740,8 @@ fn the_layers_tab_says_why_it_cant_edit() {
     }));
     let kit = shell.listed()[0];
     shell.send(Event::Select(kit));
-    assert_eq!(layers(&shell).status, Some(LayersStatus::Drums));
+    // A kit is read instead.
+    assert_eq!(layers(&shell).status, Some(LayersStatus::Reading));
 }
 
 #[test]

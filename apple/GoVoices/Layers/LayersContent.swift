@@ -20,6 +20,8 @@ struct LayersContent: View {
             ConnectPrompt(text: LayersStatus.notConnected.message, connect: connect)
         } else if let status = layers.status {
             EmptyMessage(text: status.message)
+        } else if let kit = layers.kit {
+            KitContent(kit: kit, send: send)
         } else {
             // The settings as far below the diagram as its sections are
             // apart.

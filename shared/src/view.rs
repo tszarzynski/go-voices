@@ -30,6 +30,7 @@ use crate::{
     app::{CHANNELS, Model, Place},
     codec::{self, Choices},
     go_keys,
+    kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
@@ -44,6 +45,7 @@ mod devices;
 mod diagram;
 mod editor;
 mod effects;
+mod kit;
 mod types;
 
 use arrangement::*;
@@ -54,6 +56,7 @@ use diagram::*;
 pub use editor::texts;
 use editor::*;
 use effects::*;
+use kit::*;
 pub use types::*;
 
 /// What the shells draw, from the model.

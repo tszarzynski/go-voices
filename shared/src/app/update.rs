@@ -741,6 +741,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                         changed = true;
                     }
                 }
+                changed |= kit::follow_played(model, bytes);
                 let received = layers::receive(model, device_id, bytes);
                 changed |= received.whole;
                 healed.extend(received.healed);

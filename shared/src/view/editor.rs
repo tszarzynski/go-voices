@@ -294,7 +294,7 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
 /// Why the sound can't be edited yet, if it can't.
 pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
     if layers::drums(model) {
-        Some(LayersStatus::Drums)
+        kit_status(model)
     } else if model.edited().layers.ready() {
         None
     } else if model.midi.connected().next().is_none() {
@@ -329,7 +329,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
         Some(list) => !list.part.is_empty() || !list.layers.is_empty(),
         None if model.tab == Tab::Part => Control::part_controls()
             .any(|control| model.value(control) != model.default_value(control)),
-        None => !model.edited().layers.edits.is_empty(),
+        None => !model.edited().layers.edits.is_empty() || !model.edited().kit.edits.is_empty(),
     };
     EditorView {
         title,

@@ -106,7 +106,6 @@ extension MidiError {
 extension LayersStatus {
     var message: String {
         switch self {
-        case .drums: "Drum kits have no layers to edit here"
         case .notConnected: "This sound's layers are read from the keyboard"
         case .reading: "Reading the sound from the keyboard…"
         }

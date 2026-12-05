@@ -364,8 +364,19 @@ fn kit_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
 pub fn read_kit(part: u8) -> Vec<u8> {
     assert_part(part);
     kit::blocks()
-        .flat_map(|block| rq1(kit_byte(part, block, 0), kit::block_size(block)))
+        .flat_map(|block| read_kit_block(part, block))
         .collect()
+}
+
+/// Asks for block `block` of part `part`'s kit.
+///
+/// # Panics
+///
+/// If `part` isn't 1–16.
+#[must_use]
+pub fn read_kit_block(part: u8, block: u8) -> Vec<u8> {
+    assert_part(part);
+    rq1(kit_byte(part, block, 0), kit::block_size(block))
 }
 
 /// For an address in part `part`'s kit: its block and index there.

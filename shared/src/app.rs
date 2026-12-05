@@ -828,7 +828,7 @@ impl GoVoices {
             | Event::AddRoute
             | Event::RemoveRoute(_) => edit_layers(model, &event),
             Event::SelectKey(key) => {
-                model.key = key.clamp(*kit::KEYS.start(), *kit::KEYS.end());
+                kit::show(model, key);
                 render()
             }
             Event::SetKeyControl {

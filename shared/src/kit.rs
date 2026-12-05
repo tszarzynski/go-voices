@@ -8,7 +8,7 @@
 //! Tone"; what was checked on the GO:KEYS is in `docs/plans/drums.md`.
 
 use alloc::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     string::String,
     vec,
     vec::Vec,
@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::Model,
-    codec::{Choices, Encoding},
+    codec::{self, Choices, Encoding},
     go_keys, parts,
 };
 
@@ -49,10 +49,26 @@ pub const fn block_size(block: u8) -> usize {
     }
 }
 
-/// A kit's blocks, in the order they're read: the common settings, then
-/// each key.
+/// A kit's blocks: the common settings, then each key.
 pub fn blocks() -> impl Iterator<Item = u8> {
     iter::once(COMMON).chain(KEYS)
+}
+
+/// The keys the GO:KEYS plays with no octave shift, C2 to C7.
+const PLAYED: RangeInclusive<u8> = 36..=96;
+
+/// How many of a kit's blocks are asked for at once. Asked all at once
+/// (89 requests), the keyboard drops some: the probe, asking one at a time,
+/// lost none. Each reply asks for the next.
+pub const AT_ONCE: usize = 4;
+
+/// A kit's blocks in the order they're asked for: the common settings, the
+/// key shown, the keys the keyboard plays, then the rest.
+fn read_order(shown: u8) -> impl Iterator<Item = u8> {
+    iter::once(COMMON)
+        .chain(KEYS.contains(&shown).then_some(shown))
+        .chain(PLAYED.filter(move |&key| key != shown))
+        .chain(KEYS.filter(move |&key| key != shown && !PLAYED.contains(&key)))
 }
 
 /// Where a byte of a kit is: its block ([`COMMON`], or a key's MIDI note)
@@ -166,6 +182,8 @@ pub enum KeyControl {
     WaveSwitch,
     /// Which wave: its number in its group.
     Wave,
+    /// The wave's group (1 for the keyboard's own).
+    WaveGroup,
     /// The wave's gain: −6, 0, +6 or +12 dB.
     WaveGain,
     /// The wave's pitch in semitones.
@@ -213,6 +231,7 @@ impl KeyControl {
             Self::VelocityControl => (At::Key(0x20), Byte),
             Self::WaveSwitch => (At::Wave(0x00), Byte),
             Self::Wave => (At::Wave(0x06), Word),
+            Self::WaveGroup => (At::Wave(0x02), Word),
             Self::WaveGain => (At::Wave(0x0E), Byte),
             Self::WaveCoarse => (At::Wave(0x13), Signed),
             Self::WaveFine => (At::Wave(0x14), Signed),
@@ -283,7 +302,7 @@ impl KeyControl {
                 (-63, 63)
             }
             Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
-            Self::Wave => (0, 16383),
+            Self::Wave | Self::WaveGroup => (0, 16383),
             _ => (0, 127),
         }
     }
@@ -308,6 +327,72 @@ impl KeyControl {
                 "Low pass 3",
             ]),
             _ => Choices::None,
+        }
+    }
+
+    /// What to call it.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Level | Self::WaveLevel => "Level",
+            Self::Pitch => "Pitch",
+            Self::Fine | Self::WaveFine => "Fine",
+            Self::RandomPitch => "Random pitch",
+            Self::Pan | Self::WavePan => "Pan",
+            Self::RandomPan => "Random pan",
+            Self::AlternatePan => "Alternate pan",
+            Self::MuteGroup => "Mute group",
+            Self::AssignType => "Hit again",
+            Self::OneShot => "One-shot",
+            Self::EnvMode => "Held",
+            Self::VelocityControl => "Waves by velocity",
+            Self::DryLevel => "Dry",
+            Self::ChorusLevel => "Chorus",
+            Self::ReverbLevel => "Reverb",
+            Self::PitchDepth | Self::FilterDepth => "Depth",
+            Self::PitchAttack | Self::FilterAttack | Self::AmpAttack => "Attack",
+            Self::PitchDecay | Self::FilterDecay | Self::AmpDecay => "Decay",
+            Self::AmpTime3 => "Decay 2",
+            Self::FilterSustain | Self::AmpSustain => "Sustain",
+            Self::FilterRelease | Self::AmpRelease => "Release",
+            Self::AmpLevel1 => "Peak",
+            Self::AmpLevel2 => "Break",
+            Self::FilterType => "Type",
+            Self::Cutoff => "Cutoff",
+            Self::Resonance => "Resonance",
+            Self::CutoffVelocity | Self::AmpVelocity => "Velocity",
+            Self::WaveSwitch => "On",
+            Self::Wave => "Wave",
+            Self::WaveGroup => "Group",
+            Self::WaveGain => "Gain",
+            Self::WaveCoarse => "Coarse",
+            Self::WaveVelocityLow => "Softest",
+            Self::WaveVelocityHigh => "Hardest",
+        }
+    }
+
+    /// A value in words: a choice's name, the pitch as a note, a pan as
+    /// L/R, a signed amount with its sign.
+    #[must_use]
+    pub fn text(self, value: i16) -> String {
+        if let Some(name) = self.choices().name(value) {
+            return name.into();
+        }
+        match self {
+            Self::Pitch => go_keys::note_name(u8::try_from(value).unwrap_or_default()),
+            Self::Pan | Self::WavePan => codec::pan(value),
+            Self::MuteGroup if value == 0 => "None".into(),
+            Self::RandomPitch => {
+                let cents = crate::layer::RANDOM_CENTS
+                    .get(usize::try_from(value).unwrap_or_default())
+                    .copied()
+                    .unwrap_or_default();
+                alloc::format!("{cents} ¢")
+            }
+            _ => {
+                let (low, _) = self.range();
+                codec::number(value, low < 0)
+            }
         }
     }
 
@@ -400,6 +485,10 @@ pub struct Kit {
     incoming: KitData,
     /// The blocks whole in `incoming`.
     received: BTreeSet<u8>,
+    /// The blocks still to ask for, in order.
+    queue: VecDeque<u8>,
+    /// How many blocks are asked for and not back.
+    out: usize,
     /// Asked for from this keyboard part, not all back yet.
     pub(crate) reading: Option<u8>,
     /// Which read it asked for: a reply to any other is another kit's.
@@ -469,31 +558,65 @@ impl Kit {
         *self = Self::default();
     }
 
-    /// Asked for again: what came back of the last read is dropped.
-    pub(crate) fn ask(&mut self, part: u8, read: u32) {
+    /// To be read from keyboard part `part` (read `read`): the blocks not
+    /// back yet, `shown` first. What came back of an earlier read of the
+    /// same kit stays.
+    pub(crate) fn ask(&mut self, part: u8, read: u32, shown: u8) {
         self.reading = Some(part);
         self.read_id = read;
-        self.received.clear();
+        self.queue = read_order(shown)
+            .filter(|block| !self.received.contains(block))
+            .collect();
+        self.out = 0;
     }
 
-    /// Part of the kit came back. True once all of it has.
+    /// The next blocks to ask for, so that at most [`AT_ONCE`] are out.
+    pub(crate) fn next_blocks(&mut self) -> Vec<u8> {
+        let mut next = Vec::new();
+        while self.out < AT_ONCE {
+            let Some(block) = self.queue.pop_front() else {
+                break;
+            };
+            self.out += 1;
+            next.push(block);
+        }
+        next
+    }
+
+    /// A key to have soon (one shown): asked for next, if it's still to ask.
+    pub(crate) fn prefer(&mut self, key: u8) {
+        if let Some(at) = self.queue.iter().position(|&block| block == key) {
+            self.queue.remove(at);
+            self.queue.push_front(key);
+        }
+    }
+
+    /// A block asked for whose reply was lost: asked for again first.
+    pub(crate) fn lost(&mut self, block: u8) {
+        if !self.received.contains(&block) && !self.queue.contains(&block) {
+            self.queue.push_front(block);
+            self.out = self.out.saturating_sub(1);
+        }
+    }
+
+    /// Part of the kit came back. True once its block is whole, the first
+    /// time (another link may answer too).
     pub(crate) fn receive(&mut self, block: u8, index: usize, data: &[u8]) -> bool {
+        if self.read.is_some() {
+            return false;
+        }
         self.incoming.fill(block, index, data);
-        if index + data.len() >= block_size(block) {
-            self.received.insert(block);
+        let done = index + data.len() >= block_size(block) && self.received.insert(block);
+        if done {
+            self.out = self.out.saturating_sub(1);
         }
         if blocks().all(|block| self.received.contains(&block)) {
             self.read = Some(core::mem::take(&mut self.incoming));
             self.received.clear();
+            self.queue.clear();
             self.reading = None;
-            return true;
         }
-        false
-    }
-
-    /// Block `block` has come back whole in the read under way.
-    pub(crate) fn received(&self, block: u8) -> bool {
-        self.received.contains(&block)
+        done
     }
 
     /// A setting's value on key `key` (for wave `wave`), once it's back.
@@ -566,6 +689,39 @@ fn editing(model: &mut Model) -> (u8, &mut Kit) {
     (part, &mut model.edited_mut().kit)
 }
 
+/// Shows the last key hit in `bytes` on the part being edited's channel,
+/// while its kit is shown. True if it changed.
+///
+/// The keyboard sends what's played on each sounding part's channel, part
+/// n on channel n.
+pub fn follow_played(model: &mut Model, bytes: &[u8]) -> bool {
+    if !crate::layers::showing(model) || !crate::layers::drums(model) {
+        return false;
+    }
+    let note_on = 0x90 | (parts::number(model.editing()) - 1);
+    let played = bytes.windows(3).rev().find_map(|message| {
+        let &[status, key, velocity] = message else {
+            return None;
+        };
+        (status == note_on && KEYS.contains(&key) && (1..0x80).contains(&velocity)).then_some(key)
+    });
+    match played {
+        Some(key) if key != model.key => {
+            show(model, key);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Shows key `key` of the part being edited's kit, asked for next if it
+/// isn't back.
+pub fn show(model: &mut Model, key: u8) {
+    model.key = key.clamp(*KEYS.start(), *KEYS.end());
+    let key = model.key;
+    model.edited_mut().kit.prefer(key);
+}
+
 /// Sets a setting of the key shown (for wave `wave`), once the key is back.
 pub fn set(model: &mut Model, wave: u8, control: KeyControl, value: i16) -> Vec<u8> {
     let key = model.key;
@@ -614,24 +770,22 @@ mod tests {
     #[test]
     fn a_kit_is_read_block_by_block() {
         let mut kit = Kit::default();
-        kit.ask(1, 1);
+        kit.ask(1, 1, 38);
         assert!(!kit.receive(COMMON, 0, b"808 Kit     "));
         assert_eq!(kit.name().as_deref(), None, "not whole yet");
-        assert!(!kit.receive(COMMON, 12, &[0; COMMON_SIZE - 12]));
+        assert!(kit.receive(COMMON, 12, &[0; COMMON_SIZE - 12]));
         assert_eq!(kit.name().as_deref(), Some("808 Kit"));
         // A key in two replies, as the keyboard may split it.
         let snare = tone(b"808 Snare 1 ");
         assert!(!kit.receive(38, 0, &snare[..128]));
         assert!(!kit.has(38));
-        assert!(!kit.receive(38, 128, &snare[128..]));
+        assert!(kit.receive(38, 128, &snare[128..]));
         assert_eq!(kit.key_name(38).as_deref(), Some("808 Snare 1"));
         assert_eq!(kit.key_name(36), None);
-        let done = KEYS
-            .filter(|&key| key != 38)
-            .map(|key| kit.receive(key, 0, &tone(b"Off         ")))
-            .collect::<Vec<bool>>();
-        assert_eq!(done.iter().filter(|&&done| done).count(), 1);
-        assert!(done.last().copied().unwrap_or_default());
+        for key in KEYS.filter(|&key| key != 38) {
+            assert!(!kit.ready());
+            kit.receive(key, 0, &tone(b"Off         "));
+        }
         assert!(kit.ready());
         assert_eq!(kit.reading, None);
         assert_eq!(kit.key_name(36).as_deref(), Some("Off"));
@@ -641,13 +795,29 @@ mod tests {
     /// A kit with key 38 back: level 100, wave 1 on as wave 2190.
     fn snare() -> Kit {
         let mut kit = Kit::default();
-        kit.ask(1, 1);
+        kit.ask(1, 1, 36);
         let mut tone = tone(b"808 Snare 1 ");
         tone[0x0E] = 100;
         tone[0x21] = 1;
         tone[0x27..0x2B].copy_from_slice(&[0, 8, 8, 14]);
         kit.receive(38, 0, &tone);
         kit
+    }
+
+    #[test]
+    fn a_kit_is_asked_for_a_few_blocks_at_a_time_the_key_shown_first() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        assert_eq!(kit.next_blocks(), [COMMON, 38, 36, 37]);
+        assert_eq!(kit.next_blocks(), Vec::<u8>::new(), "four out");
+        kit.receive(38, 0, &tone(b"Snare       "));
+        assert_eq!(kit.next_blocks(), [39]);
+        // 36's reply lost: asked again first, 38 kept.
+        kit.lost(36);
+        assert_eq!(kit.next_blocks(), [36]);
+        kit.ask(1, 2, 38);
+        assert_eq!(kit.next_blocks(), [COMMON, 36, 37, 39], "38 is back");
+        assert_eq!(kit.key_name(38).as_deref(), Some("Snare"));
     }
 
     #[test]
@@ -686,7 +856,7 @@ mod tests {
     #[test]
     fn a_changed_byte_keeps_what_it_was() {
         let mut kit = Kit::default();
-        kit.ask(1, 1);
+        kit.ask(1, 1, 36);
         kit.receive(36, 0, &tone(b"Kick        "));
         kit.edits.insert((36, 0x0E), (90, 0));
         assert_eq!(kit.byte((36, 0x0E)), Some(90));

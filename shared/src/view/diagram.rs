@@ -258,6 +258,15 @@ fn part_keys(model: &Model) -> KeysView {
 /// The Layers tab.
 pub(super) fn layers_view(model: &Model) -> LayersView {
     let status = sound_status(model);
+    if layers::drums(model) {
+        return LayersView {
+            status,
+            kit: status.is_none().then(|| kit_view(model)),
+            first: go_keys::FIRST,
+            last: go_keys::LAST,
+            ..Default::default()
+        };
+    }
     if status.is_some() {
         return LayersView {
             status,
@@ -310,6 +319,7 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
     let (path, movers, shared) = blocks(model);
     LayersView {
         status: None,
+        kit: None,
         cards,
         // The wave is a layer's own: not changed for every layer at once.
         wave: wave.filter(|_| section == Section::Wave && !model.all_layers),
