@@ -174,6 +174,10 @@ pub enum Event {
     ResetKey(u8),
     /// Put every key of the part's kit back as the kit had it.
     ResetKit,
+    /// Copy this key (a MIDI note) of the part's kit: all of it.
+    CopyKey(u8),
+    /// Make this key (a MIDI note) of the part's kit the key copied.
+    PasteKey(u8),
     /// Give a wave (0–3) of the kit's key being edited the next wave (or
     /// the previous one).
     StepKeyWave {
@@ -453,6 +457,8 @@ pub struct Model {
     /// The wave of that key (0–3) the wave picker chooses for, while it's
     /// open for one.
     pub(crate) key_wave: Option<u8>,
+    /// A kit's key copied, every byte, to paste on another (in any kit).
+    pub(crate) copied_key: Option<Vec<u8>>,
     /// The layer playing alone, if one is.
     pub(crate) solo: Option<u8>,
     /// The part heard as its sound was made (`Compare`), if one is: its
@@ -520,6 +526,7 @@ impl Default for Model {
             layer: 0,
             key: kit::FIRST_SHOWN,
             key_wave: None,
+            copied_key: None,
             solo: None,
             comparing: None,
             all_layers: false,
@@ -873,6 +880,17 @@ impl GoVoices {
             }
             Event::ResetKey(key) => {
                 let bytes = kit::reset_key(model, key);
+                commit(model, bytes)
+            }
+            Event::CopyKey(key) => {
+                model.copied_key = kit::copy_key(model, key);
+                render()
+            }
+            Event::PasteKey(key) => {
+                let Some(copied) = model.copied_key.clone() else {
+                    return render();
+                };
+                let bytes = kit::paste_key(model, key, &copied);
                 commit(model, bytes)
             }
             Event::ResetKit => {

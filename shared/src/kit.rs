@@ -667,6 +667,12 @@ impl KitData {
     }
 }
 
+/// The name a key's bytes carry.
+#[must_use]
+pub fn key_name_of(bytes: &[u8]) -> String {
+    name(bytes)
+}
+
 /// A name of 12 ASCII bytes, without its trailing spaces.
 fn name(bytes: &[u8]) -> String {
     bytes
@@ -748,10 +754,13 @@ impl Kit {
         self.data(COMMON).map(|data| name(&data.common))
     }
 
-    /// Key `key`'s name (the drum on it), once it's back.
+    /// Key `key`'s name (the drum on it), as it is now, once it's back.
     #[must_use]
     pub fn key_name(&self, key: u8) -> Option<String> {
-        Some(name(self.data(key)?.block(key)?))
+        let bytes = (0..12)
+            .map(|index| self.byte((key, index)))
+            .collect::<Option<Vec<u8>>>()?;
+        Some(name(&bytes))
     }
 
     /// A new sound: nothing read, nothing changed. Replies still to come
@@ -1024,6 +1033,49 @@ pub fn wave_changed(model: &Model, wave: u8) -> bool {
         .any(|control| {
             kit.value(model.key, wave, control) != kit.value_was(model.key, wave, control)
         })
+}
+
+/// Key `key`'s every byte as it is now, to paste on another key (in this
+/// kit or another), once it's back.
+#[must_use]
+pub fn copy_key(model: &Model, key: u8) -> Option<Vec<u8>> {
+    let kit = &model.edited().kit;
+    (0..KEY_SIZE)
+        .map(|index| kit.byte((key, u8::try_from(index).ok()?)))
+        .collect()
+}
+
+/// Makes key `key` what `copied` was: every byte, each remembering what
+/// it was (a wave's number kept whole, as it's written), once the key is
+/// back.
+pub fn paste_key(model: &mut Model, key: u8, copied: &[u8]) -> Vec<u8> {
+    let (part, kit) = editing(model);
+    if !kit.has(key) || copied.len() != KEY_SIZE {
+        return Vec::new();
+    }
+    let at = |index: usize| (key, u8::try_from(index).unwrap_or_default());
+    let words: Vec<Vec<Place>> = (0..WAVES)
+        .flat_map(|wave| {
+            [
+                KeyControl::WaveGroup,
+                KeyControl::Wave,
+                KeyControl::WaveRight,
+            ]
+            .map(|control| control.places(key, wave).collect())
+        })
+        .collect();
+    let in_word: BTreeSet<Place> = words.iter().flatten().copied().collect();
+    let byte = |place: Place| (place, copied[usize::from(place.1)]);
+    for index in 0..KEY_SIZE {
+        if !in_word.contains(&at(index)) {
+            kit.change(&[byte(at(index))]);
+        }
+    }
+    for word in &words {
+        kit.change(&word.iter().map(|&place| byte(place)).collect::<Vec<_>>());
+    }
+    let all: Bytes = (0..KEY_SIZE).map(|index| byte(at(index))).collect();
+    go_keys::kit_bytes(part, &all)
 }
 
 /// Puts a setting of the key shown (for wave `wave`) back as the kit had it.

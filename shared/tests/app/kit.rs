@@ -625,3 +625,46 @@ fn compare_plays_the_kit_as_made_and_its_changes_again_after() {
         &go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
     ));
 }
+
+#[test]
+fn a_key_is_copied_and_pasted_whole_and_put_back() {
+    let mut shell = kit_read();
+    assert_eq!(kit(&shell).copied, "", "nothing to paste");
+    let kick = kit(&shell).waves[0].name.clone();
+    shell.send(Event::CopyKey(36));
+    assert_eq!(kit(&shell).copied, "Key 36");
+    shell.send(Event::PasteKey(38));
+    shell.send(Event::SelectKey(38));
+    let pasted = kit(&shell);
+    assert_eq!(pasted.title, "D2 · Key 36", "its name too");
+    assert!(pasted.pads.iter().any(|pad| pad.key == 38 && pad.edited));
+    assert_eq!(pasted.waves[0].name, kick);
+    assert!(!pasted.waves[1].on, "36's wave 2 is off");
+    let saved = shell.saved.clone().unwrap().setup.parts[0].kit.clone();
+    assert!(saved.iter().all(|edit| edit.block == 38));
+    assert!(saved.contains(&KitEdit {
+        block: 38,
+        index: 0x0E,
+        value: 100,
+        was: 0
+    }));
+    // Key 38's wave number: all four bytes of the word written.
+    assert_eq!(
+        saved
+            .iter()
+            .filter(|edit| (0x27..0x2B).contains(&edit.index))
+            .count(),
+        4
+    );
+    shell.send(Event::ResetKey(38));
+    assert_eq!(kit(&shell).title, "D2 · Key 38");
+    assert_eq!(shell.saved.clone().unwrap().setup.parts[0].kit, []);
+}
+
+#[test]
+fn pasting_onto_the_key_copied_changes_nothing() {
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    shell.send(Event::PasteKey(36));
+    assert_eq!(shell.saved.clone().unwrap().setup.parts[0].kit, []);
+}

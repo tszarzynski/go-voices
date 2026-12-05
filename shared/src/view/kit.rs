@@ -86,6 +86,17 @@ pub(super) fn kit_view(model: &Model) -> KitView {
         groups: key_groups(model),
         waves: key_waves(model),
         whole: kit.ready(),
+        copied: model
+            .copied_key
+            .as_deref()
+            .map_or_else(String::new, |bytes| {
+                let name = kit::key_name_of(bytes);
+                if name.is_empty() {
+                    "a key".into()
+                } else {
+                    name
+                }
+            }),
     }
 }
 

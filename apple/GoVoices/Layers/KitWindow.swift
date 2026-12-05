@@ -85,7 +85,7 @@ struct KitEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            KeyboardPads(pads: kit.pads, whole: kit.whole, send: send)
+            KeyboardPads(pads: kit.pads, whole: kit.whole, copied: kit.copied, send: send)
             ScrollView {
                 KeySettings(kit: kit, send: send)
                     .padding(GoKeys.page)
@@ -112,6 +112,15 @@ struct KeySettings: View {
                 Text(kit.title).goKeys(.title)
                 Spacer(minLength: GoKeys.gap)
                 if let shown {
+                    Button("Copy \(shown.note)") { send(.copyKey(shown.key)) }
+                        .buttonStyle(EditPadStyle())
+                        .help(tip("Copies this key whole: its waves, envelopes, filter and name.", "Click to copy it, then paste it on another key, in this kit or another."))
+                        .disabled(kit.groups.isEmpty)
+                    Button(kit.copied.isEmpty ? "Paste" : "Paste \(kit.copied)") { send(.pasteKey(shown.key)) }
+                        .buttonStyle(EditPadStyle())
+                        .help(tip(kit.copied.isEmpty ? "Copy a key first." : "Makes this key \(kit.copied), as copied. Reset puts it back.", "Click to paste it here."))
+                        .disabled(kit.copied.isEmpty || kit.groups.isEmpty)
+                        .inactive(kit.copied.isEmpty)
                     Button("Reset \(shown.note)") { send(.resetKey(shown.key)) }
                         .buttonStyle(EditPadStyle())
                         .help(tip("Puts this key back as the kit had it.", "Click to reset it."))
@@ -212,6 +221,7 @@ private struct WaveCard: View {
 private struct KeyboardPads: View {
     let pads: [KeyPadView]
     let whole: Bool
+    let copied: String
     let send: (Event) -> Void
 
     static var white: CGFloat { GoKeys.s(52) }
@@ -238,13 +248,13 @@ private struct KeyboardPads: View {
                     ZStack(alignment: .topLeading) {
                         HStack(alignment: .top, spacing: Self.gap) {
                             ForEach(whites, id: \.key) { pad in
-                                KeyboardKey(pad: pad, send: send)
+                                KeyboardKey(pad: pad, copied: copied, send: send)
                                     .frame(width: Self.white, height: Self.whiteHeight)
                                     .id(pad.key)
                             }
                         }
                         ForEach(blacks, id: \.key) { pad in
-                            KeyboardKey(pad: pad, send: send)
+                            KeyboardKey(pad: pad, copied: copied, send: send)
                                 .frame(width: Self.black, height: Self.blackHeight)
                                 .offset(x: left(pad))
                                 .id(pad.key)
@@ -277,6 +287,7 @@ private struct KeyboardPads: View {
 /// clear on a white one, its note at the bottom.
 private struct KeyboardKey: View {
     let pad: KeyPadView
+    let copied: String
     let send: (Event) -> Void
 
     private var lit: Pad { Pad.picked(true) }
@@ -336,11 +347,8 @@ private struct KeyboardKey: View {
         .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip(pad.drum ? "\(pad.note): \(pad.name)." : "\(pad.note): no drum.", "Click to show it, or hit it on the keyboard. Right-click to reset it."))
-        .contextMenu {
-            Button("Reset \(pad.note)") { send(.resetKey(pad.key)) }
-                .disabled(!pad.edited)
-        }
+        .help(tip(pad.drum ? "\(pad.note): \(pad.name)." : "\(pad.note): no drum.", "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
+        .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.selectKey(pad.key)) }
@@ -418,6 +426,7 @@ private struct WheelScrollsAcross: ViewModifier {
 /// back as the kit had it.
 struct KeyPads: View {
     let pads: [KeyPadView]
+    let copied: String
     /// The whole kit is back: else more pads are still coming.
     let whole: Bool
     /// As many to a row; else as many as fit.
@@ -435,7 +444,7 @@ struct KeyPads: View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
             LazyVGrid(columns: grid, alignment: .leading, spacing: GoKeys.tight) {
                 ForEach(pads.filter { $0.drum || $0.selected }, id: \.key) { pad in
-                    KeyPad(pad: pad, send: send)
+                    KeyPad(pad: pad, copied: copied, send: send)
                 }
             }
             if !whole {
@@ -447,6 +456,7 @@ struct KeyPads: View {
 
 private struct KeyPad: View {
     let pad: KeyPadView
+    let copied: String
     let send: (Event) -> Void
 
     private var finish: Pad { Pad.picked(pad.selected) }
@@ -464,13 +474,26 @@ private struct KeyPad: View {
         .background(finish.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip("\(pad.note): \(pad.name).", "Click to show it, or hit it on the keyboard. Right-click to reset it."))
-        .contextMenu {
-            Button("Reset \(pad.note)") { send(.resetKey(pad.key)) }
-                .disabled(!pad.edited)
-        }
+        .help(tip("\(pad.note): \(pad.name).", "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
+        .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.selectKey(pad.key)) }
+    }
+}
+
+/// A key's right-click menu: copy, paste, reset.
+private struct KeyMenu: View {
+    let pad: KeyPadView
+    let copied: String
+    let send: (Event) -> Void
+
+    var body: some View {
+        Button("Copy \(pad.note)") { send(.copyKey(pad.key)) }
+        Button(copied.isEmpty ? "Paste" : "Paste \(copied) on \(pad.note)") { send(.pasteKey(pad.key)) }
+            .disabled(copied.isEmpty)
+        Divider()
+        Button("Reset \(pad.note)") { send(.resetKey(pad.key)) }
+            .disabled(!pad.edited)
     }
 }

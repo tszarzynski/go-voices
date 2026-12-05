@@ -450,6 +450,8 @@ pub struct KitView {
     pub waves: Vec<KeyWaveView>,
     /// The kit has come back whole.
     pub whole: bool,
+    /// The name of the key copied, to paste: empty if none is.
+    pub copied: String,
 }
 
 /// The Kit window: the part being edited, and its kit if it plays one.

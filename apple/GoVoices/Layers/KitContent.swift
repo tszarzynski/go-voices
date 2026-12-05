@@ -26,7 +26,7 @@ struct KitContent: View {
         .settingsRule()
         #else
         VStack(alignment: .leading, spacing: FlowGrid.gap) {
-            KeyPads(pads: kit.pads, whole: kit.whole, send: send)
+            KeyPads(pads: kit.pads, whole: kit.whole, copied: kit.copied, send: send)
             KeySettings(kit: kit, send: send).settingsRule()
         }
         #endif
