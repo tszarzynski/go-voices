@@ -7,7 +7,7 @@
 //! The addresses and encodings are GO:Plus's (`goplus.py`: `PART_MODEL`,
 //! `SYS_CTRL_MODEL`).
 
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 
 use facet::Facet;
 use serde::{Deserialize, Serialize};
