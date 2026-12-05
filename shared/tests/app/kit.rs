@@ -454,3 +454,47 @@ fn a_stereo_wave_writes_its_right_wave_too() {
     assert_eq!((wave.name.as_str(), wave.edited), ("TR909 Kick 1", false));
     assert!(!kit(&shell).pads[0].edited, "the right wave went back too");
 }
+
+#[test]
+fn the_kit_window_reads_and_shows_the_part_s_kit() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Part));
+    shell.sent.clear();
+    shell.send(Event::ShowKitWindow(true));
+    let window = shell.view().kit_window.unwrap();
+    assert_eq!(window.status, Some(LayersStatus::Reading));
+    assert!(sent_contains(&shell, &first_reads(1, 36)));
+    answer_kit(&mut shell, 1, b"Pop Kit 1   ");
+    let window = shell.view().kit_window.unwrap();
+    assert_eq!(window.title, "Part 1 · Pop Kit 1");
+    assert!(window.kit.unwrap().whole);
+    // A key hit is shown there too.
+    shell.receive(vec![0x90, 38, 100]);
+    assert_eq!(
+        shell.view().kit_window.unwrap().kit.unwrap().title,
+        "D2 · Key 38"
+    );
+    // Reset Kit puts back the kit alone, whichever tab the panel shows.
+    shell.send(Event::SetKeyControl {
+        wave: 0,
+        control: KeyControl::Level,
+        value: 90,
+    });
+    assert!(shell.view().kit_window.unwrap().edited);
+    shell.send(Event::ResetKit);
+    assert!(!shell.view().kit_window.unwrap().edited);
+    shell.send(Event::ShowKitWindow(false));
+    assert_eq!(shell.view().kit_window, None);
+}
+
+#[test]
+fn the_kit_window_on_a_part_with_no_kit_shows_none() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.sent.clear();
+    shell.send(Event::ShowKitWindow(true));
+    let window = shell.view().kit_window.unwrap();
+    assert_eq!((window.kit, window.status), (None, None));
+    assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 0)));
+    assert!(!shell.view().editor.unwrap().kit);
+}

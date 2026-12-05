@@ -101,6 +101,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         editor: model.editor.then(|| editor_view(model)),
         keyboard: model.keyboard_sheet.then(|| keyboard_groups(model)),
         effects_sheet: model.effects_sheet.then(|| effects_view(model)),
+        kit_window: model.kit_window.then(|| kit_window_view(model)),
         waves: wave_picker(model),
         channel: model.channel,
         channels: CHANNELS.collect(),

@@ -84,6 +84,12 @@ struct GoVoicesApp: App {
         }
         .defaultSize(width: 940, height: 760)
 
+        Window("Kit", id: KitWindow.id) {
+            KitWindow(view: core.view, send: core.update)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 1080, height: 780)
+
         Window("Go:Voices Help", id: "help") {
             HelpView()
                 // Opens as wide as its cards and their margins, at the text

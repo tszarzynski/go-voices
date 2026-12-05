@@ -51,6 +51,8 @@ pub struct ViewModel {
     /// Every effect and how the parts reach it, while the Effects sheet is
     /// open.
     pub effects_sheet: Option<EffectsView>,
+    /// The part being edited's kit, while the Kit window is open.
+    pub kit_window: Option<KitWindowView>,
     /// The wave picker, while it's showing.
     pub waves: Option<WavePickerView>,
     /// The MIDI channel sounds go on.
@@ -240,6 +242,10 @@ pub struct NoteTick {
 
 /// The Edit panel: the settings of the part being edited.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things the panel's header shows"
+)]
 pub struct EditorView {
     /// The tab showing, what it edits: `Part · Part 2 · Fretless`,
     /// `Sound · Fretless`.
@@ -256,6 +262,8 @@ pub struct EditorView {
     pub tabs: Vec<TabView>,
     /// In the Layers tab, the sound's layers.
     pub layers: Option<LayersView>,
+    /// The part plays a drum kit: the Layers tab is its Kit tab.
+    pub kit: bool,
     /// In the Changed tab, what's changed.
     pub changed: Option<ChangesView>,
     /// In the Part tab, where the part's sound goes, for the line that
@@ -439,6 +447,23 @@ pub struct KitView {
     pub waves: Vec<KeyWaveView>,
     /// The kit has come back whole.
     pub whole: bool,
+}
+
+/// The Kit window: the part being edited, and its kit if it plays one.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KitWindowView {
+    /// `Part 1 · EDM Kit 2`.
+    pub title: String,
+    /// The part plays a kit, so it's edited here.
+    pub kit: Option<KitView>,
+    /// Why the kit isn't shown yet, if it isn't.
+    pub status: Option<LayersStatus>,
+    /// Puts every key back as the kit had it: something is changed.
+    pub edited: bool,
+    /// Compare can play the kit as made.
+    pub compare: bool,
+    /// Compare is held.
+    pub comparing: bool,
 }
 
 /// A wave of a kit's key, for `StepKeyWave` and `ChooseKeyWave`.
@@ -650,6 +675,8 @@ pub struct WavePickerView {
     pub rows: Vec<WaveRowView>,
     /// What to say when none match.
     pub empty: Option<String>,
+    /// It chooses a kit key's wave (shown by the Kit window), not a layer's.
+    pub kit: bool,
 }
 
 /// One wave in the picker.

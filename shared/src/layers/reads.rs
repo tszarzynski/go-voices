@@ -58,11 +58,11 @@ pub fn reads(model: &mut Model) -> Vec<u8> {
         return Vec::new();
     }
     let editing = model.editing();
-    let shown = showing(model);
-    let kit = drums(model);
+    let shown = showing(model) && !drums(model);
+    let kit = kit_shown(model);
     let mut bytes = Vec::new();
     for index in 0..model.parts.len() {
-        if shown && index == editing && kit {
+        if kit && index == editing {
             bytes.extend(read_kit(model, index));
         } else if (shown && index == editing) || model.parts[index].layers.partial() {
             bytes.extend(read(model, index));

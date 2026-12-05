@@ -16,6 +16,24 @@ pub(super) fn kit_status(model: &Model) -> Option<LayersStatus> {
     }
 }
 
+/// The Kit window: the part being edited's kit, if it plays one.
+pub(super) fn kit_window_view(model: &Model) -> KitWindowView {
+    let part = part_label(model.editing());
+    let sound = model
+        .sound(model.editing())
+        .map_or("the keyboard's sound", |patch| patch.name.as_str());
+    let drums = layers::drums(model);
+    let status = drums.then(|| kit_status(model)).flatten();
+    KitWindowView {
+        title: format!("{part} · {sound}"),
+        kit: (drums && status.is_none()).then(|| kit_view(model)),
+        status,
+        edited: drums && !model.edited().kit.edits.is_empty(),
+        compare: drums && model.comparable(model.editing()),
+        comparing: model.comparing == Some(model.editing()),
+    }
+}
+
 /// A key has a drum: one of its waves plays.
 fn has_drum(kit: &Kit, key: u8) -> bool {
     (0..WAVES).any(|wave| kit.value(key, wave, KeyControl::WaveSwitch) == Some(1))

@@ -764,5 +764,6 @@ pub(super) fn wave_picker(model: &Model) -> Option<WavePickerView> {
             .is_empty()
             .then(|| format!("No waves match “{}”", query.trim())),
         rows,
+        kit: model.key_wave.is_some(),
     })
 }

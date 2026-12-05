@@ -703,7 +703,7 @@ fn editing(model: &mut Model) -> (u8, &mut Kit) {
 /// The keyboard sends what's played on each sounding part's channel, part
 /// n on channel n.
 pub fn follow_played(model: &mut Model, bytes: &[u8]) -> bool {
-    if !crate::layers::showing(model) || !crate::layers::drums(model) {
+    if !crate::layers::kit_shown(model) {
         return false;
     }
     let note_on = 0x90 | (parts::number(model.editing()) - 1);

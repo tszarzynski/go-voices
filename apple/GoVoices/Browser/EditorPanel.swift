@@ -13,14 +13,21 @@ struct EditorPanel: View {
     let connect: () -> Void
     let send: (Event) -> Void
 
+    /// A kit is edited in its own window, beside this one.
+    #if os(macOS)
+    static let kitWindow = true
+    #else
+    static let kitWindow = false
+    #endif
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: GoKeys.gap) {
                 ToggleGroup {
                     ForEach(editor.tabs, id: \.tab) { tab in
-                        Button(tab.tab.label) { send(.showTab(tab.tab)) }
+                        Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(EditPadStyle(on: tab.selected))
-                            .help(tip(tab.tab.help, "Click to show it."))
+                            .help(tip(tab.tab.help(kit: editor.kit), "Click to show it."))
                             .accessibilityAddTraits(tab.selected ? .isSelected : [])
                     }
                 }
@@ -41,9 +48,9 @@ struct EditorPanel: View {
                     .accessibilityAction { send(.compare(!editor.comparing)) }
                 // Closed with Edit, on the lit lane.
                 let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
-                Button(tab.resetLabel) { send(.resetEditor) }
+                Button(tab.resetLabel(kit: editor.kit)) { send(.resetEditor) }
                 .help(tip(tab.resetHelp, "Click to reset them."))
-                .accessibilityLabel(tab.resetLabel)
+                .accessibilityLabel(tab.resetLabel(kit: editor.kit))
                 .buttonStyle(EditPadStyle())
                 .disabled(!editor.edited)
                 .inactive(!editor.edited)
@@ -74,7 +81,8 @@ struct EditorPanel: View {
             }
         }
         .background(GoKeys.panel)
-        .sheet(isPresented: Binding(get: { waves != nil }, set: { if !$0 { send(.searchWaves(nil)) } })) {
+        // A kit key's wave is chosen in the Kit window, on the Mac.
+        .sheet(isPresented: Binding(get: { waves.map { !$0.kit || !Self.kitWindow } ?? false }, set: { if !$0 { send(.searchWaves(nil)) } })) {
             if let waves { WavePicker(picker: waves, send: send) }
         }
     }
@@ -151,7 +159,7 @@ private struct ChangedRow: View {
 
 /// The Compare pad: silver while it's held. Reports each press and
 /// release, a cancelled press too, as `isPressed` goes back to false.
-private struct ComparePadStyle: ButtonStyle {
+struct ComparePadStyle: ButtonStyle {
     let on: Bool
     let pressed: (Bool) -> Void
 

@@ -662,6 +662,10 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
         }
         Event::ShowKeyboard(open) => model.keyboard_sheet = open,
         Event::ShowEffects(open) => model.effects_sheet = open,
+        Event::ShowKitWindow(open) => {
+            model.kit_window = open;
+            layers::ask_again(model);
+        }
         Event::ShowEffectBlock(block) => {
             if let EffectBlock::Part(part) = block {
                 model.editing = usize::from(part).min(model.parts.len() - 1);

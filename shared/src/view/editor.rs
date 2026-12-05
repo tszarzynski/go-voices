@@ -350,6 +350,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             })
             .collect(),
         layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
+        kit: layers::drums(model),
         changed,
         effects: if model.tab == Tab::Part {
             effects_line(model)

@@ -123,6 +123,23 @@ extension Tab {
         }
     }
 
+    /// Its name for a part playing a drum kit: Layers is its Kit tab.
+    func label(kit: Bool) -> String {
+        kit && self == .layers ? "Kit" : label
+    }
+
+    /// Its tooltip, for a part playing a drum kit.
+    func help(kit: Bool) -> String {
+        kit && self == .layers
+            ? "Kit: each key's drum, its waves, pitch, filter and amp, edited in the Kit window. Reset when you pick another sound."
+            : help
+    }
+
+    /// Reset's name, for a part playing a drum kit.
+    func resetLabel(kit: Bool) -> String {
+        kit && self == .layers ? "Reset Kit" : resetLabel
+    }
+
     /// What the tab holds, for its tooltip.
     var help: String {
         switch self {
