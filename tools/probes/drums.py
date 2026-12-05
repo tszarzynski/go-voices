@@ -6,6 +6,7 @@
     python3 tools/probes/drums.py key --note 36     # read one key of part 8's kit
     python3 tools/probes/drums.py kit --pick 86 65 4  # read a whole kit, timed
     python3 tools/probes/drums.py ear --change pitch  # by ear, 20 s, on part 1
+    python3 tools/probes/drums.py part --set cutoff   # a Part tab setting on a kit
 
 `ear`: part 1 plays the 808 Kit. Play one kick key once a second for 20 s;
 at 10 s the key played last changes (`--change`: pitch a fifth up, decay
@@ -191,6 +192,47 @@ def cmd_ear(kb, args):
         print(f"Keys played: {sorted(set(played))}. Part 1's sound put back.")
 
 
+# Part tab settings tried on a kit: where (part `10 00 2n xx`, zone
+# `10 00 5n xx`), and the value written at 10 s (offsets are +64).
+PART_SETTINGS = {
+    "cutoff": ("part", 0x11, [0]),          # filter fully closed
+    "decay": ("part", 0x21, [0]),           # decay shortest
+    "attack": ("part", 0x13, [127]),        # attack slowest
+    "release": ("part", 0x14, [127]),       # release longest
+    "coarse": ("part", 0x09, [64 + 12]),    # an octave up
+    "octave": ("zone", 0x00, [64 + 1]),     # the keys an octave up
+    "vibrato": ("part", 0x22, [127, 127]),  # rate and depth full
+}
+
+
+def cmd_part(kb, args):
+    kind, offset, value = PART_SETTINGS[args.set]
+    base = performance_part(1) if kind == "part" else [0x10, 0x00, 0x50, 0x00]
+    where = plus(base, offset)
+    part = performance_part(1)
+    before = kb.read(plus(part, 0x04), 3)
+    was = kb.read(where, len(value))
+    if not before or None in before or not was or None in was:
+        sys.exit("Couldn't read part 1; nothing written.")
+    msb, lsb, program = args.pick
+    try:
+        for msg in ([0xB0, 0x00, msb], [0xB0, 0x20, lsb], [0xC0, program - 1]):
+            kb.send(msg)
+        time.sleep(SETTLE)
+        print(f"Part 1 has the kit ({args.set} was {was}). 5 s to start, then 20 s.", flush=True)
+        time.sleep(5)
+        for s in range(20):
+            if s == 10:
+                kb.write(where, value)
+                print(f"  10 s  {args.set} set to {value}", flush=True)
+            time.sleep(1)
+    finally:
+        kb.write(where, was)
+        for msg in ([0xB0, 0x00, before[0]], [0xB0, 0x20, before[1]], [0xC0, before[2]]):
+            kb.send(msg)
+        print(f"{args.set} put back to {was}; part 1's sound put back.")
+
+
 def cmd_check(kb, args):
     """Silent: pick the 808 Kit on part 1, read back what part 1 holds, put
     its sound back."""
@@ -304,12 +346,16 @@ def main():
     ear.add_argument("--via", choices=("sysex", "pc"), default="pc")
     ear.add_argument("--pick", type=int, nargs=3, metavar=("MSB", "LSB", "PROGRAM"),
                      default=(86, 65, 4))
+    part = sub.add_parser("part", help="by ear, 20 s: a Part tab setting changed on a kit at 10 s")
+    part.add_argument("--set", choices=sorted(PART_SETTINGS), required=True)
+    part.add_argument("--pick", type=int, nargs=3, metavar=("MSB", "LSB", "PROGRAM"),
+                      default=(120, 0, 26))
     sub.add_parser("check", help="silent: the 808 Kit on part 1, read back")
     sub.add_parser("who", help="read only: zones, parts' sounds, notes by channel")
     sub.add_parser("scan", help="silent: every kit's keys and waves, on part 8")
     args = ap.parse_args()
     kb = Keyboard(args.port)
-    {"kits": cmd_kits, "key": cmd_key, "kit": cmd_kit, "ear": cmd_ear, "check": cmd_check, "who": cmd_who, "scan": cmd_scan}[args.command](kb, args)
+    {"kits": cmd_kits, "key": cmd_key, "kit": cmd_kit, "ear": cmd_ear, "check": cmd_check, "part": cmd_part, "who": cmd_who, "scan": cmd_scan}[args.command](kb, args)
 
 
 if __name__ == "__main__":
