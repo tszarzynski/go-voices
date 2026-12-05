@@ -311,6 +311,8 @@ fn clean_slate(patch: Vec<u8>, type_set: bool) -> Vec<u8> {
     bytes.extend(part_defaults(1, 1));
     // Effect 1 plays the sound's own, from part 1.
     bytes.extend(go_keys::effect_source(Unit::One, 1));
+    // Effect 2: no part through it.
+    bytes.extend(go_keys::effect_thru(Unit::Two));
     // The reverb and chorus their own, once a type was set since launch.
     if type_set {
         bytes.extend(go_keys::shared_sources(None, None));

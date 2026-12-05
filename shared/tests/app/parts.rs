@@ -386,6 +386,8 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     settings.insert(Control::Effect, 0);
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
     expected.extend(go_keys::effect_source(Unit::One, 1));
+    // Effect 2: no part through it.
+    expected.extend(go_keys::effect_thru(Unit::Two));
     expected.extend(go_keys::zone(1, Zone::FULL));
     expected.extend(go_keys::zone(2, Zone::FULL));
     shell.assert_sent(expected);

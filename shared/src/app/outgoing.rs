@@ -217,15 +217,19 @@ fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
 }
 
 /// Where effect `unit` takes the sound's own from, if it's left to the
-/// sound and a part picks it: nothing for the keyboard effect.
+/// sound: the first part to pick it; with none, nowhere, passing the sound
+/// through unchanged (in a chain, parts joining before it go through it).
+/// Nothing for the keyboard effect.
 fn effect_source(model: &Model, unit: Unit) -> Vec<u8> {
     if unit == Unit::Keyboard || model.effect(unit).is_some() {
         return Vec::new();
     }
     (0..model.parts.len())
         .find(|&index| model.part_value(index, Control::Effect) == i16::from(unit.index()))
-        .map(|index| go_keys::effect_source(unit, parts::number(index)))
-        .unwrap_or_default()
+        .map_or_else(
+            || go_keys::effect_thru(unit),
+            |index| go_keys::effect_source(unit, parts::number(index)),
+        )
 }
 
 /// Everything a keyboard needs to play as the app has it: Patch Remain on,

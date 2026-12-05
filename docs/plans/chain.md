@@ -38,7 +38,7 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - Only Split (TYPE08) and Chain (TYPE11): the other chain orders are the same chain with the slots' types swapped, and the side-by-side mixes add little (the person: "do we need all of them though", 4 Dec 2026).
 
 ## Known issues (parked, 4 Dec 2026: the person agreed to note them and go on)
-- **5 Dec 2026:** seamless switching and its spare parts are gone (Patch Remain keeps held notes instead), so neither issue below can come from a spare now. To check again on the keyboard.
+- **Both resolved, 5 Dec 2026.** Seamless switching and its spare parts are gone (Patch Remain keeps held notes instead). The first issue wasn't about spares: an effect left to "Sound's" that no part picks has no sound to copy and kept the last type written (read: Effect 2 at source 0, still the Equalizer just picked), which parts joining before it in Chain went through. It's now written as Thru (source 0, type THRU), read back on the keyboard. The second, retried with real parts (Fonky Fonky into Effect 1, Fuzz Gtr into Effect 2, both Sound's): part 1 played, gritty through Fuzz Gtr's effect in Chain and clean in Split, as wired (the person: "yes clean now").
 - in Chain, an effect left to "Sound's" that no part joins still copies some part's sound's effect, and the parts joining before it go through it: heard, with Effect 2 copying the spare part 5 (sin(EP)) and then part 1, Fonky Fonky changed. Switching it off (`01 00 00 0B` = 0) didn't take the copy away; not tried further. Way out if needed: no "Sound's" for a later effect in Chain. `#chain-sound-s-idle`
 - Not understood: in Chain, with Fuzz Gtr written to the spare part 5 (keys parked) and Effect 2 copying it, Fonky Fonky on part 1 was silent; in Split, sound. Still silent with Effect 2 switched off, and with it its own settings, type Thru (source 0). `#chain-silent-spare`
 
@@ -58,4 +58,4 @@ The window draws the wiring picked; presets, reconnect and New keep it.
 - [x] `just` passes; unit tests on the bytes, the choices, the view, the channels `#chain-unit`
 - [x] On the GO:KEYS, by ear, small steps: Chain through all three, from Effect 2, Effect 3 only, the sends; back to Split `#chain-hardware`
 ### Review
-- [ ] The person tries it with the GO:KEYS `#chain-review`
+- [x] The person tries it with the GO:KEYS (5 Dec 2026: the two known issues retried, see above) `#chain-review`

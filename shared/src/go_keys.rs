@@ -640,6 +640,21 @@ pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {
     )
 }
 
+/// Makes effect `unit` pass the sound through unchanged.
+///
+/// The performance's own settings (source 0), type THRU. For an effect
+/// left to the sound that no part picks: it has no sound to copy, and kept
+/// the last type written, which parts joining before it in a chain went
+/// through (read, 5 December 2026: source 0, the Equalizer just picked).
+#[must_use]
+pub fn effect_thru(unit: Unit) -> Vec<u8> {
+    [
+        effect_source(unit, 0),
+        dt1(at(EFFECTS[usize::from(unit.index())], 0x00), &[0]),
+    ]
+    .concat()
+}
+
 /// Makes the keyboard's chorus and reverb those of keyboard part `chorus`'s
 /// and `reverb`'s sounds, or (none) the performance's own (Performance
 /// Common's Chorus and Reverb Source, `33` and `34`).

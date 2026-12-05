@@ -121,7 +121,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Commit on a feature branch (`mfx`) `#mfx-commit`
 ### Test
 - [x] The device tests written up, with probes for the pads, the sends and the scan: [mfx-device-tests.md](mfx-device-tests.md) `#mfx-device-prep`
-- [ ] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
+- [x] `just` passes; unit tests on the bytes, presets and spares `#mfx-unit-tests`
 - [x] Look at the Effects sheet in the running app: the flow, picking blocks, the part line `#mfx-ui-look`
 - [x] Seven more types, the factory sounds' most used: Equalizer, Low boost, Enhancer, Compressor, Hexa-chorus, Mod delay, 3-tap delay (the person: "add more effects", 3 Dec 2026). Layouts from the INTEGRA-7 maps matched by name (its numbers differ), each checked against a factory sound written back as read; added at the end of the list, as presets keep a type by its place. 3D delay left out: not in those maps `#mfx-more-types`
 - [x] 3D delay, from the JUNO-DS Parameter Guide (p. 52; the person: "do a 3d delay. you have access to documentation", 4 Dec 2026): the 3-tap delay's settings with an output mode before its EQ, checked against Himalaya Ice written back as read `#mfx-3d-delay`

@@ -152,6 +152,8 @@ fn a_part_picks_its_effect_and_the_sound_s_own_follows() {
     // sound, plays part 1's sound's own.
     set(&mut shell, Control::Effect, 1);
     let mut expected = go_keys::setting(Scope::Part(1), Control::Effect, 1);
+    // Effect 1, left to the sound with no part through it, passes through.
+    expected.extend(go_keys::effect_thru(Unit::One));
     expected.extend(go_keys::effect_source(Unit::Two, 1));
     shell.assert_sent(expected);
     assert_eq!(
@@ -165,6 +167,8 @@ fn a_part_picks_its_effect_and_the_sound_s_own_follows() {
     shell.sent.clear();
     set(&mut shell, Control::Effect, 2);
     let mut expected = go_keys::setting(Scope::Part(1), Control::Effect, 2);
+    // Effect 1 still has no part through it.
+    expected.extend(go_keys::effect_thru(Unit::One));
     // Its controls no longer reach a part.
     expected.extend(go_keys::effect_channel(Unit::Two, None));
     shell.assert_sent(expected);
@@ -822,4 +826,19 @@ fn an_effect_s_controls_card_offers_what_its_type_can_move() {
         .map(|control| control.label.clone())
         .collect();
     assert_eq!(labels, ["Control 1", "Control 2"]);
+}
+
+#[test]
+fn an_effect_left_to_the_sound_that_no_part_picks_passes_the_sound_through() {
+    // In a chain, a part into Effect 1 goes through Effect 2 too: with no
+    // sound to copy, it kept the last type written (read, 5 December
+    // 2026). Now it's Thru.
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    set(&mut shell, Control::EffectChain, 10); // Chain
+    distortion(&mut shell, Unit::Two);
+    shell.sent.clear();
+    // Back to the sound's: no part picks Effect 2.
+    set(&mut shell, Control::EffectType(Unit::Two), 0);
+    assert!(sent_contains(&shell, &go_keys::effect_thru(Unit::Two)));
 }
