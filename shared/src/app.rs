@@ -890,7 +890,7 @@ impl GoVoices {
             }
             Event::FollowKeys(on) => {
                 model.kit_follow = on;
-                render()
+                commit(model, Vec::new())
             }
             Event::CopyKey(key) => {
                 model.copied_key = kit::copy_key(model, key);

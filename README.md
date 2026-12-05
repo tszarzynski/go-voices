@@ -76,9 +76,21 @@ Click a block to show its settings below, in cards by what they do; right-click 
 
 **All layers** edits every playing layer at once: a knob moves each by the same amount, a choice sets each alike; the wave and the ranges stay each layer's own.
 
+#### Drum Kit
+
+For a part playing a drum kit, the Layers tab becomes **Drum Kit** and opens the **Drum Kit window**, beside the main one.
+
+- **The kit's keys across the top**, laid out as the keyboard's, each with its drum written down it; scroll them with the mouse wheel. A key hit on the keyboard is shown (**Follow Keys** off keeps the key shown while you play). A number on a key is its **choke group**.
+- **Each key's four waves**, as cards: on or off, step through the waves or choose one by name, level, tune and pan; with **Waves by velocity** on, the softest and hardest hit each plays at. Waves the GO:KEYS hasn't are named as missing.
+- **Each key's settings**, two cards to a row: Sound (level, pitch, pan), Filter, the **amp, filter and pitch envelopes** (drawn), Hits (**choke group**, naming the keys that cut each other off; hit again, one-shot, held), Random (pitch and pan) and Sends.
+- **Copy and paste** a key whole, in a kit or into another; **Reset** a key or the whole kit; **Compare** hears the kit as made.
+- The Part tab keeps only what works on a kit (no mono, glide, vibrato or scale tunings).
+
+**Kits:** the JUNO-DS's 19 preset kits and five of its DS kits, in their own bank, and GM2's nine. Presets give the gapped ones (whose waves the GO:KEYS lacks) whole: **808 Kit Whole**, **909 Kit Rebuilt** (its toms, clap, rim and hats built as the 909 made them), **808 Kit Long** (the 808 drums, with a long 808 bass on C4 to C6), **Lo-fi Kit**, **EDM Kit 1 Whole** and **Drum&Bs Kit Whole**.
+
 #### Changed
 
-Every setting you've changed, of the part and of each layer, named in full (Layer 2 · Filter · Cutoff, Mix · Combining 1 & 2), with its value and a button to put it back.
+Every setting you've changed, of the part, of each layer and of a kit's keys, named in full (Layer 2 · Filter · Cutoff, Mix · Combining 1 & 2), with its value and a button to put it back.
 
 - **Reset** in each tab: Reset Part, Reset All Layers, Reset All.
 - **Compare**, beside Reset: hold it to hear the part's sound as it was made; let go to hear your changes again.

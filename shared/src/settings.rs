@@ -60,6 +60,10 @@ pub struct Settings {
     /// The app's own presets added so far, by name: each added once.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub added: Vec<String>,
+    /// The Drum Kit window keeps the key shown while playing (Follow Keys
+    /// off); by default it follows.
+    #[serde_as(as = "DefaultOnError")]
+    pub keys_still: bool,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -311,6 +315,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         presets: model.presets.clone(),
         loaded: model.loaded,
         added: model.added.clone(),
+        keys_still: !model.kit_follow,
     }
 }
 
@@ -369,6 +374,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
     }
     model.presets.clone_from(&settings.presets);
     model.added.clone_from(&settings.added);
+    model.kit_follow = !settings.keys_still;
     model.loaded = settings
         .loaded
         .filter(|&id| model.presets.iter().any(|p| p.id == id));

@@ -275,6 +275,17 @@ fn a_key_hit_stays_unshown_while_following_is_off() {
 }
 
 #[test]
+fn follow_keys_is_remembered() {
+    let mut shell = kit_read();
+    shell.send(Event::FollowKeys(false));
+    let saved = shell.saved.clone().unwrap();
+    assert!(saved.keys_still);
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.send(Event::ShowKitWindow(true));
+    assert!(!relaunched.view().kit_window.unwrap().follow);
+}
+
+#[test]
 fn a_key_hit_on_the_keyboard_is_shown() {
     let mut shell = kit_read();
     // Note on, D2, on part 1's channel; one on channel 2 isn't part 1's.
@@ -708,4 +719,23 @@ fn a_choke_group_names_the_keys_in_it_and_marks_them() {
         "Choke group",
         "as drum machines call it"
     );
+}
+
+#[test]
+fn a_wave_s_velocity_range_shows_with_waves_by_velocity_on() {
+    let mut shell = kit_read();
+    let labels = |shell: &Shell| -> Vec<String> {
+        kit(shell).waves[0]
+            .group
+            .controls
+            .iter()
+            .map(|control| control.label.clone())
+            .collect()
+    };
+    assert!(!labels(&shell).contains(&"Softest".to_owned()));
+    set(&mut shell, KeyControl::VelocityControl, 1);
+    let shown = labels(&shell);
+    assert_eq!(shown[shown.len() - 2..], ["Softest", "Hardest"]);
+    set(&mut shell, KeyControl::VelocityControl, 2);
+    assert!(!labels(&shell).contains(&"Softest".to_owned()), "Random");
 }

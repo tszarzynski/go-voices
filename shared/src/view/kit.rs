@@ -263,12 +263,21 @@ fn envelope_group(
     }
 }
 
-/// The key shown's four waves, each with its settings.
+/// The key shown's four waves, each with its settings; with Waves by
+/// velocity on, the softest and hardest hit each plays at too.
 fn key_waves(model: &Model) -> Vec<KeyWaveView> {
-    use KeyControl::{WaveCoarse, WaveFine, WaveLevel, WavePan, WaveSwitch};
+    use KeyControl::{
+        VelocityControl, WaveCoarse, WaveFine, WaveLevel, WavePan, WaveSwitch, WaveVelocityHigh,
+        WaveVelocityLow,
+    };
     let kit = &model.edited().kit;
     if !kit.has(model.key) {
         return Vec::new();
+    }
+    let by_velocity = kit.value(model.key, 0, VelocityControl) == Some(1);
+    let mut controls = Vec::from([WaveSwitch, WaveLevel, WaveCoarse, WaveFine, WavePan]);
+    if by_velocity {
+        controls.extend([WaveVelocityLow, WaveVelocityHigh]);
     }
     (0..WAVES)
         .map(|wave| {
@@ -284,9 +293,9 @@ fn key_waves(model: &Model) -> Vec<KeyWaveView> {
                     lines: Vec::new(),
                     title: format!("Wave {} sound", wave + 1),
                     note: String::new(),
-                    controls: [WaveSwitch, WaveLevel, WaveCoarse, WaveFine, WavePan]
-                        .into_iter()
-                        .map(|control| key_control_view(model, wave, control))
+                    controls: controls
+                        .iter()
+                        .map(|&control| key_control_view(model, wave, control))
                         .collect(),
                     envelope: Vec::new(),
                     steps: Vec::new(),
