@@ -11,6 +11,7 @@ mod shell;
 mod browse;
 mod chain;
 mod chorus;
+mod classics;
 mod compare;
 mod effects;
 mod keyboard;

@@ -1,0 +1,936 @@
+[
+ {
+  "name": "Gypsy House Organ",
+  "parts": [
+   {
+    "sound": "87.64.116",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Decay",
+      "value": -10
+     },
+     {
+      "control": "Release",
+      "value": -30
+     },
+     {
+      "control": "ReverbSend",
+      "value": 25
+     }
+    ],
+    "layers": [],
+    "muted": false
+   },
+   {
+    "sound": "87.64.1",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Level",
+      "value": 70
+     },
+     {
+      "control": "Release",
+      "value": -20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 25
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Hide Lead",
+  "parts": [
+   {
+    "sound": "87.69.16",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Legato",
+      "value": 1
+     },
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 20
+     },
+     {
+      "control": "BendRange",
+      "value": 12
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 10
+     },
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 30
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Rip Groove Bass",
+  "parts": [
+   {
+    "sound": "87.66.126",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Attack",
+      "value": 25
+     },
+     {
+      "control": "Resonance",
+      "value": 15
+     },
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "House Organ Bass",
+  "parts": [
+   {
+    "sound": "87.64.116",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Decay",
+      "value": -10
+     },
+     {
+      "control": "Release",
+      "value": -30
+     },
+     {
+      "control": "Cutoff",
+      "value": 5
+     },
+     {
+      "control": "ReverbSend",
+      "value": 10
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ },
+ {
+  "name": "House Piano",
+  "parts": [
+   {
+    "sound": "87.64.1",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Cutoff",
+      "value": 10
+     },
+     {
+      "control": "Release",
+      "value": -15
+     },
+     {
+      "control": "ChorusSend",
+      "value": 40
+     },
+     {
+      "control": "ReverbSend",
+      "value": 30
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "FM Deep Bass",
+  "parts": [
+   {
+    "sound": "121.1.40",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Decay",
+      "value": -10
+     },
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Deep House Chord",
+  "parts": [
+   {
+    "sound": "87.67.92",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Release",
+      "value": -20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 55
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 11
+   }
+  ]
+ },
+ {
+  "name": "Acid Line",
+  "parts": [
+   {
+    "sound": "87.69.117",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Legato",
+      "value": 1
+     },
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 30
+     },
+     {
+      "control": "Resonance",
+      "value": 30
+     },
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ },
+ {
+  "name": "Reese Bass",
+  "parts": [
+   {
+    "sound": "87.66.126",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Cutoff",
+      "value": -15
+     },
+     {
+      "control": "Release",
+      "value": -20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Detroit Strings",
+  "parts": [
+   {
+    "sound": "87.71.123",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Attack",
+      "value": 10
+     },
+     {
+      "control": "Release",
+      "value": 10
+     },
+     {
+      "control": "ChorusSend",
+      "value": 100
+     },
+     {
+      "control": "ReverbSend",
+      "value": 80
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": "ChorusType",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "Hoover",
+  "parts": [
+   {
+    "sound": "87.70.15",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 20
+     },
+     {
+      "control": "BendRange",
+      "value": 12
+     },
+     {
+      "control": "ChorusSend",
+      "value": 80
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Rave Stab",
+  "parts": [
+   {
+    "sound": "87.70.17",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Decay",
+      "value": -15
+     },
+     {
+      "control": "Release",
+      "value": -25
+     },
+     {
+      "control": "ReverbSend",
+      "value": 70
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Supersaw Lead",
+  "parts": [
+   {
+    "sound": "87.68.12",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "ReverbSend",
+      "value": 90
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 11
+   }
+  ]
+ },
+ {
+  "name": "Gated Trance Pad",
+  "parts": [
+   {
+    "sound": "87.70.37",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "ReverbSend",
+      "value": 60
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Filter House Chords",
+  "parts": [
+   {
+    "sound": "87.69.98",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Cutoff",
+      "value": -25
+     },
+     {
+      "control": "Resonance",
+      "value": 10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 30
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 2
+   }
+  ]
+ },
+ {
+  "name": "Funk Acid Lead",
+  "parts": [
+   {
+    "sound": "87.70.7",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 15
+     },
+     {
+      "control": "Resonance",
+      "value": 20
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ },
+ {
+  "name": "Flanged MS Lead",
+  "parts": [
+   {
+    "sound": "87.69.35",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 25
+     },
+     {
+      "control": "Resonance",
+      "value": 20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 40
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 3
+   }
+  ]
+ },
+ {
+  "name": "Solina Strings",
+  "parts": [
+   {
+    "sound": "87.67.26",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Attack",
+      "value": 15
+     },
+     {
+      "control": "Release",
+      "value": 15
+     },
+     {
+      "control": "ChorusSend",
+      "value": 110
+     },
+     {
+      "control": "ReverbSend",
+      "value": 60
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 2
+   },
+   {
+    "control": "ChorusType",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "Dreamy Rhodes",
+  "parts": [
+   {
+    "sound": "87.73.11",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 60
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 5
+   }
+  ]
+ },
+ {
+  "name": "Moog Bass",
+  "parts": [
+   {
+    "sound": "87.66.68",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Cutoff",
+      "value": -10
+     },
+     {
+      "control": "Release",
+      "value": -20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 0
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Robot Voice",
+  "parts": [
+   {
+    "sound": "121.1.55",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "ChorusSend",
+      "value": 60
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Growl Lead",
+  "parts": [
+   {
+    "sound": "87.69.35",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Legato",
+      "value": 1
+     },
+     {
+      "control": "Glide",
+      "value": 1
+     },
+     {
+      "control": "GlideTime",
+      "value": 10
+     },
+     {
+      "control": "BendRange",
+      "value": 12
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ },
+ {
+  "name": "Wobbly Keys",
+  "parts": [
+   {
+    "sound": "87.69.43",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "BendRange",
+      "value": 12
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 20
+     },
+     {
+      "control": "VibratoRate",
+      "value": -10
+     },
+     {
+      "control": "ReverbSend",
+      "value": 30
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "CS-80 Brass",
+  "parts": [
+   {
+    "sound": "87.67.122",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Attack",
+      "value": 15
+     },
+     {
+      "control": "Release",
+      "value": 15
+     },
+     {
+      "control": "VibratoDepth",
+      "value": 10
+     },
+     {
+      "control": "VibratoDelay",
+      "value": 20
+     },
+     {
+      "control": "ReverbSend",
+      "value": 100
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Model Lead",
+  "parts": [
+   {
+    "sound": "87.68.52",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "ReverbSend",
+      "value": 30
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Warbly Tape Pad",
+  "parts": [
+   {
+    "sound": "87.71.72",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "VibratoDepth",
+      "value": 25
+     },
+     {
+      "control": "VibratoRate",
+      "value": -30
+     },
+     {
+      "control": "Cutoff",
+      "value": -15
+     },
+     {
+      "control": "ChorusSend",
+      "value": 90
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": []
+ },
+ {
+  "name": "Wobble Bass",
+  "parts": [
+   {
+    "sound": "87.66.83",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Mono",
+      "value": 0
+     },
+     {
+      "control": "Resonance",
+      "value": 20
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "Garage Organ Bass",
+  "parts": [
+   {
+    "sound": "87.66.60",
+    "low": 0,
+    "high": 127,
+    "edits": [
+     {
+      "control": "Decay",
+      "value": -10
+     }
+    ],
+    "layers": [],
+    "muted": false
+   }
+  ],
+  "system_edits": [
+   {
+    "control": {
+     "EffectType": "One"
+    },
+    "value": 9
+   }
+  ]
+ }
+]

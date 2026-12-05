@@ -56,6 +56,9 @@ pub struct Settings {
     /// The preset recalled or saved last.
     #[serde_as(as = "DefaultOnError")]
     pub loaded: Option<u32>,
+    /// The app's own presets added so far, by name: each added once.
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub added: Vec<String>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -279,6 +282,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         setup: setup(model),
         presets: model.presets.clone(),
         loaded: model.loaded,
+        added: model.added.clone(),
     }
 }
 
@@ -325,6 +329,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
         model.channel = settings.channel;
     }
     model.presets.clone_from(&settings.presets);
+    model.added.clone_from(&settings.added);
     model.loaded = settings
         .loaded
         .filter(|&id| model.presets.iter().any(|p| p.id == id));

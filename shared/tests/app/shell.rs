@@ -15,7 +15,7 @@ pub use shared::{
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
     part::{Control, Edits, EffectBlock, Scope, Unit},
-    settings::{LoadSettings, PartSetup, Settings, Setup, StoredSettings},
+    settings::{LoadSettings, PartSetup, Preset, Settings, Setup, StoredSettings},
 };
 
 /// A shell that keeps every open request and records what was sent.
@@ -56,8 +56,24 @@ impl Shell {
         shell
     }
 
-    /// Starts, and answers the settings request with `stored`.
+    /// Starts, and answers the settings request with `stored`. With none,
+    /// as a launch after the app's own presets were added and deleted:
+    /// nothing kept but that (`first_launch` has them).
     pub fn with_settings(stored: Option<Settings>) -> Self {
+        Self::answered(stored.or_else(|| {
+            Some(Settings {
+                added: classic_names(),
+                ..Settings::default()
+            })
+        }))
+    }
+
+    /// The very first launch: nothing kept at all.
+    pub fn first_launch() -> Self {
+        Self::answered(None)
+    }
+
+    fn answered(stored: Option<Settings>) -> Self {
         let mut shell = Self::start();
         let mut load = shell.load.take().unwrap();
         let effects = shell
@@ -591,4 +607,11 @@ pub fn octave(shell: &mut Shell) -> String {
         Setting::Part(Control::Octave),
     )
     .text
+}
+
+/// The names of the app's own presets.
+pub fn classic_names() -> Vec<String> {
+    let classics: Vec<Preset> =
+        serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
+    classics.into_iter().map(|preset| preset.name).collect()
 }

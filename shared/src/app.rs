@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     browse::{self, BankTree, Filters},
-    go_keys,
+    classics, go_keys,
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
@@ -429,6 +429,8 @@ pub struct Model {
     pub(crate) reads: layers::Reads,
     /// The presets, in the order they were saved.
     pub(crate) presets: Vec<Preset>,
+    /// The app's own presets added so far, by name.
+    pub(crate) added: Vec<String>,
     /// The preset recalled or saved last, which Save updates.
     pub(crate) loaded: Option<u32>,
     /// The loaded preset differs from what's playing: worked out once a
@@ -481,6 +483,7 @@ impl Default for Model {
             wave_query: None,
             reads: layers::Reads::default(),
             presets: Vec::new(),
+            added: Vec::new(),
             loaded: None,
             preset_edited: false,
             naming: false,

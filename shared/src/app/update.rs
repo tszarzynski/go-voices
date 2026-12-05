@@ -590,7 +590,7 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
         model.stored = Stored::Read;
-        return render();
+        return with_classics(model).and(render());
     };
     let Some(settings) = Settings::from_json(json) else {
         model.stored = Stored::Unreadable;
@@ -599,11 +599,21 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     model.stored = Stored::Read;
     settings::restore(model, &settings);
     model.note_preset_edited(&settings::setup(model));
+    let classics = with_classics(model);
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
-    send(model, &bytes).and(render())
+    classics.and(send(model, &bytes)).and(render())
+}
+
+/// Adds the app's own presets not added yet, and keeps them if any were.
+fn with_classics(model: &mut Model) -> Command<Effect, Event> {
+    if classics::add(model) {
+        settings::save(&settings::snapshot(model)).build()
+    } else {
+        Command::done()
+    }
 }
 
 /// Asks the keyboard for its own playing preferences: its answer shows

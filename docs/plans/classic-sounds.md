@@ -85,6 +85,9 @@ A set of presets that ship with the app, each a well-known sound from electronic
 ## Order (the person, 5 Dec 2026: "i like your approach")
 Their picks first: Gypsy Woman organ (#26), Hide lead (#27), RipGroove bass (#28); then the rest.
 
+## Built (5 Dec 2026)
+The person: "can you create these presets yourself?". All 28 written as first drafts in `shared/data/classics.json` (part settings and effect types only, nothing heard yet), added once to the presets on launch, after the person's own; one deleted stays deleted (`Settings::added`). Next: hear each and tune.
+
 ## What it takes
 - **Each sound:** pick the nearest start by ear, then set it in the app and save as a preset. One sound per step, heard on the GO:KEYS.
 - **Preloaded presets:** the app has no built-in presets yet; they'd ship with the app and be marked as such, not overwritten by the person's own.
