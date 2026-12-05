@@ -78,3 +78,16 @@ fn one_deleted_stays_deleted() {
     assert!(!names.contains(&"Hoover".into()));
     assert_eq!(names.len(), classic_names().len() - 1);
 }
+
+#[test]
+fn settings_from_an_older_build_get_no_second_copies() {
+    let shell = Shell::first_launch();
+    // An older build kept the presets but not which were added.
+    let mut older = shell.saved.unwrap();
+    older.added.clear();
+    let relaunched = Shell::with_settings(Some(older.clone()));
+    let presets = relaunched
+        .saved
+        .map_or(older.presets.len(), |s| s.presets.len());
+    assert_eq!(presets, classic_names().len());
+}
