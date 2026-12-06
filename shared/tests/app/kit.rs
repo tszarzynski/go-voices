@@ -520,7 +520,11 @@ fn the_editor_window_reads_and_shows_the_part_s_kit() {
     answer_kit(&mut shell, 1, b"Pop Kit 1   ");
     let window = kit_window(&shell);
     assert_eq!(
-        (window.part, window.sound.as_str(), window.category.as_str()),
+        (
+            window.name.part,
+            window.name.sound.as_str(),
+            window.name.category.as_str()
+        ),
         (0, "Pop Kit 1", "Drum kits")
     );
     assert!(window.kit.unwrap().whole);
@@ -550,7 +554,10 @@ fn the_editor_window_on_a_sound_shows_its_layers_alone() {
     let Some(EditorWindowView::Layers(window)) = shell.view().editor_window else {
         panic!("not layers");
     };
-    assert_eq!((window.part, window.sound.as_str()), (0, "JUNO Piano 1"));
+    assert_eq!(
+        (window.name.part, window.name.sound.as_str()),
+        (0, "JUNO Piano 1")
+    );
     assert_eq!(window.layers.status, Some(LayersStatus::Reading));
     assert!(
         sent_contains(&shell, &go_keys::read_sound(1)),

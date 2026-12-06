@@ -257,17 +257,11 @@ fn part_keys(model: &Model) -> KeysView {
 
 /// The Layers Editor: the part being edited's layers.
 pub(super) fn layers_window_view(model: &Model) -> LayersWindowView {
-    let sound = model.sound(model.editing());
     LayersWindowView {
-        part: u8::try_from(model.editing()).unwrap_or_default(),
-        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
-        category: sound
-            .map(|patch| patch.category.name().into())
-            .unwrap_or_default(),
+        name: part_name(model, model.editing()),
         layers: layers_view(model),
         edited: !model.edited().layers.edits.is_empty(),
-        compare: model.comparable(model.editing()),
-        comparing: model.comparing == Some(model.editing()),
+        compare: compare_view(model),
     }
 }
 

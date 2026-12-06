@@ -25,15 +25,17 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
             .iter()
             .enumerate()
             .map(|(index, part)| {
-                let sound = model.sound(index);
+                let PartName {
+                    part: number,
+                    sound,
+                    category,
+                } = part_name(model, index);
                 ZoneView {
-                    part: u8::try_from(index).unwrap_or_default(),
+                    part: number,
                     title: part_label(index),
                     remove: remove_label(model, index),
-                    sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
-                    category: sound
-                        .map(|patch| patch.category.name().into())
-                        .unwrap_or_default(),
+                    sound,
+                    category,
                     low: part.low,
                     high: part.high,
                     keys: go_keys::keys_text(part.low, part.high),

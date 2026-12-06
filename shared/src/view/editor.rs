@@ -360,8 +360,7 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
             Vec::new()
         },
         edited,
-        compare: model.comparable(model.editing()),
-        comparing: model.comparing == Some(model.editing()),
+        compare: compare_view(model),
         tabs: [Tab::Part, Tab::Layers, Tab::Changed]
             .into_iter()
             // On the Mac, layers and kits have their own windows.

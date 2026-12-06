@@ -56,27 +56,18 @@ struct LayersWindowContent: View {
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
         .navigationTitle("Layers Editor")
-        .sheet(isPresented: Binding(get: { waves.map { !$0.kit } ?? false }, set: { if !$0 { send(.searchWaves(nil)) } })) {
-            if let waves { WavePicker(picker: waves, send: send) }
-        }
+        .wavePicker(waves, shown: waves.map { !$0.kit } ?? false, send: send)
     }
 
     private var header: some View {
-        HStack(spacing: GoKeys.gap) {
-            PartHeading(part: window.part, sound: window.sound, category: window.category)
-            Spacer(minLength: GoKeys.gap)
-            Button("Compare") {}
-                .buttonStyle(ComparePadStyle(on: window.comparing) { send(.compare($0)) })
-                .help(tip("Compare: hear the sound as it was made.", "Hold to hear it without your changes; let go to hear them again."))
-                .disabled(!window.compare)
-                .inactive(!window.compare)
+        EditorWindowHeader(name: window.name) {
+            CompareButton(compare: window.compare, send: send)
             Button("Reset All Layers") { send(.resetLayers) }
                 .buttonStyle(EditPadStyle())
                 .help(tip("Puts every layer back as the sound had it.", "Click to reset them."))
                 .disabled(!window.edited)
                 .inactive(!window.edited)
         }
-        .padding(GoKeys.page)
     }
 }
 
@@ -100,23 +91,37 @@ struct EditorWindowCard: View {
     }
 }
 
+/// An editor window's header: the part as its lane in the main window
+/// names it, then the window's buttons.
+struct EditorWindowHeader<Buttons: View>: View {
+    let name: PartName
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            PartHeading(name: name)
+            Spacer(minLength: GoKeys.gap)
+            buttons
+        }
+        .padding(GoKeys.page)
+    }
+}
+
 /// The part an editor window edits, as its lane in the main window names
 /// it: `[1]`, the sound, its category.
 struct PartHeading: View {
-    let part: UInt8
-    let sound: String
-    let category: String
+    let name: PartName
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-            Text("[\(Int(part) + 1)]").goKeys(.readout, color: GoKeys.dim)
-            Text(sound)
+            Text("[\(Int(name.part) + 1)]").goKeys(.readout, color: GoKeys.dim)
+            Text(name.sound)
                 .font(.ui(21, weight: .semibold, relativeTo: .title3))
                 .foregroundStyle(GoKeys.text)
                 .lineLimit(1)
                 .layoutPriority(2)
-            if !category.isEmpty {
-                Text(category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
+            if !name.category.isEmpty {
+                Text(name.category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
             }
         }
     }

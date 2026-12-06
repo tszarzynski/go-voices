@@ -50,7 +50,7 @@ fn piano_edited() -> Vec<u8> {
 
 fn comparing(shell: &Shell) -> (bool, bool) {
     let editor = shell.view().editor.unwrap();
-    (editor.compare, editor.comparing)
+    (editor.compare.available, editor.compare.held)
 }
 
 #[test]

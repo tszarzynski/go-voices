@@ -201,6 +201,16 @@ struct EnvelopeShape: View {
 
 /// Every wave a layer can have: search, and tap one to hear it on the
 /// selected layer; the list stays open to try others.
+extension View {
+    /// The wave picker as a sheet over this view, while `shown`: the Edit
+    /// panel's, or an editor window's. Closing it ends the choosing.
+    func wavePicker(_ waves: WavePickerView?, shown: Bool, send: @escaping (Event) -> Void) -> some View {
+        sheet(isPresented: Binding(get: { shown }, set: { if !$0 { send(.searchWaves(nil)) } })) {
+            if let waves { WavePicker(picker: waves, send: send) }
+        }
+    }
+}
+
 struct WavePicker: View {
     let picker: WavePickerView
     let send: (Event) -> Void

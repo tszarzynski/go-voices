@@ -59,6 +59,27 @@ use effects::*;
 use kit::*;
 pub use types::*;
 
+/// Part `index` as its lane names it: the editor windows' headings too.
+fn part_name(model: &Model, index: usize) -> PartName {
+    let sound = model.sound(index);
+    PartName {
+        part: u8::try_from(index).unwrap_or_default(),
+        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        category: sound
+            .map(|patch| patch.category.name().into())
+            .unwrap_or_default(),
+    }
+}
+
+/// Compare for the part being edited: the Edit panel's and the editor
+/// windows'.
+fn compare_view(model: &Model) -> CompareView {
+    CompareView {
+        available: model.comparable(model.editing()),
+        held: model.comparing == Some(model.editing()),
+    }
+}
+
 /// What the shells draw, from the model.
 #[must_use]
 pub fn view_model(model: &Model) -> ViewModel {

@@ -253,10 +253,6 @@ pub struct NoteTick {
 
 /// The Edit panel: the settings of the part being edited.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "independent things the panel's header shows"
-)]
 pub struct EditorView {
     /// The tab showing, what it edits: `Part · Part 2 · Fretless`,
     /// `Sound · Fretless`.
@@ -265,10 +261,8 @@ pub struct EditorView {
     pub groups: Vec<GroupView>,
     /// Anything in the tab showing to reset (`ResetEditor`).
     pub edited: bool,
-    /// The part has a sound and edits to hear it without (`Compare`).
-    pub compare: bool,
-    /// It's heard as its sound was made, while Compare is held.
-    pub comparing: bool,
+    /// Compare: the sound as it was made.
+    pub compare: CompareView,
     /// For `ShowTab`: Part, Layers, Changed.
     pub tabs: Vec<TabView>,
     /// In the Layers tab, for a sound: its layers.
@@ -481,6 +475,28 @@ pub struct KitView {
     pub copied: String,
 }
 
+/// A part as its lane names it, for the editor windows' headings: `[1]`,
+/// its sound, its category.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PartName {
+    /// From 0.
+    pub part: u8,
+    /// Its sound's name, or `—`.
+    pub sound: String,
+    /// Its sound's category, `Organ`, or empty.
+    pub category: String,
+}
+
+/// Compare, wherever it is (the Edit panel, the editor windows): held, the
+/// part plays its sound as it was made.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CompareView {
+    /// The part has a sound and edits to hear it without.
+    pub available: bool,
+    /// It's held.
+    pub held: bool,
+}
+
 /// What the editor window shows, the Drum Kit Editor or the Layers Editor: the part being edited's kit, if it plays
 /// one, else its layers. Each as its own view.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -495,45 +511,29 @@ pub enum EditorWindowView {
 /// The Layers Editor: the part being edited, and its layers.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct LayersWindowView {
-    /// Its part, from 0: `[1]`, as on its lane.
-    pub part: u8,
-    /// Its sound's name, or `—`.
-    pub sound: String,
-    /// Its sound's category, `Organ`, or empty.
-    pub category: String,
+    /// The part, as its lane names it.
+    pub name: PartName,
     /// Its layers, or why they aren't shown yet.
     pub layers: LayersView,
     /// Puts every layer back as the sound had it: something is changed.
     pub edited: bool,
-    /// Compare can play the sound as made.
-    pub compare: bool,
-    /// Compare is held.
-    pub comparing: bool,
+    /// Compare: the sound as it was made.
+    pub compare: CompareView,
 }
 
 /// The Drum Kit Editor: the part being edited, and its kit.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the window header's switches"
-)]
 pub struct KitWindowView {
-    /// Its part, from 0: `[1]`, as on its lane.
-    pub part: u8,
-    /// Its sound's name, or `—`.
-    pub sound: String,
-    /// Its sound's category, `Drum kits`, or empty.
-    pub category: String,
+    /// The part, as its lane names it.
+    pub name: PartName,
     /// The part plays a kit, so it's edited here.
     pub kit: Option<KitView>,
     /// Why the kit isn't shown yet, if it isn't.
     pub status: Option<LayersStatus>,
     /// Puts every key back as the kit had it: something is changed.
     pub edited: bool,
-    /// Compare can play the kit as made.
-    pub compare: bool,
-    /// Compare is held.
-    pub comparing: bool,
+    /// Compare: the kit as it was made.
+    pub compare: CompareView,
     /// A key hit on the keyboard is shown; off, the key shown stays.
     pub follow: bool,
 }

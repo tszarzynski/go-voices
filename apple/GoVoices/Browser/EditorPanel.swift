@@ -39,14 +39,7 @@ struct EditorPanel: View {
                 // The tabs' tooltips say what each edits and whether a new
                 // sound keeps it; the row is the buttons' room.
                 Spacer(minLength: 0)
-                // Held: the sound as it was made, without the edits.
-                Button("Compare") {}
-                    .buttonStyle(ComparePadStyle(on: editor.comparing) { send(.compare($0)) })
-                    .help(tip("Compare: hear the sound as it was made.", "Hold to hear it without your changes; let go to hear them again."))
-                    .disabled(!editor.compare)
-                    .inactive(!editor.compare)
-                    .accessibilityLabel("Compare")
-                    .accessibilityAction { send(.compare(!editor.comparing)) }
+                CompareButton(compare: editor.compare, send: send)
                 // Closed with Edit, on the lit lane.
                 let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
                 Button(tab.resetLabel(kit: editor.kit)) { send(.resetEditor) }
@@ -101,9 +94,7 @@ struct EditorPanel: View {
         }
         .background(GoKeys.panel)
         // Waves are chosen in the editor window, on the Mac.
-        .sheet(isPresented: Binding(get: { waves != nil && !Self.editorWindow }, set: { if !$0 { send(.searchWaves(nil)) } })) {
-            if let waves { WavePicker(picker: waves, send: send) }
-        }
+        .wavePicker(waves, shown: waves != nil && !Self.editorWindow, send: send)
     }
 }
 
@@ -185,6 +176,25 @@ private struct ChangedRow: View {
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.tight)
         .frame(minHeight: GoKeys.row)
+    }
+}
+
+/// Compare, in the Edit panel and the editor windows: held, the part plays
+/// `what` as it was made, without the edits.
+struct CompareButton: View {
+    let compare: CompareView
+    /// `the sound`, `the kit`.
+    var what = "the sound"
+    let send: (Event) -> Void
+
+    var body: some View {
+        Button("Compare") {}
+            .buttonStyle(ComparePadStyle(on: compare.held) { send(.compare($0)) })
+            .help(tip("Compare: hear \(what) as it was made.", "Hold to hear it without your changes; let go to hear them again."))
+            .disabled(!compare.available)
+            .inactive(!compare.available)
+            .accessibilityLabel("Compare")
+            .accessibilityAction { send(.compare(!compare.held)) }
     }
 }
 

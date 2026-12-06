@@ -31,37 +31,28 @@ struct KitWindowContent: View {
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
         .navigationTitle("Drum Kit Editor")
-        .sheet(isPresented: Binding(get: { waves?.kit ?? false }, set: { if !$0 { send(.searchWaves(nil)) } })) {
-            if let waves { WavePicker(picker: waves, send: send) }
-        }
+        .wavePicker(waves, shown: waves?.kit ?? false, send: send)
     }
 
     private var notAKit: String {
-        "\(window.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
+        "\(window.name.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
     }
 
     /// The part and kit, then Compare and Reset Drum Kit, as the Edit panel's.
     private var header: some View {
-        HStack(spacing: GoKeys.gap) {
-            PartHeading(part: window.part, sound: window.sound, category: window.category)
-            Spacer(minLength: GoKeys.gap)
+        EditorWindowHeader(name: window.name) {
             if window.kit != nil {
                 Button("Follow Keys") { send(.followKeys(!window.follow)) }
                     .buttonStyle(EditPadStyle(on: window.follow))
                     .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "Click to keep the key shown." : "Click to show each key you hit."))
             }
-            Button("Compare") {}
-                .buttonStyle(ComparePadStyle(on: window.comparing) { send(.compare($0)) })
-                .help(tip("Compare: hear the kit as it was made.", "Hold to hear it without your changes; let go to hear them again."))
-                .disabled(!window.compare)
-                .inactive(!window.compare)
+            CompareButton(compare: window.compare, what: "the kit", send: send)
             Button("Reset Drum Kit") { send(.resetKit) }
                 .buttonStyle(EditPadStyle())
                 .help(tip("Puts every key back as the kit had it.", "Click to reset them."))
                 .disabled(!window.edited)
                 .inactive(!window.edited)
         }
-        .padding(GoKeys.page)
     }
 }
 #endif

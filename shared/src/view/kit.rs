@@ -20,20 +20,14 @@ pub(super) fn kit_status(model: &Model) -> Option<LayersStatus> {
 
 /// The Drum Kit Editor: the part being edited's kit, if it plays one.
 pub(super) fn kit_window_view(model: &Model) -> KitWindowView {
-    let sound = model.sound(model.editing());
     let drums = layers::drums(model);
     let status = drums.then(|| kit_status(model)).flatten();
     KitWindowView {
-        part: u8::try_from(model.editing()).unwrap_or_default(),
-        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
-        category: sound
-            .map(|patch| patch.category.name().into())
-            .unwrap_or_default(),
+        name: part_name(model, model.editing()),
         kit: (drums && status.is_none()).then(|| kit_view(model)),
         status,
         edited: drums && !model.edited().kit.edits.is_empty(),
-        compare: drums && model.comparable(model.editing()),
-        comparing: model.comparing == Some(model.editing()),
+        compare: compare_view(model),
         follow: model.kit_follow,
     }
 }
