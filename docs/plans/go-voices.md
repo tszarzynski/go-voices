@@ -9,7 +9,7 @@ On the Mac (iPhone and iPad are parked: see "iOS parked"), you browse, search an
 - Selecting a voice sends CC0 MSB, CC32 LSB and PC (pc-1) on the chosen channel to each connected keyboard — unit: shared select tests {#select-bytes}
 - A selection made while disconnected is sent once a keyboard connects — unit: shared queued-send test {#queued-send}
 - Favourites, recents and the channel persist across launches — unit: shared storage tests {#persistence}
-- The earlier app behaves as before on crux-midi: all of its checks pass — integration: the earlier app's just/check-nostd/apple/android/flutter/cardputer {#cd-unchanged}
+- The earlier app behaves as before on crux-midi: all of its checks pass — integration, done once when crux-midi was extracted, in that app's own repo (historical: nothing here re-runs it) {#cd-unchanged}
 - The app builds for macOS (iOS parked) — integration: just apple build {#apple-builds}
 - On the GO:KEYS, voices from the JUNO-DS, GM2 and drum banks change the sound, from the Mac (iOS parked) — manual {#hardware-sound}
 - In Split or Layer mode the keyboard plays one sound on the lower keys and another on the upper keys (or both on every key), with a chosen split point and octave per half; Single restores one sound — manual: on the GO:KEYS; unit: SysEx bytes and app tests {#split-layer}
@@ -20,18 +20,18 @@ On the Mac (iPhone and iPad are parked: see "iOS parked"), you browse, search an
 The GO:KEYS (GO-61K) panel exposes only a fraction of its engine. goplus (`~/Sites/goplus`) showed that the rest is reachable over MIDI: about 1,380 JUNO-DS and GM2 patches are listed in `goplus/GO-sounds.md` (name | category | MSB | LSB | PC). Today you browse them with a CLI or a TouchOSC jog wheel. The goal is a clean app that lets you browse, search and tap a voice to send it to the keyboard over Bluetooth MIDI.
 
 Decided with you:
-- **A Crux core, with the same pattern as the earlier app.** It already handles MIDI device listing, connecting, reconnecting, attempt numbers and stale events in Rust (`shared/src/app.rs`, `shared/src/effects/midi.rs`).
+- **A Crux core, with the same pattern as the earlier app.** It already handles MIDI device listing, connecting, reconnecting, attempt numbers and stale events in Rust (that app's `shared/src/app.rs` and `shared/src/effects/midi.rs`, not this repo's).
 - **A native SwiftUI app for iPhone, iPad and Mac.** Native shells get Crux's generated `Core` and `EffectHandler`, so no hand-written port is needed as it would be for Dart. Android can be added later on the same core: the earlier app's `MidiShell.kt` and `BleScanner.kt` are ready to adapt.
 
 ## Approach
 
 ### 1. Extract the MIDI connection logic in the earlier app into a library (publishable later)
-The connection code in `shared/src/app.rs` is already separate from the chord logic, so it can move into a library rather than be copied.
+The connection code in the earlier app's `shared/src/app.rs` is already separate from the chord logic, so it can move into a library rather than be copied.
 - New crate `libs/crux-midi` in the earlier app (MIT OR Apache-2.0, no_std, no app dependencies). It contains:
-  - the effect types moved from `shared/src/effects/midi.rs`: `WatchDevices`, `ConnectMidi`, `DisconnectMidi`, `ForgetDevice`, `ScanBluetooth`, `StopBluetoothScan`, `OpenBluetoothSettings`, `MidiDevice`, `Connection`, `ScanEvent` and `MidiError`;
+  - the effect types moved from the earlier app's `shared/src/effects/midi.rs`: `WatchDevices`, `ConnectMidi`, `DisconnectMidi`, `ForgetDevice`, `ScanBluetooth`, `StopBluetoothScan`, `OpenBluetoothSettings`, `MidiDevice`, `Connection`, `ScanEvent` and `MidiError`;
   - a new **`SendMidi { device_id, bytes }`** notify operation, for output;
   - a `Connections` component that holds the `devices`, `links`, `no_auto_connect`, `attempts`, `scan`, `found` and `status` state, and the functions `set_devices`, `auto_connect`, `connect`, `close_link`, `on_link`, `start_scan`, `stop_scan` and `on_scan` from the earlier app's `shared/src/app.rs:236-400`. It has its own `Event` and `Effect` and is composed into a parent app with Crux's `Command::map_event` / `map_effect`. It reports incoming `Bytes` and the end of a link back to the parent, so the earlier app can keep calling `detector.feed` and `release`.
-- The earlier app's `shared` then depends on `crux-midi`. Behaviour must not change: the existing tests and wire fixtures (`shared/tests/json_wire.rs`) pass unchanged, or with a reviewed diff that only adds `SendMidi`. Its shells don't change: `Connections` is generic over the app's `Effect`.
+- The earlier app's `shared` then depends on `crux-midi`. Behaviour must not change: its existing tests and wire fixtures (its `shared/tests/json_wire.rs`) pass unchanged, or with a reviewed diff that only adds `SendMidi`. Its shells don't change: `Connections` is generic over the app's `Effect`.
 - Work on a branch in the earlier app. Your uncommitted `libs/eg-ttf-atlas` changes stay untouched. Follow the repo's CLAUDE.md: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy`. Keep the crux pin `974d2a9`.
 
 ### 2. New repo `~/Sites/go-voices`, with the same layout as the earlier app
@@ -47,7 +47,7 @@ go-voices/
     GoVoices/         SwiftUI app (macOS 15; the iOS code is parked)
   docs/plans/go-voices.md   spec
 ```
-`crux-midi` is a path dependency on the earlier app's `libs/crux-midi` until it's published. Publishing needs your go-ahead.
+`crux-midi` was first a path dependency on the earlier app's `libs/crux-midi`. It's now its own repo, and the workspace takes it from git (github.com/tszarzynski/crux-midi, tag v0.2.0; see {#crux-midi-shared}).
 
 ### 3. Core behaviour (`shared`)
 - **Catalogue**: `patches.tsv` is embedded with `include_str!` and parsed once. Categories use the goplus `PATCH_CATEGORIES` codes, with display names (PNO → Piano, SBS → Synth Bass, …). Bank groups: JUNO-DS (MSB 87), GM2 (121) and Drums (86/120).
@@ -374,6 +374,6 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - [ ] The person tries the app with the GO:KEYS {#review}
 
 ## Verification
-- The earlier app on the branch: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy` are all green, and the wire fixtures are unchanged apart from `SendMidi`.
+- Done once, when crux-midi was extracted (historical): the earlier app on the branch: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy` are all green, and the wire fixtures are unchanged apart from `SendMidi`.
 - go-voices: `cargo nextest run`, `cargo clippy` (pedantic and nursery, as in the earlier app), `just apple build`.
 - Manual: run on the Mac, connect "GO:KEYS MIDI", search "pad", click results and check that the sound changes. Use ↑ and ↓ (or ⌘← and ⌘→) to step through. Relaunch and check that it reconnects and that favourites and recents persist. (iPhone and iPad: see "iOS parked".)

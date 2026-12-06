@@ -22,6 +22,8 @@ unsafe_code = "forbid"
 anyhow = "1.0.104"
 boltffi = "=0.30.1"
 # crux_core's no_std spike (redbadger/crux#627, branch spike/no-std).
+# Keep this rev in step with the one crux-midi's tag pins, or Cargo
+# resolves two crux_cores and their types no longer match.
 crux_core = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false, features = ["crux_macros"] }
 # Its timers: crux-midi paces sending with them.
 crux_time = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false }
