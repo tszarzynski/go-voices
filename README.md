@@ -2,7 +2,7 @@
 
 Browse, search and pick any of the ~1,414 sounds a Roland GO:KEYS can play over MIDI (its JUNO-DS patches, the GM2 set and 33 drum kits), and send the pick to the keyboard over Bluetooth MIDI. Runs on the Mac (iPhone and iPad are parked for now).
 
-![Go:Voices on the Mac: the preset Dorian 1 Bass, edited, with Save and the Effects and keyboard buttons; two parts of Unplug it! above the keys, part 1 on every key in silver and part 2, up to F5, lit amber with its star and EDIT; the tree of banks and the sound list; and the Edit panel's Layers tab, its layer pads over the diagram of blocks (wave, pitch, filter, amp, the LFOs, the step LFO, mix and modulation) with the wave's settings beneath](docs/images/go-voices-mac.png)
+![Go:Voices on the Mac: the preset 808 Kit Whole, edited, with Save and the Effects and keyboard buttons; part 1, Monster Bass, a synth bass on every key, lit amber with its star, mute and EDIT; the tree of banks and tags, TB-303 open; and its 25 sounds by category, each with its tags (Juno · Saw, Square) beside its address](docs/images/go-voices-mac.png)
 
 The sound list comes from [GO:Plus](https://github.com/waldt/goplus)'s `GO-sounds.md` (see [Acknowledgements](#acknowledgements)). Selecting a sound sends bank select (CC 0 / CC 32) and a program change on the chosen channel (default 1).
 
@@ -58,6 +58,8 @@ How you play this part, kept when you pick another sound. Where the sound has it
 #### Layers Editor
 
 Edits the sound itself; it's reset when you pick another sound (keep edits in a preset). A window beside the main one, to keep open while you play: the Part tab's **Open Layers Editor** opens it (it says how many settings are changed), as does ⌘L or the Window menu. It follows the part being edited, named as on its lane, with **Compare** and **Reset All Layers** of its own; for a part playing a drum kit, it's the Drum Kit Editor instead. The app reads the sound from the keyboard first, so it needs one connected.
+
+![The Layers Editor on part 1's Monster Bass, named as on its lane, with Compare and Reset All Layers; its four layer pads (Juno Saw HD lit, two TB Dst Saw A, Sync Sweep) and All; the wave, pitch, filter and amp blocks, the LFOs and step LFO, mix and modulation; beneath, the lit wave's waveform and its gain and FXM](docs/images/go-voices-layers-editor.png)
 
 A **diagram of how the sound flows**, in three sections joined by arrows:
 
