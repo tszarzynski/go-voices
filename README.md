@@ -185,7 +185,7 @@ Pair the keyboard in Audio MIDI Setup (Window › Show MIDI Studio › Configure
 - **[GO Tone Bridge](https://github.com/madbadware/go-tone-bridge)** by madbadware (MIT License): the names of the waves the keyboard's sounds are built from (`catalogue/data/waves.tsv`, see its [`NOTICE`](catalogue/data/NOTICE)), and the knowledge that the GO:KEYS takes the JUNO-DS's whole patch map, which the Layers editor uses.
 - **[Space Grotesk](https://github.com/floriankarsten/space-grotesk)**, © 2020 The Space Grotesk Project Authors, **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)**, © 2020 The JetBrains Mono Project Authors, and **[Quicksand](https://github.com/andrew-paglinawan/QuicksandFamily)**, © 2011 The Quicksand Project Authors: all under the SIL Open Font License 1.1, bundled with their licences in `apple/GoVoices/Resources/Fonts/`.
 - **[Crux](https://github.com/redbadger/crux)** by Red Badger (Apache License 2.0), for the core and its shell (the core decides everything, MIDI framing and pacing included, through [crux-midi](https://github.com/tszarzynski/crux-midi) and crux_time; the Swift shell only opens devices, moves raw packets and runs timers), and **[BoltFFI](https://crates.io/crates/boltffi)** for the Swift bridge.
-- **[crux-midi](https://github.com/tszarzynski/crux-midi)**, the MIDI devices and connection handling, is its own crate, shared with chord-detector, where it was extracted from that app.
+- **[crux-midi](https://github.com/tszarzynski/crux-midi)**, the MIDI devices and connection handling, is its own crate.
 
 The app icon, the keyboard's round button with GO:V on it, is drawn by `apple/scripts/icon.swift` (see its first lines to run it again).
 
