@@ -16,4 +16,6 @@ A Mac app for the Roland GO:KEYS. The keyboard's panel reaches only a fraction o
 - **[Set up the effects](guide/effects.md)**: two multi-effects and the Keyboard effect, split or chained, plus chorus and reverb.
 - **[Save presets](guide/presets.md)** and step through them like a setlist.
 
+New to it? The [how-to guides](how-to/index.md) walk through common things step by step, like splitting the keyboard or building a setlist. And [What we found about the GO:KEYS](hardware.md) explains what the app relies on, and how we checked it.
+
 It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now.

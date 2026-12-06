@@ -32,6 +32,7 @@ theme:
         icon: material/weather-sunny
         name: Light theme
   features:
+    - navigation.indexes
     - navigation.sections
     - navigation.footer
     - navigation.top
@@ -58,7 +59,18 @@ nav:
       - Presets: guide/presets.md
       - Keyboard and app settings: guide/settings.md
       - Keyboard shortcuts: guide/shortcuts.md
+  - How-to guides:
+      - how-to/index.md
+      - Split the keyboard: how-to/split.md
+      - Layer a pad under a piano: how-to/layer.md
+      - Find sounds like one you love: how-to/find-similar.md
+      - Tweak a sound and keep it: how-to/tweak-and-save.md
+      - Sweep the filter with the red pad: how-to/red-pad-filter.md
+      - Add a rhythmic slicer: how-to/slicer.md
+      - Fix a drum kit's sound: how-to/drum-key.md
+      - Build a setlist: how-to/setlist.md
   - Reference:
+      - What we found about the GO:KEYS: hardware.md
       - The GO:KEYS over MIDI: go-keys-midi.md
       - Release notes: releases/v1.0.0.md
   - Development:

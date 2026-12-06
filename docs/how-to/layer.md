@@ -1,0 +1,11 @@
+# Layer a pad under a piano
+
+1. **Pick the piano** on part 1.
+2. **Add a part** with **Add Part**. It covers every key, so it plays together with the piano.
+3. **Pick a pad** for it. The **pad** tag in the sidebar lists them all.
+4. **Balance them.** Double-click the pad's lane, and in the Part tab's Mix card, turn its **Level** down until the pad sits under the piano.
+
+!!! tip
+    A slow attack keeps the pad out of the piano's way. In the Part tab's Offsets card, raise the **attack** offset so the pad swells in after each note.
+
+To hear one of them on its own, click the headphones on its lane. Click again to bring the other back.
