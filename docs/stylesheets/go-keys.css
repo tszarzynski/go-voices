@@ -18,7 +18,7 @@
   --gv-text: #E4E4E4;
   --gv-dim: #A3A3A3;
   --gv-faint: #5E5E5E;
-  --gv-link: #FF4D4D;
+  --gv-link: #FF6666;
   --gv-radius: 4px;
   --md-text-font: "Space Grotesk";
   --md-code-font: "JetBrains Mono";
@@ -30,11 +30,11 @@
   --md-default-bg-color: var(--gv-background);
   --md-default-fg-color: var(--gv-text);
   --md-default-fg-color--light: var(--gv-dim);
-  --md-default-fg-color--lighter: var(--gv-faint);
+  --md-default-fg-color--lighter: #8A8A8A;
   --md-default-fg-color--lightest: var(--gv-control);
   --md-typeset-color: var(--gv-text);
   --md-typeset-a-color: var(--gv-link);
-  --md-accent-fg-color: #FF7070;
+  --md-accent-fg-color: #FF8A8A;
   --md-code-bg-color: var(--gv-inset);
   --md-code-fg-color: var(--gv-text);
   --md-footer-bg-color: var(--gv-inset);
@@ -71,19 +71,27 @@
 .md-typeset h1 { letter-spacing: 0.01em; }
 .md-typeset h2 { margin-top: 2em; }
 
-/* The sidebar's sections as the app's tick labels: small, bold caps. */
+/* The sidebar's sections as the browser list's headings: small dim
+   semibold caps on a band of the panel grey, a little apart from the
+   links above. */
 .md-nav--primary .md-nav__item--section > .md-nav__link,
 .md-nav__title,
 .md-nav--secondary > .md-nav__title {
-  font-family: "Quicksand", sans-serif;
-  font-weight: 700;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--gv-dim);
+  color: var(--gv-dim) !important;
+  background: var(--gv-panel);
+  border-radius: var(--gv-radius);
   box-shadow: none;
-  background: transparent;
+  padding: 0.45rem 0.6rem 0.35rem;
+  margin: 1.1rem 0 0.4rem;
 }
+.md-nav--primary > .md-nav__title { margin-top: 0; }
+.md-nav--primary .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-left: 0.6rem; }
+.md-nav--primary > .md-nav__list > .md-nav__item:not(.md-nav__item--section) { padding-left: 0.6rem; }
 
 /* The page you're on: full text colour and a little weight, no fill. */
 .md-nav__link--active,
@@ -217,23 +225,47 @@
 .gv-hero__buttons .md-button { margin: 0 !important; }
 .gv-hero__shot { width: 100%; }
 
-/* Feature tiles: a panel each, with a crop of its screenshot. */
-.gv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.8rem; margin: 1rem 0 2rem; }
+/* Feature tiles: a panel each, its picture set into it on the inset
+   grey and held back a little, so the title reads first. Three across,
+   two on a narrower screen; the last one, if it's alone, the full width
+   with its picture beside its words. */
+.gv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0 2rem; }
+@media (max-width: 76em) { .gv-tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 30em) { .gv-tiles { grid-template-columns: 1fr; } }
 .md-typeset a.gv-tile {
   display: flex;
   flex-direction: column;
   background: var(--gv-panel);
-  border-radius: var(--gv-radius);
-  overflow: hidden;
+  border-radius: 6px;
+  padding: 0.5rem;
   color: var(--gv-text);
   transition: background 0.15s;
 }
 .md-typeset a.gv-tile:hover { background: var(--gv-control); color: var(--gv-text); }
-.gv-tile__crop { height: 6.5rem; background-color: var(--gv-inset); background-size: cover; background-position: center; }
+.gv-tile__crop {
+  height: 6.5rem;
+  border-radius: var(--gv-radius);
+  background-color: var(--gv-inset);
+  background-size: cover;
+  background-position: center;
+  /* A dark well around the picture, as a readout set into a card. */
+  box-shadow: 0 0 0 0.3rem var(--gv-inset);
+  margin: 0.3rem 0.3rem 0;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+.md-typeset a.gv-tile:hover .gv-tile__crop { opacity: 1; }
 .gv-tile__title {
   font-family: "Quicksand", sans-serif;
   font-weight: 700;
-  font-size: 0.8rem;
-  padding: 0.6rem 0.7rem 0.1rem;
+  font-size: 0.85rem;
+  padding: 0.9rem 0.3rem 0.2rem;
 }
-.gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.7rem 0.8rem; line-height: 1.45; }
+.gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.3rem 0.35rem; line-height: 1.45; }
+.gv-tiles > .gv-tile:last-child:nth-child(3n+1) { grid-column: 1 / -1; display: grid; grid-template-columns: calc((100% - 2rem) / 3) 1fr; column-gap: 1rem; grid-template-rows: auto 1fr; }
+.gv-tiles > .gv-tile:last-child:nth-child(3n+1) .gv-tile__crop { grid-row: 1 / span 2; }
+.gv-tiles > .gv-tile:last-child:nth-child(3n+1) .gv-tile__title { padding-top: 0.6rem; }
+@media (max-width: 76em) {
+  .gv-tiles > .gv-tile:last-child:nth-child(3n+1) { display: flex; grid-column: auto; }
+  .gv-tiles > .gv-tile:last-child:nth-child(2n+1) { grid-column: 1 / -1; }
+}
