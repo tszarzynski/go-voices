@@ -276,3 +276,90 @@ fn more_like_this_lists_the_sounds_sharing_its_waves_the_most_alike_first() {
         );
     }
 }
+
+/// Each program change sent, in order.
+fn program_changes(shell: &Shell) -> Vec<u8> {
+    let bytes: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    go_keys::messages(&bytes)
+        .into_iter()
+        .filter_map(|m| match m.bytes[..] {
+            [0xC0, program] => Some(program),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The program change of the sound picked now.
+fn current_program(shell: &Shell) -> u8 {
+    let view = shell.view();
+    let id = view.current.unwrap().id;
+    let row = view
+        .sections
+        .iter()
+        .flat_map(|s| &s.rows)
+        .find(|r| r.id == id);
+    *patch(&row.unwrap().name).select_bytes(1).last().unwrap()
+}
+
+#[test]
+fn stepping_fast_sends_the_first_sound_then_only_the_newest_once_the_pace_allows() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.sounds_fast = true;
+    shell.sent.clear();
+    shell.send(Event::Next);
+    let first = current_program(&shell);
+    for _ in 0..5 {
+        shell.send(Event::Next);
+    }
+    assert_eq!(program_changes(&shell), vec![first], "the ones passed wait");
+    shell.pass_time();
+    assert_eq!(
+        program_changes(&shell),
+        vec![first, current_program(&shell)]
+    );
+    // Nothing more held back: the pace runs out, sending nothing.
+    shell.pass_time();
+    assert_eq!(program_changes(&shell).len(), 2);
+    assert!(shell.timers.is_empty(), "the pace ran out");
+    // A pick after it goes at once.
+    shell.send(Event::Next);
+    assert_eq!(
+        program_changes(&shell).last(),
+        Some(&current_program(&shell))
+    );
+}
+
+#[test]
+fn stepping_fast_with_the_layers_tab_open_reads_only_the_sound_stopped_on() {
+    let mut shell = layers_read();
+    shell.sounds_fast = true;
+    shell.send(Event::Next);
+    assert!(
+        contains(&flat(&shell), &go_keys::read_sound(1)),
+        "one pick is read at once"
+    );
+    shell.receive(sound_replies(1));
+    shell.sent.clear();
+    for _ in 0..5 {
+        shell.send(Event::Next);
+    }
+    shell.pass_time();
+    assert!(
+        !contains(&flat(&shell), &go_keys::read_sound(1)),
+        "not while stepping"
+    );
+    shell.pass_time();
+    assert_eq!(
+        flat(&shell)
+            .windows(go_keys::read_sound(1).len())
+            .filter(|w| *w == go_keys::read_sound(1))
+            .count(),
+        1,
+        "once, when it stops"
+    );
+}
+
+fn flat(shell: &Shell) -> Vec<u8> {
+    shell.sent.iter().flat_map(|(_, b)| b.clone()).collect()
+}

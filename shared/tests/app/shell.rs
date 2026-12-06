@@ -36,6 +36,9 @@ pub struct Shell {
     pub texts: Option<ShowTexts>,
     /// Timers longer than a pacing gap, waiting for `pass_time`.
     pub timers: Vec<Request<crux_time::operation::NotifyAfter>>,
+    /// The wait after a sound is sent runs out only with `pass_time`, as
+    /// when sounds come faster than it; otherwise at once.
+    pub sounds_fast: bool,
 }
 
 impl Shell {
@@ -50,6 +53,7 @@ impl Shell {
             saved: None,
             texts: None,
             timers: Vec::new(),
+            sounds_fast: false,
         };
         shell.send(Event::Start {
             platform: Platform::Ios,
@@ -144,7 +148,10 @@ impl Shell {
                 // Paced sending: each gap passes at once. Longer waits (a
                 // kit read's check) wait for `pass_time`.
                 Effect::NotifyAfter(mut request) => {
-                    if request.operation.duration == crux_time::Duration::from_millis(10) {
+                    let gap = request.operation.duration == crux_time::Duration::from_millis(10);
+                    // The core's SOUND_PACE.
+                    let pace = request.operation.duration == crux_time::Duration::from_millis(100);
+                    if gap || pace && !self.sounds_fast {
                         let id = request.operation.id;
                         effects.extend(self.core.resolve(&mut request, id).unwrap());
                     } else {

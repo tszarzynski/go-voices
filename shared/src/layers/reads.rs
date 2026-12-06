@@ -57,7 +57,8 @@ impl Owed {
 /// the Layers tab shows it; and any part's whose changes hold part of a
 /// value, to make them whole. Each once, unless read or being read.
 pub fn reads(model: &mut Model) -> Vec<u8> {
-    if model.midi.connected().next().is_none() {
+    // Stepping through sounds: read once it stops.
+    if model.midi.connected().next().is_none() || model.sound_pace.stepping {
         return Vec::new();
     }
     let editing = model.editing();

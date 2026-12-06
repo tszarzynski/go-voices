@@ -344,6 +344,10 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     Paced(#[facet(opaque)] Paced),
+    /// A while after a sound went: the newest one held back since, if any.
+    #[serde(skip)]
+    #[facet(skip)]
+    SoundPaced,
 }
 
 /// What to do with unsaved changes before a preset is recalled or a new
@@ -506,6 +510,9 @@ pub struct Model {
     /// The sound New last started with, if not [`DEFAULT_SOUND`]: what's
     /// playing is unchanged while it's still that alone.
     pub(crate) fresh: Option<usize>,
+    /// Sounds picked in quick succession, as when stepping through the
+    /// list: sent at most one every [`SOUND_PACE`].
+    pub(crate) sound_pace: SoundPace,
     /// A new preset's name is asked for.
     pub(crate) naming: bool,
     /// What waits for the answer about unsaved changes: asked about, or
@@ -562,6 +569,7 @@ impl Default for Model {
             loaded: None,
             preset_edited: false,
             fresh: None,
+            sound_pace: SoundPace::default(),
             naming: false,
             pending: None,
             favourites: BTreeSet::new(),
@@ -789,7 +797,9 @@ impl App for GoVoices {
         // keyboard has the edits again before they change.
         let end = match event {
             Event::Compare(on) => return compare(model, on),
-            Event::Midi(_) | Event::Loaded(_) | Event::Paced(_) => Command::done(),
+            Event::Midi(_) | Event::Loaded(_) | Event::Paced(_) | Event::SoundPaced => {
+                Command::done()
+            }
             _ => end_compare(model),
         };
         end.and(Self::handle(event, model))
@@ -969,6 +979,7 @@ impl GoVoices {
                 apply(model, update)
             }
             Event::Paced(paced) => model.midi.paced(paced),
+            Event::SoundPaced => sound_paced(model),
             Event::Compare(_) => Command::done(),
         }
     }

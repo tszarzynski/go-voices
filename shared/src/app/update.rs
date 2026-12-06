@@ -1,5 +1,7 @@
 //! What each event does to the model, and what it sends.
 
+use core::time::Duration;
+
 use super::*;
 
 /// Stars a patch, or unstars it.
@@ -370,8 +372,55 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     model.edited_mut().layers.forget();
     model.edited_mut().kit.forget();
     played(model, id);
+    // A sound went a moment ago: this one waits for its turn, replacing
+    // any held back before it, so a fast run sends only every few.
+    if model.sound_pace.open {
+        model.sound_pace.held = Some(index);
+        model.sound_pace.stepping = true;
+        return commit(model, Vec::new());
+    }
+    model.sound_pace.open = true;
     // Notes still sounding keep their sound: the keyboard's Patch Remain.
-    commit(model, sound(model, index))
+    commit(model, sound(model, index)).and(pace_sounds())
+}
+
+/// The time after a sound is sent before the next can go. Each sound
+/// otherwise queues its own messages: held down, ↓ would make the keyboard
+/// play every sound passed, falling behind, and with the Layers tab open,
+/// read each back, flooding Bluetooth.
+pub const SOUND_PACE: Duration = Duration::from_millis(100);
+
+/// Whether a sound went within [`SOUND_PACE`], and what waits for it.
+#[derive(Debug, Default)]
+pub struct SoundPace {
+    /// A sound went within [`SOUND_PACE`].
+    pub(crate) open: bool,
+    /// The part whose newer sound waits.
+    pub(crate) held: Option<usize>,
+    /// Sounds came faster than the pace since it last ran out: reads of
+    /// the sound shown wait for it to, as they'd be for sounds passed.
+    pub(crate) stepping: bool,
+}
+
+/// A wait of [`SOUND_PACE`], then [`Event::SoundPaced`].
+fn pace_sounds() -> Command<Effect, Event> {
+    let (timer, _) = crux_time::clock::Time::notify_after(SOUND_PACE);
+    timer.then_send(|_| Event::SoundPaced)
+}
+
+/// [`SOUND_PACE`] has passed: the sound held back goes, then another wait;
+/// with none, the pace runs out and the reads held back go.
+pub(super) fn sound_paced(model: &mut Model) -> Command<Effect, Event> {
+    match model.sound_pace.held.take() {
+        // A part since removed: what replaced it was sent whole.
+        Some(index) if index < model.parts.len() => {
+            look(model, sound(model, index)).and(pace_sounds())
+        }
+        _ => {
+            model.sound_pace = SoundPace::default();
+            look(model, Vec::new())
+        }
+    }
 }
 
 /// Puts patch `id` first in the recents.
