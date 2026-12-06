@@ -1,6 +1,6 @@
 {#-
   Material's primary nav (9.8.2), with the site's mark and a search field
-  at its top, and a link to the code: on a wide screen there's no header bar, so the sidebar
+  at its top: on a wide screen there's no header bar, so the sidebar
   carries them. The drawer's title (phones) is Material's own.
 -#}
 {% import "partials/nav-item.html" as item with context %}
@@ -28,12 +28,6 @@
       <span>{{ lang.t('search.placeholder') }}</span>
       <kbd>⌘K</kbd>
     </label>
-    {% if config.repo_url %}
-      <a href="{{ config.repo_url }}" class="gv-brand__repo">
-        {% include ".icons/fontawesome/brands/github.svg" %}
-        <span>Source on GitHub</span>
-      </a>
-    {% endif %}
   </div>
   {% if config.repo_url %}
     <div class="md-nav__source">

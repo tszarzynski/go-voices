@@ -13,6 +13,7 @@ hide:
 <div class="gv-hero__buttons" markdown>
 [Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest){ .md-button .md-button--primary }
 [Getting started](guide/getting-started.md){ .md-button }
+[Source on GitHub](https://github.com/tszarzynski/go-voices){ .md-button }
 </div>
 
 ![Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it](images/go-voices-mac.png){ .gv-hero__shot }

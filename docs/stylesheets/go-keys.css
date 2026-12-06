@@ -325,14 +325,6 @@
   }
   .gv-brand__search:hover { background: var(--gv-control); color: var(--gv-text); }
   .gv-brand__search svg { width: 0.9rem; height: 0.9rem; fill: currentColor; }
-  /* The link to the code: quiet, under the search. */
-  .gv-brand__repo {
-    display: flex; align-items: center; gap: 0.45rem;
-    margin: 0.7rem 0 0 0.6rem;
-    font-size: 0.68rem; color: var(--gv-dim);
-  }
-  .gv-brand__repo:hover { color: var(--gv-text); }
-  .gv-brand__repo svg { width: 0.8rem; height: 0.8rem; fill: currentColor; }
   .gv-brand__search span { flex: 1; }
   .gv-brand__search kbd {
     font-size: 0.6rem;
