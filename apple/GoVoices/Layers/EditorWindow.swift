@@ -44,11 +44,11 @@ struct LayersWindowContent: View {
         VStack(spacing: 0) {
             header
             if let status = window.layers.status {
-                EmptyMessage(text: status.message)
+                SoundStatus(status: status)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LayersContent(layers: window.layers, ticks: ticks, connect: {}, send: send)
+                    LayersContent(layers: window.layers, ticks: ticks, send: send)
                         .padding(GoKeys.page)
                 }
             }

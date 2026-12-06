@@ -222,9 +222,13 @@ pub(super) fn reset_change(model: &mut Model, change: Change) -> Command<Effect,
 pub(super) fn reset_editor(model: &mut Model) -> Command<Effect, Event> {
     match model.tab {
         Tab::Part => reset_part(model, Vec::new()),
+        // A kit's tab or a sound's: one or the other.
+        Tab::Layers if layers::drums(model) => {
+            let bytes = kit::reset_where(model, |_| true);
+            commit(model, bytes)
+        }
         Tab::Layers => {
-            let mut bytes = layers::reset_where(model, |_| true);
-            bytes.extend(kit::reset_where(model, |_| true));
+            let bytes = layers::reset_where(model, |_| true);
             commit(model, bytes)
         }
         Tab::Changed => {
@@ -661,7 +665,12 @@ pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
             layers::ask_again(model);
         }
         Event::ShowTab(tab) => {
-            model.tab = tab;
+            // On the Mac, layers and kits have their own windows.
+            model.tab = if tab == Tab::Layers && model.platform == Platform::Mac {
+                Tab::Part
+            } else {
+                tab
+            };
             layers::ask_again(model);
         }
         Event::ShowKeyboard(open) => model.keyboard_sheet = open,

@@ -25,8 +25,7 @@ struct EditorPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: GoKeys.gap) {
                 ToggleGroup {
-                    // On the Mac, not Layers: edited in its own window.
-                    ForEach(editor.tabs.filter { !Self.editorWindow || $0.tab != .layers }, id: \.tab) { tab in
+                    ForEach(editor.tabs, id: \.tab) { tab in
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(EditPadStyle(on: tab.selected))
                             .help(tip(tab.tab.help(kit: editor.kit), "Click to show it."))
@@ -62,9 +61,17 @@ struct EditorPanel: View {
             ScrollView {
                 Group {
                     if let layers = editor.layers {
-                        LayersContent(layers: layers, ticks: ticks, connect: connect, send: send)
+                        if let status = layers.status {
+                            SoundStatus(status: status, connect: connect)
+                        } else {
+                            LayersContent(layers: layers, ticks: ticks, send: send)
+                        }
+                    } else if let kit = editor.drumKit {
+                        KitContent(tab: kit, connect: connect, send: send)
                     } else if let changes = editor.changed {
-                        ChangedContent(changes: changes, send: send)
+                        // Redrawn only when its rows change: not for each
+                        // drum hit while a kit follows the keys.
+                        ChangedContent(changes: changes, send: send).equatable()
                     } else {
                         VStack(alignment: .leading, spacing: GoKeys.section) {
                             ControlGrid(groups: editor.groups, send: send)
@@ -93,10 +100,6 @@ struct EditorPanel: View {
             }
         }
         .background(GoKeys.panel)
-        // On the Mac, the layers have their own window, not a tab.
-        .onChange(of: editor.tabs.first(where: \.selected)?.tab, initial: true) { _, tab in
-            if Self.editorWindow && tab == .layers { send(.showTab(.part)) }
-        }
         // Waves are chosen in the editor window, on the Mac.
         .sheet(isPresented: Binding(get: { waves != nil && !Self.editorWindow }, set: { if !$0 { send(.searchWaves(nil)) } })) {
             if let waves { WavePicker(picker: waves, send: send) }
@@ -106,9 +109,13 @@ struct EditorPanel: View {
 
 /// The Changed tab: the part's changed settings and its layers', under
 /// their headings when there are both, or a line saying there are none.
-struct ChangedContent: View {
+struct ChangedContent: View, Equatable {
     let changes: ChangesView
     let send: (Event) -> Void
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.changes == rhs.changes
+    }
 
     var body: some View {
         // Headings when more than one list has changes.
@@ -143,9 +150,14 @@ private struct ChangedList: View {
         }
     }
 
+    /// Laid out as they scroll into view: a kit's can run to hundreds. A
+    /// hairline between each, as `Rows` draws.
     private var list: some View {
-        Rows {
-            ForEach(rows, id: \.change) { row in
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.change) { index, row in
+                if index > 0 {
+                    Rectangle().fill(GoKeys.panel).frame(height: 1)
+                }
                 ChangedRow(row: row) { send(.resetChange(row.change)) }
             }
         }

@@ -314,9 +314,7 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
 
 /// Why the sound can't be edited yet, if it can't.
 pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
-    if layers::drums(model) {
-        kit_status(model)
-    } else if model.edited().layers.ready() {
+    if model.edited().layers.ready() {
         None
     } else if model.midi.connected().next().is_none() {
         Some(LayersStatus::NotConnected)
@@ -366,12 +364,21 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
         comparing: model.comparing == Some(model.editing()),
         tabs: [Tab::Part, Tab::Layers, Tab::Changed]
             .into_iter()
+            // On the Mac, layers and kits have their own windows.
+            .filter(|&tab| tab != Tab::Layers || model.platform != crate::Platform::Mac)
             .map(|tab| TabView {
                 tab,
                 selected: model.tab == tab,
             })
             .collect(),
-        layers: (model.tab == Tab::Layers).then(|| layers_view(model)),
+        layers: (model.tab == Tab::Layers && !layers::drums(model)).then(|| layers_view(model)),
+        drum_kit: (model.tab == Tab::Layers && layers::drums(model)).then(|| {
+            let status = kit_status(model);
+            KitTabView {
+                kit: status.is_none().then(|| kit_view(model)),
+                status,
+            }
+        }),
         kit: layers::drums(model),
         changed,
         effects: if model.tab == Tab::Part {

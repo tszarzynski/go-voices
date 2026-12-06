@@ -271,8 +271,10 @@ pub struct EditorView {
     pub comparing: bool,
     /// For `ShowTab`: Part, Layers, Changed.
     pub tabs: Vec<TabView>,
-    /// In the Layers tab, the sound's layers.
+    /// In the Layers tab, for a sound: its layers.
     pub layers: Option<LayersView>,
+    /// In the Layers tab, for a drum kit (its Drum Kit tab): its keys.
+    pub drum_kit: Option<KitTabView>,
     /// The part plays a drum kit: the Layers tab is its Kit tab.
     pub kit: bool,
     /// In the Changed tab, what's changed.
@@ -394,6 +396,16 @@ pub struct TabView {
     pub selected: bool,
 }
 
+/// The Drum Kit tab, where there's no Drum Kit Editor window: the part's
+/// kit, or why it isn't shown yet.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct KitTabView {
+    /// Why the kit isn't shown yet.
+    pub status: Option<LayersStatus>,
+    /// Its keys, and the one shown.
+    pub kit: Option<KitView>,
+}
+
 /// The Layers tab: a sound's four layers, and the selected one's settings.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct LayersView {
@@ -446,8 +458,6 @@ pub struct LayersView {
     pub first: u8,
     /// Its last key.
     pub last: u8,
-    /// For a kit, in place of the layers: its keys, and the one shown.
-    pub kit: Option<KitView>,
 }
 
 /// A drum kit in the Layers tab: a pad for each key with a drum, and the
@@ -475,10 +485,6 @@ pub struct KitView {
 /// one, else its layers. Each as its own view.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[repr(C)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "built once a frame, while the window is open"
-)]
 pub enum EditorWindowView {
     /// A drum kit's keys.
     Kit(KitWindowView),

@@ -102,6 +102,21 @@ struct ConnectPrompt: View {
     }
 }
 
+/// Why a sound or kit isn't shown yet: Connect keyboard where there's no
+/// keyboard and `connect` is given, else the reason.
+struct SoundStatus: View {
+    let status: LayersStatus
+    var connect: (() -> Void)?
+
+    var body: some View {
+        if status == .notConnected, let connect {
+            ConnectPrompt(text: status.message, connect: connect)
+        } else {
+            EmptyMessage(text: status.message)
+        }
+    }
+}
+
 /// A dark well holding a group of rows, as the layer cards.
 struct Well<Content: View>: View {
     @ViewBuilder let content: Content

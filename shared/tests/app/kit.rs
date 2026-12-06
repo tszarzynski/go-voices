@@ -175,7 +175,7 @@ fn kit_read() -> Shell {
 }
 
 fn kit(shell: &Shell) -> KitView {
-    layers(shell).kit.unwrap()
+    shell.view().editor.unwrap().drum_kit.unwrap().kit.unwrap()
 }
 
 /// The editor window, showing a kit.
@@ -552,7 +552,6 @@ fn the_editor_window_on_a_sound_shows_its_layers_alone() {
     };
     assert_eq!((window.part, window.sound.as_str()), (0, "JUNO Piano 1"));
     assert_eq!(window.layers.status, Some(LayersStatus::Reading));
-    assert_eq!(window.layers.kit, None);
     assert!(
         sent_contains(&shell, &go_keys::read_sound(1)),
         "its layers read"

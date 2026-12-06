@@ -19,8 +19,13 @@ struct KitWindowContent: View {
             if let kit = window.kit {
                 KitEditor(kit: kit, send: send)
             } else {
-                EmptyMessage(text: message)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let status = window.status {
+                    SoundStatus(status: status)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    EmptyMessage(text: notAKit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
         .background(GoKeys.panel)
@@ -31,9 +36,8 @@ struct KitWindowContent: View {
         }
     }
 
-    private var message: String {
-        if let status = window.status { return status.message }
-        return "\(window.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
+    private var notAKit: String {
+        "\(window.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
     }
 
     /// The part and kit, then Compare and Reset Drum Kit, as the Edit panel's.

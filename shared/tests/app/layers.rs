@@ -740,8 +740,31 @@ fn the_layers_tab_says_why_it_cant_edit() {
     }));
     let kit = shell.listed()[0];
     shell.send(Event::Select(kit));
-    // A kit is read instead.
-    assert_eq!(layers(&shell).status, Some(LayersStatus::Reading));
+    // A kit is read instead, in its own tab view.
+    let editor = shell.view().editor.unwrap();
+    assert_eq!(editor.layers, None);
+    assert_eq!(editor.drum_kit.unwrap().status, Some(LayersStatus::Reading));
+}
+
+#[test]
+fn on_the_mac_layers_have_no_tab() {
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::Start {
+        platform: Platform::Mac,
+    });
+    shell.send(Event::ToggleEditor);
+    let tabs: Vec<Tab> = shell
+        .view()
+        .editor
+        .unwrap()
+        .tabs
+        .iter()
+        .map(|t| t.tab)
+        .collect();
+    assert_eq!(tabs, [Tab::Part, Tab::Changed]);
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(tab(&shell), Tab::Part);
+    assert_eq!(shell.view().editor.unwrap().layers, None, "not built");
 }
 
 #[test]
