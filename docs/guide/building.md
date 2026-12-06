@@ -17,7 +17,7 @@ A Mac with:
 ## Commands
 
 ```sh
-just                 # format check, clippy (pedantic + nursery) and tests
+just                 # format check, clippy (pedantic + nursery), doc links and tests
 just check-nostd     # build the catalogue and core without std
 just apple build     # Swift types, BoltFFI package, Xcode project, Mac build
 just apple run       # build the Mac app and open it, without Xcode

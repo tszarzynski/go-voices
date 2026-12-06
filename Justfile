@@ -12,10 +12,11 @@ default: check test check-nostd
 fix:
     cargo fmt
 
-# formatting and lints (pedantic/nursery clippy, warnings are errors)
+# formatting, lints (pedantic/nursery clippy) and doc links; warnings are errors
 check:
     cargo fmt -- --check
     cargo clippy --workspace --all-targets --features shared_ffi/codegen -- -D warnings
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
 
 # Rust unit and Crux app tests
 test:

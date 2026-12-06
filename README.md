@@ -63,7 +63,7 @@ Then pair the keyboard in Audio MIDI Setup: choose Window › Show MIDI Studio, 
 You need a Mac with Xcode 16 or later, Rust through [rustup](https://rustup.rs), `just` and `xcodegen` (`brew install just xcodegen`), `cargo install cargo-nextest`, and `cargo install boltffi_cli@0.30.1`.
 
 ```sh
-just              # format check, clippy and tests
+just              # format check, clippy, doc links and tests
 just apple run    # build the Mac app and open it
 just docs         # serve the documentation locally
 ```
