@@ -5,7 +5,7 @@
 3. **Pick a pad** for it. The **pad** tag in the sidebar lists them all.
 4. **Balance them.** Double-click the pad's lane, and in the Part tab's Level & pan card, turn its **Level** down until the pad sits under the piano.
 
-Both lanes now cover every key, one above the other:
+Both lanes now cover every key, one above the other. Here, a bass under an electric piano:
 
 ![The lanes with Vintage EP on part 1, lit, and Snug Bass on part 2, both on all keys, one above the other](../images/crops/layer-lanes.png)
 

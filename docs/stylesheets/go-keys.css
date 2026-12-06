@@ -98,7 +98,8 @@
   color: #FFFFFF !important;
   font-weight: 600;
 }
-.md-nav__link:not(.md-nav__link--active):hover { color: #FFFFFF; }
+.md-nav__link:not(.md-nav__link--active):hover,
+.md-nav--primary .md-nav__item--section > a.md-nav__link:hover { color: #FFFFFF !important; }
 .md-nav__link { color: var(--gv-text); }
 
 /* Tables: a panel, no lines, every other row a shade lighter. */
@@ -259,7 +260,6 @@
   padding: 0.9rem 0.3rem 0.2rem;
 }
 .gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.3rem 0.35rem; line-height: 1.45; }
-}
 
 /* A heading's link mark: dim, red only under the pointer; none on the
    front page's title. */
@@ -295,7 +295,6 @@
   .md-search__inner { width: 0; padding: 0; overflow: hidden; }
   .md-sidebar { top: 0; }
   .md-main__inner { margin-top: 0; }
-  .md-content__inner { padding-top: 2.6rem; }
   .md-sidebar--primary .md-sidebar__inner { padding-top: 1.8rem; }
 
   .md-nav--primary > .md-nav__title { display: none; }
@@ -385,8 +384,7 @@
   .md-main__inner { justify-content: flex-start; }
   .md-content { flex-grow: 0; flex-basis: 33rem; max-width: 33rem; margin-left: 4.5rem; }
   .md-content__inner { margin: 0; padding-bottom: 4rem; }
-  /* The front page, a landing page, a little wider for its tiles. */
-    .md-content__inner { padding-top: 3.4rem; }
+  .md-content__inner { padding-top: 3.4rem; }
   .md-sidebar--primary .md-sidebar__inner { padding-top: 3.8rem; }
 }
 
@@ -499,14 +497,10 @@
    the page's, not the picture's. Margins in % are of the column's width. */
 .md-typeset img[src*="images/go-voices-"] { display: block; max-width: none; }
 /* 2858 px wide */
-.md-typeset img[src$="go-voices-mac.png"],
-.md-typeset img[src$="go-voices-split.png"],
-.md-typeset img[src$="go-voices-layer.png"],
-.md-typeset img[src$="go-voices-keyboard-settings.png"] { width: 108.50%; margin: -2.89% 0 -5.62% -4.25%; }
+.md-typeset img[src$="go-voices-mac.png"] { width: 108.50%; margin: -2.89% 0 -5.62% -4.25%; }
 /* 2364 px wide */
 .md-typeset img[src$="go-voices-layers-editor.png"],
-.md-typeset img[src$="go-voices-drum-kit.png"],
-.md-typeset img[src$="go-voices-modulation.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
+.md-typeset img[src$="go-voices-drum-kit.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
 /* 2104 px wide */
 .md-typeset img[src$="go-voices-effects.png"] { width: 111.91%; margin: -4.04% 0 -7.87% -5.96%; }
 
