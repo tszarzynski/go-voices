@@ -2,7 +2,7 @@ import App
 import SwiftUI
 
 /// The Kit tab, for a part playing a drum kit. On the Mac, the kit is
-/// edited in its own window: the tab names the kit, says what's changed,
+/// edited in the Drum Kit Editor: the tab names the kit, says what's changed,
 /// and opens it. Elsewhere, the kit is edited here.
 struct KitContent: View {
     let kit: KitView
@@ -18,7 +18,7 @@ struct KitContent: View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
             Card(title: kit.name.isEmpty ? "Drum Kit" : kit.name, icon: "square.grid.3x3") {
                 CardRow(title: summary) {
-                    Button("Open Drum Kit Window") { openWindow(id: KitWindow.id) }
+                    Button("Open Drum Kit Editor") { openWindow(id: EditorWindow.id) }
                         .buttonStyle(FlatButtonStyle())
                 }
             }

@@ -379,6 +379,26 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
         } else {
             String::new()
         },
+        layers_line: if model.tab == Tab::Part && !layers::drums(model) {
+            changes_line(changed_layers(model).len(), "the sound")
+        } else {
+            String::new()
+        },
+        kit_line: if model.tab == Tab::Part && layers::drums(model) {
+            changes_line(changed_kit(model).len(), "the kit")
+        } else {
+            String::new()
+        },
+    }
+}
+
+/// How many settings are changed, for the lines that open the editor
+/// windows: `As the sound was made`, `1 setting changed`.
+fn changes_line(count: usize, what: &str) -> String {
+    match count {
+        0 => format!("As {what} was made"),
+        1 => "1 setting changed".into(),
+        _ => format!("{count} settings changed"),
     }
 }
 

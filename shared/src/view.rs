@@ -100,9 +100,16 @@ pub fn view_model(model: &Model) -> ViewModel {
         current: current_view(model),
         layout: layout_view(model),
         editor: model.editor.then(|| editor_view(model)),
+        editing_kit: layers::drums(model),
         keyboard: model.keyboard_sheet.then(|| keyboard_groups(model)),
         effects_sheet: model.effects_sheet.then(|| effects_view(model)),
-        kit_window: model.kit_window.then(|| kit_window_view(model)),
+        editor_window: model.editor_window.then(|| {
+            if layers::drums(model) {
+                EditorWindowView::Kit(kit_window_view(model))
+            } else {
+                EditorWindowView::Layers(layers_window_view(model))
+            }
+        }),
         waves: wave_picker(model),
         channel: model.channel,
         channels: CHANNELS.collect(),

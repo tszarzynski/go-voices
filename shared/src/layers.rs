@@ -331,13 +331,14 @@ pub fn drums(model: &Model) -> bool {
     model.sound(model.editing()).is_some_and(Patch::kit)
 }
 
-/// The part being edited's kit is shown: in the Layers tab or the Kit
+/// The part being edited's kit is shown: in the Layers tab or the Sound
 /// window.
 pub fn kit_shown(model: &Model) -> bool {
-    drums(model) && (showing(model) || model.kit_window)
+    drums(model) && showing(model)
 }
 
-/// The Layers tab is showing.
+/// The part being edited's sound is shown: in the Layers tab or the Sound
+/// window.
 pub const fn showing(model: &Model) -> bool {
-    model.editor && matches!(model.tab, Tab::Layers)
+    model.editor_window || (model.editor && matches!(model.tab, Tab::Layers))
 }

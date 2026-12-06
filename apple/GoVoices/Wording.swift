@@ -131,7 +131,7 @@ extension Tab {
     /// Its tooltip, for a part playing a drum kit.
     func help(kit: Bool) -> String {
         kit && self == .layers
-            ? "Drum Kit: each key's drum, its waves, pitch, filter and amp, edited in the Drum Kit window. Reset when you pick another sound."
+            ? "Drum Kit: each key's drum, its waves, pitch, filter and amp, edited in the Drum Kit Editor. Reset when you pick another sound."
             : help
     }
 

@@ -174,6 +174,8 @@ pub enum Event {
     ResetKey(u8),
     /// Put every key of the part's kit back as the kit had it.
     ResetKit,
+    /// Put every layer of the part's sound back as the sound had it.
+    ResetLayers,
     /// A while after a kit's read (`read`) was asked more of, with
     /// `heard` replies: if none has come since, those out are lost.
     #[serde(skip)]
@@ -291,8 +293,9 @@ pub enum Event {
     ShowKeyboard(bool),
     /// Open the Effects sheet, or close it.
     ShowEffects(bool),
-    /// The Kit window opened, or closed: the part being edited's kit.
-    ShowKitWindow(bool),
+    /// The editor window opened, or closed: the part being edited's kit, or
+    /// its layers.
+    ShowEditorWindow(bool),
     /// Show this block's settings in the Effects sheet: a part's edits
     /// that part from then on, as `EditPart` does.
     ShowEffectBlock(EffectBlock),
@@ -452,8 +455,8 @@ pub struct Model {
     pub(crate) keyboard_sheet: bool,
     /// Whether the Effects sheet is open, built only while it is.
     pub(crate) effects_sheet: bool,
-    /// The Kit window is open.
-    pub(crate) kit_window: bool,
+    /// The editor window is open.
+    pub(crate) editor_window: bool,
     /// The block whose settings the Effects sheet shows; a part's being
     /// the part edited.
     pub(crate) effect_block: EffectBlock,
@@ -534,7 +537,7 @@ impl Default for Model {
             editor: false,
             keyboard_sheet: false,
             effects_sheet: false,
-            kit_window: false,
+            editor_window: false,
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             tab: Tab::Part,
@@ -848,7 +851,7 @@ impl GoVoices {
             | Event::OpenEditor(_)
             | Event::ShowKeyboard(_)
             | Event::ShowEffects(_)
-            | Event::ShowKitWindow(_)
+            | Event::ShowEditorWindow(_)
             | Event::ShowEffectBlock(_)
             | Event::ShowTab(_)
             | Event::SelectLayer(_)
@@ -919,6 +922,10 @@ impl GoVoices {
             }
             Event::ResetKit => {
                 let bytes = kit::reset_where(model, |_| true);
+                commit(model, bytes)
+            }
+            Event::ResetLayers => {
+                let bytes = layers::reset_where(model, |_| true);
                 commit(model, bytes)
             }
             Event::StepKeyWave { wave, forward } => {

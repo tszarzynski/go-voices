@@ -48,13 +48,17 @@ pub struct ViewModel {
     pub layout: LayoutView,
     /// The Edit panel, while it's showing beside the sound list.
     pub editor: Option<EditorView>,
+    /// The part being edited plays a drum kit: its editor is the Drum Kit
+    /// Editor, not the Layers Editor.
+    pub editing_kit: bool,
     /// Settings shared by every part, while the keyboard sheet is open.
     pub keyboard: Option<Vec<GroupView>>,
     /// Every effect and how the parts reach it, while the Effects sheet is
     /// open.
     pub effects_sheet: Option<EffectsView>,
-    /// The part being edited's kit, while the Kit window is open.
-    pub kit_window: Option<KitWindowView>,
+    /// The part being edited's kit or layers, while the editor window is
+    /// open.
+    pub editor_window: Option<EditorWindowView>,
     /// The wave picker, while it's showing.
     pub waves: Option<WavePickerView>,
     /// The MIDI channel sounds go on.
@@ -277,6 +281,12 @@ pub struct EditorView {
     /// opens the Effects sheet: `Effect 1 · Reverb 75 · Chorus 0`. Empty in
     /// the others.
     pub effects: String,
+    /// In the Part tab, for a sound, the line that opens the Layers Editor:
+    /// `2 settings changed`. Empty for a drum kit, and in the others.
+    pub layers_line: String,
+    /// In the Part tab, for a drum kit, the line that opens the Drum Kit
+    /// Editor: `As the kit was made`. Empty for a sound, and in the others.
+    pub kit_line: String,
 }
 
 /// The Effects sheet: the sound's way from the parts through the
@@ -461,15 +471,53 @@ pub struct KitView {
     pub copied: String,
 }
 
-/// The Kit window: the part being edited, and its kit if it plays one.
+/// What the editor window shows, the Drum Kit Editor or the Layers Editor: the part being edited's kit, if it plays
+/// one, else its layers. Each as its own view.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[repr(C)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "built once a frame, while the window is open"
+)]
+pub enum EditorWindowView {
+    /// A drum kit's keys.
+    Kit(KitWindowView),
+    /// A sound's layers.
+    Layers(LayersWindowView),
+}
+
+/// The Layers Editor: the part being edited, and its layers.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct LayersWindowView {
+    /// Its part, from 0: `[1]`, as on its lane.
+    pub part: u8,
+    /// Its sound's name, or `—`.
+    pub sound: String,
+    /// Its sound's category, `Organ`, or empty.
+    pub category: String,
+    /// Its layers, or why they aren't shown yet.
+    pub layers: LayersView,
+    /// Puts every layer back as the sound had it: something is changed.
+    pub edited: bool,
+    /// Compare can play the sound as made.
+    pub compare: bool,
+    /// Compare is held.
+    pub comparing: bool,
+}
+
+/// The Drum Kit Editor: the part being edited, and its kit.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "the window header's switches"
 )]
 pub struct KitWindowView {
-    /// `Part 1 · EDM Kit 2`.
-    pub title: String,
+    /// Its part, from 0: `[1]`, as on its lane.
+    pub part: u8,
+    /// Its sound's name, or `—`.
+    pub sound: String,
+    /// Its sound's category, `Drum kits`, or empty.
+    pub category: String,
     /// The part plays a kit, so it's edited here.
     pub kit: Option<KitView>,
     /// Why the kit isn't shown yet, if it isn't.

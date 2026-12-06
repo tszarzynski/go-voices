@@ -5,30 +5,9 @@ import AppKit
 #endif
 
 #if os(macOS)
-/// The Kit window: the part being edited's drum kit, beside the main
-/// window to keep open while you play. The core builds its view only while
-/// it's open.
-struct KitWindow: View {
-    let view: ViewModel
-    let send: (Event) -> Void
-
-    static let id = "kit"
-
-    var body: some View {
-        Group {
-            if let window = view.kitWindow {
-                KitWindowContent(window: window, waves: view.waves, send: send)
-            } else {
-                GoKeys.panel
-            }
-        }
-        .frame(minWidth: 820, minHeight: 520)
-        .onAppear { send(.showKitWindow(true)) }
-        .onDisappear { send(.showKitWindow(false)) }
-    }
-}
-
-private struct KitWindowContent: View {
+/// The Drum Kit Editor: the part's kit, its keys across the top, with
+/// Follow Keys, Compare and Reset Drum Kit.
+struct KitWindowContent: View {
     let window: KitWindowView
     /// The wave picker, while it chooses a key's wave.
     let waves: WavePickerView?
@@ -46,6 +25,7 @@ private struct KitWindowContent: View {
         }
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
+        .navigationTitle("Drum Kit Editor")
         .sheet(isPresented: Binding(get: { waves?.kit ?? false }, set: { if !$0 { send(.searchWaves(nil)) } })) {
             if let waves { WavePicker(picker: waves, send: send) }
         }
@@ -53,13 +33,13 @@ private struct KitWindowContent: View {
 
     private var message: String {
         if let status = window.status { return status.message }
-        return "\(window.title) isn't a drum kit. Pick a kit for this part to edit its drums here."
+        return "\(window.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
     }
 
-    /// The part and kit, then Compare and Reset Kit, as the Edit panel's.
+    /// The part and kit, then Compare and Reset Drum Kit, as the Edit panel's.
     private var header: some View {
         HStack(spacing: GoKeys.gap) {
-            Text(window.title).goKeys(.title).lineLimit(1)
+            PartHeading(part: window.part, sound: window.sound, category: window.category)
             Spacer(minLength: GoKeys.gap)
             if window.kit != nil {
                 Button("Follow Keys") { send(.followKeys(!window.follow)) }

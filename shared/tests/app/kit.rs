@@ -178,6 +178,14 @@ fn kit(shell: &Shell) -> KitView {
     layers(shell).kit.unwrap()
 }
 
+/// The editor window, showing a kit.
+fn kit_window(shell: &Shell) -> shared::KitWindowView {
+    match shell.view().editor_window {
+        Some(EditorWindowView::Kit(window)) => window,
+        other => panic!("not a kit: {other:?}"),
+    }
+}
+
 #[test]
 fn a_kit_shows_its_drums_as_pads_and_the_key_s_settings() {
     let shell = kit_read();
@@ -281,8 +289,8 @@ fn follow_keys_is_remembered() {
     let saved = shell.saved.clone().unwrap();
     assert!(saved.keys_still);
     let mut relaunched = Shell::with_settings(Some(saved));
-    relaunched.send(Event::ShowKitWindow(true));
-    assert!(!relaunched.view().kit_window.unwrap().follow);
+    relaunched.send(Event::ShowEditorWindow(true));
+    assert!(!kit_window(&relaunched).follow);
 }
 
 #[test]
@@ -501,45 +509,54 @@ fn a_stereo_wave_writes_its_right_wave_too() {
 }
 
 #[test]
-fn the_kit_window_reads_and_shows_the_part_s_kit() {
+fn the_editor_window_reads_and_shows_the_part_s_kit() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Part));
     shell.sent.clear();
-    shell.send(Event::ShowKitWindow(true));
-    let window = shell.view().kit_window.unwrap();
+    shell.send(Event::ShowEditorWindow(true));
+    let window = kit_window(&shell);
     assert_eq!(window.status, Some(LayersStatus::Reading));
     assert!(sent_contains(&shell, &first_reads(1, 36)));
     answer_kit(&mut shell, 1, b"Pop Kit 1   ");
-    let window = shell.view().kit_window.unwrap();
-    assert_eq!(window.title, "Part 1 · Pop Kit 1");
+    let window = kit_window(&shell);
+    assert_eq!(
+        (window.part, window.sound.as_str(), window.category.as_str()),
+        (0, "Pop Kit 1", "Drum kits")
+    );
     assert!(window.kit.unwrap().whole);
     // A key hit is shown there too.
     shell.receive(vec![0x90, 38, 100]);
-    assert_eq!(
-        shell.view().kit_window.unwrap().kit.unwrap().title,
-        "D2 · Key 38"
-    );
+    assert_eq!(kit_window(&shell).kit.unwrap().title, "D2 · Key 38");
     // Reset Kit puts back the kit alone, whichever tab the panel shows.
     shell.send(Event::SetKeyControl {
         wave: 0,
         control: KeyControl::Level,
         value: 90,
     });
-    assert!(shell.view().kit_window.unwrap().edited);
+    assert!(kit_window(&shell).edited);
     shell.send(Event::ResetKit);
-    assert!(!shell.view().kit_window.unwrap().edited);
-    shell.send(Event::ShowKitWindow(false));
-    assert_eq!(shell.view().kit_window, None);
+    assert!(!kit_window(&shell).edited);
+    shell.send(Event::ShowEditorWindow(false));
+    assert_eq!(shell.view().editor_window, None);
 }
 
 #[test]
-fn the_kit_window_on_a_part_with_no_kit_shows_none() {
+fn the_editor_window_on_a_sound_shows_its_layers_alone() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::ShowTab(Tab::Part));
     shell.sent.clear();
-    shell.send(Event::ShowKitWindow(true));
-    let window = shell.view().kit_window.unwrap();
-    assert_eq!((window.kit, window.status), (None, None));
+    shell.send(Event::ShowEditorWindow(true));
+    let Some(EditorWindowView::Layers(window)) = shell.view().editor_window else {
+        panic!("not layers");
+    };
+    assert_eq!((window.part, window.sound.as_str()), (0, "JUNO Piano 1"));
+    assert_eq!(window.layers.status, Some(LayersStatus::Reading));
+    assert_eq!(window.layers.kit, None);
+    assert!(
+        sent_contains(&shell, &go_keys::read_sound(1)),
+        "its layers read"
+    );
     assert!(!sent_contains(&shell, &go_keys::read_kit_block(1, 0)));
     assert!(!shell.view().editor.unwrap().kit);
 }

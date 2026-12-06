@@ -233,6 +233,7 @@ struct HelpView: View {
         Topic(icon: "square.3.layers.3d", title: "Shaping a sound", diagram: .sound, points: [
             point("A sound is up to four layers", "(Roland calls them tones), mixed together.",
                   "Each has its own wave, pitch, filter and amp, two LFOs and a step LFO."),
+            point("On the Mac,", "layers are edited in the Layers Editor, a window the Part tab opens (or ⌘L). Keep it open while you play: it follows the part you edit, and becomes the Drum Kit Editor when the part plays a kit."),
             point("A layer's pad", "picks it in the Layers tab; an arrow runs to its blocks.",
                   "Power icon: switch it on or off (faded while off)",
                   "Headphones: play it alone while you shape it; switching a layer on or off brings the others back",
@@ -257,7 +258,7 @@ struct HelpView: View {
                   "Add Route starts one while the sound has one free; Remove takes one away"),
         ]),
         Topic(icon: "square.grid.3x3", title: "Drum kits", points: [
-            point("A part playing a kit", "edits it drum by drum: its tab is Drum Kit, and on the Mac it opens the Drum Kit window.",
+            point("A part playing a kit", "edits it drum by drum: on the Mac in the Drum Kit Editor, which the Part tab opens (or ⌘L); elsewhere in its Drum Kit tab.",
                   "The Part tab keeps what works on a kit: no mono, glide, vibrato or scale tunings"),
             point("The kit's keys", "run across the top as the keyboard's, each drum's name down its key; scroll with the mouse wheel.",
                   "\(Wording.tap) a key, or hit it on the keyboard, to show its settings",

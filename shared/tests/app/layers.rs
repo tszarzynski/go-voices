@@ -1168,3 +1168,43 @@ fn the_mix_and_modulation_reset_whole() {
         "the filter left alone"
     );
 }
+
+#[test]
+fn the_editor_window_s_reset_puts_back_the_layers_whichever_tab_shows() {
+    let mut shell = layers_read();
+    shell.send(Event::ShowEditorWindow(true));
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Lfo1Filter,
+        value: 20,
+    });
+    shell.send(Event::ShowTab(Tab::Part));
+    let edited = |shell: &Shell| match shell.view().editor_window {
+        Some(EditorWindowView::Layers(window)) => window.edited,
+        other => panic!("not layers: {other:?}"),
+    };
+    assert!(edited(&shell));
+    shell.send(Event::ResetLayers);
+    assert!(!edited(&shell));
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(layers(&shell).movers[0].targets, []);
+}
+
+#[test]
+fn the_part_tab_says_what_s_changed_in_the_layers() {
+    let mut shell = layers_read();
+    shell.send(Event::ShowTab(Tab::Part));
+    let editor = shell.view().editor.unwrap();
+    assert_eq!(editor.layers_line, "As the sound was made");
+    assert_eq!(editor.kit_line, "");
+    assert!(!shell.view().editing_kit);
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Lfo1Filter,
+        value: 20,
+    });
+    shell.send(Event::ShowTab(Tab::Part));
+    assert_eq!(
+        shell.view().editor.unwrap().layers_line,
+        "1 setting changed"
+    );
+}

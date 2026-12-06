@@ -13,18 +13,20 @@ struct EditorPanel: View {
     let connect: () -> Void
     let send: (Event) -> Void
 
-    /// A kit is edited in its own window, beside this one.
+    /// A sound's layers or kit are edited in the editor window, beside this
+    /// one.
     #if os(macOS)
-    static let kitWindow = true
+    static let editorWindow = true
     #else
-    static let kitWindow = false
+    static let editorWindow = false
     #endif
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: GoKeys.gap) {
                 ToggleGroup {
-                    ForEach(editor.tabs, id: \.tab) { tab in
+                    // On the Mac, not Layers: edited in its own window.
+                    ForEach(editor.tabs.filter { !Self.editorWindow || $0.tab != .layers }, id: \.tab) { tab in
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(EditPadStyle(on: tab.selected))
                             .help(tip(tab.tab.help(kit: editor.kit), "Click to show it."))
@@ -66,6 +68,16 @@ struct EditorPanel: View {
                     } else {
                         VStack(alignment: .leading, spacing: GoKeys.section) {
                             ControlGrid(groups: editor.groups, send: send)
+                            #if os(macOS)
+                            // Its layers or kit are edited in their own
+                            // window.
+                            if !editor.layersLine.isEmpty {
+                                EditorWindowCard(title: "Layers", icon: "square.3.layers.3d", line: editor.layersLine, open: "Open Layers Editor")
+                            }
+                            if !editor.kitLine.isEmpty {
+                                EditorWindowCard(title: "Drum Kit", icon: "square.grid.3x3", line: editor.kitLine, open: "Open Drum Kit Editor")
+                            }
+                            #endif
                             // Its effect and sends are set in Effects.
                             Card(title: "Effects", icon: "wand.and.rays") {
                                 CardRow(title: editor.effects) {
@@ -81,8 +93,12 @@ struct EditorPanel: View {
             }
         }
         .background(GoKeys.panel)
-        // A kit key's wave is chosen in the Kit window, on the Mac.
-        .sheet(isPresented: Binding(get: { waves.map { !$0.kit || !Self.kitWindow } ?? false }, set: { if !$0 { send(.searchWaves(nil)) } })) {
+        // On the Mac, the layers have their own window, not a tab.
+        .onChange(of: editor.tabs.first(where: \.selected)?.tab, initial: true) { _, tab in
+            if Self.editorWindow && tab == .layers { send(.showTab(.part)) }
+        }
+        // Waves are chosen in the editor window, on the Mac.
+        .sheet(isPresented: Binding(get: { waves != nil && !Self.editorWindow }, set: { if !$0 { send(.searchWaves(nil)) } })) {
             if let waves { WavePicker(picker: waves, send: send) }
         }
     }

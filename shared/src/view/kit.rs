@@ -18,16 +18,17 @@ pub(super) fn kit_status(model: &Model) -> Option<LayersStatus> {
     }
 }
 
-/// The Kit window: the part being edited's kit, if it plays one.
+/// The Drum Kit Editor: the part being edited's kit, if it plays one.
 pub(super) fn kit_window_view(model: &Model) -> KitWindowView {
-    let part = part_label(model.editing());
-    let sound = model
-        .sound(model.editing())
-        .map_or("the keyboard's sound", |patch| patch.name.as_str());
+    let sound = model.sound(model.editing());
     let drums = layers::drums(model);
     let status = drums.then(|| kit_status(model)).flatten();
     KitWindowView {
-        title: format!("{part} · {sound}"),
+        part: u8::try_from(model.editing()).unwrap_or_default(),
+        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        category: sound
+            .map(|patch| patch.category.name().into())
+            .unwrap_or_default(),
         kit: (drums && status.is_none()).then(|| kit_view(model)),
         status,
         edited: drums && !model.edited().kit.edits.is_empty(),

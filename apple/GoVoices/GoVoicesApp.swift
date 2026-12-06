@@ -59,6 +59,12 @@ struct GoVoicesApp: App {
                 }
                 Divider()
             }
+            CommandGroup(before: .windowList) {
+                // The part being edited's: a kit's, or a sound's layers.
+                OpenWindowButton(title: core.view.editingKit ? "Drum Kit Editor" : "Layers Editor", id: EditorWindow.id)
+                    .keyboardShortcut("l", modifiers: .command)
+                Divider()
+            }
             CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
             CommandGroup(replacing: .help) {
                 OpenWindowButton(title: "Go:Voices Help", id: "help")
@@ -84,8 +90,8 @@ struct GoVoicesApp: App {
         }
         .defaultSize(width: 940, height: 760)
 
-        Window("Drum Kit", id: KitWindow.id) {
-            KitWindow(view: core.view, send: core.update)
+        Window("Editor", id: EditorWindow.id) {
+            EditorWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1080, height: 780)
