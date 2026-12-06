@@ -1,6 +1,7 @@
-/* Go:Voices' look, after the app's (apple/GoVoices/Design/Theme.swift):
-   dark panels, the keyboard's red, dotted silver and wine pads, Quicksand
-   labels, JetBrains Mono readouts, fills rather than borders. */
+/* Go:Voices' colours and type, after the app's
+   (apple/GoVoices/Design/Theme.swift): dark panels, the keyboard's red,
+   Quicksand labels, JetBrains Mono readouts, fills rather than borders.
+   The pads' textures stay in the app. */
 
 @font-face { font-family: "Space Grotesk"; src: url("../assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Quicksand"; src: url("../assets/fonts/Quicksand-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
@@ -18,12 +19,6 @@
   --gv-dim: #A3A3A3;
   --gv-faint: #5E5E5E;
   --gv-link: #FF4D4D;
-  --gv-silver: #9C9C9C;
-  --gv-silver-dots: #808080;
-  --gv-on-silver: #1A1A1A;
-  --gv-wine: #4A1418;
-  --gv-wine-dots: #6A2228;
-  --gv-on-wine-dim: #C29A9D;
   --gv-radius: 4px;
   --md-text-font: "Space Grotesk";
   --md-code-font: "JetBrains Mono";
@@ -90,19 +85,10 @@
   background: transparent;
 }
 
-/* The page you're on is picked out like a silver pad. */
+/* The page you're on: full text colour and a little weight, no fill. */
 .md-nav__link--active,
 .md-nav--primary .md-nav__item--active > .md-nav__link--active {
-  color: var(--gv-on-silver) !important;
-  background-color: var(--gv-silver);
-  background-image:
-    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px),
-    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px);
-  background-size: 3px 6px;
-  background-position: 0 0, 1.5px 3px;
-  border-radius: var(--gv-radius);
-  padding: 0.15rem 0.45rem;
-  margin-left: -0.45rem;
+  color: var(--gv-text) !important;
   font-weight: 600;
 }
 .md-nav__link:not(.md-nav__link--active):hover { color: var(--gv-text); }
@@ -148,7 +134,7 @@
   text-transform: uppercase;
   color: var(--gv-dim);
 }
-.md-typeset .admonition-title::before, .md-typeset summary::before { background-color: var(--gv-silver) !important; }
+.md-typeset .admonition-title::before, .md-typeset summary::before { background-color: var(--gv-dim) !important; }
 .md-typeset .warning > .admonition-title::before { background-color: var(--gv-link) !important; }
 
 /* Code and readouts set into the page, as a readout into a card. */
@@ -201,53 +187,37 @@
   border-radius: var(--gv-radius);
 }
 
-/* Buttons as the keyboard's pads: red, and silver. */
+/* Buttons: plain fills, the red one for the main action. */
 .md-typeset .md-button {
   border: none;
   border-radius: var(--gv-radius);
-  font-family: "Quicksand", sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-  padding: 0.7em 1.6em;
-  color: var(--gv-on-silver);
-  background-color: var(--gv-silver);
-  background-image:
-    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px),
-    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px);
-  background-size: 3px 6px;
-  background-position: 0 0, 1.5px 3px;
-  transition: filter 0.15s;
-}
-.md-typeset .md-button--primary {
-  color: #FFFFFF;
-  background-color: var(--gv-red);
-  background-image:
-    radial-gradient(circle, #C21E24 0.6px, transparent 0.75px),
-    radial-gradient(circle, #C21E24 0.6px, transparent 0.75px);
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.55em 1.3em;
+  color: var(--gv-text);
+  background: var(--gv-control);
+  transition: background 0.15s;
 }
 .md-typeset .md-button:hover, .md-typeset .md-button:focus {
-  color: inherit;
-  background-color: inherit;
-  filter: brightness(1.12);
+  color: var(--gv-text);
+  background: var(--gv-control-pressed);
 }
-.md-typeset .md-button--primary:hover { color: #FFFFFF; background-color: var(--gv-red); }
-.md-typeset .md-button:not(.md-button--primary):hover { color: var(--gv-on-silver); background-color: var(--gv-silver); }
+.md-typeset .md-button--primary { color: #FFFFFF; background: var(--gv-red); }
+.md-typeset .md-button--primary:hover, .md-typeset .md-button--primary:focus { color: #FFFFFF; background: #C81F26; }
 
 /* Screenshots sit on the page as the app's window does: no frame added. */
 .md-typeset img { border-radius: var(--gv-radius); }
 
-/* The home page: the icon, the pitch, the two pads, the window. */
+/* The home page: the icon, the pitch, the two buttons, the window. */
 .gv-hero { text-align: center; padding: 1.5rem 0 0.5rem; }
-.gv-hero__icon { width: 5.5rem; height: 5.5rem; border-radius: 22% !important; }
+.gv-hero__icon { width: 4.5rem; height: 4.5rem; border-radius: 22% !important; }
 .md-typeset .gv-hero h1 { font-size: 2.6rem; margin: 0.6rem 0 0.4rem; }
 .gv-hero__lead { max-width: 34rem; margin: 0 auto 1.4rem !important; color: var(--gv-dim); font-size: 0.95rem; }
 .gv-hero__buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.8rem; }
 .gv-hero__buttons .md-button { margin: 0 !important; }
 .gv-hero__shot { width: 100%; }
 
-/* Feature tiles: one pad each, with a crop of its screenshot. */
+/* Feature tiles: a panel each, with a crop of its screenshot. */
 .gv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.8rem; margin: 1rem 0 2rem; }
 .md-typeset a.gv-tile {
   display: flex;
