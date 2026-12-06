@@ -13,6 +13,6 @@ The keyboard button opens a sheet with settings for the keyboard as a whole:
 
 ## The app
 
-- **Text size:** View › Text Size, Comfortable or Compact (⌘− and ⌘+).
-- **Theme:** View › Theme, Red (like the keyboard's body) or Dark.
+- **Text size:** View › Text Size, Comfortable or Compact (⌘− and ⌘=, or ⌘+).
+- **Theme:** View › Theme, Red (like the keyboard's body) or Dark. See [Make it yours](getting-started.md#make-it-yours).
 - **Help and About** are in the Help and app menus (⌘?).

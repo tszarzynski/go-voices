@@ -36,3 +36,12 @@ Everything you set up is remembered between launches, and sent to the keyboard a
 
 !!! tip
     Hover over a tab or a knob in the app to see what it changes. **Help › Go:Voices Help** (⌘?) has a short guide too.
+
+## Make it yours
+
+Two choices in the View menu change how the app looks, and it keeps them between launches:
+
+- **Theme:** Red, like the keyboard's body, or Dark. Only the frame around the panels changes. In Dark, the selected part's amber is turned down a little so it doesn't glare.
+- **Text Size:** Comfortable, or Compact to fit more on a smaller screen. ⌘− makes it smaller and ⌘= bigger (⌘+ works too).
+
+![The same preset in both themes: on the left the Red theme, with a red frame around the lanes, the sidebar and the presets; on the right the Dark theme, with a dark frame and the selected part a slightly softer amber](../images/crops/themes.png)

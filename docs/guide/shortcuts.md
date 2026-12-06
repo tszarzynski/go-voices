@@ -11,5 +11,5 @@
 | ⌘N | New preset |
 | ⌘S | Save the preset |
 | ⌘⇧S | Save as a new preset |
-| ⌘− / ⌘+ | Smaller / larger text |
+| ⌘− / ⌘= | Smaller / larger text (⌘+ works too) |
 | ⌘? | Help |
