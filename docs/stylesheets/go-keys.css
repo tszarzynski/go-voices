@@ -519,3 +519,11 @@
 }
 /* A little more room around a screenshot than around a paragraph. */
 .md-typeset p:has(> img[src*="images/go-voices-"]) { margin: 1.8em 0 2em; }
+
+/* The column centred on the window, as Rex's is, whatever the sidebar
+   takes; never closer to the sidebar than 4.5rem. (2.4rem of padding
+   plus the 12.1rem sidebar come before it.) */
+@media screen and (min-width: 76.25em) {
+  .md-content { margin-left: max(4.5rem, calc(50vw - 16.5rem - 14.5rem)); margin-right: 0; }
+  .md-content:has(.gv-hero) { margin-left: max(4.5rem, calc(50vw - 22rem - 14.5rem)); }
+}
