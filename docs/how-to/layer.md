@@ -7,7 +7,7 @@
 
 Both lanes now cover every key, one above the other:
 
-![The lanes with Vintage EP on part 1, lit, and Snug Bass on part 2, both on all keys, one above the other](../images/crops/layer-lanes.png){ width="702" }
+![The lanes with Vintage EP on part 1, lit, and Snug Bass on part 2, both on all keys, one above the other](../images/crops/layer-lanes.png)
 
 !!! tip
     A slow attack keeps the pad out of the piano's way. In the Part tab's Envelope offset card, raise **Attack** so the pad swells in after each note.

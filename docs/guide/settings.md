@@ -4,7 +4,7 @@
 
 The keyboard button opens a sheet with settings for the keyboard as a whole:
 
-![The Keyboard sheet: Keyboards, with how to pair over Bluetooth and Open MIDI Setup; Playing, with the MIDI channel; Tempo, at 120 BPM; and Keys, with velocity, its curve, master tune and transpose](../images/crops/keyboard-sheet.png){ width="510" }
+![The Keyboard sheet: Keyboards, with how to pair over Bluetooth and Open MIDI Setup; Playing, with the MIDI channel; Tempo, at 120 BPM; and Keys, with velocity, its curve, master tune and transpose](../images/crops/keyboard-sheet.png)
 
 
 - **Keyboards:** the MIDI keyboards the app can see and which are connected, and Bluetooth pairing.

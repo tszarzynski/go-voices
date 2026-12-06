@@ -24,7 +24,7 @@ Pair the GO:KEYS in Audio MIDI Setup: choose Window › Show MIDI Studio, then C
 
 The keyboard button, top right, shows the connection: green with the keyboard's name once it's connected. Click it for the Keyboard sheet, where **Open MIDI Setup** takes you straight to Audio MIDI Setup.
 
-![The Keyboard sheet's Keyboards card: switch the keyboard on or connect it by USB; Bluetooth, with Open MIDI Setup](../images/crops/keyboard-bluetooth.png){ width="510" }
+![The Keyboard sheet's Keyboards card: switch the keyboard on or connect it by USB; Bluetooth, with Open MIDI Setup](../images/crops/keyboard-bluetooth.png)
 
 ## Play your first sound
 

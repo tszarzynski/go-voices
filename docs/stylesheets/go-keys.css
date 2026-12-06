@@ -519,9 +519,9 @@
 /* A little more room around a screenshot than around a paragraph. */
 .md-typeset p:has(> img[src*="images/go-voices-"]),
 .md-typeset p:has(> img[src*="images/crops/"]) { margin: 1.8em 0 2em; }
-/* A close-up at its own size (half its pixels, for sharp screens), never
-   wider than the column. */
-.md-typeset img[src*="images/crops/"] { max-width: 100%; height: auto; }
+/* A close-up across the column, its surroundings dimmed so what the
+   page talks about stands out. */
+.md-typeset img[src*="images/crops/"] { display: block; width: 100%; height: auto; border-radius: 6px; }
 
 /* The column centred on the window, as Rex's is, whatever the sidebar
    takes; never closer to the sidebar than 4.5rem. (2.4rem of padding
