@@ -559,9 +559,9 @@ const STRUCTURES: [(&str, &str); 10] = [
 /// by its name.
 const OFFERED_TARGETS: [i16; 12] = [0, 1, 2, 3, 4, 5, 9, 11, 13, 17, 7, 8];
 
-/// The LFO wave that plays the step LFO's pattern, in [`LFO_WAVES`].
+/// The LFO wave that plays the step LFO's pattern, in `LFO_WAVES`.
 pub const STEP_WAVE: i16 = 12;
-/// The LFO wave that ignores the rate, in [`LFO_WAVES`].
+/// The LFO wave that ignores the rate, in `LFO_WAVES`.
 const CHAOS_WAVE: i16 = 10;
 
 /// The LFO waves, by value.

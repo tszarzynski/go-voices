@@ -20,7 +20,6 @@ pub mod codec;
 pub mod go_keys;
 /// A part's drum kit, a sound on each key, which the Kit editor changes.
 pub mod kit;
-/// A sound's layers, which the Layers editor changes.
 pub mod layer;
 mod layers;
 /// The multi-effects the app offers, and how their settings are written.
@@ -29,11 +28,10 @@ pub mod mfx;
 pub mod part;
 mod parts;
 mod roland;
-/// What the app keeps between launches, and the effects that keep it.
 pub mod settings;
 mod view;
 
-pub use app::{Answer, Effect, Event, GoVoices, Model, Place, Platform};
+pub use app::{Answer, DEFAULT_SOUND, Effect, Event, GoVoices, Model, Place, Platform};
 pub use catalogue::{Bank, Category};
 pub use crux_core::Core;
 /// MIDI and Bluetooth operations, from [`crux_midi`].

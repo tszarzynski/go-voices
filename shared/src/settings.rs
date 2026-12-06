@@ -255,7 +255,7 @@ impl LayerEdit {
 }
 
 impl From<(Place, (u8, u8))> for LayerEdit {
-    /// A changed byte as [`Layers`] keeps it: where, its value and what it
+    /// A changed byte as a part's `Layers` keep it: where, its value and what it
     /// was.
     fn from(((block, index), (value, was)): (Place, (u8, u8))) -> Self {
         Self {
@@ -268,7 +268,7 @@ impl From<(Place, (u8, u8))> for LayerEdit {
 }
 
 impl From<LayerEdit> for (Place, (u8, u8)) {
-    /// As [`Layers`] keeps it.
+    /// As a part's `Layers` keep it.
     fn from(edit: LayerEdit) -> Self {
         ((edit.block, edit.index), (edit.value, edit.was))
     }
