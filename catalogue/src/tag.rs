@@ -5,6 +5,8 @@
 
 use facet::Facet;
 
+use alloc::string::String;
+
 use crate::Category;
 use serde::{Deserialize, Serialize};
 
@@ -137,6 +139,20 @@ impl Tag {
             .iter()
             .any(|part| has(part)),
         }
+    }
+
+    /// The first three of `tags`, as a sound's row shows them:
+    /// `TB-303 · Saw`.
+    #[must_use]
+    pub fn text<'a>(tags: impl IntoIterator<Item = &'a Self>) -> String {
+        let mut text = String::new();
+        for (index, tag) in tags.into_iter().take(3).enumerate() {
+            if index > 0 {
+                text.push_str(" · ");
+            }
+            text.push_str(tag.name());
+        }
+        text
     }
 
     /// Whether a sound filed as `category` carries it, whatever its waves.

@@ -51,9 +51,20 @@ pub struct Catalogue {
     patches: Vec<Patch>,
     /// Each patch's id by its bank select (MSB, LSB) and program.
     ids: BTreeMap<(u8, u8, u8), usize>,
+    /// How many patches carry each tag, in `Tag::ALL`'s order.
+    tag_counts: [usize; Tag::ALL.len()],
 }
 
 impl Catalogue {
+    /// How many patches carry `tag`: counted once, as the tags are given.
+    #[must_use]
+    pub fn tag_count(&self, tag: Tag) -> usize {
+        Tag::ALL
+            .iter()
+            .position(|&each| each == tag)
+            .map_or(0, |index| self.tag_counts[index])
+    }
+
     /// The built-in catalogue.
     ///
     /// # Panics
@@ -95,7 +106,11 @@ impl Catalogue {
         for (id, patch) in patches.iter().enumerate() {
             ids.entry((patch.msb, patch.lsb, patch.pc)).or_insert(id);
         }
-        Ok(Self { patches, ids })
+        Ok(Self {
+            patches,
+            ids,
+            tag_counts: [0; Tag::ALL.len()],
+        })
     }
 
     /// Gives each patch in `tsv` (MSB, LSB, program, wave numbers) its
@@ -129,7 +144,15 @@ impl Catalogue {
                         || patch.wave_names.iter().any(|wave| tag.of(wave))
                 })
                 .collect();
+            patch.tags_text = Tag::text(&patch.tags);
             patch.waves = numbers;
+        }
+        for (count, tag) in self.tag_counts.iter_mut().zip(Tag::ALL) {
+            *count = self
+                .patches
+                .iter()
+                .filter(|patch| patch.tags.contains(&tag))
+                .count();
         }
     }
 
@@ -233,6 +256,10 @@ mod tests {
             .map(|p| p.name.as_str())
             .collect();
         assert_eq!(missing.len(), 6, "{missing:?}");
+        for tag in Tag::ALL {
+            let carried = catalogue.patches().iter().filter(|p| p.tags.contains(&tag));
+            assert_eq!(catalogue.tag_count(tag), carried.count(), "{tag:?}");
+        }
         assert!(
             catalogue
                 .patches()

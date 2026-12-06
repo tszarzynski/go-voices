@@ -197,15 +197,7 @@ pub(super) const fn search_scope(place: Place) -> &'static str {
 pub(super) fn tag_places(model: &Model) -> Vec<PlaceView> {
     catalogue::Tag::ALL
         .into_iter()
-        .map(|tag| {
-            let count = model
-                .catalogue
-                .patches()
-                .iter()
-                .filter(|patch| patch.tags.contains(&tag))
-                .count();
-            place_view(model, Place::Tag(tag), count)
-        })
+        .map(|tag| place_view(model, Place::Tag(tag), model.catalogue.tag_count(tag)))
         .collect()
 }
 
@@ -220,14 +212,13 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
         id: row_id(id),
         name: patch.name.clone(),
         address: patch.address(),
-        tags: patch
-            .tags
-            .iter()
-            .filter(|&&tag| model.filters.place.tag() != Some(tag))
-            .take(3)
-            .map(|tag| tag.name())
-            .collect::<Vec<_>>()
-            .join(" · "),
+        // Not the tag the list shows: every row has it.
+        tags: match model.filters.place.tag() {
+            Some(shown) if patch.tags.contains(&shown) => {
+                catalogue::Tag::text(patch.tags.iter().filter(|&&tag| tag != shown))
+            }
+            _ => patch.tags_text.clone(),
+        },
         category: if ungrouped {
             patch.category.name().into()
         } else {

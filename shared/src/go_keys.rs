@@ -1098,6 +1098,7 @@ mod tests {
             waves: Vec::new(),
             wave_names: Vec::new(),
             tags: Vec::new(),
+            tags_text: String::new(),
             missing: false,
         };
         assert_eq!(
