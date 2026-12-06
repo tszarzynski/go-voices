@@ -18,19 +18,11 @@ theme:
   # The app's own fonts, bundled (docs/assets/fonts, SIL OFL), not Google's.
   font: false
   # Both dark, as the app's two themes: Red (the keyboard's body) and Dark.
+  # Dark, as the app; the header the panel grey of its strips.
   palette:
-    - scheme: slate
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/circle-half-full
-        name: Dark theme
-    - scheme: slate
-      primary: black
-      accent: custom
-      toggle:
-        icon: material/circle-slice-8
-        name: Red theme
+    scheme: slate
+    primary: custom
+    accent: custom
   features:
     - navigation.indexes
     - navigation.sections
