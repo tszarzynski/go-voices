@@ -7,9 +7,8 @@ import AppKit
 
 let midiLog = Logger(subsystem: "com.tszarzynski.govoices", category: "midi")
 
-/// The core's effects, over CoreMIDI, timers and `UserDefaults`. Adapted
-/// from chord-detector's `MidiShell`; it adds sending, pairing on iOS and
-/// settings.
+/// The core's effects, over CoreMIDI, timers and `UserDefaults`: sending,
+/// pairing on iOS and settings among them.
 ///
 /// It only moves packets: what arrives goes to the core as raw Universal
 /// MIDI Packet words, and what the core transmits is UMP words already,

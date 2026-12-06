@@ -21,12 +21,11 @@ unsafe_code = "forbid"
 [workspace.dependencies]
 anyhow = "1.0.104"
 boltffi = "=0.30.1"
-# The same crux_core as chord-detector: the no_std spike
-# (redbadger/crux#627, branch spike/no-std). Move it with chord-detector's.
+# crux_core's no_std spike (redbadger/crux#627, branch spike/no-std).
 crux_core = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false, features = ["crux_macros"] }
 # Its timers: crux-midi paces sending with them.
 crux_time = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false }
-# Shared with chord-detector: github.com/tszarzynski/crux-midi.
+# MIDI devices and connections, its own crate.
 crux_midi = { package = "crux-midi", git = "https://github.com/tszarzynski/crux-midi", tag = "v0.2.0", default-features = false }
 # The lists of every setting and part (`EnumIter`), no_std.
 strum = { version = "0.27", default-features = false, features = ["derive"] }
