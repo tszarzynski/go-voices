@@ -503,3 +503,10 @@
 .md-typeset img[src$="go-voices-layers-editor.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
 .md-typeset img[src$="go-voices-drum-kit.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
 .md-typeset img[src$="go-voices-effects.png"] { width: 111.91%; margin: -4.04% 0 -7.87% -5.96%; }
+
+/* The layout from the window's left edge, as Rex's, not centred: the
+   sidebar about 3rem in, the column after it, the rest of the width
+   left empty on the right. */
+@media screen and (min-width: 76.25em) {
+  .md-main__inner.md-grid { max-width: none; margin-left: 0; margin-right: 0; padding-left: 2.4rem; }
+}
