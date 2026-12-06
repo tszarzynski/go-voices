@@ -41,7 +41,7 @@ The centre of the app, across the top: up to four parts, each a whole sound on i
 
 ### Edit panel
 
-Beside the list, for the selected part (⌘E opens or closes it). It has three tabs; hover a tab or a knob to see what it changes.
+Beside the list, for the selected part (⌘E opens or closes it). On the Mac it has two tabs, Part and Changed; the sound's layers, or a drum kit, are edited in a window of their own (below). Hover a tab or a knob to see what it changes.
 
 #### Part
 
@@ -55,9 +55,9 @@ How you play this part, kept when you pick another sound. Where the sound has it
 - **Offsets** on the sound's filter, envelope and vibrato
 - **Effect sends**
 
-#### Layers
+#### Layers Editor
 
-Edits the sound itself; it's reset when you pick another sound (keep edits in a preset). The app reads the sound from the keyboard first; with none connected, the tab offers **Connect keyboard**. On the Mac, layers have no tab: the Part tab says how many settings are changed and opens the **Layers Editor** (or ⌘L), a window beside the main one to keep open while you play. It follows the part being edited, with Compare and Reset of its own; for a part playing a drum kit, it's the Drum Kit Editor.
+Edits the sound itself; it's reset when you pick another sound (keep edits in a preset). A window beside the main one, to keep open while you play: the Part tab's **Open Layers Editor** opens it (it says how many settings are changed), as does ⌘L or the Window menu. It follows the part being edited, named as on its lane, with **Compare** and **Reset All Layers** of its own; for a part playing a drum kit, it's the Drum Kit Editor instead. The app reads the sound from the keyboard first, so it needs one connected.
 
 A **diagram of how the sound flows**, in three sections joined by arrows:
 
@@ -81,11 +81,11 @@ Click a block to show its settings below, in cards by what they do; right-click 
 
 **All layers** edits every playing layer at once: a knob moves each by the same amount, a choice sets each alike; the wave and the ranges stay each layer's own.
 
-#### Drum Kit
+#### Drum Kit Editor
 
-For a part playing a drum kit, the Part tab (or ⌘L) opens the **Drum Kit Editor** instead, beside the main one.
+For a part playing a drum kit, the Part tab's **Open Drum Kit Editor** (or ⌘L) opens the Drum Kit Editor instead, beside the main one.
 
-![The Drum Kit Editor on the 808 Kit: Follow Keys, Compare and Reset Drum Kit over the kit's keys laid out as the keyboard's, each drum's name written down its key and the hi-hats marked with choke group 1, C2 lit; beneath, C2 · 808 Kick 2 with Copy, Paste and Reset, and its four waves as cards (Wave 1 the TR808 Kick, edited, the rest off), each with its level, coarse, fine, pan and softest and hardest hits, then its Sound and Filter cards](docs/images/go-voices-drum-kit.png)
+![The Drum Kit Editor on part 1's 808 Kit, named as on its lane, with Follow Keys, Compare and Reset Drum Kit, over the kit's keys laid out as the keyboard's, each drum's name written down its key and the hi-hats marked with choke group 1, C2 lit; beneath, C2 · 808 Kick 2 with Copy, Paste and Reset, and its four waves as cards (Wave 1 the TR808 Kick, edited, the rest off), each with its level, coarse, fine, pan and softest and hardest hits, then its Sound and Filter cards](docs/images/go-voices-drum-kit.png)
 
 - **The kit's keys across the top**, laid out as the keyboard's, each with its drum written down it; scroll them with the mouse wheel. A key hit on the keyboard is shown (**Follow Keys** off keeps the key shown while you play). A number on a key is its **choke group**.
 - **Each key's four waves**, as cards: on or off, step through the waves or choose one by name, level, tune and pan; with **Waves by velocity** on, the softest and hardest hit each plays at. Waves the GO:KEYS hasn't are named as missing.

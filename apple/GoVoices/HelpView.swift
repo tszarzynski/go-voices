@@ -179,7 +179,7 @@ struct HelpView: View {
             point("Pair once.", pairing),
             point("Then it connects by itself.", "The keyboard button's light says how it's going:",
                   "Green: connected", "Amber: connecting", "Red: not connected"),
-            point("No keyboard yet?", "The Layers tab needs one to read the sound from. Its Connect keyboard button opens the keyboards."),
+            point("No keyboard yet?", "The Layers and Drum Kit Editors need one to read the sound from. The keyboard button connects one."),
             point("Channel 1,", "unless you pick another from the keyboard button."),
         ]),
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
@@ -234,7 +234,7 @@ struct HelpView: View {
             point("A sound is up to four layers", "(Roland calls them tones), mixed together.",
                   "Each has its own wave, pitch, filter and amp, two LFOs and a step LFO."),
             point("On the Mac,", "layers are edited in the Layers Editor, a window the Part tab opens (or ⌘L). Keep it open while you play: it follows the part you edit, and becomes the Drum Kit Editor when the part plays a kit."),
-            point("A layer's pad", "picks it in the Layers tab; an arrow runs to its blocks.",
+            point("A layer's pad", "picks it in the Layers Editor; an arrow runs to its blocks.",
                   "Power icon: switch it on or off (faded while off)",
                   "Headphones: play it alone while you shape it; switching a layer on or off brings the others back",
                   "Its menu copies, pastes or resets it",
