@@ -115,7 +115,7 @@ pub(super) fn set_control(
     // The reverb or chorus may now take the first part's sound's, or its
     // own again.
     if matches!(control, Control::ReverbType | Control::ChorusType) {
-        bytes.extend(outgoing::shared_sources(model));
+        bytes.extend(outgoing::shared_sources(model, false));
     }
     // The chorus turned up from none: the layers opened to it.
     if control == Control::ChorusSend && was == 0 {
@@ -390,7 +390,7 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
     let setup = settings::setup(model);
     match event {
         Event::SavePreset { name } => {
-            let id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
+            let id = settings::next_id(&model.presets);
             // Without a name, the one Save new suggests.
             let name = match name.trim() {
                 "" => view::preset_name(model),
@@ -399,9 +399,9 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
             model.presets.push(Preset { id, name, setup });
             model.loaded = Some(id);
             model.naming = false;
-            // Named to save it before something else: that, now.
+            // Named to save it before something else: kept, then that.
             if let Some(pending) = model.pending.take() {
-                return carry_on(model, pending);
+                return commit(model, Vec::new()).and(carry_on(model, pending));
             }
         }
         Event::UpdatePreset(id) => {
@@ -493,7 +493,7 @@ pub(super) fn unsaved(model: &mut Model, answer: Answer) -> Command<Effect, Even
             if let Some(preset) = model.preset_mut(id) {
                 preset.setup = setup;
             }
-            carry_on(model, pending)
+            commit(model, Vec::new()).and(carry_on(model, pending))
         }
     }
 }
@@ -535,6 +535,7 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     };
     let mut bytes = replace(model, &setup);
     model.loaded = Some(id);
+    model.fresh = None;
     bytes.extend(rewritten(model));
     commit(model, bytes)
 }
@@ -546,6 +547,7 @@ fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event>
     let mut bytes = replace(model, &Setup::clean());
     model.editing = 0;
     model.loaded = None;
+    model.fresh = sound;
     if let Some(id) = sound {
         model.parts[0].sound = Some(id);
         played(model, id);
@@ -567,6 +569,11 @@ fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
 /// replaced: the last ones' may be on the keyboard.
 fn rewritten(model: &Model) -> Vec<u8> {
     let mut bytes = everything(model);
+    // Where the chorus and reverb take theirs from, though neither is at
+    // Sound's: the last setup's source may still be on the keyboard.
+    if outgoing::shared_sources(model, false).is_empty() {
+        bytes.extend(outgoing::shared_sources(model, true));
+    }
     bytes.extend(go_keys::settings(
         Scope::Keyboard,
         &keyboard_settings(model, true),
@@ -608,9 +615,15 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
         return render();
     };
     model.stored = Stored::Read;
-    settings::restore(model, &settings);
+    let saved_early = settings::restore(model, &settings);
     model.note_preset_edited(&settings::setup(model));
     let classics = with_classics(model);
+    // Presets saved while they loaded, kept now they can be.
+    let classics = if saved_early {
+        classics.and(settings::save(&settings::snapshot(model)).build())
+    } else {
+        classics
+    };
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
@@ -789,6 +802,16 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     let command = if healed.is_empty() {
         command
     } else {
+        // The preset loaded, unchanged, is made whole with what plays: no
+        // change of the person's.
+        if !model.preset_edited
+            && let Some(id) = model.loaded
+        {
+            let setup = settings::setup(model);
+            if let Some(preset) = model.preset_mut(id) {
+                preset.setup = setup;
+            }
+        }
         command.and(commit(model, healed))
     };
     if changed {

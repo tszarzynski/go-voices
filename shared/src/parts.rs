@@ -45,7 +45,7 @@ pub struct Part {
     /// Its drum kit, when its sound is one.
     pub kit: Kit,
     /// Silenced: its level is 0 on the keyboard, whatever its setting.
-    /// Not kept between launches or in presets.
+    /// Kept between launches and in presets, as its other settings are.
     pub muted: bool,
     /// The only part heard: every other is silent while it's soloed. One
     /// at most; not kept between launches or in presets.
@@ -139,6 +139,8 @@ pub fn start(model: &mut Model, layout: Layout) {
             copy.edits = Edits::new();
             copy.layers = Layers::default();
             copy.kit = Kit::default();
+            copy.muted = false;
+            copy.soloed = false;
             copy
         });
         other.play_every_key();

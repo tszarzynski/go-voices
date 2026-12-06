@@ -313,12 +313,17 @@ fn clean_slate(patch: Vec<u8>, type_set: bool) -> Vec<u8> {
     bytes.extend(go_keys::effect_source(Unit::One, 1));
     // Effect 2: no part through it.
     bytes.extend(go_keys::effect_thru(Unit::Two));
-    // The reverb and chorus their own, once a type was set since launch.
+    // The reverb and chorus their own: with the parts, once a type was set
+    // since launch; else after them, as the last setup's may be on the
+    // keyboard.
     if type_set {
         bytes.extend(go_keys::shared_sources(None, None));
     }
     bytes.extend(go_keys::zone(1, Zone::FULL));
     bytes.extend(off_from(2));
+    if !type_set {
+        bytes.extend(go_keys::shared_sources(None, None));
+    }
     bytes.extend(keyboard_defaults());
     // Every effect the keyboard's own: Effect 1 and 2 the sounds', the
     // keyboard effect off.
@@ -597,4 +602,163 @@ fn revert_goes_back_to_the_preset_as_saved() {
     shell.send(Event::Revert);
     assert_eq!(shell.sent, []);
     assert_eq!(shell.view().layout.zones[0].sound, "JUNO Piano 1");
+}
+
+#[test]
+fn a_preset_after_one_with_sound_s_chorus_takes_its_own_again() {
+    // A: the chorus left to the first part's sound; B: the keyboard's own.
+    let mut shell = Shell::connected();
+    shell.send(Event::SetControl {
+        control: Control::ChorusType,
+        value: 2,
+    });
+    shell.send(Event::SavePreset { name: "A".into() });
+    shell.send(Event::SetControl {
+        control: Control::ChorusType,
+        value: 0,
+    });
+    shell.send(Event::SavePreset { name: "B".into() });
+    // A relaunch: no type set since, only recalled.
+    let mut shell = Shell::with_settings(shell.saved.clone());
+    shell.connect_keyboard();
+    shell.send(Event::Open(Place::Presets));
+    let presets = shell.view().presets.unwrap();
+    let (a, b) = (presets[0].id, presets[1].id);
+    shell.send(Event::RecallPreset(a));
+    shell.sent.clear();
+    shell.send(Event::RecallPreset(b));
+    assert!(sent_contains(&shell, &go_keys::shared_sources(None, None)));
+}
+
+#[test]
+fn a_preset_holding_part_of_a_value_stays_unchanged_once_made_whole() {
+    let mut shell = layers_read();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 292,
+    });
+    shell.send(Event::SavePreset {
+        name: "Wave".into(),
+    });
+    // As saved before values were kept whole: only the changed byte.
+    let mut saved = shell.saved.clone().unwrap();
+    for setup in [&mut saved.setup, &mut saved.presets[0].setup] {
+        setup.parts[0]
+            .layers
+            .retain(|edit| (edit.block, edit.index) == (1, 0x2F));
+    }
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.connect_keyboard();
+    relaunched.receive(sound_replies(1));
+    let loaded = relaunched.view().loaded.unwrap();
+    assert!(!loaded.edited, "made whole, not changed");
+    // Kept whole in the preset too.
+    let preset = &relaunched.saved.clone().unwrap().presets[0];
+    assert_eq!(preset.setup.parts[0].layers.len(), 4);
+}
+
+#[test]
+fn a_preset_kept_by_an_older_build_isn_t_changed_by_loading() {
+    let (shell, id) = with_a_preset();
+    let mut saved = shell.saved.unwrap();
+    // An older build kept a setting at its default, which this one leaves
+    // out.
+    for setup in [&mut saved.setup, &mut saved.presets[0].setup] {
+        setup.parts[0].edits.push(shared::part::Edit {
+            control: Control::Pan,
+            value: 64,
+        });
+    }
+    let mut relaunched = Shell::with_settings(Some(saved));
+    assert!(!relaunched.view().loaded.unwrap().edited, "at launch");
+    relaunched.send(Event::StartLayout(Layout::One));
+    relaunched.send(Event::Revert);
+    let loaded = relaunched.view().loaded.unwrap();
+    assert_eq!((loaded.id, loaded.edited), (id, false), "recalled");
+}
+
+#[test]
+fn new_with_a_sound_then_new_again_asks_nothing() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::NewPreset(Some(piano)));
+    shell.send(Event::NewPreset(None));
+    assert!(!shell.view().unsaved, "nothing changed since New");
+    assert_eq!(shell.view().layout.zones[0].sound, "88StageGrand");
+}
+
+#[test]
+fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    // A preset no longer there: asked about the changes first.
+    shell.send(Event::RecallPreset(999));
+    shell.send(Event::Unsaved(Answer::Save));
+    shell.saved = None;
+    shell.send(Event::SavePreset {
+        name: "Mine".into(),
+    });
+    let saved = shell.saved.clone().expect("kept");
+    assert_eq!(saved.presets[0].name, "Mine");
+    assert!(!shell.view().loaded.unwrap().edited);
+}
+
+#[test]
+fn presets_kept_without_ids_get_their_own() {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::SavePreset { name: "Two".into() });
+    let mut saved = shell.saved.clone().unwrap();
+    for preset in &mut saved.presets {
+        preset.id = 0;
+    }
+    saved.loaded = None;
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.send(Event::Open(Place::Presets));
+    let presets = relaunched.view().presets.unwrap();
+    assert_ne!(presets[0].id, presets[1].id);
+    relaunched.send(Event::DeletePreset(presets[0].id));
+    let left = relaunched.view().presets.unwrap();
+    assert_eq!(left.len(), 1, "only the one deleted");
+    assert_eq!(left[0].name, "Two");
+}
+
+#[test]
+fn a_preset_saved_while_settings_load_is_kept() {
+    let (kept, _) = with_a_preset();
+    let stored = kept.saved.unwrap();
+    let mut shell = Shell::start();
+    shell.send(Event::SavePreset {
+        name: "Early".into(),
+    });
+    let mut load = shell.load.take().unwrap();
+    let effects = shell
+        .core
+        .resolve(&mut load, StoredSettings(Some(stored.to_json())))
+        .unwrap();
+    shell.handle(effects);
+    shell.send(Event::Open(Place::Presets));
+    let names: Vec<String> = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .map(|p| p.name)
+        .collect();
+    assert_eq!(names, ["Gig", "Early"]);
+    let saved = shell.saved.clone().expect("kept");
+    assert_eq!(saved.presets.len(), 2);
+    assert_ne!(saved.presets[0].id, saved.presets[1].id);
+}
+
+#[test]
+fn a_split_from_a_soloed_part_gives_the_new_part_no_solo_or_mute() {
+    let mut shell = Shell::connected();
+    shell.send(Event::SoloPart(0));
+    shell.send(Event::MutePart(0));
+    shell.send(Event::StartLayout(Layout::Split));
+    let zones = shell.view().layout.zones;
+    assert_eq!(zones.len(), 2);
+    let flags: Vec<(bool, bool)> = zones.iter().map(|z| (z.muted, z.soloed)).collect();
+    assert_eq!(flags.iter().filter(|(_, soloed)| *soloed).count(), 1);
+    assert_eq!(flags.iter().filter(|(muted, _)| *muted).count(), 1);
 }

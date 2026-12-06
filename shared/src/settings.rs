@@ -5,7 +5,7 @@
 //! | [`LoadSettings`] | request | [`StoredSettings`] |
 //! | [`SaveSettings`] | notify  |                    |
 
-use alloc::{format, string::String, vec::Vec};
+use alloc::{collections::BTreeSet, format, string::String, vec::Vec};
 
 use crux_core::{
     Command, Request,
@@ -355,9 +355,21 @@ pub(crate) fn setup(model: &Model) -> Setup {
     }
 }
 
+/// The clean slate New starts from, playing `sound` (with none,
+/// [`DEFAULT_SOUND`]'s).
+pub(crate) fn clean(model: &Model, sound: Option<usize>) -> Setup {
+    let mut setup = Setup::clean();
+    if let Some(patch) = sound.and_then(|id| model.patch(id)) {
+        setup.parts[0].sound = Some(key(patch));
+    }
+    setup
+}
+
 /// Puts kept settings back into the model, leaving out what's no longer
-/// valid. A sound picked while they loaded stays.
-pub(crate) fn restore(model: &mut Model, settings: &Settings) {
+/// valid. A sound picked while they loaded stays, and presets saved
+/// meanwhile come after the kept ones: true if there were any, to keep
+/// them.
+pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     model.favourites = settings
         .favourites
         .iter()
@@ -372,7 +384,13 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
     if CHANNELS.contains(&settings.channel) {
         model.channel = settings.channel;
     }
-    model.presets.clone_from(&settings.presets);
+    let early = core::mem::take(&mut model.presets);
+    model.presets = kept_presets(model, &settings.presets);
+    let saved_early = !early.is_empty();
+    for preset in early {
+        let id = next_id(&model.presets);
+        model.presets.push(Preset { id, ..preset });
+    }
     model.added.clone_from(&settings.added);
     model.kit_follow = !settings.keys_still;
     model.loaded = settings
@@ -388,6 +406,49 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) {
         model.parts[0].kit = Kit::default();
     }
     model.refresh();
+    saved_early
+}
+
+/// The presets kept, each as this build would save it, so loading it
+/// leaves out nothing and it isn't changed by being recalled; any without
+/// an id of its own (unreadable, or another's) given a new one.
+fn kept_presets(model: &mut Model, kept: &[Preset]) -> Vec<Preset> {
+    let mut presets: Vec<Preset> = kept
+        .iter()
+        .map(|preset| Preset {
+            setup: normalized(model, &preset.setup),
+            ..preset.clone()
+        })
+        .collect();
+    let mut used = BTreeSet::new();
+    let mut next = next_id(&presets);
+    for preset in &mut presets {
+        if preset.id == 0 || !used.insert(preset.id) {
+            preset.id = next;
+            next += 1;
+        }
+    }
+    presets
+}
+
+/// An id no preset has: one past the highest, from 1.
+pub(crate) fn next_id(presets: &[Preset]) -> u32 {
+    presets
+        .iter()
+        .map(|preset| preset.id + 1)
+        .max()
+        .unwrap_or(1)
+}
+
+/// `setup` as this build plays and saves it: applied, then read back, with
+/// the model left as it was.
+fn normalized(model: &mut Model, setup: &Setup) -> Setup {
+    let parts = model.parts.clone();
+    let (editing, system) = (model.editing, model.system.clone());
+    apply(model, setup);
+    let normalized = self::setup(model);
+    (model.parts, model.editing, model.system) = (parts, editing, system);
+    normalized
 }
 
 /// Makes the model play `setup`, leaving out what's no longer valid. Each

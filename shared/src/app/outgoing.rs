@@ -170,7 +170,7 @@ pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
                 .flat_map(|unit| effect_channel(model, unit)),
         )
         .collect();
-    bytes.extend(shared_sources(model));
+    bytes.extend(shared_sources(model, false));
     bytes.extend(solo(model));
     bytes
 }
@@ -187,9 +187,10 @@ pub(super) fn solo(model: &Model) -> Vec<u8> {
 
 /// Where the chorus and reverb take their type and settings from: the part
 /// playing the first part, for one set to Sound's; else their own. Written
-/// only with one at Sound's or either type set since launch: the keyboard
-/// keeps its own otherwise.
-pub(super) fn shared_sources(model: &Model) -> Vec<u8> {
+/// with `all` (a whole setup replacing another, whose may be on the
+/// keyboard), or with one at Sound's or either type set since launch: the
+/// keyboard keeps its own otherwise.
+pub(super) fn shared_sources(model: &Model, all: bool) -> Vec<u8> {
     let sound_s = |control: Control, value: i16| {
         (model.value(control) == value && !model.parts.is_empty()).then(|| parts::number(0))
     };
@@ -198,7 +199,7 @@ pub(super) fn shared_sources(model: &Model) -> Vec<u8> {
     let touched = [Control::ChorusType, Control::ReverbType]
         .iter()
         .any(|control| model.touched.contains(control));
-    if chorus.is_none() && reverb.is_none() && !touched {
+    if chorus.is_none() && reverb.is_none() && !touched && !all {
         return Vec::new();
     }
     go_keys::shared_sources(chorus, reverb)

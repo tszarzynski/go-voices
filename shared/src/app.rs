@@ -503,6 +503,9 @@ pub struct Model {
     /// The loaded preset differs from what's playing: worked out once a
     /// change, not every render.
     pub(crate) preset_edited: bool,
+    /// The sound New last started with, if not [`DEFAULT_SOUND`]: what's
+    /// playing is unchanged while it's still that alone.
+    pub(crate) fresh: Option<usize>,
     /// A new preset's name is asked for.
     pub(crate) naming: bool,
     /// What waits for the answer about unsaved changes: asked about, or
@@ -558,6 +561,7 @@ impl Default for Model {
             added: Vec::new(),
             loaded: None,
             preset_edited: false,
+            fresh: None,
             naming: false,
             pending: None,
             favourites: BTreeSet::new(),
@@ -716,8 +720,8 @@ impl Model {
     }
 
     /// Whether what's playing has changes not kept in a preset: the preset
-    /// loaded is edited, or with none, it isn't the clean slate New starts
-    /// nor the first launch's, which has no sound picked.
+    /// loaded is edited, or with none, it isn't the clean slate New started
+    /// (with its sound) nor the first launch's, which has no sound picked.
     pub(crate) fn unsaved(&self) -> bool {
         self.loaded().map_or_else(
             || {
@@ -726,7 +730,7 @@ impl Model {
                     parts: Vec::from([PartSetup::default()]),
                     system_edits: Vec::new(),
                 };
-                setup != Setup::clean() && setup != first
+                setup != settings::clean(self, self.fresh) && setup != first
             },
             |(_, edited)| edited,
         )
