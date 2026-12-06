@@ -158,6 +158,8 @@ struct TargetBar: View {
     /// The search field has the keyboard: ⌘← and ⌘→ are its, then.
     var searching: FocusState<Bool>.Binding
     let send: (Event) -> Void
+    /// A knob has the keyboard: ↑ and ↓ are its, then.
+    @FocusedValue(\.knob) private var knob
 
     var body: some View {
         VStack(spacing: GoKeys.page) {
@@ -208,7 +210,8 @@ struct TargetBar: View {
     /// Off while searching: the keys move the field's cursor then.
     private func step(_ event: Event, key: KeyEquivalent, modifiers: EventModifiers) -> some View {
         Button(event == .next ? "Next sound" : "Previous sound") { send(event) }
-            .keyboardShortcut(searching.wrappedValue ? nil : KeyboardShortcut(key, modifiers: modifiers))
+            .keyboardShortcut(searching.wrappedValue || (knob == true && modifiers.isEmpty)
+                ? nil : KeyboardShortcut(key, modifiers: modifiers))
             .hiddenShortcut()
     }
 }

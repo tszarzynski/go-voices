@@ -4,9 +4,11 @@ import SwiftUI
 import AppKit
 #endif
 
-/// A knob for one setting: drag up or down to turn it, double-click (or
-/// double-tap) or use its menu to reset it. While turning, it sends at most
-/// every 40 ms, so a Bluetooth keyboard isn't flooded, then the final value.
+/// A knob for one setting: drag up or down to turn it (with ⇧, ten times
+/// finer), or click it and step it with ↑ and ↓ (⇧ for ten); double-click
+/// (or double-tap) or use its menu to reset it. While turning, it sends at
+/// most every 40 ms, so a Bluetooth keyboard isn't flooded, then the final
+/// value.
 struct Knob: View {
     let control: ControlView
     /// Its label over it; off in a table, whose column says it.
@@ -14,14 +16,19 @@ struct Knob: View {
     let set: (Int16) -> Void
     let reset: () -> Void
 
-    /// A turn under way: where it started and where it's at. Put back when
-    /// the drag ends or the system cancels it.
-    @GestureState private var turn: (start: Double, at: Double)?
+    /// A turn under way: where it's at, and how far the drag had gone when
+    /// it got there, so ⇧ pressed or let go midway doesn't jump. Put back
+    /// when the drag ends or the system cancels it.
+    @GestureState private var turn: (at: Double, dragged: CGFloat)?
     @State private var throttle = Throttle()
+    /// Clicked or turned: ↑ and ↓ step it.
+    @FocusState private var focused: Bool
 
     static var size: CGFloat { GoKeys.s(44) }
     /// Points of drag for the whole range.
     private static let travel: CGFloat = 160
+    /// How much finer a drag with ⇧ turns it.
+    private static let fine = 0.1
 
     var body: some View {
         VStack(spacing: GoKeys.tight) {
@@ -32,6 +39,17 @@ struct Knob: View {
                 // Before the editor's scrolling, which would take the drag.
                 .highPriorityGesture(drag)
                 .onTapGesture(count: 2, perform: reset)
+                .simultaneousGesture(TapGesture().onEnded { focused = true })
+                .focusable()
+                .focused($focused)
+                // Its own sign of having the keyboard, not the system's ring.
+                .focusEffectDisabled()
+                .focusedValue(\.knob, focused)
+                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                    let step = press.modifiers.contains(.shift) ? 10 : 1
+                    nudge(press.key == .upArrow ? step : -step)
+                    return .handled
+                }
                 .contextMenu {
                     Button("Reset", action: reset)
                     // Leaving it to the sound: a choice of its own, not a turn.
@@ -43,10 +61,13 @@ struct Knob: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .help(control.tooltip(isSound
-                ? "Drag up or down to set your own. Double-click to put it back."
+                ? "Drag up or down to set your own, with ⇧ for finer; or click it and use ↑ and ↓. "
+                    + "Double-click to put it back."
                 : control.soundValue == nil
-                ? "Drag up or down to change it. Double-click to put it back."
-                : "Drag up or down to change it. Double-click to put it back; right-click for Sound's."))
+                ? "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
+                    + "Double-click to put it back."
+                : "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
+                    + "Double-click to put it back; right-click for Sound's."))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -63,6 +84,21 @@ struct Knob: View {
 
     private var shown: Double { turn?.at ?? base }
 
+    /// Steps it by `steps`, from where it is (at Sound's, its lowest).
+    private func nudge(_ steps: Int) {
+        let value = Swift.min(Swift.max(Int(base) + steps, Int(control.min)), Int(control.max))
+        set(Int16(value))
+    }
+
+    /// ⇧ held: a drag turns it finer.
+    private static var isFine: Bool {
+        #if os(macOS)
+        NSEvent.modifierFlags.contains(.shift)
+        #else
+        false
+        #endif
+    }
+
     /// How far round, 0 to 1.
     private var fraction: Double {
         let span = Double(control.max) - Double(control.min)
@@ -73,9 +109,10 @@ struct Knob: View {
     /// at the keyboard's own), and a pointer.
     private var dial: some View {
         ZStack {
+            // Brighter while it has the keyboard.
             Circle()
                 .trim(from: 0, to: 0.75)
-                .stroke(GoKeys.line, style: StrokeStyle(lineWidth: GoKeys.s(4), lineCap: .round))
+                .stroke(focused ? GoKeys.dim : GoKeys.line, style: StrokeStyle(lineWidth: GoKeys.s(4), lineCap: .round))
                 .rotationEffect(.degrees(135))
             Circle()
                 .trim(from: 0, to: 0.75 * fraction)
@@ -96,14 +133,20 @@ struct Knob: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 1)
             .updating($turn) { gesture, turn, _ in
-                let start = turn?.start ?? base
+                // From where the last step left it: ⇧ can change midway.
+                let (at, dragged) = turn ?? (base, 0)
                 let span = Double(control.max) - Double(control.min)
-                let value = (start - gesture.translation.height / Self.travel * span)
+                let moved = gesture.translation.height - dragged
+                let scale = Self.isFine ? Self.fine : 1
+                let value = (at - moved / Self.travel * span * scale)
                     .clamped(Double(control.min), Double(control.max))
-                turn = (start, value)
+                turn = (value, gesture.translation.height)
                 throttle { set(Int16(value.rounded())) }
             }
-            .onEnded { _ in throttle.flush() }
+            .onEnded { _ in
+                throttle.flush()
+                focused = true
+            }
     }
 }
 
@@ -614,4 +657,9 @@ struct GridLayout: SwiftUI.Layout {
 
 extension Double {
     func clamped(_ low: Double, _ high: Double) -> Double { Swift.min(Swift.max(self, low), high) }
+}
+
+extension FocusedValues {
+    /// A knob has the keyboard: ↑ and ↓ are its, not the sound list's.
+    @Entry var knob: Bool?
 }
