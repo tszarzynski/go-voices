@@ -22,6 +22,11 @@ xattr -dr com.apple.quarantine /Applications/GoVoices.app
 
 Find sounds by bank and category, with favourites and recents. On the Mac, ↑ and ↓ (or ⌘← and ⌘→) step through the list.
 
+- **Tags:** every sound's waves were read from the keyboard, and tagged by the machine they come from (TB-303, Juno, Jupiter-8, SH-101 & SH-2, Moog, Oberheim, Prophet-5, D-50, JD-800, TR-808 & 909) or their kind (super saw, saw, square, sine, triangle, noise, pad, vocal). The tree lists each tag's sounds, and each sound shows its first tags.
+- **Search** matches names and categories first, then the waves a sound plays and its tags: "303" finds every sound built on TB-303 waves, whatever it's called.
+- **More Like This** (right-click a sound) lists the sounds built on the same waves, the most alike first.
+- **Silent sounds:** six JUNO-DS sounds (87·72·059–064) play only waves the GO:KEYS hasn't got; they're dimmed and marked.
+
 ### Arrangement
 
 The centre of the app, across the top: up to four parts, each a whole sound on its own keys, one numbered lane each.
@@ -133,11 +138,12 @@ What the app writes to the keyboard, and what we found by trying it, is in [docs
 
 | Path | What |
 |---|---|
-| `catalogue/` | The sounds (`data/patches.tsv`, and the drum kits read from the keyboard in `data/kits.tsv`), categories, banks, search. `no_std`. |
+| `catalogue/` | The sounds (`data/patches.tsv`, the drum kits read from the keyboard in `data/kits.tsv`, and each sound's waves in `data/sound-waves.tsv`), categories, banks, tags, search. `no_std`. |
 | `shared/` | The Crux core: the tree of places, search, selection, favourites and recents, the parts and their keys, the Edit panel's settings and their SysEx, saved settings, the view model. |
 | `shared_ffi/` | BoltFFI bridge and Swift type generator. |
 | `apple/` | SwiftUI app for macOS 15 (XcodeGen). iPhone and iPad are parked: their code stays, unbuilt. |
 | `tools/import-sounds/` | Rebuilds `patches.tsv` from `GO-sounds.md`. |
+| `tools/probes/sounds.py` | Reads every sound's layers and waves from a connected keyboard (about 13 minutes) into `sound-index.json`; `tools/catalogue/sound_waves.py` turns that into `sound-waves.tsv`. |
 
 ## Building
 

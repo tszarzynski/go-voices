@@ -184,7 +184,11 @@ struct HelpView: View {
         ]),
         Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
-            point("Search", "finds sounds by name in whatever is listed."),
+            point("Tags", "under the banks list the sounds built on a machine's waves (TB-303, Juno, Jupiter-8 …) or a kind of wave (super saw, noise, pad, vocal …).",
+                  "Each sound shows its first tags beside its name, where there's room."),
+            point("Search", "finds sounds by name in whatever is listed, then by the waves they play and their tags: “303”, “juno”, “noise”."),
+            point("More Like This", "(\(Wording.menu) a sound) lists the sounds built on the same waves, the most alike first."),
+            point("A dimmed sound", "plays waves the GO:KEYS hasn't got: it's silent here."),
             point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps).",
                   "Notes you're holding keep their sound."),
             point("Star a sound", "to keep it in Favourites."),
