@@ -391,8 +391,9 @@
 
 /* Previous and next, closing the page's column. */
 .gv-pager { display: flex; gap: 1rem; margin-top: 4rem; }
+/* Each half the column, never the whole width, even when it's alone. */
 .md-typeset a.gv-pager__link {
-  flex: 1;
+  flex: 0 1 calc(50% - 0.5rem);
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -403,8 +404,7 @@
   transition: background 0.15s;
 }
 .md-typeset a.gv-pager__link:hover { background: var(--gv-control); color: var(--gv-text); }
-.gv-pager__link--next { text-align: right; }
-.gv-pager__link--next:only-child { margin-left: auto; flex: 0 1 50%; }
+.md-typeset a.gv-pager__link--next { text-align: right; margin-left: auto; }
 .gv-pager__direction { font-size: 0.62rem; color: var(--gv-dim); }
 .gv-pager__title { font-family: "Quicksand", sans-serif; font-weight: 700; font-size: 0.8rem; }
 .md-typeset .gv-notice { margin-top: 2.4rem; font-size: 0.6rem; line-height: 1.5; color: var(--md-default-fg-color--lighter); }
@@ -426,3 +426,56 @@
   /* Room under the last page, so it can scroll clear of the fade. */
   .md-sidebar--primary .md-sidebar__inner { padding-bottom: 3rem; }
 }
+
+/* ---------------------------------------------------------------------
+   Search: a panel clearly over a darkened page; each result a title and a
+   few lines that fade out, matches in red without an underline.
+   --------------------------------------------------------------------- */
+@media screen and (min-width: 76.25em) {
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__overlay { background-color: rgba(0, 0, 0, 0.8); }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__output { box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5); }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__scrollwrap { max-height: 70vh; }
+  .md-search__scrollwrap { width: 100% !important; }
+}
+.md-search__scrollwrap { background-color: var(--gv-panel); scrollbar-width: none; }
+.md-search__scrollwrap::-webkit-scrollbar { display: none; }
+.md-search__input { font-size: 0.85rem; }
+.md-search__input::placeholder { color: var(--gv-dim); }
+.md-search-result__meta {
+  background: transparent;
+  color: var(--gv-dim);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.md-search-result__item { box-shadow: 0 -1px var(--gv-control); }
+.md-search-result__link:hover, .md-search-result__link:focus,
+.md-search-result__more > summary:hover > div, .md-search-result__more > summary:focus > div { background-color: var(--gv-control); }
+.md-search-result__more[open] > summary { background-color: var(--gv-panel); }
+.md-search-result__icon { color: var(--gv-faint); }
+.md-search-result .md-typeset h1 {
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--gv-text);
+}
+.md-search-result .md-typeset h2 { font-family: "Quicksand", sans-serif; color: var(--gv-text); }
+.md-search-result mark { color: var(--gv-link); text-decoration: none; font-weight: 600; }
+.md-search-result .md-typeset h1 mark, .md-search-result .md-typeset h2 mark { font-weight: inherit; }
+/* A few lines of each, fading out, not the whole section. */
+.md-search-result__article {
+  max-height: 7.2rem;
+  -webkit-mask-image: linear-gradient(to bottom, #000 4.8rem, transparent 7.2rem);
+  mask-image: linear-gradient(to bottom, #000 4.8rem, transparent 7.2rem);
+}
+.md-search-result__article h1 { margin-top: 0.7rem !important; }
+/* Steps inside a result as plain text, without the page's numbered squares. */
+.md-search-result .md-typeset ol { counter-reset: none; padding-left: 0; margin-left: 0; }
+.md-search-result .md-typeset ol > li { padding-left: 0; margin-left: 0; list-style: none; }
+.md-search-result .md-typeset ol > li::before { content: none !important; display: none !important; }
+.md-search-result .md-typeset ul { margin-left: 0.8rem; }
+.md-search-result .md-typeset { font-size: 0.68rem; }
+.md-search__scrollwrap { border-radius: 0 0 var(--gv-radius) var(--gv-radius); }
+/* The words you searched for, marked on the page you open from a result. */
+.md-typeset mark { background-color: rgba(224, 36, 43, 0.28); color: inherit; border-radius: 2px; box-decoration-break: clone; }
