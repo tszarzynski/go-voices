@@ -15,6 +15,8 @@ pub struct ViewModel {
     pub places: Vec<PlaceView>,
     /// The rest of the tree: each bank, and its categories.
     pub banks: Vec<BankNode>,
+    /// The tags, machines then kinds, each with its count.
+    pub tags: Vec<PlaceView>,
     /// Where the list is, e.g. `JUNO-DS › Organ`.
     pub place_title: String,
     /// What's typed in the search field.
@@ -133,6 +135,9 @@ pub struct RowView {
     pub name: String,
     /// Its address, `87·64·004`.
     pub address: String,
+    /// What it's built from, its first three tags: `TB-303 · Saw`; not the
+    /// tag the list shows.
+    pub tags: String,
     /// Its category's name, `Acoustic piano`, where the list isn't
     /// grouped by category (search results, Recent); otherwise empty.
     pub category: String,

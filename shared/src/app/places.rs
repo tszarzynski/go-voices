@@ -38,6 +38,8 @@ pub enum Place {
         /// The category.
         category: Category,
     },
+    /// The sounds with a tag: built on a machine's waves, or a kind's.
+    Tag(Tag),
 }
 
 impl Place {
@@ -46,7 +48,7 @@ impl Place {
     pub const fn bank(self) -> Option<Bank> {
         match self {
             Self::Bank(bank) | Self::Category { bank, .. } => Some(bank),
-            Self::All | Self::Favourites | Self::Recent | Self::Presets => None,
+            Self::All | Self::Favourites | Self::Recent | Self::Presets | Self::Tag(_) => None,
         }
     }
 
@@ -55,6 +57,15 @@ impl Place {
     pub const fn category(self) -> Option<Category> {
         match self {
             Self::Category { category, .. } => Some(category),
+            _ => None,
+        }
+    }
+
+    /// Its tag, if it's one.
+    #[must_use]
+    pub const fn tag(self) -> Option<Tag> {
+        match self {
+            Self::Tag(tag) => Some(tag),
             _ => None,
         }
     }

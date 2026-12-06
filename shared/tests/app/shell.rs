@@ -8,7 +8,7 @@ pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, Effect, EffectsView,
     Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Layout, PasteView, Place,
-    Platform, RouteView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    Platform, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},

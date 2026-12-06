@@ -8,7 +8,7 @@
 use alloc::{collections::BTreeSet, string::String, vec::Vec};
 use core::ops::RangeInclusive;
 
-use catalogue::{Bank, Catalogue, Category, Patch, Waves};
+use catalogue::{Bank, Catalogue, Category, Patch, Tag, Waves};
 use crux_core::{
     App, Command,
     macros::effect,

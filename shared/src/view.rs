@@ -81,6 +81,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         .map(|(place, count)| place_view(model, place, count))
         .collect(),
         banks: bank_nodes(model),
+        tags: tag_places(model),
         place_title: place_title(filters.place),
         query: filters.query.clone(),
         search_prompt: format!("Search {}", search_scope(filters.place)),

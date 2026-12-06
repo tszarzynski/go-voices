@@ -213,10 +213,20 @@ struct PatchRow: View {
                         .goKeys(.row, color: current ? GoKeys.selectedText : row.silent ? GoKeys.dim : GoKeys.text)
                         .fontWeight(current ? .semibold : .regular)
                         .lineLimit(1)
+                        // The name first: the tags get what's left.
+                        .layoutPriority(1)
                     if row.silent {
                         Text("Silent on the GO:KEYS").goKeys(.detail, color: GoKeys.dim).lineLimit(1)
                     }
                     Spacer(minLength: GoKeys.gap)
+                    if !row.tags.isEmpty {
+                        // All of them, or the first, or none: never cut short.
+                        ViewThatFits(in: .horizontal) {
+                            Text(row.tags).goKeys(.detail, color: GoKeys.dim).fixedSize()
+                            Text(firstTag).goKeys(.detail, color: GoKeys.dim).fixedSize()
+                            Color.clear.frame(width: 0, height: 0)
+                        }
+                    }
                     if !row.category.isEmpty {
                         Text(row.category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
                     }
@@ -240,6 +250,11 @@ struct PatchRow: View {
             Button("New with This Sound") { send(.newPreset(row.id)) }
         }
         .help(row.silent ? "\(row.name) plays waves the GO:KEYS hasn't (the JUNO-DS's own): it's silent here." : "")
+    }
+
+    /// The first of its tags, where all won't fit.
+    private var firstTag: String {
+        row.tags.components(separatedBy: " · ").first ?? row.tags
     }
 
     /// Room on the right for an overlay scroll bar.

@@ -39,7 +39,7 @@ fn place_ids(
         Place::Favourites => favourites.iter().copied().collect(),
         Place::Recent => recents.to_vec(),
         Place::Presets => Vec::new(),
-        Place::All | Place::Bank(_) | Place::Category { .. } => {
+        Place::All | Place::Bank(_) | Place::Category { .. } | Place::Tag(_) => {
             (0..catalogue.patches().len()).collect()
         }
     }
@@ -60,6 +60,7 @@ pub fn results(
             let patch = catalogue.get(id).filter(|patch| {
                 place.bank().is_none_or(|bank| patch.bank() == Some(bank))
                     && place.category().is_none_or(|c| patch.category == c)
+                    && place.tag().is_none_or(|tag| patch.tags.contains(&tag))
             })?;
             query.rank(patch).map(|rank| (rank, id))
         })

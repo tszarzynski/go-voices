@@ -219,3 +219,35 @@ fn favourites_and_recents_have_their_tabs() {
         Some("Star a sound to keep it here")
     );
 }
+
+#[test]
+fn a_tag_in_the_tree_lists_the_sounds_built_on_its_waves() {
+    let mut shell = Shell::with_settings(None);
+    let tags = shell.view().tags;
+    let tb = tags
+        .iter()
+        .find(|place| place.label == "TB-303")
+        .unwrap()
+        .clone();
+    assert_eq!(tags[0].label, "TB-303", "machines first");
+    shell.send(Event::Open(tb.place));
+    let view = shell.view();
+    assert_eq!(view.place_title, "Tags › TB-303");
+    let rows: Vec<&RowView> = view.sections.iter().flat_map(|s| &s.rows).collect();
+    assert_eq!(rows.len().to_string(), tb.count);
+    let catalogue = catalogue::Catalogue::builtin();
+    for row in &rows {
+        let patch = catalogue
+            .patches()
+            .iter()
+            .find(|p| p.name == row.name)
+            .unwrap();
+        assert!(patch.tags.contains(&catalogue::Tag::Tb303), "{}", row.name);
+        assert!(!row.tags.contains("TB-303"), "not the tag shown");
+    }
+    // Elsewhere, a row names its tags.
+    shell.send(Event::Open(Place::All));
+    shell.send(Event::Search("TB Dist Bs".into()));
+    let row = shell.view().sections[0].rows[0].clone();
+    assert!(row.tags.starts_with("TB-303"), "{}", row.tags);
+}

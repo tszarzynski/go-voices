@@ -2,7 +2,8 @@ import App
 import SwiftUI
 
 /// All sounds, Favourites and Recent, then each bank, which opens to show
-/// its categories. Tapping a place lists it; `opened` follows.
+/// its categories, then the tags. Tapping a place lists it; `opened`
+/// follows.
 struct PlaceTree: View {
     let view: ViewModel
     let send: (Event) -> Void
@@ -17,13 +18,7 @@ struct PlaceTree: View {
                 ForEach(view.places, id: \.place) { place in
                     TreeRow(place: place, icon: place.place.icon) { open(place) }
                 }
-                // As the list's category headings: small dim capitals, low
-                // in a row's height, close to what they head.
-                Text(caps: "Banks")
-                    .goKeys(.label, color: GoKeys.dim)
-                    .frame(height: GoKeys.row, alignment: .bottom)
-                    .padding(.horizontal, GoKeys.page)
-                    .accessibilityAddTraits(.isHeader)
+                heading("Banks")
                 ForEach(view.banks, id: \.bank.place) { node in
                     let bank = node.bank.place
                     let isOpen = expanded.contains(bank)
@@ -39,6 +34,11 @@ struct PlaceTree: View {
                         }
                     }
                 }
+                // What sounds are built from: machines, then kinds of wave.
+                heading("Tags")
+                ForEach(view.tags, id: \.place) { tag in
+                    TreeRow(place: tag, icon: "tag") { open(tag) }
+                }
             }
             .padding(.vertical, GoKeys.page)
         }
@@ -49,6 +49,16 @@ struct PlaceTree: View {
                 expanded.insert(node.bank.place)
             }
         }
+    }
+
+    /// As the list's category headings: small dim capitals, low in a row's
+    /// height, close to what they head.
+    private func heading(_ title: String) -> some View {
+        Text(caps: title)
+            .goKeys(.label, color: GoKeys.dim)
+            .frame(height: GoKeys.row, alignment: .bottom)
+            .padding(.horizontal, GoKeys.page)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func open(_ place: PlaceView) {
@@ -119,7 +129,7 @@ extension Place {
         case .favourites: "star"
         case .recent: "clock"
         case .presets: "square.stack"
-        case .bank, .category: nil
+        case .bank, .category, .tag: nil
         }
     }
 }

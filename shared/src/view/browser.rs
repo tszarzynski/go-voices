@@ -158,6 +158,7 @@ pub(super) const fn place_label(place: Place) -> &'static str {
         Place::Presets => "Presets",
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
+        Place::Tag(tag) => tag.name(),
     }
 }
 
@@ -165,6 +166,7 @@ pub(super) const fn place_label(place: Place) -> &'static str {
 pub(super) fn place_title(place: Place) -> String {
     match place {
         Place::Category { bank, category } => format!("{} › {}", bank.name(), category.name()),
+        Place::Tag(tag) => format!("Tags › {}", tag.name()),
         _ => place_label(place).into(),
     }
 }
@@ -178,7 +180,25 @@ pub(super) const fn search_scope(place: Place) -> &'static str {
         Place::Presets => "presets",
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
+        Place::Tag(tag) => tag.name(),
     }
+}
+
+/// The tags in the tree, machines first, each with how many sounds carry
+/// it.
+pub(super) fn tag_places(model: &Model) -> Vec<PlaceView> {
+    catalogue::Tag::ALL
+        .into_iter()
+        .map(|tag| {
+            let count = model
+                .catalogue
+                .patches()
+                .iter()
+                .filter(|patch| patch.tags.contains(&tag))
+                .count();
+            place_view(model, Place::Tag(tag), count)
+        })
+        .collect()
 }
 
 /// Sections by category while browsing; one section while searching (the
@@ -191,6 +211,14 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
         id: row_id(id),
         name: patch.name.clone(),
         address: patch.address(),
+        tags: patch
+            .tags
+            .iter()
+            .filter(|&&tag| model.filters.place.tag() != Some(tag))
+            .take(3)
+            .map(|tag| tag.name())
+            .collect::<Vec<_>>()
+            .join(" · "),
         category: if ungrouped {
             patch.category.name().into()
         } else {
