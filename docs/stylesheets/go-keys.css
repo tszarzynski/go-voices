@@ -71,9 +71,9 @@
 .md-typeset h1 { letter-spacing: 0.01em; }
 .md-typeset h2 { margin-top: 2em; }
 
-/* The sidebar's sections as the browser list's headings: small dim
-   semibold caps on a band of the panel grey, a little apart from the
-   links above. */
+/* The sidebar as the app's browser list: the pages in the text colour,
+   the sections as its headings, small dim semibold caps lined up with
+   the pages, a little apart from the ones above. */
 .md-nav--primary .md-nav__item--section > .md-nav__link,
 .md-nav__title,
 .md-nav--secondary > .md-nav__title {
@@ -83,24 +83,19 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--gv-dim) !important;
-  background: var(--gv-panel);
-  border-radius: var(--gv-radius);
+  background: transparent;
   box-shadow: none;
-  padding: 0.45rem 0.6rem 0.35rem;
-  margin: 1.1rem 0 0.4rem;
 }
-.md-nav--primary > .md-nav__title { margin-top: 0; }
-.md-nav--primary .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-left: 0.6rem; }
-.md-nav--primary > .md-nav__list > .md-nav__item:not(.md-nav__item--section) { padding-left: 0.6rem; }
+.md-nav--primary .md-nav__item--section > .md-nav__link { margin-top: 1.4rem; margin-bottom: 0.3rem; }
 
 /* The page you're on: full text colour and a little weight, no fill. */
 .md-nav__link--active,
 .md-nav--primary .md-nav__item--active > .md-nav__link--active {
-  color: var(--gv-text) !important;
+  color: #FFFFFF !important;
   font-weight: 600;
 }
-.md-nav__link:not(.md-nav__link--active):hover { color: var(--gv-text); }
-.md-nav__link { color: var(--gv-dim); }
+.md-nav__link:not(.md-nav__link--active):hover { color: #FFFFFF; }
+.md-nav__link { color: var(--gv-text); }
 
 /* Tables: a panel, no lines, every other row a shade lighter. */
 .md-typeset table:not([class]) {
@@ -227,8 +222,7 @@
 
 /* Feature tiles: a panel each, its picture set into it on the inset
    grey and held back a little, so the title reads first. Three across,
-   two on a narrower screen; the last one, if it's alone, the full width
-   with its picture beside its words. */
+   two on a narrower screen. */
 .gv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0 2rem; }
 @media (max-width: 76em) { .gv-tiles { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 30em) { .gv-tiles { grid-template-columns: 1fr; } }
@@ -262,10 +256,4 @@
   padding: 0.9rem 0.3rem 0.2rem;
 }
 .gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.3rem 0.35rem; line-height: 1.45; }
-.gv-tiles > .gv-tile:last-child:nth-child(3n+1) { grid-column: 1 / -1; display: grid; grid-template-columns: calc((100% - 2rem) / 3) 1fr; column-gap: 1rem; grid-template-rows: auto 1fr; }
-.gv-tiles > .gv-tile:last-child:nth-child(3n+1) .gv-tile__crop { grid-row: 1 / span 2; }
-.gv-tiles > .gv-tile:last-child:nth-child(3n+1) .gv-tile__title { padding-top: 0.6rem; }
-@media (max-width: 76em) {
-  .gv-tiles > .gv-tile:last-child:nth-child(3n+1) { display: flex; grid-column: auto; }
-  .gv-tiles > .gv-tile:last-child:nth-child(2n+1) { grid-column: 1 / -1; }
 }
