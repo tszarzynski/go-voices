@@ -253,3 +253,10 @@
 }
 .gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.3rem 0.35rem; line-height: 1.45; }
 }
+
+/* A heading's link mark: dim, red only under the pointer; none on the
+   front page's title. */
+.md-typeset .headerlink { color: var(--gv-faint); }
+.md-typeset .headerlink:hover, .md-typeset .headerlink:focus,
+.md-typeset :target > .headerlink { color: var(--gv-link); }
+.md-typeset .gv-hero .headerlink { display: none; }
