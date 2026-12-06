@@ -1,5 +1,7 @@
 # Building
 
+Go:Voices is open source: the code is on [GitHub](https://github.com/tszarzynski/go-voices), where you can also [report a problem](https://github.com/tszarzynski/go-voices/issues).
+
 ## What you need
 
 A Mac with:
