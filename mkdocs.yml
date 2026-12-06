@@ -1,0 +1,66 @@
+site_name: Go:Voices
+site_description: Browse, arrange and edit the sounds of a Roland GO:KEYS from your Mac.
+site_url: https://tszarzynski.github.io/go-voices/
+repo_url: https://github.com/tszarzynski/go-voices
+repo_name: tszarzynski/go-voices
+edit_uri: edit/main/docs/
+copyright: Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland.
+
+docs_dir: docs
+# The plans are working notes, kept in the repo but not published.
+exclude_docs: |
+  plans/
+
+theme:
+  name: material
+  font:
+    text: Space Grotesk
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: red
+      accent: red
+      toggle:
+        icon: material/weather-night
+        name: Dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: red
+      accent: red
+      toggle:
+        icon: material/weather-sunny
+        name: Light theme
+  features:
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - content.action.edit
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting started: guide/getting-started.md
+  - Using the app:
+      - Browse and search: guide/browse.md
+      - Arrangement: guide/arrangement.md
+      - Edit panel: guide/edit-panel.md
+      - Layers Editor: guide/layers-editor.md
+      - Drum Kit Editor: guide/drum-kit-editor.md
+      - Effects: guide/effects.md
+      - Presets: guide/presets.md
+      - Keyboard and app settings: guide/settings.md
+      - Keyboard shortcuts: guide/shortcuts.md
+  - Reference:
+      - The GO:KEYS over MIDI: go-keys-midi.md
+      - Release notes: releases/v1.0.0.md
+  - Development:
+      - Building: guide/building.md
+      - Acknowledgements: guide/acknowledgements.md

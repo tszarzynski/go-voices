@@ -28,3 +28,7 @@ check-nostd:
 # rebuild the catalogue from GO:Plus's list of sounds
 import-sounds source="../goplus/GO-sounds.md":
     cargo run -p import-sounds -- {{ source }} catalogue/data/patches.tsv
+
+# serve the documentation pages locally (MkDocs Material, through uv)
+docs:
+    uvx --with mkdocs-material==9.8.2 mkdocs serve

@@ -1,0 +1,64 @@
+# Layers Editor
+
+The Layers Editor edits the sound itself. Your edits are reset when you pick another sound, so [save a preset](presets.md) to keep them.
+
+![The Layers Editor on part 1's Monster Bass, with Compare and Reset All Layers; its four layer pads and All; the Wave, Pitch, Filter and Amp blocks with the LFOs and Step LFO, Mix and Modulation; and below, the selected wave's waveform with its gain and FXM](../images/go-voices-layers-editor.png)
+
+## Opening it
+
+It opens in its own window, so you can keep it beside the main one while you play. Open it with any of:
+
+- **Open Layers Editor** on the [Part tab](edit-panel.md#part). The button also says how many settings you've changed.
+- ⌘L
+- the Window menu
+
+It always shows the part you're editing, named as on its lane, and has its own **Compare** and **Reset All Layers** buttons. If the part plays a drum kit, you get the [Drum Kit Editor](drum-kit-editor.md) instead.
+
+!!! note
+    The app reads the sound from the keyboard before you edit it, so the keyboard needs to be connected.
+
+## The diagram
+
+The editor draws the sound as a diagram of how it flows, in three sections:
+
+1. **The layers.** A pad for each of the sound's layers (Roland calls them TONE 1–4). The power icon turns a layer on or off, the headphones play it on its own, and **All** edits every playing layer at once. A layer's menu copies, pastes (even from another sound) or resets it.
+2. **The selected layer's path:** Wave → Pitch → Filter → Amp, with its LFOs and Step LFO below. Each block sums up what it's doing.
+3. **Mix and Modulation** for the whole sound.
+
+Click a block to show its settings underneath, grouped into cards. Right-click a block to reset it.
+
+## Each layer
+
+- **Wave:** step through all 1,045 waves or search them by name, and set the wave's gain and FXM (the wave modulating itself, for grit).
+- **Pitch:** coarse and fine tuning, random pitch for a slightly-off feel, key follow, and the pitch envelope.
+- **Filter:** type, cutoff, resonance, key follow, velocity and its curve (each curve is drawn in its menu), and the filter envelope.
+- **Amp:** level, pan, velocity and its curve, pan key follow, random and alternating pan, a bias that fades the layer across the keyboard, and the amp envelope, which decides whether a held note sustains or dies away.
+- **Sends:** how much of the layer is heard dry, and how much goes to the chorus and the reverb. The part's Chorus and Reverb sends scale them.
+- **Envelopes** have every stage Roland gives them: start, attack, peak, decay, break, decay 2, sustain, release and end, plus velocity and time follow.
+- **Layer start:** bring the layer in after a delay, or when you let go of the key.
+- **LFO 1 and 2:** wave, rate and its detune, delay, fade in or out, key trigger, offset, and how much each one moves pitch, filter, amp and pan.
+- **Step LFO:** 16 steps you draw as bars, played by an LFO set to the Step wave.
+- **Key and velocity ranges**, with fades, set by dragging. A sound can even be split inside itself.
+
+## Mix
+
+Mix (Roland's Tone Mix Table) shows every layer's key and velocity range as lanes over one keyboard. Here you:
+
+- set up **velocity layers**, chosen by how hard you play, at random, or in turn;
+- choose how each pair of layers combines: separately, with their filters stacked, through the **booster** (drive), or **ring-modulated** (clangy and bell-like).
+
+## Modulation
+
+Choose what the keyboard's red pad (CC 1) moves (vibrato, cutoff, wah, tremolo …), how far, and which layers follow it.
+
+Below are the sound's other routes. For each one, choose:
+
+- what drives it: velocity, key position, an LFO, an envelope, the silver pad, the sustain pedal …
+- up to four things it moves, and by how much;
+- whether each layer follows it: On, Off or Reverse.
+
+You can add a route while there's a free one.
+
+## Editing all layers at once
+
+With **All** selected, a knob moves every playing layer by the same amount and a choice sets them all alike. Waves and ranges stay separate for each layer.

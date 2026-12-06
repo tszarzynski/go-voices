@@ -13,3 +13,4 @@ apple/Local.xcconfig
 mfx-snapshot-*.json
 mfx-scan-*.json
 mfx-table.tsv
+site/

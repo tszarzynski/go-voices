@@ -1,0 +1,37 @@
+# Effects
+
+The **Effects** button, beside the keyboard button, opens a window that shows how each part's sound flows: through Effect 1, Effect 2 or neither, then through the Keyboard effect, the chorus and the reverb.
+
+![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the Keyboard effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](../images/go-voices-effects.png)
+
+## Split or Chain
+
+- **Split:** Effect 1 and Effect 2 sit side by side and both feed the Keyboard effect. This is how the keyboard itself is wired.
+- **Chain:** all three run one after another, and each part joins at the effect it's set to. Effect 1 goes through all three, Effect 2 through the last two.
+
+## Effect types
+
+There are 47 effect types from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, and pitch. Their settings are laid out in cards. Step effects (slicer, step filter, step pan) have bars you draw.
+
+## Controls
+
+Each effect can have up to four controls. A control lets the red pad, bend (either pad) or the sustain pedal move one of the effect's settings as you play, like a rotary's speed or a delay's feedback.
+
+Bend works in both directions. Set a part's bend range to 0 and bend moves only the effect.
+
+## Sends
+
+Each part picks its effect and sets its sends, and each effect has its own sends to the chorus and reverb.
+
+A part's sends scale what its sound's layers send, so turning up a part's Chorus also opens up layers that send none.
+
+## Reverb and chorus
+
+The reverb and chorus are shared by every part. Click their blocks to turn them on or off and to set their level and type.
+
+- **Reverb:** halls, rooms and stages, plus **Delay** and **Pan Delay** echoes.
+- **Chorus:** **GM2**, the keyboard's gentle one, or **Juno**, the JUNO-DS's deeper one.
+
+## On the keyboard
+
+The keyboard's **Func + red pads** change the Keyboard effect too. The app's Help explains how.

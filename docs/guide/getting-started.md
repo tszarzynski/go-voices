@@ -1,0 +1,34 @@
+# Getting started
+
+## Download
+
+Each version is on the [Releases](https://github.com/tszarzynski/go-voices/releases) page. It runs on Macs with Apple silicon or Intel and macOS 15 or later.
+
+## Open it the first time
+
+The app isn't notarised by Apple, so macOS blocks it the first time you open it. To open it anyway:
+
+1. Unzip it and move **GoVoices** to Applications.
+2. Open it once. macOS won't let it run.
+3. In System Settings › Privacy & Security, click **Open Anyway**.
+
+Or run this in Terminal instead:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/GoVoices.app
+```
+
+## Pair the keyboard
+
+Pair the GO:KEYS in Audio MIDI Setup: choose Window › Show MIDI Studio, then Configure Bluetooth. After that, the app connects to it on its own, and connects again whenever the keyboard comes back.
+
+## Play your first sound
+
+Click any sound in the list. The keyboard switches to it straight away: the app sends a bank select (CC 0 and CC 32) and a program change on the chosen channel, which is channel 1 unless you change it.
+
+Notes you're holding keep their old sound until you let go, so you can change sounds mid-phrase. The app turns on the keyboard's own Patch Remain setting for this.
+
+Everything you set up is remembered between launches, and sent to the keyboard again when it connects.
+
+!!! tip
+    Hover over a tab or a knob in the app to see what it changes. **Help › Go:Voices Help** (⌘?) has a short guide too.

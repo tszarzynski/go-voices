@@ -6,7 +6,7 @@
 #
 # The app is ad-hoc signed, not notarised (that needs a paid Apple
 # Developer account), so macOS asks testers to allow it once: see the
-# README's "Download".
+# README's "Install", or the docs' Getting started.
 name: Mac app
 
 on:
