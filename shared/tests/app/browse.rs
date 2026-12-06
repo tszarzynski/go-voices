@@ -88,7 +88,36 @@ fn searches_names_and_categories() {
         .map(|r| r.name.as_str())
         .collect();
     assert!(names[0].to_lowercase().starts_with("warm pad"), "{names:?}");
-    assert!(names.iter().all(|n| n.to_lowercase().contains("warm")));
+    // Those named warm first, then those only built on a warm wave.
+    let by_name = names
+        .iter()
+        .take_while(|n| n.to_lowercase().contains("warm"))
+        .count();
+    assert!(by_name > 0);
+    let catalogue = catalogue::Catalogue::builtin();
+    for name in &names[by_name..] {
+        let patch = catalogue
+            .patches()
+            .iter()
+            .find(|p| p.name == *name)
+            .unwrap();
+        assert!(
+            patch
+                .wave_names
+                .iter()
+                .any(|w| w.to_lowercase().contains("warm")),
+            "{name} by its waves"
+        );
+    }
+
+    // By a wave's machine.
+    shell.send(Event::Search("303".into()));
+    let found: Vec<String> = shell.view().sections[0]
+        .rows
+        .iter()
+        .map(|r| r.name.clone())
+        .collect();
+    assert!(found.contains(&"TB Dist Bs".to_owned()), "{found:?}");
 
     shell.send(Event::Search("zzzz".into()));
     let view = shell.view();

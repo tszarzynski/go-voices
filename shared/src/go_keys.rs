@@ -1095,6 +1095,10 @@ mod tests {
             msb: 87,
             lsb: 64,
             pc: 9,
+            waves: Vec::new(),
+            wave_names: Vec::new(),
+            tags: Vec::new(),
+            missing: false,
         };
         assert_eq!(
             part_patch(2, &piano),

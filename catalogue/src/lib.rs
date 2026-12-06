@@ -6,7 +6,10 @@
 //! `tools/import-sounds` into `data/patches.tsv`; the drum kits it leaves
 //! out, read from the keyboard by `tools/probes/drums.py`, are in
 //! `data/kits.tsv`. The waves the sounds are
-//! built from, with their names, are in `data/waves.tsv` ([`Waves`]).
+//! built from, with their names, are in `data/waves.tsv` ([`Waves`]); the
+//! waves each sound plays, read from the keyboard by
+//! `tools/probes/sounds.py`, in `data/sound-waves.tsv`, and its [`Tag`]s
+//! told from them.
 //!
 //! Builds without `std` (`default-features = false`).
 
@@ -17,11 +20,13 @@ extern crate alloc;
 mod category;
 mod patch;
 mod search;
+mod tag;
 mod wave;
 
 pub use category::Category;
 pub use patch::{Bank, Patch, PatchError};
 pub use search::Query;
+pub use tag::Tag;
 pub use wave::{Wave, Waves};
 
 use alloc::{collections::BTreeMap, vec::Vec};
@@ -30,11 +35,15 @@ use alloc::{collections::BTreeMap, vec::Vec};
 const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
 
 /// The drum kits `patches.tsv` hasn't, as the keyboard names them (GM2's as
-/// GM2 does), in its order: the JUNO-DS's that play whole on the GO:KEYS,
-/// and GM2's. Kits whose main hits are on waves the GO:KEYS lacks (808, 909,
-/// EDM Kit 1, Drum&Bs, `DanceMixKit`, `StudioKt` DS1 and 2, EEU-Oriental) are
-/// left out: they'd play with silent keys. See `docs/plans/drums.md`.
+/// GM2 does), in its order: the JUNO-DS's and GM2's. The 808, 909, EDM Kit
+/// 1 and Drum&Bs kits have keys on waves the GO:KEYS lacks, made whole by
+/// presets; the nearly silent ones (`DanceMixKit`, `StudioKt` DS1 and 2,
+/// EEU-Oriental) are left out. See `docs/plans/drums.md`.
 const KITS_TSV: &str = include_str!("../data/kits.tsv");
+
+/// The waves each sound's playing layers use, by bank select and program:
+/// MSB, LSB, program, then group 1 wave numbers, space-separated.
+const SOUND_WAVES_TSV: &str = include_str!("../data/sound-waves.tsv");
 
 /// Every patch, in catalogue order. A patch's id is its index here.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,6 +73,7 @@ impl Catalogue {
                 .or_insert(id);
             catalogue.patches.push(patch);
         }
+        catalogue.add_waves(SOUND_WAVES_TSV, &Waves::builtin());
         catalogue
     }
 
@@ -86,6 +96,41 @@ impl Catalogue {
             ids.entry((patch.msb, patch.lsb, patch.pc)).or_insert(id);
         }
         Ok(Self { patches, ids })
+    }
+
+    /// Gives each patch in `tsv` (MSB, LSB, program, wave numbers) its
+    /// waves, their names and tags, and whether any is one `waves` hasn't.
+    fn add_waves(&mut self, tsv: &str, waves: &Waves) {
+        for line in tsv.lines() {
+            let mut fields = line.split('\t');
+            let mut number = || fields.next().and_then(|field| field.parse::<u8>().ok());
+            let (Some(msb), Some(lsb), Some(pc)) = (number(), number(), number()) else {
+                continue;
+            };
+            let Some(&id) = self.ids.get(&(msb, lsb, pc)) else {
+                continue;
+            };
+            let numbers: Vec<u16> = fields
+                .next()
+                .unwrap_or_default()
+                .split_whitespace()
+                .filter_map(|number| number.parse().ok())
+                .collect();
+            let patch = &mut self.patches[id];
+            patch.wave_names = numbers
+                .iter()
+                .filter_map(|&number| waves.get(1, number).map(|wave| wave.name))
+                .collect();
+            patch.missing = patch.wave_names.len() < numbers.len();
+            patch.tags = Tag::ALL
+                .into_iter()
+                .filter(|tag| {
+                    tag.of_category(patch.category)
+                        || patch.wave_names.iter().any(|wave| tag.of(wave))
+                })
+                .collect();
+            patch.waves = numbers;
+        }
     }
 
     /// Every patch, in catalogue order.
@@ -164,5 +209,35 @@ mod tests {
     fn a_bad_line_is_reported_by_number() {
         let tsv = "Piano\tPNO\t87\t64\t1\nGO Grand\tPNO\t0\t68\t1\n";
         assert_eq!(Catalogue::parse(tsv), Err((2, PatchError::Bank(0))));
+    }
+
+    #[test]
+    fn each_sound_has_its_waves_and_tags_and_the_silent_are_marked() {
+        let catalogue = Catalogue::builtin();
+        let read = catalogue
+            .patches()
+            .iter()
+            .filter(|p| !p.waves.is_empty())
+            .count();
+        assert_eq!(
+            read, 1381,
+            "every sound but GM2's two kits, which have no layers"
+        );
+        let grand = catalogue.get(catalogue.id(87, 64, 1).unwrap()).unwrap();
+        assert_eq!(grand.waves, [37, 46]);
+        assert!(!grand.missing && grand.tags.is_empty());
+        let missing: alloc::vec::Vec<&str> = catalogue
+            .patches()
+            .iter()
+            .filter(|p| p.missing)
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(missing.len(), 6, "{missing:?}");
+        assert!(
+            catalogue
+                .patches()
+                .iter()
+                .any(|p| p.tags.contains(&Tag::Tb303))
+        );
     }
 }

@@ -23,12 +23,14 @@ impl Query {
 
     /// How well `patch` matches, or `None` if it doesn't. Lower is better:
     /// 0 when the name starts with the query, 1 when every word typed
-    /// starts a word of the name, 2 for any other match.
+    /// starts a word of the name, 2 for any other match by name or
+    /// category, 3 for one only through its waves or tags.
     ///
     /// Every word of the query must appear, ignoring case, in the patch's
     /// name or its category's name or code: `warm pad` finds `Warm Pad`, and
-    /// `Warm Strings` in the soft pad category. An empty query matches
-    /// everything.
+    /// `Warm Strings` in the soft pad category. Failing that, in those or
+    /// its waves' names and its tags: `303` finds the sounds on a TB303
+    /// wave, `juno` those on a Juno's. An empty query matches everything.
     #[must_use]
     pub fn rank(&self, patch: &Patch) -> Option<u8> {
         if self.words.is_empty() {
@@ -42,7 +44,18 @@ impl Query {
             .iter()
             .all(|word| name.contains(word.as_str()) || category.contains(word.as_str()))
         {
-            return None;
+            let mut sources = patch.wave_names.join(" ");
+            for tag in &patch.tags {
+                sources.push(' ');
+                sources.push_str(tag.name());
+            }
+            sources.make_ascii_lowercase();
+            let found = self.words.iter().all(|word| {
+                [&name, &category, &sources]
+                    .iter()
+                    .any(|text| text.contains(word.as_str()))
+            });
+            return found.then_some(3);
         }
         if name.starts_with(self.text.as_str()) {
             return Some(0);
@@ -87,5 +100,17 @@ mod tests {
     #[test]
     fn an_empty_query_matches_everything() {
         assert_eq!(Query::new("  ").rank(&patch("A\tPNO\t87\t64\t1")), Some(0));
+    }
+
+    #[test]
+    fn a_word_not_in_the_name_is_looked_for_in_the_waves_and_tags() {
+        let mut acid = patch("Squelch\tSBS\t87\t67\t1");
+        acid.wave_names = alloc::vec!["TB303 Saw HD"];
+        acid.tags = alloc::vec![crate::Tag::Tb303, crate::Tag::Saw];
+        assert_eq!(Query::new("303").rank(&acid), Some(3));
+        assert_eq!(Query::new("tb-303").rank(&acid), Some(3), "by tag");
+        assert_eq!(Query::new("squelch").rank(&acid), Some(0), "by name first");
+        assert_eq!(Query::new("303 bass").rank(&acid), Some(3), "a word each");
+        assert_eq!(Query::new("juno").rank(&acid), None);
     }
 }

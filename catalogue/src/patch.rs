@@ -6,7 +6,7 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 use facet::Facet;
 use serde::{Deserialize, Serialize};
 
-use crate::Category;
+use crate::{Category, Tag};
 
 /// A sound the keyboard can play.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,6 +21,15 @@ pub struct Patch {
     pub lsb: u8,
     /// Program number, 1–128 (sent as 0–127).
     pub pc: u8,
+    /// The waves its playing layers use (group 1), as read from the
+    /// keyboard; none for a kit or one not read.
+    pub waves: Vec<u16>,
+    /// Their names, of those the keyboard has.
+    pub wave_names: Vec<&'static str>,
+    /// What it's built from, told by its waves.
+    pub tags: Vec<Tag>,
+    /// It plays a wave the GO:KEYS lacks: some or all of it is silent.
+    pub missing: bool,
 }
 
 /// Which sound set a patch comes from, told by its bank select MSB.
@@ -182,6 +191,10 @@ impl FromStr for Patch {
             msb,
             lsb,
             pc,
+            waves: Vec::new(),
+            wave_names: Vec::new(),
+            tags: Vec::new(),
+            missing: false,
         })
     }
 }

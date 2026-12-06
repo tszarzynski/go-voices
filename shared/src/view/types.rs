@@ -138,6 +138,8 @@ pub struct RowView {
     pub category: String,
     /// Starred.
     pub favourite: bool,
+    /// It plays waves the GO:KEYS lacks: some or all of it is silent.
+    pub silent: bool,
 }
 
 /// The selected part's sound: marked in the list, starred on its lane.

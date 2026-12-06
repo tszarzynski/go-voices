@@ -210,9 +210,12 @@ struct PatchRow: View {
             Button { send(.select(row.id)) } label: {
                 HStack(spacing: GoKeys.gap) {
                     Text(row.name)
-                        .goKeys(.row, color: current ? GoKeys.selectedText : GoKeys.text)
+                        .goKeys(.row, color: current ? GoKeys.selectedText : row.silent ? GoKeys.dim : GoKeys.text)
                         .fontWeight(current ? .semibold : .regular)
                         .lineLimit(1)
+                    if row.silent {
+                        Text("Silent on the GO:KEYS").goKeys(.detail, color: GoKeys.dim).lineLimit(1)
+                    }
                     Spacer(minLength: GoKeys.gap)
                     if !row.category.isEmpty {
                         Text(row.category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
@@ -236,6 +239,7 @@ struct PatchRow: View {
         .contextMenu {
             Button("New with This Sound") { send(.newPreset(row.id)) }
         }
+        .help(row.silent ? "\(row.name) plays waves the GO:KEYS hasn't (the JUNO-DS's own): it's silent here." : "")
     }
 
     /// Room on the right for an overlay scroll bar.
