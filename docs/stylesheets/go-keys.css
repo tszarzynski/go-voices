@@ -499,9 +499,16 @@
    window itself lines up with the text and the space around it is
    the page's, not the picture's. Margins in % are of the column's width. */
 .md-typeset img[src*="images/go-voices-"] { display: block; max-width: none; }
-.md-typeset img[src$="go-voices-mac.png"] { width: 108.50%; margin: -2.89% 0 -5.62% -4.25%; }
-.md-typeset img[src$="go-voices-layers-editor.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
-.md-typeset img[src$="go-voices-drum-kit.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
+/* 2858 px wide */
+.md-typeset img[src$="go-voices-mac.png"],
+.md-typeset img[src$="go-voices-split.png"],
+.md-typeset img[src$="go-voices-layer.png"],
+.md-typeset img[src$="go-voices-keyboard-settings.png"] { width: 108.50%; margin: -2.89% 0 -5.62% -4.25%; }
+/* 2364 px wide */
+.md-typeset img[src$="go-voices-layers-editor.png"],
+.md-typeset img[src$="go-voices-drum-kit.png"],
+.md-typeset img[src$="go-voices-modulation.png"] { width: 110.47%; margin: -3.55% 0 -6.92% -5.23%; }
+/* 2104 px wide */
 .md-typeset img[src$="go-voices-effects.png"] { width: 111.91%; margin: -4.04% 0 -7.87% -5.96%; }
 
 /* The layout from the window's left edge, as Rex's, not centred: the
@@ -510,3 +517,5 @@
 @media screen and (min-width: 76.25em) {
   .md-main__inner.md-grid { max-width: none; margin-left: 0; margin-right: 0; padding-left: 2.4rem; }
 }
+/* A little more room around a screenshot than around a paragraph. */
+.md-typeset p:has(> img[src*="images/go-voices-"]) { margin: 1.8em 0 2em; }

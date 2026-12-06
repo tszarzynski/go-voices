@@ -2,6 +2,8 @@
 
 The sidebar lists every place to find sounds: all sounds, favourites, recent picks, each bank and its categories, and the tags. Each shows how many sounds it holds.
 
+![The sidebar with All sounds, Favourites, Recent and Presets, the banks, and the tags with TB-303 selected; beside it, its 25 sounds by category, each with its waves, its address and a star](../images/go-voices-mac.png)
+
 On the Mac, ↑ and ↓ (or ⌘← and ⌘→) step through the list, sending each sound to the keyboard as you go. ⌘F jumps to the search field.
 
 ## Tags

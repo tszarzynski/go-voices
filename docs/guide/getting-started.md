@@ -22,6 +22,10 @@ xattr -dr com.apple.quarantine /Applications/GoVoices.app
 
 Pair the GO:KEYS in Audio MIDI Setup: choose Window › Show MIDI Studio, then Configure Bluetooth. After that, the app connects to it on its own, and connects again whenever the keyboard comes back.
 
+The keyboard button, top right, shows the connection: green with the keyboard's name once it's connected. Click it for the Keyboard sheet, where **Open MIDI Setup** takes you straight to Audio MIDI Setup.
+
+![The Keyboard sheet over the main window: Keyboards, with how to pair over Bluetooth and Open MIDI Setup; Playing, with the MIDI channel; Tempo, at 120 BPM; and Keys, with velocity, its curve, master tune and transpose](../images/go-voices-keyboard-settings.png)
+
 ## Play your first sound
 
 Click any sound in the list. The keyboard switches to it straight away: the app sends a bank select (CC 0 and CC 32) and a program change on the chosen channel, which is channel 1 unless you change it.

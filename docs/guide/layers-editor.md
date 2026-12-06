@@ -51,6 +51,8 @@ Mix (Roland's Tone Mix Table) shows every layer's key and velocity range as lane
 
 Choose what the keyboard's red pad (CC 1) moves (vibrato, cutoff, wah, tremolo …), how far, and which layers follow it.
 
+![The Layers Editor's Modulation: the Moves card, with what the red pad moves (here Vibrato, by +10, on all four layers), and below it Route 2, from aftertouch to level and cutoff](../images/go-voices-modulation.png)
+
 Below are the sound's other routes. For each one, choose:
 
 - what drives it: velocity, key position, an LFO, an envelope, the silver pad, the sustain pedal …

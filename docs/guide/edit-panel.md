@@ -8,17 +8,24 @@ Hover over a tab or a knob to see what it does.
 
 ## Part
 
+![The main window with the Femme Split preset: Snug Bass on part 2 up to B2 and Vintage EP on part 1 from C3, side by side above the keyboard ruler; the presets in the list; and the Part tab with its Level & pan, Play, Mono and Glide cards](../images/go-voices-split.png)
+
 These settings are about how you play the part, so they stay when you pick another sound. Where a sound has its own value for a setting, the setting shows **Sound's**, and the sound plays as it was made until you change it.
 
 | Card | Settings |
 |---|---|
-| **Mix** | Level and pan |
-| **Play** | Octave and velocity |
+| **Level & pan** | Level and pan |
+| **Play** | Velocity and octave |
 | **Mono** | Mono or poly, legato, and whether legato notes retrigger |
 | **Glide** | On or off, how long it takes, and when, how and from where it glides |
 | **Tune** | Temperament and its key, coarse and fine tuning, bend range, **stretch tuning** (the way pianos are tuned) and **analog feel** (a slight drift, like an old synth) |
-| **Offsets** | The sound's filter, envelope and vibrato |
-| **Effect sends** | How much of the part goes to the effects, the chorus and the reverb |
+| **Filter offset** | Cutoff and resonance, raised or lowered from the sound's own |
+| **Envelope offset** | Attack, decay and release, the same way |
+| **Vibrato** | Its rate, depth and delay |
+
+Below them, **Layers** says whether you've changed the sound and opens the Layers Editor, and **Effects** shows the part's effect and its reverb and chorus sends, with a button to open [Effects](effects.md), where they're set.
+
+![The main window with the Femme Split preset changed into a layer: Vintage EP and Snug Bass both on all keys, one lane above the other; the Part tab scrolled to its Tune, Filter offset, Envelope offset and Vibrato cards, then Layers and Effects, each with a button to open its window](../images/go-voices-layer.png)
 
 For a drum kit, the Part tab shows only what works on a kit, so mono, glide, vibrato and scale tunings are hidden.
 
