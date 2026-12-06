@@ -39,10 +39,36 @@ fn place_ids(
         Place::Favourites => favourites.iter().copied().collect(),
         Place::Recent => recents.to_vec(),
         Place::Presets => Vec::new(),
+        Place::Like(id) => alike(catalogue, id as usize),
         Place::All | Place::Bank(_) | Place::Category { .. } | Place::Tag(_) => {
             (0..catalogue.patches().len()).collect()
         }
     }
+}
+
+/// The sounds sharing a wave with sound `id`, the most alike first: by
+/// the waves both play over those either does. It leads; ties keep the
+/// catalogue's order.
+fn alike(catalogue: &Catalogue, id: usize) -> Vec<usize> {
+    let Some(waves) = catalogue.get(id).map(|patch| &patch.waves) else {
+        return Vec::new();
+    };
+    let mut scored: Vec<(usize, usize)> = catalogue
+        .patches()
+        .iter()
+        .enumerate()
+        .filter_map(|(other, patch)| {
+            let shared = patch
+                .waves
+                .iter()
+                .filter(|wave| waves.contains(wave))
+                .count();
+            let either = waves.len() + patch.waves.len() - shared;
+            (shared > 0).then(|| (other, shared * 1000 / either))
+        })
+        .collect();
+    scored.sort_by_key(|&(other, score)| (other != id, core::cmp::Reverse(score)));
+    scored.into_iter().map(|(other, _)| other).collect()
 }
 
 /// The ids to list, best match first. Ties keep the place's order.
@@ -71,7 +97,7 @@ pub fn results(
     // Listed by category (not recents, nor a search's matches): each of a
     // bank's categories one group, where it first comes, in the keyboard's
     // order within it. The list steps through them as shown.
-    if place != Place::Recent && !filters.searching() {
+    if !place.ordered() && !filters.searching() {
         let group = |id: usize| {
             catalogue
                 .get(id)

@@ -40,6 +40,9 @@ pub enum Place {
     },
     /// The sounds with a tag: built on a machine's waves, or a kind's.
     Tag(Tag),
+    /// The sounds built on the same waves as this one (its id), the most
+    /// alike first; it leads.
+    Like(u32),
 }
 
 impl Place {
@@ -48,7 +51,12 @@ impl Place {
     pub const fn bank(self) -> Option<Bank> {
         match self {
             Self::Bank(bank) | Self::Category { bank, .. } => Some(bank),
-            Self::All | Self::Favourites | Self::Recent | Self::Presets | Self::Tag(_) => None,
+            Self::All
+            | Self::Favourites
+            | Self::Recent
+            | Self::Presets
+            | Self::Tag(_)
+            | Self::Like(_) => None,
         }
     }
 
@@ -59,6 +67,13 @@ impl Place {
             Self::Category { category, .. } => Some(category),
             _ => None,
         }
+    }
+
+    /// Listed in an order of its own (the latest, the most alike), not by
+    /// category.
+    #[must_use]
+    pub const fn ordered(self) -> bool {
+        matches!(self, Self::Recent | Self::Like(_))
     }
 
     /// Its tag, if it's one.

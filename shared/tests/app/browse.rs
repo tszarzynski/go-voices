@@ -251,3 +251,28 @@ fn a_tag_in_the_tree_lists_the_sounds_built_on_its_waves() {
     let row = shell.view().sections[0].rows[0].clone();
     assert!(row.tags.starts_with("TB-303"), "{}", row.tags);
 }
+
+#[test]
+fn more_like_this_lists_the_sounds_sharing_its_waves_the_most_alike_first() {
+    let mut shell = Shell::with_settings(None);
+    let catalogue = catalogue::Catalogue::builtin();
+    let id = catalogue.id(87, 66, 124).unwrap();
+    let acid = catalogue.get(id).unwrap();
+    assert_eq!(acid.name, "Acid Punch");
+    shell.send(Event::Open(Place::Like(u32::try_from(id).unwrap())));
+    let view = shell.view();
+    assert_eq!(view.place_title, "More like Acid Punch");
+    assert_eq!(view.sections.len(), 1);
+    assert_eq!(view.sections[0].title, "Most alike first");
+    let rows = &view.sections[0].rows;
+    assert_eq!(rows[0].name, "Acid Punch", "it leads");
+    assert!(rows.len() > 1);
+    for row in rows {
+        let patch = catalogue.get(row.id as usize).unwrap();
+        assert!(
+            patch.waves.iter().any(|wave| acid.waves.contains(wave)),
+            "{} shares a wave",
+            row.name
+        );
+    }
+}

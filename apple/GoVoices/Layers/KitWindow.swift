@@ -107,8 +107,15 @@ struct KeySettings: View {
     let send: (Event) -> Void
 
     private var shown: KeyPadView? { kit.pads.first(where: \.selected) }
+    /// The width the settings have, to lay the waves out in.
+    @State private var width: CGFloat = 0
+
+    /// The four waves in one row where each gets its room, else two by
+    /// two: never three and one left over.
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: GoKeys.s(440)), spacing: GoKeys.page, alignment: .top)]
+        let room = 4 * GoKeys.s(440) + 3 * GoKeys.page
+        let count = width >= room ? 4 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: GoKeys.page, alignment: .top), count: count)
     }
 
     var body: some View {
@@ -138,6 +145,7 @@ struct KeySettings: View {
                     WaveCard(wave: wave, send: send)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Two to a row, in order: an envelope pairs as any card does.
             ForEach(Array(stride(from: 0, to: kit.groups.count, by: 2)), id: \.self) { first in
                 HStack(alignment: .top, spacing: GoKeys.page) {

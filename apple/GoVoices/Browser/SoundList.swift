@@ -247,6 +247,7 @@ struct PatchRow: View {
         .background(GoKeys.panel)
         // Right-click, or long-press: a clean slate with this sound.
         .contextMenu {
+            Button("More Like This") { send(.open(.like(row.id))) }
             Button("New with This Sound") { send(.newPreset(row.id)) }
         }
         .help(row.silent ? "\(row.name) plays waves the GO:KEYS hasn't (the JUNO-DS's own): it's silent here." : "")

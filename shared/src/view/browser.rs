@@ -159,12 +159,19 @@ pub(super) const fn place_label(place: Place) -> &'static str {
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
         Place::Tag(tag) => tag.name(),
+        Place::Like(_) => "More like this",
     }
 }
 
 /// Where the list is: the place, with its bank in front for a category.
-pub(super) fn place_title(place: Place) -> String {
+pub(super) fn place_title(model: &Model, place: Place) -> String {
     match place {
+        Place::Like(id) => format!(
+            "More like {}",
+            model
+                .patch(id as usize)
+                .map_or("this", |patch| patch.name.as_str())
+        ),
         Place::Category { bank, category } => format!("{} › {}", bank.name(), category.name()),
         Place::Tag(tag) => format!("Tags › {}", tag.name()),
         _ => place_label(place).into(),
@@ -181,6 +188,7 @@ pub(super) const fn search_scope(place: Place) -> &'static str {
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
         Place::Tag(tag) => tag.name(),
+        Place::Like(_) => "similar sounds",
     }
 }
 
@@ -206,7 +214,8 @@ pub(super) fn tag_places(model: &Model) -> Vec<PlaceView> {
 /// title for one category.
 pub(super) fn sections(model: &Model) -> Vec<SectionView> {
     let recent = model.filters.place == Place::Recent;
-    let ungrouped = recent || model.filters.searching();
+    let alike = matches!(model.filters.place, Place::Like(_));
+    let ungrouped = model.filters.place.ordered() || model.filters.searching();
     let row = |id: usize, patch: &Patch| RowView {
         id: row_id(id),
         name: patch.name.clone(),
@@ -228,7 +237,13 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
         silent: patch.missing,
     };
     let title = if ungrouped {
-        Some(if recent { "Recent" } else { "Best matches" })
+        Some(if recent {
+            "Recent"
+        } else if alike && !model.filters.searching() {
+            "Most alike first"
+        } else {
+            "Best matches"
+        })
     } else {
         // One category: the place says what it is, so no heading.
         model.filters.place.category().map(|_| "")
@@ -278,6 +293,8 @@ pub(super) fn empty_text(model: &Model) -> String {
                 "Star a sound to keep it here".into()
             }
             Place::Recent if model.recents.is_empty() => "Sounds you pick show up here".into(),
+            // A drum kit: no layers' waves read to compare.
+            Place::Like(_) => "A drum kit has no waves to compare".into(),
             _ => "No sounds here".into(),
         },
     }

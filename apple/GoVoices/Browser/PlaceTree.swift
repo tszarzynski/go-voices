@@ -129,7 +129,7 @@ extension Place {
         case .favourites: "star"
         case .recent: "clock"
         case .presets: "square.stack"
-        case .bank, .category, .tag: nil
+        case .bank, .category, .tag, .like: nil
         }
     }
 }
