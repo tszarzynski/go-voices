@@ -7,7 +7,7 @@
 
 Both lanes now cover every key, one above the other:
 
-![The main window with the Femme Split preset changed into a layer: Vintage EP and Snug Bass both on all keys, one lane above the other; the Part tab scrolled to its Tune, Filter offset, Envelope offset and Vibrato cards, then Layers and Effects, each with a button to open its window](../images/go-voices-layer.png)
+![The lanes with Vintage EP on part 1, lit, and Snug Bass on part 2, both on all keys, one above the other](../images/crops/layer-lanes.png){ width="702" }
 
 !!! tip
     A slow attack keeps the pad out of the piano's way. In the Part tab's Envelope offset card, raise **Attack** so the pad swells in after each note.

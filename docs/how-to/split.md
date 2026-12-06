@@ -7,7 +7,7 @@
 
 Now the lanes sit side by side, and each half of the keyboard plays its own sound.
 
-![The main window with the Femme Split preset: Snug Bass on part 2 up to B2 and Vintage EP on part 1 from C3, side by side above the keyboard ruler; the presets in the list; and the Part tab with its Level & pan, Play, Mono and Glide cards](../images/go-voices-split.png)
+![The lanes of the Femme Split preset: Snug Bass on part 2 up to B2, and Vintage EP on part 1, lit, from C3, side by side above the keyboard ruler](../images/crops/split-lanes.png){ width="702" }
 
 !!! tip
     To move the split, drag the ends again. To play the bass an octave lower, double-click its lane and set **Octave** in the Part tab's Play card.

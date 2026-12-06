@@ -386,8 +386,7 @@
   .md-content { flex-grow: 0; flex-basis: 33rem; max-width: 33rem; margin-left: 4.5rem; }
   .md-content__inner { margin: 0; padding-bottom: 4rem; }
   /* The front page, a landing page, a little wider for its tiles. */
-  .md-content:has(.gv-hero) { flex-basis: 44rem; max-width: 44rem; }
-  .md-content__inner { padding-top: 3.4rem; }
+    .md-content__inner { padding-top: 3.4rem; }
   .md-sidebar--primary .md-sidebar__inner { padding-top: 3.8rem; }
 }
 
@@ -518,12 +517,15 @@
   .md-main__inner.md-grid { max-width: none; margin-left: 0; margin-right: 0; padding-left: 2.4rem; }
 }
 /* A little more room around a screenshot than around a paragraph. */
-.md-typeset p:has(> img[src*="images/go-voices-"]) { margin: 1.8em 0 2em; }
+.md-typeset p:has(> img[src*="images/go-voices-"]),
+.md-typeset p:has(> img[src*="images/crops/"]) { margin: 1.8em 0 2em; }
+/* A close-up at its own size (half its pixels, for sharp screens), never
+   wider than the column. */
+.md-typeset img[src*="images/crops/"] { max-width: 100%; height: auto; }
 
 /* The column centred on the window, as Rex's is, whatever the sidebar
    takes; never closer to the sidebar than 4.5rem. (2.4rem of padding
    plus the 12.1rem sidebar come before it.) */
 @media screen and (min-width: 76.25em) {
   .md-content { margin-left: max(4.5rem, calc(50vw - 16.5rem - 14.5rem)); margin-right: 0; }
-  .md-content:has(.gv-hero) { margin-left: max(4.5rem, calc(50vw - 22rem - 14.5rem)); }
 }

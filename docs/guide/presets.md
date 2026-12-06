@@ -4,7 +4,7 @@ A preset saves the whole arrangement, so you can bring it back with one click: t
 
 Presets are in the sidebar, each with a small map of its parts, and you can step through them like a setlist.
 
-![The presets in the list, each with a small map of its parts: Femme Split, selected and marked Edited, shows its two parts side by side; Save is beside the preset's name above the lanes](../images/go-voices-layer.png)
+![The presets in the list, each with a small map of its parts; Femme Split is selected, its map showing a split](../images/crops/presets-list.png){ width="244" }
 
 - **Save** (⌘S) saves the preset; **Save as New Preset** (⌘⇧S) always makes a new one.
 - **New** (⌘N) starts fresh, with one part playing 88StageGrand and the keyboard's own settings.

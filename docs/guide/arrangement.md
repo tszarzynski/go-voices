@@ -4,7 +4,7 @@ The arrangement runs across the top of the window. It holds up to four parts, ea
 
 The selected part is lit amber like the keyboard's display and drawn twice as tall, with the sound's star and an EDIT button. The other parts are silver.
 
-![The main window with the Femme Split preset: Snug Bass on part 2 up to B2 and Vintage EP on part 1 from C3, side by side above the keyboard ruler; the presets in the list; and the Part tab with its Level & pan, Play, Mono and Glide cards](../images/go-voices-split.png)
+![The lanes of the Femme Split preset: Snug Bass on part 2 up to B2, and Vintage EP on part 1, lit, from C3, side by side above the keyboard ruler](../images/crops/split-lanes.png){ width="702" }
 
 ## Keys: split and layer
 

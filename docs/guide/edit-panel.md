@@ -8,7 +8,7 @@ Hover over a tab or a knob to see what it does.
 
 ## Part
 
-![The main window with the Femme Split preset: Snug Bass on part 2 up to B2 and Vintage EP on part 1 from C3, side by side above the keyboard ruler; the presets in the list; and the Part tab with its Level & pan, Play, Mono and Glide cards](../images/go-voices-split.png)
+![The Part tab's Level & pan, Play, Mono and Glide cards; settings left to the sound show Sound's](../images/crops/part-play.png){ width="758" }
 
 These settings are about how you play the part, so they stay when you pick another sound. Where a sound has its own value for a setting, the setting shows **Sound's**, and the sound plays as it was made until you change it.
 
@@ -25,7 +25,7 @@ These settings are about how you play the part, so they stay when you pick anoth
 
 Below them, **Layers** says whether you've changed the sound and opens the Layers Editor, and **Effects** shows the part's effect and its reverb and chorus sends, with a button to open [Effects](effects.md), where they're set.
 
-![The main window with the Femme Split preset changed into a layer: Vintage EP and Snug Bass both on all keys, one lane above the other; the Part tab scrolled to its Tune, Filter offset, Envelope offset and Vibrato cards, then Layers and Effects, each with a button to open its window](../images/go-voices-layer.png)
+![The Part tab's Filter offset card, with the cutoff lowered to −5, the Envelope offset and Vibrato cards, then Layers, with Open Layers Editor, and Effects, with the part's effect and sends and Open Effects](../images/crops/part-offsets.png){ width="758" }
 
 For a drum kit, the Part tab shows only what works on a kit, so mono, glide, vibrato and scale tunings are hidden.
 
