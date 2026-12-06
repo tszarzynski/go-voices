@@ -227,6 +227,9 @@
 .gv-hero__lead { max-width: 34rem; margin: 0 auto 1.4rem !important; color: var(--gv-dim); font-size: 0.95rem; }
 .gv-hero__buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.8rem; }
 .gv-hero__buttons .md-button { margin: 0 !important; }
+/* Markdown wraps the buttons in a paragraph; let them be the flex items,
+   so the gap holds between rows too when they wrap on a phone. */
+.gv-hero__buttons > p { display: contents; }
 .gv-hero__shot { width: 100%; }
 
 /* Feature tiles: a panel each, its picture set into it on the inset
@@ -533,3 +536,6 @@
    and headings that wrap in two even lines. */
 .md-typeset p, .md-typeset li, .md-typeset td { text-wrap: pretty; }
 .md-typeset h1, .md-typeset h2, .md-typeset h3, .gv-tile__title { text-wrap: balance; }
+
+/* No edit pencil on the front page: it pushed the centred title aside. */
+.md-content:has(.gv-hero) .md-content__button { display: none; }
