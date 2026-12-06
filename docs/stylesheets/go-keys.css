@@ -55,7 +55,12 @@
 }
 
 .md-header, .md-tabs { box-shadow: none; }
-.md-header__button.md-logo img { height: 1.6rem; }
+/* The icon lined up with the sidebar's text below it. */
+[dir=ltr] .md-header__button.md-logo { margin: 0 0 0 0.4rem; padding: 0.4rem 0; }
+.md-header__button.md-logo img { height: 1.9rem; width: 1.9rem; display: block; }
+/* The name close beside the icon, as one mark, centred on it. */
+[dir=ltr] .md-header__title { margin-left: 0.5rem; font-size: 0.9rem; letter-spacing: 0.01em; }
+.md-header__title .md-header__ellipsis { display: flex; align-items: center; }
 
 /* Labels and headings in Quicksand, as the app's cards and titles. */
 .md-typeset h1, .md-typeset h2, .md-typeset h3, .md-typeset h4,
@@ -82,6 +87,9 @@
   background: transparent;
   box-shadow: none;
 }
+/* The sidebar's top heading stays put as the list scrolls: on the page's
+   colour, so the pages pass under it. */
+.md-nav--primary > .md-nav__title { background: var(--md-default-bg-color); }
 .md-nav--primary .md-nav__item--section > .md-nav__link { margin-top: 1.4rem; margin-bottom: 0.3rem; }
 
 /* The page you're on: full text colour and a little weight, no fill. */
