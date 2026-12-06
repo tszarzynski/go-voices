@@ -280,3 +280,79 @@
   pointer-events: auto !important;
   z-index: 0;
 }
+
+/* ---------------------------------------------------------------------
+   No header bar on a wide screen: the sidebar starts with the site's
+   mark and a search field, and the search opens as a box in the middle
+   of the page. Phones and narrow windows keep the slim bar.
+   --------------------------------------------------------------------- */
+.gv-brand { display: none; }
+
+@media screen and (min-width: 76.25em) {
+  /* The bar goes; only its search stays in the page, closed until asked. */
+  .md-header { height: 0; background: transparent; box-shadow: none; }
+  .md-header__inner { height: 0; padding: 0; }
+  .md-header__inner > :not(.md-search) { display: none !important; }
+  .md-search__inner { width: 0; padding: 0; overflow: hidden; }
+  .md-sidebar { top: 0; }
+  .md-main__inner { margin-top: 0; }
+  .md-content__inner { padding-top: 2.6rem; }
+  .md-sidebar--primary .md-sidebar__inner { padding-top: 1.8rem; }
+
+  .md-nav--primary > .md-nav__title { display: none; }
+  .gv-brand { display: block; margin: 0 0 1.4rem 0.6rem; }
+  .gv-brand__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gv-text) !important;
+    font-family: "Quicksand", sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .gv-brand__mark img { width: 1.9rem; height: 1.9rem; display: block; }
+
+  .gv-brand__search {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 1.2rem 0.6rem 0 0;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--gv-radius);
+    background: var(--gv-panel);
+    color: var(--gv-dim);
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .gv-brand__search:hover { background: var(--gv-control); color: var(--gv-text); }
+  .gv-brand__search svg { width: 0.9rem; height: 0.9rem; fill: currentColor; }
+  .gv-brand__search span { flex: 1; }
+  .gv-brand__search kbd {
+    font-size: 0.6rem;
+    padding: 0 0.3em;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--gv-dim) !important;
+  }
+
+  /* The search, open: a box in the middle near the top, over the page. */
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__overlay {
+    top: 0; left: 0; right: auto; width: 100vw; height: 100vh; opacity: 1; transition: opacity 0.15s;
+  }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__inner {
+    position: fixed;
+    top: 12vh;
+    left: 50%;
+    float: none;
+    width: 34rem;
+    max-width: calc(100vw - 4rem);
+    transform: translateX(-50%);
+    padding: 0;
+    overflow: visible;
+    z-index: 5;
+  }
+  .md-search__form { border-radius: var(--gv-radius) var(--gv-radius) 0 0; background: var(--gv-control) !important; }
+  .md-search__output { border-radius: 0 0 var(--gv-radius) var(--gv-radius); }
+}
+@media screen and (min-width: 76.25em) { .md-sidebar--secondary .md-sidebar__inner { padding-top: 1.25rem; } }
