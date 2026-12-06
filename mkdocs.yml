@@ -27,11 +27,11 @@ theme:
   features:
     - navigation.indexes
     - navigation.sections
-    - navigation.footer
     - navigation.top
     - search.highlight
     - content.action.edit
     - toc.follow
+    - toc.integrate
 
 extra_javascript:
   - javascripts/search-key.js

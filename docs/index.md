@@ -6,8 +6,6 @@ hide:
 
 <div class="gv-hero" markdown>
 
-![](assets/images/icon.png){ .gv-hero__icon }
-
 # Go:Voices
 
 <p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,414 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>

@@ -216,8 +216,7 @@
 .md-typeset img { border-radius: var(--gv-radius); }
 
 /* The home page: the icon, the pitch, the two buttons, the window. */
-.gv-hero { text-align: center; padding: 1.5rem 0 0.5rem; }
-.gv-hero__icon { width: 4.5rem; height: 4.5rem; border-radius: 22% !important; }
+.gv-hero { text-align: center; padding: 0 0 0.5rem; }
 .md-typeset .gv-hero h1 { font-size: 2.6rem; margin: 0.6rem 0 0.4rem; }
 .gv-hero__lead { max-width: 34rem; margin: 0 auto 1.4rem !important; color: var(--gv-dim); font-size: 0.95rem; }
 .gv-hero__buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.8rem; }
@@ -355,4 +354,59 @@
   .md-search__form { border-radius: var(--gv-radius) var(--gv-radius) 0 0; background: var(--gv-control) !important; }
   .md-search__output { border-radius: 0 0 var(--gv-radius) var(--gv-radius); }
 }
-@media screen and (min-width: 76.25em) { .md-sidebar--secondary .md-sidebar__inner { padding-top: 1.25rem; } }
+
+/* ---------------------------------------------------------------------
+   Room to read, as on the Rex site: one column of text about 80
+   characters wide, well apart from the sidebar, with the page's own
+   headings listed under it in the sidebar rather than at the right;
+   looser lines and more space between sections.
+   --------------------------------------------------------------------- */
+.md-typeset { font-size: 0.8rem; line-height: 1.7; }
+.md-typeset p, .md-typeset ul, .md-typeset ol { margin-bottom: 1.1em; }
+.md-typeset h2 { margin-top: 2.6em; margin-bottom: 0.9em; }
+.md-typeset h3 { margin-top: 2.2em; }
+.md-typeset h1 { margin-bottom: 1.2em; }
+
+@media screen and (min-width: 76.25em) {
+  .md-main__inner { justify-content: flex-start; }
+  .md-content { flex-grow: 0; flex-basis: 37rem; max-width: 37rem; margin-left: 4.5rem; }
+  .md-content__inner { margin: 0; padding-bottom: 4rem; }
+  /* The front page, a landing page, a little wider for its tiles. */
+  .md-content:has(.gv-hero) { flex-basis: 46rem; max-width: 46rem; }
+  .md-content__inner { padding-top: 3.4rem; }
+  .md-sidebar--primary .md-sidebar__inner { padding-top: 2.6rem; }
+}
+
+/* The current page's headings, listed under it in the sidebar: smaller
+   and dim, with a quiet line down their left, as Rex does. */
+.md-nav--integrated > .md-nav__list > .md-nav__item--active > .md-nav--secondary {
+  margin: 0.2rem 0 0.4rem 0.1rem;
+  padding-left: 0.6rem;
+  box-shadow: inset 1px 0 0 var(--gv-control);
+}
+.md-nav--integrated .md-nav--secondary .md-nav__link { color: var(--gv-dim); font-size: 0.68rem; }
+.md-nav--integrated .md-nav--secondary .md-nav__link:hover,
+.md-nav--integrated .md-nav--secondary .md-nav__link--active { color: var(--gv-text) !important; font-weight: 400; }
+.md-nav--integrated .md-nav--secondary > .md-nav__title { display: none; }
+
+/* Previous and next, closing the page's column. */
+.gv-pager { display: flex; gap: 1rem; margin-top: 4rem; }
+.md-typeset a.gv-pager__link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--gv-radius);
+  background: var(--gv-panel);
+  color: var(--gv-text);
+  transition: background 0.15s;
+}
+.md-typeset a.gv-pager__link:hover { background: var(--gv-control); color: var(--gv-text); }
+.gv-pager__link--next { text-align: right; }
+.gv-pager__link--next:only-child { margin-left: auto; flex: 0 1 50%; }
+.gv-pager__direction { font-size: 0.62rem; color: var(--gv-dim); }
+.gv-pager__title { font-family: "Quicksand", sans-serif; font-weight: 700; font-size: 0.8rem; }
+.md-typeset .gv-notice { margin-top: 2.4rem; font-size: 0.6rem; line-height: 1.5; color: var(--md-default-fg-color--lighter); }
+/* The front page's one heading isn't worth listing under Home. */
+.md-nav--integrated a.md-nav__link[href="."] + .md-nav--secondary { display: none; }

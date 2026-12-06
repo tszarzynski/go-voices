@@ -1,0 +1,30 @@
+{#-
+  No footer: the previous and next pages, and the trademark notice, close
+  the page's own column instead.
+-#}
+{% extends "base.html" %}
+
+{% block content %}
+  {{ super() }}
+  {% if page.previous_page or page.next_page %}
+    <nav class="gv-pager" aria-label="{{ lang.t('footer') }}">
+      {% if page.previous_page %}
+        <a class="gv-pager__link gv-pager__link--prev" href="{{ page.previous_page.url | url }}">
+          <span class="gv-pager__direction">← {{ lang.t("footer.previous") }}</span>
+          <span class="gv-pager__title">{{ page.previous_page.title }}</span>
+        </a>
+      {% endif %}
+      {% if page.next_page %}
+        <a class="gv-pager__link gv-pager__link--next" href="{{ page.next_page.url | url }}">
+          <span class="gv-pager__direction">{{ lang.t("footer.next") }} →</span>
+          <span class="gv-pager__title">{{ page.next_page.title }}</span>
+        </a>
+      {% endif %}
+    </nav>
+  {% endif %}
+  {% if config.copyright %}
+    <p class="gv-notice">{{ config.copyright }}</p>
+  {% endif %}
+{% endblock %}
+
+{% block footer %}{% endblock %}
