@@ -356,12 +356,21 @@
 }
 
 /* ---------------------------------------------------------------------
-   Room to read, as on the Rex site: one column of text about 80
+   Room to read, as on the Rex site: one column of text about 75
    characters wide, well apart from the sidebar, with the page's own
    headings listed under it in the sidebar rather than at the right;
    looser lines and more space between sections.
    --------------------------------------------------------------------- */
-.md-typeset { font-size: 0.8rem; line-height: 1.7; }
+.md-typeset {
+  font-size: 0.8rem;
+  line-height: 1.7;
+  /* A softer grey for running text (11:1, not 13:1), so it doesn't glow
+     on the dark page; bold lead-ins and headings stay bright. */
+  color: #D0D0D0;
+  letter-spacing: -0.008em;
+}
+.md-typeset strong, .md-typeset b { color: #F2F2F2; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-typeset h4 { color: #F0F0F0; letter-spacing: 0; }
 .md-typeset p, .md-typeset ul, .md-typeset ol { margin-bottom: 1.1em; }
 .md-typeset h2 { margin-top: 2.6em; margin-bottom: 0.9em; }
 .md-typeset h3 { margin-top: 2.2em; }
@@ -369,10 +378,10 @@
 
 @media screen and (min-width: 76.25em) {
   .md-main__inner { justify-content: flex-start; }
-  .md-content { flex-grow: 0; flex-basis: 37rem; max-width: 37rem; margin-left: 4.5rem; }
+  .md-content { flex-grow: 0; flex-basis: 33rem; max-width: 33rem; margin-left: 4.5rem; }
   .md-content__inner { margin: 0; padding-bottom: 4rem; }
   /* The front page, a landing page, a little wider for its tiles. */
-  .md-content:has(.gv-hero) { flex-basis: 46rem; max-width: 46rem; }
+  .md-content:has(.gv-hero) { flex-basis: 44rem; max-width: 44rem; }
   .md-content__inner { padding-top: 3.4rem; }
   .md-sidebar--primary .md-sidebar__inner { padding-top: 3.8rem; }
 }
