@@ -170,8 +170,13 @@
   background: var(--gv-control);
   border-radius: var(--gv-radius);
   box-shadow: 0 0.12em 0 var(--gv-line);
-  padding: 0.1em 0.45em;
-  margin: 0 0.1em;
+  /* Inline, on the text's own line, snug inside brackets: Material's
+     inline-block caps raised the line and stood apart from them. */
+  display: inline;
+  vertical-align: baseline;
+  line-height: 1;
+  padding: 0.12em 0.32em;
+  margin: 0;
   white-space: nowrap;
 }
 
@@ -523,3 +528,8 @@
 @media screen and (min-width: 76.25em) {
   .md-content { margin-left: max(4.5rem, calc(50vw - 16.5rem - 14.5rem)); margin-right: 0; }
 }
+
+/* Kinder line breaks: no word left alone on a paragraph's last line,
+   and headings that wrap in two even lines. */
+.md-typeset p, .md-typeset li, .md-typeset td { text-wrap: pretty; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3, .gv-tile__title { text-wrap: balance; }
