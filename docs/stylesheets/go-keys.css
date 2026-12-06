@@ -268,3 +268,15 @@
 .md-typeset .headerlink:hover, .md-typeset .headerlink:focus,
 .md-typeset :target > .headerlink { color: var(--gv-link); }
 .md-typeset .gv-hero .headerlink { display: none; }
+
+/* The header keeps the site's name as you scroll: Material's swap to the
+   page's title, and its slide, off. */
+.md-header__topic + .md-header__topic { display: none; }
+.md-header__title--active .md-header__topic:first-child,
+.md-header__topic {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  pointer-events: auto !important;
+  z-index: 0;
+}
