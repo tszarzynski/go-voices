@@ -96,6 +96,33 @@ jobs:
           path: ${{ steps.zip.outputs.name }}
           retention-days: 30
 
+      # The tag's notes from docs/releases (v1.0.0.md), if written, then how
+      # to install it. A 0.x release is a test build.
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          {
+            if [[ -f "$notes" ]]; then
+              cat "$notes"
+              echo
+              echo "## Installing"
+              echo
+            fi
+            if [[ "$GITHUB_REF_NAME" == v0.* ]]; then
+              echo "Go:Voices for the Mac (Apple silicon and Intel, macOS 15 or later), for testing."
+            else
+              echo "Go:Voices for the Mac (Apple silicon and Intel, macOS 15 or later)."
+            fi
+            echo
+            echo "It isn't notarised, so macOS blocks it the first time. To open it:"
+            echo "1. Unzip it and move **GoVoices** to Applications."
+            echo "2. Open it once; when macOS says it can't check it, close the message."
+            echo "3. In System Settings › Privacy & Security, choose **Open Anyway** next to GoVoices, and confirm."
+            echo
+            echo 'Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/GoVoices.app`'
+          } > release-body.md
+
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -103,12 +130,4 @@ jobs:
           files: ${{ steps.zip.outputs.name }}
           generate_release_notes: true
           prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
-          body: |
-            Go:Voices for the Mac (Apple silicon and Intel, macOS 15 or later), for testing.
-
-            It isn't notarised, so macOS blocks it the first time. To open it:
-            1. Unzip it and move **GoVoices** to Applications.
-            2. Open it once; when macOS says it can't check it, close the message.
-            3. In System Settings › Privacy & Security, choose **Open Anyway** next to GoVoices, and confirm.
-
-            Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/GoVoices.app`
+          body_path: release-body.md

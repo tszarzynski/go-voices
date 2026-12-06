@@ -368,7 +368,7 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 
 ### 0.9.0 (2026-12-05)
 - [x] Released: effects Split or Chain, the Juno chorus's own settings, per-layer dry/chorus/reverb sends, the Keys card (velocity, curve, master tune, transpose), part solo, Patch Remain in place of seamless switching, the JUNO-DS document fixes. Without the classic-sound presets, which carry on on the `presets` branch (the person: "keep presets work on a separate branch") {#release-0-9}
-- [ ] v1.0: drum kits and the Drum Kit Editor, the Layers Editor (no Layers tab on the Mac), tags, search by wave and More Like This, the code review's fixes; notes drafted in `docs/releases/v1.0.md`. Without the `presets` branch's newer drafts (the person, 6 Dec 2026: "leave presets out"). Parked after it: the effects mute, saving kits and sounds to the keyboard's user slots, a drum-kit preset marked on its lane, release velocity and wave tempo sync {#release-1-0}
+- [ ] v1.0: drum kits and the Drum Kit Editor, the Layers Editor (no Layers tab on the Mac), tags, search by wave and More Like This, the code review's fixes; notes in `docs/releases/v1.0.0.md`, which the release workflow uses. Without the `presets` branch's newer drafts (the person, 6 Dec 2026: "leave presets out"). Parked after it: the effects mute, saving kits and sounds to the keyboard's user slots, a drum-kit preset marked on its lane, release velocity and wave tempo sync {#release-1-0}
 
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
