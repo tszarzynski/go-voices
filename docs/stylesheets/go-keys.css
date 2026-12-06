@@ -374,7 +374,7 @@
   /* The front page, a landing page, a little wider for its tiles. */
   .md-content:has(.gv-hero) { flex-basis: 46rem; max-width: 46rem; }
   .md-content__inner { padding-top: 3.4rem; }
-  .md-sidebar--primary .md-sidebar__inner { padding-top: 2.6rem; }
+  .md-sidebar--primary .md-sidebar__inner { padding-top: 3.8rem; }
 }
 
 /* The current page's headings, listed under it in the sidebar: smaller
@@ -410,3 +410,19 @@
 .md-typeset .gv-notice { margin-top: 2.4rem; font-size: 0.6rem; line-height: 1.5; color: var(--md-default-fg-color--lighter); }
 /* The front page's one heading isn't worth listing under Home. */
 .md-nav--integrated a.md-nav__link[href="."] + .md-nav--secondary { display: none; }
+
+/* The sidebar scrolls without a scrollbar, its last lines fading out
+   at the bottom of the window, as on the Rex site. */
+@media screen and (min-width: 76.25em) {
+  /* The whole window's height, so the fade sits at its bottom edge. */
+  .md-sidebar--primary { height: 100vh !important; padding: 0; }
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    height: 100% !important;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap::-webkit-scrollbar { display: none; }
+  /* Room under the last page, so it can scroll clear of the fade. */
+  .md-sidebar--primary .md-sidebar__inner { padding-bottom: 3rem; }
+}
