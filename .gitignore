@@ -14,3 +14,4 @@ mfx-snapshot-*.json
 mfx-scan-*.json
 mfx-table.tsv
 site/
+__pycache__/

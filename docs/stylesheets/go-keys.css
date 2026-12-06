@@ -1,0 +1,269 @@
+/* Go:Voices' look, after the app's (apple/GoVoices/Design/Theme.swift):
+   dark panels, the keyboard's red, dotted silver and wine pads, Quicksand
+   labels, JetBrains Mono readouts, fills rather than borders. */
+
+@font-face { font-family: "Space Grotesk"; src: url("../assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Quicksand"; src: url("../assets/fonts/Quicksand-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../assets/fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --gv-red: #E0242B;
+  --gv-background: #1C1C1C;
+  --gv-panel: #272727;
+  --gv-control: #353535;
+  --gv-control-pressed: #444444;
+  --gv-inset: #141414;
+  --gv-line: #111111;
+  --gv-text: #E4E4E4;
+  --gv-dim: #A3A3A3;
+  --gv-faint: #5E5E5E;
+  --gv-link: #FF4D4D;
+  --gv-silver: #9C9C9C;
+  --gv-silver-dots: #808080;
+  --gv-on-silver: #1A1A1A;
+  --gv-wine: #4A1418;
+  --gv-wine-dots: #6A2228;
+  --gv-on-wine-dim: #C29A9D;
+  --gv-radius: 4px;
+  --md-text-font: "Space Grotesk";
+  --md-code-font: "JetBrains Mono";
+}
+
+/* Both themes are dark, as the app is. */
+[data-md-color-scheme="slate"] {
+  --md-hue: 0;
+  --md-default-bg-color: var(--gv-background);
+  --md-default-fg-color: var(--gv-text);
+  --md-default-fg-color--light: var(--gv-dim);
+  --md-default-fg-color--lighter: var(--gv-faint);
+  --md-default-fg-color--lightest: var(--gv-control);
+  --md-typeset-color: var(--gv-text);
+  --md-typeset-a-color: var(--gv-link);
+  --md-accent-fg-color: #FF7070;
+  --md-code-bg-color: var(--gv-inset);
+  --md-code-fg-color: var(--gv-text);
+  --md-footer-bg-color: var(--gv-inset);
+  --md-footer-bg-color--dark: #0C0C0C;
+  --md-typeset-table-color: transparent;
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: none;
+}
+
+/* Red: the keyboard's body. Dark: the app's Dark theme. */
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: var(--gv-red);
+  --md-primary-fg-color--light: #E84A50;
+  --md-primary-fg-color--dark: #B81D23;
+  --md-primary-bg-color: #FFFFFF;
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.75);
+}
+[data-md-color-primary="black"] {
+  --md-primary-fg-color: #111111;
+  --md-primary-fg-color--light: #1C1C1C;
+  --md-primary-fg-color--dark: #0A0A0A;
+}
+.md-header, .md-tabs { box-shadow: none; }
+.md-header__button.md-logo img { height: 1.6rem; }
+
+/* Labels and headings in Quicksand, as the app's cards and titles. */
+.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-typeset h4,
+.md-header__title, .md-nav__title {
+  font-family: "Quicksand", var(--md-text-font), sans-serif;
+  font-weight: 700;
+  color: var(--gv-text);
+}
+.md-typeset h1 { letter-spacing: 0.01em; }
+.md-typeset h2 { margin-top: 2em; }
+
+/* The sidebar's sections as the app's tick labels: small, bold caps. */
+.md-nav--primary .md-nav__item--section > .md-nav__link,
+.md-nav__title,
+.md-nav--secondary > .md-nav__title {
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gv-dim);
+  box-shadow: none;
+  background: transparent;
+}
+
+/* The page you're on is picked out like a silver pad. */
+.md-nav__link--active,
+.md-nav--primary .md-nav__item--active > .md-nav__link--active {
+  color: var(--gv-on-silver) !important;
+  background-color: var(--gv-silver);
+  background-image:
+    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px),
+    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px);
+  background-size: 3px 6px;
+  background-position: 0 0, 1.5px 3px;
+  border-radius: var(--gv-radius);
+  padding: 0.15rem 0.45rem;
+  margin-left: -0.45rem;
+  font-weight: 600;
+}
+.md-nav__link:not(.md-nav__link--active):hover { color: var(--gv-text); }
+.md-nav__link { color: var(--gv-dim); }
+
+/* Tables: a panel, no lines, every other row a shade lighter. */
+.md-typeset table:not([class]) {
+  border: none;
+  border-radius: var(--gv-radius);
+  background: var(--gv-panel);
+  font-size: 0.72rem;
+  overflow: hidden;
+}
+.md-typeset table:not([class]) th {
+  background: var(--gv-control);
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gv-dim);
+  border: none;
+}
+.md-typeset table:not([class]) td { border: none; vertical-align: top; }
+.md-typeset table:not([class]) tbody tr:nth-child(even) { background: #2C2C2C; }
+.md-typeset table:not([class]) tbody tr:hover { background: var(--gv-control); box-shadow: none; }
+
+/* Tips and notes as the app's cards: a panel, a caps heading, no outline. */
+.md-typeset .admonition, .md-typeset details {
+  border: none;
+  border-radius: var(--gv-radius);
+  background: var(--gv-panel);
+  box-shadow: none;
+  font-size: 0.72rem;
+}
+.md-typeset .admonition-title, .md-typeset summary {
+  background: transparent !important;
+  border: none;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gv-dim);
+}
+.md-typeset .admonition-title::before, .md-typeset summary::before { background-color: var(--gv-silver) !important; }
+.md-typeset .warning > .admonition-title::before { background-color: var(--gv-link) !important; }
+
+/* Code and readouts set into the page, as a readout into a card. */
+.md-typeset code, .md-typeset pre > code {
+  background: var(--gv-inset);
+  border-radius: var(--gv-radius);
+  color: var(--gv-text);
+}
+.md-typeset :not(pre) > code { padding: 0.1em 0.35em; }
+.gv-readout {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85em;
+  background: var(--gv-inset);
+  border-radius: var(--gv-radius);
+  padding: 0.1em 0.35em;
+  white-space: nowrap;
+}
+
+/* Shortcuts as key caps, in the wells' grey. */
+.md-typeset kbd {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 600;
+  font-size: 0.8em;
+  color: var(--gv-text);
+  background: var(--gv-control);
+  border-radius: var(--gv-radius);
+  box-shadow: 0 0.12em 0 var(--gv-line);
+  padding: 0.1em 0.45em;
+  margin: 0 0.1em;
+  white-space: nowrap;
+}
+
+/* Numbered steps in small filled squares, as a part's number on its lane. */
+.md-typeset ol { counter-reset: gv-step; list-style: none; padding-left: 0; }
+.md-typeset ol > li { counter-increment: gv-step; position: relative; margin-left: 0; padding-left: 2.2em; }
+.md-typeset ol > li::before {
+  content: counter(gv-step);
+  position: absolute;
+  left: 0;
+  top: 0.1em;
+  width: 1.5em;
+  height: 1.5em;
+  line-height: 1.5em;
+  text-align: center;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.85em;
+  color: var(--gv-text);
+  background: var(--gv-control);
+  border-radius: var(--gv-radius);
+}
+
+/* Buttons as the keyboard's pads: red, and silver. */
+.md-typeset .md-button {
+  border: none;
+  border-radius: var(--gv-radius);
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  padding: 0.7em 1.6em;
+  color: var(--gv-on-silver);
+  background-color: var(--gv-silver);
+  background-image:
+    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px),
+    radial-gradient(circle, var(--gv-silver-dots) 0.6px, transparent 0.75px);
+  background-size: 3px 6px;
+  background-position: 0 0, 1.5px 3px;
+  transition: filter 0.15s;
+}
+.md-typeset .md-button--primary {
+  color: #FFFFFF;
+  background-color: var(--gv-red);
+  background-image:
+    radial-gradient(circle, #C21E24 0.6px, transparent 0.75px),
+    radial-gradient(circle, #C21E24 0.6px, transparent 0.75px);
+}
+.md-typeset .md-button:hover, .md-typeset .md-button:focus {
+  color: inherit;
+  background-color: inherit;
+  filter: brightness(1.12);
+}
+.md-typeset .md-button--primary:hover { color: #FFFFFF; background-color: var(--gv-red); }
+.md-typeset .md-button:not(.md-button--primary):hover { color: var(--gv-on-silver); background-color: var(--gv-silver); }
+
+/* Screenshots sit on the page as the app's window does: no frame added. */
+.md-typeset img { border-radius: var(--gv-radius); }
+
+/* The home page: the icon, the pitch, the two pads, the window. */
+.gv-hero { text-align: center; padding: 1.5rem 0 0.5rem; }
+.gv-hero__icon { width: 5.5rem; height: 5.5rem; border-radius: 22% !important; }
+.md-typeset .gv-hero h1 { font-size: 2.6rem; margin: 0.6rem 0 0.4rem; }
+.gv-hero__lead { max-width: 34rem; margin: 0 auto 1.4rem !important; color: var(--gv-dim); font-size: 0.95rem; }
+.gv-hero__buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.8rem; }
+.gv-hero__buttons .md-button { margin: 0 !important; }
+.gv-hero__shot { width: 100%; }
+
+/* Feature tiles: one pad each, with a crop of its screenshot. */
+.gv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.8rem; margin: 1rem 0 2rem; }
+.md-typeset a.gv-tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--gv-panel);
+  border-radius: var(--gv-radius);
+  overflow: hidden;
+  color: var(--gv-text);
+  transition: background 0.15s;
+}
+.md-typeset a.gv-tile:hover { background: var(--gv-control); color: var(--gv-text); }
+.gv-tile__crop { height: 6.5rem; background-color: var(--gv-inset); background-size: cover; background-position: center; }
+.gv-tile__title {
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.6rem 0.7rem 0.1rem;
+}
+.gv-tile__text { font-size: 0.68rem; color: var(--gv-dim); padding: 0 0.7rem 0.8rem; line-height: 1.45; }

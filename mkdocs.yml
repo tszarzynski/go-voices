@@ -13,24 +13,24 @@ exclude_docs: |
 
 theme:
   name: material
-  font:
-    text: Space Grotesk
-    code: JetBrains Mono
+  logo: assets/images/icon.png
+  favicon: assets/images/favicon.png
+  # The app's own fonts, bundled (docs/assets/fonts, SIL OFL), not Google's.
+  font: false
+  # Both dark, as the app's two themes: Red (the keyboard's body) and Dark.
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: red
-      accent: red
+    - scheme: slate
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/weather-night
+        icon: material/circle-half-full
         name: Dark theme
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: red
-      accent: red
+    - scheme: slate
+      primary: black
+      accent: custom
       toggle:
-        icon: material/weather-sunny
-        name: Light theme
+        icon: material/circle-slice-8
+        name: Red theme
   features:
     - navigation.indexes
     - navigation.sections
@@ -38,9 +38,17 @@ theme:
     - navigation.top
     - search.highlight
     - content.action.edit
+    - toc.follow
+
+extra_css:
+  - stylesheets/go-keys.css
+
+hooks:
+  - tools/docs/hooks.py
 
 markdown_extensions:
   - admonition
+  - md_in_html
   - attr_list
   - tables
   - toc:
