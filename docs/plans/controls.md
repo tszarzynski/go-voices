@@ -63,7 +63,7 @@ From Go:Voices, a person decides what moves what:
 - The UI stays generic: choices and ranges come from the core.
 
 ## Decisions
-- Track in Blume (the person: "Yes", 4 Dec 2026).
+- Tracked in Blume at first (the person: "Yes", 4 Dec 2026); Blume since removed.
 - The other routes are edited in the Layers tab's Modulation block, where they're shown now (the person chose "In the Modulation block", 4 Dec 2026).
 - Effect controls are a Controls card per effect in the Effects window, all four slots (the person chose "A Controls card per effect", 4 Dec 2026).
 - Not now: driving the sound's own effect's controls from a route (targets MFX1–4), and the Func + red pads' own use of MFX3 (the keyboard does it unseen).

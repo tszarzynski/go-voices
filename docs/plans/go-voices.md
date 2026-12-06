@@ -45,7 +45,7 @@ go-voices/
   shared_ffi/         BoltFFI 0.30.1 + codegen bin (copied from chord-detector/shared_ffi)
   apple/              XcodeGen project.yml, Justfile (typegen → boltffi pack apple → xcodegen → xcodebuild)
     GoVoices/         SwiftUI app (macOS 15; the iOS code is parked)
-  docs/plans/go-voices.md   spec (Blume)
+  docs/plans/go-voices.md   spec
 ```
 `crux-midi` is a path dependency on `../chord-detector/libs/crux-midi` until it's published. Publishing needs your go-ahead.
 
@@ -81,7 +81,7 @@ go-voices/
 - MIDI connection logic is extracted from chord-detector into libs/crux-midi rather than copied (the person pointed to chord-detector for reuse).
 - Voices are sent with Bank Select + Program Change, not SysEx.
 - Splits and layers through Roland DT1 SysEx to the temporary performance's parts and zones, as GO:Plus does; the person chose Split + Layer, an Upper/Lower toggle, and a split point with octave per half.
-- Blume tracks all work in this project (the person said "Always in this project").
+- Blume tracked the work at first ("Always in this project"); the person has since removed it.
 - Redesign after the GO:KEYS hardware (the person: "i would like it to look more like the device itself"): keep all 39 category chips, one fixed look (no light/dark), no on-screen piano keys. The display sits at the bottom with − and +, in thumb reach.
 - Simplified after the first pass (the person: "now it looks a little bit too rich. all the filtering chips should be visible without scrolling. think more like Ableton live ui. clean and simple"): flat grey controls with red only for what's selected, no grille, glows or round buttons; one-line rows.
 - Tree instead of filter chips (the person: "i do not like the acronyms for filters. would be better to use full names as it is difficult to understand. i am also thinking that a tree view could be cleaner", then chose "Sidebar tree + list"): All sounds, Favourites, Recent, then each bank opening to its categories, with counts. One `Open(Place)` event replaces the tab, bank and category filters. Below 620 pt wide (iPhone) the tree and the list take turns, with a back arrow; typing a search shows the list. Search looks within the selected place.
@@ -295,7 +295,8 @@ go-voices/
 - [x] All layers leaves the whole sound's settings alone; analog feel resets with the Layers tab, not Modulation {#whole-sound-scope}
 - [x] Reset checked end to end: every kind of edit, then each tab's Reset, writes back the sound's own bytes. Values of several bytes (wave numbers, LFO rates) are kept and written whole, as the keyboard ignores part of one (Reset and presets used to send only the changed byte). A layer card's changed mark and Reset cover its own settings; whether it follows the red pad is the Modulation tab's {#reset-whole}
 - [x] The rest of a tone, after listening one at a time (tone delay, pitch key follow, alternate pan, key trigger, wave gain): wave gain; pitch key follow; the full pitch envelope (levels, release, velocity, time follow); velocity curves; filter envelope velocity, attack velocity, time follow; amp attack velocity, time follow; pan follow, random and alternate pan; bias; Layer start (delay mode and time); each LFO's rate detune, delay follow, key trigger and offset. The modulation targets for the JUNO-DS's multi-effect read "Not on GO:KEYS" {#tone-rest}
-- [ ] Not exposed: the pitch and filter envelopes' third time and second level, the TVA/TVF release velocity, wave tempo sync, legato retrigger, stretch tuning {#tone-unexposed}
+- [x] Exposed since: the pitch and filter envelopes' third time and second level, legato retrigger, stretch tuning (checked against `LayerControl` and `Control`, 6 Dec 2026) {#tone-exposed}
+- [ ] Parked after v1: still not exposed, the TVA/TVF release velocity and wave tempo sync {#tone-unexposed}
 - [x] Code review fixes: a new modulation target is switched on for the layers that follow the route; following again keeps a reversed switch; following a free route gives it CC 1, and a source nothing uses any more goes back; paste keeps the layer's own route switches; whole values are padded only with known bytes; All layers sets LFO rates, delay time and random pitch alike rather than moving them; the sound tabs name the part when there are several {#review-fixes}
 - [x] MIDI sent one message every 10 ms per keyboard (a burst of a few KB lost messages, checked); a reconnect sends every part, setting and layer edit again (tested) {#paced-send}
 - [x] A write waiting in the queue is replaced by a newer one to the same address (it goes last), so fast drags don't lag {#send-coalesce}
@@ -367,6 +368,7 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 
 ### 0.9.0 (2026-12-05)
 - [x] Released: effects Split or Chain, the Juno chorus's own settings, per-layer dry/chorus/reverb sends, the Keys card (velocity, curve, master tune, transpose), part solo, Patch Remain in place of seamless switching, the JUNO-DS document fixes. Without the classic-sound presets, which carry on on the `presets` branch (the person: "keep presets work on a separate branch") {#release-0-9}
+- [ ] v1.0: drum kits and the Drum Kit Editor, the Layers Editor (no Layers tab on the Mac), tags, search by wave and More Like This, the code review's fixes; notes drafted in `docs/releases/v1.0.md`. Without the `presets` branch's newer drafts (the person, 6 Dec 2026: "leave presets out"). Parked after it: the effects mute, saving kits and sounds to the keyboard's user slots, a drum-kit preset marked on its lane, release velocity and wave tempo sync {#release-1-0}
 
 ### Review
 - [ ] The person tries the app with the GO:KEYS {#review}
@@ -375,4 +377,3 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 - chord-detector on the branch: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy` are all green, and the wire fixtures are unchanged apart from `SendMidi`.
 - go-voices: `cargo nextest run`, `cargo clippy` (pedantic and nursery, as in chord-detector), `just apple build`.
 - Manual: run on the Mac, connect "GO:KEYS MIDI", search "pad", click results and check that the sound changes. Use ↑ and ↓ (or ⌘← and ⌘→) to step through. Relaunch and check that it reconnects and that favourites and recents persist. (iPhone and iPad: see "iOS parked".)
-- Blume: once the repo exists, record "Always in this project" and create the delivery with this spec at `docs/plans/go-voices.md`.
