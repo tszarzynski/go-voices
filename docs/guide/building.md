@@ -51,6 +51,8 @@ What the app writes to the keyboard, and what we learned by trying it, is in [Th
 - `.github/workflows/mac-app.yml` builds the Mac app and publishes it as a release when a `vX.Y.Z` tag is pushed. To try a build before tagging, run it by hand from the Actions tab (Run workflow). The release text comes from `docs/releases/<tag>.md`.
 - `.github/workflows/docs.yml` publishes these pages to GitHub Pages on every push to `main` that changes them.
 
-## iPhone and iPad
+## Other platforms
 
 The iPhone and iPad versions are on hold. The plan's [iOS parked](https://github.com/tszarzynski/go-voices/blob/main/docs/plans/go-voices.md#ios-parked-2026-12-02) section explains how to bring them back.
+
+The core makes every decision, so another platform needs only a shell: one that opens MIDI devices, passes packets along, runs timers and draws the view model. A shell for Windows, Linux, Android or the web can be developed on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.

@@ -36,4 +36,4 @@ The keyboard's panel reaches only a fraction of what's inside it: over MIDI it c
 
 New to it? The [how-to guides](how-to/index.md) walk through common things step by step, like splitting the keyboard or building a setlist. And [What we found about the GO:KEYS](hardware.md) explains what the app relies on, and how we checked it.
 
-It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now.
+It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now. A version for another platform, such as Windows, Linux or Android, can be built on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.

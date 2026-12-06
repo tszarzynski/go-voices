@@ -42,7 +42,7 @@ Roland documents only a little of what the GO:KEYS accepts over MIDI. So Go:Voic
 
 ## Install
 
-Download the latest version from the [Releases](https://github.com/tszarzynski/go-voices/releases) page. It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now.
+Download the latest version from the [Releases](https://github.com/tszarzynski/go-voices/releases) page. It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now. A version for another platform, such as Windows, Linux or Android, can be built on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.
 
 The app isn't notarised by Apple, so macOS blocks it the first time you open it. To open it anyway:
 
