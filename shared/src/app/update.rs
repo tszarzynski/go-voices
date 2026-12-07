@@ -374,14 +374,20 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     played(model, id);
     // A sound went a moment ago: this one waits for its turn, replacing
     // any held back before it, so a fast run sends only every few.
-    if model.sound_pace.open {
-        model.sound_pace.held = Some(index);
-        model.sound_pace.stepping = true;
+    if model.sound_pace.hold(Held::Part(index)) {
         return commit(model, Vec::new());
     }
-    model.sound_pace.open = true;
     // Notes still sounding keep their sound: the keyboard's Patch Remain.
     commit(model, sound(model, index)).and(pace_sounds())
+}
+
+/// What waits for [`SOUND_PACE`] to pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Held {
+    /// A part's new sound.
+    Part(usize),
+    /// A preset recalled: every part and setting.
+    Everything,
 }
 
 /// The time after a sound is sent before the next can go. Each sound
@@ -395,11 +401,32 @@ pub const SOUND_PACE: Duration = Duration::from_millis(100);
 pub struct SoundPace {
     /// A sound went within [`SOUND_PACE`].
     pub(crate) open: bool,
-    /// The part whose newer sound waits.
-    pub(crate) held: Option<usize>,
+    /// The parts whose newer sound waits.
+    pub(crate) parts: BTreeSet<usize>,
+    /// A preset recalled since: everything waits.
+    pub(crate) everything: bool,
     /// Sounds came faster than the pace since it last ran out: reads of
     /// the sound shown wait for it to, as they'd be for sounds passed.
     pub(crate) stepping: bool,
+}
+
+impl SoundPace {
+    /// Holds `held` back if a sound went within [`SOUND_PACE`] (true);
+    /// else lets it go, the pace starting (false).
+    fn hold(&mut self, held: Held) -> bool {
+        if !self.open {
+            self.open = true;
+            return false;
+        }
+        match held {
+            Held::Part(index) => {
+                self.parts.insert(index);
+            }
+            Held::Everything => self.everything = true,
+        }
+        self.stepping = true;
+        true
+    }
 }
 
 /// A wait of [`SOUND_PACE`], then [`Event::SoundPaced`].
@@ -411,16 +438,24 @@ fn pace_sounds() -> Command<Effect, Event> {
 /// [`SOUND_PACE`] has passed: the sound held back goes, then another wait;
 /// with none, the pace runs out and the reads held back go.
 pub(super) fn sound_paced(model: &mut Model) -> Command<Effect, Event> {
-    match model.sound_pace.held.take() {
-        // A part since removed: what replaced it was sent whole.
-        Some(index) if index < model.parts.len() => {
-            look(model, sound(model, index)).and(pace_sounds())
-        }
-        _ => {
-            model.sound_pace = SoundPace::default();
-            look(model, Vec::new())
-        }
+    let pace = &mut model.sound_pace;
+    let parts = core::mem::take(&mut pace.parts);
+    let everything = core::mem::take(&mut pace.everything);
+    if !everything && parts.is_empty() {
+        *pace = SoundPace::default();
+        return look(model, Vec::new());
     }
+    let bytes = if everything {
+        rewritten(model)
+    } else {
+        // A part since removed: what replaced it was sent whole.
+        parts
+            .into_iter()
+            .filter(|&index| index < model.parts.len())
+            .flat_map(|index| sound(model, index))
+            .collect()
+    };
+    look(model, bytes).and(pace_sounds())
 }
 
 /// Puts patch `id` first in the recents.
@@ -585,8 +620,12 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     let mut bytes = replace(model, &setup);
     model.loaded = Some(id);
     model.fresh = None;
+    // As sounds: stepping through presets sends only every few.
+    if model.sound_pace.hold(Held::Everything) {
+        return commit(model, bytes);
+    }
     bytes.extend(rewritten(model));
-    commit(model, bytes)
+    commit(model, bytes).and(pace_sounds())
 }
 
 /// Starts again from a clean slate: one part on every key, playing `sound`

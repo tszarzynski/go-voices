@@ -318,6 +318,8 @@ pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
         None
     } else if model.midi.connected().next().is_none() {
         Some(LayersStatus::NotConnected)
+    } else if model.edited().layers.failed() {
+        Some(LayersStatus::Failed)
     } else {
         Some(LayersStatus::Reading)
     }

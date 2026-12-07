@@ -363,3 +363,70 @@ fn stepping_fast_with_the_layers_tab_open_reads_only_the_sound_stopped_on() {
 fn flat(shell: &Shell) -> Vec<u8> {
     shell.sent.iter().flat_map(|(_, b)| b.clone()).collect()
 }
+
+#[test]
+fn sounds_picked_fast_on_two_parts_both_go_once_the_pace_allows() {
+    let mut shell = Shell::connected();
+    shell.send(Event::StartLayout(Layout::Split));
+    shell.send(Event::EditPart(0));
+    let names: Vec<String> = shell
+        .view()
+        .sections
+        .iter()
+        .flat_map(|s| &s.rows)
+        .take(3)
+        .map(|r| r.name.clone())
+        .collect();
+    shell.sounds_fast = true;
+    shell.send(Event::Select(shell.id_of(&names[0])));
+    shell.send(Event::EditPart(1));
+    shell.send(Event::Select(shell.id_of(&names[1])));
+    shell.send(Event::EditPart(0));
+    shell.send(Event::Select(shell.id_of(&names[2])));
+    assert!(
+        !contains(&flat(&shell), &go_keys::part_patch(2, &patch(&names[1]))),
+        "held back"
+    );
+    shell.sent.clear();
+    shell.pass_time();
+    let sent = flat(&shell);
+    assert!(contains(&sent, &go_keys::part_patch(1, &patch(&names[2]))));
+    assert!(contains(&sent, &go_keys::part_patch(2, &patch(&names[1]))));
+}
+
+#[test]
+fn stepping_fast_through_presets_sends_the_newest_once_and_reads_when_it_stops() {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::SavePreset { name: "b".into() });
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::SavePreset { name: "c".into() });
+    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::ToggleEditor);
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.receive(sound_replies(1));
+    shell.sounds_fast = true;
+    shell.send(Event::Next);
+    shell.receive(sound_replies(1));
+    shell.sent.clear();
+    shell.send(Event::Next);
+    shell.send(Event::Next);
+    assert!(
+        !contains(
+            &flat(&shell),
+            &go_keys::part_patch(1, &patch("JUNO Piano 1"))
+        ) && !contains(&flat(&shell), &go_keys::read_sound(1)),
+        "held back"
+    );
+    shell.pass_time();
+    assert!(!flat(&shell).is_empty(), "the newest goes");
+    assert!(
+        !contains(&flat(&shell), &go_keys::read_sound(1)),
+        "not read yet"
+    );
+    shell.pass_time();
+    assert!(
+        contains(&flat(&shell), &go_keys::read_sound(1)),
+        "read once it stops"
+    );
+}

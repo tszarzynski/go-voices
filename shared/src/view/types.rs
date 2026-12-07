@@ -674,6 +674,8 @@ pub enum LayersStatus {
     NotConnected,
     /// Reading the sound from the keyboard.
     Reading,
+    /// The keyboard didn't send it all back, even when asked again.
+    Failed,
 }
 
 /// A layer copied, to paste onto another.

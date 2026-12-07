@@ -21,7 +21,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     app::Model,
     codec::{self, Choices, Encoding},
-    go_keys, parts,
+    go_keys,
+    layers::RETRIES,
+    parts,
 };
 
 /// The block of the kit's common settings.
@@ -711,6 +713,11 @@ pub struct Kit {
     pub(crate) read_id: u32,
     /// Bytes changed: each one's value, and what it was.
     pub(crate) edits: BTreeMap<Place, (u8, u8)>,
+    /// Blocks asked for again, a reply lost: how many times each.
+    tries: BTreeMap<u8, u8>,
+    /// A block asked for again [`RETRIES`] times and still lost: not asked
+    /// again until it's picked again, shown again or a keyboard connects.
+    pub(crate) failed: bool,
 }
 
 impl Kit {
@@ -781,6 +788,7 @@ impl Kit {
     /// back yet, `shown` first. What came back of an earlier read of the
     /// same kit stays.
     pub(crate) fn ask(&mut self, part: u8, read: u32, shown: u8) {
+        self.tries.clear();
         self.reading = Some(part);
         self.read_id = read;
         self.queue = read_order(shown)
@@ -817,10 +825,26 @@ impl Kit {
 
     /// A block asked for whose reply was lost: asked for again first.
     pub(crate) fn lost(&mut self, block: u8) {
-        if !self.received.contains(&block) && !self.queue.contains(&block) {
-            self.queue.push_front(block);
-            self.out = self.out.saturating_sub(1);
+        if self.received.contains(&block) || self.queue.contains(&block) {
+            return;
         }
+        let tries = self.tries.entry(block).or_default();
+        if *tries >= RETRIES {
+            self.failed = true;
+            self.reading = None;
+            self.queue.clear();
+            self.out = 0;
+            return;
+        }
+        *tries += 1;
+        self.queue.push_front(block);
+        self.out = self.out.saturating_sub(1);
+    }
+
+    /// Lets a failed read be asked again.
+    pub(crate) fn retry(&mut self) {
+        self.failed = false;
+        self.tries.clear();
     }
 
     /// Part of the kit came back. True once its block is whole, the first

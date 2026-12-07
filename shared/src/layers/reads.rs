@@ -81,7 +81,7 @@ fn read_kit(model: &mut Model, index: usize) -> Vec<u8> {
     let part = parts::number(index);
     let shown = model.key;
     let kit = &mut model.parts[index].kit;
-    if kit.ready() || kit.reading == Some(part) {
+    if kit.ready() || kit.reading == Some(part) || kit.failed {
         return Vec::new();
     }
     model.reads.last += 1;
@@ -166,7 +166,7 @@ fn reading_kit(parts: &[Part], part: u8, read: u32) -> Option<usize> {
 pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
     let part = parts::number(index);
     let layers = &mut model.parts[index].layers;
-    if layers.ready() || layers.reading == Some(part) {
+    if layers.ready() || layers.reading == Some(part) || layers.failed {
         return Vec::new();
     }
     model.reads.last += 1;
@@ -250,7 +250,14 @@ pub fn receive(model: &mut Model, link: &str, bytes: &[u8]) -> Received {
     }
     let mut asks = Vec::new();
     for index in again {
-        model.parts[index].layers.reading = None;
+        let layers = &mut model.parts[index].layers;
+        layers.reading = None;
+        // A busy link: asking again would only lose more.
+        if layers.tries >= RETRIES {
+            layers.failed = true;
+            continue;
+        }
+        layers.tries += 1;
         asks.extend(read(model, index));
     }
     more.sort_unstable();
@@ -319,6 +326,10 @@ pub struct Received {
 /// the new read's replies aren't taken as theirs.
 pub fn ask_again(model: &mut Model) {
     let part = model.edited_mut();
+    // A read given up on is tried afresh.
+    part.layers.failed = false;
+    part.layers.tries = 0;
+    part.kit.retry();
     let read = if !part.layers.ready() && part.layers.reading.is_some() {
         part.layers.reading = None;
         part.layers.read_id
@@ -339,6 +350,9 @@ pub fn forget_reads(model: &mut Model) {
     model.reads.owed.clear();
     for part in &mut model.parts {
         part.layers.reading = None;
+        part.layers.failed = false;
+        part.layers.tries = 0;
         part.kit.reading = None;
+        part.kit.retry();
     }
 }

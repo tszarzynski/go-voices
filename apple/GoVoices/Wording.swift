@@ -108,6 +108,7 @@ extension LayersStatus {
         switch self {
         case .notConnected: "This sound's layers are read from the keyboard"
         case .reading: "Reading the sound from the keyboard…"
+        case .failed: "The keyboard didn't send it all back. Pick the sound again to try again."
         }
     }
 }

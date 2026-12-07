@@ -75,7 +75,16 @@ pub struct Layers {
     /// Some change holds only part of a value ([`Self::restore`]), until
     /// the sound is read and it's made whole.
     partial: bool,
+    /// Times read again, a reply lost.
+    tries: u8,
+    /// Read again [`RETRIES`] times and still a reply lost: not asked again
+    /// until it's picked again, shown again or a keyboard connects.
+    failed: bool,
 }
+
+/// How many times a read is asked again, a reply lost, before it fails:
+/// on a busy link, more would only lose more.
+pub const RETRIES: u8 = 2;
 
 impl Layers {
     /// A byte as it is now: changed, or as read.
@@ -136,6 +145,11 @@ impl Layers {
     /// make it whole. Known when changes are restored, until healed.
     pub(crate) const fn partial(&self) -> bool {
         self.partial
+    }
+
+    /// Its read failed ([`RETRIES`]).
+    pub(crate) const fn failed(&self) -> bool {
+        self.failed
     }
 
     /// These bytes, each with the rest of its value as it is now: the
@@ -299,6 +313,7 @@ impl Layers {
             self.read = Some(core::mem::take(&mut self.incoming));
             self.received = Default::default();
             self.reading = None;
+            self.tries = 0;
             return true;
         }
         false

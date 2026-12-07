@@ -204,3 +204,45 @@ fn a_new_part_reads_its_own_sound_even_mid_read() {
     shell.send(Event::AddPart);
     assert!(shell.sent[0].1.ends_with(&go_keys::read_sound(2)));
 }
+
+/// Part 1's tone 3 reply alone: those before it are lost.
+fn tone3_alone() -> Vec<u8> {
+    go_keys::writes(&sound_replies(1))
+        .into_iter()
+        .filter(|(address, _)| address[2] == 0x24)
+        .flat_map(|(address, data)| go_keys::dt1(address, &data))
+        .collect()
+}
+
+#[test]
+fn a_read_losing_replies_again_and_again_gives_up_until_shown_again() {
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::ToggleEditor);
+    shell.send(Event::ShowTab(Tab::Layers));
+    // Asked again twice, losing replies each time.
+    for _ in 0..2 {
+        shell.sent.clear();
+        shell.receive(tone3_alone());
+        assert!(
+            sent_contains(&shell, &go_keys::read_sound(1)),
+            "asked again"
+        );
+    }
+    shell.sent.clear();
+    shell.receive(tone3_alone());
+    assert!(!sent_contains(&shell, &go_keys::read_sound(1)), "given up");
+    assert_eq!(layers(&shell).status, Some(LayersStatus::Failed));
+    // A change doesn't ask again on its own.
+    shell.send(Event::ShowKeyboard(true));
+    assert!(!sent_contains(&shell, &go_keys::read_sound(1)));
+    // Shown again: tried afresh.
+    shell.send(Event::ShowTab(Tab::Part));
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert!(
+        sent_contains(&shell, &go_keys::read_sound(1)),
+        "tried again"
+    );
+    shell.receive(sound_replies(1));
+    assert_eq!(layers(&shell).status, None, "read");
+}
