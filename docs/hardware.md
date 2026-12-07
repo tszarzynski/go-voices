@@ -78,7 +78,7 @@ A part's chorus send only scales what the sound's layers send. JUNO Piano 1's la
 ### Sounds and waves
 
 - **Read:** every sound's layers and waves, by picking each in turn on a part nobody plays (`sounds.py`, about 13 minutes). This is what tags, wave search and More Like This are built on.
-- **Found:** six JUNO-DS sounds (87·72·059–064) use only waves the GO:KEYS lacks, so they're silent. No way to add waves was found: the GO-61K has no wave expansions or sample import.
+- **Found:** the JUNO-DS's six "Sampled" sounds (87·72·059–064) use only waves the GO:KEYS lacks, so they're silent, and the app leaves them out. Their waves (2403–2413) are in the same built-in wave group as every other sound's (group type 0, group 1); the highest any working sound uses is 861. So they point at recordings only the JUNO-DS has, not at user or expansion memory. No way to add waves was found: the GO-61K has no wave expansions or sample import, and the MIDI map writes settings, never audio.
 
 ### Corrections to the sound list
 

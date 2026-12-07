@@ -8,7 +8,7 @@ hide:
 
 # Go:Voices
 
-<p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,414 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>
+<p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,408 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>
 
 <div class="gv-hero__buttons" markdown>
 [Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest){ .md-button .md-button--primary }

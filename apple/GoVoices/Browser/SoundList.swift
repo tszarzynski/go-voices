@@ -210,14 +210,11 @@ struct PatchRow: View {
             Button { send(.select(row.id)) } label: {
                 HStack(spacing: GoKeys.gap) {
                     Text(row.name)
-                        .goKeys(.row, color: current ? GoKeys.selectedText : row.silent ? GoKeys.dim : GoKeys.text)
+                        .goKeys(.row, color: current ? GoKeys.selectedText : GoKeys.text)
                         .fontWeight(current ? .semibold : .regular)
                         .lineLimit(1)
                         // The name first: the tags get what's left.
                         .layoutPriority(1)
-                    if row.silent {
-                        Text("Silent on the GO:KEYS").goKeys(.detail, color: GoKeys.dim).lineLimit(1)
-                    }
                     Spacer(minLength: GoKeys.gap)
                     if !row.tags.isEmpty {
                         // All of them, or the first, or none: never cut short.
@@ -250,7 +247,6 @@ struct PatchRow: View {
             Button("More Like This") { send(.open(.like(row.id))) }
             Button("New with This Sound") { send(.newPreset(row.id)) }
         }
-        .help(row.silent ? "\(row.name) plays waves the GO:KEYS hasn't (the JUNO-DS's own): it's silent here." : "")
     }
 
     /// The first of its tags, where all won't fit.

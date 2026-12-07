@@ -29,7 +29,10 @@ pub use search::Query;
 pub use tag::Tag;
 pub use wave::{Wave, Waves};
 
-use alloc::{collections::BTreeMap, vec::Vec};
+use alloc::{
+    collections::{BTreeMap, BTreeSet},
+    vec::Vec,
+};
 
 /// The patches in `data/patches.tsv`, in the keyboard's order.
 const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
@@ -114,8 +117,11 @@ impl Catalogue {
     }
 
     /// Gives each patch in `tsv` (MSB, LSB, program, wave numbers) its
-    /// waves, their names and tags, and whether any is one `waves` hasn't.
+    /// waves, their names and tags. One playing a wave `waves` hasn't is
+    /// left out: the six JUNO-DS "Sampled" sounds (87·72·059–064), whose
+    /// waves (2403–2413) only the JUNO-DS has, are silent on the GO:KEYS.
     fn add_waves(&mut self, tsv: &str, waves: &Waves) {
+        let mut silent = BTreeSet::new();
         for line in tsv.lines() {
             let mut fields = line.split('\t');
             let mut number = || fields.next().and_then(|field| field.parse::<u8>().ok());
@@ -136,7 +142,9 @@ impl Catalogue {
                 .iter()
                 .filter_map(|&number| waves.get(1, number).map(|wave| wave.name))
                 .collect();
-            patch.missing = patch.wave_names.len() < numbers.len();
+            if patch.wave_names.len() < numbers.len() {
+                silent.insert(id);
+            }
             patch.tags = Tag::ALL
                 .into_iter()
                 .filter(|tag| {
@@ -146,6 +154,19 @@ impl Catalogue {
                 .collect();
             patch.tags_text = Tag::text(&patch.tags);
             patch.waves = numbers;
+        }
+        if !silent.is_empty() {
+            let mut id = 0;
+            self.patches.retain(|_| {
+                id += 1;
+                !silent.contains(&(id - 1))
+            });
+            self.ids.clear();
+            for (id, patch) in self.patches.iter().enumerate() {
+                self.ids
+                    .entry((patch.msb, patch.lsb, patch.pc))
+                    .or_insert(id);
+            }
         }
         for (count, tag) in self.tag_counts.iter_mut().zip(Tag::ALL) {
             *count = self
@@ -182,7 +203,8 @@ mod tests {
     #[test]
     fn the_builtin_catalogue_has_every_sound() {
         let catalogue = Catalogue::builtin();
-        assert_eq!(catalogue.patches().len(), 1383 + 31);
+        // patches.tsv's and kits.tsv's, but the six silent.
+        assert_eq!(catalogue.patches().len(), 1383 + 31 - 6);
         let first = &catalogue.patches()[0];
         assert_eq!(first.name, "88StageGrand");
         assert_eq!((first.msb, first.lsb, first.pc), (87, 64, 1));
@@ -235,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn each_sound_has_its_waves_and_tags_and_the_silent_are_marked() {
+    fn each_sound_has_its_waves_and_tags_and_the_silent_are_left_out() {
         let catalogue = Catalogue::builtin();
         let read = catalogue
             .patches()
@@ -243,19 +265,27 @@ mod tests {
             .filter(|p| !p.waves.is_empty())
             .count();
         assert_eq!(
-            read, 1381,
-            "every sound but GM2's two kits, which have no layers"
+            read, 1375,
+            "every sound but GM2's two kits, which have no layers, and the six silent"
         );
         let grand = catalogue.get(catalogue.id(87, 64, 1).unwrap()).unwrap();
         assert_eq!(grand.waves, [37, 46]);
-        assert!(!grand.missing && grand.tags.is_empty());
-        let missing: alloc::vec::Vec<&str> = catalogue
-            .patches()
-            .iter()
-            .filter(|p| p.missing)
-            .map(|p| p.name.as_str())
-            .collect();
-        assert_eq!(missing.len(), 6, "{missing:?}");
+        assert_eq!(grand.tags, []);
+        // The JUNO-DS's "Sampled" sounds: only its own waves.
+        for pc in 59..=64 {
+            assert!(catalogue.id(87, 72, pc).is_none(), "87·72·{pc}");
+        }
+        assert!(
+            !catalogue
+                .patches()
+                .iter()
+                .any(|p| p.category == Category::Sample)
+        );
+        // Ids follow the patches left: each one's id finds it.
+        for (id, p) in catalogue.patches().iter().enumerate() {
+            let first = catalogue.id(p.msb, p.lsb, p.pc).unwrap();
+            assert!(first <= id, "{}", p.name);
+        }
         for tag in Tag::ALL {
             let carried = catalogue.patches().iter().filter(|p| p.tags.contains(&tag));
             assert_eq!(catalogue.tag_count(tag), carried.count(), "{tag:?}");

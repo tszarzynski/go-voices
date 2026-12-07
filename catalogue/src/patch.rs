@@ -30,8 +30,6 @@ pub struct Patch {
     pub tags: Vec<Tag>,
     /// Its first three tags, as its row shows them: `TB-303 · Saw`.
     pub tags_text: String,
-    /// It plays a wave the GO:KEYS lacks: some or all of it is silent.
-    pub missing: bool,
 }
 
 /// Which sound set a patch comes from, told by its bank select MSB.
@@ -197,7 +195,6 @@ impl FromStr for Patch {
             wave_names: Vec::new(),
             tags: Vec::new(),
             tags_text: String::new(),
-            missing: false,
         })
     }
 }

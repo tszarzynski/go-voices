@@ -1,6 +1,6 @@
 # Go:Voices
 
-A Mac app for the Roland GO:KEYS. The keyboard's panel reaches only a fraction of what's inside it: over MIDI it can play about 1,414 sounds, including its JUNO-DS patches, the full GM2 set and 33 drum kits. Go:Voices lets you browse and search them all. Pick one and the keyboard switches to it over Bluetooth MIDI.
+A Mac app for the Roland GO:KEYS. The keyboard's panel reaches only a fraction of what's inside it: over MIDI it can play about 1,408 sounds, including its JUNO-DS patches, the full GM2 set and 33 drum kits. Go:Voices lets you browse and search them all. Pick one and the keyboard switches to it over Bluetooth MIDI.
 
 **[Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest)** · **[Documentation](https://tszarzynski.github.io/go-voices/)** · **[How-to guides](https://tszarzynski.github.io/go-voices/how-to/)**
 

@@ -225,7 +225,6 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
             String::new()
         },
         favourite: model.favourites.contains(&id),
-        silent: patch.missing,
     };
     let title = if ungrouped {
         Some(if recent {

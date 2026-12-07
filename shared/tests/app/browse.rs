@@ -6,7 +6,7 @@ use crate::shell::*;
 fn lists_every_sound_by_category() {
     let shell = Shell::with_settings(None);
     let view = shell.view();
-    assert_eq!(view.count, "1,414 sounds");
+    assert_eq!(view.count, "1,408 sounds");
     assert_eq!(view.search_prompt, "Search all sounds");
     assert_eq!(view.sections[0].title, "Acoustic piano");
     assert_eq!(view.sections[0].rows[0].name, "88StageGrand");
@@ -137,7 +137,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     assert_eq!(
         places,
         [
-            ("All sounds", "1,414", true),
+            ("All sounds", "1,408", true),
             ("Favourites", "0", false),
             ("Recent", "0", false),
             ("Presets", "0", false)
