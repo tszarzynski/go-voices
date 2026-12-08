@@ -30,7 +30,7 @@ struct EditorWindow: View {
     }
 }
 
-/// The Layers Editor: the part and sound, Compare and Reset All Layers;
+/// The Layers Editor: the part and sound, Compare and Reset Layers;
 /// beneath, its layers' diagram and the settings of the part of it picked.
 struct LayersWindowContent: View {
     let window: LayersWindowView

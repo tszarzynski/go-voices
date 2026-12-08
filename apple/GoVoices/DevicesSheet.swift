@@ -98,7 +98,7 @@ struct DevicesSheet: View {
                     ChannelMenu(view: view, send: send).fixedSize()
                 }
                 CardRow(title: "Stop all sound", hint: Wording.stopAllHint) {
-                    Button(Wording.Item.stopAllSound) { send(.stopAll) }
+                    Button(Wording.Item.stopSound) { send(.stopAll) }
                         .buttonStyle(FlatButtonStyle())
                         .help(tip("Every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
                 }

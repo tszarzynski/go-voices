@@ -336,7 +336,7 @@ private enum Columns {
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
-/// track at the next bar; Stop All Clips stops every track then.
+/// track at the next bar; Stop Clips stops every track then.
 private struct SceneRow: View, Equatable {
     /// The scenes' names; "" for none, shown as its number.
     let names: [String]
@@ -381,7 +381,7 @@ private struct SceneRow: View, Equatable {
                 placeholder: "Scene \((renaming ?? 0) + 1)", message: "Empty for its number."
             ) { scene, name in send(.loop(.nameScene(scene: UInt8(scene), name: name))) }
             Button { send(.loop(.stopAll)) } label: {
-                Text(caps: "Stop All Clips").goKeysType(.label)
+                Text(caps: "Stop Clips").goKeysType(.label)
             }
             .buttonStyle(FlatButtonStyle(on: false, compact: true))
             .frame(width: Columns.buttons, alignment: .trailing)

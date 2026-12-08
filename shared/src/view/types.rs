@@ -314,7 +314,7 @@ pub struct EffectsView {
     /// The block picked's settings.
     pub groups: Vec<GroupView>,
     /// An effect, the chorus, the reverb or the wiring is changed from the
-    /// keyboard's own: Reset All Effects puts them back.
+    /// keyboard's own: Reset Effects puts them back.
     pub edited: bool,
     /// The whole flow in words, for a screen reader: `Part 1 through Effect 1;
     /// Part 2 straight to the keyboard effect`.

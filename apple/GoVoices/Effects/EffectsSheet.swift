@@ -47,7 +47,7 @@ struct EffectsSheet: View {
 private struct Wiring: View {
     let control: ControlView
     let chained: Bool
-    /// Anything to reset: Reset All Effects.
+    /// Anything to reset: Reset Effects.
     let edited: Bool
     let send: (Event) -> Void
 
@@ -61,7 +61,7 @@ private struct Wiring: View {
                 .goKeys(.detail, color: GoKeys.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Reset All Effects") { if edited { send(.resetEffects) } }
+            Button("Reset Effects") { if edited { send(.resetEffects) } }
                 .buttonStyle(FlatButtonStyle())
                 // Faded, not disabled, so its tooltip still shows.
                 .inactive(!edited)
@@ -928,7 +928,7 @@ extension EffectTypeCard {
             title: "Reset \(effect.name)",
             what: "\(effect.name)'s settings, controls and sends back to \(effect.summary)'s own. Its type stays.",
             active: effect.resettable,
-            unchanged: tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset All Effects, at the top, puts the types back too.")
+            unchanged: tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset Effects, at the top, puts the types back too.")
         ) { send(.resetEffect(effect.block)) }
     }
 }

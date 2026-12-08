@@ -40,5 +40,5 @@ The Changed tab lists every setting you've changed: on the part, on each layer a
 
 ## Reset and Compare
 
-- **Reset**, in each tab, puts a whole group back: Reset Part, Reset All Layers, Reset All.
+- **Reset**, in each tab, puts a whole group back: Reset Part, Reset Layers, Reset Changes.
 - **Compare**, beside Reset: hold it to hear the sound as it was made, and let go to hear your changes again.

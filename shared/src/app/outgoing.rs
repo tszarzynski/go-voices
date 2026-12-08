@@ -266,7 +266,7 @@ pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
 }
 
 /// Sends these bytes to every connected keyboard now, ahead of anything
-/// waiting its turn: for Stop All, which mustn't wait behind a backlog of
+/// waiting its turn: for Stop Sound, which mustn't wait behind a backlog of
 /// settings. Channel messages, which the GO:KEYS takes back to back.
 pub(super) fn send_now(model: &Model, bytes: &[u8]) -> Command<Effect, Event> {
     // As `start` sets it: Apple's CoreMIDI speaks Universal MIDI Packets.

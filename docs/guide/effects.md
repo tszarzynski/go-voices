@@ -32,7 +32,7 @@ Right-click a block for its menu. A picked effect also has **Reset** at the righ
 - **Reset** puts the settings of Effect 1, 2 or 3, the chorus or the reverb back to its type's own: an effect's settings, controls and sends, or the chorus's or reverb's level and settings. Its type stays, and so does whether the chorus or reverb is on. To reset one setting, right-click its knob instead.
 - **Copy to**, on Effect 1, 2 or 3, gives another effect the same type and every setting. An effect left to the sound (**Sound's**) or off has nothing to copy.
 
-**Reset All Effects**, beside Split or Chain, puts everything back as the keyboard has it, types included: every effect, the chorus, the reverb and the wiring. Each part's choice of effect and its sends are the part's own settings, so they stay: **Reset Part** puts them back.
+**Reset Effects**, beside Split or Chain, puts everything back as the keyboard has it, types included: every effect, the chorus, the reverb and the wiring. Each part's choice of effect and its sends are the part's own settings, so they stay: **Reset Part** puts them back.
 
 ## Reverb and chorus
 

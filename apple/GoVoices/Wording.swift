@@ -47,7 +47,7 @@ enum Wording {
         static let playOnce = "Play Once"
         static let fromSound = "From Sound"
         /// Every note on every part, now.
-        static let stopAllSound = "Stop All Sound"
+        static let stopSound = "Stop Sound"
         static let save = "Save"
         static let cancel = "Cancel"
     }
@@ -204,7 +204,7 @@ extension Tab {
         switch self {
         case .part: "Part: how you play this part. Level, play, mono and glide, tuning, offsets and effect sends. Kept when you pick another sound; From sound leaves a setting to the sound."
         case .layers: "Layers (Roland's tones): each layer's own path, wave to amp, and what moves it; how they mix and the keys each plays, and the modulation (the red pad). Reset when you pick another sound."
-        case .changed: "Changes: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset All puts back all of them."
+        case .changed: "Changes: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset Changes puts back all of them."
         }
     }
 
@@ -212,8 +212,8 @@ extension Tab {
     var resetLabel: String {
         switch self {
         case .part: "Reset Part"
-        case .layers: "Reset All Layers"
-        case .changed: "Reset All"
+        case .layers: "Reset Layers"
+        case .changed: "Reset Changes"
         }
     }
 

@@ -7,7 +7,7 @@ The Layers Editor edits the sound itself.
 
     The [Part tab](edit-panel.md#part)'s settings (level, pan, octave, tuning, the filter and envelope offsets, vibrato, mono and glide) stay, and so do the part's keys and its mute, solo and MIDI-only settings.
 
-![The Layers Editor on part 1's Monster Bass, with Compare and Reset All Layers; its four layer pads and All; the Wave, Pitch, Filter and Amp blocks with the LFOs and Step LFO, Mix and Modulation; and below, the selected wave's waveform with its gain and FXM](../images/go-voices-layers-editor.png)
+![The Layers Editor on part 1's Monster Bass, with Compare and Reset Layers; its four layer pads and All; the Wave, Pitch, Filter and Amp blocks with the LFOs and Step LFO, Mix and Modulation; and below, the selected wave's waveform with its gain and FXM](../images/go-voices-layers-editor.png)
 
 ## Opening it
 
@@ -17,7 +17,7 @@ It opens in its own window, so you can keep it beside the main one while you pla
 - ⌘L
 - the Window menu
 
-It always shows the part you're editing, named as on its lane, and has its own **Compare** and **Reset All Layers** buttons. If the part plays a drum kit, you get the [Drum Kit Editor](drum-kit-editor.md) instead.
+It always shows the part you're editing, named as on its lane, and has its own **Compare** and **Reset Layers** buttons. If the part plays a drum kit, you get the [Drum Kit Editor](drum-kit-editor.md) instead.
 
 !!! note
     The app reads the sound from the keyboard before you edit it, so the keyboard needs to be connected.

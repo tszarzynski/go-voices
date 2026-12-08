@@ -129,7 +129,7 @@ Today each window has its own habits. The most visible differences:
 | Thing | Now, in different places | Proposed |
 |---|---|---|
 | The keyboard | GO:KEYS, the keys, Keys, the keyboard | **GO:KEYS** for the device; "the keys" only for the physical keys (key ranges, "All keys") |
-| Stopping | Stop All Sound (Keyboard menu), Stop All (Devices sheet), Stop All (Looper, stops clips) | **Stop All Sound** for the panic; **Stop All Clips** in the looper (Ableton's name). Today two different things are both called "Stop All". |
+| Stopping | Stop Sound (Keyboard menu), Stop All (Devices sheet), Stop All (Looper, stops clips) | **Stop Sound** for the panic; **Stop Clips** in the looper (Ableton's name). Today two different things are both called "Stop All". |
 | A part's MIDI-only setting | MIDI only, MIDI Only, Play from MIDI Only | **MIDI Only** (Title Case in menus, small caps on pads) |
 | Rename dialogs | "Name Clip" + Name, "Scene name" + Rename, preset + Rename | Title **Rename Clip / Rename Scene / Rename Preset**, button **Rename**, message "Empty for none." |
 | Removing | Remove Part, Remove Route, Delete (preset), Clear (clip) | **Remove** for something in an arrangement (part, route); **Delete** for something saved or recorded (preset, clip) |
@@ -212,10 +212,10 @@ So most of the first pass is still open. Only its three decisions were built.
 **Fix:** `2 bars`, or the clip's name.
 
 **B4. One window, three kinds of Stop.**
-- The Keyboard menu's Stop All Sound and the Devices sheet's Stop All both silence the keyboard.
+- The Keyboard menu's Stop Sound and the Devices sheet's Stop All both silence the keyboard.
 - The looper's STOP ALL stops its clips.
 
-**Fix:** `STOP ALL CLIPS` in the looper; `Stop All Sound` in both other places.
+**Fix:** `STOP CLIPS` in the looper; `Stop Sound` in both other places.
 
 **B5. Where settings live.**
 - The P-6 tempo note is in Keyboard Settings.
@@ -247,7 +247,7 @@ The delays are set once per setup, like the tempo. **Fix:** move Timing into Key
 | Effects diagram | `NO EFFECT`, `DRY`, `OUT` | `NO EFFECT`, `DRY`, `OUT` | Keep. |
 | Main header | `EFFECTS` | keep | — |
 | Looper header | `P-6` + `Stopped · 122 BPM` | `● P-6 USB` + `Stopped · 122 BPM` | A6 |
-| Looper | `STOP ALL` | `STOP ALL CLIPS` | B4 |
+| Looper | `STOP ALL` | `STOP CLIPS` | B4 |
 | Looper scenes | `▶ Main`, `▶ 2` | keep | — |
 | Looper Launch | `½ bar · 1 bar · 2 bars` | keep | — |
 | Looper granular row | `Off` | `Off` / `Heard` | "Off" reads as the P-6 being off. It's the P-6's own granular sound. |
@@ -262,7 +262,7 @@ Arm, Record, Capture, Overdub, Stop and Mute have only tooltips. Arm (radio wave
 ## Proposed order
 
 1. **Fixes that undo my mistakes:** Wiring back to pads (A1); looper row text moved and reworded (B1, C).
-2. **Copy:** FROM SOUND, Changes, STOP ALL CLIPS, `2 bars`, Effects settings in sentence case, the Effect 3 hint.
+2. **Copy:** FROM SOUND, Changes, STOP CLIPS, `2 bars`, Effects settings in sentence case, the Effect 3 hint.
 3. **First-pass leftovers:** menus and naming, the colour rule written down, text tokens.
 4. **IA moves:** Timing into Keyboard Settings, P-6 status pill.
 5. **Decide first:** EDIT outline or filled (A4); defaults on every row or not (B2); labels under the round buttons.

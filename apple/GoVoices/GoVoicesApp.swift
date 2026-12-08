@@ -69,7 +69,7 @@ struct GoVoicesApp: App {
             }
             CommandMenu("Keyboard") {
                 // For notes that hang: every channel, at once.
-                Button(Wording.Item.stopAllSound) { core.update(.stopAll) }
+                Button(Wording.Item.stopSound) { core.update(.stopAll) }
                     .keyboardShortcut(".", modifiers: .command)
             }
             CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
