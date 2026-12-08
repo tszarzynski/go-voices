@@ -310,7 +310,7 @@ struct HelpView: View {
             point("\(Wording.tap) a block", "to set it below.",
                   "A part: its effect and its reverb and chorus sends (\(Wording.menu) it to pick its effect)",
                   "An effect: its type and settings"),
-            point("\(Wording.menu.capitalized) a block", "to reset it, or to copy an effect to another; a picked effect has Copy to and Reset beside its type too.",
+            point("\(Wording.menu.capitalized) a block", "to reset it, or to copy an effect to another; a picked effect has Reset beside its type too.",
                   "Reset All Effects, beside Split or Chain, resets every effect, the chorus, the reverb and the wiring",
                   "Each part's effect and sends stay: Reset Part puts them back"),
             point("Effect 1 and Effect 2", "are multi-effects that parts pick between.",
