@@ -75,7 +75,7 @@ nav:
       - What we found about the GO:KEYS: hardware.md
       - The GO:KEYS over MIDI: go-keys-midi.md
       - The P-6 over USB MIDI: p6-midi.md
-      - The looper: backlog: looper-backlog.md
+      - Looper backlog: looper-backlog.md
       - Release notes: releases/v1.1.0.md
   - Development:
       - Building: guide/building.md
