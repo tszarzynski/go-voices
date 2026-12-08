@@ -115,6 +115,10 @@ pub struct Looper {
     live: [u128; TRACKS],
     /// The clock's scratch: one track's notes at one tick.
     due: Vec<(u8, u8)>,
+    /// Each track's notes of the last [`clip::GRID`] ticks while a clip of
+    /// its waits to record, as (position, note, velocity): a downbeat
+    /// played early goes on its first tick.
+    early: [Vec<(u32, u8, u8)>; TRACKS],
 }
 
 impl Default for Looper {
@@ -166,6 +170,7 @@ impl Looper {
             horizon_us: 0,
             live: [0; TRACKS],
             due: Vec::new(),
+            early: [const { Vec::new() }; TRACKS],
         }
     }
 
@@ -314,8 +319,22 @@ impl Looper {
         else {
             return;
         };
+        self.remember_early(track, position, key & 0x7F, velocity);
         for clip in &mut self.clips[track] {
             clip.record(position, key & 0x7F, velocity);
+        }
+    }
+
+    /// Keeps a note played on a track while a clip of its waits to record:
+    /// played just before it starts, it goes on its first tick.
+    fn remember_early(&mut self, track: usize, position: u32, key: u8, velocity: u8) {
+        let armed = self.clips[track]
+            .iter()
+            .any(|c| matches!(c.state(), State::Armed { .. }));
+        let early = &mut self.early[track];
+        early.retain(|&(at, ..)| armed && at + clip::GRID >= position);
+        if armed {
+            early.push((position, key, velocity));
         }
     }
 
@@ -677,6 +696,13 @@ impl Looper {
             }
         }
         let position = self.transport.position_at(now_us);
+        if let Some(position) = position {
+            for track in 0..TRACKS {
+                if !self.from_keys[track] {
+                    self.remember_early(track, position, key, velocity);
+                }
+            }
+        }
         for (track, clips) in self.clips.iter_mut().enumerate() {
             if self.from_keys[track] {
                 continue;
@@ -728,7 +754,16 @@ impl Looper {
                 for clip in clips.iter_mut() {
                     match clip.play(ahead, self.quantum, &mut due) {
                         Played::Notes => {}
-                        Played::Recording => changed = true,
+                        Played::Recording => {
+                            changed = true;
+                            // Played just before: on its first tick.
+                            let early = &self.early[track];
+                            for &(_, key, velocity) in
+                                early.iter().filter(|&&(at, ..)| at + clip::GRID >= ahead)
+                            {
+                                clip.record(ahead, key, velocity);
+                            }
+                        }
                         Played::Done => done = true,
                     }
                 }
@@ -1198,6 +1233,27 @@ mod tests {
         rig.to(192);
         let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
         assert_eq!(notes, [(0, 60, 100), (4, 60, 0)]);
+    }
+
+    #[test]
+    fn a_downbeat_played_a_sixteenth_early_is_recorded_on_the_first_tick() {
+        let mut rig = Rig::new();
+        rig.looper.set_from_keys(1, true, rig.now, &mut rig.out);
+        rig.looper.set_input_delay_us(0);
+        rig.start();
+        rig.to(80);
+        rig.looper.arm(1);
+        // Five ticks early, from the keys; one before that is too early.
+        rig.to(89);
+        rig.looper.receive_keys(&[0x91, 62, 80], rig.now);
+        rig.looper.receive_keys(&[0x81, 62, 0], rig.now);
+        rig.to(91);
+        rig.looper.receive_keys(&[0x91, 64, 90], rig.now);
+        rig.to(100);
+        rig.looper.receive_keys(&[0x81, 64, 0], rig.now);
+        rig.to(192);
+        let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
+        assert_eq!(notes, [(0, 64, 90), (4, 64, 0)]);
     }
 
     #[test]
