@@ -144,18 +144,31 @@ private struct GranularLane: View, Equatable {
             PadFill(pad: pad)
                 .onTapGesture { if connected { toggle() } }
             HStack(spacing: GoKeys.gap) {
-                Text("[P-6]").goKeys(.readout, color: pad.dim)
+                Text("[P-6]").goKeys(.readout, color: pad.dim).allowsHitTesting(false)
                 Text("Granular")
                     .font(GoKeysText.name.font)
                     .foregroundStyle(pad.text)
+                    .allowsHitTesting(false)
                 Spacer(minLength: 0)
                 Text(on ? "On" : "Off").goKeys(.readout, color: on ? pad.text : pad.dim)
+                    .allowsHitTesting(false)
+                Button(action: toggle) {
+                    Image(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: GoKeys.t(12), weight: .semibold))
+                        .foregroundStyle(on ? pad.text : pad.dim)
+                        .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .disabled(!connected)
+                // Under the tracks' Mute: Clear's place left empty.
+                Color.clear.frame(width: GoKeys.s(24), height: GoKeys.s(24))
             }
             .padding(.horizontal, GoKeys.gap)
-            .allowsHitTesting(false)
         }
         .frame(height: GoKeys.row)
-        .opacity(connected ? (on ? 1 : GoKeys.off) : GoKeys.disabled)
+        .opacity(connected ? 1 : GoKeys.disabled)
         .help(tip(
             on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the selected track.",
             "Click to switch it \(on ? "off" : "on"). Selecting a track switches it off."
@@ -297,11 +310,11 @@ private struct TrackLane: View, Equatable {
             icon(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", lit: track.muted) {
                 send(.loop(.mute(part)))
             }
-            .opacity(track.state == .empty ? 0 : 1)
+            .opacity(track.state == .empty ? GoKeys.off : 1)
             .disabled(track.state == .empty)
             .help(muteTip)
             icon("xmark", lit: false) { send(.loop(.clear(part))) }
-                .opacity(track.state == .empty ? 0 : 1)
+                .opacity(track.state == .empty ? GoKeys.off : 1)
                 .disabled(track.state == .empty)
                 .help(clearTip)
         }
