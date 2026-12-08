@@ -99,6 +99,8 @@ pub enum Event {
     /// Play a part (from 0) only from MIDI on its channel, not the keys, or
     /// from the keys again.
     MidiOnlyPart(u8),
+    /// Stop every sound now, on every channel: for notes that hang.
+    StopAll,
     /// Set a part's lowest and highest keys (MIDI notes), on its own: other
     /// parts stay where they are. At the keyboard's ends, every key past
     /// them too.
@@ -854,6 +856,8 @@ impl GoVoices {
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::SoloPart(part) => solo_part(model, usize::from(part)),
             Event::MidiOnlyPart(part) => midi_only_part(model, usize::from(part)),
+            // Nothing kept: what sounds isn't a setting.
+            Event::StopAll => look(model, go_keys::stop_all()),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),
             Event::NewPreset(sound) => new(model, sound.map(|id| id as usize)),
             Event::Unsaved(answer) => unsaved(model, answer),

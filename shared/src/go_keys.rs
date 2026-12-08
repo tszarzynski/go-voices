@@ -777,6 +777,18 @@ pub fn patch_remain() -> Vec<u8> {
     dt1([0x02, 0x00, 0x00, 0x07], &[1])
 }
 
+/// Stops every sound on every channel, for when notes hang.
+///
+/// Reset All Controllers (CC 121: hold, bend and modulation back), then
+/// All Sounds Off (CC 120: every note now sounding, held or not; JUNO-DS
+/// MIDI Implementation p. 6).
+#[must_use]
+pub fn stop_all() -> Vec<u8> {
+    (0..16u8)
+        .flat_map(|channel| [0xB0 | channel, 121, 0, 0xB0 | channel, 120, 0])
+        .collect()
+}
+
 /// Makes keyboard part `part` the only one heard, or (none) every part
 /// heard (Performance Common's Solo Part Select, `0C`).
 #[must_use]

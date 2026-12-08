@@ -65,6 +65,11 @@ struct GoVoicesApp: App {
                     .keyboardShortcut("l", modifiers: .command)
                 Divider()
             }
+            CommandMenu("Keyboard") {
+                // For notes that hang: every channel, at once.
+                Button("Stop All Sound") { core.update(.stopAll) }
+                    .keyboardShortcut(".", modifiers: .command)
+            }
             CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
             CommandGroup(replacing: .help) {
                 OpenWindowButton(title: "Go:Voices Help", id: "help")

@@ -117,3 +117,14 @@ fn muting_a_soloed_part_ends_its_solo() {
     assert_eq!(zones(&shell), [false, false]);
     assert_eq!(muted(&shell), [false, true]);
 }
+
+#[test]
+fn stop_all_releases_every_channel_s_controllers_and_silences_it() {
+    let mut shell = two_parts();
+    shell.send(Event::StopAll);
+    let expected: Vec<u8> = (0..16u8)
+        .flat_map(|channel| [0xB0 | channel, 121, 0, 0xB0 | channel, 120, 0])
+        .collect();
+    shell.assert_sent(expected);
+    assert_eq!(go_keys::stop_all().len(), 16 * 6);
+}

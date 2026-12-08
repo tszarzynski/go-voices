@@ -89,12 +89,18 @@ struct DevicesSheet: View {
         }
     }
 
-    /// How sounds are played: the channel.
+    /// How sounds are played: the channel; and stopping every sound, for
+    /// notes that hang.
     private var playing: some View {
         Card(title: "Playing", icon: "music.note") {
             Rows {
                 CardRow(title: "MIDI channel", hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()
+                }
+                CardRow(title: "Stop all sound", hint: Wording.stopAllHint) {
+                    Button("Stop All") { send(.stopAll) }
+                        .buttonStyle(FlatButtonStyle())
+                        .help(tip("Every note on every part stops now, held or not.", "Click, or press ⌘., when notes hang."))
                 }
             }
         }

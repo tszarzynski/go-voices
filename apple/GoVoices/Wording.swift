@@ -56,6 +56,7 @@ enum Wording {
     static let connect = "Connect keyboard"
 
     static let channelHint = "The keyboard listens on channel 1 unless its settings were changed."
+    static let stopAllHint = "For notes that keep sounding: stops every part at once (⌘.). An effect's echoes may still fade out."
 
     /// What to say while no keyboard is listed.
     static var devicesHint: String {
