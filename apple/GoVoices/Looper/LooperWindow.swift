@@ -66,7 +66,7 @@ struct LooperWindow: View {
 
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
-    /// records, S stops the part (⇧S all), M mutes it, I makes it MIDI
+    /// records, O overdubs, S stops the part (⇧S all), M mutes it, I makes it MIDI
     /// only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = looper.selected
@@ -111,6 +111,7 @@ struct LooperWindow: View {
         case "r": return loop(.recordClip(track: selected, scene: UInt8(cursor)))
         case "s": return loop(.stop(selected))
         case "m": return loop(.mute(selected))
+        case "o": return loop(.overdub(selected))
         case "i": return loop(.midiOnly(selected))
         default: return .ignored
         }
@@ -244,7 +245,7 @@ private struct GranularLane: View, Equatable {
 /// name on the left, its buttons on the right.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 4 + GoKeys.gap * 3 }
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 5 + GoKeys.gap * 4 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -327,11 +328,10 @@ private struct TrackLane: View, Equatable {
                     .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 HStack(spacing: GoKeys.tight) {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
-                        ClipSlot(clip: clip, clock: clock, pad: pad, cursor: cursor == scene) {
-                            send(.loop(.launch(track: part, scene: UInt8(scene))))
-                        } clear: {
-                            send(.loop(.clear(track: part, scene: UInt8(scene))))
-                        }
+                        ClipSlot(
+                            clip: clip, clock: clock, pad: pad, cursor: cursor == scene,
+                            part: part, scene: UInt8(scene), send: send
+                        )
                     }
                 }
                 .padding(.vertical, selected ? GoKeys.page : GoKeys.tight)
@@ -392,6 +392,10 @@ private struct TrackLane: View, Equatable {
                     send(.loop(.recordClip(track: part, scene: UInt8(cursor ?? 0))))
                 }
                 .help(cursorRecordTip)
+                round("plus.circle", on: overdubbing) { send(.loop(.overdub(part))) }
+                    .opacity(track.state == .playing ? 1 : GoKeys.disabled)
+                    .disabled(track.state != .playing)
+                    .help(overdubTip)
                 round("stop.fill", on: false) { send(.loop(.stop(part))) }
                     .opacity(stoppable ? 1 : GoKeys.disabled)
                     .disabled(!stoppable)
@@ -467,6 +471,13 @@ private struct TrackLane: View, Equatable {
     }
 
     private var recording: Bool { track.state == .armed || track.state == .recording }
+    private var overdubbing: Bool { track.clips.contains { $0.overdub } }
+
+    private var overdubTip: String {
+        overdubbing
+            ? tip("Overdubbing: the P-6's notes are added to the playing clip, pass after pass.", "Click, or press O, to stop.")
+            : tip("Adds the P-6's notes on top of the playing clip, from now; its length stays.", "Click, or press O.")
+    }
 
     private var state: String {
         switch track.state {
@@ -503,11 +514,12 @@ private struct ClipSlot: View {
     let pad: Pad
     /// Whether the clip cursor is on it: drawn lighter.
     let cursor: Bool
-    let launch: () -> Void
-    let clear: () -> Void
+    let part: UInt8
+    let scene: UInt8
+    let send: (Event) -> Void
 
     var body: some View {
-        Button(action: launch) {
+        Button { send(.loop(.launch(track: part, scene: scene))) } label: {
             ZStack {
                 if waiting {
                     Blink(clock: clock) { fill }
@@ -535,7 +547,13 @@ private struct ClipSlot: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .contextMenu {
-            Button("Clear", role: .destructive, action: clear).disabled(clip.state == .empty)
+            if clip.state == .playing {
+                Button(clip.overdub ? "Stop Overdubbing" : "Overdub") { send(.loop(.overdub(part))) }
+            }
+            if clip.state != .empty {
+                Button("Record Again") { send(.loop(.recordClip(track: part, scene: scene))) }
+                Button("Clear", role: .destructive) { send(.loop(.clear(track: part, scene: scene))) }
+            }
         }
         .help(help)
     }
@@ -561,6 +579,11 @@ private struct ClipSlot: View {
         case .empty: EmptyView()
         case .armed, .recording:
             Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+        case .playing where clip.overdub:
+            HStack(spacing: GoKeys.tight) {
+                Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
+                Text("\(clip.bars)").goKeys(.readout, color: GoKeys.text)
+            }
         default:
             HStack(spacing: GoKeys.tight) {
                 if lit {
@@ -578,7 +601,8 @@ private struct ClipSlot: View {
         case .queued: tip("Plays from the next bar.", "Right-click to clear it.")
         case .armed: tip("Records from the next bar.", "Click to cancel.")
         case .recording: tip("Recording.", "Click to cancel.")
-        case .playing: tip("Playing.", "Stop the track to stop it. Right-click to clear it.")
+        case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
+        case .playing: tip("Playing.", "Press O, or right-click, to overdub; right-click to record again or clear it.")
         case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
         }
     }

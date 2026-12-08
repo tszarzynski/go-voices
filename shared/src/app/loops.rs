@@ -56,6 +56,9 @@ pub enum LoopEvent {
     Stop(u8),
     /// Stop every track at the next bar.
     StopAll,
+    /// Start or end overdubbing the track's playing clip, now: the P-6's
+    /// notes are added on top of its loop, and heard live.
+    Overdub(u8),
     /// Silence the track, or let it play again.
     Mute(u8),
     /// Let the track take the P-6's notes only to record, not playing them
@@ -107,6 +110,8 @@ pub struct ClipView {
     pub state: TrackState,
     /// Its length, in bars.
     pub bars: u8,
+    /// Whether it's playing and taking the P-6's notes on top.
+    pub overdub: bool,
     /// Where its loop counts from, in ticks since Start, while it plays or
     /// records: it's at `(position − from) % length`.
     pub from: Option<u32>,
@@ -257,6 +262,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Launch { track, scene } => looper.launch(track.into(), scene.into()),
         LoopEvent::LaunchScene(scene) => looper.launch_scene(scene.into()),
         LoopEvent::Stop(track) => looper.stop(track.into()),
+        LoopEvent::Overdub(track) => looper.overdub(track.into(), 0, &mut out),
         LoopEvent::StopAll => looper.stop_all(),
         LoopEvent::Mute(track) => {
             let track = usize::from(track);
@@ -315,6 +321,7 @@ pub fn view(model: &Model) -> LooperView {
                 .map(|c| ClipView {
                     state: clip_state(c.state()),
                     bars: c.bars(),
+                    overdub: c.overdub(),
                     from: c.loop_from(),
                     length: c.length(),
                 })

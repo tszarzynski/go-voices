@@ -86,6 +86,12 @@ impl Transport {
         u32::try_from((60_000_000 + per_beat / 2) / per_beat).unwrap_or(0)
     }
 
+    /// The last tick's position since Start, while playing.
+    #[must_use]
+    pub fn position(&self) -> Option<u32> {
+        self.last.map(|(position, _)| position)
+    }
+
     /// The last bar's first tick, while playing: its position, time and the
     /// tick's length then, in microseconds.
     #[must_use]

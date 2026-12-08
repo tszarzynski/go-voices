@@ -50,6 +50,8 @@ pub struct Track {
     bars: u8,
     state: State,
     muted: bool,
+    /// Whether, playing, it takes the P-6's notes on top of its loop.
+    overdub: bool,
     /// Where its loop started, in ticks since Start: it's at
     /// `(position − from) % length`.
     from: u32,
@@ -84,6 +86,7 @@ impl Track {
             bars: 1,
             state: State::Empty,
             muted: false,
+            overdub: false,
             from: 0,
             events: Vec::new(),
             held: 0,
@@ -107,6 +110,36 @@ impl Track {
     #[must_use]
     pub const fn muted(&self) -> bool {
         self.muted
+    }
+
+    /// Whether it's playing and taking the P-6's notes on top of its loop.
+    #[must_use]
+    pub const fn overdub(&self) -> bool {
+        self.overdub && matches!(self.state, State::Playing)
+    }
+
+    /// Starts or ends overdubbing, playing; ended at `position`, notes still
+    /// held are let go there.
+    pub fn set_overdub(&mut self, on: bool, position: Option<u32>) {
+        if on {
+            self.overdub = self.state == State::Playing;
+            return;
+        }
+        let tick = position.map_or(0, |p| p.saturating_sub(self.from) % self.length());
+        self.end_overdub(tick);
+    }
+
+    /// Ends overdubbing: notes still held are let go at `tick` of the loop.
+    fn end_overdub(&mut self, tick: u32) {
+        if self.overdub() {
+            let held = core::mem::take(&mut self.held);
+            self.events.extend(notes(held).map(|note| Event {
+                tick,
+                note,
+                velocity: 0,
+            }));
+        }
+        self.overdub = false;
     }
 
     /// Its length, in ticks.
@@ -141,7 +174,8 @@ impl Track {
 
     /// The record button: arms it (its old loop playing until the next bar
     /// if it plays), or cancels recording.
-    pub const fn arm(&mut self) {
+    pub fn arm(&mut self) {
+        self.end_overdub(0);
         self.state = match self.state {
             State::Playing | State::Ending => State::Armed { playing: true },
             State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
@@ -160,7 +194,8 @@ impl Track {
     }
 
     /// Stops it at the next bar; a recording is thrown away.
-    pub const fn stop(&mut self) {
+    pub fn stop(&mut self) {
+        self.end_overdub(0);
         self.state = match self.state {
             State::Playing | State::Armed { playing: true } => State::Ending,
             State::Queued => State::Stopped,
@@ -181,7 +216,8 @@ impl Track {
     /// The P-6 started from the top, or stopped: a recording under way is
     /// thrown away and waits for the next bar again, and loops count from
     /// the top.
-    pub const fn restart(&mut self) {
+    pub fn restart(&mut self) {
+        self.end_overdub(0);
         self.from = 0;
         if let State::Recording { .. } = self.state {
             self.state = State::Armed { playing: false };
@@ -197,6 +233,7 @@ impl Track {
     /// Forgets the loop; lets go of what it plays.
     pub fn clear(&mut self) -> u128 {
         self.state = State::Empty;
+        self.overdub = false;
         self.events.clear();
         self.held = 0;
         self.silence()
@@ -218,17 +255,17 @@ impl Track {
         core::mem::take(&mut self.sounding)
     }
 
-    /// A note from the P-6 at `position`; kept if it's recording then.
-    /// `velocity` 0 is a note off.
+    /// A note from the P-6 at `position`; kept if it's recording then, or
+    /// overdubbing. `velocity` 0 is a note off.
     pub fn record(&mut self, position: u32, note: u8, velocity: u8) {
-        let State::Recording { start } = self.state else {
-            return;
-        };
         let length = self.length();
-        if !(start..start + length).contains(&position) {
-            return;
-        }
-        let mut tick = position - start;
+        let mut tick = match self.state {
+            State::Recording { start } if (start..start + length).contains(&position) => {
+                position - start
+            }
+            State::Playing if self.overdub => position.saturating_sub(self.from) % length,
+            _ => return,
+        };
         if velocity == 0 {
             if self.held & bit(note) == 0 {
                 return;
@@ -282,6 +319,7 @@ impl Track {
             State::Ending if bar => {
                 out.extend(offs(self.silence()));
                 self.state = State::Stopped;
+                self.overdub = false;
                 return;
             }
             State::Armed { .. } if bar => {

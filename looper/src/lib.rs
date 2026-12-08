@@ -257,6 +257,26 @@ impl Looper {
         }
     }
 
+    /// Starts or ends overdubbing a track's playing clip, now (at the last
+    /// tick): it takes the P-6's notes on top of its loop, and plays them
+    /// live.
+    pub fn overdub(&mut self, track: usize, now_us: u64, out: &mut Vec<Out>) {
+        let position = self.transport.position();
+        let Some(clips) = self.clips.get_mut(track) else {
+            return;
+        };
+        let Some(clip) = clips.iter_mut().find(|c| c.state() == State::Playing) else {
+            return;
+        };
+        let on = !clip.overdub();
+        clip.set_overdub(on, position);
+        if !on {
+            // What it played live is let go.
+            let held = core::mem::take(&mut self.live[track]);
+            out.extend(offs(held).map(|(n, v)| note(now_us, track, n, v)));
+        }
+    }
+
     /// Records into a clip slot from the next bar, over its loop if it has
     /// one; armed or recording, that's cancelled.
     pub fn record(&mut self, track: usize, scene: usize) {
@@ -406,7 +426,7 @@ impl Looper {
         for (track, clips) in self.clips.iter_mut().enumerate() {
             let recording = clips
                 .iter()
-                .any(|c| matches!(c.state(), State::Recording { .. }));
+                .any(|c| matches!(c.state(), State::Recording { .. }) || c.overdub());
             if self.selected != Some(track) && !recording {
                 continue;
             }
@@ -417,7 +437,7 @@ impl Looper {
             }
             let looping = clips
                 .iter()
-                .any(|c| matches!(c.state(), State::Playing | State::Ending));
+                .any(|c| matches!(c.state(), State::Playing | State::Ending) && !c.overdub());
             if velocity > 0 && !looping && !self.midi_only[track] {
                 self.live[track] |= bit;
                 out.push(note(now_us, track, key, velocity));
@@ -711,6 +731,28 @@ mod tests {
         // Again: cancelled.
         rig.looper.arm(1);
         assert_eq!(rig.looper.clips()[1][2].state(), State::Empty);
+    }
+
+    #[test]
+    fn overdubbing_adds_the_p6s_notes_to_the_loop_and_plays_them_live() {
+        let mut rig = two_clips();
+        rig.to(400);
+        rig.looper.overdub(1, rig.now, &mut rig.out);
+        rig.keys();
+        // Tick 400 is 16 into the loop: heard live, and kept.
+        rig.send(&[0x93, 64, 100]);
+        let now = rig.now;
+        assert_eq!(rig.keys(), [(now, [0x91, 64, 100])]);
+        rig.to(410);
+        rig.send(&[0x83, 64, 64]);
+        rig.looper.overdub(1, rig.now, &mut rig.out);
+        assert!(!rig.looper.clips()[1][0].overdub());
+        rig.keys();
+        // The next pass plays both: 60 at the top, 64 sixteen ticks in.
+        rig.to(400 + 96 - 2);
+        let notes: Vec<_> = rig.keys().into_iter().map(|(_, b)| b).collect();
+        assert!(notes.contains(&[0x91, 60, 100]) && notes.contains(&[0x91, 64, 100]));
+        assert_eq!(rig.looper.clips()[1][0].length(), 96, "its length kept");
     }
 
     #[test]
