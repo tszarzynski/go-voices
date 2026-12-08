@@ -368,7 +368,7 @@ private struct TrackLane: View, Equatable {
         )
     }
 
-    private var stopTip: String { tip("Stops this track.", "Click to stop it at the next bar.") }
+    private var stopTip: String { tip("Stops this track; selected, the P-6 no longer plays it live.", "Click to stop it at the next bar.") }
     private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
 
     /// A big round button, as the parts editor's selected lane has.

@@ -282,22 +282,32 @@ impl Looper {
                         self.launch(track, scene);
                     }
                 }
-                Some(_) => self.stop(track),
+                Some(_) => self.stop_clips(track),
                 None => {}
             }
         }
     }
 
-    /// Stops a track at the next bar.
+    /// Stops a track at the next bar; selected, the P-6 no longer plays it
+    /// live either.
     pub fn stop(&mut self, track: usize) {
-        if let Some(clips) = self.clips.get_mut(track) {
-            clips.iter_mut().for_each(Track::stop);
+        self.stop_clips(track);
+        if self.selected == Some(track) {
+            self.selected = None;
         }
     }
 
-    /// Stops every track at the next bar.
+    /// Stops every track at the next bar, and the P-6 playing one live.
     pub fn stop_all(&mut self) {
-        (0..TRACKS).for_each(|track| self.stop(track));
+        (0..TRACKS).for_each(|track| self.stop_clips(track));
+        self.selected = None;
+    }
+
+    /// Stops a track's clips at the next bar.
+    fn stop_clips(&mut self, track: usize) {
+        if let Some(clips) = self.clips.get_mut(track) {
+            clips.iter_mut().for_each(Track::stop);
+        }
     }
 
     /// Mutes or unmutes a track.
@@ -629,6 +639,17 @@ mod tests {
         let keys = rig.keys();
         assert_eq!(keys, [(rig.time_of(384), [0x90, 60, 100])]);
         assert_eq!(rig.looper.clips()[0][0].loop_from(), Some(384));
+    }
+
+    #[test]
+    fn stopping_the_selected_track_stops_the_p6_playing_it_live() {
+        let mut rig = two_clips();
+        rig.looper.stop(1);
+        assert_eq!(rig.looper.selected(), None);
+        rig.to(400);
+        rig.keys();
+        rig.send(&[0x93, 64, 100]);
+        assert_eq!(rig.keys(), []);
     }
 
     #[test]
