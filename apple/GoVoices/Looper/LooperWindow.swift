@@ -108,7 +108,7 @@ struct LooperWindow: View {
         }
         guard let selected else { return .ignored }
         switch character {
-        case "r": return loop(.record(selected))
+        case "r": return loop(.recordClip(track: selected, scene: UInt8(cursor)))
         case "s": return loop(.stop(selected))
         case "m": return loop(.mute(selected))
         case "i": return loop(.midiOnly(selected))
@@ -388,8 +388,10 @@ private struct TrackLane: View, Equatable {
             if selected {
                 round(Self.midi, on: track.midiOnly) { send(.loop(.midiOnly(part))) }
                     .help(midiTip)
-                round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
-                    .help(recordTip)
+                round(recording ? "record.circle.fill" : "record.circle", on: recording) {
+                    send(.loop(.recordClip(track: part, scene: UInt8(cursor ?? 0))))
+                }
+                .help(cursorRecordTip)
                 round("stop.fill", on: false) { send(.loop(.stop(part))) }
                     .opacity(stoppable ? 1 : GoKeys.disabled)
                     .disabled(!stoppable)
@@ -432,8 +434,15 @@ private struct TrackLane: View, Equatable {
 
     private var recordTip: String {
         tip(
-            recording ? "Recording, or waiting for the next bar." : "Records the P-6 from the next bar: again over the clip playing, else into the first empty slot.",
+            recording ? "Recording, or waiting for the next bar." : "Records the P-6 into this part's first empty slot, from the next bar.",
             recording ? "Click to cancel." : "Click to record; or click an empty slot."
+        )
+    }
+
+    private var cursorRecordTip: String {
+        tip(
+            "Records the P-6 into the slot under the cursor (the lighter one), from the next bar; over its loop if it has one.",
+            "Click, or press R; again to cancel. ← → move the cursor."
         )
     }
 

@@ -239,25 +239,33 @@ impl Looper {
         self.transport.bar()
     }
 
-    /// The record button on a track: records again over the clip it plays
-    /// (or cancels the one it records), else into its first empty slot,
-    /// from the next bar.
+    /// The record button on a track: cancels the clip it records, else
+    /// records into its first empty slot from the next bar. A clip playing
+    /// plays on until then.
     pub fn arm(&mut self, track: usize) {
         let Some(clips) = self.clips.get(track) else {
             return;
         };
+        let recording =
+            |c: &Track| matches!(c.state(), State::Armed { .. } | State::Recording { .. });
         let scene = clips
             .iter()
-            .position(Track::active)
+            .position(recording)
             .or_else(|| clips.iter().position(|c| c.state() == State::Empty));
         if let Some(scene) = scene {
-            self.change(track, scene, |clip, bars| {
-                if clip.state() == State::Empty {
-                    clip.set_bars(bars);
-                }
-                clip.arm();
-            });
+            self.record(track, scene);
         }
+    }
+
+    /// Records into a clip slot from the next bar, over its loop if it has
+    /// one; armed or recording, that's cancelled.
+    pub fn record(&mut self, track: usize, scene: usize) {
+        self.change(track, scene, |clip, bars| {
+            if !clip.has_loop() {
+                clip.set_bars(bars);
+            }
+            clip.arm();
+        });
     }
 
     /// A clip slot clicked: its loop plays from the next bar; empty, it
@@ -692,22 +700,29 @@ mod tests {
     }
 
     #[test]
-    fn record_records_again_over_the_clip_playing_else_into_an_empty_slot() {
+    fn record_takes_the_first_empty_slot_and_leaves_the_clip_playing_till_then() {
         let mut rig = two_clips();
-        rig.looper.arm(1);
-        assert_eq!(
-            rig.looper.clips()[1][0].state(),
-            State::Armed { playing: true }
-        );
-        rig.looper.arm(1);
-        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
-        rig.looper.stop(1);
-        rig.to(382);
         rig.looper.arm(1);
         assert_eq!(
             rig.looper.clips()[1][2].state(),
             State::Armed { playing: false }
         );
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Ending);
+        // Again: cancelled.
+        rig.looper.arm(1);
+        assert_eq!(rig.looper.clips()[1][2].state(), State::Empty);
+    }
+
+    #[test]
+    fn recording_a_clip_with_a_loop_records_over_it() {
+        let mut rig = two_clips();
+        rig.looper.record(1, 0);
+        assert_eq!(
+            rig.looper.clips()[1][0].state(),
+            State::Armed { playing: true }
+        );
+        rig.looper.record(1, 0);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
     }
 
     #[test]

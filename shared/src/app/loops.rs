@@ -29,10 +29,17 @@ pub enum LoopEvent {
     Select(Option<u8>),
     /// Switch the P-6's granular sound on (at its last level) or off.
     SetGranular(bool),
-    /// The track's record button: record again over the clip it plays (or
-    /// cancel the one it records), else into its first empty slot, from
-    /// the next bar.
+    /// The track's record button: cancel the clip it records, else record
+    /// into its first empty slot from the next bar.
     Record(u8),
+    /// Record into a clip slot from the next bar, over its loop if it has
+    /// one; armed or recording, cancel.
+    RecordClip {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// A clip slot: its loop plays from the next bar, the track's other
     /// clip stopping then; empty, it records from the next bar; armed or
     /// recording, that's cancelled.
@@ -246,6 +253,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
         LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
         LoopEvent::Record(track) => looper.arm(track.into()),
+        LoopEvent::RecordClip { track, scene } => looper.record(track.into(), scene.into()),
         LoopEvent::Launch { track, scene } => looper.launch(track.into(), scene.into()),
         LoopEvent::LaunchScene(scene) => looper.launch_scene(scene.into()),
         LoopEvent::Stop(track) => looper.stop(track.into()),
