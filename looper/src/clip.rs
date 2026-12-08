@@ -18,6 +18,10 @@ pub const GRID: u32 = TICKS_PER_BEAT / 4;
 /// there.
 pub const MOST_BARS: u8 = 8;
 
+/// Ticks into a bar that a recording ended late ends at its line: a
+/// beat.
+pub const LATE: u32 = TICKS_PER_BAR / 4;
+
 /// What a [`Clip`] is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -202,6 +206,20 @@ impl Clip {
                 velocity: 0,
             });
         }
+    }
+
+    /// Drops notes past its end, as a recording ended late leaves, and
+    /// holds what's still held at its end.
+    fn cut(&mut self) {
+        let length = self.length();
+        self.events.retain(|e| e.tick < length);
+        self.held = self.events.iter().fold(0, |held, e| {
+            if e.velocity > 0 {
+                held | bit(e.note)
+            } else {
+                held & !bit(e.note)
+            }
+        });
     }
 
     /// Adds a note in its place: after those at its tick.
@@ -402,11 +420,18 @@ impl Clip {
 
     /// A recording asked to end at `position` (the last tick): it ends at
     /// the next bar line not yet given, as many bars long as that makes,
-    /// and then plays or (`then_stop`) stops.
+    /// and then plays or (`then_stop`) stops. Asked under [`LATE`] past a
+    /// bar line after its first bar, it ends at that line instead: what
+    /// came after is dropped.
     fn ended(&mut self, start: u32, position: Option<u32>, then_stop: bool) -> State {
         // Ticks up to this many ahead have been given already.
         let given = position.map_or(start, |p| p + EARLY);
-        let bars = (given + 1 - start.min(given)).div_ceil(TICKS_PER_BAR);
+        let into = position.map_or(0, |p| p.saturating_sub(start));
+        let bars = if into >= TICKS_PER_BAR && into % TICKS_PER_BAR < LATE {
+            into / TICKS_PER_BAR
+        } else {
+            (given + 1 - start.min(given)).div_ceil(TICKS_PER_BAR)
+        };
         self.bars = u8::try_from(bars).unwrap_or(MOST_BARS).clamp(1, MOST_BARS);
         State::Recording { start, then_stop }
     }
@@ -465,6 +490,41 @@ impl Clip {
                 bars: self.bars_asked,
             };
         }
+    }
+
+    /// What was just played made a clip, as (position, note, velocity), in
+    /// order: recording, from `start` for `bars` bars, as if Record had
+    /// been pressed then. If that end has passed, it plays from the next
+    /// tick; till then, it records on.
+    pub fn capture(
+        &mut self,
+        start: u32,
+        bars: u8,
+        notes: impl IntoIterator<Item = (u32, u8, u8)>,
+    ) {
+        self.clear();
+        self.once = false;
+        self.bars = bars.clamp(1, MOST_BARS);
+        self.bars_asked = self.bars;
+        self.state = State::Recording {
+            start,
+            then_stop: false,
+        };
+        for (position, note, velocity) in notes {
+            self.record(position, note, velocity);
+        }
+    }
+
+    /// Stops it now, not at a launch point, a recording under way thrown
+    /// away: lets go of what it plays.
+    pub fn stop_now(&mut self) -> u128 {
+        self.end_overdub(None);
+        self.state = match self.state {
+            State::Recording { .. } => self.thrown_away(),
+            State::Empty | State::Stopped => self.state,
+            _ => self.idle(),
+        };
+        self.silence()
     }
 
     /// Mutes or unmutes it; muting lets go of what it plays.
@@ -558,6 +618,7 @@ impl Clip {
         if position < start + self.length() {
             return false;
         }
+        self.cut();
         self.let_go_held(0);
         self.from = start;
         self.state = if then_stop {

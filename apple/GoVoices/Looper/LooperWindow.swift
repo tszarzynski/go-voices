@@ -77,7 +77,8 @@ struct LooperWindow: View {
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
     /// records, O overdubs, D doubles the clip, F makes it a one-shot (a
-    /// fill), Q quantises it (or undoes that), K records the part from the
+    /// fill), Q quantises it (or undoes that), C captures what was just
+    /// played into it (or the first empty slot), K records the part from the
     /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
@@ -128,6 +129,7 @@ struct LooperWindow: View {
         switch character {
         case "r": return loop(.recordClip(track: selected, scene: UInt8(cursor)))
         case "s": return loop(.stop(selected))
+        case "c": return loop(.capture(track: selected, scene: UInt8(cursor)))
         case "m": return loop(.mute(selected))
         case "o": return loop(.overdub(selected))
         case "i": return loop(.midiOnly(selected))
@@ -331,7 +333,7 @@ private struct GranularLane: View, Equatable {
 /// name on the left, its buttons on the right.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 4 + GoKeys.gap * 3 }
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 5 + GoKeys.gap * 4 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -510,6 +512,10 @@ private struct TrackLane: View, Equatable {
                     send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
                 }
                 .help(cursorRecordTip)
+                round("arrow.down.to.line.circle", on: false) {
+                    send(.loop(.capture(track: part, scene: UInt8(cursor ?? 0))))
+                }
+                .help(captureTip)
                 round("plus.circle", on: overdubbing) { send(.loop(.overdub(part))) }
                     .opacity(track.state == .playing ? 1 : GoKeys.disabled)
                     .disabled(track.state != .playing)
@@ -546,7 +552,14 @@ private struct TrackLane: View, Equatable {
     private var cursorRecordTip: String {
         tip(
             "Records into the slot under the cursor (the lighter one), from the next bar, over its loop if it has one: its length, or (Free) as many bars as you play, up to 8.",
-            "Click, or press R, to start; again to end it at the next bar line. ← → move the cursor."
+            "Click, or press R, to start; again to end it at the next bar line (pressed within a beat after one, it ends at that one). ← → move the cursor."
+        )
+    }
+
+    private var captureTip: String {
+        tip(
+            "Makes a clip of what you just played, no Record needed: from the bar line your phrase began at (after a bar or more of silence) to the nearest bar line, up to 8 bars. It goes in the slot under the cursor, or the first empty one, and plays at once, in time.",
+            "Click, or press C, just after the phrase's last bar."
         )
     }
 

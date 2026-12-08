@@ -119,6 +119,9 @@ pub struct Looper {
     /// its waits to record, as (position, note, velocity): a downbeat
     /// played early goes on its first tick.
     early: [Vec<(u32, u8, u8)>; TRACKS],
+    /// What each track's been played lately, as (position, note,
+    /// velocity) in order, for [`Looper::capture`].
+    heard: [Vec<(u32, u8, u8)>; TRACKS],
 }
 
 impl Default for Looper {
@@ -131,6 +134,34 @@ impl Default for Looper {
 /// The notes in a set let go on a track's part at `at_us`.
 fn let_go(set: u128, at_us: u64, track: usize) -> impl Iterator<Item = Out> {
     offs(set).map(move |(n, v)| note(at_us, track, n, v))
+}
+
+/// Keeps a note played, as (position, note, velocity), dropping what's
+/// too old to make a clip of.
+fn hear(heard: &mut Vec<(u32, u8, u8)>, position: u32, key: u8, velocity: u8) {
+    let keep = TICKS_PER_BAR * (u32::from(clip::MOST_BARS) + 2);
+    heard.retain(|&(at, ..)| at + keep >= position && at <= position);
+    heard.push((position, key, velocity));
+}
+
+/// Where the last phrase played began: the first note after a bar or
+/// more with none held.
+fn phrase_start(heard: &[(u32, u8, u8)]) -> Option<u32> {
+    let (mut held, mut quiet_since, mut start) = (0u128, None::<u32>, None);
+    for &(at, note, velocity) in heard {
+        if velocity > 0 {
+            if held == 0 && quiet_since.is_none_or(|q| at >= q + TICKS_PER_BAR) {
+                start = Some(at);
+            }
+            held |= bit(note);
+        } else if held & bit(note) != 0 {
+            held &= !bit(note);
+            if held == 0 {
+                quiet_since = Some(at);
+            }
+        }
+    }
+    start
 }
 
 /// The launch quantise there is, in ticks: half a bar, a bar or two.
@@ -171,6 +202,7 @@ impl Looper {
             live: [0; TRACKS],
             due: Vec::new(),
             early: [const { Vec::new() }; TRACKS],
+            heard: [const { Vec::new() }; TRACKS],
         }
     }
 
@@ -310,9 +342,73 @@ impl Looper {
             return;
         };
         self.remember_early(track, position, key & 0x7F, velocity);
+        self.hear(track, position, key & 0x7F, velocity);
         for clip in &mut self.clips[track] {
             clip.record(position, key & 0x7F, velocity);
         }
+    }
+
+    /// Keeps a note played on a track, for [`Looper::capture`].
+    fn hear(&mut self, track: usize, position: u32, key: u8, velocity: u8) {
+        if let Some(heard) = self.heard.get_mut(track) {
+            hear(heard, position, key, velocity);
+        }
+    }
+
+    /// Makes a clip of what was just played on a track, in the slot at
+    /// `scene` if that's empty, else its first empty one: from the bar
+    /// line the phrase started at (after a bar or more of silence) to the
+    /// nearest bar line, up to [`clip::MOST_BARS`] bars. It plays as if it
+    /// had been recorded, the track's other clips stopping now; if that
+    /// line's still to come, it records on till then. False if nothing
+    /// was played, the clock's stopped, or there's no empty slot.
+    pub fn capture(&mut self, track: usize, scene: usize, now_us: u64, out: &mut Vec<Out>) -> bool {
+        let (Some(now), Some(heard), Some(clips)) = (
+            self.transport.position(),
+            self.heard.get(track),
+            self.clips.get(track),
+        ) else {
+            return false;
+        };
+        let Some(first) = phrase_start(heard) else {
+            return false;
+        };
+        let empty = |c: &Clip| c.state() == State::Empty;
+        let Some(slot) = clips
+            .get(scene)
+            .filter(|c| empty(c))
+            .map(|_| scene)
+            .or_else(|| clips.iter().position(empty))
+        else {
+            return false;
+        };
+        // A note just before a bar line counts as on it.
+        let start = (first + clip::GRID) / TICKS_PER_BAR * TICKS_PER_BAR;
+        let end =
+            ((now + TICKS_PER_BAR / 2) / TICKS_PER_BAR * TICKS_PER_BAR).max(start + TICKS_PER_BAR);
+        let bars = ((end - start) / TICKS_PER_BAR).min(u32::from(clip::MOST_BARS));
+        let start = end - bars * TICKS_PER_BAR;
+        let notes: Vec<_> = heard
+            .iter()
+            .filter(|&&(at, ..)| at + clip::GRID >= start)
+            .map(|&(at, note, velocity)| (at.max(start), note, velocity))
+            .collect();
+        self.ending_overdub(track);
+        self.back_to[track] = None;
+        let at = self.horizon_us.max(now_us);
+        for (other, clip) in self.clips[track].iter_mut().enumerate() {
+            if other == slot {
+                clip.capture(
+                    start,
+                    u8::try_from(bars).unwrap_or(1),
+                    notes.iter().copied(),
+                );
+            } else {
+                out.extend(let_go(clip.stop_now(), at, track));
+            }
+        }
+        self.changed();
+        true
     }
 
     /// Keeps a note played on a track while a clip of its waits to record:
@@ -700,6 +796,7 @@ impl Looper {
                 continue;
             }
             if let Some(position) = position {
+                hear(&mut self.heard[track], position, key, velocity);
                 for clip in clips.iter_mut() {
                     clip.record(position, key, velocity);
                 }
@@ -981,7 +1078,7 @@ mod tests {
         rig.to(6);
         rig.send(&[0x83, 60, 64]);
         // Ended in its second bar: two bars long.
-        rig.to(100);
+        rig.to(130);
         rig.looper.launch(0, 0);
         rig.to(192);
         assert_eq!(rig.looper.clips()[0][0].bars(), 2);
@@ -1026,7 +1123,7 @@ mod tests {
         rig.to(0);
         rig.send(&[0x93, 60, 100]);
         // Stopped in its third bar, the note still held: three bars.
-        rig.to(200);
+        rig.to(230);
         rig.looper.stop(1);
         rig.keys();
         rig.to(400);
@@ -1246,6 +1343,93 @@ mod tests {
         rig.to(48);
         rig.looper.arm(1);
         assert_eq!(rig.looper.clips()[1][0].count_in(96), Some((48, 96)));
+    }
+
+    #[test]
+    fn a_recording_ended_just_past_a_bar_line_ends_at_it() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm(1);
+        rig.start();
+        rig.to(0);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(100);
+        rig.send(&[0x83, 60, 0]);
+        // A beat into bar 3: two bars, what came after dropped.
+        rig.to(200);
+        rig.send(&[0x93, 62, 100]);
+        rig.looper.arm(1);
+        rig.to(201);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!((clip.state(), clip.length()), (State::Playing, 192));
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(0, 60, 100), (100, 60, 0)]
+        );
+    }
+
+    #[test]
+    fn capture_makes_a_clip_of_the_last_phrase_to_the_nearest_bar_line() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.start();
+        // An old phrase, then more than a bar of silence.
+        rig.to(10);
+        rig.send(&[0x93, 50, 100]);
+        rig.to(20);
+        rig.send(&[0x83, 50, 0]);
+        // Two bars from bar 3, a touch early.
+        rig.to(190);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(246);
+        rig.send(&[0x83, 60, 0]);
+        rig.to(296);
+        rig.send(&[0x93, 62, 100]);
+        rig.to(306);
+        rig.send(&[0x83, 62, 0]);
+        // Captured a little late, in bar 5.
+        rig.to(396);
+        assert!(rig.looper.capture(1, 2, rig.now, &mut rig.out));
+        rig.to(397);
+        let clip = &rig.looper.clips()[1][2];
+        assert_eq!((clip.state(), clip.length()), (State::Playing, 192));
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(0, 60, 100), (54, 60, 0), (104, 62, 100), (114, 62, 0)]
+        );
+        // Plays in time: bar 7 is its top.
+        rig.keys();
+        rig.to(96 * 6);
+        assert!(rig.keys().iter().any(|(_, b)| *b == [0x91, 60, 100]));
+    }
+
+    #[test]
+    fn capture_before_the_bar_line_records_on_till_it() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.start();
+        rig.to(0);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(80);
+        assert!(rig.looper.capture(1, 0, rig.now, &mut rig.out));
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Recording { start: 0, .. }
+        ));
+        rig.to(90);
+        rig.send(&[0x83, 60, 0]);
+        rig.to(97);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!((clip.state(), clip.length()), (State::Playing, 96));
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(0, 60, 100), (90, 60, 0)]
+        );
+        // Nothing played, nothing captured.
+        let mut rig = Rig::new();
+        rig.start();
+        rig.to(100);
+        assert!(!rig.looper.capture(1, 0, rig.now, &mut rig.out));
     }
 
     #[test]

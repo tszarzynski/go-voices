@@ -102,6 +102,14 @@ pub enum LoopEvent {
         /// The scene, from 0.
         scene: u8,
     },
+    /// Make a clip of what was just played on a track, in the slot if
+    /// it's empty, else its first empty one; it plays at once, in time.
+    Capture {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// Forget a clip's loop.
     Clear {
         /// The track, from 0.
@@ -461,6 +469,9 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
                 .and_then(|clips| clips.get(scene))
                 .is_some_and(Clip::once);
             looper.set_once(track, scene, !once);
+        }
+        LoopEvent::Capture { track, scene } => {
+            looper.capture(track.into(), scene.into(), 0, &mut out);
         }
         LoopEvent::Clear { track, scene } => {
             looper.clear(track.into(), scene.into(), 0, &mut out);

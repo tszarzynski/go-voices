@@ -29,6 +29,8 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Settled
 
+- **Capture and ending late** (8 December 2026): C or the Capture button makes a clip of the phrase just played (from its bar line, after a bar of silence, to the nearest bar line, up to 8 bars), playing at once in time. Record pressed within a beat after a bar line ends the recording at that line. Next: arming separate from selecting; clip names (no colours). Undo is separate. The count-in rule differs from Ableton (which always starts at the next launch point): the user is testing it.
+
 - **A loop's length is how long you record** (8 December 2026): Record starts it at the next bar, Record again ends it at the next bar line and plays it, Stop ends it and stops; 1–8 bars, ending by itself at 8. A part can instead be set to 1, 2, 4 or 8 bars (right-click → Length), recording that long and then playing. Record pressed under half a launch point before one counts in to the one after.
 
 - **Tempo:** while the P-6 is connected the keyboard's Tempo is the P-6's, held to whole beats a minute (it moves once the P-6's is 0.8 away), sent at a bar's start, not kept in presets.
