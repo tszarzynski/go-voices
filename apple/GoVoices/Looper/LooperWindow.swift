@@ -518,8 +518,6 @@ private struct TrackLane: View, Equatable {
             if let category = zone?.category, !category.isEmpty {
                 Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
             }
-            Spacer(minLength: GoKeys.gap)
-            settings
         }
         .allowsHitTesting(false)
     }
@@ -532,15 +530,15 @@ private struct TrackLane: View, Equatable {
             if selected {
                 round(Self.armIcon, on: track.armed) { send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command)))) }
                     .help(armTip)
-                round(recording ? "record.circle.fill" : "record.circle", on: recording) {
+                round(Self.recordIcon, on: recording) {
                     send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
                 }
                 .help(cursorRecordTip)
-                round("arrow.down.to.line.circle", on: false) {
+                round(Self.captureIcon, on: false) {
                     send(.loop(.capture(track: part, scene: UInt8(cursor ?? 0))))
                 }
                 .help(captureTip)
-                round("plus.circle", on: overdubbing) { send(.loop(.overdub(part))) }
+                round(Self.overdubIcon, on: overdubbing) { send(.loop(.overdub(part))) }
                     .opacity(track.state == .playing ? 1 : GoKeys.disabled)
                     .disabled(track.state != .playing)
                     .help(overdubTip)
@@ -551,11 +549,16 @@ private struct TrackLane: View, Equatable {
                 round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
                     .help(muteTip)
             } else {
+                // Right-aligned before the buttons, as the parts lanes.
+                settings
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .allowsHitTesting(false)
                 icon(Self.armIcon, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
                     send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
                 }
                 .help(armTip)
-                icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
+                icon(Self.recordIcon, lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))
                 }
                 .help(recordTip)
@@ -571,44 +574,59 @@ private struct TrackLane: View, Equatable {
 
     /// The length for its next recording, in bars.
     private var recordTip: String {
-        tip(
-            recording ? "Recording, or waiting for the next bar." : "Records into this part's first empty slot, from the next bar: its length, or (Free) until you end it. Right-click the part for its source and length.",
-            recording ? "Click to end it at the next bar line (before it starts: to cancel)." : "Click to record, and again to end it; or click an empty slot."
-        )
+        recording
+            ? tip("Record: recording, or waiting for the next bar.", "Click, or press R, to end it at the next bar line and play it; before it starts, to cancel it.")
+            : tip(
+                "Record: records into this part's first empty slot from the next bar, for its Length, or with Any length until you press Record again (up to 8 bars).",
+                "Click, or press R. Right-click the part for its source and length."
+            )
     }
 
     private var cursorRecordTip: String {
-        tip(
-            "Records into the slot under the cursor (the lighter one), from the next bar, over its loop if it has one: its length, or (Free) as many bars as you play, up to 8.",
-            "Click, or press R, to start; again to end it at the next bar line (pressed within a beat after one, it ends at that one). ← → move the cursor."
-        )
+        recording
+            ? tip("Record: recording, or waiting for the next bar.", "Click, or press R, to end it at the next bar line and play it; pressed within a beat after one, it ends at that one. Before it starts, this cancels it.")
+            : tip(
+                "Record: records into the slot under the cursor (the lighter one) from the next bar, over its clip if it has one, for its Length, or with Any length until you press Record again (up to 8 bars).",
+                "Click, or press R. ← → move the cursor."
+            )
     }
 
     /// Arm: listening to its source.
     private static let armIcon = "dot.radiowaves.left.and.right"
+    /// Record, Overdub and Capture, as DAWs draw them: a dot, a plus
+    /// (Ableton's Overdub) and an arrow down to a line (taking in what
+    /// was played). Plain glyphs: the round button is their circle.
+    static let recordIcon = "circle.fill"
+    private static let overdubIcon = "plus"
+    private static let captureIcon = "arrow.down.to.line"
 
     private var armTip: String {
-        tip(
-            track.armed
-                ? (track.fromKeys ? "Armed: an empty slot clicked records its part on the GO:KEYS." : "Armed: the P-6 plays it live, and an empty slot clicked records it.")
-                : "Arms it, instead of the other parts of its source (the P-6 or the GO:KEYS): \(track.fromKeys ? "an empty slot clicked records its part on the GO:KEYS" : "the P-6 plays it live, and an empty slot clicked records it").",
-            track.armed ? "Click, or press A, to disarm it." : "Click, or press A; ⌘-click, or ⇧A, to arm it with the others."
-        )
+        let does = track.fromKeys
+            ? "clicking an empty slot records its part on the GO:KEYS"
+            : "the P-6 plays it live, and clicking an empty slot records it"
+        return track.armed
+            ? tip("Arm: armed, so \(does).", "Click, or press A, to disarm it.")
+            : tip(
+                "Arm: \(does). Arming it disarms the other parts with the same source.",
+                "Click, or press A. ⌘-click, or ⇧A, to arm it as well as the others."
+            )
     }
 
     private var captureTip: String {
         tip(
-            "Makes a clip of what you just played, no Record needed: from the bar line your phrase began at (after a bar or more of silence) to the nearest bar line, up to 8 bars. It goes in the slot under the cursor, or the first empty one, and plays at once, in time.",
-            "Click, or press C, just after the phrase's last bar."
+            "Capture MIDI: makes a clip of what you just played, without pressing Record. It runs from the bar line your phrase began on (after a bar or more of silence) to the nearest bar line, up to 8 bars, goes in the slot under the cursor (or the first empty one) and plays straight away, in time.",
+            "Click, or press C, just after the phrase."
         )
     }
 
-    private var stopTip: String { tip("Stops this track; a recording ends at the next bar line and is kept.", "Click, or press S, to stop it at the next bar.") }
+    private var stopTip: String {
+        tip("Stop: stops this part's clip at the next launch point; a recording ends at the next bar line and is kept.", "Click, or press S.")
+    }
 
     /// Its length, as the menu and lane say it.
     private static func lengthName(_ bars: UInt8) -> String {
         switch bars {
-        case 0: "Free"
+        case 0: "Any length"
         case 1: "1 bar"
         default: "\(bars) bars"
         }
@@ -626,7 +644,7 @@ private struct TrackLane: View, Equatable {
         }
         Section("Length") {
             ForEach(lengths + [0], id: \.self) { bars in
-                Toggle(bars == 0 ? "Free: until Record again" : Self.lengthName(bars), isOn: Binding(
+                Toggle(bars == 0 ? "Any Length (Press Record to End)" : Self.lengthName(bars), isOn: Binding(
                     get: { track.length == bars },
                     set: { _ in send(.loop(.setLength(track: part, bars: bars))) }
                 ))
@@ -634,14 +652,20 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// Its source and length, as the parts lanes say theirs: "P-6 · Free".
+    /// Its source and length, as the parts lanes say theirs: "From P-6 ·
+    /// Any length", "From GO:KEYS · 4-bar loops".
     private var settings: some View {
-        Text("\(track.fromKeys ? "GO:KEYS" : "P-6") · \(Self.lengthName(track.length))")
+        let length = track.length == 0 ? "Any length" : "\(track.length)-bar loops"
+        return Text("From \(track.fromKeys ? "GO:KEYS" : "P-6") · \(length)")
             .goKeys(.readout, color: pad.dim)
             .lineLimit(1)
     }
 
-    private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
+    private var muteTip: String {
+        track.muted
+            ? tip("Mute: muted. Its clips keep running in time, unheard.", "Click, or press M, to hear it again.")
+            : tip("Mute: silences this part's clips; they keep running in time.", "Click, or press M.")
+    }
 
     /// A big round button, as the parts editor's selected lane has.
     private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -656,8 +680,8 @@ private struct TrackLane: View, Equatable {
 
     private var overdubTip: String {
         overdubbing
-            ? tip("Overdubbing: the P-6's notes are added to the playing clip, pass after pass.", "Click, or press O, to stop.")
-            : tip("Adds the P-6's notes on top of the playing clip, from now; its length stays.", "Click, or press O.")
+            ? tip("Overdub: on. What you play is added to the playing clip, pass after pass.", "Click, or press O, to stop overdubbing.")
+            : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "Click, or press O. Only while a clip plays.")
     }
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
@@ -793,7 +817,7 @@ private struct ClipSlot: View {
         case .empty: EmptyView()
         case .recording:
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+                Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
                 if let clock, let from = clip.from {
                     // The bar it's on: its length, if ended now; of how many,
                     // with a set length.
@@ -806,10 +830,10 @@ private struct ClipSlot: View {
                 }
             }
         case .armed:
-            Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+            Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
+                Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
                 Text(clip.name.isEmpty ? "\(clip.bars)" : clip.name).goKeys(.readout, color: GoKeys.text).lineLimit(1)
             }
         default:
