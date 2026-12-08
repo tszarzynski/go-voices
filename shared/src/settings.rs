@@ -116,9 +116,6 @@ pub struct TrackSong {
     /// Whether it's muted.
     #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
-    /// Whether it only takes the P-6's notes to record.
-    #[serde_as(as = "DefaultOnError")]
-    pub midi_only: bool,
     /// Whether it records its part of the GO:KEYS, not the P-6.
     #[serde_as(as = "DefaultOnError")]
     pub from_keys: bool,

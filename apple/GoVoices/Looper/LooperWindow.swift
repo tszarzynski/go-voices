@@ -107,7 +107,7 @@ struct LooperWindow: View {
     /// played into it (or the first empty slot), A arms the part (⇧A
     /// with the others), N names the clip, K records the part from the
     /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
-    /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
+    /// mutes it; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = target
         let parts = looper.tracks.count
@@ -161,7 +161,6 @@ struct LooperWindow: View {
             return .handled
         case "m": return loop(.mute(selected))
         case "o": return loop(.overdub(selected))
-        case "i": return loop(.midiOnly(selected))
         case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
         case "f": return loop(.playOnce(track: selected, scene: UInt8(cursor)))
         case "q": return loop(.quantise(track: selected, scene: UInt8(cursor)))
@@ -613,10 +612,6 @@ private struct TrackLane: View, Equatable {
 
     private var stopTip: String { tip("Stops this track; a recording ends at the next bar line and is kept.", "Click, or press S, to stop it at the next bar.") }
 
-    /// The P-6's notes are heard live on it while it's selected or
-    /// records, unless it's MIDI only (as the parts editor's).
-    private var monitored: Bool { !track.fromKeys && !track.midiOnly }
-
     /// Its length, as the menu and lane say it.
     private static func lengthName(_ bars: UInt8) -> String {
         switch bars {
@@ -626,8 +621,7 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// The lane's right-click menu: where it records from, whether the
-    /// P-6 is heard as it plays, and how long it records.
+    /// The lane's right-click menu: where it records from and how long.
     @ViewBuilder private var inputMenu: some View {
         Section("Source") {
             Toggle("P-6", isOn: Binding(get: { !track.fromKeys }, set: { _ in
@@ -636,10 +630,6 @@ private struct TrackLane: View, Equatable {
             Toggle("GO:KEYS, part \(part + 1)", isOn: Binding(get: { track.fromKeys }, set: { _ in
                 if !track.fromKeys { send(.loop(.fromKeys(part))) }
             }))
-        }
-        Section {
-            Toggle("Monitor the P-6", isOn: Binding(get: { monitored }, set: { _ in send(.loop(.midiOnly(part))) }))
-                .disabled(track.fromKeys)
         }
         Section("Length") {
             ForEach(lengths + [0], id: \.self) { bars in
@@ -660,7 +650,7 @@ private struct TrackLane: View, Equatable {
         .foregroundStyle(pad.dim)
     }
 
-    /// Its source, monitoring and length: on the selected lane all of
+    /// Its source and length: on the selected lane all of
     /// them, on others only what's not as a new track has it.
     @ViewBuilder private func inputLabel(style: GoKeysText, always: Bool) -> some View {
         HStack(spacing: GoKeys.gap) {
@@ -668,9 +658,6 @@ private struct TrackLane: View, Equatable {
                 setting("pianokeys", "GO:KEYS", style: style)
             } else if always {
                 setting("cable.connector", "P-6", style: style)
-            }
-            if track.midiOnly && !track.fromKeys {
-                setting("speaker.slash", "Monitor off", style: style)
             }
             if always || track.length != 0 {
                 setting("repeat", Self.lengthName(track.length), style: style)

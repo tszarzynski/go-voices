@@ -65,8 +65,6 @@ pub struct Out {
 pub struct Kept {
     /// Whether it's muted.
     pub muted: bool,
-    /// Whether it only takes the P-6's notes to record.
-    pub midi_only: bool,
     /// Whether it records the GO:KEYS' part instead of the P-6.
     pub from_keys: bool,
     /// The length it records, in bars; 0 until it's ended.
@@ -84,9 +82,6 @@ pub struct Looper {
     back_to: [Option<usize>; TRACKS],
     /// Whether each track is muted.
     muted: [bool; TRACKS],
-    /// Whether each track only takes the P-6's notes to record, not
-    /// playing them live.
-    midi_only: [bool; TRACKS],
     /// The length each track records, in bars; 0 until it's ended.
     lengths: [u8; TRACKS],
     /// Tracks that record the GO:KEYS' own part, not the P-6.
@@ -188,7 +183,6 @@ impl Looper {
             clips: core::array::from_fn(|_| core::array::from_fn(|_| Clip::new())),
             back_to: [None; TRACKS],
             muted: [false; TRACKS],
-            midi_only: [false; TRACKS],
             lengths: [0; TRACKS],
             from_keys: [false; TRACKS],
             input_delay_us: 0,
@@ -259,7 +253,6 @@ impl Looper {
         };
         for (track, kept) in tracks.into_iter().take(TRACKS).enumerate() {
             self.muted[track] = kept.muted;
-            self.midi_only[track] = kept.midi_only;
             self.lengths[track] = kept.length.min(clip::MOST_BARS);
             self.from_keys[track] = kept.from_keys;
             for (slot, clip) in self.clips[track].iter_mut().zip(kept.clips) {
@@ -273,26 +266,6 @@ impl Looper {
     #[must_use]
     pub const fn clips(&self) -> &[[Clip; SCENES]; TRACKS] {
         &self.clips
-    }
-
-    /// Whether a track only takes the P-6's notes to record.
-    #[must_use]
-    pub fn midi_only(&self, track: usize) -> bool {
-        self.midi_only.get(track).copied().unwrap_or(false)
-    }
-
-    /// Lets a track take the P-6's notes only to record, not playing them
-    /// live, or play them live again; live notes it holds are let go.
-    pub fn set_midi_only(&mut self, track: usize, on: bool, now_us: u64, out: &mut Vec<Out>) {
-        let (Some(m), Some(held)) = (self.midi_only.get_mut(track), self.live.get_mut(track))
-        else {
-            return;
-        };
-        *m = on;
-        if on {
-            out.extend(let_go(core::mem::take(held), now_us, track));
-        }
-        self.changed();
     }
 
     /// Whether a track records the GO:KEYS' part, not the P-6.
@@ -851,7 +824,7 @@ impl Looper {
             let looping = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Playing | State::Ending) && !c.overdub());
-            if velocity > 0 && !looping && !self.midi_only[track] {
+            if velocity > 0 && !looping {
                 self.live[track] |= bit;
                 out.push(note(now_us, track, key, velocity));
             }
@@ -1138,27 +1111,6 @@ mod tests {
         let keys = rig.keys();
         assert_eq!(keys, [(rig.time_of(384), [0x90, 60, 100])]);
         assert_eq!(rig.looper.clips()[0][0].loop_from(), Some(384));
-    }
-
-    #[test]
-    fn a_midi_only_track_records_the_p6_without_playing_it_live() {
-        let mut rig = Rig::new();
-        rig.looper.arm_only(Some(0), rig.now, &mut rig.out);
-        rig.send(&[0x93, 64, 100]);
-        // Switched while the note's held: let go.
-        rig.looper.set_midi_only(0, true, rig.now, &mut rig.out);
-        let now = rig.now;
-        assert_eq!(rig.keys(), [(now, [0x90, 64, 100]), (now, [0x80, 64, 0])]);
-        rig.looper.launch(0, 0);
-        rig.start();
-        rig.to(0);
-        rig.send(&[0x93, 60, 100]);
-        rig.to(6);
-        rig.send(&[0x83, 60, 64]);
-        assert_eq!(rig.keys(), [], "not heard live");
-        rig.looper.launch(0, 0);
-        rig.to(94);
-        assert_eq!(rig.keys(), [(rig.time_of(96), [0x90, 60, 100])], "recorded");
     }
 
     #[test]
@@ -1611,7 +1563,6 @@ mod tests {
                 Kept::default(),
                 Kept {
                     muted: false,
-                    midi_only: true,
                     from_keys: false,
                     length: 0,
                     clips: kept,
@@ -1625,7 +1576,6 @@ mod tests {
             [[0x81, 60, 0]]
         );
         assert_ne!(rig.looper.revision(), before);
-        assert!(rig.looper.midi_only(1));
         rig.looper.launch(1, 0);
         rig.to(478);
         assert_eq!(rig.keys(), [(rig.time_of(480), [0x91, 60, 100])]);

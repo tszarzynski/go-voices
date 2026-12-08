@@ -91,9 +91,6 @@ pub enum LoopEvent {
     Overdub(u8),
     /// Silence the track, or let it play again.
     Mute(u8),
-    /// Let the track take the P-6's notes only to record, not playing them
-    /// live; again to play them live.
-    MidiOnly(u8),
     /// Make a clip a one-shot (it plays through once, then its track goes
     /// back to what it played), or a loop again.
     PlayOnce {
@@ -215,10 +212,6 @@ pub struct CountIn {
     pub to: u32,
 }
 
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "a lane's toggles, as the view shows them"
-)]
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct TrackView {
     /// What it's doing: what its busiest clip does.
@@ -228,9 +221,6 @@ pub struct TrackView {
     pub armed: bool,
     /// Whether it's muted.
     pub muted: bool,
-    /// Whether it takes the P-6's notes only to record, not playing them
-    /// live.
-    pub midi_only: bool,
     /// Whether it records its part of the GO:KEYS, not the P-6.
     pub from_keys: bool,
     /// The length it records, in bars; 0 until Record is pressed again.
@@ -494,10 +484,6 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             let track = usize::from(track);
             looper.set_muted(track, !looper.muted(track), 0, &mut out);
         }
-        LoopEvent::MidiOnly(track) => {
-            let track = usize::from(track);
-            looper.set_midi_only(track, !looper.midi_only(track), 0, &mut out);
-        }
         LoopEvent::Double { track, scene } => looper.double(track.into(), scene.into()),
         LoopEvent::Quantise { track, scene } => looper.quantise(track.into(), scene.into()),
         LoopEvent::PlayOnce { track, scene } => {
@@ -569,7 +555,6 @@ pub fn song(model: &Model) -> Song {
             trim(&mut clips);
             TrackSong {
                 muted: looper.muted(track),
-                midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
                 length: looper.length(track),
                 clips,
@@ -609,7 +594,6 @@ fn trim<T: Default + PartialEq>(list: &mut Vec<T>) {
 pub fn load(model: &mut Model, song: &Song) {
     let kept = song.tracks.iter().map(|t| Kept {
         muted: t.muted,
-        midi_only: t.midi_only,
         from_keys: t.from_keys,
         length: t.length,
         clips: t
@@ -694,7 +678,6 @@ pub fn view(model: &Model) -> LooperView {
                     .unwrap_or(TrackState::Empty),
                 armed: looper.armed(track),
                 muted: looper.muted(track),
-                midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
                 length: looper.length(track),
                 clips,
