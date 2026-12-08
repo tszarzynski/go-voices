@@ -24,6 +24,10 @@ struct LooperWindow: View {
                 .padding(GoKeys.page)
                 .background(GoKeys.panel)
             VStack(spacing: GoKeys.gap) {
+                GranularLane(on: looper.granular, connected: looper.connected) {
+                    send(.loop(.setGranular(!looper.granular)))
+                }
+                .equatable()
                 ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
                     let part = UInt8(index)
                     TrackLane(
@@ -62,15 +66,6 @@ private struct LooperHeader: View, Equatable {
                 BeatDots(clock: clock)
             }
             Spacer()
-            Button { send(.loop(.setGranular(!looper.granular))) } label: {
-                Text(caps: "Granular").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
-            }
-            .buttonStyle(FlatButtonStyle(on: looper.granular, compact: true))
-            .disabled(!looper.connected)
-            .help(tip(
-                looper.granular ? "The P-6's granular sound is on." : "The P-6's granular sound is off: its notes still play the tracks.",
-                "Click to switch it \(looper.granular ? "off" : "on"). Selecting a track switches it off."
-            ))
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
@@ -133,6 +128,41 @@ private struct BeatDots: View {
     }
 }
 
+/// The P-6's own granular sound, as a lane above the tracks: lit while
+/// it's heard. Clicking it switches it; selecting a track switches it off.
+private struct GranularLane: View, Equatable {
+    let on: Bool
+    let connected: Bool
+    let toggle: () -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.on == b.on && a.connected == b.connected }
+
+    private var pad: Pad { on ? GoKeys.look.lit : .silver }
+
+    var body: some View {
+        ZStack {
+            PadFill(pad: pad)
+                .onTapGesture { if connected { toggle() } }
+            HStack(spacing: GoKeys.gap) {
+                Text("[P-6]").goKeys(.readout, color: pad.dim)
+                Text("Granular")
+                    .font(GoKeysText.name.font)
+                    .foregroundStyle(pad.text)
+                Spacer(minLength: 0)
+                Text(on ? "On" : "Off").goKeys(.readout, color: on ? pad.text : pad.dim)
+            }
+            .padding(.horizontal, GoKeys.gap)
+            .allowsHitTesting(false)
+        }
+        .frame(height: GoKeys.row)
+        .opacity(connected ? (on ? 1 : GoKeys.off) : GoKeys.disabled)
+        .help(tip(
+            on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the selected track.",
+            "Click to switch it \(on ? "off" : "on"). Selecting a track switches it off."
+        ))
+    }
+}
+
 /// A track, on its part's lane: the part's number, sound and category,
 /// what it's doing, then its length, Record, Mute and Clear. A line along
 /// its foot goes round with the loop. Clicking it selects it.
@@ -153,7 +183,7 @@ private struct TrackLane: View, Equatable {
     private var pad: Pad { selected ? GoKeys.look.lit : .silver }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             PadFill(pad: pad)
                 .onTapGesture { send(.loop(.select(selected ? nil : part))) }
                 .help(tip(
@@ -161,6 +191,8 @@ private struct TrackLane: View, Equatable {
                     selected ? "Click, or press Esc, to stop." : "Click to play the P-6 live on this part and record here."
                 ))
             if selected { big } else { line }
+        }
+        .overlay(alignment: .bottom) {
             if let clock, let from = track.from {
                 LoopLine(clock: clock, from: from, length: track.length, recording: recording, color: pad.text)
             }
@@ -173,24 +205,25 @@ private struct TrackLane: View, Equatable {
     /// sound large and its category, then the length and round buttons.
     private var big: some View {
         HStack(spacing: GoKeys.gap) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: GoKeys.gap) {
-                    Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
-                    Text(state).goKeys(.readout, color: pad.text)
-                }
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
                 HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                    Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
                     Text(zone?.sound ?? "No part")
                         .font(.ui(21, weight: .semibold, relativeTo: .title3))
                         .foregroundStyle(zone == nil ? pad.dim : pad.text)
                         .lineLimit(1)
+                        .layoutPriority(2)
                     if let category = zone?.category, !category.isEmpty {
                         Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
                     }
                 }
+                .allowsHitTesting(false)
+                HStack(spacing: GoKeys.gap) {
+                    Text(state).goKeys(.readout, color: pad.dim).allowsHitTesting(false)
+                    lengths
+                }
             }
-            .allowsHitTesting(false)
             Spacer(minLength: 0)
-            lengths
             round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
                 .help(recordTip)
             round(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", on: track.muted) { send(.loop(.mute(part))) }
@@ -212,7 +245,7 @@ private struct TrackLane: View, Equatable {
                 Button { send(.loop(.setBars(track: part, bars: bars))) } label: {
                     Text("\(bars)")
                         .goKeys(.readout, color: track.bars == bars ? pad.text : pad.dim)
-                        .frame(width: GoKeys.s(20), height: GoKeys.s(24))
+                        .frame(width: GoKeys.s(16), height: GoKeys.s(18))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -254,8 +287,9 @@ private struct TrackLane: View, Equatable {
                 Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
             }
             Spacer(minLength: 0)
-            Text(state).goKeys(.readout, color: track.state == .empty ? pad.dim : pad.text)
-            lengths
+            if track.state != .empty {
+                Text(state).goKeys(.readout, color: recording ? GoKeys.accent : pad.text)
+            }
             icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                 send(.loop(.record(part)))
             }
@@ -263,11 +297,11 @@ private struct TrackLane: View, Equatable {
             icon(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", lit: track.muted) {
                 send(.loop(.mute(part)))
             }
-            .opacity(track.state == .empty ? GoKeys.off : 1)
+            .opacity(track.state == .empty ? 0 : 1)
             .disabled(track.state == .empty)
             .help(muteTip)
             icon("xmark", lit: false) { send(.loop(.clear(part))) }
-                .opacity(track.state == .empty ? GoKeys.off : 1)
+                .opacity(track.state == .empty ? 0 : 1)
                 .disabled(track.state == .empty)
                 .help(clearTip)
         }
