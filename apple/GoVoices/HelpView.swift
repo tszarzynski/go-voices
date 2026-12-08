@@ -210,7 +210,7 @@ struct HelpView: View {
             point("Add part", "puts a new part on every key, over the others.",
                   "Drag its ends to give it its own keys.",
                   "Remove, in a lane's menu, gives its keys to a neighbour.",
-                  "Duplicate, in the same menu, adds a copy of the part (sound, settings, edits and keys) over the same keys."),
+                  "Duplicate, in the same menu, adds a copy of the part (sound, settings, edits and keys) over the same keys; a MIDI-only part's copy is MIDI only too."),
             point("The speaker", "on a lane mutes or unmutes its part. Muted lanes fade."),
             point("The headphones", "on a lane solo its part: only it is heard.",
                   "\(Wording.tap) again, or another part's, to hear them all.",

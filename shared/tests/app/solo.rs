@@ -102,7 +102,13 @@ fn soloing_a_muted_part_plays_it_until_the_solo_ends_then_mutes_it_again() {
     shell.send(Event::SoloPart(1));
     shell.sent.clear();
     shell.send(Event::SoloPart(1));
-    assert!(sent_contains(&shell, &level(2, 0)));
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let muting = level(2, 0);
+    let times = sent
+        .windows(muting.len())
+        .filter(|w| *w == muting.as_slice())
+        .count();
+    assert_eq!(times, 1, "once");
     assert_eq!(muted(&shell), [false, true]);
 }
 

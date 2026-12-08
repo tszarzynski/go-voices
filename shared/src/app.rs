@@ -93,7 +93,8 @@ pub enum Event {
     /// Take a part away: a neighbour takes over its keys.
     RemovePart(u8),
     /// Add a copy of a part (from 0) after the others: its sound, settings,
-    /// layers and kit, on its keys. The copy is edited next.
+    /// layers and kit, on its keys (MIDI only, if it is). The copy is
+    /// edited next.
     DuplicatePart(u8),
     /// Silence a part (from 0), or let it sound again.
     MutePart(u8),
@@ -902,7 +903,7 @@ impl GoVoices {
             Event::SoloPart(part) => solo_part(model, usize::from(part)),
             Event::MidiOnlyPart(part) => midi_only_part(model, usize::from(part)),
             // Nothing kept: what sounds isn't a setting.
-            Event::StopAll => look(model, go_keys::stop_all()),
+            Event::StopAll => send_now(model, &go_keys::stop_all()),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),
             Event::NewPreset(sound) => new(model, sound.map(|id| id as usize)),
             Event::Unsaved(answer) => unsaved(model, answer),

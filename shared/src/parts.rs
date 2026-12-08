@@ -190,7 +190,7 @@ pub fn add(model: &mut Model) -> bool {
 }
 
 /// Adds a copy of part `index` after the others: its sound, settings,
-/// layers and kit, on its keys, heard. It's then the part edited. False
+/// layers and kit, on its keys (MIDI only, if it is), heard. It's then the part edited. False
 /// with no room, or no such part.
 pub fn duplicate(model: &mut Model, index: usize) -> bool {
     if !can_add(model) || index >= model.parts.len() {

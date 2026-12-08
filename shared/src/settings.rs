@@ -476,14 +476,30 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
 }
 
 /// Part `index` as kept, leaving out what's no longer valid.
+///
+/// A sound kept that's no longer in the catalogue (one dropped as silent
+/// on the GO:KEYS) comes back as [`DEFAULT_SOUND`], muted, without its
+/// layer or kit edits: as silent as it was, and the keyboard is told a
+/// sound, so it doesn't keep the last setup's on that part.
 fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
-    let mut part = Part::new(kept.sound.as_ref().and_then(|key| id(model, key)));
+    let sound = kept.sound.as_ref().map(|key| id(model, key));
+    let gone = matches!(sound, Some(None));
+    let sound = if gone {
+        let (msb, lsb, pc) = DEFAULT_SOUND;
+        model.catalogue.id(msb, lsb, pc)
+    } else {
+        sound.flatten()
+    };
+    let mut part = Part::new(sound);
     if kept.low <= kept.high && kept.high <= 127 {
         (part.low, part.high) = go_keys::to_ends(kept.low, kept.high);
     }
     part.edits = part::from_list(&kept.edits, parts::scope(index));
-    part.muted = kept.muted;
+    part.muted = kept.muted || gone;
     part.midi_only = kept.midi_only;
+    if gone {
+        return part;
+    }
     part.layers.restore(
         kept.layers
             .iter()

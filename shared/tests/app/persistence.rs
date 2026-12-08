@@ -362,3 +362,31 @@ fn nothing_is_saved_before_the_settings_have_loaded() {
     shell.send(Event::ToggleFavourite(0));
     assert!(shell.saved.is_none());
 }
+
+#[test]
+fn a_kept_sound_since_removed_comes_back_as_the_default_muted() {
+    // A layer edited, then the sound kept as one since removed (silent on
+    // the GO:KEYS: 87.72.59, NylonGtr E4).
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Cutoff,
+        value: 90,
+    });
+    let mut saved = shell.saved.clone().unwrap();
+    saved.setup.parts[0].sound = Some("87.72.59".into());
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.connect_keyboard();
+
+    // A sound the keyboard is told, so it doesn't keep the last one's; muted,
+    // as silent as it was; the removed sound's layer edits left out.
+    let zone = relaunched.view().layout.zones[0].clone();
+    assert_eq!(zone.sound, "88StageGrand");
+    assert!(zone.muted);
+    assert!(sent_contains(
+        &relaunched,
+        &go_keys::part_patch(1, &patch("88StageGrand"))
+    ));
+    relaunched.send(Event::ToggleEditor);
+    relaunched.send(Event::ShowTab(Tab::Layers));
+    assert!(!layers(&relaunched).cards.iter().any(|card| card.edited));
+}

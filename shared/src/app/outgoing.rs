@@ -264,6 +264,24 @@ pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
     send_to(model, &devices, bytes)
 }
 
+/// Sends these bytes to every connected keyboard now, ahead of anything
+/// waiting its turn: for Stop All, which mustn't wait behind a backlog of
+/// settings. Channel messages, which the GO:KEYS takes back to back.
+pub(super) fn send_now(model: &Model, bytes: &[u8]) -> Command<Effect, Event> {
+    // As `start` sets it: Apple's CoreMIDI speaks Universal MIDI Packets.
+    let wire = if model.platform == Platform::Android {
+        Wire::Midi1
+    } else {
+        Wire::Ump
+    };
+    let messages = crux_midi::wire::split(bytes);
+    Command::all(model.midi.connected().flat_map(|device| {
+        messages.iter().map(move |message| {
+            crux_midi::effects::transmit(String::from(device), wire.encode(message)).build()
+        })
+    }))
+}
+
 /// How long a kit's read waits for a reply before taking those still out
 /// as lost: a block comes back in well under a tenth of this.
 pub(super) const KIT_WAIT: Duration = Duration::from_millis(1500);

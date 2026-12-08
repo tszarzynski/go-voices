@@ -838,3 +838,12 @@ fn a_part_duplicates_whole_on_its_own_keys() {
     assert_eq!(shell.view().layout.zones.len(), 7);
     assert_eq!(shell.sent, []);
 }
+
+#[test]
+fn a_midi_only_part_s_copy_is_midi_only_too() {
+    let mut shell = Shell::connected();
+    shell.send(Event::AddPart);
+    shell.send(Event::MidiOnlyPart(1));
+    shell.send(Event::DuplicatePart(1));
+    assert_eq!(keys_only(&shell), [false, true, true]);
+}

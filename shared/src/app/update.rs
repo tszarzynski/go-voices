@@ -451,7 +451,7 @@ pub(super) fn solo_part(model: &mut Model, index: usize) -> Command<Effect, Even
     model.solo_set = true;
     let mut bytes = outgoing::solo(model);
     // Its level, and the one soloed before's: a muted part's changes.
-    for at in before.into_iter().chain([index]) {
+    for at in before.filter(|&at| at != index).into_iter().chain([index]) {
         if model.parts[at].muted {
             bytes.extend(level(model, at));
         }
@@ -558,16 +558,24 @@ pub(super) fn sound_paced(model: &mut Model) -> Command<Effect, Event> {
         *pace = SoundPace::default();
         return look(model, Vec::new());
     }
-    let bytes = if everything {
+    // Compared since it was held back: written as made, not with its edits.
+    let compared = model
+        .comparing
+        .filter(|&index| index < model.parts.len() && (everything || parts.contains(&index)));
+    let mut bytes = if everything {
         rewritten(model)
     } else {
-        // A part since removed: what replaced it was sent whole.
+        // A part since removed: what replaced it was sent whole. One being
+        // compared is written below, as made.
         parts
             .into_iter()
-            .filter(|&index| index < model.parts.len())
+            .filter(|&index| index < model.parts.len() && model.comparing != Some(index))
             .flat_map(|index| sound(model, index))
             .collect()
     };
+    if let Some(index) = compared {
+        bytes.extend(as_made(model, index));
+    }
     look(model, bytes).and(pace_sounds())
 }
 

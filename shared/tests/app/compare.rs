@@ -121,3 +121,25 @@ fn nothing_to_compare_without_edits() {
     assert_eq!(shell.sent, []);
     assert_eq!(comparing(&shell), (false, false));
 }
+
+#[test]
+fn a_sound_held_back_lands_as_made_while_comparing() {
+    let mut shell = edited_piano();
+    shell.sounds_fast = true;
+    shell.send(Event::Next);
+    // Held back by the pace.
+    shell.send(Event::Next);
+    shell.send(Event::Compare(true));
+    shell.sent.clear();
+    shell.pass_time();
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(!sent.is_empty(), "the newest sound goes");
+    assert!(
+        !sets(
+            &sent,
+            &go_keys::setting(Scope::Part(1), Control::Cutoff, 10)
+        ),
+        "not its edits"
+    );
+    assert_eq!(comparing(&shell), (true, true));
+}

@@ -825,7 +825,8 @@ impl Kit {
 
     /// A block asked for whose reply was lost: asked for again first.
     pub(crate) fn lost(&mut self, block: u8) {
-        if self.received.contains(&block) || self.queue.contains(&block) {
+        // Given up already: the other blocks out go with it.
+        if self.failed || self.received.contains(&block) || self.queue.contains(&block) {
             return;
         }
         let tries = self.tries.entry(block).or_default();
@@ -1230,6 +1231,23 @@ mod tests {
         assert!(!kit.has(38));
         assert!(kit.receive(38, 0, &snare[..128]));
         assert_eq!(kit.key_name(38).as_deref(), Some("808 Snare 1"));
+    }
+
+    #[test]
+    fn once_a_read_fails_the_other_blocks_lost_aren_t_asked_again() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        let out = kit.next_blocks();
+        for _ in 0..=RETRIES {
+            kit.lost(out[0]);
+            kit.next_blocks();
+        }
+        assert!(kit.failed);
+        for &block in &out[1..] {
+            kit.lost(block);
+        }
+        assert!(kit.queue.is_empty());
+        assert_eq!((kit.reading, kit.out), (None, 0));
     }
 
     #[test]
