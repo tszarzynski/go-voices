@@ -536,7 +536,7 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
     // Settings side by side go as one data set: fewer messages to pace.
     let mut writes: Vec<([u8; 3], u8, Vec<u8>)> = edits
         .iter()
-        // "Sound's" leaves a sound's own setting alone.
+        // "From sound" leaves a sound's own setting alone.
         .filter(|&(control, &value)| !control.written_together() && control.written(value))
         .map(|(&control, &value)| {
             let [a, b, c, d] = address(scope, control);

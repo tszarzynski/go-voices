@@ -134,7 +134,7 @@ pub(super) fn set_control(
 }
 
 /// Part `index`'s sound written again, so a setting of its own the
-/// keyboard can't be told to leave (Sound's) comes back as it's made; then
+/// keyboard can't be told to leave (From sound) comes back as it's made; then
 /// every setting of the part, its layer edits and its octave (in its zone),
 /// as `whole_part` leaves the keys alone.
 fn sound_again(model: &Model, index: usize) -> Vec<u8> {
@@ -380,7 +380,7 @@ pub(super) fn copy_part_settings(
             (control, model.part_value(index, control))
         })
         .collect();
-    // A setting of the sound's own going back to Sound's: the keyboard has
+    // A setting of the sound's own going back to From sound: the keyboard has
     // no such value, so the sound again, as it's made.
     let again = values.iter().any(|(&control, &value)| {
         !control.written(value) && control.written(model.part_value(to, control))
@@ -780,7 +780,7 @@ fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
 fn rewritten(model: &Model) -> Vec<u8> {
     let mut bytes = everything(model);
     // Where the chorus and reverb take theirs from, though neither is at
-    // Sound's: the last setup's source may still be on the keyboard.
+    // From sound: the last setup's source may still be on the keyboard.
     if outgoing::shared_sources(model, false).is_empty() {
         bytes.extend(outgoing::shared_sources(model, true));
     }

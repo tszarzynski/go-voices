@@ -275,6 +275,8 @@ enum GoKeysText {
     case readout
     /// The note names on the drawn keyboard.
     case tick
+    /// A quiet button's words, as they are: not caps, not a readout.
+    case button
 
     @MainActor var font: Font {
         switch self {
@@ -286,6 +288,7 @@ enum GoKeysText {
         case .detail: .ui(11, relativeTo: .caption)
         case .readout: .ui(11, relativeTo: .caption, family: GoKeys.readoutFace)
         case .tick: .ui(10, weight: .bold, relativeTo: .caption2, family: GoKeys.labelFace)
+        case .button: .ui(12, weight: .medium, relativeTo: .caption)
         }
     }
 
@@ -293,7 +296,7 @@ enum GoKeysText {
         switch self {
         case .label: 0.6
         case .title: 1.2
-        case .row, .name, .heading, .detail, .readout, .tick: 0
+        case .row, .name, .heading, .detail, .readout, .tick, .button: 0
         }
     }
 }

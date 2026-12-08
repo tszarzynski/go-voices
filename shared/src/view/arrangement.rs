@@ -11,9 +11,9 @@ pub(super) fn part_label(index: usize) -> String {
     format!("Part {}", parts::number(index))
 }
 
-/// `Remove part 2`, unless it's the only part.
-pub(super) fn remove_label(model: &Model, index: usize) -> Option<String> {
-    (model.parts.len() > 1).then(|| format!("Remove part {}", parts::number(index)))
+/// Whether a part can be removed: not the only one.
+pub(super) const fn removable(model: &Model) -> bool {
+    model.parts.len() > 1
 }
 
 /// The zone map: each part's keys, sound and label, and which is edited.
@@ -33,7 +33,7 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
                 ZoneView {
                     part: number,
                     title: part_label(index),
-                    remove: remove_label(model, index),
+                    removable: removable(model),
                     sound,
                     category,
                     low: part.low,

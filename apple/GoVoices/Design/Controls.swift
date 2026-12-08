@@ -51,11 +51,12 @@ struct Knob: View {
                     return .handled
                 }
                 .contextMenu {
-                    Button("Reset", action: reset)
                     // Leaving it to the sound: a choice of its own, not a turn.
-                    if let sound = control.soundValue, !isSound {
-                        Button("Sound's") { set(sound) }
+                    if let sound = control.soundValue {
+                        MenuToggle("From Sound", on: isSound) { if !isSound { set(sound) } }
+                        Divider()
                     }
+                    Button("Reset", action: reset)
                 }
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
         }
@@ -67,7 +68,7 @@ struct Knob: View {
                 ? "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
                     + "Double-click to put it back."
                 : "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
-                    + "Double-click to put it back; right-click for Sound's."))
+                    + "Double-click to put it back; right-click for From Sound."))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -76,15 +77,15 @@ struct Knob: View {
         }
     }
 
-    /// At Sound's: the sound decides, so it shows no value of its own.
+    /// At From sound: the sound decides, so it shows no value of its own.
     private var isSound: Bool { control.soundValue == control.value }
 
-    /// Where it turns from: at Sound's, its lowest value, as it shows none.
+    /// Where it turns from: at From sound, its lowest value, as it shows none.
     private var base: Double { isSound ? Double(control.min) : Double(control.value) }
 
     private var shown: Double { turn?.at ?? base }
 
-    /// Steps it by `steps`, from where it is (at Sound's, its lowest).
+    /// Steps it by `steps`, from where it is (at From sound, its lowest).
     private func nudge(_ steps: Int) {
         let value = Swift.min(Swift.max(Int(base) + steps, Int(control.min)), Int(control.max))
         set(Int16(value))
@@ -119,7 +120,7 @@ struct Knob: View {
                 .stroke(control.edited ? GoKeys.accent : GoKeys.dim,
                         style: StrokeStyle(lineWidth: GoKeys.s(4), lineCap: .round))
                 .rotationEffect(.degrees(135))
-            // At Sound's, no value of its own: no pointer.
+            // At From sound, no value of its own: no pointer.
             Capsule()
                 .fill(isSound && turn == nil ? Color.clear : GoKeys.text)
                 .frame(width: GoKeys.s(2.5), height: Self.size * 0.3)
@@ -193,9 +194,6 @@ struct ChoiceCell: View {
     let control: ControlView
     /// Its label over it; off in a table, whose column says it.
     var labelled = true
-    /// Its choices as quiet buttons, not pads: for switching what's
-    /// shown, as Wiring.
-    var quiet = false
     let set: (Int16) -> Void
 
     var body: some View {
@@ -221,15 +219,9 @@ struct ChoiceCell: View {
                 ViewThatFits(in: .horizontal) {
                     ToggleGroup {
                         ForEach(control.choices, id: \.value) { choice in
-                            if quiet {
-                                Button(choice.label) { set(choice.value) }
-                                    .buttonStyle(QuietButtonStyle(on: choice.value == control.value))
-                                    .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
-                            } else {
-                                Button(choice.label) { set(choice.value) }
-                                    .buttonStyle(EditPadStyle(on: choice.value == control.value))
-                                    .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
-                            }
+                            Button(choice.label) { set(choice.value) }
+                                .buttonStyle(EditPadStyle(on: choice.value == control.value))
+                                .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
                         }
                     }
                     .fixedSize()

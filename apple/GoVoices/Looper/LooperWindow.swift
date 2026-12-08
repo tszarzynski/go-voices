@@ -85,16 +85,8 @@ struct LooperWindow: View {
             // An armed part to start on, as the P-6 plays it.
             selection = looper.tracks.firstIndex { $0.armed }.map(UInt8.init)
         }
-        .alert("Name Clip", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $draft)
-            Button("Name") {
-                if let (part, scene) = renaming { send(.loop(.nameClip(track: part, scene: scene, name: draft))) }
-                renaming = nil
-            }
-            .keyboardShortcut(.defaultAction)
-            Button("Cancel", role: .cancel) { renaming = nil }
-        } message: {
-            Text("Shown in its slot; empty for none.")
+        .nameAlert("Rename Clip", item: $renaming, name: $draft, message: "Shown in its slot. Empty for none.") { clip, name in
+            send(.loop(.nameClip(track: clip.part, scene: clip.scene, name: name)))
         }
         .onTapGesture { focused = true }
         .onKeyPress(action: key)
@@ -331,7 +323,7 @@ private struct GranularLane: View, Equatable {
                     .foregroundStyle(pad.text)
                     .allowsHitTesting(false)
                 Spacer(minLength: 0)
-                Text(on ? "On" : "Off").goKeys(.readout, color: on ? pad.text : pad.dim)
+                Text(on ? "Heard" : "Off").goKeys(.readout, color: on ? pad.text : pad.dim)
                     .allowsHitTesting(false)
                 Button(action: toggle) {
                     Image(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
@@ -363,7 +355,7 @@ private enum Columns {
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
-/// track at the next bar; Stop All stops every track then.
+/// track at the next bar; Stop All Clips stops every track then.
 private struct SceneRow: View, Equatable {
     /// The scenes' names; "" for none, shown as its number.
     let names: [String]
@@ -404,17 +396,12 @@ private struct SceneRow: View, Equatable {
                     ))
                 }
             }
-            .alert("Scene name", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-                TextField("Scene \((renaming ?? 0) + 1)", text: $name)
-                Button("Rename") {
-                    if let renaming { send(.loop(.nameScene(scene: UInt8(renaming), name: name))) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Leave it empty for its number.")
-            }
+            .nameAlert(
+                "Rename Scene", item: $renaming, name: $name,
+                placeholder: "Scene \((renaming ?? 0) + 1)", message: "Empty for its number."
+            ) { scene, name in send(.loop(.nameScene(scene: UInt8(scene), name: name))) }
             Button { send(.loop(.stopAll)) } label: {
-                Text(caps: "Stop All").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+                Text(caps: "Stop All Clips").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
             }
             .buttonStyle(FlatButtonStyle(on: false, compact: true))
             .frame(width: Columns.buttons, alignment: .trailing)
@@ -633,21 +620,24 @@ private struct TrackLane: View, Equatable {
     }
 
     /// The lane's right-click menu: where it records from and how long.
+    /// Its settings, as its buttons have them, then its source and length.
     @ViewBuilder private var inputMenu: some View {
+        MenuToggle("Arm", on: track.armed) { send(.loop(.arm(track: part, add: false))) }
+        MenuToggle("Mute", on: track.muted) { send(.loop(.mute(part))) }
+        Divider()
         Section("Source") {
-            Toggle("P-6", isOn: Binding(get: { !track.fromKeys }, set: { _ in
+            MenuChoice(title: "P-6", selected: !track.fromKeys) {
                 if track.fromKeys { send(.loop(.fromKeys(part))) }
-            }))
-            Toggle("GO:KEYS, part \(part + 1)", isOn: Binding(get: { track.fromKeys }, set: { _ in
+            }
+            MenuChoice(title: "GO:KEYS, Part \(part + 1)", selected: track.fromKeys) {
                 if !track.fromKeys { send(.loop(.fromKeys(part))) }
-            }))
+            }
         }
         Section("Length") {
             ForEach(lengths + [0], id: \.self) { bars in
-                Toggle(bars == 0 ? "Any Length (Press Record to End)" : Self.lengthName(bars), isOn: Binding(
-                    get: { track.length == bars },
-                    set: { _ in send(.loop(.setLength(track: part, bars: bars))) }
-                ))
+                MenuChoice(title: bars == 0 ? "Any Length (Press Record to End)" : Self.lengthName(bars), selected: track.length == bars) {
+                    send(.loop(.setLength(track: part, bars: bars)))
+                }
             }
         }
     }
@@ -751,23 +741,27 @@ private struct ClipSlot: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .contextMenu {
+            // Rename — its settings, ticked — what changes it — Delete.
+            if clip.state != .empty, clip.state != .armed, clip.state != .recording {
+                Button("Rename…") { rename() }
+                Divider()
+            }
+            if clip.editable {
+                MenuToggle("Play Once", on: clip.once) { send(.loop(.playOnce(track: part, scene: scene))) }
+            }
             if clip.state == .playing {
-                Button(clip.overdub ? "Stop Overdubbing" : "Overdub") { send(.loop(.overdub(part))) }
+                MenuToggle("Overdub", on: clip.overdub) { send(.loop(.overdub(part))) }
+            }
+            if clip.editable || clip.state == .playing {
+                Divider()
             }
             if clip.editable {
                 Button(clip.quantised ? "Undo Quantise" : "Quantise") {
                     send(.loop(.quantise(track: part, scene: scene)))
                 }
-                Toggle("Play Once", isOn: Binding(
-                    get: { clip.once },
-                    set: { _ in send(.loop(.playOnce(track: part, scene: scene))) }
-                ))
             }
             if clip.canDouble {
                 Button("Double") { send(.loop(.double(track: part, scene: scene))) }
-            }
-            if clip.state != .empty, clip.state != .armed, clip.state != .recording {
-                Button("Rename…") { rename() }
             }
             if clip.state != .empty {
                 Button("Record Again") { send(.loop(.recordClip(track: part, scene: scene))) }
@@ -834,7 +828,7 @@ private struct ClipSlot: View {
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
-                Text(clip.name.isEmpty ? "\(clip.bars)" : clip.name).goKeys(.readout, color: GoKeys.text).lineLimit(1)
+                Text(clip.name.isEmpty ? (clip.bars == 1 ? "1 bar" : "\(clip.bars) bars") : clip.name).goKeys(.readout, color: GoKeys.text).lineLimit(1)
             }
         default:
             HStack(spacing: GoKeys.tight) {
@@ -842,7 +836,7 @@ private struct ClipSlot: View {
                     Image(systemName: "play.fill").font(.system(size: GoKeys.t(9)))
                         .foregroundStyle(ready ? pad.text : GoKeys.text)
                 }
-                Text(clip.name.isEmpty ? "\(clip.bars)" : clip.name)
+                Text(clip.name.isEmpty ? (clip.bars == 1 ? "1 bar" : "\(clip.bars) bars") : clip.name)
                     .goKeys(.readout, color: lit ? GoKeys.text : pad.text)
                     .lineLimit(1)
                 if clip.once {

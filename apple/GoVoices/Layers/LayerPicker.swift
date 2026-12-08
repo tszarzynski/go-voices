@@ -69,7 +69,8 @@ struct LayerTab: View {
         }
         .buttonStyle(.plain)
         .help(powerHelp)
-        .accessibilityLabel(toggleTitle)
+        .accessibilityLabel("\(card.label) on")
+        .accessibilityAddTraits(card.on ? .isSelected : [])
     }
 
     private var solo: some View {
@@ -83,18 +84,14 @@ struct LayerTab: View {
 
     @ViewBuilder
     private var menu: some View {
-        Button(toggleTitle) { send(.toggleLayer(card.layer)) }
+        MenuToggle("On", on: card.on) { send(.toggleLayer(card.layer)) }
         Divider()
         Button("Copy \(card.label)") { send(.copyLayer(card.layer)) }
         Button(paste.map { "Paste \($0.label)" } ?? "Paste") { send(.pasteLayer(card.layer)) }
             .disabled(paste == nil)
         Divider()
-        Button("Reset \(card.label)") { send(.resetLayer(card.layer)) }
+        Button("Reset") { send(.resetLayer(card.layer)) }
             .disabled(!card.edited)
-    }
-
-    private var toggleTitle: String {
-        card.on ? "Switch \(card.label) off" : "Switch \(card.label) on"
     }
 
     private var powerHelp: String {

@@ -451,7 +451,10 @@ fn a_temperament_tunes_the_part_in_its_key() {
     let tune = groups.iter().find(|group| group.title == "Tune").unwrap();
     assert_eq!(tune.title, "Tune");
     let texts: Vec<&str> = tune.controls.iter().map(|c| c.text.as_str()).collect();
-    assert_eq!(texts, ["Just", "D", "0", "0", "2", "Sound's", "Sound's"]);
+    assert_eq!(
+        texts,
+        ["Just", "D", "0", "0", "2", "From sound", "From sound"]
+    );
 
     // Back to equal: every note's offset goes back to 0.
     shell.sent.clear();
@@ -519,10 +522,10 @@ fn a_part_added_to_a_split_leaves_the_split_alone() {
 #[test]
 fn the_only_part_can_t_be_removed() {
     let mut shell = Shell::with_settings(None);
-    assert_eq!(shell.view().layout.zones[0].remove, None);
+    assert!(!shell.view().layout.zones[0].removable);
     shell.send(Event::AddPart);
     let zones = shell.view().layout.zones;
-    assert!(zones.iter().all(|zone| zone.remove.is_some()));
+    assert!(zones.iter().all(|zone| zone.removable));
 }
 
 #[test]
@@ -651,7 +654,7 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
     shell.send(Event::CopyPartSettings { from: 0, to: 1 });
 
     // Written to part 2 as they are: no sound again, as none goes back to
-    // Sound's.
+    // From sound.
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
     for setting in [
         go_keys::setting(Scope::Part(2), Control::Level, 80),
@@ -681,7 +684,7 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
     shell.send(Event::ShowTab(Tab::Layers));
     assert!(layers(&shell).cards.iter().any(|card| card.edited));
 
-    // Back from a part at Sound's: the sound is written again, as it's
+    // Back from a part at From sound: the sound is written again, as it's
     // made, its layer edits after it.
     shell.send(Event::OpenEditor(0));
     shell.send(Event::ResetControl(Control::AnalogFeel));
@@ -692,7 +695,7 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
         &sent,
         &go_keys::part_patch(2, &patch("88StageGrand"))
     ));
-    assert_eq!(part_text(&mut shell, 1, Control::AnalogFeel), "Sound's");
+    assert_eq!(part_text(&mut shell, 1, Control::AnalogFeel), "From sound");
 
     // To itself, or to a part that isn't there: nothing.
     shell.sent.clear();

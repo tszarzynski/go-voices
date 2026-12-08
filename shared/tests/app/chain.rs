@@ -87,7 +87,7 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     set(&mut shell, Control::EffectChain, SPLIT);
     let view = sheet(&mut shell);
     assert_eq!(view.keyboard.name, "Effect 3");
-    assert_eq!(view.keyboard.detail, "Func + red pads");
+    assert_eq!(view.keyboard.detail, "Set on the keyboard");
     assert_eq!(view.flow, "Part 1 straight to Effect 3");
 }
 

@@ -191,7 +191,7 @@ private struct WaveCard: View {
             .padding(GoKeys.page)
         }
         .contextMenu {
-            Button("Reset \(wave.title)'s Wave") {
+            Button("Reset") {
                 send(.resetKeyControl(wave: wave.wave, control: .wave))
             }
             .disabled(!wave.edited)
@@ -540,7 +540,7 @@ private struct KeyMenu: View {
         Button(copied.isEmpty ? "Paste" : "Paste \(copied) on \(pad.note)") { send(.pasteKey(pad.key)) }
             .disabled(copied.isEmpty)
         Divider()
-        Button("Reset \(pad.note)") { send(.resetKey(pad.key)) }
+        Button("Reset") { send(.resetKey(pad.key)) }
             .disabled(!pad.edited)
     }
 }

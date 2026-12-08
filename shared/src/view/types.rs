@@ -224,8 +224,8 @@ pub struct ZoneView {
     pub part: u8,
     /// `Part 1`.
     pub title: String,
-    /// `Remove part 1`, if it can be taken away (not the only one).
-    pub remove: Option<String>,
+    /// Whether it can be removed: not the only part.
+    pub removable: bool,
     /// Its sound's name, or `—`.
     pub sound: String,
     /// Its sound's category, `Acoustic piano`, or empty.
@@ -354,7 +354,7 @@ pub struct EffectBlockView {
     pub block: EffectBlock,
     /// `Effect 1`, `Reverb`.
     pub name: String,
-    /// What it is: its type, `Sound's` or `Off`.
+    /// What it is: its type, `From sound` or `Off`.
     pub summary: String,
     /// More of it: `drive 110 · Built-in`, `JUNO Piano 1's own`. May be
     /// empty.
@@ -909,7 +909,7 @@ pub struct ControlView {
     /// dimmed when not, still to be set (a booster without a structure that
     /// boosts, a filter's settings while it's off …).
     pub active: bool,
-    /// The value that leaves it to the sound ("Sound's"), if it has one:
+    /// The value that leaves it to the sound ("From sound"), if it has one:
     /// a knob keeps it apart from its values (its `max` the last real one)
     /// and offers it on its own.
     pub sound_value: Option<i16>,

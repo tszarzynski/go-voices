@@ -598,7 +598,7 @@ struct RouteCard: View {
             .padding(GoKeys.page)
         }
         .contextMenu {
-            Button("Remove Route") { send(.removeRoute(route.route)) }
+            Button("Remove", role: .destructive) { send(.removeRoute(route.route)) }
         }
     }
 }

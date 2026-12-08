@@ -138,23 +138,23 @@ struct ZoneLane: View {
         }
         // The selected part twice as tall: its sound on two lines, and Edit.
         .frame(height: zone.editing ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
+        // Edit — its settings, ticked — copies — Remove.
         .contextMenu {
-            Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
-            Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
+            Button("Edit") { send(.openEditor(zone.part)) }
+            Divider()
+            MenuToggle("Mute", on: zone.muted) { send(.mutePart(zone.part)) }
             if soloable {
-                Button(zone.soloed ? "Unsolo \(zone.title)" : "Solo \(zone.title)") { send(.soloPart(zone.part)) }
+                MenuToggle("Solo", on: zone.soloed) { send(.soloPart(zone.part)) }
+                MenuToggle("MIDI Only", on: zone.midiOnly) { send(.midiOnlyPart(zone.part)) }
+                    .disabled(!zone.midiOnly && !zone.canMidiOnly)
             }
-            if soloable {
-                Button(zone.midiOnly ? "Play \(zone.title) from the Keys" : "Play \(zone.title) from MIDI Only") {
-                    send(.midiOnlyPart(zone.part))
-                }
-                .disabled(!zone.midiOnly && !zone.canMidiOnly)
-            }
-            Button("Duplicate \(zone.title)") { send(.duplicatePart(zone.part)) }
+            Divider()
+            Button("Duplicate") { send(.duplicatePart(zone.part)) }
                 .disabled(!canAdd)
             copyMenu
-            if let remove = zone.remove {
-                Button(remove, role: .destructive) { send(.removePart(zone.part)) }
+            if zone.removable {
+                Divider()
+                Button("Remove", role: .destructive) { send(.removePart(zone.part)) }
             }
         }
         .accessibilityElement(children: .ignore)

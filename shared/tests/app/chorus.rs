@@ -79,7 +79,7 @@ fn the_chorus_types_are_named_for_what_they_are() {
         .find(|control| control.label == "Type")
         .unwrap();
     let labels: Vec<&str> = types.choices.iter().map(|c| c.label.as_str()).collect();
-    assert_eq!(labels, ["GM2", "Juno", "Sound's"]);
+    assert_eq!(labels, ["GM2", "Juno", "From sound"]);
     // Not off and on: a menu, not a switch.
     assert_eq!(types.kind, ControlKind::Choices);
 }
@@ -239,7 +239,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
 
-    // Sound's: the source is part 1, and no type or settings of its own.
+    // From sound: the source is part 1, and no type or settings of its own.
     shell.sent.clear();
     set_control(&mut shell, Control::ReverbType, 9);
     shell.assert_sent(go_keys::shared_sources(None, Some(1)));

@@ -73,7 +73,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     let value = model.value(control);
     let (min, max) = control.range();
     let sound = control.sound_value();
-    // A knob's Sound's sits past its values: not one to turn to.
+    // A knob's From sound sits past its values: not one to turn to.
     let max = match sound {
         Some(at) if at == max && control.choices().is_empty() => max - 1,
         _ => max,
@@ -118,7 +118,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
 }
 
 /// An effect's types, each under its group, the groups in the menu's
-/// order and each alphabetical; Sound's or Off first, on its own. Their values stay their
+/// order and each alphabetical; From sound or Off first, on its own. Their values stay their
 /// places in [`crate::mfx::TYPES`], which presets keep.
 fn type_choices(all: Choices) -> Vec<ChoiceView> {
     let mut listed: Vec<ChoiceView> = choices(all)
@@ -136,7 +136,7 @@ fn type_choices(all: Choices) -> Vec<ChoiceView> {
             .iter()
             .position(|&group| group == choice.group)
             .map_or(0, |at| at + 1);
-        // Sound's and Off as they come, ahead of the rest.
+        // From sound and Off as they come, ahead of the rest.
         let name = if group == 0 {
             String::new()
         } else {

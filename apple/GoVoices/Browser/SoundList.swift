@@ -101,15 +101,18 @@ struct PresetList: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(preset.current ? .isSelected : [])
+        // Rename — what it holds — Delete.
         .contextMenu {
-            Button("Update with what's playing") { send(.updatePreset(preset.id)) }
-            if preset.current && preset.edited {
-                Button("Revert to Saved") { send(.revert) }
-            }
             Button("Rename…") {
                 name = preset.name
                 renaming = preset.id
             }
+            Divider()
+            Button("Update with What's Playing") { send(.updatePreset(preset.id)) }
+            if preset.current && preset.edited {
+                Button("Revert to Saved") { send(.revert) }
+            }
+            Divider()
             Button("Delete", role: .destructive) { send(.deletePreset(preset.id)) }
         }
     }

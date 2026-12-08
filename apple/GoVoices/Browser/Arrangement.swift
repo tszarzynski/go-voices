@@ -103,11 +103,12 @@ struct ArrangementBar: View {
         }
         // A new preset's name, while the core asks for one: its sounds'
         // names to start from.
-        .alert("Save new preset", isPresented: Binding(get: { view.naming }, set: { if !$0 { send(.namePreset(false)) } })) {
-            TextField("Name", text: $name)
-            Button("Save") { send(.savePreset(name: name)) }
-            Button("Cancel", role: .cancel) {}
-        }
+        .nameAlert(
+            "Save as New Preset",
+            item: Binding(get: { view.naming ? true : nil }, set: { if $0 == nil { send(.namePreset(false)) } }),
+            name: $name,
+            action: "Save"
+        ) { _, name in send(.savePreset(name: name)) }
         // Before a new preset or another one recalled, while what's playing
         // has unsaved changes. Each button answers; Escape is Cancel.
         .alert(unsavedTitle, isPresented: Binding(get: { view.unsaved }, set: { _ in })) {
@@ -135,15 +136,35 @@ struct ArrangementBar: View {
 }
 
 extension View {
-    /// The one Rename preset alert: while `renaming` holds a preset's id,
-    /// asks for its new `name`.
-    func renamePresetAlert(renaming: Binding<UInt32?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
-        alert("Rename preset", isPresented: Binding(get: { renaming.wrappedValue != nil }, set: { if !$0 { renaming.wrappedValue = nil } })) {
-            TextField("Name", text: name)
-            Button("Rename") {
-                if let id = renaming.wrappedValue { send(.renamePreset(id: id, name: name.wrappedValue)) }
+    /// The one naming dialog, for presets, scenes and clips: a title, a
+    /// name field, the action and Cancel. Shown while `item` holds what's
+    /// named; `done` gets it and the name typed.
+    func nameAlert<Item>(
+        _ title: String,
+        item: Binding<Item?>,
+        name: Binding<String>,
+        action: String = "Rename",
+        placeholder: String = "Name",
+        message: String? = nil,
+        done: @escaping (Item, String) -> Void
+    ) -> some View {
+        alert(title, isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })) {
+            TextField(placeholder, text: name)
+            Button(action) {
+                if let named = item.wrappedValue { done(named, name.wrappedValue) }
+                item.wrappedValue = nil
             }
-            Button("Cancel", role: .cancel) {}
+            .keyboardShortcut(.defaultAction)
+            Button("Cancel", role: .cancel) { item.wrappedValue = nil }
+        } message: {
+            if let message { Text(message) }
+        }
+    }
+
+    /// Rename Preset, while `renaming` holds a preset's id.
+    func renamePresetAlert(renaming: Binding<UInt32?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
+        nameAlert("Rename Preset", item: renaming, name: name) { id, name in
+            send(.renamePreset(id: id, name: name))
         }
     }
 }

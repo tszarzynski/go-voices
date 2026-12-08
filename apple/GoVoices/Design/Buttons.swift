@@ -94,7 +94,7 @@ struct PadFace: ViewModifier {
 /// A quiet button, for what's pressed often while playing (scenes,
 /// launch quantise) and for switching what's shown (tabs, wiring): a
 /// grey well with its words as they are, not in caps; silver when `on`.
-/// Pads stay for what saves or changes a sound.
+/// Pads stay for what changes the sound or the song, or saves it.
 struct QuietButtonStyle: ButtonStyle {
     var on = false
     /// Shorter, as a row of scenes.
@@ -102,7 +102,7 @@ struct QuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(GoKeysText.readout.font)
+            .font(GoKeysText.button.font)
             .foregroundStyle(on ? GoKeys.onSilver : GoKeys.text)
             .lineLimit(1)
             .padding(.horizontal, GoKeys.gap)
@@ -201,20 +201,33 @@ struct FlatMenu<Content: View>: View {
     }
 }
 
-/// A menu item, ticked when it's the one in use.
+/// A menu item, ticked when it's the one in use: one of a menu's
+/// choices.
 struct MenuChoice: View {
     let title: String
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            if selected {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
-        }
+        Toggle(title, isOn: Binding(get: { selected }, set: { _ in action() }))
+    }
+}
+
+/// A setting in a menu that's on or off: ticked while on, its name the
+/// same either way (Mute, not Mute / Unmute).
+struct MenuToggle: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+
+    init(_ title: String, on: Bool, action: @escaping () -> Void) {
+        self.title = title
+        self.on = on
+        self.action = action
+    }
+
+    var body: some View {
+        Toggle(title, isOn: Binding(get: { on }, set: { _ in action() }))
     }
 }
 

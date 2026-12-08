@@ -1,6 +1,6 @@
 //! The sound's own playing settings (analog feel, stretch tuning, legato
 //! retrigger, the glide's mode, type and start) as the part's, in the Part
-//! tab: Sound's until set (the sound plays as it's made), then kept and
+//! tab: From sound until set (the sound plays as it's made), then kept and
 //! written again with each new sound.
 
 use crate::shell::*;
@@ -49,7 +49,7 @@ fn they_are_the_part_s_and_start_as_the_sound_s() {
     assert_eq!(tabs, [Tab::Part, Tab::Layers, Tab::Changed], "no Sound tab");
     for control in SOUND_S {
         let view = part_control(&shell, control);
-        assert_eq!(view.text, "Sound's", "{control:?}");
+        assert_eq!(view.text, "From sound", "{control:?}");
         assert!(!view.edited, "{control:?}");
     }
     // Nothing of theirs goes with a new sound: it plays as it's made.
@@ -105,7 +105,7 @@ fn back_to_the_sound_s_writes_the_sound_again() {
     assert_ne!(shell.sent.len(), 0, "something written");
     assert!(!wrote(&shell, 0x14));
     let view = part_control(&shell, Control::StretchTune);
-    assert_eq!(view.text, "Sound's");
+    assert_eq!(view.text, "From sound");
     assert!(!view.edited);
 
     // So does the Part tab's Reset, when one was set.
@@ -117,7 +117,7 @@ fn back_to_the_sound_s_writes_the_sound_again() {
     shell.send(Event::ResetEditor);
     assert_ne!(shell.sent.len(), 0, "something written");
     assert!(!wrote(&shell, 0x1B));
-    assert_eq!(part_control(&shell, Control::GlideType).text, "Sound's");
+    assert_eq!(part_control(&shell, Control::GlideType).text, "From sound");
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn reset_writes_the_sound_again_with_the_part_s_octave() {
 
 #[test]
 fn a_knob_s_sound_s_is_its_own_choice() {
-    // Glide time and bend range: Sound's (the keyboard's PAT) isn't their
+    // Glide time and bend range: From sound (the keyboard's PAT) isn't their
     // default, nor a turn of the knob, but still one to choose.
     let mut shell = editing_piano();
     for (control, sound) in [(Control::GlideTime, 128), (Control::BendRange, 25)] {
@@ -220,7 +220,7 @@ fn a_knob_s_sound_s_is_its_own_choice() {
             control,
             value: sound,
         });
-        assert_eq!(part_control(&shell, control).text, "Sound's");
+        assert_eq!(part_control(&shell, control).text, "From sound");
     }
 }
 
@@ -238,7 +238,7 @@ fn without_a_sound_picked_they_stay_the_sound_s() {
         value: 50,
     });
     assert_eq!(shell.sent, []);
-    assert_eq!(part_control(&shell, Control::AnalogFeel).text, "Sound's");
+    assert_eq!(part_control(&shell, Control::AnalogFeel).text, "From sound");
 }
 
 #[test]

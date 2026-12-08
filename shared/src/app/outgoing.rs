@@ -159,7 +159,7 @@ pub(super) fn effect_units(model: &Model, all: bool) -> Vec<u8> {
 /// Where Effect 1 and 2, left to the sound, take it from: the first part
 /// to pick each. Then each effect's control channel, which follows the
 /// same part; then
-/// the chorus's and reverb's, the first part's sound's when set to Sound's.
+/// the chorus's and reverb's, the first part's sound's when set to From sound.
 pub(super) fn effect_sources(model: &Model) -> Vec<u8> {
     let mut bytes: Vec<u8> = [Unit::One, Unit::Two]
         .into_iter()
@@ -186,9 +186,9 @@ pub(super) fn solo(model: &Model) -> Vec<u8> {
 }
 
 /// Where the chorus and reverb take their type and settings from: the part
-/// playing the first part, for one set to Sound's; else their own. Written
+/// playing the first part, for one set to From sound; else their own. Written
 /// with `all` (a whole setup replacing another, whose may be on the
-/// keyboard), or with one at Sound's or either type set since launch: the
+/// keyboard), or with one at From sound or either type set since launch: the
 /// keyboard keeps its own otherwise.
 pub(super) fn shared_sources(model: &Model, all: bool) -> Vec<u8> {
     let sound_s = |control: Control, value: i16| {

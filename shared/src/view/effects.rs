@@ -16,7 +16,7 @@ const OUTPUT: &str = "Output";
 
 /// Effect 3's line on its block: the keyboard's own Func + red pads
 /// change it.
-const KEYS: &str = "Func + red pads";
+const KEYS: &str = "Set on the keyboard";
 
 /// Effect 3's note: the keyboard's Func + red pads share it.
 const PADS: &str =
@@ -146,7 +146,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
             .take(1)
             .map(|(n, param)| {
                 let value = model.value(setting(unit, n));
-                format!("{} {}", param.label.to_lowercase(), param.text(value))
+                format!("{} {}", sentence(param.label), param.text(value))
             })
             .chain((unit == Unit::Keyboard).then(|| KEYS.into()))
             .collect::<Vec<_>>()
@@ -229,7 +229,7 @@ fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
             "Off".into()
         },
         detail: if on {
-            format!("level {}", level.text(model.value(level)))
+            format!("Level {}", level.text(model.value(level)))
         } else {
             String::new()
         },
@@ -319,7 +319,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         (None, Unit::Keyboard) => format!("After Effect 1 and 2, on every part. {PADS}"),
         (Some(_), _) => String::new(),
         (None, _) => {
-            "For the parts set to it. Sound's: the effect the first such part's sound comes with."
+            "For the parts set to it. From sound: the effect the first such part's sound comes with."
                 .into()
         }
     };
@@ -500,4 +500,14 @@ fn short_label(section: &str, label: &str) -> String {
             .into(),
         _ => label.into(),
     }
+}
+
+/// A label in sentence case, as the settings lines say it: "Pre-delay".
+fn sentence(label: &str) -> String {
+    let lower = label.to_lowercase();
+    let mut chars = lower.chars();
+    chars
+        .next()
+        .map(|first| first.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
 }

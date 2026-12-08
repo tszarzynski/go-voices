@@ -75,7 +75,7 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
     let mut shell = Shell::connected();
     let effect = card(&mut shell, Unit::One);
     assert_eq!(effect.controls.len(), 1, "a type, nothing else");
-    assert_eq!(effect.controls[0].text, "Sound's");
+    assert_eq!(effect.controls[0].text, "From sound");
     assert_eq!(card(&mut shell, Unit::Keyboard).controls[0].text, "Off");
 
     shell.sent.clear();
@@ -218,7 +218,7 @@ fn a_preset_brings_its_effects_back() {
     shell.send(Event::RecallPreset(id));
     // The first preset's: Effect 1 back to the sound's own.
     assert!(sent_contains(&shell, &go_keys::effect(Unit::One, None)));
-    assert_eq!(card(&mut shell, Unit::One).controls[0].text, "Sound's");
+    assert_eq!(card(&mut shell, Unit::One).controls[0].text, "From sound");
 
     shell.sent.clear();
     shell.send(Event::RecallPreset(dirty));
@@ -259,7 +259,7 @@ fn the_effects_sheet_shows_where_each_part_goes() {
 
     // Each block: what it is, and whether it does anything.
     let one = &effects.units[0];
-    assert_eq!((one.summary.as_str(), one.on), ("Sound's", true));
+    assert_eq!((one.summary.as_str(), one.on), ("From sound", true));
     assert_eq!(one.detail, "JUNO Piano 1's own");
     assert!(one.selected, "Effect 1 picked to start with");
     assert_eq!(
@@ -283,7 +283,7 @@ fn the_effects_sheet_shows_where_each_part_goes() {
     let one = &sheet(&mut shell).units[0];
     assert_eq!(one.summary, "Distortion");
     assert!(one.edited);
-    assert!(one.detail.starts_with("drive "), "{}", one.detail);
+    assert!(one.detail.starts_with("Drive "), "{}", one.detail);
 }
 
 #[test]
@@ -372,13 +372,13 @@ fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
 
 #[test]
 fn the_type_menu_lists_the_types_in_groups() {
-    // Sound's first, on its own; then each group's types together, in the
+    // From sound first, on its own; then each group's types together, in the
     // groups' order. Each keeps its value: presets hold it.
     let mut shell = Shell::connected();
     let choices = card(&mut shell, Unit::One).controls[0].choices.clone();
     assert_eq!(
         (choices[0].label.as_str(), choices[0].group.as_str()),
-        ("Sound's", "")
+        ("From sound", "")
     );
     let mut groups: Vec<&str> = Vec::new();
     for choice in &choices[1..] {
@@ -713,7 +713,7 @@ fn an_effect_back_to_the_sound_s_own_stops_listening_to_the_pads() {
     let mut shell = Shell::connected();
     rotary(&mut shell, Unit::Two);
     shell.sent.clear();
-    let own = type_value(&mut shell, Unit::Two, "Sound's");
+    let own = type_value(&mut shell, Unit::Two, "From sound");
     set(&mut shell, Control::EffectType(Unit::Two), own);
     assert!(sent_contains(
         &shell,

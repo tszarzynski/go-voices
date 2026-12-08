@@ -55,7 +55,7 @@ private struct Wiring: View {
         HStack(spacing: GoKeys.page) {
             CellLabel(text: control.label)
             // Its own width: two short choices fit as joined buttons.
-            ChoiceCell(control: control, labelled: false, quiet: true) { send(control.set($0)) }
+            ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
                 .fixedSize(horizontal: true, vertical: false)
             Text(chained ? Self.chain : Self.split)
                 .goKeys(.detail, color: GoKeys.dim)
@@ -764,11 +764,14 @@ private struct PartBlock: View {
         .focusEffectDisabled()
         .opacity(part.muted ? EffectBlockButton.idle : 1)
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(part.part): $0] }
+        // Its effect: one of three, ticked.
         .contextMenu {
-            ForEach(Array(["Effect 1", "Effect 2", "No effect"].enumerated()), id: \.offset) { value, label in
-                Button(label) {
-                    send(.showEffectBlock(.part(part.part)))
-                    send(.setControl(control: .effect, value: Int16(value)))
+            Section("Effect") {
+                ForEach(Array([(Unit.one, "Effect 1"), (.two, "Effect 2"), (.keyboard, "No Effect")].enumerated()), id: \.offset) { value, choice in
+                    MenuChoice(title: choice.1, selected: part.route == choice.0) {
+                        send(.showEffectBlock(.part(part.part)))
+                        send(.setControl(control: .effect, value: Int16(value)))
+                    }
                 }
             }
         }
@@ -819,10 +822,8 @@ private struct EffectBlockButton: View {
     }
 
     @ViewBuilder private var menu: some View {
-        Button("Reset \(block.name) Settings") { send(.resetEffect(block.block)) }
-            .disabled(!block.resettable)
         if case let .unit(from) = block.block {
-            Menu("Copy \(block.name) to") {
+            Menu("Copy to") {
                 ForEach(others, id: \.name) { other in
                     if case let .unit(to) = other.block {
                         Button(other.name) { send(.copyEffect(from: from, to: to)) }
@@ -830,7 +831,10 @@ private struct EffectBlockButton: View {
                 }
             }
             .disabled(!block.copyable)
+            Divider()
         }
+        Button("Reset") { send(.resetEffect(block.block)) }
+            .disabled(!block.resettable)
     }
 
     var body: some View {

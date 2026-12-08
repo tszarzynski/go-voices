@@ -123,7 +123,7 @@ extension Tab {
         // with each new sound; what's changed of both.
         case .part: "Part"
         case .layers: "Layers"
-        case .changed: "Changed"
+        case .changed: "Changes"
         }
     }
 
@@ -147,9 +147,9 @@ extension Tab {
     /// What the tab holds, for its tooltip.
     var help: String {
         switch self {
-        case .part: "Part: how you play this part. Level, play, mono and glide, tuning, offsets and effect sends. Kept when you pick another sound; Sound's leaves a setting to the sound."
+        case .part: "Part: how you play this part. Level, play, mono and glide, tuning, offsets and effect sends. Kept when you pick another sound; From sound leaves a setting to the sound."
         case .layers: "Layers (Roland's tones): each layer's own path, wave to amp, and what moves it; how they mix and the keys each plays, and the modulation (the red pad). Reset when you pick another sound."
-        case .changed: "Changed: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset All puts back all of them."
+        case .changed: "Changes: every setting you've changed, of the part and of its sound's layers, with its value and a button to put it back. Reset All puts back all of them."
         }
     }
 

@@ -118,7 +118,7 @@ pub enum Control {
     /// Which effect the part goes through: Effect 1 (0), Effect 2 (1), or
     /// none (2), the keyboard effect only (Roland's Output MFX Select).
     Effect,
-    /// An effect's type: 0 Sound's (for Effect 1 and 2, the sound's own
+    /// An effect's type: 0 From sound (for Effect 1 and 2, the sound's own
     /// effect) or Off (the keyboard effect), else one of [`mfx::TYPES`]
     /// from 1.
     EffectType(Unit),
@@ -266,7 +266,7 @@ pub enum EffectBlock {
 
 /// An effect type's choices: the sound's own effect, then every type.
 fn type_with_sound_s(n: usize) -> (i16, &'static str) {
-    type_choice(n, "Sound's")
+    type_choice(n, "From sound")
 }
 
 /// The keyboard effect's: off, then every type.
@@ -296,7 +296,7 @@ pub const REVERB_TYPES: [&str; 10] = [
     "Hall 2",
     "Delay",
     "Pan delay",
-    "Sound's",
+    "From sound",
 ];
 
 /// The reverb type that's the first part's sound's own reverb.
@@ -697,7 +697,7 @@ impl Control {
     }
 
     /// For a setting of the sound's own, the value that leaves it to the
-    /// sound ("Sound's", one past its own): nothing is written, and the
+    /// sound ("From sound", one past its own): nothing is written, and the
     /// sound plays as it's made. The keyboard has no such value for these.
     #[must_use]
     pub const fn sound_s(self) -> Option<i16> {
@@ -729,7 +729,7 @@ impl Control {
         })
     }
 
-    /// Whether `value` is one the keyboard is written: not "Sound's" for a
+    /// Whether `value` is one the keyboard is written: not "From sound" for a
     /// setting of the sound's own.
     #[must_use]
     pub fn written(self, value: i16) -> bool {
@@ -985,7 +985,7 @@ impl Control {
                 "Portamento: the pitch slides from one note to the next instead of jumping."
             }
             Self::GlideTime => {
-                "How long a glide takes: higher is a slower slide. Sound's (from its menu): the sound's own time."
+                "How long a glide takes: higher is a slower slide. From sound (from its menu): the sound's own time."
             }
             Self::VelocitySens => {
                 "How much louder this part plays when you play harder, on top of the sound's own."
@@ -1022,10 +1022,10 @@ impl Control {
             Self::ReverbSwitch => "The keyboard's reverb, on or off, for every part.",
             Self::ChorusSwitch => "The keyboard's chorus, on or off, for every part.",
             Self::ReverbLevel => {
-                "How loud the reverb is, for every part. Sound's comes at the sound's own level."
+                "How loud the reverb is, for every part. From sound comes at the sound's own level."
             }
             Self::ReverbType => {
-                "The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right); or Sound's, the reverb the first part's sound was made with. Turn up a part's Reverb send to hear it."
+                "The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right); or From sound, the reverb the first part's sound was made with. Turn up a part's Reverb send to hear it."
             }
             Self::ReverbTime => "How long the reverb rings, or the time between a delay's echoes.",
             Self::ReverbFeedback => "For Delay and Pan delay: how many echoes, from one to many.",
@@ -1036,7 +1036,7 @@ impl Control {
                 "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
             }
             Self::ChorusType => {
-                "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer; or Sound's, the chorus the first part's sound was made with. A part hears it only with its Chorus send up."
+                "The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer; or From sound, the chorus the first part's sound was made with. A part hears it only with its Chorus send up."
             }
             Self::ChorusDepth => {
                 "How wide GM2 swirls: the keyboard's own is 19; try 60 to 100 for a clearer chorus."
@@ -1046,7 +1046,7 @@ impl Control {
                 "How much of GM2 is fed back into it: more gives a metallic, flanging edge."
             }
             Self::ChorusLevel => {
-                "How loud the chorus is, for every part. Sound's comes at the sound's own level."
+                "How loud the chorus is, for every part. From sound comes at the sound's own level."
             }
             Self::KeyVelocity => {
                 "How hard each note plays: Real, as you play it; or Fixed, every note at the same velocity (turn it up from Real), as the GO:KEYS menu's Fixed."
@@ -1071,35 +1071,35 @@ impl Control {
                 "Tunes this part a little sharp or flat, in cents (hundredths of a semitone)."
             }
             Self::BendRange => {
-                "How far the keyboard's silver pad bends the pitch, in semitones: up as you slide right from its middle, down as you slide left. The red pad bends the same way, with modulation on top. Sound's (from its menu): as far as the sound itself sets, layer by layer. (What the red pad's modulation moves is set in Layers, Modulation.)"
+                "How far the keyboard's silver pad bends the pitch, in semitones: up as you slide right from its middle, down as you slide left. The red pad bends the same way, with modulation on top. From sound (from its menu): as far as the sound itself sets, layer by layer. (What the red pad's modulation moves is set in Layers, Modulation.)"
             }
             Self::AnalogFeel => {
                 "Slight, ever-changing drift in pitch and tone, as an old analogue synth's. \
-                 Sound's: as the sound is made. Set, it's kept with every sound you pick on \
+                 From sound: as the sound is made. Set, it's kept with every sound you pick on \
                  this part."
             }
             Self::StretchTune => {
                 "Tunes the low notes a little flat and the high ones a little sharp, as pianos \
                  are tuned, so octaves across the keyboard sound in tune: 1 to 3 stretch more; \
-                 Off is exact equal tuning. Sound's: as the sound is made (pianos often \
+                 Off is exact equal tuning. From sound: as the sound is made (pianos often \
                  stretch). Set, it's kept with every sound."
             }
             Self::LegatoRetrigger => {
                 "In Mono with Legato, On starts each joined note again (its attack heard); Off \
                  only changes the pitch, for smooth wind and string lines. For big jumps, \
-                 Roland suggests On. Sound's: as the sound is made."
+                 Roland suggests On. From sound: as the sound is made."
             }
             Self::GlideMode => {
                 "When the glide happens: Always, or only between joined notes (Legato), played \
-                 before you let go of the last. Sound's: as the sound is made."
+                 before you let go of the last. From sound: as the sound is made."
             }
             Self::GlideType => {
                 "Rate: a longer jump glides for longer. Time: every glide takes the same time, \
-                 however far. Sound's: as the sound is made."
+                 however far. From sound: as the sound is made."
             }
             Self::GlideStart => {
                 "A new note in the middle of a glide: Pitch starts the next glide from wherever \
-                 the pitch is; Note from where the last glide was heading. Sound's: as the \
+                 the pitch is; Note from where the last glide was heading. From sound: as the \
                  sound is made."
             }
             Self::Temperament => {
@@ -1114,7 +1114,7 @@ impl Control {
                 "An effect after Effect 1 and 2, on every part: Off, or a filter, modulation, drive or delay."
             }
             Self::EffectType(_) => {
-                "What this effect is, for the parts that pick it: Sound's plays the effect the part's sound comes with (the first part that picks it); or pick a filter, modulation, drive or delay and set it here."
+                "What this effect is, for the parts that pick it: From sound plays the effect the part's sound comes with (the first part that picks it); or pick a filter, modulation, drive or delay and set it here."
             }
             Self::EffectSetting(..) => "A setting of the effect's type.",
             Self::EffectControlSource(..) => {
@@ -1210,14 +1210,14 @@ impl Control {
         match self {
             Self::EffectChain => Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]),
             Self::KeyCurve => Choices::Valued(&[(1, "Light"), (2, "Medium"), (3, "Heavy")]),
-            // "Sound's": as the sound has it.
-            Self::Mono => Choices::Valued(&[(2, "Sound's"), (1, "Poly"), (0, "Mono")]),
+            // "From sound": as the sound has it.
+            Self::Mono => Choices::Valued(&[(2, "From sound"), (1, "Poly"), (0, "Mono")]),
             Self::Legato | Self::Glide | Self::LegatoRetrigger => {
-                Choices::Valued(&[(2, "Sound's"), (0, "Off"), (1, "On")])
+                Choices::Valued(&[(2, "From sound"), (0, "Off"), (1, "On")])
             }
             Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
             Self::ReverbType => Choices::Named(&REVERB_TYPES),
-            Self::ChorusType => Choices::Named(&["GM2", "Juno", "Sound's"]),
+            Self::ChorusType => Choices::Named(&["GM2", "Juno", "From sound"]),
             Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),
@@ -1232,11 +1232,11 @@ impl Control {
             }),
             Self::TuningKey => Choices::Named(&NOTE_NAMES),
             Self::StretchTune => {
-                Choices::Valued(&[(4, "Sound's"), (0, "Off"), (1, "1"), (2, "2"), (3, "3")])
+                Choices::Valued(&[(4, "From sound"), (0, "Off"), (1, "1"), (2, "2"), (3, "3")])
             }
-            Self::GlideMode => Choices::Valued(&[(2, "Sound's"), (0, "Always"), (1, "Legato")]),
-            Self::GlideType => Choices::Valued(&[(2, "Sound's"), (0, "Rate"), (1, "Time")]),
-            Self::GlideStart => Choices::Valued(&[(2, "Sound's"), (0, "Pitch"), (1, "Note")]),
+            Self::GlideMode => Choices::Valued(&[(2, "From sound"), (0, "Always"), (1, "Legato")]),
+            Self::GlideType => Choices::Valued(&[(2, "From sound"), (0, "Rate"), (1, "Time")]),
+            Self::GlideStart => Choices::Valued(&[(2, "From sound"), (0, "Pitch"), (1, "Note")]),
             Self::Effect => Choices::Named(&["Effect 1", "Effect 2", "None"]),
             Self::EffectType(Unit::Keyboard) => {
                 Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
@@ -1275,7 +1275,9 @@ impl Control {
                 format!("{sign}{}.{} ¢", v.abs() / 10, v.abs() % 10)
             }
             (Self::JunoPreDelay, v) => JUNO_PRE_DELAY.text(v),
-            (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => "Sound's".into(),
+            (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => {
+                "From sound".into()
+            }
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }
     }
@@ -1347,10 +1349,10 @@ mod tests {
         assert_eq!(Control::Pan.text(44), "L20");
         assert_eq!(Control::Pan.text(84), "R20");
         assert_eq!(Control::Mono.text(0), "Mono");
-        assert_eq!(Control::GlideTime.text(128), "Sound's");
+        assert_eq!(Control::GlideTime.text(128), "From sound");
         // Past 24, the sound's own bend, its layers' (Parameter Guide p. 21).
         assert_eq!(Control::BendRange.range(), (0, 25));
-        assert_eq!(Control::BendRange.text(25), "Sound's");
+        assert_eq!(Control::BendRange.text(25), "From sound");
         assert_eq!(Control::BendRange.data(25), [25], "Roland's PAT, written");
         assert_eq!(Control::BendRange.text(12), "12");
     }

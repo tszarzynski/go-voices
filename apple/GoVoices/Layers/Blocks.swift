@@ -312,7 +312,7 @@ struct BlockButton: View {
         .focusEffectDisabled()
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [block.name: $0] }
         .contextMenu {
-            Button("Reset \(block.name)") { send(.resetSection(block.section)) }
+            Button("Reset") { send(.resetSection(block.section)) }
                 .disabled(!block.edited)
         }
         .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
