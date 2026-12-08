@@ -87,6 +87,14 @@ pub enum LoopEvent {
         /// The scene, from 0.
         scene: u8,
     },
+    /// Snap a clip's notes to sixteenths, or, quantised, put them back as
+    /// played.
+    Quantise {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// Make a clip's loop twice as long, its notes played twice.
     Double {
         /// The track, from 0.
@@ -135,6 +143,10 @@ pub enum TrackState {
 
 /// A clip slot.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things a slot shows and offers: overdub, one-shot, quantised, what can be done"
+)]
 pub struct ClipView {
     /// What it's doing.
     pub state: TrackState,
@@ -151,6 +163,11 @@ pub struct ClipView {
     pub can_double: bool,
     /// Whether it's a one-shot: launched, it plays through once.
     pub once: bool,
+    /// Whether it's a loop that can be changed: not empty, armed or
+    /// recording.
+    pub editable: bool,
+    /// Whether it's quantised, and quantising again puts its notes back.
+    pub quantised: bool,
 }
 
 /// A track of the looper: part `n + 1`'s clips.
@@ -397,6 +414,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             looper.set_midi_only(track, !looper.midi_only(track), 0, &mut out);
         }
         LoopEvent::Double { track, scene } => looper.double(track.into(), scene.into()),
+        LoopEvent::Quantise { track, scene } => looper.quantise(track.into(), scene.into()),
         LoopEvent::PlayOnce { track, scene } => {
             let (track, scene) = (usize::from(track), usize::from(scene));
             let once = looper
@@ -561,6 +579,8 @@ pub fn view(model: &Model) -> LooperView {
                     length: c.length(),
                     can_double: c.can_double(),
                     once: c.once(),
+                    editable: c.can_quantise(),
+                    quantised: c.quantised(),
                 })
                 .collect();
             TrackView {

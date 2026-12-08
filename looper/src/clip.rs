@@ -4,7 +4,10 @@
 
 use alloc::vec::Vec;
 
-use crate::transport::TICKS_PER_BAR;
+use crate::transport::{TICKS_PER_BAR, TICKS_PER_BEAT};
+
+/// What [`Clip::quantise`] snaps notes to: a sixteenth.
+pub const GRID: u32 = TICKS_PER_BEAT / 4;
 
 /// The loop lengths a clip can have, in bars.
 pub const BARS: [u8; 4] = [1, 2, 4, 8];
@@ -67,6 +70,9 @@ pub struct Clip {
     overdub: bool,
     /// Whether, launched, it plays through once and stops (a fill).
     once: bool,
+    /// Its notes as played, while it's quantised and they haven't changed
+    /// since: [`Clip::quantise`] again puts them back.
+    unquantised: Option<Vec<Event>>,
     /// Where its loop started, in ticks since Start: it's at
     /// `(position − from) % length`.
     from: u32,
@@ -104,6 +110,7 @@ impl Clip {
             muted: false,
             overdub: false,
             once: false,
+            unquantised: None,
             from: 0,
             events: Vec::new(),
             held: 0,
@@ -167,6 +174,7 @@ impl Clip {
 
     /// Adds a note in its place: after those at its tick.
     fn insert(&mut self, event: Event) {
+        self.unquantised = None;
         let at = self.events.partition_point(|e| e.tick <= event.tick);
         self.events.insert(at, event);
     }
@@ -272,7 +280,63 @@ impl Clip {
             })
             .collect();
         self.events.extend(again);
+        self.unquantised = None;
         self.bars *= 2;
+        true
+    }
+
+    /// Whether its notes can be quantised: it's a loop, not armed or
+    /// recording.
+    #[must_use]
+    pub const fn can_quantise(&self) -> bool {
+        matches!(
+            self.state,
+            State::Stopped | State::Queued | State::Playing | State::Ending
+        )
+    }
+
+    /// Whether it's quantised, and [`Clip::quantise`] would put back the
+    /// notes as played.
+    #[must_use]
+    pub const fn quantised(&self) -> bool {
+        self.unquantised.is_some()
+    }
+
+    /// Snaps each note to the nearest sixteenth ([`GRID`]), its note off
+    /// moved with it so it's as long; quantised, puts back the notes as
+    /// played instead. False if it [can't](Self::can_quantise).
+    pub fn quantise(&mut self) -> bool {
+        if !self.can_quantise() {
+            return false;
+        }
+        if let Some(played) = self.unquantised.take() {
+            self.events = played;
+            return true;
+        }
+        let length = i64::from(self.length());
+        let shift = |tick: u32, by: i64| {
+            u32::try_from((i64::from(tick) + by).rem_euclid(length)).unwrap_or(0)
+        };
+        // Each note's move, by note: its note off, later, moves as much.
+        // One held over the loop's end has its off first: the last
+        // note on's move, then.
+        let mut moved = [None; 128];
+        for e in self.events.iter().filter(|e| e.velocity > 0) {
+            moved[usize::from(e.note)] = Some(snap(e.tick) - i64::from(e.tick));
+        }
+        let played = self.events.clone();
+        for e in &mut self.events {
+            let note = usize::from(e.note);
+            if e.velocity > 0 {
+                let by = snap(e.tick) - i64::from(e.tick);
+                moved[note] = Some(by);
+                e.tick = shift(e.tick, by);
+            } else if let Some(by) = moved[note] {
+                e.tick = shift(e.tick, by);
+            }
+        }
+        self.events.sort_by_key(|e| e.tick);
+        self.unquantised = Some(played);
         true
     }
 
@@ -343,6 +407,7 @@ impl Clip {
     /// so it's empty.
     fn thrown_away(&mut self) -> State {
         self.events.clear();
+        self.unquantised = None;
         self.held = 0;
         State::Empty
     }
@@ -379,6 +444,7 @@ impl Clip {
         self.state = State::Empty;
         self.overdub = false;
         self.events.clear();
+        self.unquantised = None;
         self.held = 0;
         self.silence()
     }
@@ -476,6 +542,7 @@ impl Clip {
             State::Armed { .. } if bar => {
                 out.extend(offs(self.silence()));
                 self.events.clear();
+                self.unquantised = None;
                 self.held = 0;
                 self.state = State::Recording {
                     start: position,
@@ -519,6 +586,11 @@ impl Clip {
         self.sounding = (self.sounding & !offs) | ons;
         Played::Notes
     }
+}
+
+/// `tick` on the nearest sixteenth ([`GRID`]).
+fn snap(tick: u32) -> i64 {
+    i64::from((tick + GRID / 2) / GRID * GRID)
 }
 
 /// The notes in a set, as note offs.

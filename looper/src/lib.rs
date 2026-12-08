@@ -533,6 +533,18 @@ impl Looper {
         }
     }
 
+    /// Quantises a clip's notes, or puts them back ([`Clip::quantise`]).
+    pub fn quantise(&mut self, track: usize, scene: usize) {
+        if self
+            .clips
+            .get_mut(track)
+            .and_then(|c| c.get_mut(scene))
+            .is_some_and(Clip::quantise)
+        {
+            self.changed();
+        }
+    }
+
     /// Doubles a clip's loop ([`Clip::double`]).
     pub fn double(&mut self, track: usize, scene: usize) {
         if self
@@ -1043,6 +1055,36 @@ mod tests {
         rig.looper.record(1, 1);
         assert!(!rig.looper.clips()[1][1].once());
         assert!(!Clip::new().set_once(true), "an empty slot can't be one");
+    }
+
+    #[test]
+    fn quantising_snaps_notes_to_sixteenths_keeping_their_lengths_and_undoes() {
+        // 60 a little late, 62 early and held over the loop's end.
+        let played = [(0, 62, 0), (8, 60, 100), (20, 60, 0), (92, 62, 100)];
+        let mut clip = Clip::with_notes(1, played);
+        assert!(clip.quantise() && clip.quantised());
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(6, 60, 100), (18, 60, 0), (90, 62, 100), (94, 62, 0)]
+        );
+        assert!(clip.quantise() && !clip.quantised());
+        assert_eq!(clip.notes().collect::<Vec<_>>(), played);
+    }
+
+    #[test]
+    fn a_quantised_clip_changed_keeps_its_notes_as_they_are() {
+        let mut rig = two_clips();
+        let revision = rig.looper.revision();
+        rig.looper.quantise(1, 0);
+        assert_ne!(rig.looper.revision(), revision);
+        assert!(rig.looper.clips()[1][0].quantised());
+        rig.looper.double(1, 0);
+        assert!(
+            !rig.looper.clips()[1][0].quantised(),
+            "doubled: nothing to undo"
+        );
+        let mut empty = Clip::new();
+        assert!(!empty.quantise());
     }
 
     #[test]

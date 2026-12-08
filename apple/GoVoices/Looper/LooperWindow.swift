@@ -68,7 +68,7 @@ struct LooperWindow: View {
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
     /// records, O overdubs, D doubles the clip, F makes it a one-shot (a
-    /// fill), S stops the part (⇧S all), M
+    /// fill), Q quantises it (or undoes that), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = looper.selected
@@ -117,6 +117,7 @@ struct LooperWindow: View {
         case "i": return loop(.midiOnly(selected))
         case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
         case "f": return loop(.playOnce(track: selected, scene: UInt8(cursor)))
+        case "q": return loop(.quantise(track: selected, scene: UInt8(cursor)))
         default: return .ignored
         }
     }
@@ -613,7 +614,10 @@ private struct ClipSlot: View {
             if clip.state == .playing {
                 Button(clip.overdub ? "Stop Overdubbing" : "Overdub") { send(.loop(.overdub(part))) }
             }
-            if clip.state != .empty && clip.state != .armed && clip.state != .recording {
+            if clip.editable {
+                Button(clip.quantised ? "Undo Quantise" : "Quantise") {
+                    send(.loop(.quantise(track: part, scene: scene)))
+                }
                 Toggle("Play Once", isOn: Binding(
                     get: { clip.once },
                     set: { _ in send(.loop(.playOnce(track: part, scene: scene))) }
