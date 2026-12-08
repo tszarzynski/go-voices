@@ -80,6 +80,10 @@ final class MidiShell: EffectHandler {
         return timebase
     }()
 
+    /// Now, in microseconds on the clock the core's times are on: for a
+    /// screen counting on from the looper's `ClockView`.
+    nonisolated static func nowMicros() -> UInt64 { micros(mach_absolute_time()) }
+
     /// Host time as microseconds: the clock the core's times are on.
     private nonisolated static func micros(_ hostTime: UInt64) -> UInt64 {
         hostTime * UInt64(timebase.numer) / UInt64(timebase.denom) / 1000

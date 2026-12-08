@@ -61,8 +61,10 @@ pub struct Looper {
     tracks: [Track; TRACKS],
     /// The track the P-6's notes play live, and record on.
     selected: Option<usize>,
-    /// What the granular level goes back to when no track is selected.
+    /// What the granular level goes back to when it's switched on.
     level: u8,
+    /// Whether the P-6's granular sound is on (its level up).
+    granular: bool,
     /// How much earlier to send loop notes, in microseconds.
     latency_us: u64,
     /// The last tick whose loop notes were given.
@@ -100,6 +102,7 @@ impl Looper {
             tracks: core::array::from_fn(|_| Track::new()),
             selected: None,
             level: 100,
+            granular: true,
             latency_us: 0,
             given_to: None,
             horizon_us: 0,
@@ -136,8 +139,8 @@ impl Looper {
         self.latency_us = latency_us;
     }
 
-    /// The granular level to go back to when no track is selected; the
-    /// P-6 sends its own as it's moved, and that's kept instead.
+    /// The granular level to go back to when it's switched on; the P-6
+    /// sends its own as it's moved, and that's kept instead.
     pub const fn set_level(&mut self, level: u8) {
         self.level = level & 0x7F;
     }
@@ -150,22 +153,40 @@ impl Looper {
     }
 
     /// Selects the track the P-6's notes play live on and record to, or
-    /// none. The P-6's granular sound is silenced while one is selected.
+    /// none. Selecting one switches the P-6's granular sound off, so it
+    /// isn't heard twice; none leaves it as it is.
     pub fn select(&mut self, track: Option<usize>, now_us: u64, out: &mut Vec<Out>) {
-        let track = track.filter(|&t| t < TRACKS);
-        let level = match (self.selected, track) {
-            (None, Some(_)) => Some(0),
-            (Some(_), None) => Some(self.level),
-            _ => None,
-        };
-        self.selected = track;
-        if let Some(level) = level {
-            out.push(Out {
-                at_us: now_us,
-                dest: Dest::P6,
-                bytes: [0xB0 | GRANULAR, LEVEL, level],
-            });
+        self.selected = track.filter(|&t| t < TRACKS);
+        if self.selected.is_some() {
+            self.set_granular(false, now_us, out);
         }
+    }
+
+    /// Whether the P-6's granular sound is on.
+    #[must_use]
+    pub const fn granular(&self) -> bool {
+        self.granular
+    }
+
+    /// Switches the P-6's granular sound on (at its last level) or off,
+    /// with its level (CC 7).
+    pub fn set_granular(&mut self, on: bool, now_us: u64, out: &mut Vec<Out>) {
+        if on == self.granular {
+            return;
+        }
+        self.granular = on;
+        out.push(Out {
+            at_us: now_us,
+            dest: Dest::P6,
+            bytes: [0xB0 | GRANULAR, LEVEL, if on { self.level } else { 0 }],
+        });
+    }
+
+    /// The last bar's first tick, while the P-6 plays: its position, time
+    /// and the tick's length then, in microseconds.
+    #[must_use]
+    pub const fn bar(&self) -> Option<(u32, u64, u64)> {
+        self.transport.bar()
     }
 
     /// The record button on a track: records it from the next bar, or
@@ -205,8 +226,14 @@ impl Looper {
                 self.stop_all(now_us, out);
                 self.transport.stop();
             }
-            // The granular level, moved on the P-6: what to put back.
-            [status, LEVEL, level] if status == 0xB0 | GRANULAR => self.level = level & 0x7F,
+            // The granular level, moved on the P-6: on or off, and the
+            // level to put back.
+            [status, LEVEL, level] if status == 0xB0 | GRANULAR => {
+                self.granular = level > 0;
+                if level > 0 {
+                    self.level = level & 0x7F;
+                }
+            }
             [status, key, velocity] if status & 0x0F == GRANULAR => {
                 let velocity = match status & 0xF0 {
                     0x90 => velocity,
@@ -354,16 +381,18 @@ mod tests {
     }
 
     #[test]
-    fn selecting_a_track_silences_the_granular_sound_until_none_is() {
+    fn selecting_a_track_switches_the_granular_sound_off_and_none_leaves_it() {
         let mut rig = Rig::new();
         rig.looper.set_level(90);
         rig.looper.select(Some(0), 5, &mut rig.out);
         rig.looper.select(Some(3), 6, &mut rig.out);
         rig.looper.select(None, 7, &mut rig.out);
+        assert!(!rig.looper.granular());
+        rig.looper.set_granular(true, 8, &mut rig.out);
         let sent: Vec<_> = rig.out.iter().map(|o| (o.at_us, o.dest, o.bytes)).collect();
         assert_eq!(
             sent,
-            [(5, Dest::P6, [0xB3, 7, 0]), (7, Dest::P6, [0xB3, 7, 90])]
+            [(5, Dest::P6, [0xB3, 7, 0]), (8, Dest::P6, [0xB3, 7, 90])]
         );
     }
 
@@ -372,8 +401,14 @@ mod tests {
         let mut rig = Rig::new();
         rig.send(&[0xB3, 7, 64]);
         rig.looper.select(Some(0), 5, &mut rig.out);
-        rig.looper.select(None, 6, &mut rig.out);
+        assert!(!rig.looper.granular());
+        rig.looper.set_granular(true, 6, &mut rig.out);
         assert_eq!(rig.out.last().map(|o| o.bytes), Some([0xB3, 7, 64]));
+        // Turned all the way down by hand: off, the level kept.
+        rig.send(&[0xB3, 7, 0]);
+        assert!(!rig.looper.granular());
+        rig.send(&[0xB3, 7, 30]);
+        assert!(rig.looper.granular());
     }
 
     #[test]

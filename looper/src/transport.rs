@@ -27,6 +27,9 @@ pub struct Transport {
     last_tick_us: Option<u64>,
     /// The time between ticks, in microseconds × 16, smoothed.
     interval: u64,
+    /// The last bar's first tick: its position, time and the tick's length
+    /// then, in microseconds. Where a screen can count from until the next.
+    bar: Option<(u32, u64, u64)>,
 }
 
 impl Default for Transport {
@@ -44,6 +47,7 @@ impl Transport {
             last: None,
             last_tick_us: None,
             interval: 60_000_000 / (DEFAULT_BPM * TICKS_PER_BEAT as u64) * 16,
+            bar: None,
         }
     }
 
@@ -52,12 +56,14 @@ impl Transport {
     pub const fn start(&mut self) {
         self.playing = true;
         self.last = None;
+        self.bar = None;
     }
 
     /// The P-6 stopped.
     pub const fn stop(&mut self) {
         self.playing = false;
         self.last = None;
+        self.bar = None;
     }
 
     /// Whether the P-6 is playing.
@@ -72,11 +78,19 @@ impl Transport {
         self.interval / 16
     }
 
-    /// The tempo, in beats a minute: the P-6's, or the last it had.
+    /// The tempo, in beats a minute, to the nearest: the P-6's, or the
+    /// last it had.
     #[must_use]
     pub fn bpm(&self) -> u32 {
-        let per_beat = self.interval * u64::from(TICKS_PER_BEAT) / 16;
-        u32::try_from(60_000_000 / per_beat.max(1)).unwrap_or(0)
+        let per_beat = (self.interval * u64::from(TICKS_PER_BEAT) / 16).max(1);
+        u32::try_from((60_000_000 + per_beat / 2) / per_beat).unwrap_or(0)
+    }
+
+    /// The last bar's first tick, while playing: its position, time and the
+    /// tick's length then, in microseconds.
+    #[must_use]
+    pub const fn bar(&self) -> Option<(u32, u64, u64)> {
+        self.bar
     }
 
     /// A tick of the P-6's clock, at `now_us`: its position if the P-6 is
@@ -96,6 +110,9 @@ impl Transport {
         }
         let position = self.last.map_or(0, |(position, _)| position + 1);
         self.last = Some((position, now_us));
+        if position.is_multiple_of(TICKS_PER_BAR) {
+            self.bar = Some((position, now_us, self.tick_us()));
+        }
         Some(position)
     }
 
@@ -157,6 +174,16 @@ mod tests {
         transport.clock(1_000_000);
         assert_eq!(transport.position_at(1_000_000 + TICK / 3), Some(0));
         assert_eq!(transport.position_at(1_000_000 + TICK * 2 / 3), Some(1));
+    }
+
+    #[test]
+    fn each_bar_marks_where_to_count_from() {
+        let mut transport = Transport::new();
+        transport.start();
+        (0..100).for_each(|i| _ = transport.clock(1_000_000 + i * TICK));
+        assert_eq!(transport.bar(), Some((96, 1_000_000 + 96 * TICK, TICK)));
+        transport.stop();
+        assert_eq!(transport.bar(), None);
     }
 
     #[test]

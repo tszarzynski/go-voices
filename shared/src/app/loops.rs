@@ -24,9 +24,11 @@ pub const MOST_DELAY_MS: u8 = 20;
 #[repr(C)]
 pub enum LoopEvent {
     /// Play the P-6's granular notes live on this track's part, and record
-    /// there (tracks from 0); none to play the P-6's own granular sound
-    /// again.
+    /// there (tracks from 0), switching the P-6's granular sound off; or
+    /// none, leaving that as it is.
     Select(Option<u8>),
+    /// Switch the P-6's granular sound on (at its last level) or off.
+    SetGranular(bool),
     /// Record the track from the next bar; again to cancel.
     Record(u8),
     /// Silence the track, or let it play again.
@@ -68,6 +70,24 @@ pub struct TrackView {
     pub bars: u8,
     /// Whether it's muted.
     pub muted: bool,
+    /// Where its loop counts from, in ticks since Start: it's at
+    /// `(position − from) % length`, playing or recording. None when it
+    /// has nothing to show.
+    pub from: Option<u32>,
+    /// Its loop's length, in ticks (24 a beat).
+    pub length: u32,
+}
+
+/// Where the P-6 is, for a screen to count on from by itself: given once a
+/// bar, so the core redraws once a bar, not every tick.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct ClockView {
+    /// The bar's first tick, in ticks since Start (24 a beat).
+    pub position: u32,
+    /// When it came, in microseconds on the shell's clock.
+    pub at_us: u64,
+    /// A tick's length then, in microseconds.
+    pub tick_us: u32,
 }
 
 /// The looper, for its screen.
@@ -79,6 +99,10 @@ pub struct LooperView {
     pub playing: bool,
     /// The P-6's tempo, in beats a minute.
     pub bpm: u32,
+    /// Where the P-6 is, while it plays.
+    pub clock: Option<ClockView>,
+    /// Whether the P-6's granular sound is on.
+    pub granular: bool,
     /// How early loop notes go, in milliseconds.
     pub delay_ms: u8,
     /// The track the P-6 plays live, from 0.
@@ -144,13 +168,16 @@ pub(super) fn new_looper() -> Looper {
 }
 
 /// What the P-6 sent, arrived at `at_us`: what to send, and whether the
-/// looper's screen changed (not on every clock tick).
+/// looper's screen changed (once a bar, not every tick). At each bar's
+/// start the keyboard's tempo follows the P-6's, for effects set to note
+/// values.
 pub(super) fn receive(
     model: &mut Model,
     bytes: &[u8],
     at_us: u64,
 ) -> (Command<Effect, Event>, bool) {
     let before = view(model);
+    let bar = model.looper.bar();
     let mut out = Vec::new();
     // `split` skips real-time bytes (clock, Start, Stop), which may come
     // anywhere, even inside a message: they go first, the rest after.
@@ -158,7 +185,12 @@ pub(super) fn receive(
     for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
         model.looper.receive(&message, at_us, &mut out);
     }
-    (send_out(model, out), view(model) != before)
+    let mut command = send_out(model, out);
+    if model.looper.bar() != bar && model.looper.bar().is_some() {
+        let bpm = i16::try_from(model.looper.bpm()).unwrap_or(i16::MAX);
+        command = command.and(set_control(model, Control::Tempo, bpm));
+    }
+    (command, view(model) != before)
 }
 
 /// A looper control. What it sends goes now: a time of 0 is past.
@@ -167,6 +199,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
     let mut out = Vec::new();
     match event {
         LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
+        LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
         LoopEvent::Record(track) => looper.arm(track.into()),
         LoopEvent::Mute(track) => {
             let track = usize::from(track);
@@ -199,12 +232,20 @@ pub fn view(model: &Model) -> LooperView {
             },
             bars: t.bars(),
             muted: t.muted(),
+            from: t.loop_from(),
+            length: t.length(),
         })
         .collect();
     LooperView {
         connected: !connected_where(model, is_p6).is_empty(),
         playing: looper.playing(),
         bpm: looper.bpm(),
+        clock: looper.bar().map(|(position, at_us, tick_us)| ClockView {
+            position,
+            at_us,
+            tick_us: u32::try_from(tick_us).unwrap_or(u32::MAX),
+        }),
+        granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
         selected: looper.selected().and_then(|track| u8::try_from(track).ok()),
         tracks,

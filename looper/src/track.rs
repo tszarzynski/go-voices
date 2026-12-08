@@ -95,7 +95,8 @@ impl Track {
     }
 
     /// Its length, in ticks.
-    const fn length(&self) -> u32 {
+    #[must_use]
+    pub const fn length(&self) -> u32 {
         self.bars as u32 * TICKS_PER_BAR
     }
 
@@ -196,6 +197,19 @@ impl Track {
             velocity: 0,
         }));
         self.state = State::Playing;
+    }
+
+    /// Where its loop counts from, in ticks since Start: playing (an armed
+    /// track's old loop too), 0, as it plays at `position % length`;
+    /// recording, where it started. None when it has nothing to show.
+    #[must_use]
+    pub const fn loop_from(&self) -> Option<u32> {
+        match self.state {
+            State::Playing => Some(0),
+            State::Armed if !self.events.is_empty() => Some(0),
+            State::Recording { start } => Some(start),
+            State::Empty | State::Armed => None,
+        }
     }
 
     /// What to play at `position`, a tick that's about to come: note offs

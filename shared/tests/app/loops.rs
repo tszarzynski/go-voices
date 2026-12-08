@@ -116,16 +116,25 @@ fn a_loop_from_the_p6_plays_its_part_on_time() {
     );
     assert_eq!(shell.view().looper.tracks[1].state, TrackState::Playing);
     assert!(shell.sent.is_empty(), "nothing untimed");
+    // A bar's loop, counted from Start.
+    let track = &shell.view().looper.tracks[1];
+    assert_eq!((track.from, track.length), (Some(0), 96));
 }
 
 #[test]
-fn clock_ticks_dont_redraw() {
+fn the_clock_redraws_once_a_bar_not_a_tick() {
     let mut shell = rig();
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
     let renders = shell.renders;
     shell.ticks(1, 200);
-    assert_eq!(shell.renders, renders);
+    // Bars start at ticks 96 and 192.
+    assert_eq!(shell.renders - renders, 2);
+    let clock = shell.view().looper.clock.unwrap();
+    assert_eq!(
+        (clock.position, clock.at_us, clock.tick_us),
+        (192, at(192), 20_833)
+    );
     assert!(shell.view().looper.playing);
     assert_eq!(shell.view().looper.bpm, 120);
 }
@@ -145,6 +154,43 @@ fn untimed_p6_bytes_leave_the_looper_idle() {
     }
     assert!(!shell.view().looper.playing);
     assert!(shell.timed.is_empty() && shell.sent.is_empty());
+}
+
+#[test]
+fn the_keyboards_tempo_follows_the_p6s_at_each_bar() {
+    let mut shell = rig();
+    shell.p6_sends(1_000_000, &[0xFA]);
+    // 90 bpm: a tick every 27,778 µs, for two bars.
+    for i in 0..=192 {
+        shell.p6_sends(1_000_000 + i * 27_778, &[0xF8]);
+    }
+    let tempo = go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[0x5, 0xA]);
+    assert!(
+        shell
+            .sent
+            .iter()
+            .any(|(d, b)| d == "go" && contains(b, &tempo))
+    );
+    assert!(shell.sent.iter().all(|(d, _)| d == "go"), "not to the P-6");
+}
+
+#[test]
+fn deselecting_leaves_the_granular_sound_off_until_switched_on() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Select(None)));
+    assert!(!shell.view().looper.granular);
+    shell.send(Event::Loop(LoopEvent::SetGranular(true)));
+    assert!(shell.view().looper.granular);
+    let levels: Vec<_> = shell
+        .timed
+        .iter()
+        .map(|(d, _, b)| (d.as_str(), b.clone()))
+        .collect();
+    assert_eq!(
+        levels,
+        [("p6", vec![0xB3, 7, 0]), ("p6", vec![0xB3, 7, 100])]
+    );
 }
 
 #[test]

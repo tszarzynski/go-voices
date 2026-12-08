@@ -46,7 +46,9 @@ mod outgoing;
 mod places;
 mod update;
 
-pub use loops::{LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView};
+pub use loops::{
+    ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView,
+};
 pub use loops::{is_p6_name, view as looper_view};
 use outgoing::*;
 pub use places::*;
