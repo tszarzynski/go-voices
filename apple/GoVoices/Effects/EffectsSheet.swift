@@ -175,6 +175,8 @@ private struct EffectFlow: View {
                     PartBlock(part: part, send: send)
                 }
             }
+            // Room for a bus to each place the parts go, apart.
+            .padding(.trailing, GoKeys.s(18) * CGFloat(max(Set(effects.parts.map { key(route: $0) }).count - 1, 0)))
             if chained {
                 chain
             } else {
@@ -279,19 +281,25 @@ private struct EffectFlow: View {
     /// from it to the chorus, dry and reverb; from those out.
     private func lines(bounds: [String: Anchor<CGRect>], in proxy: GeometryProxy) -> some View {
         let rect = { (name: String) in bounds[name].map { proxy[$0] } }
-        let keyboard = rect(EffectBlockButton.key(.unit(.keyboard)))
+        let lit = litKeys
+        let on = { (from: String, to: String) in lit.contains(from) && lit.contains(to) }
+        let keyboardKey = EffectBlockButton.key(.unit(.keyboard))
+        let keyboard = rect(keyboardKey)
         let out = rect(Out.key)
         let routes = effects.parts.compactMap { part in
             let to = key(route: part)
-            return rect(PartBlock.key(part.part)).flatMap { from in
-                rect(to).map { Link(from: from, to: $0, arrow: to != Self.past1) }
+            let from = PartBlock.key(part.part)
+            return rect(from).flatMap { start in
+                rect(to).map { Link(from: start, to: $0, arrow: to != Self.past1, lit: on(from, to)) }
             }
         }
         // Out of a lane the line runs on from where it came in.
         let lanes = [Self.past1, Self.past2]
         let link = { (source: String, target: String) in
             rect(source).flatMap { from in
-                rect(target).map { Link(from: from, to: $0, through: lanes.contains(source)) }
+                rect(target).map {
+                    Link(from: from, to: $0, through: lanes.contains(source), lit: on(source, target))
+                }
             }
         }
         let one = EffectBlockButton.key(.unit(.one))
@@ -303,14 +311,18 @@ private struct EffectFlow: View {
         let middle: [[Link]] = chained
             ? [
                 [link(one, two), joins { $0.route == .two } ? link(Self.past1, two) : nil,
-                 joins { $0.route == .keyboard } ? link(Self.past1, Self.past2).map { Link(from: $0.from, to: $0.to, arrow: false, through: true) } : nil]
+                 joins { $0.route == .keyboard } ? link(Self.past1, Self.past2).map { Link(from: $0.from, to: $0.to, arrow: false, through: true, lit: $0.lit) } : nil]
                     .compactMap { $0 },
                 [link(two, three), joins { $0.route == .keyboard } ? link(Self.past2, three) : nil].compactMap { $0 },
             ]
             : [[one, Self.straight, two].compactMap { link($0, three) }]
-        let last = (effects.sends.map { EffectBlockButton.key($0.block) } + [Self.dry]).compactMap(rect)
-        let fanned = last.compactMap { to in keyboard.map { Link(from: $0, to: to) } }
-        let gathered = last.compactMap { from in out.map { Link(from: from, to: $0) } }
+        let ends = effects.sends.map { EffectBlockButton.key($0.block) } + [Self.dry]
+        let fanned = ends.compactMap { end in
+            rect(end).flatMap { to in keyboard.map { Link(from: $0, to: to, lit: on(keyboardKey, end)) } }
+        }
+        let gathered = ends.compactMap { end in
+            rect(end).flatMap { from in out.map { Link(from: from, to: $0, lit: on(end, Out.key)) } }
+        }
         // Effect 1's and 2's own sends, past the keyboard effect. (The
         // keyboard effect's already has its lines to the chorus and reverb.)
         let sent = effects.units.flatMap { unit in
@@ -322,10 +334,11 @@ private struct EffectFlow: View {
         }
         return ZStack {
             ForEach(Array(([routes] + middle + [fanned, gathered]).enumerated()), id: \.offset) { _, links in
-                Lines(links: links)
+                Lines(links: links, dim: !lit.isEmpty)
             }
             if let keyboard {
                 SendWiring(links: sent, middle: keyboard.midY)
+                    .opacity(lit.isEmpty ? 1 : Lines.faded)
             }
         }
     }
@@ -338,6 +351,33 @@ private struct EffectFlow: View {
     static let past1 = "past-1"
     static let past2 = "past-2"
     static let past3 = "past-3"
+
+    /// The blocks on the path picked out: the part picked's, from it to
+    /// out; or with Effect 1 or 2 picked, every part's through it. None
+    /// with anything else picked: nothing fades.
+    private var litKeys: Set<String> {
+        if let part = effects.parts.first(where: \.selected) {
+            return path(part)
+        }
+        guard let unit = effects.units.first(where: \.selected) else { return [] }
+        let key = EffectBlockButton.key(unit.block)
+        return effects.parts.map(path).filter { $0.contains(key) }.reduce(into: []) { $0.formUnion($1) }
+    }
+
+    /// Every block `part`'s sound passes, from it to out.
+    private func path(_ part: EffectPartView) -> Set<String> {
+        let one = EffectBlockButton.key(.unit(.one))
+        let two = EffectBlockButton.key(.unit(.two))
+        let through: [String] = switch (part.route, chained) {
+        case (.one, true): [one, two]
+        case (.two, true): [Self.past1, two]
+        case (_, true): [Self.past1, Self.past2]
+        default: [key(route: part)]
+        }
+        let after = effects.sends.map { EffectBlockButton.key($0.block) }
+            + [EffectBlockButton.key(.unit(.keyboard)), Self.dry, Out.key]
+        return Set([PartBlock.key(part.part)] + through + after)
+    }
 
     /// Where `part` goes: its effect's block, or straight on. (Swift's
     /// `App` hides the core's `Unit` by name, so it isn't named.)
@@ -360,14 +400,21 @@ private struct Link {
     /// `from` is a lane the line runs on through: it leaves from where it
     /// came in, not from beyond it.
     var through = false
+    /// On the path picked out: the part picked's, or the parts' through
+    /// the effect picked.
+    var lit = false
 }
 
 /// The lines across one gap between columns, in square steps, each stretch
 /// drawn once. Lines into one block meet on an upright bus that leads in
-/// with one arrow; lines out of one block (when it's the gap's only
-/// source) leave as one stub onto a bus that branches to each.
+/// with one arrow, each block's bus apart; lines out of one block (when
+/// it's the gap's only source) leave as one stub onto a bus that branches
+/// to each. A line crossing a bus it doesn't join breaks it. Off the
+/// path picked out, lines fade.
 private struct Lines: View {
     let links: [Link]
+    /// A path is picked out: lines off it fade.
+    var dim = false
 
     private struct Drawing {
         var lines: [(CGPoint, CGPoint)] = []
@@ -375,68 +422,160 @@ private struct Lines: View {
     }
 
     var body: some View {
-        let square = layout()
-        let drawing = Corners.rounded(lines: square.lines, arrows: square.arrows)
+        let (all, lit) = layout()
+        // Where a line crosses an upright it doesn't join, the upright
+        // breaks, so a crossing doesn't read as a join.
+        let across = (all.lines + all.arrows).filter { abs($0.0.y - $0.1.y) < 0.5 }
+        // The path picked drawn once, at full strength; the rest, without
+        // it, faded.
+        let rest = Drawing(
+            lines: all.lines.flatMap { without(lit.lines + lit.arrows, from: $0) },
+            arrows: all.arrows.filter { arrow in !lit.arrows.contains { $0 == arrow } }
+        )
         ZStack {
-            Path { path in
-                for line in drawing.lines {
-                    path.move(to: line.0)
-                    path.addLine(to: line.1)
-                }
-                for arc in drawing.arcs {
-                    path.move(to: arc.from)
-                    path.addArc(tangent1End: arc.corner, tangent2End: arc.to, radius: arc.radius)
-                }
-            }
-            .stroke(Dotted.line, style: Dotted.style)
-            ForEach(Array(drawing.arrows.enumerated()), id: \.offset) { _, arrow in
+            draw(rest, across: across).opacity(dim ? Self.faded : 1)
+            draw(lit, across: across)
+        }
+    }
+
+    /// How far lines off the path picked fade.
+    static let faded = 0.3
+
+    private func draw(_ drawing: Drawing, across: [(CGPoint, CGPoint)]) -> some View {
+        let rounded = Corners.rounded(lines: bridged(drawing.lines, across: across), arrows: drawing.arrows)
+        return ZStack {
+            path(rounded).stroke(Dotted.line, style: Dotted.style)
+            ForEach(Array(rounded.arrows.enumerated()), id: \.offset) { _, arrow in
                 FlowArrow(from: arrow.0, to: arrow.1)
             }
         }
     }
 
-    private func layout() -> Drawing {
-        var drawing = Drawing()
-        guard let first = links.first else { return drawing }
+    /// `line` without the stretches any of `others` lies along: what's
+    /// left of it, in pieces.
+    private func without(_ others: [(CGPoint, CGPoint)], from line: (CGPoint, CGPoint)) -> [(CGPoint, CGPoint)] {
+        let level = abs(line.0.y - line.1.y) < 0.5
+        let along = { (p: CGPoint) in level ? p.x : p.y }
+        let at = level ? line.0.y : line.0.x
+        let point = { (v: CGFloat) in level ? CGPoint(x: v, y: at) : CGPoint(x: at, y: v) }
+        var pieces = [(min(along(line.0), along(line.1)), max(along(line.0), along(line.1)))]
+        for other in others {
+            let same = level ? abs(other.0.y - other.1.y) < 0.5 && abs(other.0.y - at) < 0.5
+                : abs(other.0.x - other.1.x) < 0.5 && abs(other.0.x - at) < 0.5
+            guard same else { continue }
+            let (low, high) = (min(along(other.0), along(other.1)), max(along(other.0), along(other.1)))
+            pieces = pieces.flatMap { piece -> [(CGFloat, CGFloat)] in
+                guard low < piece.1, high > piece.0 else { return [piece] }
+                return [(piece.0, low), (high, piece.1)].filter { $0.1 - $0.0 >= 1 }
+            }
+        }
+        return pieces.map { (point($0.0), point($0.1)) }
+    }
+
+    private func path(_ drawing: Corners.Rounded) -> Path {
+        Path { path in
+            for line in drawing.lines {
+                path.move(to: line.0)
+                path.addLine(to: line.1)
+            }
+            for arc in drawing.arcs {
+                path.move(to: arc.from)
+                path.addArc(tangent1End: arc.corner, tangent2End: arc.to, radius: arc.radius)
+            }
+        }
+    }
+
+    /// Every line, and those of the links picked out (over the same
+    /// buses).
+    private func layout() -> (Drawing, Drawing) {
+        var all = Drawing()
+        var lit = Drawing()
+        guard let first = links.first else { return (all, lit) }
         let sources = distinct(links.map(\.from))
         let targets = distinct(links.map(\.to))
         let left = sources.map(\.maxX).max()! + 2
         let right = targets.map(\.minX).min()! - 2
+        let picked = { (from: CGRect?, to: CGRect?) in
+            links.contains { $0.lit && (from == nil || $0.from == from) && (to == nil || $0.to == to) }
+        }
         if sources.count == 1, targets.count > 1 {
             // Out of one block: a stub, then a branch to each.
             let x = (left + right) / 2
             let y = first.from.midY
-            drawing.lines.append((CGPoint(x: left, y: y), CGPoint(x: x, y: y)))
-            bus(at: x, through: targets.map(\.midY) + [y], into: &drawing)
-            for target in targets {
-                drawing.arrows.append((CGPoint(x: x, y: target.midY), CGPoint(x: target.minX - 2, y: target.midY)))
+            let stub = (CGPoint(x: left, y: y), CGPoint(x: x, y: y))
+            all.lines.append(stub)
+            bus(at: x, through: targets.map(\.midY) + [y], into: &all)
+            let litTargets = targets.filter { picked(nil, $0) }
+            if !litTargets.isEmpty {
+                lit.lines.append(stub)
+                bus(at: x, through: litTargets.map(\.midY) + [y], into: &lit)
             }
-            return drawing
+            for target in targets {
+                let arrow = (CGPoint(x: x, y: target.midY), CGPoint(x: target.minX - 2, y: target.midY))
+                all.arrows.append(arrow)
+                if picked(nil, target) { lit.arrows.append(arrow) }
+            }
+            return (all, lit)
         }
         // Into each target: its sources onto a bus, one arrow in. Each
-        // target's bus a little apart, from the top down.
+        // target's bus apart from the others, from the top down.
         let ordered = targets.sorted { $0.midY < $1.midY }
         for (index, target) in ordered.enumerated() {
             let into = distinct(links.filter { $0.to == target }.map(\.from))
+            let litInto = into.filter { picked($0, target) }
             let y = target.midY
             // Into a line running on: met, not pointed at.
             let arrow = links.contains { $0.to == target && $0.arrow }
-            let end = { (from: CGPoint) in
+            let end = { (from: CGPoint, lighted: Bool) in
                 let to = CGPoint(x: target.minX - (arrow ? 2 : 0), y: y)
-                if arrow { drawing.arrows.append((from, to)) } else { drawing.lines.append((from, to)) }
+                if arrow { all.arrows.append((from, to)) } else { all.lines.append((from, to)) }
+                if lighted {
+                    if arrow { lit.arrows.append((from, to)) } else { lit.lines.append((from, to)) }
+                }
             }
             if into.count == 1, abs(into[0].midY - y) < 1 {
-                end(CGPoint(x: start(into[0]), y: y))
+                end(CGPoint(x: start(into[0]), y: y), !litInto.isEmpty)
                 continue
             }
             let x = left + (right - left) * CGFloat(index + 1) / CGFloat(ordered.count + 1)
             for source in into {
-                drawing.lines.append((CGPoint(x: start(source), y: source.midY), CGPoint(x: x, y: source.midY)))
+                let line = (CGPoint(x: start(source), y: source.midY), CGPoint(x: x, y: source.midY))
+                all.lines.append(line)
+                if litInto.contains(source) { lit.lines.append(line) }
             }
-            bus(at: x, through: into.map(\.midY) + [y], into: &drawing)
-            end(CGPoint(x: x, y: y))
+            bus(at: x, through: into.map(\.midY) + [y], into: &all)
+            if !litInto.isEmpty {
+                bus(at: x, through: litInto.map(\.midY) + [y], into: &lit)
+            }
+            end(CGPoint(x: x, y: y), !litInto.isEmpty)
         }
-        return drawing
+        return (all, lit)
+    }
+
+    /// `lines` with each upright broken where a level line of `across`
+    /// passes through it (not one ending on it): a small gap either side.
+    private func bridged(_ lines: [(CGPoint, CGPoint)], across: [(CGPoint, CGPoint)]) -> [(CGPoint, CGPoint)] {
+        let gap = GoKeys.s(5)
+        return lines.flatMap { line -> [(CGPoint, CGPoint)] in
+            guard abs(line.0.x - line.1.x) < 0.5 else { return [line] }
+            let x = line.0.x
+            let (low, high) = (min(line.0.y, line.1.y), max(line.0.y, line.1.y))
+            let crossings = across.compactMap { level -> CGFloat? in
+                let (from, to) = (min(level.0.x, level.1.x), max(level.0.x, level.1.x))
+                let y = level.0.y
+                return from < x - 0.5 && to > x + 0.5 && y > low + 0.5 && y < high - 0.5 ? y : nil
+            }
+            .sorted()
+            guard !crossings.isEmpty else { return [line] }
+            var pieces: [(CGPoint, CGPoint)] = []
+            var top = low
+            for y in crossings {
+                if y - gap > top { pieces.append((CGPoint(x: x, y: top), CGPoint(x: x, y: y - gap))) }
+                top = y + gap
+            }
+            if high > top { pieces.append((CGPoint(x: x, y: top), CGPoint(x: x, y: high))) }
+            return pieces
+        }
     }
 
     /// Where a line out of `source` starts: past it, or for a lane it runs
