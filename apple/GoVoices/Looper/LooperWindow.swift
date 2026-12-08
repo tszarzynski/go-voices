@@ -141,11 +141,33 @@ private struct LooperHeader: View, Equatable {
             }
             Spacer()
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
+            Button { timing.toggle() } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: GoKeys.t(13), weight: .semibold))
+                    .foregroundStyle(timing ? GoKeys.text : GoKeys.dim)
+                    .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+            .help(tip("Timing: the Bluetooth delays, set once by ear.", "Click to set them."))
+            .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
+        }
+    }
+
+    /// Shown with the timing button.
+    @State private var timing = false
+
+    /// The Bluetooth delays, each set by ear.
+    private var timingSheet: some View {
+        VStack(alignment: .leading, spacing: GoKeys.gap) {
+            Text(caps: "Timing").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+                .foregroundStyle(GoKeys.dim)
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
             ) {
-                Text("Delay \(looper.delayMs) ms").goKeys(.readout, color: GoKeys.dim)
+                Text("Loops play \(looper.delayMs) ms early").goKeys(.readout, color: GoKeys.text)
             }
             .fixedSize()
             .help(tip("How early loop notes go, for the Bluetooth delay.", "Raise it if loops lag the P-6, lower it if they rush."))
@@ -153,7 +175,7 @@ private struct LooperHeader: View, Equatable {
                 onIncrement: { send(.loop(.setInputDelay(looper.inputDelayMs &+ 1))) },
                 onDecrement: { send(.loop(.setInputDelay(looper.inputDelayMs > 0 ? looper.inputDelayMs - 1 : 0))) }
             ) {
-                Text("Keys in \(looper.inputDelayMs) ms").goKeys(.readout, color: GoKeys.dim)
+                Text("Keys record \(looper.inputDelayMs) ms earlier").goKeys(.readout, color: GoKeys.text)
             }
             .fixedSize()
             .help(tip(
@@ -436,7 +458,7 @@ private struct TrackLane: View, Equatable {
             HStack(spacing: GoKeys.gap) {
                 Text(state).goKeys(.readout, color: pad.dim).lineLimit(1).allowsHitTesting(false)
                 Spacer(minLength: 0)
-                sourcePicker
+                Text("Bars").goKeys(.readout, color: pad.dim).allowsHitTesting(false)
                 lengthPicker
             }
         }
@@ -454,34 +476,8 @@ private struct TrackLane: View, Equatable {
             if let category = zone?.category, !category.isEmpty {
                 Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
             }
-            if track.fromKeys {
-                Image(systemName: "pianokeys").font(.system(size: GoKeys.t(11))).foregroundStyle(pad.dim)
-            }
         }
         .allowsHitTesting(false)
-    }
-
-    /// What it records: the P-6, or its own part played on the GO:KEYS.
-    private var sourcePicker: some View {
-        HStack(spacing: 0) {
-            ForEach([(false, "P-6"), (true, "Keys")], id: \.0) { fromKeys, label in
-                Button {
-                    if track.fromKeys != fromKeys { send(.loop(.fromKeys(part))) }
-                } label: {
-                    Text(label)
-                        .goKeys(.readout, color: track.fromKeys == fromKeys ? pad.text : pad.dim)
-                        .padding(.horizontal, GoKeys.tight)
-                        .frame(height: GoKeys.s(18))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-            }
-        }
-        .help(tip(
-            "What it records: the P-6, or this part played on the GO:KEYS (which sounds it itself).",
-            "Click P-6 or Keys, or press K."
-        ))
     }
 
     /// Record, Stop and Mute: round on the selected lane, icons on others.
@@ -490,10 +486,9 @@ private struct TrackLane: View, Equatable {
         let muteIcon = track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
         HStack(spacing: GoKeys.gap) {
             if selected {
-                round(Self.midi, on: track.midiOnly) { send(.loop(.midiOnly(part))) }
-                    .opacity(track.fromKeys ? GoKeys.disabled : 1)
-                    .disabled(track.fromKeys)
-                    .help(midiTip)
+                round(inputIcon, on: track.fromKeys || track.midiOnly) { nextInput() }
+                    .contextMenu { inputMenu }
+                    .help(inputTip)
                 round(recording ? "record.circle.fill" : "record.circle", on: recording) {
                     send(.loop(.recordClip(track: part, scene: UInt8(cursor ?? 0))))
                 }
@@ -509,10 +504,9 @@ private struct TrackLane: View, Equatable {
                 round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
                     .help(muteTip)
             } else {
-                icon(Self.midi, lit: track.midiOnly) { send(.loop(.midiOnly(part))) }
-                    .opacity(track.fromKeys ? GoKeys.disabled : 1)
-                    .disabled(track.fromKeys)
-                    .help(midiTip)
+                icon(inputIcon, lit: track.fromKeys || track.midiOnly) { nextInput() }
+                    .contextMenu { inputMenu }
+                    .help(inputTip)
                 icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))
                 }
@@ -560,14 +554,49 @@ private struct TrackLane: View, Equatable {
 
     private var stopTip: String { tip("Stops this track.", "Click to stop it at the next bar.") }
 
-    private var midiTip: String {
-        track.midiOnly
-            ? tip("MIDI only: the P-6's notes record here but aren't played live.", "Click to hear them live again.")
-            : tip("The P-6's notes play live here while it's selected or recording.", "Click to only record them, not play them live.")
+    /// What it records and plays live: the P-6, played live or (as the
+    /// parts editor's MIDI only) only recorded, or its part on the keys.
+    private enum Input: CaseIterable {
+        case p6, midiOnly, keys
+
+        var title: String {
+            switch self {
+            case .p6: "P-6"
+            case .midiOnly: "P-6, MIDI only"
+            case .keys: "GO:KEYS"
+            }
+        }
     }
 
-    /// The parts editor's MIDI only icon.
-    private static let midi = "cable.connector"
+    private var input: Input { track.fromKeys ? .keys : track.midiOnly ? .midiOnly : .p6 }
+    private var inputIcon: String { input == .keys ? "pianokeys" : "cable.connector" }
+
+    /// Sets what it records.
+    private func setInput(_ wanted: Input) {
+        if (wanted == .keys) != track.fromKeys { send(.loop(.fromKeys(part))) }
+        if (wanted == .midiOnly) != track.midiOnly { send(.loop(.midiOnly(part))) }
+    }
+
+    /// P-6, then MIDI only, then the keys, then the P-6 again.
+    private func nextInput() {
+        let all = Input.allCases
+        setInput(all[((all.firstIndex(of: input) ?? 0) + 1) % all.count])
+    }
+
+    @ViewBuilder private var inputMenu: some View {
+        ForEach(Input.allCases, id: \.self) { choice in
+            Toggle(choice.title, isOn: Binding(get: { input == choice }, set: { _ in setInput(choice) }))
+        }
+    }
+
+    private var inputTip: String {
+        let now = switch input {
+        case .p6: "Records the P-6 and plays it live while selected."
+        case .midiOnly: "Records the P-6 without playing it live."
+        case .keys: "Records this part played on the GO:KEYS, which sounds it itself."
+        }
+        return tip(now, "Click for the next: P-6, MIDI only, GO:KEYS. Right-click to pick; or press I or K.")
+    }
     private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
 
     /// A big round button, as the parts editor's selected lane has.
@@ -594,7 +623,8 @@ private struct TrackLane: View, Equatable {
         case .queued: "Plays next bar"
         case .armed: "Records next bar"
         case .recording: "Recording"
-        case .playing: track.muted ? "Muted" : "Playing"
+        // The P-6 stopped: it plays again from Start.
+        case .playing: clock == nil ? "Ready" : track.muted ? "Muted" : "Playing"
         case .ending: "Stops next bar"
         }
     }
@@ -686,7 +716,12 @@ private struct ClipSlot: View {
         if let from = clip.from { return (from, clip.length) }
         return waiting ? (0, clock.quantum) : nil
     }
-    private var lit: Bool { [.playing, .ending, .recording, .armed].contains(clip.state) }
+    private var lit: Bool {
+        [.recording, .armed].contains(clip.state) || ready == false && [.playing, .ending].contains(clip.state)
+    }
+
+    /// Playing, but the P-6 is stopped: it plays again from its Start.
+    private var ready: Bool { clock == nil && [.playing, .ending].contains(clip.state) }
 
     private var fill: some View {
         RoundedRectangle(cornerRadius: GoKeys.radius).fill(color)
@@ -696,7 +731,7 @@ private struct ClipSlot: View {
         switch clip.state {
         case .empty: pad.dim.opacity(0.12)
         case .stopped, .queued: pad.dim.opacity(0.4)
-        case .playing, .ending: pad.text.opacity(0.85)
+        case .playing, .ending: ready ? pad.dim.opacity(0.4) : pad.text.opacity(0.85)
         case .armed, .recording: GoKeys.accent
         }
     }
@@ -713,8 +748,9 @@ private struct ClipSlot: View {
             }
         default:
             HStack(spacing: GoKeys.tight) {
-                if lit {
-                    Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(GoKeys.text)
+                if lit || ready {
+                    Image(systemName: "play.fill").font(.system(size: GoKeys.t(9)))
+                        .foregroundStyle(ready ? pad.text : GoKeys.text)
                 }
                 Text("\(clip.bars)").goKeys(.readout, color: lit ? GoKeys.text : pad.text)
                 if clip.once {
@@ -735,6 +771,7 @@ private struct ClipSlot: View {
         case .armed: tip("Records from the next launch point, as its line fills; a note played just before it counts as on it.", "Click to cancel.")
         case .recording: tip("Recording.", "Click to cancel.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
+        case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "Right-click to stop it, overdub later, double or clear it.")
         case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or right-click, to keep it looping.")
         case .playing: tip("Playing \(clip.bars) bars.", "Press O, or right-click, to overdub; D, or right-click, to double it; right-click to record again or clear it.")
         case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
