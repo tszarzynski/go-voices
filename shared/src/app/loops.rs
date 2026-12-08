@@ -51,6 +51,9 @@ pub enum LoopEvent {
     StopAll,
     /// Silence the track, or let it play again.
     Mute(u8),
+    /// Let the track take the P-6's notes only to record, not playing them
+    /// live; again to play them live.
+    MidiOnly(u8),
     /// Forget a clip's loop.
     Clear {
         /// The track, from 0.
@@ -113,6 +116,9 @@ pub struct TrackView {
     pub bars: u8,
     /// Whether it's muted.
     pub muted: bool,
+    /// Whether it takes the P-6's notes only to record, not playing them
+    /// live.
+    pub midi_only: bool,
     /// Its clips, scene 1's first.
     pub clips: Vec<ClipView>,
 }
@@ -248,6 +254,10 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             let track = usize::from(track);
             looper.set_muted(track, !looper.muted(track), 0, &mut out);
         }
+        LoopEvent::MidiOnly(track) => {
+            let track = usize::from(track);
+            looper.set_midi_only(track, !looper.midi_only(track), 0, &mut out);
+        }
         LoopEvent::Clear { track, scene } => {
             looper.clear(track.into(), scene.into(), 0, &mut out);
         }
@@ -308,6 +318,7 @@ pub fn view(model: &Model) -> LooperView {
                     .unwrap_or(TrackState::Empty),
                 bars: looper.bars(track),
                 muted: looper.muted(track),
+                midi_only: looper.midi_only(track),
                 clips,
             }
         })

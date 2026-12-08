@@ -181,7 +181,7 @@ private struct GranularLane: View, Equatable {
 /// name on the left, its buttons on the right.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 3 + GoKeys.gap * 2 }
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 4 + GoKeys.gap * 3 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -321,6 +321,8 @@ private struct TrackLane: View, Equatable {
         let muteIcon = track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
         HStack(spacing: GoKeys.gap) {
             if selected {
+                round(Self.midi, on: track.midiOnly) { send(.loop(.midiOnly(part))) }
+                    .help(midiTip)
                 round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
                     .help(recordTip)
                 round("stop.fill", on: false) { send(.loop(.stop(part))) }
@@ -330,6 +332,8 @@ private struct TrackLane: View, Equatable {
                 round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
                     .help(muteTip)
             } else {
+                icon(Self.midi, lit: track.midiOnly) { send(.loop(.midiOnly(part))) }
+                    .help(midiTip)
                 icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))
                 }
@@ -368,7 +372,16 @@ private struct TrackLane: View, Equatable {
         )
     }
 
-    private var stopTip: String { tip("Stops this track; selected, the P-6 no longer plays it live.", "Click to stop it at the next bar.") }
+    private var stopTip: String { tip("Stops this track.", "Click to stop it at the next bar.") }
+
+    private var midiTip: String {
+        track.midiOnly
+            ? tip("MIDI only: the P-6's notes record here but aren't played live.", "Click to hear them live again.")
+            : tip("The P-6's notes play live here while it's selected or recording.", "Click to only record them, not play them live.")
+    }
+
+    /// The parts editor's MIDI only icon.
+    private static let midi = "cable.connector"
     private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
 
     /// A big round button, as the parts editor's selected lane has.

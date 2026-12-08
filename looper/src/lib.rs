@@ -69,6 +69,9 @@ pub struct Looper {
     bars: [u8; TRACKS],
     /// Whether each track is muted.
     muted: [bool; TRACKS],
+    /// Whether each track only takes the P-6's notes to record, not
+    /// playing them live.
+    midi_only: [bool; TRACKS],
     /// The track the P-6's notes play live, and record on.
     selected: Option<usize>,
     /// What the granular level goes back to when it's switched on.
@@ -112,6 +115,7 @@ impl Looper {
             clips: core::array::from_fn(|_| core::array::from_fn(|_| Track::new())),
             bars: [1; TRACKS],
             muted: [false; TRACKS],
+            midi_only: [false; TRACKS],
             selected: None,
             level: 100,
             granular: true,
@@ -132,6 +136,25 @@ impl Looper {
     #[must_use]
     pub fn bars(&self, track: usize) -> u8 {
         self.bars.get(track).copied().unwrap_or(1)
+    }
+
+    /// Whether a track only takes the P-6's notes to record.
+    #[must_use]
+    pub fn midi_only(&self, track: usize) -> bool {
+        self.midi_only.get(track).copied().unwrap_or(false)
+    }
+
+    /// Lets a track take the P-6's notes only to record, not playing them
+    /// live, or play them live again; live notes it holds are let go.
+    pub fn set_midi_only(&mut self, track: usize, on: bool, now_us: u64, out: &mut Vec<Out>) {
+        let (Some(m), Some(held)) = (self.midi_only.get_mut(track), self.live.get_mut(track))
+        else {
+            return;
+        };
+        *m = on;
+        if on {
+            out.extend(track::offs(core::mem::take(held)).map(|(n, v)| note(now_us, track, n, v)));
+        }
     }
 
     /// Whether a track is muted.
@@ -288,19 +311,14 @@ impl Looper {
         }
     }
 
-    /// Stops a track at the next bar; selected, the P-6 no longer plays it
-    /// live either.
+    /// Stops a track at the next bar.
     pub fn stop(&mut self, track: usize) {
         self.stop_clips(track);
-        if self.selected == Some(track) {
-            self.selected = None;
-        }
     }
 
-    /// Stops every track at the next bar, and the P-6 playing one live.
+    /// Stops every track at the next bar.
     pub fn stop_all(&mut self) {
         (0..TRACKS).for_each(|track| self.stop_clips(track));
-        self.selected = None;
     }
 
     /// Stops a track's clips at the next bar.
@@ -392,7 +410,7 @@ impl Looper {
             let looping = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Playing | State::Ending));
-            if velocity > 0 && !looping {
+            if velocity > 0 && !looping && !self.midi_only[track] {
                 self.live[track] |= bit;
                 out.push(note(now_us, track, key, velocity));
             }
@@ -642,14 +660,23 @@ mod tests {
     }
 
     #[test]
-    fn stopping_the_selected_track_stops_the_p6_playing_it_live() {
-        let mut rig = two_clips();
-        rig.looper.stop(1);
-        assert_eq!(rig.looper.selected(), None);
-        rig.to(400);
-        rig.keys();
+    fn a_midi_only_track_records_the_p6_without_playing_it_live() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(0), rig.now, &mut rig.out);
         rig.send(&[0x93, 64, 100]);
-        assert_eq!(rig.keys(), []);
+        // Switched while the note's held: let go.
+        rig.looper.set_midi_only(0, true, rig.now, &mut rig.out);
+        let now = rig.now;
+        assert_eq!(rig.keys(), [(now, [0x90, 64, 100]), (now, [0x80, 64, 0])]);
+        rig.looper.launch(0, 0);
+        rig.start();
+        rig.to(0);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(6);
+        rig.send(&[0x83, 60, 64]);
+        assert_eq!(rig.keys(), [], "not heard live");
+        rig.to(94);
+        assert_eq!(rig.keys(), [(rig.time_of(96), [0x90, 60, 100])], "recorded");
     }
 
     #[test]
