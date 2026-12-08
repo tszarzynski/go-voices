@@ -278,8 +278,12 @@ One place for each thing said or drawn more than once.
 - **Icons**: every symbol is a `GoKeysIcon` size: `.round` 14, `.control` 12, `.inline` 11, `.mark` 9. No `.font(.system(size:))` outside Theme.
 - **Components**:
   - `PartHeading` (`[1]`, sound, category; large or one line; on a pad or the page): parts map, looper, editor windows.
-  - `RoundIconButton` and `IconButton` / `PadIcon`: every round and bare icon button.
+  - Buttons: every button is `Button { … }.buttonStyle(…)` in one of four looks, a style each because each looks and means something different:
+    - `PadButtonStyle` (regular, compact, square): changes the sound or the song, or saves it.
+    - `QuietButtonStyle`: pressed often while playing, or switches what's shown.
+    - `RoundButtonStyle`: the selected lane's round icons.
+    - `IconButtonStyle`: a bare icon, on a pad or the page.
+    No wrapper components for one kind of button (no Reset button): a button that can't act fades with `.inactive` and says why in its tooltip.
   - `MenuToggle` / `MenuChoice`: every ticked menu item.
   - `nameAlert`: every naming dialog.
-  - `ResetButton`: every Reset All pad, faded with its reason when there's nothing to reset.
   - `WaveStepper`: the layer's and the drum key's wave.

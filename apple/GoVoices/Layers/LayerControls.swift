@@ -153,11 +153,11 @@ struct WaveStepper: View {
         HStack(spacing: GoKeys.gap) {
             ToggleGroup {
                 Button { step(false) } label: { Image(systemName: Symbol.back) }
-                    .buttonStyle(EditPadStyle(icon: true))
+                    .buttonStyle(PadButtonStyle(size: .square))
                     .help(tip("The wave before, in the list.", "\(Wording.tap) to use it."))
                     .accessibilityLabel("Previous wave")
                 Button { step(true) } label: { Image(systemName: Symbol.forward) }
-                    .buttonStyle(EditPadStyle(icon: true))
+                    .buttonStyle(PadButtonStyle(size: .square))
                     .help(tip("The next wave, in the list.", "\(Wording.tap) to use it."))
                     .accessibilityLabel("Next wave")
             }
@@ -170,7 +170,7 @@ struct WaveStepper: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .inactive(!on)
             Button("Choose…", action: choose)
-                .buttonStyle(EditPadStyle())
+                .buttonStyle(PadButtonStyle())
                 .help(tip("Every wave the keyboard has.", "\(Wording.tap) to search them by name and choose one."))
                 .fixedSize()
         }
@@ -459,9 +459,10 @@ private struct LayerLane: View {
     private var off: some View {
         HStack(spacing: GoKeys.tight) {
             // Light on the panel, as on a wine pad.
-            IconButton(face: PadIcon(symbol: Symbol.power, pad: .wine, on: true, height: GoKeys.s(height))) {
+            Button {
                 send(.toggleLayer(card.layer))
-            }
+            } label: { Image(systemName: Symbol.power) }
+.buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
             .help(tip("\(card.label) is off.", "\(Wording.tap) to switch it on."))
             Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }
@@ -806,7 +807,7 @@ private struct FollowingRow: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(EditPadStyle(on: follow.on))
+        .buttonStyle(PadButtonStyle(on: follow.on))
         .inactive(!follow.plays)
         .help(help)
         .accessibilityLabel(follow.label)

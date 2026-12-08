@@ -62,7 +62,7 @@ private struct Wiring: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Reset Effects") { if edited { send(.resetEffects) } }
-                .buttonStyle(FlatButtonStyle())
+                .buttonStyle(PadButtonStyle())
                 // Faded, not disabled, so its tooltip still shows.
                 .inactive(!edited)
                 .help(tip(
@@ -924,11 +924,12 @@ extension EffectTypeCard {
     /// Reset, as Reset Part is beside the Edit panel's tabs. Faded, not
     /// disabled, so its tooltip still says why.
     @ViewBuilder func actions(_ effect: EffectBlockView) -> some View {
-        ResetButton(
-            title: "Reset \(effect.name)",
-            what: "\(effect.name)'s settings, controls and sends back to \(effect.summary)'s own. Its type stays.",
-            active: effect.resettable,
-            unchanged: tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset Effects, at the top, puts the types back too.")
-        ) { send(.resetEffect(effect.block)) }
+        Button("Reset \(effect.name)") { if effect.resettable { send(.resetEffect(effect.block)) } }
+            .buttonStyle(PadButtonStyle())
+            .fixedSize()
+            .inactive(!effect.resettable)
+            .help(effect.resettable
+                ? tip("\(effect.name)'s settings, controls and sends back to \(effect.summary)'s own. Its type stays.", Wording.resetThem)
+                : tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset Effects, at the top, puts the types back too."))
     }
 }

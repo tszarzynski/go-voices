@@ -83,7 +83,7 @@ struct DevicesSheet: View {
                     Button(Wording.bluetoothAction) {
                         send(view.bluetooth.scanning ? .stopBluetoothScan : .startBluetoothScan)
                     }
-                    .buttonStyle(FlatButtonStyle(on: view.bluetooth.scanning))
+                    .buttonStyle(PadButtonStyle(on: view.bluetooth.scanning))
                 }
             }
         }
@@ -99,7 +99,7 @@ struct DevicesSheet: View {
                 }
                 CardRow(title: "Stop all sound", hint: Wording.stopAllHint) {
                     Button(Wording.Item.stopSound) { send(.stopAll) }
-                        .buttonStyle(FlatButtonStyle())
+                        .buttonStyle(PadButtonStyle())
                         .help(tip("Every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
                 }
             }
@@ -121,7 +121,7 @@ private struct DeviceRow: View {
             }
             Spacer(minLength: GoKeys.gap)
             Button(device.action, action: toggle)
-                .buttonStyle(FlatButtonStyle(on: device.state == .connected))
+                .buttonStyle(PadButtonStyle(on: device.state == .connected))
         }
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.gap)

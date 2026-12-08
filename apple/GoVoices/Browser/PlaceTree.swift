@@ -142,7 +142,7 @@ struct PlaceHeader: View {
 
     var body: some View {
         HStack(spacing: GoKeys.tight) {
-            IconButton(face: PadIcon(symbol: Symbol.back, on: true), action: back)
+            Button(action: back) { Image(systemName: Symbol.back) }.buttonStyle(IconButtonStyle(on: true))
                 .accessibilityLabel("Places")
             Text(caps: view.placeTitle).goKeys(.label).lineLimit(1)
             Spacer(minLength: GoKeys.gap)

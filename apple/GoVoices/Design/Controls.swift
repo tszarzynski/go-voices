@@ -208,7 +208,7 @@ struct ChoiceCell: View {
                 Button { set(next) } label: {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(EditPadStyle(on: on))
+                .buttonStyle(PadButtonStyle(on: on))
                 .help(control.tooltip("\(Wording.tap) to switch."))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
@@ -220,7 +220,7 @@ struct ChoiceCell: View {
                     ToggleGroup {
                         ForEach(control.choices, id: \.value) { choice in
                             Button(choice.label) { set(choice.value) }
-                                .buttonStyle(EditPadStyle(on: choice.value == control.value))
+                                .buttonStyle(PadButtonStyle(on: choice.value == control.value))
                                 .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
                         }
                     }
@@ -277,12 +277,12 @@ struct ChoiceCell: View {
         }
         return HStack(spacing: GoKeys.gap) {
             Button("−") { next(-1).map { set($0.value) } }
-                .buttonStyle(EditPadStyle())
+                .buttonStyle(PadButtonStyle())
                 .disabled(next(-1) == nil)
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
                 .frame(minWidth: GoKeys.s(24))
             Button("+") { next(1).map { set($0.value) } }
-                .buttonStyle(EditPadStyle())
+                .buttonStyle(PadButtonStyle())
                 .disabled(next(1) == nil)
         }
         .help(control.tooltip("\(Wording.tap) − or + to step it."))

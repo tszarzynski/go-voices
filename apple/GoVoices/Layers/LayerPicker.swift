@@ -64,16 +64,18 @@ struct LayerTab: View {
 
 
     private var power: some View {
-        IconButton(face: PadIcon(symbol: Symbol.power, pad: pad, on: lit)) { send(.toggleLayer(card.layer)) }
+        Button { send(.toggleLayer(card.layer)) } label: { Image(systemName: Symbol.power) }
+.buttonStyle(IconButtonStyle(pad: pad, on: lit))
         .help(powerHelp)
         .accessibilityLabel("\(card.label) on")
         .accessibilityAddTraits(card.on ? .isSelected : [])
     }
 
     private var solo: some View {
-        IconButton(face: PadIcon(symbol: Symbol.solo, pad: pad, on: card.soloed)) {
+        Button {
             send(.soloLayer(card.soloed ? nil : card.layer))
-        }
+        } label: { Image(systemName: Symbol.solo) }
+.buttonStyle(IconButtonStyle(pad: pad, on: card.soloed))
         .help(soloHelp)
         .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
     }

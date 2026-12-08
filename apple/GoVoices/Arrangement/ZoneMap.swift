@@ -254,7 +254,7 @@ struct ZoneLane: View {
             Button { send(.toggleEditor) } label: {
                 Text(caps: "Edit").goKeysType(.label)
             }
-            .buttonStyle(OutlineButtonStyle(pad: pad, on: editorOpen))
+            .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
             .keyboardShortcut("e", modifiers: .command)
             .help(editorOpen
                 ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
@@ -309,9 +309,9 @@ struct ZoneLane: View {
         let action = { send(.mutePart(zone.part)) }
         Group {
             if round {
-                RoundIconButton(symbol: speaker, pad: pad, on: zone.muted, action: action)
+                Button(action: action) { Image(systemName: speaker) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.muted))
             } else {
-                IconButton(face: PadIcon(symbol: speaker, pad: pad, on: zone.muted), action: action)
+                Button(action: action) { Image(systemName: speaker) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.muted))
             }
         }
         .mute(zone)
@@ -324,9 +324,9 @@ struct ZoneLane: View {
         let action = { send(.midiOnlyPart(zone.part)) }
         Group {
             if round {
-                RoundIconButton(symbol: Symbol.midiOnly, pad: pad, on: zone.midiOnly, action: action)
+                Button(action: action) { Image(systemName: Symbol.midiOnly) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.midiOnly))
             } else {
-                IconButton(face: PadIcon(symbol: Symbol.midiOnly, pad: pad, on: zone.midiOnly), action: action)
+                Button(action: action) { Image(systemName: Symbol.midiOnly) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.midiOnly))
             }
         }
         .opacity(midiAvailable ? 1 : GoKeys.off)
@@ -342,9 +342,9 @@ struct ZoneLane: View {
         let action = { send(.soloPart(zone.part)) }
         Group {
             if round {
-                RoundIconButton(symbol: Symbol.solo, pad: pad, on: zone.soloed, action: action)
+                Button(action: action) { Image(systemName: Symbol.solo) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.soloed))
             } else {
-                IconButton(face: PadIcon(symbol: Symbol.solo, pad: pad, on: zone.soloed), action: action)
+                Button(action: action) { Image(systemName: Symbol.solo) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.soloed))
             }
         }
         .solo(zone)

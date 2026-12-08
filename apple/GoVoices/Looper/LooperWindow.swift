@@ -178,7 +178,8 @@ private struct LooperHeader: View, Equatable {
             }
             Spacer()
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
-            IconButton(face: PadIcon(symbol: Symbol.settings, on: timing)) { timing.toggle() }
+            Button { timing.toggle() } label: { Image(systemName: Symbol.settings) }
+.buttonStyle(IconButtonStyle(on: timing))
             .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
             .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
         }
@@ -314,7 +315,7 @@ private struct GranularLane: View, Equatable {
                 Spacer(minLength: 0)
                 Text(on ? "Heard" : Wording.off).goKeys(.readout, color: on ? pad.text : pad.dim)
                     .allowsHitTesting(false)
-                IconButton(face: PadIcon(symbol: Symbol.mute(!on), pad: pad, on: on), action: toggle)
+                Button(action: toggle) { Image(systemName: Symbol.mute(!on)) }.buttonStyle(IconButtonStyle(pad: pad, on: on))
                     .disabled(!connected)
             }
             .padding(.horizontal, GoKeys.gap)
@@ -383,7 +384,7 @@ private struct SceneRow: View, Equatable {
             Button { send(.loop(.stopAll)) } label: {
                 Text(caps: "Stop Clips").goKeysType(.label)
             }
-            .buttonStyle(FlatButtonStyle(on: false, compact: true))
+            .buttonStyle(PadButtonStyle(on: false, size: .compact))
             .frame(width: Columns.buttons, alignment: .trailing)
             .help(tip("Stops every track.", "\(Wording.tap), or press ⇧S, to stop them at the next bar."))
         }
@@ -622,7 +623,7 @@ private struct TrackLane: View, Equatable {
 
     /// A big round button, as the parts editor's selected lane has.
     private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
-        RoundIconButton(symbol: name, pad: pad, on: on, action: action)
+        Button(action: action) { Image(systemName: name) }.buttonStyle(RoundButtonStyle(pad: pad, on: on))
     }
 
     private var recording: Bool { track.state == .armed || track.state == .recording }
@@ -636,7 +637,7 @@ private struct TrackLane: View, Equatable {
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
     private func icon(_ name: String, lit: Bool, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        IconButton(face: PadIcon(symbol: name, pad: pad, on: lit, tint: tint), action: action)
+        Button(action: action) { Image(systemName: name) }.buttonStyle(IconButtonStyle(pad: pad, on: lit, tint: tint))
     }
 }
 

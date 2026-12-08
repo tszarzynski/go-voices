@@ -43,15 +43,14 @@ struct KitWindowContent: View {
         EditorWindowHeader(name: window.name) {
             if window.kit != nil {
                 Button("Follow Keys") { send(.followKeys(!window.follow)) }
-                    .buttonStyle(EditPadStyle(on: window.follow))
+                    .buttonStyle(PadButtonStyle(on: window.follow))
                     .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "\(Wording.tap) to keep the key shown." : "\(Wording.tap) to show each key you hit."))
             }
             CompareButton(compare: window.compare, what: "the kit", send: send)
-            ResetButton(title: Tab.layers.resetLabel(kit: true), what: "Puts every key back as the kit had it.", active: window.edited) {
-                send(.resetKit)
-            }
-                .disabled(!window.edited)
+            Button(Tab.layers.resetLabel(kit: true)) { if window.edited { send(.resetKit) } }
+                .buttonStyle(PadButtonStyle())
                 .inactive(!window.edited)
+                .help(window.edited ? tip("Puts every key back as the kit had it.", Wording.resetThem) : Wording.nothingChanged)
         }
     }
 }
@@ -100,16 +99,16 @@ struct KeySettings: View {
                 Spacer(minLength: GoKeys.gap)
                 if let shown {
                     Button("Copy \(shown.note)") { send(.copyKey(shown.key)) }
-                        .buttonStyle(EditPadStyle())
+                        .buttonStyle(PadButtonStyle())
                         .help(tip("Copies this key whole: its waves, envelopes, filter and name.", "\(Wording.tap) to copy it, then paste it on another key, in this kit or another."))
                         .disabled(kit.groups.isEmpty)
                     Button(kit.copied.isEmpty ? Wording.Item.paste : "\(Wording.Item.paste) \(kit.copied)") { send(.pasteKey(shown.key)) }
-                        .buttonStyle(EditPadStyle())
+                        .buttonStyle(PadButtonStyle())
                         .help(tip(kit.copied.isEmpty ? "Copy a key first." : "Makes this key \(kit.copied), as copied. Reset puts it back.", "\(Wording.tap) to paste it here."))
                         .disabled(kit.copied.isEmpty || kit.groups.isEmpty)
                         .inactive(kit.copied.isEmpty)
                     Button("Reset \(shown.note)") { send(.resetKey(shown.key)) }
-                        .buttonStyle(EditPadStyle())
+                        .buttonStyle(PadButtonStyle())
                         .help(tip("Puts this key back as the kit had it.", "\(Wording.tap) to reset it."))
                         .disabled(!shown.edited)
                         .inactive(!shown.edited)

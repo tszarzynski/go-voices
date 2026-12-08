@@ -62,11 +62,10 @@ struct LayersWindowContent: View {
     private var header: some View {
         EditorWindowHeader(name: window.name) {
             CompareButton(compare: window.compare, send: send)
-            ResetButton(title: Tab.layers.resetLabel(kit: false), what: "Puts every layer back as the sound had it.", active: window.edited) {
-                send(.resetLayers)
-            }
-                .disabled(!window.edited)
+            Button(Tab.layers.resetLabel(kit: false)) { if window.edited { send(.resetLayers) } }
+                .buttonStyle(PadButtonStyle())
                 .inactive(!window.edited)
+                .help(window.edited ? tip("Puts every layer back as the sound had it.", Wording.resetThem) : Wording.nothingChanged)
         }
     }
 }
@@ -84,7 +83,7 @@ struct EditorWindowCard: View {
         Card(title: title, icon: icon) {
             CardRow(title: line) {
                 Button(open) { openWindow(id: EditorWindow.id) }
-                    .buttonStyle(FlatButtonStyle())
+                    .buttonStyle(PadButtonStyle())
                     .help(tip("\(open.dropFirst(5)): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it."))
             }
         }

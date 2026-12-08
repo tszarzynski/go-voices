@@ -24,7 +24,7 @@ private struct DoneButton: View {
     var body: some View {
         #if os(iOS)
         Button("Done") { dismiss() }
-            .buttonStyle(FlatButtonStyle())
+            .buttonStyle(PadButtonStyle())
         #endif
     }
 }
@@ -79,20 +79,20 @@ struct AboutView: View {
                 } label: {
                     Label("Credits", systemImage: showingCredits ? "chevron.up" : Symbol.opens)
                 }
-                .buttonStyle(FlatButtonStyle(on: showingCredits))
+                .buttonStyle(PadButtonStyle(on: showingCredits))
                 .accessibilityValue(showingCredits ? "Shown" : "Hidden")
                 if let guide = URL(string: Wording.guide) {
                     Link(destination: guide) {
                         Label("User Guide", systemImage: Symbol.link)
                     }
-                    .buttonStyle(FlatButtonStyle())
+                    .buttonStyle(PadButtonStyle())
                     .help(tip("The full guide, with pictures, on the web.", Wording.guide))
                 }
                 if let source = URL(string: Wording.repository) {
                     Link(destination: source) {
                         Label("Source", systemImage: Symbol.link)
                     }
-                    .buttonStyle(FlatButtonStyle())
+                    .buttonStyle(PadButtonStyle())
                     .help(Wording.repository)
                 }
             }
@@ -455,7 +455,7 @@ struct HelpView: View {
                 } label: {
                     Label(entry.title, systemImage: entry.icon)
                 }
-                .buttonStyle(FlatButtonStyle())
+                .buttonStyle(PadButtonStyle())
             }
         }
     }

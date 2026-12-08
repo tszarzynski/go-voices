@@ -90,6 +90,12 @@ enum Wording {
     /// A length in bars: `1 bar`, `2 bars`.
     static func bars(_ bars: Int) -> String { bars == 1 ? "1 bar" : "\(bars) bars" }
 
+    /// A Reset pad's how: what it puts back is its tooltip's first line.
+    static var resetThem: String { "\(tap) to reset them." }
+
+    /// A Reset pad's tooltip with nothing to put back.
+    static let nothingChanged = "Nothing's changed yet."
+
     /// A switch's or a sound's state, off.
     static let off = "Off"
     /// Said of a setting or block changed from the sound's.

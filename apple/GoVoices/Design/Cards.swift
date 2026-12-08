@@ -14,7 +14,7 @@ struct SheetHeader: View {
             Text(title).goKeys(.title)
             Spacer()
             Button("Done", action: done)
-                .buttonStyle(FlatButtonStyle())
+                .buttonStyle(PadButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
         .padding(GoKeys.page)
@@ -94,7 +94,7 @@ struct ConnectPrompt: View {
                 .goKeys(.row, color: GoKeys.dim)
                 .multilineTextAlignment(.center)
             Button(Wording.connect, action: connect)
-                .buttonStyle(FlatButtonStyle())
+                .buttonStyle(PadButtonStyle())
                 .help(tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it."))
         }
         .frame(maxWidth: .infinity, alignment: .center)

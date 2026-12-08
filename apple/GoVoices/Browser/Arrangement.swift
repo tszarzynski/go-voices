@@ -15,7 +15,7 @@ struct Arrangement: View {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
                 EffectsButton(send: send) { Label(Wording.Window.effects, systemImage: Symbol.effects) }
-                    .buttonStyle(FlatButtonStyle(compact: true))
+                    .buttonStyle(PadButtonStyle(size: .compact))
                     .fixedSize()
                     .help(tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them."))
                 KeyboardButton(connection: view.connection, open: openDevices)
@@ -80,7 +80,7 @@ struct ArrangementBar: View {
             .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
             if let loaded = view.loaded, loaded.edited {
                 Button(Wording.Item.save) { send(.save) }
-                    .buttonStyle(FlatButtonStyle(compact: true))
+                    .buttonStyle(PadButtonStyle(size: .compact))
                     .help(tip("\(loaded.name) is changed.", "\(Wording.tap), or press ⌘S, to update it with what's playing."))
                     .accessibilityHint("Updates \(loaded.name)")
             }

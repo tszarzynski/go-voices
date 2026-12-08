@@ -42,9 +42,10 @@ struct EditorPanel: View {
                 CompareButton(compare: editor.compare, send: send)
                 // Closed with Edit, on the lit lane.
                 let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
-                ResetButton(title: tab.resetLabel(kit: editor.kit), what: tab.resetHelp, active: editor.edited) {
-                    send(.resetEditor)
-                }
+                Button(tab.resetLabel(kit: editor.kit)) { if editor.edited { send(.resetEditor) } }
+                    .buttonStyle(PadButtonStyle())
+                    .inactive(!editor.edited)
+                    .help(editor.edited ? tip(tab.resetHelp, Wording.resetThem) : Wording.nothingChanged)
             }
             .padding(GoKeys.page)
             .background(GoKeys.panel)
@@ -79,7 +80,7 @@ struct EditorPanel: View {
                             Card(title: Wording.Window.effects, icon: Symbol.effects) {
                                 CardRow(title: editor.effects) {
                                     EffectsButton(send: send) { Text("Open Effects") }
-                                        .buttonStyle(FlatButtonStyle())
+                                        .buttonStyle(PadButtonStyle())
                                 }
                             }
                         }
@@ -166,7 +167,7 @@ private struct ChangedRow: View {
                 Image(systemName: Symbol.reset)
                     .icon(.control)
             }
-            .buttonStyle(EditPadStyle(icon: true))
+            .buttonStyle(PadButtonStyle(size: .square))
             .help(tip("\(row.label): \(row.text).", "\(Wording.tap) to put it back."))
             .accessibilityLabel("Reset \(row.label)")
         }
@@ -202,7 +203,7 @@ struct ComparePadStyle: ButtonStyle {
     let pressed: (Bool) -> Void
 
     func makeBody(configuration: Configuration) -> some View {
-        EditPadStyle(on: on || configuration.isPressed).makeBody(configuration: configuration)
+        PadButtonStyle(on: on || configuration.isPressed).makeBody(configuration: configuration)
             .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }
     }
 }

@@ -41,34 +41,33 @@ extension View {
 }
 
 /// A pad button, as the keyboard's: small caps on a dotted pad, silver
-/// when `on` (selected), wine-red otherwise. `compact` makes it shorter.
-struct FlatButtonStyle: ButtonStyle {
-    var on = false
-    var compact = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, GoKeys.gap)
-            .frame(minHeight: GoKeys.s(compact ? 22 : 28))
-            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed))
+/// when `on` (selected), wine-red otherwise. For what changes the sound
+/// or the song, or saves it. Every pad is one of three sizes, so pads
+/// line up as one row of keyboard pads.
+struct PadButtonStyle: ButtonStyle {
+    enum Size {
+        /// As tall as a menu, at least `width` wide.
+        case regular
+        /// Shorter: in a toolbar, a row of scenes.
+        case compact
+        /// As tall as regular and as wide: an icon's.
+        case square
     }
-}
 
-/// The editor's one pad: every pad in the Edit panel (tabs, Reset,
-/// switches, choices, Solo, Follows) is this size, as tall as a menu
-/// (`EditPad.height`) and at least `EditPad.width` wide, so they line up
-/// as one row of keyboard pads. An `icon` pad is square.
-struct EditPadStyle: ButtonStyle {
     var on = false
-    var icon = false
+    var size = Size.regular
 
     static var height: CGFloat { GoKeys.s(30) }
+    static var compactHeight: CGFloat { GoKeys.s(24) }
     static var width: CGFloat { GoKeys.s(64) }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, icon ? 0 : GoKeys.gap)
-            .frame(minWidth: icon ? Self.height : Self.width, minHeight: Self.height)
+            .padding(.horizontal, size == .square ? 0 : GoKeys.gap)
+            .frame(
+                minWidth: size == .square ? Self.height : size == .regular ? Self.width : nil,
+                minHeight: size == .compact ? Self.compactHeight : Self.height
+            )
             .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed))
     }
 }
@@ -106,7 +105,7 @@ struct QuietButtonStyle: ButtonStyle {
             .foregroundStyle(on ? GoKeys.onSilver : GoKeys.text)
             .lineLimit(1)
             .padding(.horizontal, GoKeys.gap)
-            .frame(minHeight: compact ? GoKeys.s(24) : EditPadStyle.height)
+            .frame(minHeight: compact ? PadButtonStyle.compactHeight : PadButtonStyle.height)
             .background(
                 on ? Pad.silver.base : configuration.isPressed ? GoKeys.controlPressed : GoKeys.control,
                 in: RoundedRectangle(cornerRadius: GoKeys.radius)
@@ -116,9 +115,11 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// A round button drawn on a pad, as printed on a display: an outline in
-/// the pad's text colour; `on`, filled with it.
-struct OutlineButtonStyle: ButtonStyle {
+/// A round icon button drawn on a pad, as printed on a display: the
+/// selected lane's Mute, Solo, MIDI Only, Edit, and the looper's Arm,
+/// Record, Capture, Overdub, Stop. An outline in the pad's text colour;
+/// `on`, filled with it.
+struct RoundButtonStyle: ButtonStyle {
     let pad: Pad
     var on = false
 
@@ -126,6 +127,7 @@ struct OutlineButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .icon(.round)
             .foregroundStyle(on ? pad.base : pad.text)
             .frame(width: size, height: size)
             .background {
@@ -184,7 +186,7 @@ struct FlatMenu<Content: View>: View {
             }
             .padding(.horizontal, GoKeys.gap)
             // Wide enough to read a value whole; as wide as its cell.
-            .frame(minWidth: GoKeys.s(120), maxWidth: .infinity, minHeight: EditPadStyle.height)
+            .frame(minWidth: GoKeys.s(120), maxWidth: .infinity, minHeight: PadButtonStyle.height)
             .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
             .overlay { RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.control, lineWidth: 1) }
             .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
@@ -302,90 +304,29 @@ extension View {
     }
 }
 
-/// The one icon face: a bare symbol on a lane-high target, lit while on,
-/// dim off. On a pad (a lane, a card), in its colours; on the page, in
-/// the page's. `tint` overrides both: the accent of an armed track.
-struct PadIcon: View {
-    let symbol: String
-    let on: Bool
-    private let lit: Color
-    private let unlit: Color
+/// A bare icon button: the symbol alone on a lane-high target, lit while
+/// `on`, dim off. A lane's Mute, Solo, Arm, Record and Stop; a card's
+/// power; Back; Timing. On a pad (a lane, a card), in its colours; on
+/// the page (`pad` nil), in the page's. `tint` overrides both: the accent
+/// of an armed track.
+struct IconButtonStyle: ButtonStyle {
+    var pad: Pad?
+    var on = false
     var tint: Color?
-    /// Its tap target's height: a lane's, where it's in one.
+    /// Its target's height: a lane's, where it's in one.
     var height = GoKeys.s(24)
 
-    init(symbol: String, pad: Pad, on: Bool, tint: Color? = nil, height: CGFloat = GoKeys.s(24)) {
-        self.symbol = symbol
-        self.on = on
-        lit = pad.text
-        unlit = pad.dim
-        self.tint = tint
-        self.height = height
+    private var color: Color {
+        tint ?? (on ? pad?.text ?? GoKeys.text : pad?.dim ?? GoKeys.dim)
     }
 
-    /// On the page, not a pad.
-    init(symbol: String, on: Bool = false) {
-        self.symbol = symbol
-        self.on = on
-        lit = GoKeys.text
-        unlit = GoKeys.dim
-    }
-
-    var body: some View {
-        Image(systemName: symbol)
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
             .icon(.control)
-            .foregroundStyle(tint ?? (on ? lit : unlit))
+            .foregroundStyle(color)
             .frame(width: GoKeys.s(24), height: height)
             .contentShape(Rectangle())
-    }
-}
-
-/// A bare icon button: a `PadIcon` that's pressed. A lane's Mute, Solo,
-/// Arm, Record and Stop; a card's power; Back; Timing.
-struct IconButton: View {
-    let face: PadIcon
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { face }
-            .buttonStyle(.plain)
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .focusEffectDisabled()
-    }
-}
-
-/// A round icon button: the selected lane's Mute, Solo, MIDI Only, and
-/// the looper's Arm, Record, Capture, Overdub, Stop. An outline on the
-/// pad; filled while `on`.
-struct RoundIconButton: View {
-    let symbol: String
-    let pad: Pad
-    let on: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Image(systemName: symbol).icon(.round) }
-            .buttonStyle(OutlineButtonStyle(pad: pad, on: on))
-    }
-}
-
-/// A Reset pad over a whole panel or window: what it puts back said in
-/// its tooltip. With nothing to put back it fades and does nothing, its
-/// tooltip still saying why (`unchanged`).
-struct ResetButton: View {
-    let title: String
-    /// What it puts back: "Puts every layer back as the sound had it."
-    let what: String
-    var active = true
-    /// The tooltip while there's nothing to reset.
-    var unchanged = "Nothing's changed yet."
-    let action: () -> Void
-
-    var body: some View {
-        Button(title) { if active { action() } }
-            .buttonStyle(EditPadStyle())
-            .fixedSize()
-            .inactive(!active)
-            .help(active ? tip(what, "\(Wording.tap) to reset them.") : unchanged)
-            .accessibilityLabel(title)
     }
 }
