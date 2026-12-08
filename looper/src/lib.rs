@@ -136,7 +136,8 @@ impl Looper {
         self.latency_us = latency_us;
     }
 
-    /// The granular level to go back to when no track is selected.
+    /// The granular level to go back to when no track is selected; the
+    /// P-6 sends its own as it's moved, and that's kept instead.
     pub const fn set_level(&mut self, level: u8) {
         self.level = level & 0x7F;
     }
@@ -204,6 +205,8 @@ impl Looper {
                 self.stop_all(now_us, out);
                 self.transport.stop();
             }
+            // The granular level, moved on the P-6: what to put back.
+            [status, LEVEL, level] if status == 0xB0 | GRANULAR => self.level = level & 0x7F,
             [status, key, velocity] if status & 0x0F == GRANULAR => {
                 let velocity = match status & 0xF0 {
                     0x90 => velocity,
@@ -362,6 +365,15 @@ mod tests {
             sent,
             [(5, Dest::P6, [0xB3, 7, 0]), (7, Dest::P6, [0xB3, 7, 90])]
         );
+    }
+
+    #[test]
+    fn the_level_put_back_is_the_one_last_set_on_the_p6() {
+        let mut rig = Rig::new();
+        rig.send(&[0xB3, 7, 64]);
+        rig.looper.select(Some(0), 5, &mut rig.out);
+        rig.looper.select(None, 6, &mut rig.out);
+        assert_eq!(rig.out.last().map(|o| o.bytes), Some([0xB3, 7, 64]));
     }
 
     #[test]
