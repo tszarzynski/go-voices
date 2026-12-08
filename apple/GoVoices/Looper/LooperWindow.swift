@@ -206,15 +206,6 @@ extension ClockView {
         return Double(position) + max(micros - Double(atUs), 0) / Double(max(tickUs, 1))
     }
 
-    /// Whole beats, from 1, until the next multiple of the launch quantise
-    /// after `date`.
-    func beatsToLaunch(at date: Date) -> Int {
-        let ticks = ticks(at: date)
-        let quantum = Double(max(quantum, 1))
-        let left = ((ticks / quantum).rounded(.down) + 1) * quantum - ticks
-        return max(Int((left / Double(max(ticksPerBeat, 1))).rounded(.up)), 1)
-    }
-
     /// [`ticks(at:)`] in beats.
     func beats(at date: Date) -> Double {
         ticks(at: date) / Double(max(ticksPerBeat, 1))
@@ -649,9 +640,9 @@ private struct ClipSlot: View {
                 label
             }
             .overlay(alignment: .bottom) {
-                if let clock, let from = clip.from {
+                if let clock, let (from, length) = line(clock) {
                     LoopLine(
-                        clock: clock, from: from, length: clip.length,
+                        clock: clock, from: from, length: length,
                         recording: clip.state == .recording, color: GoKeys.text
                     )
                     .padding(.horizontal, GoKeys.tight)
@@ -688,6 +679,13 @@ private struct ClipSlot: View {
     }
 
     private var waiting: Bool { clip.state == .queued || clip.state == .armed }
+
+    /// Where its line counts from and how long it is, in ticks: its loop
+    /// as it plays or records; waiting to, the time to its launch point.
+    private func line(_ clock: ClockView) -> (UInt32, UInt32)? {
+        if let from = clip.from { return (from, clip.length) }
+        return waiting ? (0, clock.quantum) : nil
+    }
     private var lit: Bool { [.playing, .ending, .recording, .armed].contains(clip.state) }
 
     private var fill: some View {
@@ -706,21 +704,7 @@ private struct ClipSlot: View {
     @ViewBuilder private var label: some View {
         switch clip.state {
         case .empty: EmptyView()
-        case .armed:
-            HStack(spacing: GoKeys.tight) {
-                Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
-                if let clock { Countdown(clock: clock, color: GoKeys.text) }
-            }
-        case .queued:
-            HStack(spacing: GoKeys.tight) {
-                Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(pad.text)
-                if let clock {
-                    Countdown(clock: clock, color: pad.text)
-                } else {
-                    Text("\(clip.bars)").goKeys(.readout, color: pad.text)
-                }
-            }
-        case .recording:
+        case .armed, .recording:
             Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
@@ -747,30 +731,13 @@ private struct ClipSlot: View {
         case .empty: tip("An empty slot.", "Click to record the P-6 here from the next bar.")
         case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "Click to play it from the next bar. Press F, or right-click, to make it loop.")
         case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or clear it.")
-        case .queued: tip("Plays from the next launch point, counting down the beats to it.", "Right-click to clear it.")
-        case .armed: tip("Records from the next launch point, counting down the beats to it; a note played just before it counts as on it.", "Click to cancel.")
+        case .queued: tip("Plays from the next launch point, as its line fills.", "Right-click to clear it.")
+        case .armed: tip("Records from the next launch point, as its line fills; a note played just before it counts as on it.", "Click to cancel.")
         case .recording: tip("Recording.", "Click to cancel.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
         case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or right-click, to keep it looping.")
         case .playing: tip("Playing \(clip.bars) bars.", "Press O, or right-click, to overdub; D, or right-click, to double it; right-click to record again or clear it.")
         case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
-        }
-    }
-}
-
-/// The beats left until the next launch point, counting down 4 3 2 1 (a
-/// bar's quantise): when an armed clip starts recording, or a queued one
-/// playing.
-private struct Countdown: View {
-    let clock: ClockView
-    let color: Color
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-            Text("\(clock.beatsToLaunch(at: timeline.date))")
-                .font(.ui(15, weight: .bold, relativeTo: .body))
-                .monospacedDigit()
-                .foregroundStyle(color)
         }
     }
 }
