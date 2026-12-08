@@ -16,6 +16,7 @@ What a looper that plays the GO:KEYS from a Roland P-6 relies on. Everything her
 - **The pads' notes: six to a bank, on channel 11,** pad 1 to 6: bank A 48–53, B 54–59, C 60–65 (so, by the same step, H 90–95), all velocity 100.
 - **The granular level, moved by hand, goes out as CC 7 on channel 4,** 0 to 100 (197 messages for a slow sweep down and up).
 - **Recorded knob motion goes out as CC 76,** on channel 4 and on the Auto channel (15) both: 13 and 21 values in 15 s, 82–114. Nothing else did. On the GO:KEYS CC 76 is another setting (GM2's vibrato rate), so the looper records and passes on only notes.
+- **CTRL 1–3 send nothing in normal playing mode** (turned one by one, stopped: only clock came out). Roland's control change list has only granular and delay/reverb settings (CC 76 is Granular Coarse Tune, CC 74 Filter Cutoff, CC 89–92 delay and reverb), no switch for sending them, and no CTRL knobs. Using the P-6's knobs to control the GO:KEYS was dropped, 8 December 2026.
 - **Clock goes out while stopped too;** Start and Stop with PLAY and STOP.
 
 ## What the P-6 takes (checked)
