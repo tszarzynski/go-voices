@@ -46,6 +46,7 @@ def listen(_args):
     p6 = open_port(rtmidi.MidiIn, "P-6")
     p6.ignore_types(sysex=False, timing=False, active_sense=True)
     clocks, events, kinds = [], [], Counter()
+    velocities, notes, controls = {}, {}, {}
 
     def on_message(event, _):
         msg, now = event[0], time.perf_counter()
@@ -65,6 +66,11 @@ def listen(_args):
                 name = f"{status:02X}"
             label = f"ch {channel:2} {name}" + (f" {msg[1]}" if kind == 0xB0 else "")
             kinds[label] += 1
+            if name == "note on":
+                velocities.setdefault(channel, set()).add(msg[2])
+                notes.setdefault(channel, set()).add(msg[1])
+            if kind == 0xB0:
+                controls.setdefault((channel, msg[1]), []).append(msg[2])
             if len(events) < 40 and kind in (0x90, 0x80):
                 events.append((now, f"ch {channel} {name} {msg[1]} vel {msg[2]}"))
 
@@ -87,6 +93,11 @@ def listen(_args):
     print("Counts:")
     for label, n in sorted(kinds.items()):
         print(f"  {label:20} {n}")
+    for channel in sorted(notes):
+        print(f"ch {channel}: notes {sorted(notes[channel])}, velocities {sorted(velocities[channel])}")
+    for (channel, number), values in sorted(controls.items()):
+        print(f"ch {channel} CC {number}: {len(values)} values, {min(values)}-{max(values)}, "
+              f"first {values[0]}, last {values[-1]}")
 
 
 def cc7(out, value):
