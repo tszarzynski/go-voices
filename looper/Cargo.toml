@@ -1,0 +1,11 @@
+[package]
+name = "looper"
+version = "0.1.0"
+description = "A MIDI looper on a Roland P-6's clock: records its granular notes and plays them on GO:KEYS parts"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

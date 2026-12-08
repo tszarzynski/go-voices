@@ -1,0 +1,172 @@
+//! Where the music is: the P-6's MIDI clock, counted from its Start.
+//!
+//! Adapted from p6-motion's `transport.rs`, without its own clock: here the
+//! P-6 always leads.
+
+/// MIDI clock ticks a beat.
+pub const TICKS_PER_BEAT: u32 = 24;
+
+/// Ticks a bar of 4/4.
+pub const TICKS_PER_BAR: u32 = TICKS_PER_BEAT * 4;
+
+/// The tempo until the P-6's clock is heard, in beats a minute.
+const DEFAULT_BPM: u64 = 120;
+
+/// A gap between ticks longer than this, in microseconds, isn't taken as
+/// the tempo: a quarter of a second is a tick at 10 bpm.
+const CLOCK_LOST_US: u64 = 250_000;
+
+/// Follows the P-6's clock.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Transport {
+    /// Whether the P-6 is playing (it sent Start, and no Stop since).
+    playing: bool,
+    /// The last tick since Start: its position and time, in microseconds.
+    last: Option<(u32, u64)>,
+    /// The time of the last tick heard, playing or not.
+    last_tick_us: Option<u64>,
+    /// The time between ticks, in microseconds × 16, smoothed.
+    interval: u64,
+}
+
+impl Default for Transport {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Transport {
+    /// At the default tempo, the P-6 not playing.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            playing: false,
+            last: None,
+            last_tick_us: None,
+            interval: 60_000_000 / (DEFAULT_BPM * TICKS_PER_BEAT as u64) * 16,
+        }
+    }
+
+    /// The P-6 started playing (Start or Continue: it takes both as Start).
+    /// The next tick is position 0.
+    pub const fn start(&mut self) {
+        self.playing = true;
+        self.last = None;
+    }
+
+    /// The P-6 stopped.
+    pub const fn stop(&mut self) {
+        self.playing = false;
+        self.last = None;
+    }
+
+    /// Whether the P-6 is playing.
+    #[must_use]
+    pub const fn playing(&self) -> bool {
+        self.playing
+    }
+
+    /// The time between ticks, in microseconds.
+    #[must_use]
+    pub const fn tick_us(&self) -> u64 {
+        self.interval / 16
+    }
+
+    /// The tempo, in beats a minute: the P-6's, or the last it had.
+    #[must_use]
+    pub fn bpm(&self) -> u32 {
+        let per_beat = self.interval * u64::from(TICKS_PER_BEAT) / 16;
+        u32::try_from(60_000_000 / per_beat.max(1)).unwrap_or(0)
+    }
+
+    /// A tick of the P-6's clock, at `now_us`: its position if the P-6 is
+    /// playing, counted in ticks from Start.
+    pub fn clock(&mut self, now_us: u64) -> Option<u32> {
+        if let Some(last) = self.last_tick_us {
+            let gap = now_us.saturating_sub(last);
+            if gap < CLOCK_LOST_US {
+                // An eighth of the way to each new interval: steady against
+                // jitter, and a tempo change is followed within a beat.
+                self.interval = (self.interval * 7 + gap * 16) / 8;
+            }
+        }
+        self.last_tick_us = Some(now_us);
+        if !self.playing {
+            return None;
+        }
+        let position = self.last.map_or(0, |(position, _)| position + 1);
+        self.last = Some((position, now_us));
+        Some(position)
+    }
+
+    /// The tick nearest `now_us`, while playing: where a note that arrives
+    /// between ticks belongs. Between Start and the first tick, 0.
+    #[must_use]
+    pub fn position_at(&self, now_us: u64) -> Option<u32> {
+        if !self.playing {
+            return None;
+        }
+        let Some((position, at)) = self.last else {
+            return Some(0);
+        };
+        let tick = self.tick_us().max(1);
+        let ahead = (now_us.saturating_sub(at) + tick / 2) / tick;
+        Some(position + u32::try_from(ahead).unwrap_or(u32::MAX - position))
+    }
+
+    /// When the tick at `position` is due, from the last tick and the tempo.
+    #[must_use]
+    pub fn time_of(&self, position: u32) -> Option<u64> {
+        let (last, at) = self.last?;
+        Some(at + u64::from(position.saturating_sub(last)) * self.tick_us())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tick's length at 120 bpm.
+    const TICK: u64 = 20_833;
+
+    #[test]
+    fn the_clock_counts_from_start() {
+        let mut transport = Transport::new();
+        assert_eq!(transport.clock(0), None, "not playing yet");
+        transport.start();
+        let positions: [_; 3] = core::array::from_fn(|i| transport.clock(TICK * (i as u64 + 1)));
+        assert_eq!(positions, [Some(0), Some(1), Some(2)]);
+        transport.stop();
+        assert_eq!(transport.clock(TICK * 4), None);
+    }
+
+    #[test]
+    fn the_tempo_follows_the_ticks() {
+        let mut transport = Transport::new();
+        transport.start();
+        // 90 bpm: a tick every 27.8 ms.
+        (0..200).for_each(|i| _ = transport.clock(i * 27_778));
+        assert_eq!(transport.bpm(), 90);
+    }
+
+    #[test]
+    fn a_note_between_ticks_belongs_to_the_nearest() {
+        let mut transport = Transport::new();
+        transport.start();
+        assert_eq!(transport.position_at(5), Some(0), "before the first tick");
+        transport.clock(1_000_000);
+        assert_eq!(transport.position_at(1_000_000 + TICK / 3), Some(0));
+        assert_eq!(transport.position_at(1_000_000 + TICK * 2 / 3), Some(1));
+    }
+
+    #[test]
+    fn a_later_tick_is_due_a_tick_apart() {
+        let mut transport = Transport::new();
+        transport.start();
+        transport.clock(1_000_000);
+        assert_eq!(
+            transport.time_of(3),
+            Some(1_000_000 + 3 * transport.tick_us())
+        );
+    }
+}
