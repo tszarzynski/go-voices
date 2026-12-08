@@ -19,6 +19,7 @@ What a looper that plays the GO:KEYS from a Roland P-6 relies on. Everything her
 - **CTRL 1–3 send nothing in normal playing mode** (turned one by one, stopped: only clock came out). Roland's control change list has only granular and delay/reverb settings (CC 76 is Granular Coarse Tune, CC 74 Filter Cutoff, CC 89–92 delay and reverb), no switch for sending them, and no CTRL knobs. Using the P-6's knobs to control the GO:KEYS was dropped, 8 December 2026.
 - **Clock goes out while stopped too;** Start and Stop with PLAY and STOP.
 - **Keyboard mode's pads go out as notes on channel 4** (the granular channel), as the sequencer's do: 16 notes played by hand (60–71), all velocity 100, each with its note off (velocity 64). So the looper records Keyboard mode as it is (8 December 2026).
+- **A pad turned down to level 0 still sends its note** (channel 11, velocity 100, with its note off), like a pad that sounds. The P-6 has no sample level over MIDI (Roland's control change list has none), so the looper can't silence pads itself. Using pads for looper control or as a drum machine was dropped, 8 December 2026: a GO:KEYS drum kit on a part, played from Keyboard mode, does the drum machine already.
 
 ## What the P-6 takes (checked)
 

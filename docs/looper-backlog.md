@@ -1,0 +1,31 @@
+# The looper: backlog
+
+What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable to play. The Android app is planned separately. Agreed 8 December 2026; the order is still to be decided.
+
+## Playing
+
+1. **Overdub:** a playing clip takes the P-6's notes on top of its loop, pass after pass, until switched off; its length stays. Right-click → *Record again* replaces it instead. To decide: whether a pass adds to what's there (simplest) or replaces notes in the same places.
+2. **Keyboard keys back:** 1–7 select a part (again to deselect), R record, M mute, Space Stop All, Esc deselect.
+3. **Launch quantise:** clips and scenes start at the next ½, 1 or 2 bars (now always 1).
+4. **Record from the GO:KEYS:** a source for each track, P-6 or GO:KEYS. The GO:KEYS sends what's played on each part's channel, so a track records its own part. Notes arrive late over Bluetooth, so an input delay (about 10 ms to start, by ear) moves them back onto the beat.
+5. **Live effects, on screen and keys:** held for as long as they're pressed. Repeat (the loops stutter on the last ⅛ or ¼ beat), Drop (only the drums play), Filter (if the GO:KEYS' cutoff follows CC 74, to be checked).
+
+## Keeping and setting up
+
+6. **Save and load sessions** ("songs"): each clip, its length, and the parts' sounds.
+7. **Choose each part's sound in the Looper window,** from the catalogue, as the main window does.
+
+## Audio (later)
+
+8. **Recording, an EQ display, and a master EQ and compressor,** from the P-6's USB audio, which carries everything (the GO:KEYS goes into the P-6's mix in). Use existing libraries for recording and processing.
+
+## Housekeeping (ask first)
+
+- Tag and push crux-midi 0.3.0, and point go-voices at the tag.
+- Merge `p6-looper` into main; document the Looper window.
+
+## Settled
+
+- **P-6 Keyboard mode** records already: its pads send notes on the granular channel. A drum kit on a part, played from Keyboard mode, is the drum machine.
+- **The P-6's pads** aren't used: they always sound (unless turned to level 0 on the P-6, which still sends notes), and the looper can't silence them.
+- **The P-6's CTRL knobs** send nothing in playing mode.
