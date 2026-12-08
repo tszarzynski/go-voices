@@ -51,20 +51,43 @@ final class MidiShell: EffectHandler {
             Task { @MainActor in self?.setupChanged() }
         }
         Self.check(created, "MIDI client")
-        // What arrives goes to the core as it is: its words. Each source is
-        // connected with its unique id as the reference.
+        // What arrives goes to the core as it is: its words, each packet
+        // with when it arrived, for the looper. Each source is connected
+        // with its unique id as the reference.
         let inputCreated = MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &input) { @Sendable [weak self] list, reference in
             let source = MIDIUniqueID(truncatingIfNeeded: Int(bitPattern: reference))
-            var words: [UInt32] = []
+            var packets: [Connection] = []
             for packet in list.unsafeSequence() {
                 let count = Int(packet.pointee.wordCount)
-                words += withUnsafeBytes(of: packet.pointee.words) { Array($0.bindMemory(to: UInt32.self).prefix(count)) }
+                let words = withUnsafeBytes(of: packet.pointee.words) { Array($0.bindMemory(to: UInt32.self).prefix(count)) }
+                guard !words.isEmpty else { continue }
+                let stamp = packet.pointee.timeStamp == 0 ? mach_absolute_time() : packet.pointee.timeStamp
+                packets.append(.stamped(atUs: Self.micros(stamp), data: .ump(words)))
             }
-            guard !words.isEmpty else { return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.connections[source]?.send(.words(words)) } }
+            guard !packets.isEmpty else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { packets.forEach { self?.connections[source]?.send($0) } }
+            }
         }
         Self.check(inputCreated, "MIDI input port")
         Self.check(MIDIOutputPortCreate(client, "Output" as CFString, &output), "MIDI output port")
+    }
+
+    /// The host clock's ticks to nanoseconds, as a fraction.
+    private nonisolated static let timebase: mach_timebase_info_data_t = {
+        var timebase = mach_timebase_info_data_t()
+        mach_timebase_info(&timebase)
+        return timebase
+    }()
+
+    /// Host time as microseconds: the clock the core's times are on.
+    private nonisolated static func micros(_ hostTime: UInt64) -> UInt64 {
+        hostTime * UInt64(timebase.numer) / UInt64(timebase.denom) / 1000
+    }
+
+    /// Microseconds as host time, for CoreMIDI to send at.
+    private nonisolated static func hostTime(_ micros: UInt64) -> UInt64 {
+        micros * 1000 * UInt64(timebase.denom) / UInt64(timebase.numer)
     }
 
     /// Logs a CoreMIDI step that failed.
@@ -125,7 +148,9 @@ final class MidiShell: EffectHandler {
             midiLog.error("send to \(id, privacy: .public): not UMP")
             return
         }
-        MainActor.assumeIsolated { transmit(words, to: id) }
+        // A timed message (the looper's) is left to CoreMIDI to send then.
+        let at = operation.atUs.map(Self.hostTime) ?? 0
+        MainActor.assumeIsolated { transmit(words, to: id, at: at) }
     }
 
     // MARK: - EffectHandler: timers
@@ -209,16 +234,16 @@ final class MidiShell: EffectHandler {
         sink.send(.connected)
     }
 
-    /// Sends one message the core encoded, now: UMP words as one event
-    /// packet to the device's destination.
-    private func transmit(_ words: [UInt32], to id: String) {
+    /// Sends one message the core encoded, now or at host time `at`: UMP
+    /// words as one event packet to the device's destination.
+    private func transmit(_ words: [UInt32], to id: String, at: MIDITimeStamp = 0) {
         guard let uid = MIDIUniqueID(id), let destination = destinations[uid] else {
             midiLog.error("send to \(id, privacy: .public): not connected")
             return
         }
         // Room for the list's header and the words, however many.
         let list = MIDIEventList.Builder(inProtocol: ._1_0, wordSize: MemoryLayout<MIDIEventList>.size / 4 + words.count)
-        guard list.append(timestamp: 0, words: words) != nil else {
+        guard list.append(timestamp: at, words: words) != nil else {
             midiLog.error("send to \(id, privacy: .public): \(words.count) words didn't fit")
             return
         }

@@ -4,7 +4,7 @@
 //!
 //! It needs the shell to stamp what the P-6 sends with when it arrived
 //! (`Connection::Stamped`) and to send timed messages at their time: a
-//! shell that doesn't leaves it idle.
+//! shell that doesn't leaves it idle. The P-6 connects by itself.
 
 use crux_midi::wire::split;
 use looper::{Dest, Looper, Out, track::State};

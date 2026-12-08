@@ -63,6 +63,8 @@ struct GoVoicesApp: App {
                 // The part being edited's: a kit's, or a sound's layers.
                 OpenWindowButton(title: core.view.editingKit ? "Drum Kit Editor" : "Layers Editor", id: EditorWindow.id)
                     .keyboardShortcut("l", modifiers: .command)
+                OpenWindowButton(title: "Looper", id: LooperWindow.id)
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
                 Divider()
             }
             CommandMenu("Keyboard") {
@@ -100,6 +102,12 @@ struct GoVoicesApp: App {
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1080, height: 780)
+
+        Window("Looper", id: LooperWindow.id) {
+            LooperWindow(view: core.view, send: core.update)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 760, height: 520)
 
         Window("Go:Voices Help", id: "help") {
             HelpView()

@@ -67,7 +67,7 @@ fn a_keyboard_that_connects_with_one_sound_is_put_back_to_one_sound() {
 }
 
 #[test]
-fn only_the_go_keys_connects_by_itself() {
+fn only_the_go_keys_and_a_p6_connect_by_themselves() {
     let mut shell = Shell::with_settings(None);
     let mut watch = shell.watch.take().unwrap();
     let devices = vec![
@@ -92,8 +92,9 @@ fn only_the_go_keys_connects_by_itself() {
         .resolve(&mut watch, MidiDevices(devices))
         .unwrap();
     shell.handle(effects);
-    assert_eq!(shell.connects.keys().collect::<Vec<_>>(), ["go"]);
-    assert_eq!(shell.view().devices.len(), 3, "the others are listed");
+    // The P-6 for the looper.
+    assert_eq!(shell.connects.keys().collect::<Vec<_>>(), ["go", "p6"]);
+    assert_eq!(shell.view().devices.len(), 3, "the other is listed");
 }
 
 #[test]

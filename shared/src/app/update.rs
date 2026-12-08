@@ -795,14 +795,10 @@ fn rewritten(model: &Model) -> Vec<u8> {
 /// watched and paced, the editor's tooltips sent.
 pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Event> {
     model.platform = platform;
-    // A P-6 too where the looper works: the shell stamps what arrives.
-    if platform == Platform::Android {
-        model
-            .midi
-            .auto_connect_only(|device| is_go_keys(device) || loops::is_p6(device));
-    } else {
-        model.midi.auto_connect_only(is_go_keys);
-    }
+    // A P-6 too, for the looper.
+    model
+        .midi
+        .auto_connect_only(|device| is_go_keys(device) || loops::is_p6(device));
     // Apple's CoreMIDI speaks Universal MIDI Packets; and a
     // GO:KEYS loses SysEx sent faster than one every 10 ms
     // (docs/go-keys-midi.md).
