@@ -1336,8 +1336,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "crossterm",
- "looper",
+ "crux_core",
  "midir",
+ "shared",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 [package]
 name = "loop-test"
 version = "0.1.0"
-description = "Try the looper on the Mac: the P-6 on USB in, the GO:KEYS on Bluetooth out, driven from the terminal"
+description = "Try the core's looper on the Mac: a shell like the Android one, the P-6 on USB in, the GO:KEYS on Bluetooth out, from the terminal"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -13,5 +13,6 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 crossterm = "0.29.0"
-looper = { path = "../../looper" }
+crux_core.workspace = true
+shared.path = "../../shared"
 midir = "0.11.2"
