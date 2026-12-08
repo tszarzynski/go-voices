@@ -378,4 +378,16 @@ fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
     assert_eq!(shell.view().looper.bpm, 90);
     assert!(!shell.view().loaded.unwrap().edited);
     assert_eq!(shell.saved, saved, "nothing kept");
+    shell.send(Event::ShowKeyboard(true));
+    let notes: Vec<_> = shell
+        .view()
+        .keyboard
+        .unwrap()
+        .into_iter()
+        .map(|g| g.note)
+        .collect();
+    assert!(
+        notes.iter().any(|n| n.starts_with("The P-6 sets it")),
+        "{notes:?}"
+    );
 }
