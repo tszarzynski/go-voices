@@ -430,8 +430,6 @@ impl Looper {
             if self.selected != Some(track) && !recording {
                 continue;
             }
-            // Before it's kept: whether the loop has it already.
-            let doubled = position.is_some_and(|p| clips.iter().any(|c| c.plays(p, key)));
             if let Some(position) = position {
                 for clip in clips.iter_mut() {
                     clip.record(position, key, velocity);
@@ -440,7 +438,7 @@ impl Looper {
             let looping = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Playing | State::Ending) && !c.overdub());
-            if velocity > 0 && !looping && !doubled && !self.midi_only[track] {
+            if velocity > 0 && !looping && !self.midi_only[track] {
                 self.live[track] |= bit;
                 out.push(note(now_us, track, key, velocity));
             }
@@ -755,44 +753,6 @@ mod tests {
         let notes: Vec<_> = rig.keys().into_iter().map(|(_, b)| b).collect();
         assert!(notes.contains(&[0x91, 60, 100]) && notes.contains(&[0x91, 64, 100]));
         assert_eq!(rig.looper.clips()[1][0].length(), 96, "its length kept");
-    }
-
-    #[test]
-    fn overdubbing_skips_notes_the_loop_already_has_as_the_p6s_pattern_comes_round() {
-        let mut rig = two_clips();
-        // Scene 1's loop: 60 at its top (tick 384 here) to 12 in.
-        rig.to(382);
-        rig.looper.overdub(1, rig.now, &mut rig.out);
-        rig.to(385);
-        // The P-6's pattern again, a tick late: already there, skipped,
-        // and not played live over the loop's own.
-        rig.keys();
-        rig.send(&[0x93, 60, 100]);
-        assert_eq!(rig.keys(), []);
-        rig.to(396);
-        rig.send(&[0x83, 60, 64]);
-        rig.to(400);
-        rig.keys();
-        rig.send(&[0x93, 67, 100]);
-        let now = rig.now;
-        assert_eq!(
-            rig.keys(),
-            [(now, [0x91, 67, 100])],
-            "a new note, heard live"
-        );
-        rig.to(404);
-        rig.send(&[0x83, 67, 64]);
-        rig.looper.overdub(1, rig.now, &mut rig.out);
-        rig.keys();
-        // The next pass: 480 to 497.
-        rig.to(400 + 96 - 2);
-        let ons: Vec<_> = rig
-            .keys()
-            .into_iter()
-            .filter(|(_, b)| b[0] & 0xF0 == 0x90)
-            .map(|(_, b)| b[1])
-            .collect();
-        assert_eq!(ons, [60, 67], "60 once, 67 added");
     }
 
     #[test]
