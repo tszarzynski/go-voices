@@ -13,6 +13,7 @@
     reason = "one module, its parts in files: each sees the others as its own"
 )]
 
+use crate::words;
 use alloc::{
     collections::BTreeMap,
     format,
@@ -501,15 +502,15 @@ const STEP_FIRST: u8 = 128 + 0x0A;
 
 /// What a modulation route can move, by Roland's destination number.
 const MOD_TARGETS: [&str; 34] = [
-    "Off",
-    "Pitch",
-    "Cutoff",
-    "Resonance",
-    "Level",
-    "Pan",
+    words::OFF,
+    words::PITCH,
+    words::CUTOFF,
+    words::RESONANCE,
+    words::LEVEL,
+    words::PAN,
     "Dry level",
-    "Chorus",
-    "Reverb",
+    words::CHORUS,
+    words::REVERB,
     "Vibrato (LFO 1)",
     "LFO 2 pitch",
     "Wah (LFO 1)",
@@ -571,7 +572,7 @@ const LFO_WAVES: [&str; 13] = [
     "Saw up",
     "Saw down",
     "Square",
-    "Random",
+    words::RANDOM,
     "Bend up",
     "Bend down",
     "Trapezoid",
@@ -962,13 +963,13 @@ impl LayerControl {
         use Choices::Named;
         match self {
             Self::Switch | Self::FxmSwitch | Self::Lfo1KeyTrigger | Self::Lfo2KeyTrigger => {
-                Named(&["Off", "On"])
+                Named(&[words::OFF, words::ON])
             }
             Self::FilterType => Named(&[
-                "Off",
-                "Low pass",
-                "Band pass",
-                "High pass",
+                words::OFF,
+                words::LOW_PASS,
+                words::BAND_PASS,
+                words::HIGH_PASS,
                 "Peaking",
                 "Low pass 2",
                 "Low pass 3",
@@ -982,20 +983,20 @@ impl LayerControl {
                 "Out on release",
             ]),
             Self::StepType => Named(&["Jumps", "Slopes"]),
-            Self::VelocityControl => Named(&["Off", "On", "Random", "Cycle"]),
+            Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM, "Cycle"]),
             // Roland's depths, 1–3: no names that would add a meaning.
-            Self::StretchTune => Named(&["Off", "1", "2", "3"]),
+            Self::StretchTune => Named(&[words::OFF, "1", "2", "3"]),
             Self::EnvMode => Named(&["Dies away", "Sustains"]),
-            Self::LegatoRetrigger => Named(&["Off", "On"]),
-            Self::PortamentoMode => Named(&["Always", "Legato"]),
-            Self::PortamentoType => Named(&["Rate", "Time"]),
-            Self::PortamentoStart => Named(&["Pitch", "Note"]),
+            Self::LegatoRetrigger => Named(&[words::OFF, words::ON]),
+            Self::PortamentoMode => Named(&["Always", words::LEGATO]),
+            Self::PortamentoType => Named(&[words::RATE, words::TIME]),
+            Self::PortamentoStart => Named(&[words::PITCH, "Note"]),
             Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
             Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
                 Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])
             }
             Self::BiasDirection => Named(&["Below", "Above", "Both sides", "All keys"]),
-            Self::DelayMode => Named(&["Normal", "Hold", "On release", "Release decay"]),
+            Self::DelayMode => Named(&[words::NORMAL, "Hold", "On release", "Release decay"]),
             Self::Lfo1Offset | Self::Lfo2Offset => Named(&["−100", "−50", "0", "+50", "+100"]),
             Self::Booster12 | Self::Booster34 => Named(&["0 dB", "+6 dB", "+12 dB", "+18 dB"]),
             Self::Structure12 | Self::Structure34 => Choices::Listed(STRUCTURES.len(), |n| {
@@ -1046,7 +1047,7 @@ impl LayerControl {
                 | Self::VelocityFadeLow
                 | Self::VelocityFadeHigh,
                 0,
-            ) => "Off".into(),
+            ) => words::OFF.into(),
             (Self::Pan, v) => codec::pan(v),
             (Self::AlternatePan, v) => codec::pan_offset(v),
             // Above 127, a note value of the tempo.
@@ -1059,7 +1060,7 @@ impl LayerControl {
             (Self::RandomPitch, v) => entry(&RANDOM_CENTS, v).map_or_else(
                 || v.to_string(),
                 |&cents| match cents {
-                    0 => "Off".into(),
+                    0 => words::OFF.into(),
                     cents => format!("±{cents}¢"),
                 },
             ),

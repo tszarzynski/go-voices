@@ -178,16 +178,8 @@ private struct LooperHeader: View, Equatable {
             }
             Spacer()
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
-            Button { timing.toggle() } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: GoKeys.t(13), weight: .semibold))
-                    .foregroundStyle(timing ? GoKeys.text : GoKeys.dim)
-                    .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .focusEffectDisabled()
-            .help(tip("Timing: the Bluetooth delays, set once by ear.", "Click to set them."))
+            IconButton(face: PadIcon(symbol: Symbol.settings, on: timing)) { timing.toggle() }
+            .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
             .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
         }
     }
@@ -198,8 +190,7 @@ private struct LooperHeader: View, Equatable {
     /// The Bluetooth delays, each set by ear.
     private var timingSheet: some View {
         VStack(alignment: .leading, spacing: GoKeys.gap) {
-            Text(caps: "Timing").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
-                .foregroundStyle(GoKeys.dim)
+            Text(caps: "Timing").goKeys(.label, color: GoKeys.dim)
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
@@ -237,19 +228,18 @@ private struct Quantise: View {
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            Text(caps: "Launch").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
-                .foregroundStyle(GoKeys.dim)
+            Text(caps: "Launch").goKeys(.label, color: GoKeys.dim)
             ToggleGroup {
                 ForEach(choices, id: \.self) { value in
                     // In bars, of four beats.
-                    Button(value < 4 ? "½ bar" : value == 4 ? "1 bar" : "\(value / 4) bars") { set(value) }
+                    Button(value < 4 ? "½ bar" : Wording.bars(Int(value / 4))) { set(value) }
                         .buttonStyle(QuietButtonStyle(on: beats == value, compact: true))
                         .accessibilityAddTraits(beats == value ? .isSelected : [])
                 }
             }
             .fixedSize()
         }
-        .help(tip("When clips and scenes start: the next half bar, bar or two bars.", "Click ½, 1 or 2."))
+        .help(tip("When clips and scenes start: the next half bar, bar or two bars.", "\(Wording.tap) ½, 1 or 2."))
     }
 }
 
@@ -319,22 +309,13 @@ private struct GranularLane: View, Equatable {
             HStack(spacing: GoKeys.gap) {
                 Text("[P-6]").goKeys(.readout, color: pad.dim).allowsHitTesting(false)
                 Text("Granular")
-                    .font(GoKeysText.name.font)
-                    .foregroundStyle(pad.text)
+                    .goKeys(.name, color: pad.text)
                     .allowsHitTesting(false)
                 Spacer(minLength: 0)
-                Text(on ? "Heard" : "Off").goKeys(.readout, color: on ? pad.text : pad.dim)
+                Text(on ? "Heard" : Wording.off).goKeys(.readout, color: on ? pad.text : pad.dim)
                     .allowsHitTesting(false)
-                Button(action: toggle) {
-                    Image(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .font(.system(size: GoKeys.t(12), weight: .semibold))
-                        .foregroundStyle(on ? pad.text : pad.dim)
-                        .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .focusEffectDisabled()
-                .disabled(!connected)
+                IconButton(face: PadIcon(symbol: Symbol.mute(!on), pad: pad, on: on), action: toggle)
+                    .disabled(!connected)
             }
             .padding(.horizontal, GoKeys.gap)
         }
@@ -342,7 +323,7 @@ private struct GranularLane: View, Equatable {
         .opacity(connected ? 1 : GoKeys.disabled)
         .help(tip(
             on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the armed track.",
-            "Click to switch it \(on ? "off" : "on"). Selecting a track switches it off."
+            "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off."
         ))
     }
 }
@@ -370,29 +351,28 @@ private struct SceneRow: View, Equatable {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             Text(caps: "Scenes")
-                .font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
-                .foregroundStyle(GoKeys.dim)
+                .goKeys(.label, color: GoKeys.dim)
                 .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 .padding(.leading, GoKeys.gap)
             HStack(spacing: GoKeys.tight) {
                 ForEach(Array(names.enumerated()), id: \.offset) { scene, title in
                     Button { send(.loop(.launchScene(UInt8(scene)))) } label: {
                         HStack(spacing: GoKeys.tight) {
-                            Image(systemName: "play.fill").font(.system(size: GoKeys.t(9)))
+                            Image(systemName: Symbol.play).icon(.mark)
                             Text(title.isEmpty ? "\(scene + 1)" : title)
                         }
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(QuietButtonStyle(compact: true))
                     .contextMenu {
-                        Button("Rename…") {
+                        Button(Wording.Item.rename) {
                             name = title
                             renaming = scene
                         }
                     }
                     .help(tip(
                         "Scene \(scene + 1)\(title.isEmpty ? "" : ", \(title)"): its clip on every track.",
-                        "Click, or press \(scene + 1), to play them; tracks with none stop. Right-click to rename it."
+                        "\(Wording.tap), or press \(scene + 1), to play them; tracks with none stop. \(Wording.menuFirst) to rename it."
                     ))
                 }
             }
@@ -401,11 +381,11 @@ private struct SceneRow: View, Equatable {
                 placeholder: "Scene \((renaming ?? 0) + 1)", message: "Empty for its number."
             ) { scene, name in send(.loop(.nameScene(scene: UInt8(scene), name: name))) }
             Button { send(.loop(.stopAll)) } label: {
-                Text(caps: "Stop All Clips").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+                Text(caps: "Stop All Clips").goKeysType(.label)
             }
             .buttonStyle(FlatButtonStyle(on: false, compact: true))
             .frame(width: Columns.buttons, alignment: .trailing)
-            .help(tip("Stops every track.", "Click, or press ⇧S, to stop them at the next bar."))
+            .help(tip("Stops every track.", "\(Wording.tap), or press ⇧S, to stop them at the next bar."))
         }
         .padding(.trailing, GoKeys.gap)
     }
@@ -452,8 +432,8 @@ private struct TrackLane: View, Equatable {
                 .contextMenu { inputMenu }
                 .help(tip(
                     "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
-                    (selected ? "Click, or press Esc, to deselect." : "Click to select it: the keys act on it.")
-                        + " Right-click for its source and length."
+                    (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
+                        + " \(Wording.menuFirst) for its source and length."
                 ))
             HStack(spacing: GoKeys.gap) {
                 (selected ? AnyView(bigName) : AnyView(lineName))
@@ -481,30 +461,23 @@ private struct TrackLane: View, Equatable {
     /// sound large, and under it what it's doing and the length.
     private var bigName: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
-            HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-                Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
-                Text(zone?.sound ?? "No part")
-                    .font(.ui(21, weight: .semibold, relativeTo: .title3))
-                    .foregroundStyle(zone == nil ? pad.dim : pad.text)
-                    .lineLimit(1)
-            }
-            .allowsHitTesting(false)
+            heading(large: true).allowsHitTesting(false)
             settings.allowsHitTesting(false)
         }
+    }
+
+    /// The part's name, as the main window's lane has it.
+    private func heading(large: Bool) -> some View {
+        PartHeading(
+            part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+            large: large, faded: zone == nil, pad: pad
+        )
     }
 
     /// A lane's name on one line: the number, the sound, its category.
     private var lineName: some View {
         HStack(spacing: GoKeys.gap) {
-            Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
-            Text(zone?.sound ?? "No part")
-                .font(GoKeysText.name.font)
-                .foregroundStyle(zone == nil ? pad.dim : pad.text)
-                .lineLimit(1)
-                .layoutPriority(2)
-            if let category = zone?.category, !category.isEmpty {
-                Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
-            }
+            heading(large: false)
         }
         .allowsHitTesting(false)
     }
@@ -512,24 +485,24 @@ private struct TrackLane: View, Equatable {
     /// Record, Stop and Mute: round on the selected lane, icons on others.
     @ViewBuilder private var buttons: some View {
         let stoppable = !idle
-        let muteIcon = track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
+        let muteIcon = Symbol.mute(track.muted)
         HStack(spacing: GoKeys.gap) {
             if selected {
-                round(Self.armIcon, on: track.armed) { send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command)))) }
+                round(Symbol.arm, on: track.armed) { send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command)))) }
                     .help(armTip)
-                round(Self.recordIcon, on: recording) {
+                round(Symbol.record, on: recording) {
                     send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
                 }
                 .help(cursorRecordTip)
-                round(Self.captureIcon, on: false) {
+                round(Symbol.capture, on: false) {
                     send(.loop(.capture(track: part, scene: UInt8(cursor ?? 0))))
                 }
                 .help(captureTip)
-                round(Self.overdubIcon, on: overdubbing) { send(.loop(.overdub(part))) }
+                round(Symbol.overdub, on: overdubbing) { send(.loop(.overdub(part))) }
                     .opacity(track.state == .playing ? 1 : GoKeys.disabled)
                     .disabled(track.state != .playing)
                     .help(overdubTip)
-                round("stop.fill", on: false) { send(.loop(.stop(part))) }
+                round(Symbol.stop, on: false) { send(.loop(.stop(part))) }
                     .opacity(stoppable ? 1 : GoKeys.disabled)
                     .disabled(!stoppable)
                     .help(stopTip)
@@ -541,15 +514,15 @@ private struct TrackLane: View, Equatable {
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .allowsHitTesting(false)
-                icon(Self.armIcon, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
+                icon(Symbol.arm, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
                     send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
                 }
                 .help(armTip)
-                icon(Self.recordIcon, lit: recording, tint: recording ? GoKeys.accent : nil) {
+                icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))
                 }
                 .help(recordTip)
-                icon("stop.fill", lit: false) { send(.loop(.stop(part))) }
+                icon(Symbol.stop, lit: false) { send(.loop(.stop(part))) }
                     .opacity(stoppable ? 1 : GoKeys.off)
                     .disabled(!stoppable)
                     .help(stopTip)
@@ -562,68 +535,58 @@ private struct TrackLane: View, Equatable {
     /// The length for its next recording, in bars.
     private var recordTip: String {
         recording
-            ? tip("Record: recording, or waiting for the next bar.", "Click, or press R, to end it at the next bar line and play it; before it starts, to cancel it.")
+            ? tip("Record: recording, or waiting for the next bar.", "\(Wording.tap), or press R, to end it at the next bar line and play it; before it starts, to cancel it.")
             : tip(
                 "Record: records into this part's first empty slot from the next bar, for its Length, or with Any length until you press Record again (up to 8 bars).",
-                "Click, or press R. Right-click the part for its source and length."
+                "\(Wording.tap), or press R. \(Wording.menuFirst) the part for its source and length."
             )
     }
 
     private var cursorRecordTip: String {
         recording
-            ? tip("Record: recording, or waiting for the next bar.", "Click, or press R, to end it at the next bar line and play it; pressed within a beat after one, it ends at that one. Before it starts, this cancels it.")
+            ? tip("Record: recording, or waiting for the next bar.", "\(Wording.tap), or press R, to end it at the next bar line and play it; pressed within a beat after one, it ends at that one. Before it starts, this cancels it.")
             : tip(
                 "Record: records into the slot under the cursor (the lighter one) from the next bar, over its clip if it has one, for its Length, or with Any length until you press Record again (up to 8 bars).",
-                "Click, or press R. ← → move the cursor."
+                "\(Wording.tap), or press R. ← → move the cursor."
             )
     }
 
-    /// Arm: listening to its source.
-    private static let armIcon = "dot.radiowaves.left.and.right"
-    /// Record, Overdub and Capture, as DAWs draw them: a dot, a plus
-    /// (Ableton's Overdub) and an arrow down to a line (taking in what
-    /// was played). Plain glyphs: the round button is their circle.
-    static let recordIcon = "circle.fill"
-    private static let overdubIcon = "plus"
-    private static let captureIcon = "arrow.down.to.line"
-
     private var armTip: String {
         let does = track.fromKeys
-            ? "clicking an empty slot records its part on the GO:KEYS"
-            : "the P-6 plays it live, and clicking an empty slot records it"
+            ? "\(Wording.tapping) an empty slot records its part on the GO:KEYS"
+            : "the P-6 plays it live, and \(Wording.tapping) an empty slot records it"
         return track.armed
-            ? tip("Arm: armed, so \(does).", "Click, or press A, to disarm it.")
+            ? tip("Arm: armed, so \(does).", "\(Wording.tap), or press A, to disarm it.")
             : tip(
                 "Arm: \(does). Arming it disarms the other parts with the same source.",
-                "Click, or press A. ⌘-click, or ⇧A, to arm it as well as the others."
+                "\(Wording.tap), or press A. ⌘-\(Wording.tap.lowercased()), or ⇧A, to arm it as well as the others."
             )
     }
 
     private var captureTip: String {
         tip(
             "Capture MIDI: makes a clip of what you just played, without pressing Record. It runs from the bar line your phrase began on (after a bar or more of silence) to the nearest bar line, up to 8 bars, goes in the slot under the cursor (or the first empty one) and plays straight away, in time.",
-            "Click, or press C, just after the phrase."
+            "\(Wording.tap), or press C, just after the phrase."
         )
     }
 
     private var stopTip: String {
-        tip("Stop: stops this part's clip at the next launch point; a recording ends at the next bar line and is kept.", "Click, or press S.")
+        tip("Stop: stops this part's clip at the next launch point; a recording ends at the next bar line and is kept.", "\(Wording.tap), or press S.")
     }
 
     /// Its length, as the menu and lane say it.
     private static func lengthName(_ bars: UInt8) -> String {
         switch bars {
         case 0: "Any length"
-        case 1: "1 bar"
-        default: "\(bars) bars"
+        default: Wording.bars(Int(bars))
         }
     }
 
     /// The lane's right-click menu: where it records from and how long.
     /// Its settings, as its buttons have them, then its source and length.
     @ViewBuilder private var inputMenu: some View {
-        MenuToggle("Arm", on: track.armed) { send(.loop(.arm(track: part, add: false))) }
-        MenuToggle("Mute", on: track.muted) { send(.loop(.mute(part))) }
+        MenuToggle(Wording.Item.arm, on: track.armed) { send(.loop(.arm(track: part, add: false))) }
+        MenuToggle(Wording.Item.mute, on: track.muted) { send(.loop(.mute(part))) }
         Divider()
         Section("Source") {
             MenuChoice(title: "P-6", selected: !track.fromKeys) {
@@ -653,16 +616,13 @@ private struct TrackLane: View, Equatable {
 
     private var muteTip: String {
         track.muted
-            ? tip("Mute: muted. Its clips keep running in time, unheard.", "Click, or press M, to hear it again.")
-            : tip("Mute: silences this part's clips; they keep running in time.", "Click, or press M.")
+            ? tip("Mute: muted. Its clips keep running in time, unheard.", "\(Wording.tap), or press M, to hear it again.")
+            : tip("Mute: silences this part's clips; they keep running in time.", "\(Wording.tap), or press M.")
     }
 
     /// A big round button, as the parts editor's selected lane has.
     private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name).font(.system(size: GoKeys.t(14), weight: .semibold))
-        }
-        .buttonStyle(OutlineButtonStyle(pad: pad, on: on))
+        RoundIconButton(symbol: name, pad: pad, on: on, action: action)
     }
 
     private var recording: Bool { track.state == .armed || track.state == .recording }
@@ -670,21 +630,13 @@ private struct TrackLane: View, Equatable {
 
     private var overdubTip: String {
         overdubbing
-            ? tip("Overdub: on. What you play is added to the playing clip, pass after pass.", "Click, or press O, to stop overdubbing.")
-            : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "Click, or press O. Only while a clip plays.")
+            ? tip("Overdub: on. What you play is added to the playing clip, pass after pass.", "\(Wording.tap), or press O, to stop overdubbing.")
+            : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "\(Wording.tap), or press O. Only while a clip plays.")
     }
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
     private func icon(_ name: String, lit: Bool, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name)
-                .font(.system(size: GoKeys.t(12), weight: .semibold))
-                .foregroundStyle(tint ?? (lit ? pad.text : pad.dim))
-                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
+        IconButton(face: PadIcon(symbol: name, pad: pad, on: lit, tint: tint), action: action)
     }
 }
 
@@ -743,14 +695,14 @@ private struct ClipSlot: View {
         .contextMenu {
             // Rename — its settings, ticked — what changes it — Delete.
             if clip.state != .empty, clip.state != .armed, clip.state != .recording {
-                Button("Rename…") { rename() }
+                Button(Wording.Item.rename) { rename() }
                 Divider()
             }
             if clip.editable {
-                MenuToggle("Play Once", on: clip.once) { send(.loop(.playOnce(track: part, scene: scene))) }
+                MenuToggle(Wording.Item.playOnce, on: clip.once) { send(.loop(.playOnce(track: part, scene: scene))) }
             }
             if clip.state == .playing {
-                MenuToggle("Overdub", on: clip.overdub) { send(.loop(.overdub(part))) }
+                MenuToggle(Wording.Item.overdub, on: clip.overdub) { send(.loop(.overdub(part))) }
             }
             if clip.editable || clip.state == .playing {
                 Divider()
@@ -766,7 +718,7 @@ private struct ClipSlot: View {
             if clip.state != .empty {
                 Button("Record Again") { send(.loop(.recordClip(track: part, scene: scene))) }
                 Divider()
-                Button("Delete", role: .destructive) { send(.loop(.clear(track: part, scene: scene))) }
+                Button(Wording.Item.delete, role: .destructive) { send(.loop(.clear(track: part, scene: scene))) }
             }
         }
         .help(help)
@@ -806,12 +758,15 @@ private struct ClipSlot: View {
         }
     }
 
+    /// Its name, or its length.
+    private var title: String { clip.name.isEmpty ? Wording.bars(Int(clip.bars)) : clip.name }
+
     @ViewBuilder private var label: some View {
         switch clip.state {
         case .empty: EmptyView()
         case .recording:
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+                Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.text)
                 if let clock, let from = clip.from {
                     // The bar it's on: its length, if ended now; of how many,
                     // with a set length.
@@ -824,24 +779,24 @@ private struct ClipSlot: View {
                 }
             }
         case .armed:
-            Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+            Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.text)
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: TrackLane.recordIcon).font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
-                Text(clip.name.isEmpty ? (clip.bars == 1 ? "1 bar" : "\(clip.bars) bars") : clip.name).goKeys(.readout, color: GoKeys.text).lineLimit(1)
+                Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.accent)
+                Text(title).goKeys(.readout, color: GoKeys.text).lineLimit(1)
             }
         default:
             HStack(spacing: GoKeys.tight) {
                 if lit || ready {
-                    Image(systemName: "play.fill").font(.system(size: GoKeys.t(9)))
+                    Image(systemName: Symbol.play).icon(.mark)
                         .foregroundStyle(ready ? pad.text : GoKeys.text)
                 }
-                Text(clip.name.isEmpty ? (clip.bars == 1 ? "1 bar" : "\(clip.bars) bars") : clip.name)
+                Text(title)
                     .goKeys(.readout, color: lit ? GoKeys.text : pad.text)
                     .lineLimit(1)
                 if clip.once {
                     // A one-shot: plays once.
-                    Image(systemName: "1.circle").font(.system(size: GoKeys.t(10)))
+                    Image(systemName: Symbol.once).icon(.mark)
                         .foregroundStyle(lit ? GoKeys.text : pad.text)
                 }
             }
@@ -850,18 +805,18 @@ private struct ClipSlot: View {
 
     private var help: String {
         switch clip.state {
-        case .empty where armed: tip("An empty slot, on an armed part.", "Click to record here from the next bar.")
-        case .empty: tip("An empty slot: its part isn't armed.", "Click to stop the part, at the next bar; arm it to record here.")
-        case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "Click to play it from the next bar. Press F, or right-click, to make it loop.")
-        case .stopped: tip((clip.name.isEmpty ? "" : "\(clip.name): ") + "a \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or delete it.")
-        case .queued: tip("Plays from the next launch point, as its line fills.", "Right-click to delete it.")
-        case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "Click to cancel.")
-        case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "Click, or press R, to end it at the next bar line and play it; S to end it and stop.")
-        case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
-        case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "Right-click to stop it, overdub later, double or delete it.")
-        case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or right-click, to keep it looping.")
-        case .playing: tip("Playing \(clip.bars) bars.", "Press O, or right-click, to overdub; D, or right-click, to double it; right-click to record again or delete it.")
-        case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
+        case .empty where armed: tip("An empty slot, on an armed part.", "\(Wording.tap) to record here from the next bar.")
+        case .empty: tip("An empty slot: its part isn't armed.", "\(Wording.tap) to stop the part, at the next bar; arm it to record here.")
+        case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it loop.")
+        case .stopped: tip((clip.name.isEmpty ? "" : "\(clip.name): ") + "a \(clip.bars)-bar loop.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it play once; \(Wording.menu) to double or delete it.")
+        case .queued: tip("Plays from the next launch point, as its line fills.", "\(Wording.menuFirst) to delete it.")
+        case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "\(Wording.tap) to cancel.")
+        case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "\(Wording.tap), or press R, to end it at the next bar line and play it; S to end it and stop.")
+        case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
+        case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
+        case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or \(Wording.menu), to keep it looping.")
+        case .playing: tip("Playing \(clip.bars) bars.", "Press O, or \(Wording.menu), to overdub; D, or \(Wording.menu), to double it; \(Wording.menu) to record again or delete it.")
+        case .ending: tip("Stops at the next bar.", "\(Wording.tap) to keep it playing.")
         }
     }
 }

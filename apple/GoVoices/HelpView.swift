@@ -64,9 +64,7 @@ struct AboutView: View {
             VStack(spacing: GoKeys.page) {
                 AppBadge(size: GoKeys.s(80))
                 VStack(spacing: GoKeys.tight) {
-                    Text("Go:Voices")
-                        .font(.ui(26, weight: .bold, relativeTo: .title, family: GoKeys.labelFace))
-                        .foregroundStyle(GoKeys.text)
+                    Text(Wording.appName).goKeys(.display)
                     Text("Version \(version)").goKeys(.readout, color: GoKeys.dim)
                 }
                 Text(Wording.tagline)
@@ -79,20 +77,20 @@ struct AboutView: View {
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) { showingCredits.toggle() }
                 } label: {
-                    Label("Credits", systemImage: showingCredits ? "chevron.up" : "chevron.down")
+                    Label("Credits", systemImage: showingCredits ? "chevron.up" : Symbol.opens)
                 }
                 .buttonStyle(FlatButtonStyle(on: showingCredits))
                 .accessibilityValue(showingCredits ? "Shown" : "Hidden")
                 if let guide = URL(string: Wording.guide) {
                     Link(destination: guide) {
-                        Label("User Guide", systemImage: "arrow.up.right")
+                        Label("User Guide", systemImage: Symbol.link)
                     }
                     .buttonStyle(FlatButtonStyle())
                     .help(tip("The full guide, with pictures, on the web.", Wording.guide))
                 }
                 if let source = URL(string: Wording.repository) {
                     Link(destination: source) {
-                        Label("Source", systemImage: "arrow.up.right")
+                        Label("Source", systemImage: Symbol.link)
                     }
                     .buttonStyle(FlatButtonStyle())
                     .help(Wording.repository)
@@ -133,8 +131,8 @@ struct AboutView: View {
             }
             Spacer(minLength: 0)
             if credit.url != nil {
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: GoKeys.t(10), weight: .bold))
+                Image(systemName: Symbol.link)
+                    .icon(.mark)
                     .foregroundStyle(GoKeys.dim)
             }
         }
@@ -182,14 +180,14 @@ struct HelpView: View {
     }
 
     private static let topics: [Topic] = [
-        Topic(icon: "dot.radiowaves.left.and.right", title: "Connecting", points: [
+        Topic(icon: Symbol.arm, title: "Connecting", points: [
             point("Pair once.", pairing),
             point("Then it connects by itself.", "The keyboard button's light says how it's going:",
                   "Green: connected", "Amber: connecting", "Red: not connected"),
             point("No keyboard yet?", "The Layers and Drum Kit Editors need one to read the sound from. The keyboard button connects one."),
             point("Channel 1,", "unless you pick another from the keyboard button."),
         ]),
-        Topic(icon: "magnifyingglass", title: "Finding sounds", points: [
+        Topic(icon: Symbol.search, title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
             point("Tags", "under the banks list the sounds built on a machine's waves (TB-303, Juno, Jupiter-8 …) or a kind of wave (super saw, noise, pad, vocal …).",
                   "Each sound shows its first tags beside its name, where there's room."),
@@ -200,7 +198,7 @@ struct HelpView: View {
                   "Notes you're holding keep their sound."),
             point("Star a sound", "to keep it in Favourites."),
         ]),
-        Topic(icon: "pianokeys", title: "Splits and layers", diagram: .splitAndLayer, points: [
+        Topic(icon: Symbol.keyboard, title: "Splits and layers", diagram: .splitAndLayer, points: [
             point("Each lane is a part:", "a sound on its own keys, up to seven.",
                   "The lit lane is selected: the sound you pick goes to it.",
                   "Oct +1 on a lane: its octave is shifted."),
@@ -225,7 +223,7 @@ struct HelpView: View {
             point("Back to one sound,", "in the menu on the preset's name, keeps only the selected part, on every key."),
             point("\(Wording.doubleTap) a lane", "to edit its part."),
         ]),
-        Topic(icon: "slider.horizontal.3", title: "Editing a part", points: [
+        Topic(icon: Symbol.settings, title: "Editing a part", points: [
             point("EDIT,", "on the lit lane, opens the Edit panel for its part."),
             point("Part tab:", "how you play this part.",
                   "Level, pan, octave, mono and glide",
@@ -294,7 +292,7 @@ struct HelpView: View {
                   "808 Kit Long: the 808 drums, with a long 808 bass on C4 to C6",
                   "Lo-fi Kit: darker, shorter, through Lo-fi compress"),
         ]),
-        Topic(icon: "square.stack", title: "Presets", points: [
+        Topic(icon: Symbol.presets, title: "Presets", points: [
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),
             point("Save one", "from the menu on its name, at the top left. Once it's changed, Save updates it."),
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
@@ -303,7 +301,7 @@ struct HelpView: View {
                   "Revert to Saved throws a preset's changes away.",
                   "Before you leave unsaved changes, the app asks whether to save them."),
         ]),
-        Topic(icon: "wand.and.rays", title: "Effects", diagram: .effects, points: [
+        Topic(icon: Symbol.effects, title: Wording.Window.effects, diagram: .effects, points: [
             point("Effects,", "beside the keyboard button, opens its own window: keep it open while you play.",
                   "It draws how each part's sound flows, from the part to out",
                   "A line joins each part to its effect; faded blocks do nothing as things are"),
@@ -438,7 +436,7 @@ struct HelpView: View {
             VStack(alignment: .leading, spacing: GoKeys.tight) {
                 #if os(iOS)
                 // The Mac's window has it in its title bar.
-                Text("Go:Voices Help").goKeys(.title)
+                Text(Wording.Window.help).goKeys(.title)
                 #endif
                 Text(Wording.tagline).goKeys(.detail, color: GoKeys.dim)
             }
@@ -466,8 +464,7 @@ struct HelpView: View {
     private func pointView(_ point: Point) -> some View {
         VStack(alignment: .leading, spacing: GoKeys.gap) {
             Text("\(Text(point.lead).fontWeight(.semibold).foregroundStyle(GoKeys.text)) \(point.text)")
-                .font(GoKeysText.row.font)
-                .foregroundStyle(GoKeys.dim)
+                .goKeys(.row, color: GoKeys.dim)
                 .lineSpacing(GoKeys.s(3))
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(point.more, id: \.self) { line in
@@ -475,8 +472,7 @@ struct HelpView: View {
                     Circle().fill(GoKeys.faint).frame(width: GoKeys.s(5), height: GoKeys.s(5))
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] + GoKeys.s(2) }
                     Text(line)
-                        .font(GoKeysText.row.font)
-                        .foregroundStyle(GoKeys.dim)
+                        .goKeys(.row, color: GoKeys.dim)
                         .lineSpacing(GoKeys.s(3))
                         .fixedSize(horizontal: false, vertical: true)
                 }

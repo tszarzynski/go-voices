@@ -12,7 +12,7 @@ struct CurveMenu: View {
         FlatMenu(
             title: picked.map(VelocityCurve.name) ?? control.text,
             label: control.label,
-            help: control.tooltip("Click to choose."),
+            help: control.tooltip("\(Wording.tap) to choose."),
             image: picked.map(VelocityCurve.image)
         ) {
             // A picker, inline: a tick by the curve picked, and each one's

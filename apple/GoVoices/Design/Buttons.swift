@@ -80,7 +80,7 @@ struct PadFace: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(GoKeysText.label.font)
+            .goKeysType(.label)
             .tracking(GoKeysText.label.tracking)
             .textCase(.uppercase)
             .foregroundStyle(pad.text)
@@ -102,7 +102,7 @@ struct QuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(GoKeysText.button.font)
+            .goKeysType(.button)
             .foregroundStyle(on ? GoKeys.onSilver : GoKeys.text)
             .lineLimit(1)
             .padding(.horizontal, GoKeys.gap)
@@ -179,7 +179,7 @@ struct FlatMenu<Content: View>: View {
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: GoKeys.t(8), weight: .bold))
+                    .icon(.mark)
                     .foregroundStyle(GoKeys.dim)
             }
             .padding(.horizontal, GoKeys.gap)
@@ -195,7 +195,7 @@ struct FlatMenu<Content: View>: View {
         // At least wide enough to read, as wide as its cell; a very long
         // value shrinks, then is cut in the middle.
         .fixedSize(horizontal: false, vertical: true)
-        .help(help ?? tip("\(label).", "Click to choose."))
+        .help(help ?? tip("\(label).", "\(Wording.tap) to choose."))
         .accessibilityLabel(label)
         .accessibilityValue(title)
     }
@@ -242,15 +242,15 @@ struct StarButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: on ? "star.fill" : "star")
-                .font(.system(size: GoKeys.t(12)))
+                .icon(.inline)
                 .foregroundStyle(color)
                 .frame(width: target, height: target)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(on
-            ? tip("In Favourites.", "Click to take it out.")
-            : tip("Not in Favourites.", "Click to keep it there."))
+            ? tip("In Favourites.", "\(Wording.tap) to take it out.")
+            : tip("Not in Favourites.", "\(Wording.tap) to keep it there."))
         .accessibilityLabel("Favourite")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -263,15 +263,15 @@ struct StatusLine: View {
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: GoKeys.t(11)))
+            Image(systemName: Symbol.warning)
+                .icon(.inline)
                 .foregroundStyle(Pad.wine.dim)
             Text(status).goKeys(.row, color: Pad.wine.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: GoKeys.tight)
             Button(action: dismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: GoKeys.t(10), weight: .bold))
+                Image(systemName: Symbol.close)
+                    .icon(.mark)
                     .foregroundStyle(Pad.wine.dim)
             }
             .buttonStyle(.plain)
@@ -299,5 +299,93 @@ extension View {
     /// and not read out.
     func hiddenShortcut() -> some View {
         opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// The one icon face: a bare symbol on a lane-high target, lit while on,
+/// dim off. On a pad (a lane, a card), in its colours; on the page, in
+/// the page's. `tint` overrides both: the accent of an armed track.
+struct PadIcon: View {
+    let symbol: String
+    let on: Bool
+    private let lit: Color
+    private let unlit: Color
+    var tint: Color?
+    /// Its tap target's height: a lane's, where it's in one.
+    var height = GoKeys.s(24)
+
+    init(symbol: String, pad: Pad, on: Bool, tint: Color? = nil, height: CGFloat = GoKeys.s(24)) {
+        self.symbol = symbol
+        self.on = on
+        lit = pad.text
+        unlit = pad.dim
+        self.tint = tint
+        self.height = height
+    }
+
+    /// On the page, not a pad.
+    init(symbol: String, on: Bool = false) {
+        self.symbol = symbol
+        self.on = on
+        lit = GoKeys.text
+        unlit = GoKeys.dim
+    }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .icon(.control)
+            .foregroundStyle(tint ?? (on ? lit : unlit))
+            .frame(width: GoKeys.s(24), height: height)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A bare icon button: a `PadIcon` that's pressed. A lane's Mute, Solo,
+/// Arm, Record and Stop; a card's power; Back; Timing.
+struct IconButton: View {
+    let face: PadIcon
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { face }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+    }
+}
+
+/// A round icon button: the selected lane's Mute, Solo, MIDI Only, and
+/// the looper's Arm, Record, Capture, Overdub, Stop. An outline on the
+/// pad; filled while `on`.
+struct RoundIconButton: View {
+    let symbol: String
+    let pad: Pad
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: symbol).icon(.round) }
+            .buttonStyle(OutlineButtonStyle(pad: pad, on: on))
+    }
+}
+
+/// A Reset pad over a whole panel or window: what it puts back said in
+/// its tooltip. With nothing to put back it fades and does nothing, its
+/// tooltip still saying why (`unchanged`).
+struct ResetButton: View {
+    let title: String
+    /// What it puts back: "Puts every layer back as the sound had it."
+    let what: String
+    var active = true
+    /// The tooltip while there's nothing to reset.
+    var unchanged = "Nothing's changed yet."
+    let action: () -> Void
+
+    var body: some View {
+        Button(title) { if active { action() } }
+            .buttonStyle(EditPadStyle())
+            .fixedSize()
+            .inactive(!active)
+            .help(active ? tip(what, "\(Wording.tap) to reset them.") : unchanged)
+            .accessibilityLabel(title)
     }
 }

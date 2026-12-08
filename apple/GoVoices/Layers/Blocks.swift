@@ -120,8 +120,8 @@ enum BlockType {
 struct LinkLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: GoKeys.tight) {
-            configuration.icon.font(.system(size: GoKeys.t(9), weight: .bold))
-            configuration.title.font(GoKeysText.detail.font)
+            configuration.icon.icon(.mark)
+            configuration.title.goKeysType(.detail)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
         }
@@ -135,7 +135,7 @@ struct ChangedDot: View {
     var body: some View {
         Circle().fill(pad.text)
             .frame(width: GoKeys.s(6), height: GoKeys.s(6))
-            .accessibilityLabel("Changed")
+            .accessibilityLabel(Wording.changed)
     }
 }
 
@@ -200,7 +200,7 @@ extension BlockView {
         case .wave: "waveform"
         case .pitch: "arrow.up.and.down"
         case .filter: "line.3.horizontal.decrease"
-        case .amp: "speaker.wave.2"
+        case .amp: Symbol.output
         case .lfo1, .lfo2: "point.topleft.down.to.point.bottomright.curvepath"
         case .step: "chart.bar"
         case .mix: "arrow.triangle.merge"
@@ -230,7 +230,7 @@ struct BlockFace<Extra: View>: View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: symbol)
-                    .font(.system(size: GoKeys.t(12), weight: .semibold))
+                    .icon(.control)
                     .foregroundStyle(pad.dim)
                 Text(caps: name).goKeys(.label, color: pad.dim)
                     .lineLimit(1)
@@ -312,13 +312,13 @@ struct BlockButton: View {
         .focusEffectDisabled()
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [block.name: $0] }
         .contextMenu {
-            Button("Reset") { send(.resetSection(block.section)) }
+            Button(Wording.Item.reset) { send(.resetSection(block.section)) }
                 .disabled(!block.edited)
         }
         .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
         .accessibilityLabel(block.name)
         .accessibilityValue(
-            [block.summary, block.detail, block.link, block.edited ? "Changed" : ""]
+            [block.summary, block.detail, block.link, block.edited ? Wording.changed : ""]
                 .filter { !$0.isEmpty }.joined(separator: ", ")
         )
         .accessibilityAddTraits(block.selected ? .isSelected : [])

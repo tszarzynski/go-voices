@@ -132,28 +132,47 @@ struct WaveRow: View {
 
     var body: some View {
         Card(title: title, fills: fills) {
-            HStack(spacing: GoKeys.gap) {
-                ToggleGroup {
-                    Button { send(step(false)) } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(EditPadStyle(icon: true))
-                        .help(tip("The wave before, in the list.", "Click to use it."))
-                        .accessibilityLabel("Previous wave")
-                    Button { send(step(true)) } label: { Image(systemName: "chevron.right") }
-                        .buttonStyle(EditPadStyle(icon: true))
-                        .help(tip("The next wave, in the list.", "Click to use it."))
-                        .accessibilityLabel("Next wave")
-                }
-                .fixedSize()
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(wave.name).goKeys(.row).lineLimit(1)
-                    Text(wave.detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
-                }
-                Spacer(minLength: GoKeys.gap)
-                Button("Choose…") { send(choose) }
-                    .buttonStyle(EditPadStyle())
-                    .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
+            WaveStepper(name: wave.name, detail: wave.detail) { send(step($0)) } choose: { send(choose) }
+                .padding(GoKeys.page)
+        }
+    }
+}
+
+/// The one way to pick a wave, for a layer and a drum key: ‹ › to step
+/// through the list, its name and number, and Choose… for the whole list.
+/// Faded while `on` is false: the wave's switched off.
+struct WaveStepper: View {
+    let name: String
+    let detail: String
+    var on = true
+    /// The next wave (true) or the one before.
+    let step: (Bool) -> Void
+    let choose: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            ToggleGroup {
+                Button { step(false) } label: { Image(systemName: Symbol.back) }
+                    .buttonStyle(EditPadStyle(icon: true))
+                    .help(tip("The wave before, in the list.", "\(Wording.tap) to use it."))
+                    .accessibilityLabel("Previous wave")
+                Button { step(true) } label: { Image(systemName: Symbol.forward) }
+                    .buttonStyle(EditPadStyle(icon: true))
+                    .help(tip("The next wave, in the list.", "\(Wording.tap) to use it."))
+                    .accessibilityLabel("Next wave")
             }
-            .padding(GoKeys.page)
+            .fixedSize()
+            .inactive(!on)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).goKeys(.row).lineLimit(1)
+                Text(detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inactive(!on)
+            Button("Choose…", action: choose)
+                .buttonStyle(EditPadStyle())
+                .help(tip("Every wave the keyboard has.", "\(Wording.tap) to search them by name and choose one."))
+                .fixedSize()
         }
     }
 }
@@ -398,7 +417,7 @@ private struct LayerLane: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(card.label)
-        .accessibilityValue(card.on ? card.detail : "Off")
+        .accessibilityValue(card.on ? card.detail : Wording.off)
     }
 
     private var keys: some View {
@@ -439,13 +458,12 @@ private struct LayerLane: View {
     /// Off: nothing it plays matters; its switch, here.
     private var off: some View {
         HStack(spacing: GoKeys.tight) {
-            Button { send(.toggleLayer(card.layer)) } label: {
-                // Light on the panel, as on a wine pad.
-                PadIcon(symbol: "power", pad: .wine, on: true, height: GoKeys.s(height))
+            // Light on the panel, as on a wine pad.
+            IconButton(face: PadIcon(symbol: Symbol.power, pad: .wine, on: true, height: GoKeys.s(height))) {
+                send(.toggleLayer(card.layer))
             }
-            .buttonStyle(.plain)
-            .help(tip("\(card.label) is off.", "Click to switch it on."))
-            Text("Off").goKeys(.readout, color: GoKeys.dim)
+            .help(tip("\(card.label) is off.", "\(Wording.tap) to switch it on."))
+            Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: GoKeys.s(height))
@@ -453,7 +471,7 @@ private struct LayerLane: View {
 
     private var keysHelp: String {
         tip("The keys \(card.label) plays. Shaded keys are outside the part's: no layer sounds there.",
-            "Drag an end, or the middle to move both. Double-click to put them back.")
+            "Drag an end, or the middle to move both. \(Wording.doubleTap) to put them back.")
     }
 
     private var velocityHelp: String {
@@ -584,9 +602,9 @@ struct RouteCard: View {
                     ChoiceCell(control: route.source, labelled: false) { send(route.source.set($0)) }
                         .frame(maxWidth: GoKeys.s(220))
                     Spacer()
-                    Button("Remove") { send(.removeRoute(route.route)) }
+                    Button(Wording.Item.remove, role: .destructive) { send(.removeRoute(route.route)) }
                         .buttonStyle(.borderless)
-                        .help(tip("Takes this route away: nothing drives it and it moves nothing.", "Click to remove it."))
+                        .help(tip("Takes this route away: nothing drives it and it moves nothing.", "\(Wording.tap) to remove it."))
                 }
                 RouteTable(targets: route.targets, send: send)
                 if !route.note.isEmpty {
@@ -598,7 +616,7 @@ struct RouteCard: View {
             .padding(GoKeys.page)
         }
         .contextMenu {
-            Button("Remove", role: .destructive) { send(.removeRoute(route.route)) }
+            Button(Wording.Item.remove, role: .destructive) { send(.removeRoute(route.route)) }
         }
     }
 }
@@ -667,7 +685,7 @@ private struct LayerSwitch: View {
         .tint(control.value == 0 ? nil : GoKeys.accent)
         .inactive(!control.active)
         .disabled(!control.active)
-        .help(tip("\(control.label): \(control.text). Reverse moves it the other way.", "Click for Off, On, Reverse in turn."))
+        .help(tip("\(control.label): \(control.text). Reverse moves it the other way.", "\(Wording.tap) for Off, On, Reverse in turn."))
     }
 }
 
@@ -778,8 +796,8 @@ private struct FollowingRow: View {
         let name = follow.plays ? follow.wave : "off"
         let what = "\(follow.label) (\(follow.wave))"
         let help = follow.on
-            ? tip("\(what) follows the red pad: pressing it moves this layer.", "Click so it ignores it.")
-            : tip("\(what) ignores the red pad.", "Click so it follows it.")
+            ? tip("\(what) follows the red pad: pressing it moves this layer.", "\(Wording.tap) so it ignores it.")
+            : tip("\(what) ignores the red pad.", "\(Wording.tap) so it follows it.")
         return Button {
             send(.toggleFollowsModulation(follow.layer))
         } label: {

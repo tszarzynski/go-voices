@@ -1,10 +1,11 @@
 //! The Edit panel: its tabs, the settings in groups, and the Sound tab.
 
+use super::*;
 #[allow(
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
 )]
-use super::*;
+use crate::words;
 use crate::{kit, roland};
 
 /// Every one of the editor's settings and blocks, explained.
@@ -182,7 +183,7 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
 /// modulation is too).
 fn is_switch(choices: Choices) -> bool {
     let labels: Vec<&str> = choices.iter().map(|(_, label)| label).collect();
-    matches!(labels[..], ["Off", "On"] | ["Ignores", "Follows"])
+    matches!(labels[..], [words::OFF, words::ON] | ["Ignores", "Follows"])
 }
 
 /// A setting of the selected layer.
@@ -444,7 +445,7 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         })
         .chain(iter::once((
             LayerControl::FollowsModulation,
-            "Modulation".into(),
+            words::MODULATION.into(),
         )))
         .collect();
     let row = |change: Change, label: String| {

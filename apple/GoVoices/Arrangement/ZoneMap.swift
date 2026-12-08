@@ -43,8 +43,8 @@ struct AddPartLane: View {
     var body: some View {
         Button { send(.addPart) } label: {
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: "plus").font(.system(size: GoKeys.t(10), weight: .bold))
-                Text("Add part").font(GoKeysText.name.font)
+                Image(systemName: "plus").icon(.mark)
+                Text("Add part").goKeysType(.name)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GoKeys.dim)
@@ -56,7 +56,7 @@ struct AddPartLane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(tip("A new part, on every key, over the others.", "Click to add it."))
+        .help(tip("A new part, on every key, over the others.", "\(Wording.tap) to add it."))
         .accessibilityHint("Adds a part on every key, over the others")
     }
 }
@@ -140,21 +140,21 @@ struct ZoneLane: View {
         .frame(height: zone.editing ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
         // Edit — its settings, ticked — copies — Remove.
         .contextMenu {
-            Button("Edit") { send(.openEditor(zone.part)) }
+            Button(Wording.Item.edit) { send(.openEditor(zone.part)) }
             Divider()
-            MenuToggle("Mute", on: zone.muted) { send(.mutePart(zone.part)) }
+            MenuToggle(Wording.Item.mute, on: zone.muted) { send(.mutePart(zone.part)) }
             if soloable {
-                MenuToggle("Solo", on: zone.soloed) { send(.soloPart(zone.part)) }
-                MenuToggle("MIDI Only", on: zone.midiOnly) { send(.midiOnlyPart(zone.part)) }
+                MenuToggle(Wording.Item.solo, on: zone.soloed) { send(.soloPart(zone.part)) }
+                MenuToggle(Wording.Item.midiOnly, on: zone.midiOnly) { send(.midiOnlyPart(zone.part)) }
                     .disabled(!zone.midiOnly && !zone.canMidiOnly)
             }
             Divider()
-            Button("Duplicate") { send(.duplicatePart(zone.part)) }
+            Button(Wording.Item.duplicate) { send(.duplicatePart(zone.part)) }
                 .disabled(!canAdd)
             copyMenu
             if zone.removable {
                 Divider()
-                Button("Remove", role: .destructive) { send(.removePart(zone.part)) }
+                Button(Wording.Item.remove, role: .destructive) { send(.removePart(zone.part)) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -217,7 +217,7 @@ struct ZoneLane: View {
             PadFill(pad: pad)
                 .help(tip(
                     "\(zone.title): \(zone.sound) · \(zone.keys).",
-                    "Click to pick its sound; double-click to edit it. Drag an end to set its keys, or the middle to move them."
+                    "\(Wording.tap) to pick its sound; \(Wording.doubleTap.lowercased()) to edit it. Drag an end to set its keys, or the middle to move them."
                 ))
             if zone.editing {
                 selected(pad)
@@ -239,18 +239,7 @@ struct ZoneLane: View {
     private func selected(_ pad: Pad) -> some View {
         HStack(spacing: GoKeys.gap) {
             VStack(alignment: .leading, spacing: GoKeys.tight) {
-                HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-                    Text(number).goKeys(.readout, color: pad.dim)
-                    // The strips' own type, larger: it leads, without
-                    // competing with the preset's title.
-                    Text(zone.sound)
-                        .font(.ui(21, weight: .semibold, relativeTo: .title3))
-                        .foregroundStyle(pad.text)
-                        .lineLimit(1)
-                        .layoutPriority(2)
-                    if !zone.category.isEmpty {
-                        Text(zone.category).goKeys(.detail, color: pad.dim).lineLimit(1)
-                    }
+                PartHeading(part: zone.part, sound: zone.sound, category: zone.category, large: true, pad: pad) {
                     if let current {
                         StarButton(on: current.favourite, color: current.favourite ? pad.text : pad.dim) {
                             send(.toggleFavourite(current.id))
@@ -263,20 +252,20 @@ struct ZoneLane: View {
             }
             Spacer(minLength: 0)
             Button { send(.toggleEditor) } label: {
-                Text(caps: "Edit").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+                Text(caps: "Edit").goKeysType(.label)
             }
             .buttonStyle(OutlineButtonStyle(pad: pad, on: editorOpen))
             .keyboardShortcut("e", modifiers: .command)
             .help(editorOpen
-                ? tip("The Edit panel, open for this part.", "Click, or press ⌘E, to close it.")
-                : tip("This part's settings, its sound's and its layers'.", "Click, or press ⌘E, to edit them."))
-            .accessibilityLabel("Edit")
+                ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
+                : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))
+            .accessibilityLabel(Wording.Item.edit)
             .accessibilityAddTraits(editorOpen ? .isSelected : [])
             if soloable {
-                midiButton(pad)
-                soloButton(pad)
+                midi(pad, round: true)
+                solo(pad, round: true)
             }
-            muteButton(pad)
+            mute(pad, round: true)
         }
         .padding(.leading, GoKeys.page)
         // Clear of the end's grip.
@@ -293,21 +282,10 @@ struct ZoneLane: View {
         }
     }
 
-    /// Its number, `[1]`: the key that selects it.
-    private var number: String { "[\(zone.part + 1)]" }
-
     /// Another part, on one line: its sound and category, and its keys.
     private func line(_ pad: Pad) -> some View {
         HStack(spacing: GoKeys.gap) {
-            Text(number).goKeys(.readout, color: pad.dim)
-            Text(zone.sound)
-                .font(GoKeysText.name.font)
-                .foregroundStyle(pad.text)
-                .lineLimit(1)
-                .layoutPriority(2)
-            if !zone.category.isEmpty {
-                Text(zone.category).goKeys(.detail, color: pad.dim).lineLimit(1)
-            }
+            PartHeading(part: zone.part, sound: zone.sound, category: zone.category, pad: pad)
             Spacer(minLength: 0)
             // The core's words for its keys, updated as it moves.
             Text(keys)
@@ -315,64 +293,42 @@ struct ZoneLane: View {
                 .lineLimit(1)
                 .layoutPriority(dragging == nil ? 0 : 3)
             if soloable {
-                midiIcon(pad)
-                soloIcon(pad)
+                midi(pad, round: false)
+                solo(pad, round: false)
             }
-            muteIcon(pad)
+            mute(pad, round: false)
         }
         .padding(.leading, GoKeys.gap)
         // Clear of the end's grip.
         .padding(.trailing, GoKeys.gap)
     }
 
-    /// Mutes the part, or unmutes it: a round outline like Edit's, filled
-    /// while it's muted.
-    private func muteButton(_ pad: Pad) -> some View {
-        Button { send(.mutePart(zone.part)) } label: {
-            Image(systemName: speaker).font(.system(size: GoKeys.t(14), weight: .semibold))
+    /// Mutes the part, or unmutes it: round on the selected lane, a bare
+    /// icon on the others'; lit while it's muted.
+    @ViewBuilder private func mute(_ pad: Pad, round: Bool) -> some View {
+        let action = { send(.mutePart(zone.part)) }
+        Group {
+            if round {
+                RoundIconButton(symbol: speaker, pad: pad, on: zone.muted, action: action)
+            } else {
+                IconButton(face: PadIcon(symbol: speaker, pad: pad, on: zone.muted), action: action)
+            }
         }
-        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.muted))
-        .mute(zone)
-    }
-
-    /// The same on another part's line: just the speaker, lit while muted.
-    private func muteIcon(_ pad: Pad) -> some View {
-        Button { send(.mutePart(zone.part)) } label: {
-            Image(systemName: speaker)
-                .font(.system(size: GoKeys.t(12), weight: .semibold))
-                .foregroundStyle(zone.muted ? pad.text : pad.dim)
-                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
         .mute(zone)
     }
 
     /// Plays the part only from MIDI on its channel, not the keys, or from
-    /// the keys again: a round outline like Mute's, filled while it's
-    /// MIDI only.
-    private func midiButton(_ pad: Pad) -> some View {
-        Button { send(.midiOnlyPart(zone.part)) } label: {
-            Image(systemName: Self.midi).font(.system(size: GoKeys.t(14), weight: .semibold))
+    /// the keys again; lit while it's MIDI only. Faded, not disabled, so
+    /// its tooltip still says why.
+    @ViewBuilder private func midi(_ pad: Pad, round: Bool) -> some View {
+        let action = { send(.midiOnlyPart(zone.part)) }
+        Group {
+            if round {
+                RoundIconButton(symbol: Symbol.midiOnly, pad: pad, on: zone.midiOnly, action: action)
+            } else {
+                IconButton(face: PadIcon(symbol: Symbol.midiOnly, pad: pad, on: zone.midiOnly), action: action)
+            }
         }
-        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.midiOnly))
-        // Faded, not disabled, so its tooltip still says why.
-        .opacity(midiAvailable ? 1 : GoKeys.off)
-        .midiOnly(zone)
-    }
-
-    /// The same on another part's line: just the plug, lit while MIDI only.
-    private func midiIcon(_ pad: Pad) -> some View {
-        Button { send(.midiOnlyPart(zone.part)) } label: {
-            Image(systemName: Self.midi)
-                .font(.system(size: GoKeys.t(12), weight: .semibold))
-                .foregroundStyle(zone.midiOnly ? pad.text : pad.dim)
-                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
         .opacity(midiAvailable ? 1 : GoKeys.off)
         .midiOnly(zone)
     }
@@ -380,30 +336,17 @@ struct ZoneLane: View {
     /// It can be switched: it's MIDI only, or another part has the keys.
     private var midiAvailable: Bool { zone.midiOnly || zone.canMidiOnly }
 
-    private static let midi = "cable.connector"
-
-    /// Solos the part, the only one heard, or unsolos it: a round outline
-    /// like Mute's, filled while it's soloed.
-    private func soloButton(_ pad: Pad) -> some View {
-        Button { send(.soloPart(zone.part)) } label: {
-            Image(systemName: "headphones").font(.system(size: GoKeys.t(14), weight: .semibold))
-        }
-        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.soloed))
-        .solo(zone)
-    }
-
-    /// The same on another part's line: just the headphones, lit while
+    /// Solos the part, the only one heard, or unsolos it; lit while it's
     /// soloed.
-    private func soloIcon(_ pad: Pad) -> some View {
-        Button { send(.soloPart(zone.part)) } label: {
-            Image(systemName: "headphones")
-                .font(.system(size: GoKeys.t(12), weight: .semibold))
-                .foregroundStyle(zone.soloed ? pad.text : pad.dim)
-                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                .contentShape(Rectangle())
+    @ViewBuilder private func solo(_ pad: Pad, round: Bool) -> some View {
+        let action = { send(.soloPart(zone.part)) }
+        Group {
+            if round {
+                RoundIconButton(symbol: Symbol.solo, pad: pad, on: zone.soloed, action: action)
+            } else {
+                IconButton(face: PadIcon(symbol: Symbol.solo, pad: pad, on: zone.soloed), action: action)
+            }
         }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
         .solo(zone)
     }
 
@@ -417,7 +360,7 @@ struct ZoneLane: View {
         #endif
     }
 
-    private var speaker: String { zone.muted ? "speaker.slash.fill" : "speaker.wave.2.fill" }
+    private var speaker: String { Symbol.mute(zone.muted) }
 
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)

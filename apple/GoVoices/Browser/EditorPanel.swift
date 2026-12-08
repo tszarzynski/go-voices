@@ -28,7 +28,7 @@ struct EditorPanel: View {
                     ForEach(editor.tabs, id: \.tab) { tab in
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(QuietButtonStyle(on: tab.selected))
-                            .help(tip(tab.tab.help(kit: editor.kit), "Click to show it."))
+                            .help(tip(tab.tab.help(kit: editor.kit), "\(Wording.tap) to show it."))
                             .accessibilityAddTraits(tab.selected ? .isSelected : [])
                     }
                 }
@@ -42,12 +42,9 @@ struct EditorPanel: View {
                 CompareButton(compare: editor.compare, send: send)
                 // Closed with Edit, on the lit lane.
                 let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
-                Button(tab.resetLabel(kit: editor.kit)) { send(.resetEditor) }
-                .help(tip(tab.resetHelp, "Click to reset them."))
-                .accessibilityLabel(tab.resetLabel(kit: editor.kit))
-                .buttonStyle(EditPadStyle())
-                .disabled(!editor.edited)
-                .inactive(!editor.edited)
+                ResetButton(title: tab.resetLabel(kit: editor.kit), what: tab.resetHelp, active: editor.edited) {
+                    send(.resetEditor)
+                }
             }
             .padding(GoKeys.page)
             .background(GoKeys.panel)
@@ -72,14 +69,14 @@ struct EditorPanel: View {
                             // Its layers or kit are edited in their own
                             // window.
                             if !editor.layersLine.isEmpty {
-                                EditorWindowCard(title: "Layers", icon: "square.3.layers.3d", line: editor.layersLine, open: "Open Layers Editor")
+                                EditorWindowCard(title: Wording.Window.layers, icon: "square.3.layers.3d", line: editor.layersLine, open: "Open \(Wording.Window.layers) Editor")
                             }
                             if !editor.kitLine.isEmpty {
-                                EditorWindowCard(title: "Drum Kit", icon: "square.grid.3x3", line: editor.kitLine, open: "Open Drum Kit Editor")
+                                EditorWindowCard(title: Wording.Window.kit, icon: "square.grid.3x3", line: editor.kitLine, open: "Open \(Wording.Window.kit) Editor")
                             }
                             #endif
                             // Its effect and sends are set in Effects.
-                            Card(title: "Effects", icon: "wand.and.rays") {
+                            Card(title: Wording.Window.effects, icon: Symbol.effects) {
                                 CardRow(title: editor.effects) {
                                     EffectsButton(send: send) { Text("Open Effects") }
                                         .buttonStyle(FlatButtonStyle())
@@ -118,8 +115,8 @@ struct ChangedContent: View, Equatable {
         } else {
             VStack(alignment: .leading, spacing: GoKeys.section) {
                 ChangedList(title: both ? "Part" : nil, rows: changes.part, send: send)
-                ChangedList(title: both ? "Layers" : nil, rows: changes.layers, send: send)
-                ChangedList(title: both ? "Drum Kit" : nil, rows: changes.kit, send: send)
+                ChangedList(title: both ? Wording.Window.layers : nil, rows: changes.layers, send: send)
+                ChangedList(title: both ? Wording.Window.kit : nil, rows: changes.kit, send: send)
             }
             .settingsRule()
         }
@@ -166,8 +163,8 @@ private struct ChangedRow: View {
             Spacer(minLength: GoKeys.gap)
             Text(row.text).goKeys(.readout, color: GoKeys.text)
             Button(action: reset) {
-                Image(systemName: "arrow.uturn.backward")
-                    .font(.system(size: GoKeys.t(11), weight: .bold))
+                Image(systemName: Symbol.reset)
+                    .icon(.control)
             }
             .buttonStyle(EditPadStyle(icon: true))
             .help(tip("\(row.label): \(row.text).", "\(Wording.tap) to put it back."))

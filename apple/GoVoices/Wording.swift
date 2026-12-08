@@ -10,6 +10,47 @@ enum Wording {
     static let repository = "https://github.com/tszarzynski/go-voices"
     /// The user guide, the docs site.
     static let guide = "https://tszarzynski.github.io/go-voices/"
+    /// The app's name.
+    static let appName = "Go:Voices"
+
+    /// The windows' names, in their title bars and wherever they're
+    /// opened from.
+    enum Window {
+        static let help = "Go:Voices Help"
+        static let effects = "Effects"
+        static let layers = "Layers"
+        static let kit = "Drum Kit"
+        static let looper = "Looper"
+        static let layersEditor = "Layers Editor"
+        static let kitEditor = "Drum Kit Editor"
+    }
+
+    /// The menus' items: one word for each thing done, the same in every
+    /// menu.
+    enum Item {
+        static let edit = "Edit"
+        static let rename = "Rename…"
+        static let duplicate = "Duplicate"
+        static let copyTo = "Copy to"
+        static let paste = "Paste"
+        static let reset = "Reset"
+        /// Takes it out of the song: a part, a route.
+        static let remove = "Remove"
+        /// Gone for good: a preset, a clip.
+        static let delete = "Delete"
+        static let on = "On"
+        static let mute = "Mute"
+        static let solo = "Solo"
+        static let midiOnly = "MIDI Only"
+        static let arm = "Arm"
+        static let overdub = "Overdub"
+        static let playOnce = "Play Once"
+        static let fromSound = "From Sound"
+        /// Every note on every part, now.
+        static let stopAllSound = "Stop All Sound"
+        static let save = "Save"
+        static let cancel = "Cancel"
+    }
 
     #if os(macOS)
     /// "Click" on the Mac, "Tap" elsewhere.
@@ -20,11 +61,17 @@ enum Wording {
     static let hover = "Hover over a knob"
     /// How to open a context menu, mid-sentence.
     static let menu = "right-click"
+    /// The same, starting a sentence.
+    static let menuFirst = "Right-click"
+    /// "clicking", mid-sentence.
+    static let tapping = "clicking"
     #else
     static let tap = "Tap"
     static let doubleTap = "Double-tap"
     static let hover = "With a trackpad, hover over a knob"
     static let menu = "touch and hold"
+    static let menuFirst = "Touch and hold"
+    static let tapping = "tapping"
     #endif
 
     /// On the Mac, how the keys step through the list; the clause is empty
@@ -39,6 +86,14 @@ enum Wording {
 
     /// `Channel 4`.
     static func channel(_ channel: UInt8) -> String { "Channel \(channel)" }
+
+    /// A length in bars: `1 bar`, `2 bars`.
+    static func bars(_ bars: Int) -> String { bars == 1 ? "1 bar" : "\(bars) bars" }
+
+    /// A switch's or a sound's state, off.
+    static let off = "Off"
+    /// Said of a setting or block changed from the sound's.
+    static let changed = "Changed"
 
     /// Under the step LFO's bars, and in their tooltip.
     static var drawSteps: String {
@@ -122,14 +177,14 @@ extension Tab {
         // How you play the part, kept with it; the sound's layers, reset
         // with each new sound; what's changed of both.
         case .part: "Part"
-        case .layers: "Layers"
+        case .layers: Wording.Window.layers
         case .changed: "Changes"
         }
     }
 
     /// Its name for a part playing a drum kit: Layers is its Kit tab.
     func label(kit: Bool) -> String {
-        kit && self == .layers ? "Drum Kit" : label
+        kit && self == .layers ? Wording.Window.kit : label
     }
 
     /// Its tooltip, for a part playing a drum kit.

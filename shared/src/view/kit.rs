@@ -2,6 +2,7 @@
 //! settings in cards.
 
 use super::*;
+use crate::words;
 use alloc::collections::BTreeSet;
 
 use crate::kit::{self, Kit, WAVES};
@@ -118,9 +119,12 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
     let envelope = |title, lead, times, levels| envelope_group(model, title, lead, times, levels);
     Vec::from([
         group("Sound", &[Level, Pan, Pitch, Fine]),
-        group("Filter", &[FilterType, Cutoff, Resonance, CutoffVelocity]),
+        group(
+            words::FILTER,
+            &[FilterType, Cutoff, Resonance, CutoffVelocity],
+        ),
         envelope(
-            "Amp envelope",
+            words::AMP_ENVELOPE,
             &[AmpVelocity],
             [AmpAttack, AmpDecay, AmpTime3, AmpRelease],
             [
@@ -132,7 +136,7 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
             ],
         ),
         envelope(
-            "Filter envelope",
+            words::FILTER_ENVELOPE,
             &[FilterDepth],
             [FilterAttack, FilterDecay, FilterTime3, FilterRelease],
             [
@@ -145,7 +149,7 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
             .map(Some),
         ),
         envelope(
-            "Pitch envelope",
+            words::PITCH_ENVELOPE,
             &[PitchDepth],
             [PitchAttack, PitchDecay, PitchTime3, PitchRelease],
             [
@@ -164,8 +168,8 @@ fn key_groups(model: &Model) -> Vec<GroupView> {
                 &[MuteGroup, AssignType, OneShot, EnvMode, VelocityControl],
             )
         },
-        group("Random", &[RandomPitch, RandomPan, AlternatePan]),
-        group("Sends", &[DryLevel, ChorusLevel, ReverbLevel]),
+        group(words::RANDOM, &[RandomPitch, RandomPan, AlternatePan]),
+        group(words::SENDS, &[DryLevel, ChorusLevel, ReverbLevel]),
     ])
 }
 
@@ -442,7 +446,7 @@ fn was_wave(model: &Model, key: u8, wave: u8) -> Option<(u16, u16)> {
 const fn card_of(control: KeyControl) -> &'static str {
     use KeyControl as K;
     match control {
-        K::FilterType | K::Cutoff | K::Resonance | K::CutoffVelocity => "Filter",
+        K::FilterType | K::Cutoff | K::Resonance | K::CutoffVelocity => words::FILTER,
         K::AmpVelocity
         | K::AmpAttack
         | K::AmpDecay
@@ -450,7 +454,7 @@ const fn card_of(control: KeyControl) -> &'static str {
         | K::AmpRelease
         | K::AmpLevel1
         | K::AmpLevel2
-        | K::AmpSustain => "Amp envelope",
+        | K::AmpSustain => words::AMP_ENVELOPE,
         K::FilterDepth
         | K::FilterAttack
         | K::FilterDecay
@@ -460,7 +464,7 @@ const fn card_of(control: KeyControl) -> &'static str {
         | K::FilterLevel1
         | K::FilterLevel2
         | K::FilterSustain
-        | K::FilterLevel4 => "Filter envelope",
+        | K::FilterLevel4 => words::FILTER_ENVELOPE,
         K::PitchDepth
         | K::PitchAttack
         | K::PitchDecay
@@ -470,10 +474,10 @@ const fn card_of(control: KeyControl) -> &'static str {
         | K::PitchLevel1
         | K::PitchLevel2
         | K::PitchLevel3
-        | K::PitchLevel4 => "Pitch envelope",
+        | K::PitchLevel4 => words::PITCH_ENVELOPE,
         K::MuteGroup | K::AssignType | K::OneShot | K::EnvMode | K::VelocityControl => "Hits",
-        K::RandomPitch | K::RandomPan | K::AlternatePan => "Random",
-        K::DryLevel | K::ChorusLevel | K::ReverbLevel => "Sends",
+        K::RandomPitch | K::RandomPan | K::AlternatePan => words::RANDOM,
+        K::DryLevel | K::ChorusLevel | K::ReverbLevel => words::SENDS,
         _ => "Sound",
     }
 }

@@ -30,6 +30,7 @@ mod parts;
 mod roland;
 pub mod settings;
 mod view;
+pub mod words;
 
 pub use app::{
     Answer, ClipView, ClockView, DEFAULT_SOUND, Effect, Event, GoVoices, LOOP_DELAY_MS, LoopEvent,

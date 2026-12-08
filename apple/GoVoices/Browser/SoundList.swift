@@ -103,7 +103,7 @@ struct PresetList: View {
         .accessibilityAddTraits(preset.current ? .isSelected : [])
         // Rename — what it holds — Delete.
         .contextMenu {
-            Button("Rename…") {
+            Button(Wording.Item.rename) {
                 name = preset.name
                 renaming = preset.id
             }
@@ -113,7 +113,7 @@ struct PresetList: View {
                 Button("Revert to Saved") { send(.revert) }
             }
             Divider()
-            Button("Delete", role: .destructive) { send(.deletePreset(preset.id)) }
+            Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(preset.id)) }
         }
     }
 }

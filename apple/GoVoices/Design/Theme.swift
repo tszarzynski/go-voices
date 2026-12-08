@@ -144,7 +144,7 @@ enum GoKeys {
     }
 }
 
-private let fontLog = Logger(subsystem: "com.tszarzynski.govoices", category: "fonts")
+private let fontLog = Logger(goVoices: "fonts")
 
 extension Color {
     init(hex: UInt32) {
@@ -277,6 +277,10 @@ enum GoKeysText {
     case tick
     /// A quiet button's words, as they are: not caps, not a readout.
     case button
+    /// The selected part's sound, large: on its lane and over its editors.
+    case part
+    /// The app's name, in About.
+    case display
 
     @MainActor var font: Font {
         switch self {
@@ -289,6 +293,8 @@ enum GoKeysText {
         case .readout: .ui(11, relativeTo: .caption, family: GoKeys.readoutFace)
         case .tick: .ui(10, weight: .bold, relativeTo: .caption2, family: GoKeys.labelFace)
         case .button: .ui(12, weight: .medium, relativeTo: .caption)
+        case .part: .ui(21, weight: .semibold, relativeTo: .title3)
+        case .display: .ui(26, weight: .bold, relativeTo: .title, family: GoKeys.labelFace)
         }
     }
 
@@ -296,7 +302,31 @@ enum GoKeysText {
         switch self {
         case .label: 0.6
         case .title: 1.2
-        case .row, .name, .heading, .detail, .readout, .tick, .button: 0
+        case .row, .name, .heading, .detail, .readout, .tick, .button, .part, .display: 0
+        }
+    }
+}
+
+/// Icon sizes: every symbol is one of these.
+enum GoKeysIcon {
+    /// In a round button: a selected lane's Mute, Record.
+    case round
+    /// An icon that's a button on its own: a lane's Mute, a card's power,
+    /// Back; and a card's or block's heading icon.
+    case control
+    /// Beside words, as part of them: the search glass, a place's icon,
+    /// a recording slot's dot.
+    case inline
+    /// A small mark: a disclosure chevron, an arrow, a play mark, a close
+    /// cross.
+    case mark
+
+    @MainActor var font: Font {
+        switch self {
+        case .round: .system(size: GoKeys.t(14), weight: .semibold)
+        case .control: .system(size: GoKeys.t(12), weight: .semibold)
+        case .inline: .system(size: GoKeys.t(11))
+        case .mark: .system(size: GoKeys.t(9), weight: .bold)
         }
     }
 }
@@ -306,8 +336,19 @@ extension Text {
     init(caps text: String) { self.init(text.uppercased()) }
 
     @MainActor func goKeys(_ role: GoKeysText, color: Color = GoKeys.text) -> some View {
-        font(role.font)
-            .tracking(role.tracking)
-            .foregroundStyle(color)
+        goKeysType(role).foregroundStyle(color)
+    }
+}
+
+extension View {
+    /// A text role's type, its colour left to what's round it: a pad's
+    /// or a button style's.
+    @MainActor func goKeysType(_ role: GoKeysText) -> some View {
+        font(role.font).tracking(role.tracking)
+    }
+
+    /// A symbol at one of the icon sizes.
+    @MainActor func icon(_ size: GoKeysIcon) -> some View {
+        font(size.font)
     }
 }

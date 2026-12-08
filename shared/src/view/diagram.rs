@@ -1,5 +1,6 @@
 //! The Layers tab's diagram: the layer pads, the blocks and what moves what.
 
+use crate::words;
 use core::borrow::Borrow;
 
 #[allow(
@@ -120,7 +121,7 @@ fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
         RoutePart::Amount(n) => (format!("Amount {}", n + 1), Vec::new(), -63, 63),
         RoutePart::Switch { layer, .. } => (
             format!("Layer {}", layer + 1),
-            ["Off", "On", "Reverse"]
+            [words::OFF, words::ON, words::REVERSE]
                 .into_iter()
                 .zip(0..)
                 .map(|(label, value)| choice(value, label.into()))
@@ -496,7 +497,7 @@ impl<'a> Diagram<'a> {
                 } else {
                     layers::wave_name(self.model, layer)
                 },
-                self.notable(&[("Gain", LayerControl::WaveGain, "0 dB")])
+                self.notable(&[(words::GAIN, LayerControl::WaveGain, "0 dB")])
                     .into_iter()
                     .chain((self.value(LayerControl::FxmSwitch) == 1).then(|| "FXM on".into()))
                     .collect(),
@@ -517,7 +518,7 @@ impl<'a> Diagram<'a> {
                     .into_iter()
                     .chain(self.notable(&[
                         ("Env", LayerControl::PitchDepth, "0"),
-                        ("Key follow", LayerControl::PitchKeyfollow, "+100"),
+                        (words::KEY_FOLLOW, LayerControl::PitchKeyfollow, "+100"),
                     ]))
                     .collect(),
                 self.moved_by(Section::Pitch),
@@ -530,7 +531,7 @@ impl<'a> Diagram<'a> {
                     Vec::new()
                 } else {
                     self.notable(&[
-                        ("Cutoff", LayerControl::Cutoff, ""),
+                        (words::CUTOFF, LayerControl::Cutoff, ""),
                         ("Reso", LayerControl::Resonance, "0"),
                         ("Env", LayerControl::FilterDepth, "0"),
                     ])
@@ -544,7 +545,7 @@ impl<'a> Diagram<'a> {
                 ..self.block(
                     Section::Amp,
                     format!("Level {}", self.text(LayerControl::Level)),
-                    self.notable(&[("Pan", LayerControl::Pan, "C")]),
+                    self.notable(&[(words::PAN, LayerControl::Pan, "C")]),
                     self.moved_by(Section::Amp),
                     Vec::new(),
                 )
@@ -571,7 +572,7 @@ impl<'a> Diagram<'a> {
         self.block(
             lfo.section,
             self.text(lfo.wave),
-            self.notable(&[("Rate", lfo.rate, "")]),
+            self.notable(&[(words::RATE, lfo.rate, "")]),
             listed("moves", &names, " · "),
             self.moved(lfo),
         )
@@ -735,7 +736,7 @@ const LFOS: [Lfo; 2] = [
 /// pan is the amp's block).
 const DEPTH_TARGETS: [Section; 4] = [Section::Pitch, Section::Filter, Section::Amp, Section::Amp];
 
-const DEPTH_NAMES: [&str; 4] = ["Pitch", "Filter", "Amp", "Pan"];
+const DEPTH_NAMES: [&str; 4] = [words::PITCH, words::FILTER, words::AMP, words::PAN];
 
 /// What a block says of a setting that's not the same on every layer
 /// edited at once.

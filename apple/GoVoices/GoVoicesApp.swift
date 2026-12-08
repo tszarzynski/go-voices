@@ -22,7 +22,7 @@ struct GoVoicesApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Go:Voices") {
+        WindowGroup(Wording.appName) {
             BrowserScreen(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
                 #if os(iOS)
@@ -61,20 +61,20 @@ struct GoVoicesApp: App {
             }
             CommandGroup(before: .windowList) {
                 // The part being edited's: a kit's, or a sound's layers.
-                OpenWindowButton(title: core.view.editingKit ? "Drum Kit Editor" : "Layers Editor", id: EditorWindow.id)
+                OpenWindowButton(title: core.view.editingKit ? Wording.Window.kitEditor : Wording.Window.layersEditor, id: EditorWindow.id)
                     .keyboardShortcut("l", modifiers: .command)
-                OpenWindowButton(title: "Looper", id: LooperWindow.id)
+                OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                 Divider()
             }
             CommandMenu("Keyboard") {
                 // For notes that hang: every channel, at once.
-                Button("Stop All Sound") { core.update(.stopAll) }
+                Button(Wording.Item.stopAllSound) { core.update(.stopAll) }
                     .keyboardShortcut(".", modifiers: .command)
             }
             CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
             CommandGroup(replacing: .help) {
-                OpenWindowButton(title: "Go:Voices Help", id: "help")
+                OpenWindowButton(title: Wording.Window.help, id: "help")
                     .keyboardShortcut("?", modifiers: .command)
             }
         }
@@ -91,7 +91,7 @@ struct GoVoicesApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
 
-        Window("Effects", id: EffectsWindow.id) {
+        Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }
@@ -103,13 +103,13 @@ struct GoVoicesApp: App {
         }
         .defaultSize(width: 1080, height: 780)
 
-        Window("Looper", id: LooperWindow.id) {
+        Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1100, height: 620)
 
-        Window("Go:Voices Help", id: "help") {
+        Window(Wording.Window.help, id: "help") {
             HelpView()
                 // Opens as wide as its cards and their margins, at the text
                 // size in use.

@@ -2,6 +2,7 @@
 //! and their groups, the Sound tab's, and each setting's name and tooltip.
 //! Where the settings are and how they're written is [`super`]'s.
 
+use crate::words;
 use alloc::{format, string::String};
 
 use facet::Facet;
@@ -57,15 +58,15 @@ impl Section {
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            Self::Wave => "Wave",
-            Self::Pitch => "Pitch",
-            Self::Filter => "Filter",
-            Self::Amp => "Amp",
+            Self::Wave => words::WAVE,
+            Self::Pitch => words::PITCH,
+            Self::Filter => words::FILTER,
+            Self::Amp => words::AMP,
             Self::Lfo1 => "LFO 1",
             Self::Lfo2 => "LFO 2",
             Self::Step => "Step LFO",
-            Self::Mix => "Mix",
-            Self::Modulation => "Modulation",
+            Self::Mix => words::MIX,
+            Self::Modulation => words::MODULATION,
         }
     }
 
@@ -110,7 +111,7 @@ impl Section {
                     &[C::Coarse, C::Fine, C::RandomPitch, C::PitchKeyfollow],
                 ),
                 (
-                    "Envelope",
+                    words::ENVELOPE,
                     &[
                         C::PitchLevel0,
                         C::PitchAttack,
@@ -124,12 +125,12 @@ impl Section {
                     ],
                 ),
                 (
-                    "Envelope response",
+                    words::ENVELOPE_RESPONSE,
                     &[C::PitchDepth, C::PitchVelocity, C::PitchTimeKeyfollow],
                 ),
             ],
             Self::Filter => &[
-                ("Tone", &[C::FilterType, C::Cutoff, C::Resonance]),
+                (words::TONE, &[C::FilterType, C::Cutoff, C::Resonance]),
                 (
                     "Keys & velocity",
                     &[
@@ -140,7 +141,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Envelope",
+                    words::ENVELOPE,
                     &[
                         C::FilterLevel0,
                         C::FilterAttack,
@@ -154,7 +155,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Envelope response",
+                    words::ENVELOPE_RESPONSE,
                     &[
                         C::FilterDepth,
                         C::FilterEnvVelocity,
@@ -167,12 +168,12 @@ impl Section {
             Self::Amp => &[
                 ("Loudness", &[C::Level, C::AmpVelocity, C::AmpVelocityCurve]),
                 (
-                    "Pan",
+                    words::PAN,
                     &[C::Pan, C::PanKeyfollow, C::RandomPan, C::AlternatePan],
                 ),
-                ("Sends", &[C::DryLevel, C::ChorusLevel, C::ReverbLevel]),
+                (words::SENDS, &[C::DryLevel, C::ChorusLevel, C::ReverbLevel]),
                 (
-                    "Envelope",
+                    words::ENVELOPE,
                     &[
                         C::AmpAttack,
                         C::AmpLevel1,
@@ -184,7 +185,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Envelope response",
+                    words::ENVELOPE_RESPONSE,
                     &[C::EnvMode, C::AmpAttackVelocity, C::AmpTimeKeyfollow],
                 ),
                 ("Bias", &[C::BiasLevel, C::BiasPosition, C::BiasDirection]),
@@ -211,7 +212,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Moves",
+                    words::MOVES,
                     &[C::Lfo1Pitch, C::Lfo1Filter, C::Lfo1Amp, C::Lfo1Pan],
                 ),
             ],
@@ -236,7 +237,7 @@ impl Section {
                     ],
                 ),
                 (
-                    "Moves",
+                    words::MOVES,
                     &[C::Lfo2Pitch, C::Lfo2Filter, C::Lfo2Amp, C::Lfo2Pan],
                 ),
             ],
@@ -291,7 +292,7 @@ impl Section {
                 ),
             ],
             Self::Modulation => &[(
-                "Moves",
+                words::MOVES,
                 &[
                     C::ModTarget1,
                     C::ModAmount1,
@@ -574,23 +575,23 @@ impl LayerControl {
     #[expect(clippy::too_many_lines, reason = "a word or two for each setting")]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Switch => "On",
+            Self::Switch => words::ON,
             // In the Bias card: Roland's Bias Level.
-            Self::Level | Self::BiasLevel => "Level",
+            Self::Level | Self::BiasLevel => words::LEVEL,
             Self::DryLevel => "Dry",
-            Self::ChorusLevel => "Chorus",
-            Self::ReverbLevel => "Reverb",
+            Self::ChorusLevel => words::CHORUS,
+            Self::ReverbLevel => words::REVERB,
             // In their cards, Pan and Bias: Roland's Bias Position.
             Self::Pan | Self::BiasPosition => "Position",
-            Self::Lfo1Pan | Self::Lfo2Pan => "Pan",
-            Self::Coarse => "Coarse",
-            Self::Fine => "Fine",
-            Self::FilterType => "Type",
-            Self::Cutoff => "Cutoff",
-            Self::Resonance => "Resonance",
-            Self::FilterDepth | Self::FxmDepth | Self::PitchDepth => "Depth",
-            Self::FilterAttack | Self::AmpAttack | Self::PitchAttack => "Attack",
-            Self::FilterDecay | Self::AmpDecay | Self::PitchDecay => "Decay",
+            Self::Lfo1Pan | Self::Lfo2Pan => words::PAN,
+            Self::Coarse => words::COARSE,
+            Self::Fine => words::FINE,
+            Self::FilterType => words::TYPE,
+            Self::Cutoff => words::CUTOFF,
+            Self::Resonance => words::RESONANCE,
+            Self::FilterDepth | Self::FxmDepth | Self::PitchDepth => words::DEPTH,
+            Self::FilterAttack | Self::AmpAttack | Self::PitchAttack => words::ATTACK,
+            Self::FilterDecay | Self::AmpDecay | Self::PitchDecay => words::DECAY,
             Self::PitchTime3 | Self::FilterTime3 | Self::AmpTime3 => "Decay 2",
             Self::PitchLevel2 | Self::FilterLevel2 | Self::AmpLevel2 => "Break",
             Self::EnvMode => "Held note",
@@ -599,16 +600,16 @@ impl LayerControl {
             Self::PortamentoType => "Glide by",
             Self::PortamentoStart => "Glide from",
             Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => "Sustain",
-            Self::FilterRelease | Self::AmpRelease | Self::PitchRelease => "Release",
-            Self::Lfo1Wave | Self::Lfo2Wave => "Wave",
-            Self::Lfo1Rate | Self::Lfo2Rate => "Rate",
-            Self::Lfo1Delay | Self::Lfo2Delay => "Delay",
+            Self::FilterRelease | Self::AmpRelease | Self::PitchRelease => words::RELEASE,
+            Self::Lfo1Wave | Self::Lfo2Wave => words::WAVE,
+            Self::Lfo1Rate | Self::Lfo2Rate => words::RATE,
+            Self::Lfo1Delay | Self::Lfo2Delay => words::DELAY,
             // In its card, Delayed start: Roland's Tone Delay Time.
-            Self::DelayTime => "Time",
+            Self::DelayTime => words::TIME,
             // Their depths, by what they move, as synths name them.
-            Self::Lfo1Pitch | Self::Lfo2Pitch => "Pitch",
-            Self::Lfo1Filter | Self::Lfo2Filter => "Filter",
-            Self::Lfo1Amp | Self::Lfo2Amp => "Amp",
+            Self::Lfo1Pitch | Self::Lfo2Pitch => words::PITCH,
+            Self::Lfo1Filter | Self::Lfo2Filter => words::FILTER,
+            Self::Lfo1Amp | Self::Lfo2Amp => words::AMP,
             Self::KeyLow => "Lowest",
             Self::KeyHigh => "Highest",
             Self::VelocityLow => "Softest",
@@ -618,14 +619,14 @@ impl LayerControl {
             Self::VelocityFadeLow => "Soft fade",
             Self::VelocityFadeHigh => "Hard fade",
             // In the Pan card, the pan's: Roland's Pan Keyfollow.
-            Self::CutoffKeyfollow | Self::PitchKeyfollow | Self::PanKeyfollow => "Key follow",
+            Self::CutoffKeyfollow | Self::PitchKeyfollow | Self::PanKeyfollow => words::KEY_FOLLOW,
             // In the filter's Keys & velocity card, the cutoff's.
             Self::CutoffVelocity
             | Self::AmpVelocity
             | Self::PitchVelocity
-            | Self::FilterEnvVelocity => "Velocity",
+            | Self::FilterEnvVelocity => words::VELOCITY,
             Self::ResonanceVelocity => "Reso velocity",
-            Self::FollowsModulation => "Modulation",
+            Self::FollowsModulation => words::MODULATION,
             // Each amount beside its target, numbered as it.
             Self::ModTarget1 => "Target 1",
             Self::ModTarget2 => "Target 2",
@@ -636,7 +637,7 @@ impl LayerControl {
             Self::ModAmount3 => "Amount 3",
             Self::ModAmount4 => "Amount 4",
             // In the Pan card, Roland's Random Pan Depth.
-            Self::RandomPitch | Self::RandomPan => "Random",
+            Self::RandomPitch | Self::RandomPan => words::RANDOM,
             Self::FxmSwitch => "FXM",
             Self::FxmColor => "Colour",
             Self::Lfo1FadeMode | Self::Lfo2FadeMode => "Fade",
@@ -666,10 +667,10 @@ impl LayerControl {
             Self::Booster34 => "Boost 3 & 4",
             Self::VelocityControl => "Velocity layers",
             Self::StretchTune => "Stretch tuning",
-            Self::WaveGain => "Gain",
+            Self::WaveGain => words::GAIN,
             Self::PitchLevel0 | Self::FilterLevel0 => "Start",
-            Self::DelayMode => "Mode",
-            Self::PitchLevel1 | Self::FilterLevel1 | Self::AmpLevel1 => "Peak",
+            Self::DelayMode => words::MODE,
+            Self::PitchLevel1 | Self::FilterLevel1 | Self::AmpLevel1 => words::PEAK,
             Self::PitchLevel4 | Self::FilterLevel4 => "End",
             Self::PitchTimeKeyfollow | Self::FilterTimeKeyfollow | Self::AmpTimeKeyfollow => {
                 "Time follow"

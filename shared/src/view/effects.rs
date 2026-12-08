@@ -2,17 +2,18 @@
 //! keyboard effect after them, the chorus and reverb, and the settings of
 //! whichever is picked.
 
+use super::*;
 #[allow(
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
 )]
-use super::*;
+use crate::words;
 
 /// The part's settings the sheet shows: its effect, then its sends.
 const PART_CONTROLS: [Control; 3] = [Control::Effect, Control::ReverbSend, Control::ChorusSend];
 
 /// The card an effect's level, balance and sends are in.
-const OUTPUT: &str = "Output";
+const OUTPUT: &str = words::OUTPUT;
 
 /// Effect 3's line on its block: the keyboard's own Func + red pads
 /// change it.
@@ -106,8 +107,8 @@ fn sends(model: &Model, index: usize) -> String {
 /// `Reverb`, for its send.
 const fn send_name(control: Control) -> &'static str {
     match control {
-        Control::ChorusSend => "Chorus",
-        _ => "Reverb",
+        Control::ChorusSend => words::CHORUS,
+        _ => words::REVERB,
     }
 }
 
@@ -226,7 +227,7 @@ fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
         summary: if on {
             kind.text(model.value(kind))
         } else {
-            "Off".into()
+            words::OFF.into()
         },
         detail: if on {
             format!("Level {}", level.text(model.value(level)))
@@ -287,7 +288,7 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
             &PART_CONTROLS[..1],
         ),
         card(
-            "Sends".into(),
+            words::SENDS.into(),
             "How much of the part reaches the reverb and chorus.",
             &PART_CONTROLS[1..],
         ),
@@ -339,11 +340,13 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
             // LFO's.
             if title == PATTERN {
                 let (note, from) = match kind.map(|kind| kind.name) {
-                    Some("Step pan") => (
+                    Some(words::STEP_PAN) => (
                         "Where each step sits, in turn: above the line right, below it left.",
                         64,
                     ),
-                    Some("Step filter") => ("How far the filter opens at each step, in turn.", 0),
+                    Some(words::STEP_FILTER) => {
+                        ("How far the filter opens at each step, in turn.", 0)
+                    }
                     _ => ("How loud each slice of the sound is, in turn.", 0),
                 };
                 GroupView {
@@ -360,7 +363,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     if let Some(kind) = kind {
         let at = cards
             .iter()
-            .position(|card| matches!(card.title.as_str(), "EQ" | OUTPUT))
+            .position(|card| matches!(card.title.as_str(), words::EQ | OUTPUT))
             .unwrap_or(cards.len());
         cards.insert(at, controls_card(model, unit, kind));
     }
@@ -422,7 +425,7 @@ fn controls_card(model: &Model, unit: Unit, kind: &EffectType) -> GroupView {
 fn control_target_view(model: &Model, unit: Unit, n: u8, kind: &EffectType) -> ControlView {
     let control = Control::EffectControlTarget(unit, n);
     let value = model.value(control);
-    let choices: Vec<ChoiceView> = iter::once("Off")
+    let choices: Vec<ChoiceView> = iter::once(words::OFF)
         .chain(kind.controls().iter().copied())
         .zip(0..)
         .map(|(label, value)| ChoiceView {
@@ -459,7 +462,7 @@ fn effect_setting_view(
     // Two choices that aren't off and on (White, Pink): both shown, as
     // one pad naming only the value picked doesn't say what else there is.
     let kind = match param.names() {
-        [first, second] if (*first, *second) != ("Off", "On") => ControlKind::Choices,
+        [first, second] if (*first, *second) != (words::OFF, words::ON) => ControlKind::Choices,
         _ => kind(named, value, false),
     };
     ControlView {

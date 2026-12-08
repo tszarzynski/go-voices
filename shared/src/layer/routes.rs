@@ -1,6 +1,7 @@
 //! The red pad's modulation route: where it is, its places, and which layers follow it.
 
 use super::*;
+use crate::words;
 
 /// Whether layer `layer` follows the sound's modulation route: its switches
 /// for it on, and the route given a source.
@@ -89,7 +90,7 @@ pub fn in_modulation((block, index): Place) -> bool {
 #[must_use]
 pub fn source_name(source: u8) -> String {
     match source {
-        0 => "Off".into(),
+        0 => words::OFF.into(),
         1 | 98 => "Red pad".into(),
         11 => "Expression (CC 11)".into(),
         64 => "Pedal (CC 64)".into(),
@@ -98,14 +99,14 @@ pub fn source_name(source: u8) -> String {
         97 | 99 => "Aftertouch".into(),
         100 => "CC 2".into(),
         101 => "CC 4".into(),
-        102 => "Velocity".into(),
-        103 => "Key follow".into(),
+        102 => words::VELOCITY.into(),
+        103 => words::KEY_FOLLOW.into(),
         104 => "Tempo".into(),
         105 => "LFO 1".into(),
         106 => "LFO 2".into(),
-        107 => "Pitch envelope".into(),
-        108 => "Filter envelope".into(),
-        109 => "Amp envelope".into(),
+        107 => words::PITCH_ENVELOPE.into(),
+        108 => words::FILTER_ENVELOPE.into(),
+        109 => words::AMP_ENVELOPE.into(),
         _ => format!("Source {source}"),
     }
 }

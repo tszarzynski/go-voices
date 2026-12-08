@@ -50,7 +50,7 @@ struct LayersContent: View {
                     }
                     if layers.routeFree {
                         Button("Add Route") { send(.addRoute) }
-                            .help(tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "Click to add one."))
+                            .help(tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "\(Wording.tap) to add one."))
                     }
                 }
             }

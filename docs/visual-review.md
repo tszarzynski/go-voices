@@ -266,3 +266,20 @@ Arm, Record, Capture, Overdub, Stop and Mute have only tooltips. Arm (radio wave
 3. **First-pass leftovers:** menus and naming, the colour rule written down, text tokens.
 4. **IA moves:** Timing into Keyboard Settings, P-6 status pill.
 5. **Decide first:** EDIT outline or filled (A4); defaults on every row or not (B2); labels under the round buttons.
+
+## Components and constants (third pass)
+
+One place for each thing said or drawn more than once.
+
+- **Core words**: `shared/src/words.rs`. Every label said in three or more places (130 of them: settings, effect types, `From sound`). Values and units stay in their tables.
+- **App words**: `Wording`. App and window names (`Wording.Window`), menu items (`Wording.Item`: Reset, Rename…, Remove, Delete, Mute…), `bars(n)`, Off, Changed. Hints use `Wording.tap`, `doubleTap`, `menu`, `menuFirst`, `tapping`, never "Click".
+- **Symbols**: `Symbol`. One symbol per meaning (Mute, Solo, MIDI Only, Arm, Record, Capture, Effects, Back…).
+- **Type**: every text is a `GoKeysText` role (`.part` for the large lane name, `.display` for About), set with `.goKeys(role, color:)` or `.goKeysType(role)` inside styled buttons. No `.font(.ui(…))` outside Theme.
+- **Icons**: every symbol is a `GoKeysIcon` size: `.round` 14, `.control` 12, `.inline` 11, `.mark` 9. No `.font(.system(size:))` outside Theme.
+- **Components**:
+  - `PartHeading` (`[1]`, sound, category; large or one line; on a pad or the page): parts map, looper, editor windows.
+  - `RoundIconButton` and `IconButton` / `PadIcon`: every round and bare icon button.
+  - `MenuToggle` / `MenuChoice`: every ticked menu item.
+  - `nameAlert`: every naming dialog.
+  - `ResetButton`: every Reset All pad, faded with its reason when there's nothing to reset.
+  - `WaveStepper`: the layer's and the drum key's wave.

@@ -53,22 +53,22 @@ struct Knob: View {
                 .contextMenu {
                     // Leaving it to the sound: a choice of its own, not a turn.
                     if let sound = control.soundValue {
-                        MenuToggle("From Sound", on: isSound) { if !isSound { set(sound) } }
+                        MenuToggle(Wording.Item.fromSound, on: isSound) { if !isSound { set(sound) } }
                         Divider()
                     }
-                    Button("Reset", action: reset)
+                    Button(Wording.Item.reset, action: reset)
                 }
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .help(control.tooltip(isSound
-                ? "Drag up or down to set your own, with ⇧ for finer; or click it and use ↑ and ↓. "
-                    + "Double-click to put it back."
+                ? "Drag up or down to set your own, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
+                    + "\(Wording.doubleTap) to put it back."
                 : control.soundValue == nil
-                ? "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
-                    + "Double-click to put it back."
-                : "Drag up or down to change it, with ⇧ for finer; or click it and use ↑ and ↓. "
-                    + "Double-click to put it back; right-click for From Sound."))
+                ? "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
+                    + "\(Wording.doubleTap) to put it back."
+                : "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
+                    + "\(Wording.doubleTap) to put it back; \(Wording.menu) for From Sound."))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -209,7 +209,7 @@ struct ChoiceCell: View {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
                 .buttonStyle(EditPadStyle(on: on))
-                .help(control.tooltip("Click to switch."))
+                .help(control.tooltip("\(Wording.tap) to switch."))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             case .choices where control.isVelocityCurve:
@@ -225,8 +225,8 @@ struct ChoiceCell: View {
                         }
                     }
                     .fixedSize()
-                    .help(control.tooltip("Click to choose."))
-                    FlatMenu(title: control.text, label: control.label, help: control.tooltip("Click to choose.")) {
+                    .help(control.tooltip("\(Wording.tap) to choose."))
+                    FlatMenu(title: control.text, label: control.label, help: control.tooltip("\(Wording.tap) to choose.")) {
                         // A long list (an effect's types) under headings:
                         // each run of one group as a section.
                         ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
@@ -285,7 +285,7 @@ struct ChoiceCell: View {
                 .buttonStyle(EditPadStyle())
                 .disabled(next(1) == nil)
         }
-        .help(control.tooltip("Click − or + to step it."))
+        .help(control.tooltip("\(Wording.tap) − or + to step it."))
         .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
     }
 }

@@ -19,6 +19,7 @@
 //! delay, which they lack, and the six after it, from the Parameter
 //! Guide's lists.
 
+use crate::words;
 use alloc::{format, string::String, vec::Vec};
 
 use crate::codec;
@@ -123,7 +124,7 @@ const RATE_WHILE_NOTE: i16 = 20;
 const TIME_WHILE_NOTE: i16 = 500;
 
 const WAVES: &[&str] = &["Triangle", "Square", "Sine", "Saw up", "Saw down"];
-const OFF_ON: &[&str] = &["Off", "On"];
+const OFF_ON: &[&str] = &[words::OFF, words::ON];
 const VOWELS: &[&str] = &["a", "e", "i", "o", "u"];
 /// Nearest the speaker first.
 const MIC_DISTANCES: &[&str] = &["1", "2", "3"];
@@ -131,7 +132,7 @@ const MIC_DISTANCES: &[&str] = &["1", "2", "3"];
 const SPEAKERS: &[&str] = &[
     "Small 1",
     "Small 2",
-    "Middle",
+    words::MIDDLE,
     "JC-120",
     "Built-in 1",
     "Built-in 2",
@@ -146,24 +147,80 @@ const SPEAKERS: &[&str] = &[
     "2-Stack",
     "3-Stack",
 ];
-const NORMAL_INVERT: &[&str] = &["Normal", "Invert"];
+const NORMAL_INVERT: &[&str] = &[words::NORMAL, "Invert"];
 const AMPS: &[&str] = &["Small", "Built-in", "2-stack", "3-stack"];
-const FILTER_OFF_LOW_HIGH: &[&str] = &["Off", "Low pass", "High pass"];
+const FILTER_OFF_LOW_HIGH: &[&str] = &[words::OFF, words::LOW_PASS, words::HIGH_PASS];
 const OUTPUT_MODES: &[&str] = &["Speakers", "Headphones"];
 const LOFI: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 /// 16 Hz to 15 kHz in third-octaves, then none: a low pass's cutoffs.
 const THIRDS_BYPASS: &[&str] = &[
-    "16 Hz", "20 Hz", "25 Hz", "31.5 Hz", "40 Hz", "50 Hz", "63 Hz", "80 Hz", "100 Hz", "125 Hz",
-    "160 Hz", "200 Hz", "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz", "1000 Hz",
-    "1250 Hz", "1600 Hz", "2000 Hz", "2500 Hz", "3150 Hz", "4000 Hz", "5000 Hz", "6300 Hz",
-    "8000 Hz", "10000 Hz", "12500 Hz", "15000 Hz", "Bypass",
+    "16 Hz",
+    "20 Hz",
+    "25 Hz",
+    "31.5 Hz",
+    "40 Hz",
+    "50 Hz",
+    "63 Hz",
+    "80 Hz",
+    "100 Hz",
+    "125 Hz",
+    "160 Hz",
+    "200 Hz",
+    "250 Hz",
+    "315 Hz",
+    "400 Hz",
+    "500 Hz",
+    "630 Hz",
+    "800 Hz",
+    "1000 Hz",
+    "1250 Hz",
+    "1600 Hz",
+    "2000 Hz",
+    "2500 Hz",
+    "3150 Hz",
+    "4000 Hz",
+    "5000 Hz",
+    "6300 Hz",
+    "8000 Hz",
+    "10000 Hz",
+    "12500 Hz",
+    "15000 Hz",
+    words::BYPASS,
 ];
 /// None, then 16 Hz to 15 kHz in third-octaves: a high pass's cutoffs.
 const BYPASS_THIRDS: &[&str] = &[
-    "Bypass", "16 Hz", "20 Hz", "25 Hz", "31.5 Hz", "40 Hz", "50 Hz", "63 Hz", "80 Hz", "100 Hz",
-    "125 Hz", "160 Hz", "200 Hz", "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz",
-    "1000 Hz", "1250 Hz", "1600 Hz", "2000 Hz", "2500 Hz", "3150 Hz", "4000 Hz", "5000 Hz",
-    "6300 Hz", "8000 Hz", "10000 Hz", "12500 Hz", "15000 Hz",
+    words::BYPASS,
+    "16 Hz",
+    "20 Hz",
+    "25 Hz",
+    "31.5 Hz",
+    "40 Hz",
+    "50 Hz",
+    "63 Hz",
+    "80 Hz",
+    "100 Hz",
+    "125 Hz",
+    "160 Hz",
+    "200 Hz",
+    "250 Hz",
+    "315 Hz",
+    "400 Hz",
+    "500 Hz",
+    "630 Hz",
+    "800 Hz",
+    "1000 Hz",
+    "1250 Hz",
+    "1600 Hz",
+    "2000 Hz",
+    "2500 Hz",
+    "3150 Hz",
+    "4000 Hz",
+    "5000 Hz",
+    "6300 Hz",
+    "8000 Hz",
+    "10000 Hz",
+    "12500 Hz",
+    "15000 Hz",
 ];
 
 const fn param(label: &'static str, slot: u8, scale: Scale, default: i16) -> Param {
@@ -176,7 +233,7 @@ const fn param(label: &'static str, slot: u8, scale: Scale, default: i16) -> Par
 }
 
 const fn level(slot: u8) -> Param {
-    param("Level", slot, Scale::Plain(0, 127), 127)
+    param(words::LEVEL, slot, Scale::Plain(0, 127), 127)
 }
 
 /// The note value `NOTES[index]` as a rate's value.
@@ -201,7 +258,7 @@ const fn time_note(index: usize, long: bool) -> i16 {
 }
 
 const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
-const NORMAL_CROSS: &[&str] = &["Normal", "Cross"];
+const NORMAL_CROSS: &[&str] = &[words::NORMAL, "Cross"];
 
 /// The effects the app offers, in the order it lists them.
 pub const TYPES: [EffectType; 47] = [
@@ -210,37 +267,42 @@ pub const TYPES: [EffectType; 47] = [
         name: "Super filter",
         settings: &[
             param(
-                "Filter",
+                words::FILTER,
                 0,
-                Scale::Named(&["Low pass", "Band pass", "High pass", "Notch"]),
+                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
                 0,
             ),
-            param("Slope", 1, Scale::Named(&["−12 dB", "−24 dB", "−36 dB"]), 1),
-            param("Cutoff", 2, Scale::Plain(0, 127), 60),
-            param("Resonance", 3, Scale::Plain(0, 127), 40),
-            param("Gain", 4, Scale::Plain(0, 12), 0),
+            param(
+                words::SLOPE,
+                1,
+                Scale::Named(&["−12 dB", "−24 dB", "−36 dB"]),
+                1,
+            ),
+            param(words::CUTOFF, 2, Scale::Plain(0, 127), 60),
+            param(words::RESONANCE, 3, Scale::Plain(0, 127), 40),
+            param(words::GAIN, 4, Scale::Plain(0, 12), 0),
             param("Sweep", 5, Scale::Named(OFF_ON), 1),
-            param("Wave", 6, Scale::Named(WAVES), 0),
-            param("Rate", 8, Scale::Rate, rate_note(15)),
-            param("Depth", 10, Scale::Plain(0, 127), 80),
-            param("Attack", 11, Scale::Plain(0, 127), 50),
+            param(words::WAVE, 6, Scale::Named(WAVES), 0),
+            param(words::RATE, 8, Scale::Rate, rate_note(15)),
+            param(words::DEPTH, 10, Scale::Plain(0, 127), 80),
+            param(words::ATTACK, 11, Scale::Plain(0, 127), 50),
             level(12),
         ],
     },
     EffectType {
         number: 11,
-        name: "Phaser",
+        name: words::PHASER,
         settings: &[
             param("Stages", 0, Scale::Named(&["4", "8", "12"]), 2),
-            param("Manual", 1, Scale::Plain(0, 127), 64),
-            param("Rate", 3, Scale::Rate, 10),
-            param("Depth", 5, Scale::Plain(0, 127), 40),
-            param("Polarity", 6, Scale::Named(&["Inverse", "Synchro"]), 1),
-            param("Resonance", 7, Scale::Plain(0, 127), 40),
+            param(words::MANUAL, 1, Scale::Plain(0, 127), 64),
+            param(words::RATE, 3, Scale::Rate, 10),
+            param(words::DEPTH, 5, Scale::Plain(0, 127), 40),
+            param(words::POLARITY, 6, Scale::Named(&["Inverse", "Synchro"]), 1),
+            param(words::RESONANCE, 7, Scale::Plain(0, 127), 40),
             param("Cross feedback", 8, Scale::Feedback, 49),
-            param("Mix", 9, Scale::Plain(0, 127), 127),
-            param("Low gain", 10, Scale::Gain, 15),
-            param("High gain", 11, Scale::Gain, 15),
+            param(words::MIX, 9, Scale::Plain(0, 127), 127),
+            param(words::LOW_GAIN, 10, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 11, Scale::Gain, 15),
             level(12),
         ],
     },
@@ -248,32 +310,32 @@ pub const TYPES: [EffectType; 47] = [
         number: 24,
         name: "Flanger",
         settings: &[
-            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
-            param("Cutoff", 1, Scale::Frequency, 6),
-            param("Pre-delay", 2, Scale::PreDelay, 20),
-            param("Rate", 4, Scale::Rate, 10),
-            param("Depth", 6, Scale::Plain(0, 127), 40),
-            param("Phase", 7, Scale::Phase, 90),
-            param("Feedback", 8, Scale::Feedback, 79),
-            param("Low gain", 9, Scale::Gain, 15),
-            param("High gain", 10, Scale::Gain, 15),
-            param("Balance", 11, Scale::Balance, 50),
+            param(words::FILTER, 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
+            param(words::CUTOFF, 1, Scale::Frequency, 6),
+            param(words::PRE_DELAY, 2, Scale::PreDelay, 20),
+            param(words::RATE, 4, Scale::Rate, 10),
+            param(words::DEPTH, 6, Scale::Plain(0, 127), 40),
+            param(words::PHASE, 7, Scale::Phase, 90),
+            param(words::FEEDBACK, 8, Scale::Feedback, 79),
+            param(words::LOW_GAIN, 9, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 10, Scale::Gain, 15),
+            param(words::BALANCE, 11, Scale::Balance, 50),
             level(12),
         ],
     },
     EffectType {
         number: 23,
-        name: "Chorus",
+        name: words::CHORUS,
         settings: &[
-            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
-            param("Cutoff", 1, Scale::Frequency, 6),
-            param("Pre-delay", 2, Scale::PreDelay, 20),
-            param("Rate", 4, Scale::Rate, 10),
-            param("Depth", 6, Scale::Plain(0, 127), 30),
-            param("Phase", 7, Scale::Phase, 90),
-            param("Low gain", 8, Scale::Gain, 15),
-            param("High gain", 9, Scale::Gain, 15),
-            param("Balance", 10, Scale::Balance, 50),
+            param(words::FILTER, 0, Scale::Named(FILTER_OFF_LOW_HIGH), 2),
+            param(words::CUTOFF, 1, Scale::Frequency, 6),
+            param(words::PRE_DELAY, 2, Scale::PreDelay, 20),
+            param(words::RATE, 4, Scale::Rate, 10),
+            param(words::DEPTH, 6, Scale::Plain(0, 127), 30),
+            param(words::PHASE, 7, Scale::Phase, 90),
+            param(words::LOW_GAIN, 8, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 9, Scale::Gain, 15),
+            param(words::BALANCE, 10, Scale::Balance, 50),
             level(11),
         ],
     },
@@ -281,11 +343,11 @@ pub const TYPES: [EffectType; 47] = [
         number: 17,
         name: "Tremolo",
         settings: &[
-            param("Wave", 0, Scale::Named(WAVES), 0),
-            param("Rate", 2, Scale::Rate, 80),
-            param("Depth", 4, Scale::Plain(0, 127), 96),
-            param("Low gain", 5, Scale::Gain, 15),
-            param("High gain", 6, Scale::Gain, 15),
+            param(words::WAVE, 0, Scale::Named(WAVES), 0),
+            param(words::RATE, 2, Scale::Rate, 80),
+            param(words::DEPTH, 4, Scale::Plain(0, 127), 96),
+            param(words::LOW_GAIN, 5, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 6, Scale::Gain, 15),
             level(7),
         ],
     },
@@ -293,17 +355,17 @@ pub const TYPES: [EffectType; 47] = [
         number: 18,
         name: "Auto pan",
         settings: &[
-            param("Wave", 0, Scale::Named(WAVES), 0),
-            param("Rate", 2, Scale::Rate, 80),
-            param("Depth", 4, Scale::Plain(0, 127), 96),
-            param("Low gain", 5, Scale::Gain, 15),
-            param("High gain", 6, Scale::Gain, 15),
+            param(words::WAVE, 0, Scale::Named(WAVES), 0),
+            param(words::RATE, 2, Scale::Rate, 80),
+            param(words::DEPTH, 4, Scale::Plain(0, 127), 96),
+            param(words::LOW_GAIN, 5, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 6, Scale::Gain, 15),
             level(7),
         ],
     },
     EffectType {
         number: 20,
-        name: "Slicer",
+        name: words::SLICER,
         settings: &[
             param("Step 1", 0, Scale::Plain(0, 127), 127),
             param("Step 2", 1, Scale::Plain(0, 127), 0),
@@ -322,12 +384,12 @@ pub const TYPES: [EffectType; 47] = [
             param("Step 15", 14, Scale::Plain(0, 127), 30),
             param("Step 16", 15, Scale::Plain(0, 127), 0),
             // A whole bar for the 16 steps: sixteenths.
-            param("Rate", 17, Scale::Rate, rate_note(18)),
-            param("Attack", 19, Scale::Plain(0, 127), 50),
-            param("Sync to notes", 20, Scale::Named(OFF_ON), 0),
-            param("Threshold", 21, Scale::Plain(0, 127), 60),
-            param("Mode", 22, Scale::Named(&["Legato", "Slash"]), 0),
-            param("Shuffle", 23, Scale::Plain(0, 127), 0),
+            param(words::RATE, 17, Scale::Rate, rate_note(18)),
+            param(words::ATTACK, 19, Scale::Plain(0, 127), 50),
+            param(words::SYNC_TO_NOTES, 20, Scale::Named(OFF_ON), 0),
+            param(words::THRESHOLD, 21, Scale::Plain(0, 127), 60),
+            param(words::MODE, 22, Scale::Named(&[words::LEGATO, "Slash"]), 0),
+            param(words::SHUFFLE, 23, Scale::Plain(0, 127), 0),
             level(24),
         ],
     },
@@ -335,7 +397,7 @@ pub const TYPES: [EffectType; 47] = [
         number: 21,
         name: "Rotary",
         settings: &[
-            param("Speed", 0, Scale::Named(&["Slow", "Fast"]), 0),
+            param(words::SPEED, 0, Scale::Named(&["Slow", "Fast"]), 0),
             param("Woofer slow", 1, Scale::Hz, 8),
             param("Woofer fast", 2, Scale::Hz, 120),
             param("Woofer accel", 3, Scale::Plain(0, 15), 3),
@@ -352,65 +414,65 @@ pub const TYPES: [EffectType; 47] = [
         number: 35,
         name: "Overdrive",
         settings: &[
-            param("Drive", 0, Scale::Plain(0, 127), 80),
-            param("Amp", 1, Scale::Named(AMPS), 1),
-            param("Low gain", 2, Scale::Gain, 15),
-            param("High gain", 3, Scale::Gain, 15),
-            param("Pan", 4, Scale::Pan, 64),
-            param("Level", 5, Scale::Plain(0, 127), 64),
+            param(words::DRIVE, 0, Scale::Plain(0, 127), 80),
+            param(words::AMP, 1, Scale::Named(AMPS), 1),
+            param(words::LOW_GAIN, 2, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 3, Scale::Gain, 15),
+            param(words::PAN, 4, Scale::Pan, 64),
+            param(words::LEVEL, 5, Scale::Plain(0, 127), 64),
         ],
     },
     EffectType {
         number: 36,
-        name: "Distortion",
+        name: words::DISTORTION,
         settings: &[
-            param("Drive", 0, Scale::Plain(0, 127), 80),
-            param("Amp", 1, Scale::Named(AMPS), 1),
-            param("Low gain", 2, Scale::Gain, 15),
-            param("High gain", 3, Scale::Gain, 15),
-            param("Pan", 4, Scale::Pan, 64),
-            param("Level", 5, Scale::Plain(0, 127), 48),
+            param(words::DRIVE, 0, Scale::Plain(0, 127), 80),
+            param(words::AMP, 1, Scale::Named(AMPS), 1),
+            param(words::LOW_GAIN, 2, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 3, Scale::Gain, 15),
+            param(words::PAN, 4, Scale::Pan, 64),
+            param(words::LEVEL, 5, Scale::Plain(0, 127), 48),
         ],
     },
     EffectType {
         number: 43,
-        name: "Delay",
+        name: words::DELAY,
         settings: &[
-            param("Left", 1, Scale::Time, 600),
-            param("Right", 4, Scale::Time, 600),
+            param(words::LEFT, 1, Scale::Time, 600),
+            param(words::RIGHT, 4, Scale::Time, 600),
             param("Left phase", 6, Scale::Named(NORMAL_INVERT), 0),
             param("Right phase", 7, Scale::Named(NORMAL_INVERT), 0),
-            param("Feedback mode", 8, Scale::Named(NORMAL_CROSS), 0),
-            param("Feedback", 9, Scale::Feedback, 59),
-            param("Damping", 10, Scale::Damping, 17),
-            param("Low gain", 11, Scale::Gain, 15),
-            param("High gain", 12, Scale::Gain, 15),
-            param("Balance", 13, Scale::Balance, 50),
+            param(words::FEEDBACK_MODE, 8, Scale::Named(NORMAL_CROSS), 0),
+            param(words::FEEDBACK, 9, Scale::Feedback, 59),
+            param(words::DAMPING, 10, Scale::Damping, 17),
+            param(words::LOW_GAIN, 11, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 12, Scale::Gain, 15),
+            param(words::BALANCE, 13, Scale::Balance, 50),
             level(14),
         ],
     },
     EffectType {
         number: 55,
-        name: "Tape echo",
+        name: words::TAPE_ECHO,
         settings: &[
             param(
-                "Heads",
+                words::HEADS,
                 0,
                 Scale::Named(&["S", "M", "L", "S+M", "S+L", "M+L", "S+M+L"]),
                 3,
             ),
-            param("Repeat rate", 1, Scale::Plain(0, 127), 64),
-            param("Intensity", 2, Scale::Plain(0, 127), 60),
-            param("Bass", 3, Scale::Gain, 15),
-            param("Treble", 4, Scale::Gain, 15),
+            param(words::REPEAT_RATE, 1, Scale::Plain(0, 127), 64),
+            param(words::INTENSITY, 2, Scale::Plain(0, 127), 60),
+            param(words::BASS, 3, Scale::Gain, 15),
+            param(words::TREBLE, 4, Scale::Gain, 15),
             param("Head S pan", 5, Scale::Pan, 64),
             param("Head M pan", 6, Scale::Pan, 64),
             param("Head L pan", 7, Scale::Pan, 64),
-            param("Distortion", 8, Scale::Plain(0, 5), 1),
+            param(words::DISTORTION, 8, Scale::Plain(0, 5), 1),
             param("Wow rate", 9, Scale::Plain(0, 127), 64),
             param("Wow depth", 10, Scale::Plain(0, 127), 20),
-            param("Echo level", 11, Scale::Plain(0, 127), 100),
-            param("Direct level", 12, Scale::Plain(0, 127), 127),
+            param(words::ECHO_LEVEL, 11, Scale::Plain(0, 127), 100),
+            param(words::DIRECT_LEVEL, 12, Scale::Plain(0, 127), 127),
             level(13),
         ],
     },
@@ -418,10 +480,10 @@ pub const TYPES: [EffectType; 47] = [
     // preset keeps a type by its place in this list, so new ones go last.
     EffectType {
         number: 1,
-        name: "Equalizer",
+        name: words::EQUALIZER,
         settings: &[
             param("Low freq", 0, Scale::Named(&["200 Hz", "400 Hz"]), 1),
-            param("Low gain", 1, Scale::Gain, 15),
+            param(words::LOW_GAIN, 1, Scale::Gain, 15),
             param("Mid 1 freq", 2, Scale::Frequency, 7),
             param("Mid 1 gain", 3, Scale::Gain, 15),
             param("Mid 1 Q", 4, Scale::Named(EQ_Q), 0),
@@ -434,16 +496,16 @@ pub const TYPES: [EffectType; 47] = [
                 Scale::Named(&["2 kHz", "4 kHz", "8 kHz"]),
                 1,
             ),
-            param("High gain", 9, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 9, Scale::Gain, 15),
             level(10),
         ],
     },
     EffectType {
         number: 4,
-        name: "Low boost",
+        name: words::LOW_BOOST,
         settings: &[
             param(
-                "Frequency",
+                words::FREQUENCY,
                 0,
                 Scale::Named(&[
                     "50 Hz", "56 Hz", "63 Hz", "71 Hz", "80 Hz", "90 Hz", "100 Hz", "112 Hz",
@@ -451,33 +513,33 @@ pub const TYPES: [EffectType; 47] = [
                 ]),
                 4,
             ),
-            param("Boost", 1, Scale::Decibels(12), 6),
-            param("Width", 2, Scale::Named(&["Wide", "Mid", "Narrow"]), 0),
-            param("Low gain", 3, Scale::Gain, 15),
-            param("High gain", 4, Scale::Gain, 15),
+            param(words::BOOST, 1, Scale::Decibels(12), 6),
+            param("Width", 2, Scale::Named(&["Wide", words::MID, "Narrow"]), 0),
+            param(words::LOW_GAIN, 3, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 4, Scale::Gain, 15),
             level(5),
         ],
     },
     EffectType {
         number: 7,
-        name: "Enhancer",
+        name: words::ENHANCER,
         settings: &[
-            param("Sensitivity", 0, Scale::Plain(0, 127), 64),
-            param("Amount", 1, Scale::Plain(0, 127), 64),
-            param("Low gain", 2, Scale::Gain, 15),
-            param("High gain", 3, Scale::Gain, 15),
+            param(words::SENSITIVITY, 0, Scale::Plain(0, 127), 64),
+            param(words::AMOUNT, 1, Scale::Plain(0, 127), 64),
+            param(words::LOW_GAIN, 2, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 3, Scale::Gain, 15),
             level(4),
         ],
     },
     EffectType {
         number: 40,
-        name: "Compressor",
+        name: words::COMPRESSOR,
         settings: &[
-            param("Attack", 0, Scale::Plain(0, 127), 20),
-            param("Threshold", 1, Scale::Plain(0, 127), 64),
-            param("Post gain", 2, Scale::Decibels(18), 6),
-            param("Low gain", 3, Scale::Gain, 15),
-            param("High gain", 4, Scale::Gain, 15),
+            param(words::ATTACK, 0, Scale::Plain(0, 127), 20),
+            param(words::THRESHOLD, 1, Scale::Plain(0, 127), 64),
+            param(words::POST_GAIN, 2, Scale::Decibels(18), 6),
+            param(words::LOW_GAIN, 3, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 4, Scale::Gain, 15),
             level(5),
         ],
     },
@@ -485,50 +547,50 @@ pub const TYPES: [EffectType; 47] = [
         number: 26,
         name: "Hexa-chorus",
         settings: &[
-            param("Pre-delay", 0, Scale::PreDelay, 20),
-            param("Rate", 2, Scale::Rate, 10),
-            param("Depth", 4, Scale::Plain(0, 127), 30),
+            param(words::PRE_DELAY, 0, Scale::PreDelay, 20),
+            param(words::RATE, 2, Scale::Rate, 10),
+            param(words::DEPTH, 4, Scale::Plain(0, 127), 30),
             param("Pre-delay spread", 5, Scale::Plain(0, 20), 0),
             param("Depth spread", 6, Scale::Offset(20, 40), 20),
             param("Pan spread", 7, Scale::Plain(0, 20), 20),
-            param("Balance", 8, Scale::Balance, 50),
+            param(words::BALANCE, 8, Scale::Balance, 50),
             level(9),
         ],
     },
     EffectType {
         number: 46,
-        name: "Mod delay",
+        name: words::MOD_DELAY,
         settings: &[
-            param("Left", 1, Scale::Time, time_note(12, false)),
-            param("Right", 4, Scale::Time, time_note(12, false)),
-            param("Feedback mode", 6, Scale::Named(NORMAL_CROSS), 0),
-            param("Feedback", 7, Scale::Feedback, 59),
-            param("Damping", 8, Scale::Damping, 17),
-            param("Rate", 10, Scale::Rate, 10),
-            param("Depth", 12, Scale::Plain(0, 127), 20),
-            param("Phase", 13, Scale::Phase, 90),
-            param("Low gain", 14, Scale::Gain, 15),
-            param("High gain", 15, Scale::Gain, 15),
-            param("Balance", 16, Scale::Balance, 50),
+            param(words::LEFT, 1, Scale::Time, time_note(12, false)),
+            param(words::RIGHT, 4, Scale::Time, time_note(12, false)),
+            param(words::FEEDBACK_MODE, 6, Scale::Named(NORMAL_CROSS), 0),
+            param(words::FEEDBACK, 7, Scale::Feedback, 59),
+            param(words::DAMPING, 8, Scale::Damping, 17),
+            param(words::RATE, 10, Scale::Rate, 10),
+            param(words::DEPTH, 12, Scale::Plain(0, 127), 20),
+            param(words::PHASE, 13, Scale::Phase, 90),
+            param(words::LOW_GAIN, 14, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 15, Scale::Gain, 15),
+            param(words::BALANCE, 16, Scale::Balance, 50),
             level(17),
         ],
     },
     EffectType {
         number: 47,
-        name: "3-tap delay",
+        name: words::N3_TAP_DELAY,
         settings: &[
             // An eighth, a quarter and a half, as most factory sounds have.
-            param("Left", 1, Scale::LongTime, time_note(9, true)),
-            param("Right", 4, Scale::LongTime, time_note(12, true)),
-            param("Centre", 7, Scale::LongTime, time_note(15, true)),
-            param("Feedback", 9, Scale::Feedback, 59),
-            param("Damping", 10, Scale::Damping, 17),
+            param(words::LEFT, 1, Scale::LongTime, time_note(9, true)),
+            param(words::RIGHT, 4, Scale::LongTime, time_note(12, true)),
+            param(words::CENTRE, 7, Scale::LongTime, time_note(15, true)),
+            param(words::FEEDBACK, 9, Scale::Feedback, 59),
+            param(words::DAMPING, 10, Scale::Damping, 17),
             param("Left level", 11, Scale::Plain(0, 127), 127),
             param("Right level", 12, Scale::Plain(0, 127), 127),
             param("Centre level", 13, Scale::Plain(0, 127), 127),
-            param("Low gain", 14, Scale::Gain, 15),
-            param("High gain", 15, Scale::Gain, 15),
-            param("Balance", 16, Scale::Balance, 50),
+            param(words::LOW_GAIN, 14, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 15, Scale::Gain, 15),
+            param(words::BALANCE, 16, Scale::Balance, 50),
             level(17),
         ],
     },
@@ -537,20 +599,20 @@ pub const TYPES: [EffectType; 47] = [
     // The taps and their levels as most factory sounds have them.
     EffectType {
         number: 52,
-        name: "3D delay",
+        name: words::N3D_DELAY,
         settings: &[
-            param("Left", 1, Scale::LongTime, time_note(9, true)),
-            param("Right", 4, Scale::LongTime, time_note(12, true)),
-            param("Centre", 7, Scale::LongTime, time_note(15, true)),
-            param("Feedback", 9, Scale::Feedback, 59),
-            param("Damping", 10, Scale::Damping, 17),
+            param(words::LEFT, 1, Scale::LongTime, time_note(9, true)),
+            param(words::RIGHT, 4, Scale::LongTime, time_note(12, true)),
+            param(words::CENTRE, 7, Scale::LongTime, time_note(15, true)),
+            param(words::FEEDBACK, 9, Scale::Feedback, 59),
+            param(words::DAMPING, 10, Scale::Damping, 17),
             param("Left level", 11, Scale::Plain(0, 127), 64),
             param("Right level", 12, Scale::Plain(0, 127), 64),
             param("Centre level", 13, Scale::Plain(0, 127), 40),
-            param("Output mode", 14, Scale::Named(OUTPUT_MODES), 0),
-            param("Low gain", 15, Scale::Gain, 15),
-            param("High gain", 16, Scale::Gain, 15),
-            param("Balance", 17, Scale::Balance, 50),
+            param(words::OUTPUT_MODE, 14, Scale::Named(OUTPUT_MODES), 0),
+            param(words::LOW_GAIN, 15, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 16, Scale::Gain, 15),
+            param(words::BALANCE, 17, Scale::Balance, 50),
             level(18),
         ],
     },
@@ -559,18 +621,23 @@ pub const TYPES: [EffectType; 47] = [
     // them, or enough to hear.
     EffectType {
         number: 8,
-        name: "Auto wah",
+        name: words::AUTO_WAH,
         settings: &[
-            param("Filter", 0, Scale::Named(&["Low pass", "Band pass"]), 1),
-            param("Manual", 1, Scale::Plain(0, 127), 60),
-            param("Peak", 2, Scale::Plain(0, 127), 50),
-            param("Sensitivity", 3, Scale::Plain(0, 127), 0),
-            param("Polarity", 4, Scale::Named(&["Up", "Down"]), 0),
-            param("Rate", 6, Scale::Rate, 40),
-            param("Depth", 8, Scale::Plain(0, 127), 60),
-            param("Phase", 9, Scale::Phase, 0),
-            param("Low gain", 10, Scale::Gain, 15),
-            param("High gain", 11, Scale::Gain, 15),
+            param(
+                words::FILTER,
+                0,
+                Scale::Named(&[words::LOW_PASS, words::BAND_PASS]),
+                1,
+            ),
+            param(words::MANUAL, 1, Scale::Plain(0, 127), 60),
+            param(words::PEAK, 2, Scale::Plain(0, 127), 50),
+            param(words::SENSITIVITY, 3, Scale::Plain(0, 127), 0),
+            param(words::POLARITY, 4, Scale::Named(&["Up", "Down"]), 0),
+            param(words::RATE, 6, Scale::Rate, 40),
+            param(words::DEPTH, 8, Scale::Plain(0, 127), 60),
+            param(words::PHASE, 9, Scale::Phase, 0),
+            param(words::LOW_GAIN, 10, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 11, Scale::Gain, 15),
             level(12),
         ],
     },
@@ -578,19 +645,19 @@ pub const TYPES: [EffectType; 47] = [
         number: 28,
         name: "Space-D",
         settings: &[
-            param("Pre-delay", 0, Scale::PreDelay, 10),
-            param("Rate", 2, Scale::Rate, 10),
-            param("Depth", 4, Scale::Plain(0, 127), 40),
-            param("Phase", 5, Scale::Phase, 90),
-            param("Low gain", 6, Scale::Gain, 15),
-            param("High gain", 7, Scale::Gain, 15),
-            param("Balance", 8, Scale::Balance, 50),
+            param(words::PRE_DELAY, 0, Scale::PreDelay, 10),
+            param(words::RATE, 2, Scale::Rate, 10),
+            param(words::DEPTH, 4, Scale::Plain(0, 127), 40),
+            param(words::PHASE, 5, Scale::Phase, 90),
+            param(words::LOW_GAIN, 6, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 7, Scale::Gain, 15),
+            param(words::BALANCE, 8, Scale::Balance, 50),
             level(9),
         ],
     },
     EffectType {
         number: 39,
-        name: "Guitar amp",
+        name: words::GUITAR_AMP,
         settings: &[
             param("Pre-amp", 0, Scale::Named(OFF_ON), 1),
             param(
@@ -609,31 +676,36 @@ pub const TYPES: [EffectType; 47] = [
                     "Metal Lead",
                     "OD-1",
                     "OD-2 Turbo",
-                    "Distortion",
+                    words::DISTORTION,
                     "Fuzz",
                 ]),
                 11,
             ),
             param("Volume", 2, Scale::Plain(0, 127), 90),
             param("Master", 3, Scale::Plain(0, 127), 100),
-            param("Gain", 4, Scale::Named(&["Low", "Middle", "High"]), 1),
-            param("Bass", 5, Scale::Plain(0, 127), 64),
-            param("Middle", 6, Scale::Plain(0, 127), 64),
-            param("Treble", 7, Scale::Plain(0, 127), 75),
+            param(
+                words::GAIN,
+                4,
+                Scale::Named(&[words::LOW, words::MIDDLE, words::HIGH]),
+                1,
+            ),
+            param(words::BASS, 5, Scale::Plain(0, 127), 64),
+            param(words::MIDDLE, 6, Scale::Plain(0, 127), 64),
+            param(words::TREBLE, 7, Scale::Plain(0, 127), 75),
             param("Presence", 8, Scale::Plain(0, 127), 0),
             param("Bright", 9, Scale::Named(OFF_ON), 0),
-            param("Speaker", 10, Scale::Named(OFF_ON), 1),
-            param("Speaker type", 11, Scale::Named(SPEAKERS), 14),
-            param("Mic distance", 12, Scale::Named(MIC_DISTANCES), 1),
-            param("Mic level", 13, Scale::Plain(0, 127), 127),
-            param("Direct level", 14, Scale::Plain(0, 127), 0),
-            param("Pan", 15, Scale::Pan, 64),
-            param("Level", 16, Scale::Plain(0, 127), 80),
+            param(words::SPEAKER, 10, Scale::Named(OFF_ON), 1),
+            param(words::SPEAKER_TYPE, 11, Scale::Named(SPEAKERS), 14),
+            param(words::MIC_DISTANCE, 12, Scale::Named(MIC_DISTANCES), 1),
+            param(words::MIC_LEVEL, 13, Scale::Plain(0, 127), 127),
+            param(words::DIRECT_LEVEL, 14, Scale::Plain(0, 127), 0),
+            param(words::PAN, 15, Scale::Pan, 64),
+            param(words::LEVEL, 16, Scale::Plain(0, 127), 80),
         ],
     },
     EffectType {
         number: 57,
-        name: "Lo-fi compress",
+        name: words::LO_FI_COMPRESS,
         settings: &[
             param(
                 "Pre-filter",
@@ -641,18 +713,18 @@ pub const TYPES: [EffectType; 47] = [
                 Scale::Named(&["1 (no compressor)", "2", "3", "4", "5", "6"]),
                 5,
             ),
-            param("Lo-fi", 1, Scale::Named(LOFI), 5),
-            param("Post filter", 2, Scale::Named(FILTER_OFF_LOW_HIGH), 1),
-            param("Cutoff", 3, Scale::Frequency, 13),
-            param("Low gain", 4, Scale::Gain, 15),
-            param("High gain", 5, Scale::Gain, 15),
-            param("Balance", 6, Scale::Balance, 100),
-            param("Level", 7, Scale::Plain(0, 127), 80),
+            param(words::LO_FI, 1, Scale::Named(LOFI), 5),
+            param(words::POST_FILTER, 2, Scale::Named(FILTER_OFF_LOW_HIGH), 1),
+            param(words::CUTOFF, 3, Scale::Frequency, 13),
+            param(words::LOW_GAIN, 4, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 5, Scale::Gain, 15),
+            param(words::BALANCE, 6, Scale::Balance, 100),
+            param(words::LEVEL, 7, Scale::Plain(0, 127), 80),
         ],
     },
     EffectType {
         number: 62,
-        name: "2-voice pitch shifter",
+        name: words::N2_VOICE_PITCH_SHIFTER,
         settings: &[
             // An octave up on one side, an octave down on the other.
             param("Pitch 1", 0, Scale::Offset(24, 36), 36),
@@ -667,16 +739,16 @@ pub const TYPES: [EffectType; 47] = [
             param("Feedback 2", 13, Scale::Feedback, 49),
             param("Pan 2", 14, Scale::Pan, 127),
             param("Level 2", 15, Scale::Plain(0, 127), 127),
-            param("Low gain", 16, Scale::Gain, 15),
-            param("High gain", 17, Scale::Gain, 15),
-            param("Balance", 18, Scale::Balance, 50),
+            param(words::LOW_GAIN, 16, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 17, Scale::Gain, 15),
+            param(words::BALANCE, 18, Scale::Balance, 50),
             level(19),
         ],
     },
     // A reverb of its own, apart from the keyboard's shared one.
     EffectType {
         number: 64,
-        name: "Room & hall",
+        name: words::ROOM_HALL,
         settings: &[
             param(
                 "Room",
@@ -684,12 +756,12 @@ pub const TYPES: [EffectType; 47] = [
                 Scale::Named(&["Room 1", "Room 2", "Stage 1", "Stage 2", "Hall 1", "Hall 2"]),
                 4,
             ),
-            param("Pre-delay", 1, Scale::PreDelay, 0),
-            param("Time", 2, Scale::Plain(0, 127), 110),
-            param("Damping", 3, Scale::Damping, 17),
-            param("Low gain", 4, Scale::Gain, 15),
-            param("High gain", 5, Scale::Gain, 15),
-            param("Balance", 6, Scale::Balance, 30),
+            param(words::PRE_DELAY, 1, Scale::PreDelay, 0),
+            param(words::TIME, 2, Scale::Plain(0, 127), 110),
+            param(words::DAMPING, 3, Scale::Damping, 17),
+            param(words::LOW_GAIN, 4, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 5, Scale::Gain, 15),
+            param(words::BALANCE, 6, Scale::Balance, 30),
             level(7),
         ],
     },
@@ -697,7 +769,7 @@ pub const TYPES: [EffectType; 47] = [
     // factory sound that uses it.
     EffectType {
         number: 2,
-        name: "Spectrum",
+        name: words::SPECTRUM,
         settings: &[
             // A nasal shape: the mids up, the ends down.
             param("250 Hz", 0, Scale::Gain, 9),
@@ -714,23 +786,23 @@ pub const TYPES: [EffectType; 47] = [
     },
     EffectType {
         number: 3,
-        name: "Isolator",
+        name: words::ISOLATOR,
         settings: &[
-            param("Low", 0, Scale::Cut, 60),
-            param("Mid", 1, Scale::Cut, 60),
-            param("High", 2, Scale::Cut, 60),
+            param(words::LOW, 0, Scale::Cut, 60),
+            param(words::MID, 1, Scale::Cut, 60),
+            param(words::HIGH, 2, Scale::Cut, 60),
             param("Anti-phase low", 3, Scale::Named(OFF_ON), 0),
             param("Anti-phase low level", 4, Scale::Plain(0, 127), 127),
             param("Anti-phase mid", 5, Scale::Named(OFF_ON), 0),
             param("Anti-phase mid level", 6, Scale::Plain(0, 127), 127),
-            param("Low boost", 7, Scale::Named(OFF_ON), 0),
+            param(words::LOW_BOOST, 7, Scale::Named(OFF_ON), 0),
             param("Low boost level", 8, Scale::Plain(0, 127), 64),
             level(9),
         ],
     },
     EffectType {
         number: 6,
-        name: "Step filter",
+        name: words::STEP_FILTER,
         settings: &[
             param("Step 1", 0, Scale::Plain(0, 127), 127),
             param("Step 2", 1, Scale::Plain(0, 127), 32),
@@ -749,52 +821,52 @@ pub const TYPES: [EffectType; 47] = [
             param("Step 15", 14, Scale::Plain(0, 127), 64),
             param("Step 16", 15, Scale::Plain(0, 127), 32),
             // A whole bar for the 16 steps, as the slicer's.
-            param("Rate", 17, Scale::Rate, rate_note(18)),
-            param("Attack", 19, Scale::Plain(0, 127), 50),
+            param(words::RATE, 17, Scale::Rate, rate_note(18)),
+            param(words::ATTACK, 19, Scale::Plain(0, 127), 50),
             param(
-                "Filter",
+                words::FILTER,
                 20,
-                Scale::Named(&["Low pass", "Band pass", "High pass", "Notch"]),
+                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
                 0,
             ),
             param(
-                "Slope",
+                words::SLOPE,
                 21,
                 Scale::Named(&["−12 dB", "−24 dB", "−36 dB"]),
                 1,
             ),
-            param("Resonance", 22, Scale::Plain(0, 127), 40),
-            param("Gain", 23, Scale::Plain(0, 12), 0),
+            param(words::RESONANCE, 22, Scale::Plain(0, 127), 40),
+            param(words::GAIN, 23, Scale::Plain(0, 12), 0),
             level(24),
         ],
     },
     EffectType {
         number: 9,
-        name: "Humanizer",
+        name: words::HUMANIZER,
         settings: &[
             param("Drive on", 0, Scale::Named(OFF_ON), 0),
-            param("Drive", 1, Scale::Plain(0, 127), 64),
+            param(words::DRIVE, 1, Scale::Plain(0, 127), 64),
             param("Vowel 1", 2, Scale::Named(VOWELS), 0),
             param("Vowel 2", 3, Scale::Named(VOWELS), 3),
-            param("Rate", 5, Scale::Rate, 20),
-            param("Depth", 7, Scale::Plain(0, 127), 127),
-            param("Sync to notes", 8, Scale::Named(OFF_ON), 0),
-            param("Threshold", 9, Scale::Plain(0, 127), 60),
-            param("Manual", 10, Scale::Plain(0, 100), 50),
-            param("Low gain", 11, Scale::Gain, 15),
-            param("High gain", 12, Scale::Gain, 15),
-            param("Pan", 13, Scale::Pan, 64),
+            param(words::RATE, 5, Scale::Rate, 20),
+            param(words::DEPTH, 7, Scale::Plain(0, 127), 127),
+            param(words::SYNC_TO_NOTES, 8, Scale::Named(OFF_ON), 0),
+            param(words::THRESHOLD, 9, Scale::Plain(0, 127), 60),
+            param(words::MANUAL, 10, Scale::Plain(0, 100), 50),
+            param(words::LOW_GAIN, 11, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 12, Scale::Gain, 15),
+            param(words::PAN, 13, Scale::Pan, 64),
             level(14),
         ],
     },
     EffectType {
         number: 10,
-        name: "Speaker simulator",
+        name: words::SPEAKER_SIMULATOR,
         settings: &[
-            param("Speaker type", 0, Scale::Named(SPEAKERS), 8),
-            param("Mic distance", 1, Scale::Named(MIC_DISTANCES), 1),
-            param("Mic level", 2, Scale::Plain(0, 127), 127),
-            param("Direct level", 3, Scale::Plain(0, 127), 0),
+            param(words::SPEAKER_TYPE, 0, Scale::Named(SPEAKERS), 8),
+            param(words::MIC_DISTANCE, 1, Scale::Named(MIC_DISTANCES), 1),
+            param(words::MIC_LEVEL, 2, Scale::Plain(0, 127), 127),
+            param(words::DIRECT_LEVEL, 3, Scale::Plain(0, 127), 0),
             level(4),
         ],
     },
@@ -805,31 +877,31 @@ pub const TYPES: [EffectType; 47] = [
         number: 29,
         name: "3D chorus",
         settings: &[
-            param("Filter", 0, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
-            param("Cutoff", 1, Scale::Frequency, 7),
-            param("Pre-delay", 2, Scale::PreDelay, 20),
-            param("Rate", 4, Scale::Rate, 10),
-            param("Depth", 6, Scale::Plain(0, 127), 40),
-            param("Phase", 7, Scale::Phase, 90),
-            param("Output mode", 8, Scale::Named(OUTPUT_MODES), 0),
-            param("Low gain", 9, Scale::Gain, 15),
-            param("High gain", 10, Scale::Gain, 15),
-            param("Balance", 11, Scale::Balance, 50),
+            param(words::FILTER, 0, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
+            param(words::CUTOFF, 1, Scale::Frequency, 7),
+            param(words::PRE_DELAY, 2, Scale::PreDelay, 20),
+            param(words::RATE, 4, Scale::Rate, 10),
+            param(words::DEPTH, 6, Scale::Plain(0, 127), 40),
+            param(words::PHASE, 7, Scale::Phase, 90),
+            param(words::OUTPUT_MODE, 8, Scale::Named(OUTPUT_MODES), 0),
+            param(words::LOW_GAIN, 9, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 10, Scale::Gain, 15),
+            param(words::BALANCE, 11, Scale::Balance, 50),
             level(12),
         ],
     },
     EffectType {
         number: 78,
-        name: "Sympathetic reso",
+        name: words::SYMPATHETIC_RESO,
         settings: &[
-            param("Depth", 0, Scale::Plain(0, 127), 110),
-            param("Damper", 1, Scale::Plain(0, 127), 0),
+            param(words::DEPTH, 0, Scale::Plain(0, 127), 110),
+            param(words::DAMPER, 1, Scale::Plain(0, 127), 0),
             param("Pre low pass", 2, Scale::Named(THIRDS_BYPASS), 26),
             param("Pre high pass", 3, Scale::Named(BYPASS_THIRDS), 0),
             param("Peak freq", 4, Scale::Frequency, 10),
             param("Peak gain", 5, Scale::Gain, 21),
             param("Peak Q", 6, Scale::Named(EQ_Q), 0),
-            param("Damping", 7, Scale::Named(THIRDS_BYPASS), 24),
+            param(words::DAMPING, 7, Scale::Named(THIRDS_BYPASS), 24),
             param("Low damping", 8, Scale::Named(BYPASS_THIRDS), 12),
             param("Lid", 9, Scale::Named(&["1", "2", "3", "4", "5", "6"]), 1),
             param("EQ low freq", 10, Scale::Named(&["200 Hz", "400 Hz"]), 0),
@@ -849,28 +921,28 @@ pub const TYPES: [EffectType; 47] = [
     },
     EffectType {
         number: 41,
-        name: "Limiter",
+        name: words::LIMITER,
         settings: &[
-            param("Release", 0, Scale::Plain(0, 127), 32),
-            param("Threshold", 1, Scale::Plain(0, 127), 64),
+            param(words::RELEASE, 0, Scale::Plain(0, 127), 32),
+            param(words::THRESHOLD, 1, Scale::Plain(0, 127), 64),
             param(
                 "Ratio",
                 2,
                 Scale::Named(&["1.5:1", "2:1", "4:1", "100:1"]),
                 2,
             ),
-            param("Post gain", 3, Scale::Decibels(18), 6),
-            param("Low gain", 4, Scale::Gain, 15),
-            param("High gain", 5, Scale::Gain, 15),
+            param(words::POST_GAIN, 3, Scale::Decibels(18), 6),
+            param(words::LOW_GAIN, 4, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 5, Scale::Gain, 15),
             level(6),
         ],
     },
     EffectType {
         number: 22,
-        name: "VK rotary",
+        name: words::VK_ROTARY,
         settings: &[
-            param("Speed", 0, Scale::Named(&["Slow", "Fast"]), 0),
-            param("Brake", 1, Scale::Named(OFF_ON), 0),
+            param(words::SPEED, 0, Scale::Named(&["Slow", "Fast"]), 0),
+            param(words::BRAKE, 1, Scale::Named(OFF_ON), 0),
             param("Woofer slow", 2, Scale::Hz, 8),
             param("Woofer fast", 3, Scale::Hz, 140),
             param("Woofer up", 4, Scale::Plain(0, 127), 97),
@@ -881,12 +953,12 @@ pub const TYPES: [EffectType; 47] = [
             param("Tweeter up", 9, Scale::Plain(0, 127), 107),
             param("Tweeter down", 10, Scale::Plain(0, 127), 87),
             param("Tweeter level", 11, Scale::Plain(0, 127), 127),
-            param("Spread", 12, Scale::Plain(0, 10), 10),
-            param("Low gain", 13, Scale::Gain, 15),
-            param("High gain", 14, Scale::Gain, 15),
-            param("Level", 15, Scale::Plain(0, 127), 107),
+            param(words::SPREAD, 12, Scale::Plain(0, 10), 10),
+            param(words::LOW_GAIN, 13, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 14, Scale::Gain, 15),
+            param(words::LEVEL, 15, Scale::Plain(0, 127), 107),
             param(
-                "Cabinet",
+                words::CABINET,
                 16,
                 Scale::Named(&["Standard", "Stack", "Clean"]),
                 0,
@@ -895,52 +967,52 @@ pub const TYPES: [EffectType; 47] = [
     },
     EffectType {
         number: 38,
-        name: "VS distortion",
+        name: words::VS_DISTORTION,
         settings: &[
-            param("Drive", 0, Scale::Plain(0, 127), 127),
-            param("Tone", 1, Scale::Plain(0, 127), 61),
-            param("Amp on", 2, Scale::Named(OFF_ON), 1),
-            param("Amp", 3, Scale::Named(AMPS), 3),
-            param("Low gain", 4, Scale::Gain, 15),
-            param("High gain", 5, Scale::Gain, 15),
-            param("Pan", 6, Scale::Pan, 64),
-            param("Level", 7, Scale::Plain(0, 127), 80),
+            param(words::DRIVE, 0, Scale::Plain(0, 127), 127),
+            param(words::TONE, 1, Scale::Plain(0, 127), 61),
+            param(words::AMP_ON, 2, Scale::Named(OFF_ON), 1),
+            param(words::AMP, 3, Scale::Named(AMPS), 3),
+            param(words::LOW_GAIN, 4, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 5, Scale::Gain, 15),
+            param(words::PAN, 6, Scale::Pan, 64),
+            param(words::LEVEL, 7, Scale::Plain(0, 127), 80),
         ],
     },
     EffectType {
         number: 61,
-        name: "Pitch shifter",
+        name: words::PITCH_SHIFTER,
         settings: &[
             // A fifth up.
-            param("Pitch", 0, Scale::Offset(24, 36), 31),
-            param("Fine", 1, Scale::Cents, 50),
-            param("Delay", 3, Scale::Time, 0),
-            param("Feedback", 5, Scale::Feedback, 49),
-            param("Low gain", 6, Scale::Gain, 15),
-            param("High gain", 7, Scale::Gain, 15),
-            param("Balance", 8, Scale::Balance, 50),
+            param(words::PITCH, 0, Scale::Offset(24, 36), 31),
+            param(words::FINE, 1, Scale::Cents, 50),
+            param(words::DELAY, 3, Scale::Time, 0),
+            param(words::FEEDBACK, 5, Scale::Feedback, 49),
+            param(words::LOW_GAIN, 6, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 7, Scale::Gain, 15),
+            param(words::BALANCE, 8, Scale::Balance, 50),
             level(9),
         ],
     },
     EffectType {
         number: 37,
-        name: "VS overdrive",
+        name: words::VS_OVERDRIVE,
         settings: &[
-            param("Drive", 0, Scale::Plain(0, 127), 64),
-            param("Tone", 1, Scale::Plain(0, 127), 64),
-            param("Amp on", 2, Scale::Named(OFF_ON), 1),
-            param("Amp", 3, Scale::Named(AMPS), 1),
-            param("Low gain", 4, Scale::Gain, 15),
-            param("High gain", 5, Scale::Gain, 15),
-            param("Pan", 6, Scale::Pan, 64),
-            param("Level", 7, Scale::Plain(0, 127), 100),
+            param(words::DRIVE, 0, Scale::Plain(0, 127), 64),
+            param(words::TONE, 1, Scale::Plain(0, 127), 64),
+            param(words::AMP_ON, 2, Scale::Named(OFF_ON), 1),
+            param(words::AMP, 3, Scale::Named(AMPS), 1),
+            param(words::LOW_GAIN, 4, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 5, Scale::Gain, 15),
+            param(words::PAN, 6, Scale::Pan, 64),
+            param(words::LEVEL, 7, Scale::Plain(0, 127), 100),
         ],
     },
     EffectType {
         number: 50,
-        name: "Reverse delay",
+        name: words::REVERSE_DELAY,
         settings: &[
-            param("Threshold", 0, Scale::Plain(0, 127), 30),
+            param(words::THRESHOLD, 0, Scale::Plain(0, 127), 30),
             param("Reverse time", 2, Scale::Time, time_note(15, false)),
             param("Reverse feedback", 4, Scale::Feedback, 49),
             param("Reverse damping", 5, Scale::Damping, 17),
@@ -949,29 +1021,29 @@ pub const TYPES: [EffectType; 47] = [
             param("Delay 1", 9, Scale::Time, time_note(12, false)),
             param("Delay 2", 12, Scale::Time, time_note(15, false)),
             param("Delay 3", 15, Scale::Time, time_note(15, false)),
-            param("Feedback", 17, Scale::Feedback, 54),
-            param("Damping", 18, Scale::Damping, 17),
+            param(words::FEEDBACK, 17, Scale::Feedback, 54),
+            param(words::DAMPING, 18, Scale::Damping, 17),
             param("Delay 1 pan", 19, Scale::Pan, 0),
             param("Delay 2 pan", 20, Scale::Pan, 127),
             param("Delay 1 level", 21, Scale::Plain(0, 127), 127),
             param("Delay 2 level", 22, Scale::Plain(0, 127), 64),
-            param("Low gain", 23, Scale::Gain, 15),
-            param("High gain", 24, Scale::Gain, 15),
-            param("Balance", 25, Scale::Balance, 40),
+            param(words::LOW_GAIN, 23, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 24, Scale::Gain, 15),
+            param(words::BALANCE, 25, Scale::Balance, 40),
             level(26),
         ],
     },
     EffectType {
         number: 53,
-        name: "Analog delay",
+        name: words::ANALOG_DELAY,
         settings: &[
-            param("Time", 1, Scale::Time, 400),
-            param("Acceleration", 3, Scale::Plain(0, 15), 10),
-            param("Feedback", 4, Scale::Feedback, 69),
-            param("Damping", 5, Scale::Damping, 10),
-            param("Low gain", 6, Scale::Gain, 15),
-            param("High gain", 7, Scale::Gain, 15),
-            param("Balance", 8, Scale::Balance, 40),
+            param(words::TIME, 1, Scale::Time, 400),
+            param(words::ACCELERATION, 3, Scale::Plain(0, 15), 10),
+            param(words::FEEDBACK, 4, Scale::Feedback, 69),
+            param(words::DAMPING, 5, Scale::Damping, 10),
+            param(words::LOW_GAIN, 6, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 7, Scale::Gain, 15),
+            param(words::BALANCE, 8, Scale::Balance, 40),
             level(9),
         ],
     },
@@ -979,69 +1051,69 @@ pub const TYPES: [EffectType; 47] = [
         number: 14,
         name: "Infinite phaser",
         settings: &[
-            param("Mode", 0, Scale::Named(&["1", "2", "3", "4"]), 3),
+            param(words::MODE, 0, Scale::Named(&["1", "2", "3", "4"]), 3),
             // Up, slowly: −100 to +100, the sign its way.
-            param("Speed", 1, Scale::Offset(100, 200), 120),
-            param("Resonance", 2, Scale::Plain(0, 127), 80),
-            param("Mix", 3, Scale::Plain(0, 127), 127),
-            param("Pan", 4, Scale::Pan, 64),
-            param("Low gain", 5, Scale::Gain, 15),
-            param("High gain", 6, Scale::Gain, 15),
+            param(words::SPEED, 1, Scale::Offset(100, 200), 120),
+            param(words::RESONANCE, 2, Scale::Plain(0, 127), 80),
+            param(words::MIX, 3, Scale::Plain(0, 127), 127),
+            param(words::PAN, 4, Scale::Pan, 64),
+            param(words::LOW_GAIN, 5, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 6, Scale::Gain, 15),
             level(7),
         ],
     },
     EffectType {
         number: 44,
-        name: "Long delay",
+        name: words::LONG_DELAY,
         settings: &[
-            param("Time", 1, Scale::LongTime, 1200),
-            param("Phase", 3, Scale::Named(NORMAL_INVERT), 0),
-            param("Feedback", 4, Scale::Feedback, 69),
-            param("Damping", 5, Scale::Damping, 12),
-            param("Pan", 6, Scale::Pan, 64),
-            param("Low gain", 7, Scale::Gain, 15),
-            param("High gain", 8, Scale::Gain, 15),
-            param("Balance", 9, Scale::Balance, 40),
+            param(words::TIME, 1, Scale::LongTime, 1200),
+            param(words::PHASE, 3, Scale::Named(NORMAL_INVERT), 0),
+            param(words::FEEDBACK, 4, Scale::Feedback, 69),
+            param(words::DAMPING, 5, Scale::Damping, 12),
+            param(words::PAN, 6, Scale::Pan, 64),
+            param(words::LOW_GAIN, 7, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 8, Scale::Gain, 15),
+            param(words::BALANCE, 9, Scale::Balance, 40),
             level(10),
         ],
     },
     EffectType {
         number: 54,
-        name: "Analog long delay",
+        name: words::ANALOG_LONG_DELAY,
         settings: &[
-            param("Time", 1, Scale::LongTime, 1200),
-            param("Acceleration", 3, Scale::Plain(0, 15), 10),
-            param("Feedback", 4, Scale::Feedback, 69),
-            param("Damping", 5, Scale::Damping, 10),
-            param("Pan", 6, Scale::Pan, 64),
-            param("Low gain", 7, Scale::Gain, 15),
-            param("High gain", 8, Scale::Gain, 15),
-            param("Balance", 9, Scale::Balance, 40),
+            param(words::TIME, 1, Scale::LongTime, 1200),
+            param(words::ACCELERATION, 3, Scale::Plain(0, 15), 10),
+            param(words::FEEDBACK, 4, Scale::Feedback, 69),
+            param(words::DAMPING, 5, Scale::Damping, 10),
+            param(words::PAN, 6, Scale::Pan, 64),
+            param(words::LOW_GAIN, 7, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 8, Scale::Gain, 15),
+            param(words::BALANCE, 9, Scale::Balance, 40),
             level(10),
         ],
     },
     EffectType {
         number: 51,
-        name: "Shuffle delay",
+        name: words::SHUFFLE_DELAY,
         settings: &[
-            param("Time", 1, Scale::LongTime, 375),
-            param("Shuffle", 3, Scale::Plain(0, 100), 60),
-            param("Acceleration", 4, Scale::Plain(0, 15), 10),
-            param("Feedback", 5, Scale::Feedback, 59),
-            param("Damping", 6, Scale::Damping, 17),
+            param(words::TIME, 1, Scale::LongTime, 375),
+            param(words::SHUFFLE, 3, Scale::Plain(0, 100), 60),
+            param(words::ACCELERATION, 4, Scale::Plain(0, 15), 10),
+            param(words::FEEDBACK, 5, Scale::Feedback, 59),
+            param(words::DAMPING, 6, Scale::Damping, 17),
             param("Pan A", 7, Scale::Pan, 0),
             param("Pan B", 8, Scale::Pan, 127),
             param("Level A", 9, Scale::Plain(0, 127), 127),
             param("Level B", 10, Scale::Plain(0, 127), 127),
-            param("Low gain", 11, Scale::Gain, 15),
-            param("High gain", 12, Scale::Gain, 15),
-            param("Balance", 13, Scale::Balance, 40),
+            param(words::LOW_GAIN, 11, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 12, Scale::Gain, 15),
+            param(words::BALANCE, 13, Scale::Balance, 40),
             level(14),
         ],
     },
     EffectType {
         number: 19,
-        name: "Step pan",
+        name: words::STEP_PAN,
         settings: &[
             param("Step 1", 0, Scale::Pan, 0),
             param("Step 2", 1, Scale::Pan, 127),
@@ -1060,10 +1132,10 @@ pub const TYPES: [EffectType; 47] = [
             param("Step 15", 14, Scale::Pan, 64),
             param("Step 16", 15, Scale::Pan, 64),
             // A whole bar for the 16 steps, as the slicer's.
-            param("Rate", 17, Scale::Rate, rate_note(18)),
-            param("Attack", 19, Scale::Plain(0, 127), 50),
-            param("Sync to notes", 20, Scale::Named(OFF_ON), 0),
-            param("Threshold", 21, Scale::Plain(0, 127), 60),
+            param(words::RATE, 17, Scale::Rate, rate_note(18)),
+            param(words::ATTACK, 19, Scale::Plain(0, 127), 50),
+            param(words::SYNC_TO_NOTES, 20, Scale::Named(OFF_ON), 0),
+            param(words::THRESHOLD, 21, Scale::Plain(0, 127), 60),
             level(22),
         ],
     },
@@ -1071,31 +1143,31 @@ pub const TYPES: [EffectType; 47] = [
         number: 75,
         name: "Chorus → delay",
         settings: &[
-            param("Pre-delay", 0, Scale::PreDelay, 20),
-            param("Rate", 2, Scale::Rate, 10),
-            param("Depth", 4, Scale::Plain(0, 127), 40),
-            param("Chorus balance", 5, Scale::Balance, 50),
-            param("Time", 7, Scale::LongTime, 500),
-            param("Feedback", 9, Scale::Feedback, 69),
-            param("Damping", 10, Scale::Damping, 12),
-            param("Delay balance", 11, Scale::Balance, 30),
+            param(words::PRE_DELAY, 0, Scale::PreDelay, 20),
+            param(words::RATE, 2, Scale::Rate, 10),
+            param(words::DEPTH, 4, Scale::Plain(0, 127), 40),
+            param(words::CHORUS_BALANCE, 5, Scale::Balance, 50),
+            param(words::TIME, 7, Scale::LongTime, 500),
+            param(words::FEEDBACK, 9, Scale::Feedback, 69),
+            param(words::DAMPING, 10, Scale::Damping, 12),
+            param(words::DELAY_BALANCE, 11, Scale::Balance, 30),
             level(12),
         ],
     },
     EffectType {
         number: 56,
-        name: "Lo-fi noise",
+        name: words::LO_FI_NOISE,
         settings: &[
-            param("Lo-fi", 0, Scale::Named(LOFI), 1),
-            param("Post filter", 1, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
-            param("Cutoff", 2, Scale::Frequency, 13),
+            param(words::LO_FI, 0, Scale::Named(LOFI), 1),
+            param(words::POST_FILTER, 1, Scale::Named(FILTER_OFF_LOW_HIGH), 0),
+            param(words::CUTOFF, 2, Scale::Frequency, 13),
             param("Noise type", 3, Scale::Named(&["White", "Pink"]), 1),
             param("Noise filter", 4, Scale::Damping, 10),
             param("Noise level", 5, Scale::Plain(0, 127), 20),
             param(
                 "Disc type",
                 6,
-                Scale::Named(&["LP", "EP", "SP", "Random"]),
+                Scale::Named(&["LP", "EP", "SP", words::RANDOM]),
                 0,
             ),
             param("Disc filter", 7, Scale::Damping, 17),
@@ -1103,9 +1175,9 @@ pub const TYPES: [EffectType; 47] = [
             param("Hum frequency", 9, Scale::Named(&["50 Hz", "60 Hz"]), 0),
             param("Hum filter", 10, Scale::Damping, 17),
             param("Hum level", 11, Scale::Plain(0, 127), 0),
-            param("Low gain", 12, Scale::Gain, 15),
-            param("High gain", 13, Scale::Gain, 15),
-            param("Balance", 14, Scale::Balance, 100),
+            param(words::LOW_GAIN, 12, Scale::Gain, 15),
+            param(words::HIGH_GAIN, 13, Scale::Gain, 15),
+            param(words::BALANCE, 14, Scale::Balance, 100),
             level(15),
         ],
     },
@@ -1113,12 +1185,12 @@ pub const TYPES: [EffectType; 47] = [
 
 /// The type menu's groups, in its order.
 pub const GROUPS: [&str; 6] = [
-    "Filter",
+    words::FILTER,
     "Tone & dynamics",
-    "Modulation",
+    words::MODULATION,
     "Drive & amp",
     "Delay & reverb",
-    "Pitch",
+    words::PITCH,
 ];
 
 /// The type with Roland's number `number`, if the app offers it.
@@ -1149,41 +1221,58 @@ impl EffectType {
     #[must_use]
     pub const fn controls(&self) -> &'static [&'static str] {
         match self.number {
-            1 => &["Low gain", "High gain", "Level"],
-            2 => &["Level"],
-            3 => &["Low", "Mid", "High"],
-            4 => &["Frequency", "Boost"],
-            5 => &["Cutoff", "Resonance", "Rate", "Attack"],
-            6 => &["Rate", "Attack", "Resonance", RESTART_STEPS],
-            7 => &["Sensitivity", "Amount"],
-            8 => &["Manual", "Sensitivity", "Rate", "Depth", "Phase"],
-            9 => &["Drive", "Rate", "Depth", "Manual", "Pan"],
-            10 => &["Mic level", "Direct level", "Level"],
-            11 => &["Manual", "Rate", "Resonance", "Mix"],
-            14 => &["Speed", "Resonance", "Mix", "Pan"],
-            17 | 18 => &["Rate", "Depth"],
-            19 => &["Rate", "Attack", RESTART_STEPS],
-            20 => &["Rate", "Attack", "Shuffle", RESTART_STEPS],
-            21 => &["Speed", "Level"],
-            22 => &["Speed", "Brake", "Level"],
-            23 | 26 | 28 | 29 => &["Rate", "Balance"],
-            24 => &["Rate", "Feedback", "Balance"],
-            35 | 36 => &["Drive", "Pan"],
-            37 | 38 => &["Drive", "Tone", "Pan"],
-            39 => &["Volume", "Master", "Pan", "Level"],
-            40 => &["Attack", "Threshold", "Level"],
-            41 => &["Release", "Threshold", "Level"],
-            43 | 47 | 52 => &["Feedback", "Balance"],
-            44 => &["Feedback", "Pan", "Balance"],
-            46 => &["Feedback", "Rate", "Balance"],
-            50 => &["Reverse feedback", "Feedback", "Balance"],
-            51 => &["Time", "Shuffle", "Feedback", "Balance"],
-            53 => &["Time", "Feedback", "Balance"],
-            54 => &["Time", "Feedback", "Pan", "Balance"],
-            55 => &["Repeat rate", "Intensity", "Echo level", "Direct level"],
-            56 => &["Noise level", "Disc level", "Hum level", "Balance"],
-            57 => &["Balance", "Level"],
-            61 => &["Pitch", "Feedback", "Balance"],
+            1 => &[words::LOW_GAIN, words::HIGH_GAIN, words::LEVEL],
+            2 => &[words::LEVEL],
+            3 => &[words::LOW, words::MID, words::HIGH],
+            4 => &[words::FREQUENCY, words::BOOST],
+            5 => &[words::CUTOFF, words::RESONANCE, words::RATE, words::ATTACK],
+            6 => &[words::RATE, words::ATTACK, words::RESONANCE, RESTART_STEPS],
+            7 => &[words::SENSITIVITY, words::AMOUNT],
+            8 => &[
+                words::MANUAL,
+                words::SENSITIVITY,
+                words::RATE,
+                words::DEPTH,
+                words::PHASE,
+            ],
+            9 => &[
+                words::DRIVE,
+                words::RATE,
+                words::DEPTH,
+                words::MANUAL,
+                words::PAN,
+            ],
+            10 => &[words::MIC_LEVEL, words::DIRECT_LEVEL, words::LEVEL],
+            11 => &[words::MANUAL, words::RATE, words::RESONANCE, words::MIX],
+            14 => &[words::SPEED, words::RESONANCE, words::MIX, words::PAN],
+            17 | 18 => &[words::RATE, words::DEPTH],
+            19 => &[words::RATE, words::ATTACK, RESTART_STEPS],
+            20 => &[words::RATE, words::ATTACK, words::SHUFFLE, RESTART_STEPS],
+            21 => &[words::SPEED, words::LEVEL],
+            22 => &[words::SPEED, words::BRAKE, words::LEVEL],
+            23 | 26 | 28 | 29 => &[words::RATE, words::BALANCE],
+            24 => &[words::RATE, words::FEEDBACK, words::BALANCE],
+            35 | 36 => &[words::DRIVE, words::PAN],
+            37 | 38 => &[words::DRIVE, words::TONE, words::PAN],
+            39 => &["Volume", "Master", words::PAN, words::LEVEL],
+            40 => &[words::ATTACK, words::THRESHOLD, words::LEVEL],
+            41 => &[words::RELEASE, words::THRESHOLD, words::LEVEL],
+            43 | 47 | 52 => &[words::FEEDBACK, words::BALANCE],
+            44 => &[words::FEEDBACK, words::PAN, words::BALANCE],
+            46 => &[words::FEEDBACK, words::RATE, words::BALANCE],
+            50 => &["Reverse feedback", words::FEEDBACK, words::BALANCE],
+            51 => &[words::TIME, words::SHUFFLE, words::FEEDBACK, words::BALANCE],
+            53 => &[words::TIME, words::FEEDBACK, words::BALANCE],
+            54 => &[words::TIME, words::FEEDBACK, words::PAN, words::BALANCE],
+            55 => &[
+                words::REPEAT_RATE,
+                words::INTENSITY,
+                words::ECHO_LEVEL,
+                words::DIRECT_LEVEL,
+            ],
+            56 => &["Noise level", "Disc level", "Hum level", words::BALANCE],
+            57 => &[words::BALANCE, words::LEVEL],
+            61 => &[words::PITCH, words::FEEDBACK, words::BALANCE],
             62 => &[
                 "Pitch 1",
                 "Feedback 1",
@@ -1191,11 +1280,16 @@ impl EffectType {
                 "Pitch 2",
                 "Feedback 2",
                 "Pan 2",
-                "Balance",
+                words::BALANCE,
             ],
-            64 => &["Time", "Balance"],
-            75 => &["Rate", "Chorus balance", "Feedback", "Delay balance"],
-            78 => &["Depth", "Damper"],
+            64 => &[words::TIME, words::BALANCE],
+            75 => &[
+                words::RATE,
+                words::CHORUS_BALANCE,
+                words::FEEDBACK,
+                words::DELAY_BALANCE,
+            ],
+            78 => &[words::DEPTH, words::DAMPER],
             _ => &[],
         }
     }
@@ -1204,15 +1298,36 @@ impl EffectType {
     #[must_use]
     pub fn group(&self) -> &'static str {
         match self.name {
-            "Super filter" | "Auto wah" | "Step filter" | "Humanizer" => GROUPS[0],
-            "Equalizer" | "Spectrum" | "Isolator" | "Low boost" | "Enhancer" | "Compressor"
-            | "Limiter" => GROUPS[1],
-            "Overdrive" | "Distortion" | "VS overdrive" | "VS distortion" | "Guitar amp"
-            | "Speaker simulator" | "Lo-fi compress" | "Lo-fi noise" => GROUPS[3],
-            "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Long delay" | "Analog delay"
-            | "Analog long delay" | "Shuffle delay" | "Reverse delay" | "Chorus → delay"
-            | "Tape echo" | "Room & hall" | "Sympathetic reso" => GROUPS[4],
-            "2-voice pitch shifter" | "Pitch shifter" => GROUPS[5],
+            "Super filter" | words::AUTO_WAH | words::STEP_FILTER | words::HUMANIZER => GROUPS[0],
+            words::EQUALIZER
+            | words::SPECTRUM
+            | words::ISOLATOR
+            | words::LOW_BOOST
+            | words::ENHANCER
+            | words::COMPRESSOR
+            | words::LIMITER => GROUPS[1],
+            "Overdrive"
+            | words::DISTORTION
+            | words::VS_OVERDRIVE
+            | words::VS_DISTORTION
+            | words::GUITAR_AMP
+            | words::SPEAKER_SIMULATOR
+            | words::LO_FI_COMPRESS
+            | words::LO_FI_NOISE => GROUPS[3],
+            words::DELAY
+            | words::MOD_DELAY
+            | words::N3_TAP_DELAY
+            | words::N3D_DELAY
+            | words::LONG_DELAY
+            | words::ANALOG_DELAY
+            | words::ANALOG_LONG_DELAY
+            | words::SHUFFLE_DELAY
+            | words::REVERSE_DELAY
+            | "Chorus → delay"
+            | words::TAPE_ECHO
+            | words::ROOM_HALL
+            | words::SYMPATHETIC_RESO => GROUPS[4],
+            words::N2_VOICE_PITCH_SHIFTER | words::PITCH_SHIFTER => GROUPS[5],
             _ => GROUPS[2],
         }
     }
@@ -1221,105 +1336,169 @@ impl EffectType {
     /// what the type is built round (its filter, delay, drive, speakers or
     /// tape), its modulation, then its EQ and output, always last.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "one table of every type's groups")]
     pub fn section(&self, param: &Param) -> &'static str {
         match (self.name, param.label) {
-            ("Sympathetic reso", label) if label.starts_with("EQ") => "EQ",
-            ("Sympathetic reso", label)
-                if label.starts_with("Pre") || label.starts_with("Peak") =>
+            (words::SYMPATHETIC_RESO, label) if label.starts_with(words::EQ) => words::EQ,
+            (words::SYMPATHETIC_RESO, label)
+                if label.starts_with("Pre") || label.starts_with(words::PEAK) =>
             {
                 "Input"
             }
-            ("Sympathetic reso", "Depth" | "Damper" | "Damping" | "Low damping" | "Lid") => {
-                "Resonance"
-            }
-            ("Limiter", "Release" | "Threshold" | "Ratio" | "Post gain") => "Limiter",
-            ("VK rotary", "Speed" | "Brake") => "Speed",
-            ("VK rotary", "Spread" | "Cabinet") => "Cabinet",
-            ("VS overdrive" | "VS distortion", "Tone" | "Amp on") => "Drive",
-            ("Pitch shifter", "Pitch" | "Fine") => "Pitch",
-            ("Reverse delay", label) if label.starts_with("Reverse") || label == "Threshold" => {
-                "Reverse"
-            }
-            ("Reverse delay", label) if label.starts_with("Delay") => "Taps",
-            ("Shuffle delay", label) if label.ends_with(" A") || label.ends_with(" B") => "Taps",
             (
-                "Long delay" | "Analog delay" | "Analog long delay" | "Shuffle delay",
-                "Time" | "Phase" | "Acceleration" | "Shuffle",
+                words::SYMPATHETIC_RESO,
+                words::DEPTH | words::DAMPER | words::DAMPING | "Low damping" | "Lid",
+            ) => words::RESONANCE,
+            (words::LIMITER, words::RELEASE | words::THRESHOLD | "Ratio" | words::POST_GAIN) => {
+                words::LIMITER
+            }
+            (words::VK_ROTARY, words::SPEED | words::BRAKE) => words::SPEED,
+            (words::VK_ROTARY, words::SPREAD | words::CABINET) => words::CABINET,
+            (words::VS_OVERDRIVE | words::VS_DISTORTION, words::TONE | words::AMP_ON) => {
+                words::DRIVE
+            }
+            (words::PITCH_SHIFTER, words::PITCH | words::FINE) => words::PITCH,
+            (words::REVERSE_DELAY, label)
+                if label.starts_with(words::REVERSE) || label == words::THRESHOLD =>
+            {
+                words::REVERSE
+            }
+            (words::REVERSE_DELAY, label) if label.starts_with(words::DELAY) => "Taps",
+            (words::SHUFFLE_DELAY, label) if label.ends_with(" A") || label.ends_with(" B") => {
+                "Taps"
+            }
+            (
+                words::LONG_DELAY
+                | words::ANALOG_DELAY
+                | words::ANALOG_LONG_DELAY
+                | words::SHUFFLE_DELAY,
+                words::TIME | words::PHASE | words::ACCELERATION | words::SHUFFLE,
             )
-            | ("Pitch shifter", "Delay" | "Feedback")
-            | ("Chorus → delay", "Time" | "Feedback" | "Damping" | "Delay balance") => "Delay",
-            ("Chorus → delay", "Pre-delay" | "Rate" | "Depth" | "Chorus balance") => "Chorus",
-            ("Lo-fi noise", label) if label.starts_with("Noise") => "Noise",
-            ("Lo-fi noise", label) if label.starts_with("Disc") => "Disc",
-            ("Lo-fi noise", label) if label.starts_with("Hum") => "Hum",
-            ("Infinite phaser", "Mode" | "Speed" | "Resonance") => "Phaser",
-            ("Auto wah", "Filter" | "Manual" | "Peak" | "Sensitivity" | "Polarity") => "Wah",
-            ("Guitar amp", "Bass" | "Middle" | "Treble" | "Presence") => "Tone",
-            ("Guitar amp", "Speaker")
-            | ("Guitar amp" | "Speaker simulator", "Speaker type" | "Mic distance" | "Mic level") => {
-                "Speaker"
-            }
-            ("Guitar amp", "Direct level" | "Pan" | "Level") => "Output",
-            ("Guitar amp", _) => "Pre-amp",
-            ("Humanizer", "Vowel 1" | "Vowel 2" | "Manual") => "Vowels",
-            ("Spectrum", _) if param.label != "Level" => "Bands",
-            ("Isolator", "Low" | "Mid" | "High") => "Bands",
-            ("Isolator", label) if label.starts_with("Anti-phase") => "Anti-phase",
-            ("Isolator", label) if label.starts_with("Low boost") => "Boost",
+            | (words::PITCH_SHIFTER, words::DELAY | words::FEEDBACK)
+            | (
+                "Chorus → delay",
+                words::TIME | words::FEEDBACK | words::DAMPING | words::DELAY_BALANCE,
+            ) => words::DELAY,
             (
-                "Lo-fi compress" | "Lo-fi noise",
-                "Pre-filter" | "Lo-fi" | "Post filter" | "Cutoff",
-            ) => "Lo-fi",
-            ("2-voice pitch shifter", label) if label.ends_with(" 1") => "Voice 1",
-            ("2-voice pitch shifter", label) if label.ends_with(" 2") => "Voice 2",
-            ("Room & hall", "Room" | "Pre-delay" | "Time" | "Damping") => "Reverb",
-            ("Equalizer", "Low freq" | "Low gain") => "Low",
-            ("Equalizer", "High freq" | "High gain") => "High",
-            ("Equalizer", label) if label.starts_with("Mid 1") => "Mid 1",
-            ("Equalizer", label) if label.starts_with("Mid 2") => "Mid 2",
-            ("Compressor", "Attack" | "Threshold" | "Post gain") => "Compressor",
-            ("Enhancer", "Sensitivity" | "Amount") => "Enhancer",
-            ("Low boost", "Frequency" | "Boost" | "Width") => "Boost",
-            (_, label) if label.ends_with("spread") => "Spread",
-            ("3-tap delay" | "3D delay", label) if label.ends_with("level") && label != "Level" => {
+                "Chorus → delay",
+                words::PRE_DELAY | words::RATE | words::DEPTH | words::CHORUS_BALANCE,
+            ) => words::CHORUS,
+            (words::LO_FI_NOISE, label) if label.starts_with("Noise") => "Noise",
+            (words::LO_FI_NOISE, label) if label.starts_with("Disc") => "Disc",
+            (words::LO_FI_NOISE, label) if label.starts_with("Hum") => "Hum",
+            ("Infinite phaser", words::MODE | words::SPEED | words::RESONANCE) => words::PHASER,
+            (
+                words::AUTO_WAH,
+                words::FILTER | words::MANUAL | words::PEAK | words::SENSITIVITY | words::POLARITY,
+            ) => "Wah",
+            (words::GUITAR_AMP, words::BASS | words::MIDDLE | words::TREBLE | "Presence") => {
+                words::TONE
+            }
+            (words::GUITAR_AMP, words::SPEAKER)
+            | (
+                words::GUITAR_AMP | words::SPEAKER_SIMULATOR,
+                words::SPEAKER_TYPE | words::MIC_DISTANCE | words::MIC_LEVEL,
+            ) => words::SPEAKER,
+            (words::GUITAR_AMP, words::DIRECT_LEVEL | words::PAN | words::LEVEL) => words::OUTPUT,
+            (words::GUITAR_AMP, _) => "Pre-amp",
+            (words::HUMANIZER, "Vowel 1" | "Vowel 2" | words::MANUAL) => "Vowels",
+            (words::SPECTRUM, _) if param.label != words::LEVEL => "Bands",
+            (words::ISOLATOR, words::LOW | words::MID | words::HIGH) => "Bands",
+            (words::ISOLATOR, label) if label.starts_with("Anti-phase") => "Anti-phase",
+            (words::ISOLATOR, label) if label.starts_with(words::LOW_BOOST) => words::BOOST,
+            (
+                words::LO_FI_COMPRESS | words::LO_FI_NOISE,
+                "Pre-filter" | words::LO_FI | words::POST_FILTER | words::CUTOFF,
+            ) => words::LO_FI,
+            (words::N2_VOICE_PITCH_SHIFTER, label) if label.ends_with(" 1") => "Voice 1",
+            (words::N2_VOICE_PITCH_SHIFTER, label) if label.ends_with(" 2") => "Voice 2",
+            (words::ROOM_HALL, "Room" | words::PRE_DELAY | words::TIME | words::DAMPING) => {
+                words::REVERB
+            }
+            (words::EQUALIZER, "Low freq" | words::LOW_GAIN) => words::LOW,
+            (words::EQUALIZER, "High freq" | words::HIGH_GAIN) => words::HIGH,
+            (words::EQUALIZER, label) if label.starts_with("Mid 1") => "Mid 1",
+            (words::EQUALIZER, label) if label.starts_with("Mid 2") => "Mid 2",
+            (words::COMPRESSOR, words::ATTACK | words::THRESHOLD | words::POST_GAIN) => {
+                words::COMPRESSOR
+            }
+            (words::ENHANCER, words::SENSITIVITY | words::AMOUNT) => words::ENHANCER,
+            (words::LOW_BOOST, words::FREQUENCY | words::BOOST | "Width") => words::BOOST,
+            (_, label) if label.ends_with("spread") => words::SPREAD,
+            (words::N3_TAP_DELAY | words::N3D_DELAY, label)
+                if label.ends_with("level") && label != words::LEVEL =>
+            {
                 "Tap levels"
             }
-            ("3D delay", "Output mode") => "Output",
+            (words::N3D_DELAY, words::OUTPUT_MODE) => words::OUTPUT,
             (_, label) if label.starts_with("Step") => "Pattern",
             (_, label) if label.starts_with("Woofer") => "Woofer",
             (_, label) if label.starts_with("Tweeter") => "Tweeter",
             (_, label)
-                if label.starts_with("Head") && !label.ends_with("pan") || label == "Heads" =>
+                if label.starts_with("Head") && !label.ends_with("pan")
+                    || label == words::HEADS =>
             {
-                "Heads"
+                words::HEADS
             }
-            (_, "Low gain" | "High gain" | "Bass" | "Treble") => "EQ",
+            (_, words::LOW_GAIN | words::HIGH_GAIN | words::BASS | words::TREBLE) => words::EQ,
             (
                 _,
-                "Level" | "Balance" | "Mix" | "Pan" | "Separation" | "Echo level" | "Direct level",
-            ) => "Output",
-            ("Tape echo", label) if label.ends_with("pan") => "Heads",
-            ("Phaser", "Stages" | "Manual" | "Resonance" | "Cross feedback") => "Phaser",
-            ("Slicer" | "Humanizer" | "Step pan", "Sync to notes" | "Threshold") => "Trigger",
-            ("Slicer", _) => "Slicer",
-            ("Rotary", _) => "Speed",
+                words::LEVEL
+                | words::BALANCE
+                | words::MIX
+                | words::PAN
+                | "Separation"
+                | words::ECHO_LEVEL
+                | words::DIRECT_LEVEL,
+            ) => words::OUTPUT,
+            (words::TAPE_ECHO, label) if label.ends_with("pan") => words::HEADS,
+            (words::PHASER, "Stages" | words::MANUAL | words::RESONANCE | "Cross feedback") => {
+                words::PHASER
+            }
             (
-                "Delay" | "Mod delay" | "3-tap delay" | "3D delay" | "Long delay" | "Analog delay"
-                | "Analog long delay" | "Shuffle delay" | "Reverse delay",
-                "Feedback mode" | "Feedback" | "Damping",
-            ) => "Feedback",
+                words::SLICER | words::HUMANIZER | words::STEP_PAN,
+                words::SYNC_TO_NOTES | words::THRESHOLD,
+            ) => "Trigger",
+            (words::SLICER, _) => words::SLICER,
+            ("Rotary", _) => words::SPEED,
+            (
+                words::DELAY
+                | words::MOD_DELAY
+                | words::N3_TAP_DELAY
+                | words::N3D_DELAY
+                | words::LONG_DELAY
+                | words::ANALOG_DELAY
+                | words::ANALOG_LONG_DELAY
+                | words::SHUFFLE_DELAY
+                | words::REVERSE_DELAY,
+                words::FEEDBACK_MODE | words::FEEDBACK | words::DAMPING,
+            ) => words::FEEDBACK,
             (
                 _,
-                "Pre-delay" | "Feedback" | "Left" | "Right" | "Centre" | "Left phase"
+                words::PRE_DELAY
+                | words::FEEDBACK
+                | words::LEFT
+                | words::RIGHT
+                | words::CENTRE
+                | "Left phase"
                 | "Right phase",
-            ) => "Delay",
-            (_, "Filter" | "Slope" | "Cutoff" | "Resonance" | "Gain") => "Filter",
-            (_, "Wave" | "Rate" | "Depth" | "Phase" | "Sweep" | "Attack" | "Polarity") => {
-                "Modulation"
+            ) => words::DELAY,
+            (_, words::FILTER | words::SLOPE | words::CUTOFF | words::RESONANCE | words::GAIN) => {
+                words::FILTER
             }
-            (_, "Drive on" | "Drive" | "Amp") => "Drive",
-            (_, "Repeat rate" | "Intensity") => "Echo",
-            (_, "Distortion" | "Wow rate" | "Wow depth") => "Tape",
+            (
+                _,
+                words::WAVE
+                | words::RATE
+                | words::DEPTH
+                | words::PHASE
+                | "Sweep"
+                | words::ATTACK
+                | words::POLARITY,
+            ) => words::MODULATION,
+            (_, "Drive on" | words::DRIVE | words::AMP) => words::DRIVE,
+            (_, words::REPEAT_RATE | words::INTENSITY) => "Echo",
+            (_, words::DISTORTION | "Wow rate" | "Wow depth") => "Tape",
             (name, _) => name,
         }
     }
@@ -1337,8 +1516,8 @@ impl EffectType {
             }
         }
         sections.sort_by_key(|&(name, _)| match name {
-            "EQ" => 1,
-            "Output" => 2,
+            words::EQ => 1,
+            words::OUTPUT => 2,
             _ => 0,
         });
         sections
@@ -1415,7 +1594,7 @@ impl Param {
             usize::try_from(index)
                 .ok()
                 .and_then(|index| FREQUENCIES.get(index))
-                .map_or_else(|| "Bypass".into(), |hz| format!("{hz} Hz"))
+                .map_or_else(|| words::BYPASS.into(), |hz| format!("{hz} Hz"))
         };
         match self.scale {
             Scale::Named(names) => usize::try_from(value)

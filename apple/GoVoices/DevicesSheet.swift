@@ -28,10 +28,10 @@ struct DevicesSheet: View {
                     }
                     keyboards
                     playing
-                    ControlGrid(groups: view.keyboard ?? [], icon: "dial.medium", send: send)
+                    ControlGrid(groups: view.keyboard ?? [], icon: Symbol.keyboardEffect, send: send)
                     #if os(iOS)
                     // The Mac has these in its menus.
-                    Card(title: "Go:Voices", icon: "info.circle") {
+                    Card(title: Wording.appName, icon: "info.circle") {
                         Rows {
                             CardRow(title: "How it works") {
                                 Button("Help") { showing = .help }.buttonStyle(QuietButtonStyle())
@@ -65,7 +65,7 @@ struct DevicesSheet: View {
     /// The keyboards listed, then pairing a Bluetooth one (and what a scan
     /// found).
     private var keyboards: some View {
-        Card(title: "Keyboards", icon: "pianokeys") {
+        Card(title: "Keyboards", icon: Symbol.keyboard) {
             Rows {
                 if view.devices.isEmpty {
                     Text(Wording.devicesHint)
@@ -98,9 +98,9 @@ struct DevicesSheet: View {
                     ChannelMenu(view: view, send: send).fixedSize()
                 }
                 CardRow(title: "Stop all sound", hint: Wording.stopAllHint) {
-                    Button("Stop All Sound") { send(.stopAll) }
+                    Button(Wording.Item.stopAllSound) { send(.stopAll) }
                         .buttonStyle(FlatButtonStyle())
-                        .help(tip("Every note on every part stops now, held or not.", "Click, or press ⌘., when notes hang."))
+                        .help(tip("Every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
                 }
             }
         }

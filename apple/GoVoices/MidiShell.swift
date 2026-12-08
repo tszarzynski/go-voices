@@ -5,7 +5,14 @@ import os
 import AppKit
 #endif
 
-let midiLog = Logger(subsystem: "com.tszarzynski.govoices", category: "midi")
+extension Logger {
+    /// The app's log, in one of its categories.
+    init(goVoices category: String) {
+        self.init(subsystem: "com.tszarzynski.govoices", category: category)
+    }
+}
+
+let midiLog = Logger(goVoices: "midi")
 
 /// The core's effects, over CoreMIDI, timers and `UserDefaults`: sending,
 /// pairing on iOS and settings among them.

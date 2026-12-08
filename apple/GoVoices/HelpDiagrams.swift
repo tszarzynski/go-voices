@@ -69,7 +69,7 @@ private struct Flow: View {
             ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
                 if index > 0 {
                     Image(systemName: "arrow.right")
-                        .font(.system(size: GoKeys.t(10), weight: .bold))
+                        .icon(.mark)
                         .foregroundStyle(GoKeys.dim)
                 }
                 VStack(spacing: GoKeys.joined) {

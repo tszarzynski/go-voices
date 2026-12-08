@@ -86,8 +86,8 @@ struct TreeRow: View {
         HStack(spacing: GoKeys.tight) {
             if let disclosure {
                 Button { toggle?() } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: GoKeys.t(9), weight: .bold))
+                    Image(systemName: Symbol.forward)
+                        .icon(.mark)
                         .rotationEffect(.degrees(disclosure ? 90 : 0))
                         .frame(width: GoKeys.s(16), height: GoKeys.s(24))
                         .contentShape(Rectangle())
@@ -97,7 +97,7 @@ struct TreeRow: View {
                 .accessibilityLabel(disclosure ? "Close \(place.label)" : "Open \(place.label)")
             } else if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: GoKeys.t(11)))
+                    .icon(.inline)
                     .frame(width: GoKeys.s(16))
                     .foregroundStyle(place.selected ? GoKeys.selectedText : GoKeys.dim)
             }
@@ -128,7 +128,7 @@ extension Place {
         case .all: "music.note.list"
         case .favourites: "star"
         case .recent: "clock"
-        case .presets: "square.stack"
+        case .presets: Symbol.presets
         case .bank, .category, .tag, .like: nil
         }
     }
@@ -142,14 +142,8 @@ struct PlaceHeader: View {
 
     var body: some View {
         HStack(spacing: GoKeys.tight) {
-            Button(action: back) {
-                Image(systemName: "chevron.left").font(.system(size: GoKeys.t(12), weight: .semibold))
-                    .frame(width: GoKeys.s(24), height: GoKeys.s(24))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(GoKeys.text)
-            .accessibilityLabel("Places")
+            IconButton(face: PadIcon(symbol: Symbol.back, on: true), action: back)
+                .accessibilityLabel("Places")
             Text(caps: view.placeTitle).goKeys(.label).lineLimit(1)
             Spacer(minLength: GoKeys.gap)
         }

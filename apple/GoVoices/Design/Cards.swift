@@ -32,12 +32,12 @@ struct SearchBox<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: GoKeys.tight) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: GoKeys.t(12)))
+            Image(systemName: Symbol.search)
+                .icon(.inline)
                 .foregroundStyle(GoKeys.dim)
             TextField("", text: $text, prompt: Text(prompt).foregroundStyle(GoKeys.dim))
                 .textFieldStyle(.plain)
-                .font(GoKeysText.row.font)
+                .goKeysType(.row)
                 .foregroundStyle(GoKeys.text)
                 .autocorrectionDisabled()
                 #if os(iOS)
@@ -161,7 +161,7 @@ struct Card<Content: View>: View {
             } icon: {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: GoKeys.t(12), weight: .semibold))
+                        .icon(.control)
                         .foregroundStyle(GoKeys.dim)
                 }
             }
@@ -215,27 +215,30 @@ extension View {
     /// A mute button's tooltip and VoiceOver label.
     func mute(_ zone: ZoneView) -> some View {
         help(zone.muted
-            ? tip("\(zone.title) is muted: silent, its level kept.", "Click, or press ⌥⌘\(zone.part + 1), to hear it again.")
-            : tip("Mute \(zone.title): silent, its level kept.", "Click, or press ⌥⌘\(zone.part + 1), to mute it."))
-            .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
+            ? tip("\(Wording.Item.mute): on. \(zone.title) is silent, its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1), to hear it again.")
+            : tip("\(Wording.Item.mute): silences \(zone.title), its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1)."))
+            .accessibilityLabel(Wording.Item.mute)
+            .accessibilityAddTraits(zone.muted ? .isSelected : [])
     }
 
     /// A MIDI-only button's tooltip and VoiceOver label.
     func midiOnly(_ zone: ZoneView) -> some View {
         help(zone.midiOnly
-            ? tip("\(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "Click to play it from the keys again.")
+            ? tip("\(Wording.Item.midiOnly): on. \(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "\(Wording.tap) to play it from the keys again.")
             : zone.canMidiOnly
-                ? tip("Play \(zone.title) only from MIDI on channel \(zone.part + 1): from Live, say, while the keys play the other parts.", "Click to take it off the keys.")
-                : tip("\(zone.title) is the only part the keys play, so it stays on them.", "Put another part on the keys first."))
-            .accessibilityLabel(zone.midiOnly ? "Play from the keys" : "Play from MIDI only")
+                ? tip("\(Wording.Item.midiOnly): plays \(zone.title) only from MIDI on channel \(zone.part + 1), from Live, say, while the keys play the other parts.", "\(Wording.tap) to take it off the keys.")
+                : tip("\(Wording.Item.midiOnly): \(zone.title) is the only part the keys play, so it stays on them.", "Put another part on the keys first."))
+            .accessibilityLabel(Wording.Item.midiOnly)
+            .accessibilityAddTraits(zone.midiOnly ? .isSelected : [])
     }
 
     /// A solo button's tooltip and VoiceOver label.
     func solo(_ zone: ZoneView) -> some View {
         help(zone.soloed
-            ? tip("\(zone.title) alone: every other part is silent.", "Click to hear every part again.")
-            : tip("Hear \(zone.title) alone.", "Click to silence every other part; click again to hear them."))
-            .accessibilityLabel(zone.soloed ? "Unsolo" : "Solo")
+            ? tip("\(Wording.Item.solo): on. Only \(zone.title) is heard.", "\(Wording.tap) to hear every part again.")
+            : tip("\(Wording.Item.solo): hear \(zone.title) alone.", "\(Wording.tap) to silence every other part; \(Wording.tap.lowercased()) again to hear them."))
+            .accessibilityLabel(Wording.Item.solo)
+            .accessibilityAddTraits(zone.soloed ? .isSelected : [])
     }
 }
 
@@ -262,4 +265,48 @@ struct SettingsRule: ViewModifier {
 extension View {
     /// The settings' dotted edge (`SettingsRule`).
     func settingsRule() -> some View { modifier(SettingsRule()) }
+}
+
+/// A part named, the one way everywhere: `[1]`, its sound, its category,
+/// then `trailing` (a star). `large` for the selected lane and the
+/// editors' heading; on one line, smaller, for the other lanes. On a pad,
+/// in its colours; on the page, in the page's. `faded`: no sound, the
+/// name dim.
+struct PartHeading<Trailing: View>: View {
+    let part: UInt8
+    let sound: String
+    let category: String
+    var large = false
+    var faded = false
+    private let text: Color
+    private let dim: Color
+    @ViewBuilder var trailing: Trailing
+
+    init(
+        part: UInt8, sound: String, category: String, large: Bool = false, faded: Bool = false,
+        pad: Pad? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
+    ) {
+        self.part = part
+        self.sound = sound
+        self.category = category
+        self.large = large
+        self.faded = faded
+        text = pad?.text ?? GoKeys.text
+        dim = pad?.dim ?? GoKeys.dim
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+            Text("[\(Int(part) + 1)]").goKeys(.readout, color: dim)
+            Text(sound)
+                .goKeys(large ? .part : .name, color: faded ? dim : text)
+                .lineLimit(1)
+                .layoutPriority(2)
+            if !category.isEmpty {
+                Text(category).goKeys(.detail, color: dim).lineLimit(1)
+            }
+            trailing
+        }
+    }
 }

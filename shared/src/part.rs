@@ -7,6 +7,7 @@
 //! The addresses and encodings are GO:Plus's (`goplus.py`: `PART_MODEL`,
 //! `SYS_CTRL_MODEL`).
 
+use crate::words;
 use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 use core::iter;
 
@@ -164,7 +165,7 @@ pub enum Control {
 
 /// The Juno chorus's rate, as the MFX write theirs.
 const JUNO_RATE: mfx::Param = mfx::Param {
-    label: "Rate",
+    label: words::RATE,
     slot: 0,
     scale: mfx::Scale::Hz,
     default: 10,
@@ -172,7 +173,7 @@ const JUNO_RATE: mfx::Param = mfx::Param {
 
 /// The Juno chorus's pre-delay, as the MFX write theirs.
 const JUNO_PRE_DELAY: mfx::Param = mfx::Param {
-    label: "Pre-delay",
+    label: words::PRE_DELAY,
     slot: 0,
     scale: mfx::Scale::PreDelay,
     default: 20,
@@ -195,7 +196,7 @@ pub const EFFECT_CONTROLS: u8 = 4;
 /// Not aftertouch, which its keys don't send, nor (for now) a controller
 /// another keyboard sends, which nothing passes on to it.
 pub const CONTROL_SOURCES: [(i16, &str); 4] = [
-    (0, "Off"),
+    (0, words::OFF),
     (1, "Red pad"),
     (96, "Bend (both pads)"),
     (64, "Pedal"),
@@ -266,12 +267,12 @@ pub enum EffectBlock {
 
 /// An effect type's choices: the sound's own effect, then every type.
 fn type_with_sound_s(n: usize) -> (i16, &'static str) {
-    type_choice(n, "From sound")
+    type_choice(n, words::FROM_SOUND)
 }
 
 /// The keyboard effect's: off, then every type.
 fn type_with_off(n: usize) -> (i16, &'static str) {
-    type_choice(n, "Off")
+    type_choice(n, words::OFF)
 }
 
 fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
@@ -294,9 +295,9 @@ pub const REVERB_TYPES: [&str; 10] = [
     "Stage 2",
     "Hall 1",
     "Hall 2",
-    "Delay",
+    words::DELAY,
     "Pan delay",
-    "From sound",
+    words::FROM_SOUND,
 ];
 
 /// The reverb type that's the first part's sound's own reverb.
@@ -475,7 +476,7 @@ impl Control {
         Group {
             note: "Shared by every part. For echoes, set its Type to Delay or Pan delay: then Feedback sets how many.",
             ..group(
-                "Reverb",
+                words::REVERB,
                 &[
                     Self::ReverbSwitch,
                     Self::ReverbType,
@@ -488,7 +489,7 @@ impl Control {
         Group {
             note: "Shared by every part. GM2 and Juno each have their own depth and rate.",
             ..group(
-                "Chorus",
+                words::CHORUS,
                 &[
                     Self::ChorusSwitch,
                     Self::ChorusType,
@@ -783,8 +784,8 @@ impl Control {
     #[must_use]
     pub fn send_group(block: EffectBlock) -> Option<&'static Group> {
         let title = match block {
-            EffectBlock::Chorus => "Chorus",
-            EffectBlock::Reverb => "Reverb",
+            EffectBlock::Chorus => words::CHORUS,
+            EffectBlock::Reverb => words::REVERB,
             _ => return None,
         };
         Self::KEYBOARD_GROUPS
@@ -1135,36 +1136,36 @@ impl Control {
         match self {
             Self::EffectChain => "Wiring",
             // The effects' levels sit beside their own switches.
-            Self::Level | Self::ReverbLevel | Self::ChorusLevel => "Level",
-            Self::Pan => "Pan",
+            Self::Level | Self::ReverbLevel | Self::ChorusLevel => words::LEVEL,
+            Self::Pan => words::PAN,
             Self::Mono => "Voice",
-            Self::Legato => "Legato",
+            Self::Legato => words::LEGATO,
             Self::Glide => "Glide",
             Self::GlideTime => "Glide time",
-            Self::VelocitySens | Self::KeyVelocity => "Velocity",
-            Self::Cutoff => "Cutoff",
-            Self::Resonance => "Resonance",
-            Self::Attack => "Attack",
-            Self::Decay => "Decay",
-            Self::Release => "Release",
-            Self::VibratoRate | Self::ChorusRate | Self::JunoRate => "Rate",
-            Self::VibratoDepth | Self::ChorusDepth | Self::JunoDepth => "Depth",
-            Self::JunoPreDelay => "Pre-delay",
+            Self::VelocitySens | Self::KeyVelocity => words::VELOCITY,
+            Self::Cutoff => words::CUTOFF,
+            Self::Resonance => words::RESONANCE,
+            Self::Attack => words::ATTACK,
+            Self::Decay => words::DECAY,
+            Self::Release => words::RELEASE,
+            Self::VibratoRate | Self::ChorusRate | Self::JunoRate => words::RATE,
+            Self::VibratoDepth | Self::ChorusDepth | Self::JunoDepth => words::DEPTH,
+            Self::JunoPreDelay => words::PRE_DELAY,
             Self::KeyCurve => "Curve",
             Self::MasterTune => "Master tune",
             Self::Transpose => "Transpose",
-            Self::VibratoDelay => "Delay",
-            Self::ReverbSend | Self::EffectReverb(_) => "Reverb",
-            Self::ChorusSend | Self::EffectChorus(_) => "Chorus",
+            Self::VibratoDelay => words::DELAY,
+            Self::ReverbSend | Self::EffectReverb(_) => words::REVERB,
+            Self::ChorusSend | Self::EffectChorus(_) => words::CHORUS,
             // In its own card, Reverb or Chorus.
             Self::ReverbSwitch | Self::ChorusSwitch => "Switch",
             Self::Octave => "Octave",
-            Self::CoarseTune => "Coarse",
-            Self::FineTune => "Fine",
+            Self::CoarseTune => words::COARSE,
+            Self::FineTune => words::FINE,
             Self::BendRange => "Bend range",
-            Self::ReverbType | Self::ChorusType | Self::EffectType(_) => "Type",
-            Self::ReverbTime => "Time",
-            Self::ReverbFeedback | Self::ChorusFeedback => "Feedback",
+            Self::ReverbType | Self::ChorusType | Self::EffectType(_) => words::TYPE,
+            Self::ReverbTime => words::TIME,
+            Self::ReverbFeedback | Self::ChorusFeedback => words::FEEDBACK,
             Self::Tempo => "BPM",
             Self::Temperament => "Scale", // Roland's "Scale Tune Type"
             Self::TuningKey => "Key",
@@ -1177,8 +1178,8 @@ impl Control {
             Self::Effect => "Effect",
             Self::EffectSetting(..) => "Setting",
             Self::EffectControlSource(..) => "From",
-            Self::EffectControlTarget(..) => "Moves",
-            Self::EffectControlAmount(..) => "Amount",
+            Self::EffectControlTarget(..) => words::MOVES,
+            Self::EffectControlAmount(..) => words::AMOUNT,
         }
     }
 
@@ -1211,13 +1212,13 @@ impl Control {
             Self::EffectChain => Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]),
             Self::KeyCurve => Choices::Valued(&[(1, "Light"), (2, "Medium"), (3, "Heavy")]),
             // "From sound": as the sound has it.
-            Self::Mono => Choices::Valued(&[(2, "From sound"), (1, "Poly"), (0, "Mono")]),
+            Self::Mono => Choices::Valued(&[(2, words::FROM_SOUND), (1, "Poly"), (0, "Mono")]),
             Self::Legato | Self::Glide | Self::LegatoRetrigger => {
-                Choices::Valued(&[(2, "From sound"), (0, "Off"), (1, "On")])
+                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::OFF), (1, words::ON)])
             }
-            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&["Off", "On"]),
+            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&[words::OFF, words::ON]),
             Self::ReverbType => Choices::Named(&REVERB_TYPES),
-            Self::ChorusType => Choices::Named(&["GM2", "Juno", "From sound"]),
+            Self::ChorusType => Choices::Named(&["GM2", "Juno", words::FROM_SOUND]),
             Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),
@@ -1231,12 +1232,22 @@ impl Control {
                 (i16::try_from(n).unwrap_or_default(), TEMPERAMENTS[n].0)
             }),
             Self::TuningKey => Choices::Named(&NOTE_NAMES),
-            Self::StretchTune => {
-                Choices::Valued(&[(4, "From sound"), (0, "Off"), (1, "1"), (2, "2"), (3, "3")])
+            Self::StretchTune => Choices::Valued(&[
+                (4, words::FROM_SOUND),
+                (0, words::OFF),
+                (1, "1"),
+                (2, "2"),
+                (3, "3"),
+            ]),
+            Self::GlideMode => {
+                Choices::Valued(&[(2, words::FROM_SOUND), (0, "Always"), (1, words::LEGATO)])
             }
-            Self::GlideMode => Choices::Valued(&[(2, "From sound"), (0, "Always"), (1, "Legato")]),
-            Self::GlideType => Choices::Valued(&[(2, "From sound"), (0, "Rate"), (1, "Time")]),
-            Self::GlideStart => Choices::Valued(&[(2, "From sound"), (0, "Pitch"), (1, "Note")]),
+            Self::GlideType => {
+                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::RATE), (1, words::TIME)])
+            }
+            Self::GlideStart => {
+                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::PITCH), (1, "Note")])
+            }
             Self::Effect => Choices::Named(&["Effect 1", "Effect 2", "None"]),
             Self::EffectType(Unit::Keyboard) => {
                 Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
@@ -1276,7 +1287,7 @@ impl Control {
             }
             (Self::JunoPreDelay, v) => JUNO_PRE_DELAY.text(v),
             (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => {
-                "From sound".into()
+                words::FROM_SOUND.into()
             }
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }

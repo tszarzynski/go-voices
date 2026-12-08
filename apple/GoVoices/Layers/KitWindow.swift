@@ -30,7 +30,7 @@ struct KitWindowContent: View {
         }
         .background(GoKeys.panel)
         .tint(GoKeys.accent)
-        .navigationTitle("Drum Kit Editor")
+        .navigationTitle(Wording.Window.kitEditor)
         .wavePicker(waves, shown: waves?.kit ?? false, send: send)
     }
 
@@ -44,12 +44,12 @@ struct KitWindowContent: View {
             if window.kit != nil {
                 Button("Follow Keys") { send(.followKeys(!window.follow)) }
                     .buttonStyle(EditPadStyle(on: window.follow))
-                    .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "Click to keep the key shown." : "Click to show each key you hit."))
+                    .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "\(Wording.tap) to keep the key shown." : "\(Wording.tap) to show each key you hit."))
             }
             CompareButton(compare: window.compare, what: "the kit", send: send)
-            Button("Reset Drum Kit") { send(.resetKit) }
-                .buttonStyle(EditPadStyle())
-                .help(tip("Puts every key back as the kit had it.", "Click to reset them."))
+            ResetButton(title: Tab.layers.resetLabel(kit: true), what: "Puts every key back as the kit had it.", active: window.edited) {
+                send(.resetKit)
+            }
                 .disabled(!window.edited)
                 .inactive(!window.edited)
         }
@@ -101,16 +101,16 @@ struct KeySettings: View {
                 if let shown {
                     Button("Copy \(shown.note)") { send(.copyKey(shown.key)) }
                         .buttonStyle(EditPadStyle())
-                        .help(tip("Copies this key whole: its waves, envelopes, filter and name.", "Click to copy it, then paste it on another key, in this kit or another."))
+                        .help(tip("Copies this key whole: its waves, envelopes, filter and name.", "\(Wording.tap) to copy it, then paste it on another key, in this kit or another."))
                         .disabled(kit.groups.isEmpty)
-                    Button(kit.copied.isEmpty ? "Paste" : "Paste \(kit.copied)") { send(.pasteKey(shown.key)) }
+                    Button(kit.copied.isEmpty ? Wording.Item.paste : "\(Wording.Item.paste) \(kit.copied)") { send(.pasteKey(shown.key)) }
                         .buttonStyle(EditPadStyle())
-                        .help(tip(kit.copied.isEmpty ? "Copy a key first." : "Makes this key \(kit.copied), as copied. Reset puts it back.", "Click to paste it here."))
+                        .help(tip(kit.copied.isEmpty ? "Copy a key first." : "Makes this key \(kit.copied), as copied. Reset puts it back.", "\(Wording.tap) to paste it here."))
                         .disabled(kit.copied.isEmpty || kit.groups.isEmpty)
                         .inactive(kit.copied.isEmpty)
                     Button("Reset \(shown.note)") { send(.resetKey(shown.key)) }
                         .buttonStyle(EditPadStyle())
-                        .help(tip("Puts this key back as the kit had it.", "Click to reset it."))
+                        .help(tip("Puts this key back as the kit had it.", "\(Wording.tap) to reset it."))
                         .disabled(!shown.edited)
                         .inactive(!shown.edited)
                 }
@@ -155,28 +155,11 @@ private struct WaveCard: View {
                         ChoiceCell(control: power, labelled: false) { send(power.set($0)) }
                             .fixedSize()
                     }
-                    ToggleGroup {
-                        Button { send(.stepKeyWave(wave: wave.wave, forward: false)) } label: { Image(systemName: "chevron.left") }
-                            .buttonStyle(EditPadStyle(icon: true))
-                            .help(tip("The wave before, in the list.", "Click to use it."))
-                            .accessibilityLabel("Previous wave")
-                        Button { send(.stepKeyWave(wave: wave.wave, forward: true)) } label: { Image(systemName: "chevron.right") }
-                            .buttonStyle(EditPadStyle(icon: true))
-                            .help(tip("The next wave, in the list.", "Click to use it."))
-                            .accessibilityLabel("Next wave")
+                    WaveStepper(name: wave.name, detail: wave.detail, on: wave.on) {
+                        send(.stepKeyWave(wave: wave.wave, forward: $0))
+                    } choose: {
+                        send(.chooseKeyWave(wave.wave))
                     }
-                    .fixedSize()
-                    .inactive(!wave.on)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(wave.name).goKeys(.row).lineLimit(1)
-                        Text(wave.detail).goKeys(.readout, color: GoKeys.dim).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .inactive(!wave.on)
-                    Button("Choose…") { send(.chooseKeyWave(wave.wave)) }
-                        .buttonStyle(EditPadStyle())
-                        .help(tip("Every wave the keyboard has.", "Click to search them by name and choose one."))
-                        .fixedSize()
                 }
                 // As a card's settings: a cell each, the standard gap.
                 HStack(alignment: .top, spacing: GoKeys.page) {
@@ -191,7 +174,7 @@ private struct WaveCard: View {
             .padding(GoKeys.page)
         }
         .contextMenu {
-            Button("Reset") {
+            Button(Wording.Item.reset) {
                 send(.resetKeyControl(wave: wave.wave, control: .wave))
             }
             .disabled(!wave.edited)
@@ -394,7 +377,7 @@ private struct KeyboardKey: View {
         .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip(summary, "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
+        .help(tip(summary, "\(Wording.tap) to show it, or hit it on the keyboard. \(Wording.menuFirst) to copy, paste or reset it."))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
@@ -521,7 +504,7 @@ private struct KeyPad: View {
         .background(finish.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip("\(pad.note): \(pad.name).", "Click to show it, or hit it on the keyboard. Right-click to copy, paste or reset it."))
+        .help(tip("\(pad.note): \(pad.name).", "\(Wording.tap) to show it, or hit it on the keyboard. \(Wording.menuFirst) to copy, paste or reset it."))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
@@ -537,10 +520,10 @@ private struct KeyMenu: View {
 
     var body: some View {
         Button("Copy \(pad.note)") { send(.copyKey(pad.key)) }
-        Button(copied.isEmpty ? "Paste" : "Paste \(copied) on \(pad.note)") { send(.pasteKey(pad.key)) }
+        Button(copied.isEmpty ? Wording.Item.paste : "\(Wording.Item.paste) \(copied) on \(pad.note)") { send(.pasteKey(pad.key)) }
             .disabled(copied.isEmpty)
         Divider()
-        Button("Reset") { send(.resetKey(pad.key)) }
+        Button(Wording.Item.reset) { send(.resetKey(pad.key)) }
             .disabled(!pad.edited)
     }
 }

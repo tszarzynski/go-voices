@@ -14,7 +14,7 @@ struct Arrangement: View {
         VStack(alignment: .leading, spacing: GoKeys.page + GoKeys.tight) {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
-                EffectsButton(send: send) { Label("Effects", systemImage: "wand.and.rays") }
+                EffectsButton(send: send) { Label(Wording.Window.effects, systemImage: Symbol.effects) }
                     .buttonStyle(FlatButtonStyle(compact: true))
                     .fixedSize()
                     .help(tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them."))
@@ -44,7 +44,7 @@ struct ArrangementBar: View {
                 Divider()
                 Button("Save as New Preset…") { send(.namePreset(true)) }
                 if let loaded = view.loaded {
-                    Button("Rename…") {
+                    Button(Wording.Item.rename) {
                         name = loaded.name
                         renaming = loaded.id
                     }
@@ -60,15 +60,14 @@ struct ArrangementBar: View {
                 }
             } label: {
                 HStack(spacing: GoKeys.tight) {
-                    Image(systemName: "square.stack").font(.system(size: GoKeys.t(12)))
+                    Image(systemName: Symbol.presets).icon(.inline)
                     Text(view.loaded?.name ?? "Not saved")
-                        .font(GoKeysText.title.font)
-                        .foregroundStyle(view.loaded == nil ? GoKeys.dim : GoKeys.text)
+                        .goKeys(.title, color: view.loaded == nil ? GoKeys.dim : GoKeys.text)
                         .lineLimit(1)
                     if view.loaded?.edited == true {
                         Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
                     }
-                    Image(systemName: "chevron.down").font(.system(size: GoKeys.t(9), weight: .bold))
+                    Image(systemName: Symbol.opens).icon(.mark)
                         .foregroundStyle(GoKeys.dim)
                 }
                 .contentShape(Rectangle())
@@ -77,12 +76,12 @@ struct ArrangementBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(tip("The preset playing.", "Click to start a new one, save it as a new one, rename it, or go back to one sound."))
+            .help(tip("The preset playing.", "\(Wording.tap) to start a new one, save it as a new one, rename it, or go back to one sound."))
             .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
             if let loaded = view.loaded, loaded.edited {
-                Button("Save") { send(.save) }
+                Button(Wording.Item.save) { send(.save) }
                     .buttonStyle(FlatButtonStyle(compact: true))
-                    .help(tip("\(loaded.name) is changed.", "Click, or press ⌘S, to update it with what's playing."))
+                    .help(tip("\(loaded.name) is changed.", "\(Wording.tap), or press ⌘S, to update it with what's playing."))
                     .accessibilityHint("Updates \(loaded.name)")
             }
             Spacer(minLength: 0)
@@ -94,7 +93,7 @@ struct ArrangementBar: View {
             Group {
                 Button("New") { send(.newPreset(nil)) }
                     .keyboardShortcut("n", modifiers: .command)
-                Button("Save") { send(.save) }
+                Button(Wording.Item.save) { send(.save) }
                     .keyboardShortcut("s", modifiers: .command)
                 Button("Save as New Preset") { send(.namePreset(true)) }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -112,9 +111,9 @@ struct ArrangementBar: View {
         // Before a new preset or another one recalled, while what's playing
         // has unsaved changes. Each button answers; Escape is Cancel.
         .alert(unsavedTitle, isPresented: Binding(get: { view.unsaved }, set: { _ in })) {
-            Button("Save") { send(.unsaved(.save)) }
+            Button(Wording.Item.save) { send(.unsaved(.save)) }
             Button("Don't Save", role: .destructive) { send(.unsaved(.discard)) }
-            Button("Cancel", role: .cancel) { send(.unsaved(.cancel)) }
+            Button(Wording.Item.cancel, role: .cancel) { send(.unsaved(.cancel)) }
         } message: {
             Text("Your changes will be lost if you don't save them.")
         }
@@ -155,7 +154,7 @@ extension View {
                 item.wrappedValue = nil
             }
             .keyboardShortcut(.defaultAction)
-            Button("Cancel", role: .cancel) { item.wrappedValue = nil }
+            Button(Wording.Item.cancel, role: .cancel) { item.wrappedValue = nil }
         } message: {
             if let message { Text(message) }
         }
