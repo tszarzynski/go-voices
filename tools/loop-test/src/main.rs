@@ -277,6 +277,9 @@ fn status(looper: &LooperView) -> String {
         .map(|(i, t)| {
             let state = match t.state {
                 TrackState::Empty => "empty",
+                TrackState::Stopped => "stopped",
+                TrackState::Queued => "queued",
+                TrackState::Ending => "ending",
                 TrackState::Armed => "ARMED",
                 TrackState::Recording => "REC",
                 TrackState::Playing if t.muted => "muted",
@@ -311,7 +314,7 @@ fn control(code: KeyCode, looper: &LooperView) -> Option<LoopEvent> {
         )),
         KeyCode::Char('r') => selected.map(LoopEvent::Record),
         KeyCode::Char('m') => selected.map(LoopEvent::Mute),
-        KeyCode::Char('c') => selected.map(LoopEvent::Clear),
+        KeyCode::Char('c') => selected.map(|track| LoopEvent::Clear { track, scene: 0 }),
         KeyCode::Char('b') => {
             let track = selected?;
             let bars = looper.tracks.get(usize::from(track))?.bars;
@@ -355,7 +358,9 @@ fn main() -> Result<()> {
     // go out.
     shell.send(Event::Loop(LoopEvent::Select(None)));
     for track in 0..7 {
-        shell.send(Event::Loop(LoopEvent::Clear(track)));
+        for scene in 0..8 {
+            shell.send(Event::Loop(LoopEvent::Clear { track, scene }));
+        }
     }
     thread::sleep(Duration::from_millis(200));
     lock(&shell.inputs).clear();

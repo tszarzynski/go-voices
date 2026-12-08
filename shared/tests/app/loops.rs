@@ -117,8 +117,8 @@ fn a_loop_from_the_p6_plays_its_part_on_time() {
     assert_eq!(shell.view().looper.tracks[1].state, TrackState::Playing);
     assert!(shell.sent.is_empty(), "nothing untimed");
     // A bar's loop, counted from Start.
-    let track = &shell.view().looper.tracks[1];
-    assert_eq!((track.from, track.length), (Some(0), 96));
+    let clip = &shell.view().looper.tracks[1].clips[0];
+    assert_eq!((clip.from, clip.length), (Some(0), 96));
 }
 
 #[test]

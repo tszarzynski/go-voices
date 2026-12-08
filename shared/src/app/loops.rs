@@ -29,12 +29,35 @@ pub enum LoopEvent {
     Select(Option<u8>),
     /// Switch the P-6's granular sound on (at its last level) or off.
     SetGranular(bool),
-    /// Record the track from the next bar; again to cancel.
+    /// The track's record button: record again over the clip it plays (or
+    /// cancel the one it records), else into its first empty slot, from
+    /// the next bar.
     Record(u8),
+    /// A clip slot: its loop plays from the next bar, the track's other
+    /// clip stopping then; empty, it records from the next bar; armed or
+    /// recording, that's cancelled.
+    Launch {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
+    /// Play each track's clip in this scene from the next bar, stopping
+    /// tracks with none.
+    LaunchScene(u8),
+    /// Stop the track at the next bar.
+    Stop(u8),
+    /// Stop every track at the next bar.
+    StopAll,
     /// Silence the track, or let it play again.
     Mute(u8),
-    /// Forget the track's loop.
-    Clear(u8),
+    /// Forget a clip's loop.
+    Clear {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// The track's length for its next recording: 1, 2, 4 or 8 bars.
     SetBars {
         /// The track, from 0.
@@ -47,35 +70,51 @@ pub enum LoopEvent {
     SetDelay(u8),
 }
 
-/// What a track is doing.
+/// What a clip, or a track, is doing.
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum TrackState {
     /// Nothing recorded.
     Empty,
+    /// A loop, not playing.
+    Stopped,
+    /// A loop, playing from the next bar.
+    Queued,
     /// Recording from the next bar.
     Armed,
     /// Recording.
     Recording,
     /// Playing its loop.
     Playing,
+    /// Playing its loop until the next bar.
+    Ending,
 }
 
-/// A track of the looper: part `n + 1`'s loop.
+/// A clip slot.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct TrackView {
+pub struct ClipView {
     /// What it's doing.
     pub state: TrackState,
     /// Its length, in bars.
     pub bars: u8,
+    /// Where its loop counts from, in ticks since Start, while it plays or
+    /// records: it's at `(position − from) % length`.
+    pub from: Option<u32>,
+    /// Its length, in ticks (24 a beat).
+    pub length: u32,
+}
+
+/// A track of the looper: part `n + 1`'s clips.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct TrackView {
+    /// What it's doing: what its busiest clip does.
+    pub state: TrackState,
+    /// Its length for its next recording, in bars.
+    pub bars: u8,
     /// Whether it's muted.
     pub muted: bool,
-    /// Where its loop counts from, in ticks since Start: it's at
-    /// `(position − from) % length`, playing or recording. None when it
-    /// has nothing to show.
-    pub from: Option<u32>,
-    /// Its loop's length, in ticks (24 a beat).
-    pub length: u32,
+    /// Its clips, scene 1's first.
+    pub clips: Vec<ClipView>,
 }
 
 /// Where the P-6 is, for a screen to count on from by itself: given once a
@@ -201,13 +240,17 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
         LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
         LoopEvent::Record(track) => looper.arm(track.into()),
+        LoopEvent::Launch { track, scene } => looper.launch(track.into(), scene.into()),
+        LoopEvent::LaunchScene(scene) => looper.launch_scene(scene.into()),
+        LoopEvent::Stop(track) => looper.stop(track.into()),
+        LoopEvent::StopAll => looper.stop_all(),
         LoopEvent::Mute(track) => {
             let track = usize::from(track);
-            if let Some(muted) = looper.tracks().get(track).map(|t| !t.muted()) {
-                looper.set_muted(track, muted, 0, &mut out);
-            }
+            looper.set_muted(track, !looper.muted(track), 0, &mut out);
         }
-        LoopEvent::Clear(track) => looper.clear(track.into(), 0, &mut out),
+        LoopEvent::Clear { track, scene } => {
+            looper.clear(track.into(), scene.into(), 0, &mut out);
+        }
         LoopEvent::SetBars { track, bars } => looper.set_bars(track.into(), bars),
         LoopEvent::SetDelay(ms) => {
             model.loop_delay_ms = ms.min(MOST_DELAY_MS);
@@ -217,23 +260,56 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
     send_out(model, out).and(render())
 }
 
+/// A track's states, busiest first: what a track shows is its busiest
+/// clip's.
+const BUSIEST: [TrackState; 6] = [
+    TrackState::Recording,
+    TrackState::Armed,
+    TrackState::Playing,
+    TrackState::Ending,
+    TrackState::Queued,
+    TrackState::Stopped,
+];
+
+/// A clip's state, for the screen.
+const fn clip_state(state: State) -> TrackState {
+    match state {
+        State::Empty => TrackState::Empty,
+        State::Stopped => TrackState::Stopped,
+        State::Queued => TrackState::Queued,
+        State::Armed { .. } => TrackState::Armed,
+        State::Recording { .. } => TrackState::Recording,
+        State::Playing => TrackState::Playing,
+        State::Ending => TrackState::Ending,
+    }
+}
+
 /// The looper's screen.
 pub fn view(model: &Model) -> LooperView {
     let looper = &model.looper;
     let tracks = looper
-        .tracks()
+        .clips()
         .iter()
-        .map(|t| TrackView {
-            state: match t.state() {
-                State::Empty => TrackState::Empty,
-                State::Armed => TrackState::Armed,
-                State::Recording { .. } => TrackState::Recording,
-                State::Playing => TrackState::Playing,
-            },
-            bars: t.bars(),
-            muted: t.muted(),
-            from: t.loop_from(),
-            length: t.length(),
+        .enumerate()
+        .map(|(track, clips)| {
+            let clips: Vec<_> = clips
+                .iter()
+                .map(|c| ClipView {
+                    state: clip_state(c.state()),
+                    bars: c.bars(),
+                    from: c.loop_from(),
+                    length: c.length(),
+                })
+                .collect();
+            TrackView {
+                state: BUSIEST
+                    .into_iter()
+                    .find(|&s| clips.iter().any(|c| c.state == s))
+                    .unwrap_or(TrackState::Empty),
+                bars: looper.bars(track),
+                muted: looper.muted(track),
+                clips,
+            }
         })
         .collect();
     LooperView {

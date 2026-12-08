@@ -1,6 +1,9 @@
 //! A MIDI looper on a Roland P-6's clock. It records the notes the P-6's
 //! granular track sends (channel 4) and plays them back on GO:KEYS parts
-//! 1–7, one track a part, in time with the P-6.
+//! 1–7, in time with the P-6. Each part is a track of [`SCENES`] clips, one
+//! playing at a time, as in a session: a clip launched, stopped or
+//! recorded starts at the next bar, and a scene launches a clip on every
+//! track at once.
 //!
 //! Nothing here touches MIDI ports or clocks: the shell hands [`Looper`]
 //! what the P-6 sends with the time it arrived, and sends what comes back
@@ -24,6 +27,9 @@ use transport::Transport;
 
 /// Tracks, one for each GO:KEYS part from 1: Loop Mix owns 8, 9 and 11–16.
 pub const TRACKS: usize = 7;
+
+/// Clips on each track, one for each scene.
+pub const SCENES: usize = 8;
 
 /// How many ticks ahead loop notes are given.
 pub const LOOKAHEAD: u32 = 2;
@@ -54,11 +60,15 @@ pub struct Out {
     pub bytes: [u8; 3],
 }
 
-/// The looper: its tracks, the P-6's clock, and the live notes.
+/// The looper: its tracks' clips, the P-6's clock, and the live notes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Looper {
     transport: Transport,
-    tracks: [Track; TRACKS],
+    clips: [[Track; SCENES]; TRACKS],
+    /// Each track's length for its next recording, in bars.
+    bars: [u8; TRACKS],
+    /// Whether each track is muted.
+    muted: [bool; TRACKS],
     /// The track the P-6's notes play live, and record on.
     selected: Option<usize>,
     /// What the granular level goes back to when it's switched on.
@@ -99,7 +109,9 @@ impl Looper {
     pub fn new() -> Self {
         Self {
             transport: Transport::new(),
-            tracks: core::array::from_fn(|_| Track::new()),
+            clips: core::array::from_fn(|_| core::array::from_fn(|_| Track::new())),
+            bars: [1; TRACKS],
+            muted: [false; TRACKS],
             selected: None,
             level: 100,
             granular: true,
@@ -110,10 +122,22 @@ impl Looper {
         }
     }
 
-    /// The tracks, part 1 first.
+    /// Each track's clips, part 1's first, scene 1's first in each.
     #[must_use]
-    pub const fn tracks(&self) -> &[Track; TRACKS] {
-        &self.tracks
+    pub const fn clips(&self) -> &[[Track; SCENES]; TRACKS] {
+        &self.clips
+    }
+
+    /// A track's length for its next recording, in bars.
+    #[must_use]
+    pub fn bars(&self, track: usize) -> u8 {
+        self.bars.get(track).copied().unwrap_or(1)
+    }
+
+    /// Whether a track is muted.
+    #[must_use]
+    pub fn muted(&self, track: usize) -> bool {
+        self.muted.get(track).copied().unwrap_or(false)
     }
 
     /// The selected track.
@@ -145,10 +169,13 @@ impl Looper {
         self.level = level & 0x7F;
     }
 
-    /// Sets a track's length in bars (1, 2, 4 or 8), for its next recording.
+    /// Sets a track's length in bars (1, 2, 4 or 8), for its next
+    /// recording.
     pub fn set_bars(&mut self, track: usize, bars: u8) {
-        if let Some(t) = self.tracks.get_mut(track) {
-            t.set_bars(bars);
+        if let Some(b) = self.bars.get_mut(track)
+            && track::BARS.contains(&bars)
+        {
+            *b = bars;
         }
     }
 
@@ -189,27 +216,106 @@ impl Looper {
         self.transport.bar()
     }
 
-    /// The record button on a track: records it from the next bar, or
-    /// cancels.
+    /// The record button on a track: records again over the clip it plays
+    /// (or cancels the one it records), else into its first empty slot,
+    /// from the next bar.
     pub fn arm(&mut self, track: usize) {
-        if let Some(t) = self.tracks.get_mut(track) {
-            t.arm();
+        let Some(clips) = self.clips.get(track) else {
+            return;
+        };
+        let scene = clips
+            .iter()
+            .position(Track::active)
+            .or_else(|| clips.iter().position(|c| c.state() == State::Empty));
+        if let Some(scene) = scene {
+            self.change(track, scene, |clip, bars| {
+                if clip.state() == State::Empty {
+                    clip.set_bars(bars);
+                }
+                clip.arm();
+            });
         }
+    }
+
+    /// A clip slot clicked: its loop plays from the next bar; empty, it
+    /// records from the next bar; armed or recording, that's cancelled.
+    /// Playing, it plays on.
+    pub fn launch(&mut self, track: usize, scene: usize) {
+        self.change(track, scene, |clip, bars| match clip.state() {
+            State::Stopped | State::Queued | State::Ending => clip.queue(),
+            State::Empty => {
+                clip.set_bars(bars);
+                clip.arm();
+            }
+            State::Armed { .. } | State::Recording { .. } => clip.arm(),
+            State::Playing => {}
+        });
+    }
+
+    /// Does `what` to a clip, given its track's length for recordings; if
+    /// it then plays or records, the track's other clips stop.
+    fn change(&mut self, track: usize, scene: usize, what: impl FnOnce(&mut Track, u8)) {
+        let bars = self.bars(track);
+        let Some(clips) = self.clips.get_mut(track) else {
+            return;
+        };
+        let Some(clip) = clips.get_mut(scene) else {
+            return;
+        };
+        what(clip, bars);
+        if clip.active() {
+            for (other, clip) in clips.iter_mut().enumerate() {
+                if other != scene {
+                    clip.stop();
+                }
+            }
+        }
+    }
+
+    /// A scene launched: on each track its clip plays from the next bar,
+    /// or, an empty slot, the track stops.
+    pub fn launch_scene(&mut self, scene: usize) {
+        for track in 0..TRACKS {
+            match self.clips[track].get(scene) {
+                Some(clip) if clip.has_loop() => {
+                    if !clip.active() || clip.state() == State::Ending {
+                        self.launch(track, scene);
+                    }
+                }
+                Some(_) => self.stop(track),
+                None => {}
+            }
+        }
+    }
+
+    /// Stops a track at the next bar.
+    pub fn stop(&mut self, track: usize) {
+        if let Some(clips) = self.clips.get_mut(track) {
+            clips.iter_mut().for_each(Track::stop);
+        }
+    }
+
+    /// Stops every track at the next bar.
+    pub fn stop_all(&mut self) {
+        (0..TRACKS).for_each(|track| self.stop(track));
     }
 
     /// Mutes or unmutes a track.
     pub fn set_muted(&mut self, track: usize, muted: bool, now_us: u64, out: &mut Vec<Out>) {
-        if let Some(t) = self.tracks.get_mut(track) {
-            let at = self.horizon_us.max(now_us);
-            out.extend(offs(t.set_muted(muted)).map(|(n, v)| note(at, track, n, v)));
+        let at = self.horizon_us.max(now_us);
+        if let (Some(m), Some(clips)) = (self.muted.get_mut(track), self.clips.get_mut(track)) {
+            *m = muted;
+            for clip in clips {
+                out.extend(offs(clip.set_muted(muted)).map(|(n, v)| note(at, track, n, v)));
+            }
         }
     }
 
-    /// Forgets a track's loop.
-    pub fn clear(&mut self, track: usize, now_us: u64, out: &mut Vec<Out>) {
-        if let Some(t) = self.tracks.get_mut(track) {
-            let at = self.horizon_us.max(now_us);
-            out.extend(offs(t.clear()).map(|(n, v)| note(at, track, n, v)));
+    /// Forgets a clip's loop.
+    pub fn clear(&mut self, track: usize, scene: usize, now_us: u64, out: &mut Vec<Out>) {
+        let at = self.horizon_us.max(now_us);
+        if let Some(clip) = self.clips.get_mut(track).and_then(|c| c.get_mut(scene)) {
+            out.extend(offs(clip.clear()).map(|(n, v)| note(at, track, n, v)));
         }
     }
 
@@ -219,11 +325,11 @@ impl Looper {
             [0xF8, ..] => self.clock(now_us, out),
             // The P-6 takes Continue as Start.
             [0xFA | 0xFB, ..] => {
-                self.stop_all(now_us, out);
+                self.restart(now_us, out);
                 self.transport.start();
             }
             [0xFC, ..] => {
-                self.stop_all(now_us, out);
+                self.restart(now_us, out);
                 self.transport.stop();
             }
             // The granular level, moved on the P-6: on or off, and the
@@ -246,9 +352,9 @@ impl Looper {
         }
     }
 
-    /// A note from the P-6's granular track: recorded on the selected
-    /// track and on any recording, and played live on them unless they
-    /// play their loop.
+    /// A note from the P-6's granular track: recorded on any clip
+    /// recording, and played live on its track and on the selected one,
+    /// unless that plays a loop.
     fn live_note(&mut self, key: u8, velocity: u8, now_us: u64, out: &mut Vec<Out>) {
         let bit = 1u128 << key;
         if velocity == 0 {
@@ -261,15 +367,22 @@ impl Looper {
             }
         }
         let position = self.transport.position_at(now_us);
-        for (track, t) in self.tracks.iter_mut().enumerate() {
-            let recording = matches!(t.state(), State::Recording { .. });
+        for (track, clips) in self.clips.iter_mut().enumerate() {
+            let recording = clips
+                .iter()
+                .any(|c| matches!(c.state(), State::Recording { .. }));
             if self.selected != Some(track) && !recording {
                 continue;
             }
             if let Some(position) = position {
-                t.record(position, key, velocity);
+                for clip in clips.iter_mut() {
+                    clip.record(position, key, velocity);
+                }
             }
-            if velocity > 0 && t.state() != State::Playing {
+            let looping = clips
+                .iter()
+                .any(|c| matches!(c.state(), State::Playing | State::Ending));
+            if velocity > 0 && !looping {
                 self.live[track] |= bit;
                 out.push(note(now_us, track, key, velocity));
             }
@@ -282,7 +395,10 @@ impl Looper {
         let Some(position) = self.transport.clock(now_us) else {
             return;
         };
-        self.tracks.iter_mut().for_each(|t| t.reached(position));
+        self.clips
+            .iter_mut()
+            .flatten()
+            .for_each(|c| c.reached(position));
         let from = self.given_to.map_or(position, |given| given + 1);
         let mut due = Vec::new();
         for ahead in from..=position + LOOKAHEAD {
@@ -293,9 +409,13 @@ impl Looper {
                 .saturating_sub(self.latency_us)
                 .max(now_us);
             self.horizon_us = self.horizon_us.max(at);
-            for (track, t) in self.tracks.iter_mut().enumerate() {
+            for (track, clips) in self.clips.iter_mut().enumerate() {
                 due.clear();
-                t.play(ahead, &mut due);
+                for clip in clips.iter_mut() {
+                    clip.play(ahead, &mut due);
+                }
+                // A clip ending lets go before the next one plays.
+                due.sort_by_key(|&(_, velocity)| velocity > 0);
                 out.extend(due.iter().map(|&(n, v)| note(at, track, n, v)));
             }
         }
@@ -304,11 +424,13 @@ impl Looper {
 
     /// Start or Stop: every loop lets go, after what's already been given,
     /// and a recording under way starts again from the next bar.
-    fn stop_all(&mut self, now_us: u64, out: &mut Vec<Out>) {
+    fn restart(&mut self, now_us: u64, out: &mut Vec<Out>) {
         let at = self.horizon_us.max(now_us);
-        for (track, t) in self.tracks.iter_mut().enumerate() {
-            t.restart();
-            out.extend(offs(t.silence()).map(|(n, v)| note(at, track, n, v)));
+        for (track, clips) in self.clips.iter_mut().enumerate() {
+            for clip in clips {
+                clip.restart();
+                out.extend(offs(clip.silence()).map(|(n, v)| note(at, track, n, v)));
+            }
         }
         self.given_to = None;
     }
@@ -441,10 +563,103 @@ mod tests {
         rig.to(108);
         rig.send(&[0x83, 60, 64]);
         rig.to(192);
-        assert_eq!(rig.looper.tracks()[3].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[3][0].state(), State::Playing);
         rig.keys();
         rig.to(190 + 96);
         assert!(rig.keys().iter().any(|(_, b)| *b == [0x93, 60, 100]));
+    }
+
+    /// Track 2 with a bar's loop of note 60 in scene 1, playing, and of
+    /// note 62 in scene 2, stopped; the clock at tick 190.
+    fn two_clips() -> Rig {
+        let mut rig = recording();
+        rig.send(&[0x93, 60, 100]);
+        rig.to(12);
+        rig.send(&[0x83, 60, 64]);
+        // What's asked at a tick happens at the next bar but one tick
+        // ahead of it: notes are given two ticks ahead.
+        rig.to(90);
+        rig.looper.launch(1, 1);
+        rig.to(96);
+        rig.send(&[0x93, 62, 100]);
+        rig.to(108);
+        rig.send(&[0x83, 62, 64]);
+        rig.to(200);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Playing);
+        rig.looper.stop(1);
+        rig.to(280);
+        rig.looper.launch(1, 0);
+        rig.to(380);
+        rig.out.clear();
+        rig
+    }
+
+    #[test]
+    fn a_clip_launched_plays_from_the_next_bar_and_the_other_stops_then() {
+        let mut rig = two_clips();
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+        rig.looper.launch(1, 1);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Queued);
+        rig.to(382);
+        let notes: Vec<_> = rig.keys().into_iter().map(|(_, b)| b).collect();
+        // Scene 1's note let go, then scene 2's from its top.
+        assert_eq!(notes, [[0x91, 62, 100]]);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Stopped);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Playing);
+    }
+
+    #[test]
+    fn a_two_bar_clip_launched_mid_way_starts_from_its_top() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(0), rig.now, &mut rig.out);
+        rig.looper.set_bars(0, 2);
+        rig.looper.launch(0, 0);
+        rig.start();
+        rig.to(0);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(6);
+        rig.send(&[0x83, 60, 64]);
+        rig.to(192);
+        rig.looper.stop(0);
+        rig.to(380);
+        rig.looper.launch(0, 0);
+        rig.out.clear();
+        // Bar 4 (tick 384): the clip's first bar, not its second.
+        rig.to(382);
+        let keys = rig.keys();
+        assert_eq!(keys, [(rig.time_of(384), [0x90, 60, 100])]);
+        assert_eq!(rig.looper.clips()[0][0].loop_from(), Some(384));
+    }
+
+    #[test]
+    fn a_scene_plays_each_tracks_clip_and_stops_tracks_with_none() {
+        let mut rig = two_clips();
+        rig.looper.launch_scene(1);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Queued);
+        rig.looper.launch_scene(5);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Ending);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Stopped);
+        rig.to(382);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Stopped);
+    }
+
+    #[test]
+    fn record_records_again_over_the_clip_playing_else_into_an_empty_slot() {
+        let mut rig = two_clips();
+        rig.looper.arm(1);
+        assert_eq!(
+            rig.looper.clips()[1][0].state(),
+            State::Armed { playing: true }
+        );
+        rig.looper.arm(1);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+        rig.looper.stop(1);
+        rig.to(382);
+        rig.looper.arm(1);
+        assert_eq!(
+            rig.looper.clips()[1][2].state(),
+            State::Armed { playing: false }
+        );
     }
 
     #[test]
@@ -458,11 +673,11 @@ mod tests {
         rig.to(94);
         assert_eq!(rig.keys(), [(rig.time_of(96), [0x91, 60, 100])]);
         assert_eq!(
-            rig.looper.tracks()[1].state(),
+            rig.looper.clips()[1][0].state(),
             State::Recording { start: 0 }
         );
         rig.to(96);
-        assert_eq!(rig.looper.tracks()[1].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
         rig.to(106);
         assert_eq!(rig.keys(), [(rig.time_of(108), [0x81, 60, 0])]);
         // Round again.
@@ -561,7 +776,7 @@ mod tests {
         rig.to(0);
         rig.send(&[0x93, 41, 100]);
         rig.to(96);
-        assert_eq!(rig.looper.tracks()[1].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
         rig.keys();
         rig.to(190);
         let notes: Vec<_> = rig.keys().into_iter().map(|(_, b)| b).collect();
@@ -575,8 +790,8 @@ mod tests {
         rig.send(&[0x93, 60, 100]);
         rig.to(96);
         rig.keys();
-        rig.looper.clear(1, rig.now, &mut rig.out);
+        rig.looper.clear(1, 0, rig.now, &mut rig.out);
         assert_eq!(rig.keys().len(), 1);
-        assert_eq!(rig.looper.tracks()[1].state(), State::Empty);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Empty);
     }
 }

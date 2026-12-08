@@ -2,9 +2,10 @@ import App
 import SwiftUI
 
 #if os(macOS)
-/// The looper: a P-6 on USB records its granular notes, and each track
-/// plays them back on its GO:KEYS part. Drawn as the part lanes are: a
-/// silver lane a track, the selected one lit.
+/// The looper, as a simple session: a P-6 on USB records its granular
+/// notes into clips, a track of clips for each GO:KEYS part and a column
+/// for each scene. Drawn as the part lanes are: a silver lane a track, the
+/// selected one lit and larger.
 ///
 /// The core redraws once a bar at most; between, the beat dots and each
 /// lane's line count on by themselves from the bar's `ClockView`, in a
@@ -28,6 +29,8 @@ struct LooperWindow: View {
                     send(.loop(.setGranular(!looper.granular)))
                 }
                 .equatable()
+                SceneRow(scenes: looper.tracks.first?.clips.count ?? 0, send: send)
+                    .equatable()
                 ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
                     let part = UInt8(index)
                     TrackLane(
@@ -44,7 +47,7 @@ struct LooperWindow: View {
             }
             .padding(GoKeys.page)
         }
-        .frame(minWidth: 640, minHeight: 420)
+        .frame(minWidth: 980, minHeight: 520)
         .background(GoKeys.background)
         // Esc: no track, the P-6's notes no longer played.
         .onExitCommand { send(.loop(.select(nil))) }
@@ -174,9 +177,59 @@ private struct GranularLane: View, Equatable {
     }
 }
 
+/// The widths that line the clip slots up under the scenes: the part's
+/// name on the left, its buttons on the right.
+private enum Columns {
+    @MainActor static var name: CGFloat { GoKeys.s(230) }
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 3 + GoKeys.gap * 2 }
+}
+
+/// The scenes, above the clip slots: each launches its clips on every
+/// track at the next bar; Stop All stops every track then.
+private struct SceneRow: View, Equatable {
+    let scenes: Int
+    let send: (Event) -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.scenes == b.scenes }
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Text(caps: "Scenes")
+                .font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+                .foregroundStyle(GoKeys.dim)
+                .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
+                .padding(.leading, GoKeys.gap)
+            HStack(spacing: GoKeys.tight) {
+                ForEach(0..<scenes, id: \.self) { scene in
+                    Button { send(.loop(.launchScene(UInt8(scene)))) } label: {
+                        HStack(spacing: GoKeys.tight) {
+                            Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(GoKeys.text)
+                            Text("\(scene + 1)").goKeys(.readout, color: GoKeys.text)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: GoKeys.s(24))
+                        .background(GoKeys.panel, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
+                    .help(tip("Scene \(scene + 1): its clip on every track.", "Click to play them from the next bar; tracks with none stop."))
+                }
+            }
+            Button { send(.loop(.stopAll)) } label: {
+                Text(caps: "Stop All").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
+            }
+            .buttonStyle(FlatButtonStyle(on: false, compact: true))
+            .frame(width: Columns.buttons, alignment: .trailing)
+            .help(tip("Stops every track.", "Click to stop them at the next bar."))
+        }
+        .padding(.trailing, GoKeys.gap)
+    }
+}
+
 /// A track, on its part's lane: the part's number, sound and category,
-/// what it's doing, then its length, Record, Clear and Mute. A line along
-/// its foot goes round with the loop. Clicking it selects it.
+/// its clip slots under the scenes, then Record, Stop and Mute. The
+/// selected lane is larger, with round buttons, as the parts editor's.
+/// Clicking the lane selects it.
 private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
@@ -188,10 +241,13 @@ private struct TrackLane: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool {
         a.part == b.part && a.track == b.track && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
-            && (a.track.from == nil || a.clock == b.clock)
+            && (a.idle || a.clock == b.clock)
     }
 
     private var pad: Pad { selected ? GoKeys.look.lit : .silver }
+
+    /// Whether nothing on it moves with the clock.
+    private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
 
     var body: some View {
         ZStack {
@@ -201,55 +257,94 @@ private struct TrackLane: View, Equatable {
                     selected ? "The P-6 plays part \(part + 1) live, and records here." : "Part \(part + 1)'s track.",
                     selected ? "Click, or press Esc, to stop." : "Click to play the P-6 live on this part and record here."
                 ))
-            if selected { big } else { line }
-        }
-        .overlay(alignment: .bottom) {
-            if let clock, let from = track.from {
-                LoopLine(clock: clock, from: from, length: track.length, recording: recording, color: pad.text)
+            HStack(spacing: GoKeys.gap) {
+                (selected ? AnyView(bigName) : AnyView(lineName))
+                    .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
+                HStack(spacing: GoKeys.tight) {
+                    ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
+                        ClipSlot(clip: clip, clock: clock, pad: pad) {
+                            send(.loop(.launch(track: part, scene: UInt8(scene))))
+                        } clear: {
+                            send(.loop(.clear(track: part, scene: UInt8(scene))))
+                        }
+                    }
+                }
+                .padding(.vertical, selected ? GoKeys.page : GoKeys.tight)
+                buttons.frame(width: Columns.buttons, alignment: .trailing)
             }
+            .padding(.leading, selected ? GoKeys.page : GoKeys.gap)
+            .padding(.trailing, GoKeys.gap)
         }
         .frame(height: selected ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
         .opacity(track.muted ? GoKeys.off : 1)
     }
 
-    /// The selected lane, as the parts editor's: its number and state, the
-    /// sound large and its category, then the length and round buttons.
-    private var big: some View {
-        HStack(spacing: GoKeys.gap) {
-            VStack(alignment: .leading, spacing: GoKeys.tight) {
-                HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-                    Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
-                    Text(zone?.sound ?? "No part")
-                        .font(.ui(21, weight: .semibold, relativeTo: .title3))
-                        .foregroundStyle(zone == nil ? pad.dim : pad.text)
-                        .lineLimit(1)
-                        .layoutPriority(2)
-                    if let category = zone?.category, !category.isEmpty {
-                        Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
-                    }
-                }
-                .allowsHitTesting(false)
-                HStack(spacing: GoKeys.gap) {
-                    Text(state).goKeys(.readout, color: pad.dim).allowsHitTesting(false)
-                    lengths
-                }
+    /// The selected lane's name, as the parts editor's: the number, the
+    /// sound large, and under it what it's doing and the length.
+    private var bigName: some View {
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
+            HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
+                Text(zone?.sound ?? "No part")
+                    .font(.ui(21, weight: .semibold, relativeTo: .title3))
+                    .foregroundStyle(zone == nil ? pad.dim : pad.text)
+                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
-            round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
-                .help(recordTip)
-            round("xmark", on: false) { send(.loop(.clear(part))) }
-                .opacity(track.state == .empty ? GoKeys.disabled : 1)
-                .disabled(track.state == .empty)
-                .help(clearTip)
-            round(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", on: track.muted) { send(.loop(.mute(part))) }
-                .opacity(track.state == .empty ? GoKeys.disabled : 1)
-                .disabled(track.state == .empty)
-                .help(muteTip)
+            .allowsHitTesting(false)
+            HStack(spacing: GoKeys.gap) {
+                Text(state).goKeys(.readout, color: pad.dim).lineLimit(1).allowsHitTesting(false)
+                Spacer(minLength: 0)
+                lengths
+            }
         }
-        .padding(.horizontal, GoKeys.page)
     }
 
-    /// The loop's length for its next recording, 1, 2, 4 or 8 bars.
+    /// A lane's name on one line: the number, the sound, its category.
+    private var lineName: some View {
+        HStack(spacing: GoKeys.gap) {
+            Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
+            Text(zone?.sound ?? "No part")
+                .font(GoKeysText.name.font)
+                .foregroundStyle(zone == nil ? pad.dim : pad.text)
+                .lineLimit(1)
+                .layoutPriority(2)
+            if let category = zone?.category, !category.isEmpty {
+                Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Record, Stop and Mute: round on the selected lane, icons on others.
+    @ViewBuilder private var buttons: some View {
+        let stoppable = !idle
+        let muteIcon = track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
+        HStack(spacing: GoKeys.gap) {
+            if selected {
+                round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
+                    .help(recordTip)
+                round("stop.fill", on: false) { send(.loop(.stop(part))) }
+                    .opacity(stoppable ? 1 : GoKeys.disabled)
+                    .disabled(!stoppable)
+                    .help(stopTip)
+                round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
+                    .help(muteTip)
+            } else {
+                icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
+                    send(.loop(.record(part)))
+                }
+                .help(recordTip)
+                icon("stop.fill", lit: false) { send(.loop(.stop(part))) }
+                    .opacity(stoppable ? 1 : GoKeys.off)
+                    .disabled(!stoppable)
+                    .help(stopTip)
+                icon(muteIcon, lit: track.muted) { send(.loop(.mute(part))) }
+                    .help(muteTip)
+            }
+        }
+    }
+
+    /// The length for its next recording, 1, 2, 4 or 8 bars.
     private var lengths: some View {
         HStack(spacing: 0) {
             ForEach([UInt8(1), 2, 4, 8], id: \.self) { bars in
@@ -263,19 +358,18 @@ private struct TrackLane: View, Equatable {
                 .focusEffectDisabled()
             }
         }
-        .disabled(track.state == .recording)
-        .help(tip("The loop's length in bars, for its next recording.", "Click 1, 2, 4 or 8."))
+        .help(tip("The length in bars of its next recording.", "Click 1, 2, 4 or 8."))
     }
 
     private var recordTip: String {
         tip(
-            recording ? "Recording, or waiting for the next bar." : "Records the P-6 on this part, from the next bar.",
-            recording ? "Click to cancel." : "Click to record; the old loop plays until then."
+            recording ? "Recording, or waiting for the next bar." : "Records the P-6 from the next bar: again over the clip playing, else into the first empty slot.",
+            recording ? "Click to cancel." : "Click to record; or click an empty slot."
         )
     }
 
-    private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this loop.", "Click to \(track.muted ? "unmute" : "mute") it.") }
-    private var clearTip: String { tip("Forgets this loop.", "Click to clear it.") }
+    private var stopTip: String { tip("Stops this track.", "Click to stop it at the next bar.") }
+    private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
 
     /// A big round button, as the parts editor's selected lane has.
     private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -285,48 +379,17 @@ private struct TrackLane: View, Equatable {
         .buttonStyle(OutlineButtonStyle(pad: pad, on: on))
     }
 
-    /// A lane not selected: one line.
-    private var line: some View {
-        HStack(spacing: GoKeys.gap) {
-            Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
-            Text(zone?.sound ?? "No part")
-                .font(GoKeysText.name.font)
-                .foregroundStyle(zone == nil ? pad.dim : pad.text)
-                .lineLimit(1)
-                .layoutPriority(2)
-            if let category = zone?.category, !category.isEmpty {
-                Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if track.state != .empty {
-                Text(state).goKeys(.readout, color: recording ? GoKeys.accent : pad.text)
-            }
-            icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
-                send(.loop(.record(part)))
-            }
-            .help(recordTip)
-            icon("xmark", lit: false) { send(.loop(.clear(part))) }
-                .opacity(track.state == .empty ? GoKeys.off : 1)
-                .disabled(track.state == .empty)
-                .help(clearTip)
-            icon(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", lit: track.muted) {
-                send(.loop(.mute(part)))
-            }
-            .opacity(track.state == .empty ? GoKeys.off : 1)
-            .disabled(track.state == .empty)
-            .help(muteTip)
-        }
-        .padding(.horizontal, GoKeys.gap)
-    }
-
     private var recording: Bool { track.state == .armed || track.state == .recording }
 
     private var state: String {
         switch track.state {
         case .empty: "Empty"
-        case .armed: "Next bar"
+        case .stopped: "Stopped"
+        case .queued: "Plays next bar"
+        case .armed: "Records next bar"
         case .recording: "Recording"
         case .playing: track.muted ? "Muted" : "Playing"
+        case .ending: "Stops next bar"
         }
     }
 
@@ -342,7 +405,108 @@ private struct TrackLane: View, Equatable {
         .buttonStyle(.plain)
         .focusEffectDisabled()
     }
+}
 
+/// A clip slot: empty, faint; a loop, filled, its length in bars; playing,
+/// solid with its line going round; recording, red. Waiting for the bar
+/// (queued, armed) it blinks with the beat. Right-click to clear it.
+private struct ClipSlot: View {
+    let clip: ClipView
+    let clock: ClockView?
+    let pad: Pad
+    let launch: () -> Void
+    let clear: () -> Void
+
+    var body: some View {
+        Button(action: launch) {
+            ZStack {
+                if waiting {
+                    Blink(clock: clock) { fill }
+                } else {
+                    fill
+                }
+                label
+            }
+            .overlay(alignment: .bottom) {
+                if let clock, let from = clip.from {
+                    LoopLine(
+                        clock: clock, from: from, length: clip.length,
+                        recording: clip.state == .recording, color: GoKeys.text
+                    )
+                    .padding(.horizontal, GoKeys.tight)
+                    .padding(.bottom, GoKeys.s(3))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .contextMenu {
+            Button("Clear", role: .destructive, action: clear).disabled(clip.state == .empty)
+        }
+        .help(help)
+    }
+
+    private var waiting: Bool { clip.state == .queued || clip.state == .armed }
+    private var lit: Bool { [.playing, .ending, .recording, .armed].contains(clip.state) }
+
+    private var fill: some View {
+        RoundedRectangle(cornerRadius: GoKeys.radius).fill(color)
+    }
+
+    private var color: Color {
+        switch clip.state {
+        case .empty: pad.dim.opacity(0.12)
+        case .stopped, .queued: pad.dim.opacity(0.4)
+        case .playing, .ending: pad.text.opacity(0.85)
+        case .armed, .recording: GoKeys.accent
+        }
+    }
+
+    @ViewBuilder private var label: some View {
+        switch clip.state {
+        case .empty: EmptyView()
+        case .armed, .recording:
+            Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
+        default:
+            HStack(spacing: GoKeys.tight) {
+                if lit {
+                    Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(GoKeys.text)
+                }
+                Text("\(clip.bars)").goKeys(.readout, color: lit ? GoKeys.text : pad.text)
+            }
+        }
+    }
+
+    private var help: String {
+        switch clip.state {
+        case .empty: tip("An empty slot.", "Click to record the P-6 here from the next bar.")
+        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Right-click to clear it.")
+        case .queued: tip("Plays from the next bar.", "Right-click to clear it.")
+        case .armed: tip("Records from the next bar.", "Click to cancel.")
+        case .recording: tip("Recording.", "Click to cancel.")
+        case .playing: tip("Playing.", "Stop the track to stop it. Right-click to clear it.")
+        case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
+        }
+    }
+}
+
+/// Its content shown on the beat and faint off it, while the P-6 plays.
+private struct Blink<Content: View>: View {
+    let clock: ClockView?
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let clock {
+            TimelineView(.animation(minimumInterval: 1 / 15)) { timeline in
+                let beat = clock.ticks(at: timeline.date) / 24
+                content().opacity(beat - beat.rounded(.down) < 0.5 ? 1 : 0.35)
+            }
+        } else {
+            content().opacity(0.6)
+        }
+    }
 }
 
 /// The line along a lane's foot: how far round its loop is (recording: how

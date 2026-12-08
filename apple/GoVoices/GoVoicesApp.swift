@@ -107,7 +107,7 @@ struct GoVoicesApp: App {
             LooperWindow(view: core.view, send: core.update)
                 .preferredColorScheme(.dark)
         }
-        .defaultSize(width: 760, height: 520)
+        .defaultSize(width: 1100, height: 620)
 
         Window("Go:Voices Help", id: "help") {
             HelpView()

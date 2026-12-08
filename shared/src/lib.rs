@@ -32,7 +32,7 @@ pub mod settings;
 mod view;
 
 pub use app::{
-    Answer, ClockView, DEFAULT_SOUND, Effect, Event, GoVoices, LOOP_DELAY_MS, LoopEvent,
+    Answer, ClipView, ClockView, DEFAULT_SOUND, Effect, Event, GoVoices, LOOP_DELAY_MS, LoopEvent,
     LooperView, MOST_DELAY_MS, Model, Place, Platform, TrackState, TrackView,
 };
 pub use catalogue::{Bank, Category};

@@ -1,19 +1,28 @@
-//! One loop of notes: recorded from the P-6, played on one GO:KEYS part.
+//! One clip: a loop of notes recorded from the P-6, played on one GO:KEYS
+//! part. Whatever it's asked to do (play, stop, record) happens at the
+//! next bar.
 
 use alloc::vec::Vec;
 
 use crate::transport::TICKS_PER_BAR;
 
-/// The loop lengths a track can have, in bars.
+/// The loop lengths a clip can have, in bars.
 pub const BARS: [u8; 4] = [1, 2, 4, 8];
 
-/// What a [`Track`] is doing.
+/// What a [`Track`] (a clip) is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     /// Nothing recorded.
     Empty,
-    /// Recording from the next bar; a loop already there plays until then.
-    Armed,
+    /// A loop, not playing.
+    Stopped,
+    /// A loop, playing from the next bar.
+    Queued,
+    /// Recording from the next bar.
+    Armed {
+        /// Whether its old loop plays until then.
+        playing: bool,
+    },
     /// Recording, from the tick at `start`.
     Recording {
         /// The position recording started at, a bar's start.
@@ -21,6 +30,8 @@ pub enum State {
     },
     /// Playing its loop.
     Playing,
+    /// Playing its loop until the next bar, then stopped.
+    Ending,
 }
 
 /// A note in the loop.
@@ -33,16 +44,19 @@ struct Event {
     velocity: u8,
 }
 
-/// A loop of notes on one part.
+/// A clip: a loop of notes on one part.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Track {
     bars: u8,
     state: State,
     muted: bool,
+    /// Where its loop started, in ticks since Start: it's at
+    /// `(position − from) % length`.
+    from: u32,
     events: Vec<Event>,
     /// Notes recorded on whose note off hasn't come, a bit each.
     held: u128,
-    /// Notes this track has played and not yet let go, a bit each.
+    /// Notes this clip has played and not yet let go, a bit each.
     sounding: u128,
 }
 
@@ -70,6 +84,7 @@ impl Track {
             bars: 1,
             state: State::Empty,
             muted: false,
+            from: 0,
             events: Vec::new(),
             held: 0,
             sounding: 0,
@@ -100,6 +115,22 @@ impl Track {
         self.bars as u32 * TICKS_PER_BAR
     }
 
+    /// Whether it has a loop to play.
+    #[must_use]
+    pub const fn has_loop(&self) -> bool {
+        match self.state {
+            State::Stopped | State::Queued | State::Playing | State::Ending => true,
+            State::Armed { .. } => !self.events.is_empty(),
+            State::Empty | State::Recording { .. } => false,
+        }
+    }
+
+    /// Whether it plays, will at the next bar, or records.
+    #[must_use]
+    pub const fn active(&self) -> bool {
+        !matches!(self.state, State::Empty | State::Stopped)
+    }
+
     /// Sets the length, one of [`BARS`], for the next recording. Ignored
     /// while it records.
     pub fn set_bars(&mut self, bars: u8) {
@@ -108,21 +139,52 @@ impl Track {
         }
     }
 
-    /// The record button: arms it (from empty or playing), or cancels
-    /// recording.
+    /// The record button: arms it (its old loop playing until the next bar
+    /// if it plays), or cancels recording.
     pub const fn arm(&mut self) {
         self.state = match self.state {
-            State::Empty | State::Playing => State::Armed,
-            State::Armed if !self.events.is_empty() => State::Playing,
-            State::Armed | State::Recording { .. } => State::Empty,
+            State::Playing | State::Ending => State::Armed { playing: true },
+            State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
+            State::Armed { playing: true } => State::Playing,
+            State::Armed { .. } | State::Recording { .. } => self.idle(),
         };
     }
 
+    /// Plays its loop from the next bar; an ending one keeps playing.
+    pub const fn queue(&mut self) {
+        match self.state {
+            State::Ending => self.state = State::Playing,
+            State::Stopped => self.state = State::Queued,
+            _ => {}
+        }
+    }
+
+    /// Stops it at the next bar; a recording is thrown away.
+    pub const fn stop(&mut self) {
+        self.state = match self.state {
+            State::Playing | State::Armed { playing: true } => State::Ending,
+            State::Queued => State::Stopped,
+            State::Armed { .. } | State::Recording { .. } => self.idle(),
+            state => state,
+        };
+    }
+
+    /// Stopped if it has notes, else empty.
+    const fn idle(&self) -> State {
+        if self.events.is_empty() {
+            State::Empty
+        } else {
+            State::Stopped
+        }
+    }
+
     /// The P-6 started from the top, or stopped: a recording under way is
-    /// thrown away and waits for the next bar again.
+    /// thrown away and waits for the next bar again, and loops count from
+    /// the top.
     pub const fn restart(&mut self) {
+        self.from = 0;
         if let State::Recording { .. } = self.state {
-            self.state = State::Armed;
+            self.state = State::Armed { playing: false };
         }
     }
 
@@ -140,6 +202,17 @@ impl Track {
         self.silence()
     }
 
+    /// Where its loop counts from, in ticks since Start, while it plays or
+    /// records: it's at `(position − from) % length`.
+    #[must_use]
+    pub const fn loop_from(&self) -> Option<u32> {
+        match self.state {
+            State::Playing | State::Ending | State::Armed { playing: true } => Some(self.from),
+            State::Recording { start } => Some(start),
+            _ => None,
+        }
+    }
+
     /// The notes it's playing, now let go: send their note offs.
     pub fn silence(&mut self) -> u128 {
         core::mem::take(&mut self.sounding)
@@ -155,7 +228,7 @@ impl Track {
         if !(start..start + length).contains(&position) {
             return;
         }
-        let mut tick = position % length;
+        let mut tick = position - start;
         if velocity == 0 {
             if self.held & bit(note) == 0 {
                 return;
@@ -181,7 +254,8 @@ impl Track {
     }
 
     /// The clock reached `position`: a recording that's a loop long ends,
-    /// with a note off at the loop's start for each note still held.
+    /// with a note off at the loop's start for each note still held, and
+    /// plays on.
     pub fn reached(&mut self, position: u32) {
         let State::Recording { start } = self.state else {
             return;
@@ -189,50 +263,50 @@ impl Track {
         if position < start + self.length() {
             return;
         }
-        let tick = start % self.length();
         let held = core::mem::take(&mut self.held);
         self.events.extend(notes(held).map(|note| Event {
-            tick,
+            tick: 0,
             note,
             velocity: 0,
         }));
+        self.from = start;
         self.state = State::Playing;
     }
 
-    /// Where its loop counts from, in ticks since Start: playing (an armed
-    /// track's old loop too), 0, as it plays at `position % length`;
-    /// recording, where it started. None when it has nothing to show.
-    #[must_use]
-    pub const fn loop_from(&self) -> Option<u32> {
-        match self.state {
-            State::Playing => Some(0),
-            State::Armed if !self.events.is_empty() => Some(0),
-            State::Recording { start } => Some(start),
-            State::Empty | State::Armed => None,
-        }
-    }
-
-    /// What to play at `position`, a tick that's about to come: note offs
-    /// first, then note ons, as (note, velocity). An armed track starts
-    /// recording here if it's a bar's start, letting go of its old loop.
+    /// What to play at `position`, a tick that's about to come, as (note,
+    /// velocity). At a bar's start what was asked happens: an armed clip
+    /// starts recording, a queued one playing, and an ending one stops.
     pub fn play(&mut self, position: u32, out: &mut Vec<(u8, u8)>) {
+        let bar = position.is_multiple_of(TICKS_PER_BAR);
         match self.state {
-            State::Armed if position.is_multiple_of(TICKS_PER_BAR) => {
-                out.extend(notes(self.silence()).map(|note| (note, 0)));
+            State::Ending if bar => {
+                out.extend(offs(self.silence()));
+                self.state = State::Stopped;
+                return;
+            }
+            State::Armed { .. } if bar => {
+                out.extend(offs(self.silence()));
                 self.events.clear();
                 self.held = 0;
                 self.state = State::Recording { start: position };
                 return;
             }
-            State::Armed | State::Playing => {}
-            State::Recording { start } if position >= start + self.length() => {}
-            State::Empty | State::Recording { .. } => return,
+            State::Queued if bar => {
+                self.from = position;
+                self.state = State::Playing;
+            }
+            State::Armed { playing: true } | State::Playing | State::Ending => {}
+            State::Recording { start } if position >= start + self.length() => {
+                self.from = start;
+            }
+            _ => return,
         }
         if self.muted {
             return;
         }
-        let tick = position % self.length();
+        let tick = position.saturating_sub(self.from) % self.length();
         let due = self.events.iter().filter(|e| e.tick == tick);
+        // Note offs first, so a note let go and played again sounds.
         let offs = due.clone().filter(|e| e.velocity == 0);
         let ons = due.filter(|e| e.velocity > 0);
         for e in offs.chain(ons) {
