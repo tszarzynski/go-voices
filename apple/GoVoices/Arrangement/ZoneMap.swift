@@ -255,11 +255,6 @@ struct ZoneLane: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            if soloable {
-                midiButton(pad)
-                soloButton(pad)
-            }
-            muteButton(pad)
             Button { send(.toggleEditor) } label: {
                 Text(caps: "Edit").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)
             }
@@ -270,6 +265,11 @@ struct ZoneLane: View {
                 : tip("This part's settings, its sound's and its layers'.", "Click, or press ⌘E, to edit them."))
             .accessibilityLabel("Edit")
             .accessibilityAddTraits(editorOpen ? .isSelected : [])
+            if soloable {
+                midiButton(pad)
+                soloButton(pad)
+            }
+            muteButton(pad)
         }
         .padding(.leading, GoKeys.page)
         // Clear of the end's grip.
@@ -350,7 +350,8 @@ struct ZoneLane: View {
             Image(systemName: Self.midi).font(.system(size: GoKeys.t(14), weight: .semibold))
         }
         .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.midiOnly))
-        .disabled(!zone.midiOnly && !zone.canMidiOnly)
+        // Faded, not disabled, so its tooltip still says why.
+        .opacity(midiAvailable ? 1 : GoKeys.off)
         .midiOnly(zone)
     }
 
@@ -365,9 +366,12 @@ struct ZoneLane: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .disabled(!zone.midiOnly && !zone.canMidiOnly)
+        .opacity(midiAvailable ? 1 : GoKeys.off)
         .midiOnly(zone)
     }
+
+    /// It can be switched: it's MIDI only, or another part has the keys.
+    private var midiAvailable: Bool { zone.midiOnly || zone.canMidiOnly }
 
     private static let midi = "cable.connector"
 

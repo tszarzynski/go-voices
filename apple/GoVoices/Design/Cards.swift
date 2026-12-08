@@ -214,7 +214,9 @@ struct CardLabelStyle: LabelStyle {
 extension View {
     /// A mute button's tooltip and VoiceOver label.
     func mute(_ zone: ZoneView) -> some View {
-        help("\(zone.muted ? "Unmute" : "Mute") \(zone.title) (⌥⌘\(zone.part + 1))")
+        help(zone.muted
+            ? tip("\(zone.title) is muted: silent, its level kept.", "Click, or press ⌥⌘\(zone.part + 1), to hear it again.")
+            : tip("Mute \(zone.title): silent, its level kept.", "Click, or press ⌥⌘\(zone.part + 1), to mute it."))
             .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
     }
 
@@ -224,7 +226,7 @@ extension View {
             ? tip("\(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "Click to play it from the keys again.")
             : zone.canMidiOnly
                 ? tip("Play \(zone.title) only from MIDI on channel \(zone.part + 1): from Live, say, while the keys play the other parts.", "Click to take it off the keys.")
-                : "The keys play at least one part.")
+                : tip("\(zone.title) is the only part the keys play, so it stays on them.", "Put another part on the keys first."))
             .accessibilityLabel(zone.midiOnly ? "Play from the keys" : "Play from MIDI only")
     }
 
