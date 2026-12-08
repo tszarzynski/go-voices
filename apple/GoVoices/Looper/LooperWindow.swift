@@ -19,15 +19,25 @@ struct LooperWindow: View {
     /// The scene of the clip cursor on the selected part: ← → move it,
     /// Return launches it.
     @State private var cursor = 0
-    /// The part the cursor is on: the selected one, or one whose clip was
-    /// clicked since. The keys act on it.
-    @State private var cursorPart: UInt8?
+    /// The selected part: drawn larger, with the clip cursor; the keys
+    /// act on it. Only the window's: arming is what the P-6 plays.
+    @State private var selection: UInt8?
+    /// The clip being renamed, as (part, scene), and its name so far.
+    @State private var renaming: (part: UInt8, scene: UInt8)?
+    @State private var draft = ""
     @FocusState private var focused: Bool
 
     private var looper: LooperView { view.looper }
     private var scenes: Int { looper.tracks.first?.clips.count ?? 0 }
     /// The part the keys act on.
-    private var target: UInt8? { cursorPart ?? looper.selected }
+    private var target: UInt8? { selection }
+
+    private func rename(_ part: UInt8, _ scene: UInt8) {
+        let clips = looper.tracks[Int(part)].clips
+        guard Int(scene) < clips.count, clips[Int(scene)].state != .empty else { return }
+        draft = clips[Int(scene)].name
+        renaming = (part, scene)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,13 +59,14 @@ struct LooperWindow: View {
                         track: track,
                         zone: view.layout.zones.first { $0.part == part },
                         lengths: looper.lengths,
-                        selected: looper.selected == part,
+                        selected: selection == part,
                         cursor: target == part ? cursor : nil,
                         clock: looper.clock,
                         pick: { picked, scene in
-                            cursorPart = picked
+                            selection = picked
                             if let scene { cursor = scene }
                         },
+                        rename: { scene in rename(part, scene) },
                         send: send
                     )
                     .equatable()
@@ -69,7 +80,22 @@ struct LooperWindow: View {
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            // An armed part to start on, as the P-6 plays it.
+            selection = looper.tracks.firstIndex { $0.armed }.map(UInt8.init)
+        }
+        .alert("Name Clip", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $draft)
+            Button("Name") {
+                if let (part, scene) = renaming { send(.loop(.nameClip(track: part, scene: scene, name: draft))) }
+                renaming = nil
+            }
+            .keyboardShortcut(.defaultAction)
+            Button("Cancel", role: .cancel) { renaming = nil }
+        } message: {
+            Text("Shown in its slot; empty for none.")
+        }
         .onTapGesture { focused = true }
         .onKeyPress(action: key)
     }
@@ -78,7 +104,8 @@ struct LooperWindow: View {
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
     /// records, O overdubs, D doubles the clip, F makes it a one-shot (a
     /// fill), Q quantises it (or undoes that), C captures what was just
-    /// played into it (or the first empty slot), K records the part from the
+    /// played into it (or the first empty slot), A arms the part (⇧A
+    /// with the others), N names the clip, K records the part from the
     /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
@@ -92,16 +119,14 @@ struct LooperWindow: View {
         }
         switch press.key {
         case .escape:
-            cursorPart = nil
-            return loop(.select(nil))
+            selection = nil
+            return .handled
         case .upArrow:
-            let part = UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))
-            cursorPart = part
-            return loop(.select(part))
+            selection = UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))
+            return .handled
         case .downArrow:
-            let part = selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0
-            cursorPart = part
-            return loop(.select(part))
+            selection = selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0
+            return .handled
         case .leftArrow:
             cursor = max(cursor - 1, 0)
             return .handled
@@ -130,6 +155,10 @@ struct LooperWindow: View {
         case "r": return loop(.recordClip(track: selected, scene: UInt8(cursor)))
         case "s": return loop(.stop(selected))
         case "c": return loop(.capture(track: selected, scene: UInt8(cursor)))
+        case "a": return loop(.arm(track: selected, add: shift))
+        case "n":
+            rename(selected, UInt8(cursor))
+            return .handled
         case "m": return loop(.mute(selected))
         case "o": return loop(.overdub(selected))
         case "i": return loop(.midiOnly(selected))
@@ -323,7 +352,7 @@ private struct GranularLane: View, Equatable {
         .frame(height: GoKeys.row)
         .opacity(connected ? 1 : GoKeys.disabled)
         .help(tip(
-            on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the selected track.",
+            on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the armed track.",
             "Click to switch it \(on ? "off" : "on"). Selecting a track switches it off."
         ))
     }
@@ -333,7 +362,7 @@ private struct GranularLane: View, Equatable {
 /// name on the left, its buttons on the right.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 5 + GoKeys.gap * 4 }
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 6 + GoKeys.gap * 5 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -418,9 +447,11 @@ private struct TrackLane: View, Equatable {
     /// The clip cursor's scene, if it's on this part.
     let cursor: Int?
     let clock: ClockView?
-    /// Puts the cursor on a part (none: on the selected one), and on a
-    /// clip of it if one's given.
+    /// Selects a part (or none), with the cursor on a clip of it if one's
+    /// given.
     let pick: (UInt8?, Int?) -> Void
+    /// Names a clip of it.
+    let rename: (UInt8) -> Void
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
@@ -439,13 +470,12 @@ private struct TrackLane: View, Equatable {
             PadFill(pad: pad)
                 .onTapGesture {
                     pick(selected ? nil : part, nil)
-                    send(.loop(.select(selected ? nil : part)))
                 }
                 .contextMenu { inputMenu }
                 .help(tip(
-                    selected ? "The P-6 plays part \(part + 1) live, and records here." : "Part \(part + 1)'s track.",
-                    (selected ? "Click, or press Esc, to stop." : "Click to play the P-6 live on this part and record here.")
-                        + " Right-click for what it records."
+                    "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
+                    (selected ? "Click, or press Esc, to deselect." : "Click to select it: the keys act on it.")
+                        + " Right-click for its source and length."
                 ))
             HStack(spacing: GoKeys.gap) {
                 (selected ? AnyView(bigName) : AnyView(lineName))
@@ -454,8 +484,8 @@ private struct TrackLane: View, Equatable {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
                         ClipSlot(
                             clip: clip, clock: clock, pad: pad, cursor: cursor == scene,
-                            part: part, scene: UInt8(scene), free: track.length == 0,
-                            pick: { pick(part, scene) }, send: send
+                            part: part, scene: UInt8(scene), free: track.length == 0, armed: track.armed,
+                            pick: { pick(part, scene) }, rename: { rename(UInt8(scene)) }, send: send
                         )
                     }
                 }
@@ -508,6 +538,8 @@ private struct TrackLane: View, Equatable {
         let muteIcon = track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
         HStack(spacing: GoKeys.gap) {
             if selected {
+                round(Self.armIcon, on: track.armed) { send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command)))) }
+                    .help(armTip)
                 round(recording ? "record.circle.fill" : "record.circle", on: recording) {
                     send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
                 }
@@ -527,6 +559,10 @@ private struct TrackLane: View, Equatable {
                 round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
                     .help(muteTip)
             } else {
+                icon(Self.armIcon, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
+                    send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
+                }
+                .help(armTip)
                 icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))
                 }
@@ -553,6 +589,18 @@ private struct TrackLane: View, Equatable {
         tip(
             "Records into the slot under the cursor (the lighter one), from the next bar, over its loop if it has one: its length, or (Free) as many bars as you play, up to 8.",
             "Click, or press R, to start; again to end it at the next bar line (pressed within a beat after one, it ends at that one). ← → move the cursor."
+        )
+    }
+
+    /// Arm: listening to its source.
+    private static let armIcon = "dot.radiowaves.left.and.right"
+
+    private var armTip: String {
+        tip(
+            track.armed
+                ? (track.fromKeys ? "Armed: an empty slot clicked records its part on the GO:KEYS." : "Armed: the P-6 plays it live, and an empty slot clicked records it.")
+                : "Arms it, instead of the other parts of its source (the P-6 or the GO:KEYS): \(track.fromKeys ? "an empty slot clicked records its part on the GO:KEYS" : "the P-6 plays it live, and an empty slot clicked records it").",
+            track.armed ? "Click, or press A, to disarm it." : "Click, or press A; ⌘-click, or ⇧A, to arm it with the others."
         )
     }
 
@@ -677,8 +725,13 @@ private struct ClipSlot: View {
     /// Whether its track records until Record's pressed again, not a
     /// set length.
     let free: Bool
+    /// Whether its track's armed: empty, it records when clicked, else
+    /// it's the track's stop button.
+    let armed: Bool
     /// Puts the cursor on it.
     let pick: () -> Void
+    /// Names it.
+    let rename: () -> Void
     let send: (Event) -> Void
 
     var body: some View {
@@ -725,6 +778,9 @@ private struct ClipSlot: View {
             }
             if clip.canDouble {
                 Button("Double") { send(.loop(.double(track: part, scene: scene))) }
+            }
+            if clip.state != .empty, clip.state != .armed, clip.state != .recording {
+                Button("Rename…") { rename() }
             }
             if clip.state != .empty {
                 Button("Record Again") { send(.loop(.recordClip(track: part, scene: scene))) }
@@ -790,7 +846,7 @@ private struct ClipSlot: View {
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.accent)
-                Text("\(clip.bars)").goKeys(.readout, color: GoKeys.text)
+                Text(clip.name.isEmpty ? "\(clip.bars)" : clip.name).goKeys(.readout, color: GoKeys.text).lineLimit(1)
             }
         default:
             HStack(spacing: GoKeys.tight) {
@@ -798,7 +854,9 @@ private struct ClipSlot: View {
                     Image(systemName: "play.fill").font(.system(size: GoKeys.t(9)))
                         .foregroundStyle(ready ? pad.text : GoKeys.text)
                 }
-                Text("\(clip.bars)").goKeys(.readout, color: lit ? GoKeys.text : pad.text)
+                Text(clip.name.isEmpty ? "\(clip.bars)" : clip.name)
+                    .goKeys(.readout, color: lit ? GoKeys.text : pad.text)
+                    .lineLimit(1)
                 if clip.once {
                     // A one-shot: plays once.
                     Image(systemName: "1.circle").font(.system(size: GoKeys.t(10)))
@@ -810,9 +868,10 @@ private struct ClipSlot: View {
 
     private var help: String {
         switch clip.state {
-        case .empty: tip("An empty slot.", "Click to record the P-6 here from the next bar.")
+        case .empty where armed: tip("An empty slot, on an armed part.", "Click to record here from the next bar.")
+        case .empty: tip("An empty slot: its part isn't armed.", "Click to stop the part, at the next bar; arm it to record here.")
         case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "Click to play it from the next bar. Press F, or right-click, to make it loop.")
-        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or clear it.")
+        case .stopped: tip((clip.name.isEmpty ? "" : "\(clip.name): ") + "a \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or clear it.")
         case .queued: tip("Plays from the next launch point, as its line fills.", "Right-click to clear it.")
         case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "Click to cancel.")
         case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "Click, or press R, to end it at the next bar line and play it; S to end it and stop.")

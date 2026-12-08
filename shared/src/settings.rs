@@ -135,6 +135,10 @@ pub struct TrackSong {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct ClipSong {
+    /// Its name, "" for none.
+    #[serde_as(as = "DefaultOnError")]
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub name: String,
     /// Its length, in bars.
     #[serde_as(as = "DefaultOnError")]
     pub bars: u8,
@@ -151,6 +155,7 @@ pub struct ClipSong {
 impl Default for ClipSong {
     fn default() -> Self {
         Self {
+            name: String::new(),
             bars: 1,
             notes: Vec::new(),
             once: false,

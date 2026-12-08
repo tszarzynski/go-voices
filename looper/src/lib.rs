@@ -99,8 +99,9 @@ pub struct Looper {
     /// Counts changes to what would be kept: clips' notes and lengths,
     /// tracks' lengths, mutes and MIDI only.
     revision: u32,
-    /// The track the P-6's notes play live, and record on.
-    selected: Option<usize>,
+    /// The armed tracks, a bit each: the P-6's notes play live on those
+    /// it's the source of, and clicking an empty slot records on them.
+    armed: u8,
     /// What the granular level goes back to when it's switched on.
     level: u8,
     /// Whether the P-6's granular sound is on (its level up).
@@ -193,7 +194,7 @@ impl Looper {
             input_delay_us: 0,
             quantum: TICKS_PER_BAR,
             revision: 0,
-            selected: None,
+            armed: 0,
             level: 100,
             granular: true,
             latency_us: 0,
@@ -244,7 +245,7 @@ impl Looper {
         }
         *self = Self {
             transport: self.transport.clone(),
-            selected: self.selected,
+            armed: self.armed,
             level: self.level,
             granular: self.granular,
             latency_us: self.latency_us,
@@ -430,10 +431,10 @@ impl Looper {
         self.muted.get(track).copied().unwrap_or(false)
     }
 
-    /// The selected track.
+    /// Whether a track is armed.
     #[must_use]
-    pub const fn selected(&self) -> Option<usize> {
-        self.selected
+    pub const fn armed(&self, track: usize) -> bool {
+        track < TRACKS && self.armed & (1 << track) != 0
     }
 
     /// The P-6's tempo, in beats a minute.
@@ -465,13 +466,40 @@ impl Looper {
         self.level = level & 0x7F;
     }
 
-    /// Selects the track the P-6's notes play live on and record to, or
-    /// none. Selecting one switches the P-6's granular sound off, so it
-    /// isn't heard twice; none leaves it as it is.
-    pub fn select(&mut self, track: Option<usize>, now_us: u64, out: &mut Vec<Out>) {
-        self.selected = track.filter(|&t| t < TRACKS);
+    /// Arms only this track, or none. Arming one the P-6 plays switches
+    /// its granular sound off, so it isn't heard twice; none leaves it as
+    /// it is.
+    pub fn arm_only(&mut self, track: Option<usize>, now_us: u64, out: &mut Vec<Out>) {
+        self.armed = 0;
+        if let Some(track) = track {
+            self.set_armed(track, false, now_us, out);
+        }
+    }
+
+    /// The arm button on a track: armed, it's disarmed; else it's armed,
+    /// with the others (`add`) or instead of those of its source (the P-6
+    /// or the GO:KEYS), as Ableton's exclusive arm. Arming a track the
+    /// P-6 plays switches the granular sound off.
+    pub fn set_armed(&mut self, track: usize, add: bool, now_us: u64, out: &mut Vec<Out>) {
+        if track >= TRACKS {
+            return;
+        }
+        let bit = 1 << track;
+        if self.armed & bit != 0 {
+            self.armed &= !bit;
+            return;
+        }
+        if !add {
+            let keys = self.from_keys[track];
+            for other in 0..TRACKS {
+                if self.from_keys[other] == keys {
+                    self.armed &= !(1 << other);
+                }
+            }
+        }
+        self.armed |= bit;
         // A track recording the GO:KEYS doesn't play the P-6's notes.
-        if self.selected.is_some_and(|t| !self.from_keys[t]) {
+        if !self.from_keys[track] {
             self.set_granular(false, now_us, out);
         }
     }
@@ -566,7 +594,7 @@ impl Looper {
     }
 
     /// A clip slot clicked: its loop plays from the next bar; empty, it
-    /// records from the next bar; armed, that's cancelled; recording, it
+    /// records from the next bar if its track's armed, else stops it; armed, that's cancelled; recording, it
     /// ends at the next bar line and plays.
     /// Playing, it plays on.
     /// A one-shot plays through once, then the track goes back to the clip
@@ -584,6 +612,17 @@ impl Looper {
                 .and_then(|_| self.back_to[track].or_else(playing))
                 .filter(|&back| back != scene)
         });
+        // An empty slot on a track not armed is its stop button.
+        if !self.armed(track)
+            && self
+                .clips
+                .get(track)
+                .and_then(|c| c.get(scene))
+                .is_some_and(|c| c.state() == State::Empty)
+        {
+            self.stop_clips(track);
+            return;
+        }
         let bars = self.length(track);
         self.change(track, scene, |clip, position| match clip.state() {
             State::Stopped | State::Queued | State::Ending => clip.queue(),
@@ -721,6 +760,14 @@ impl Looper {
         }
     }
 
+    /// Names a clip with a loop, "" for none.
+    pub fn name(&mut self, track: usize, scene: usize, name: &str) {
+        if let Some(clip) = self.clips.get_mut(track).and_then(|c| c.get_mut(scene)) {
+            clip.set_name(name);
+            self.changed();
+        }
+    }
+
     /// Forgets a clip's loop.
     pub fn clear(&mut self, track: usize, scene: usize, now_us: u64, out: &mut Vec<Out>) {
         let at = self.horizon_us.max(now_us);
@@ -792,7 +839,7 @@ impl Looper {
             let recording = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Recording { .. }) || c.overdub());
-            if self.selected != Some(track) && !recording {
+            if self.armed & (1 << track) == 0 && !recording {
                 continue;
             }
             if let Some(position) = position {
@@ -953,7 +1000,7 @@ mod tests {
     /// Track 2 (part 2) selected and armed, the P-6 started.
     fn recording() -> Rig {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.looper.arm(1);
         rig.start();
         rig.to(0);
@@ -967,9 +1014,9 @@ mod tests {
     fn selecting_a_track_switches_the_granular_sound_off_and_none_leaves_it() {
         let mut rig = Rig::new();
         rig.looper.set_level(90);
-        rig.looper.select(Some(0), 5, &mut rig.out);
-        rig.looper.select(Some(3), 6, &mut rig.out);
-        rig.looper.select(None, 7, &mut rig.out);
+        rig.looper.arm_only(Some(0), 5, &mut rig.out);
+        rig.looper.arm_only(Some(3), 6, &mut rig.out);
+        rig.looper.arm_only(None, 7, &mut rig.out);
         assert!(!rig.looper.granular());
         rig.looper.set_granular(true, 8, &mut rig.out);
         let sent: Vec<_> = rig.out.iter().map(|o| (o.at_us, o.dest, o.bytes)).collect();
@@ -983,7 +1030,7 @@ mod tests {
     fn the_level_put_back_is_the_one_last_set_on_the_p6() {
         let mut rig = Rig::new();
         rig.send(&[0xB3, 7, 64]);
-        rig.looper.select(Some(0), 5, &mut rig.out);
+        rig.looper.arm_only(Some(0), 5, &mut rig.out);
         assert!(!rig.looper.granular());
         rig.looper.set_granular(true, 6, &mut rig.out);
         assert_eq!(rig.out.last().map(|o| o.bytes), Some([0xB3, 7, 64]));
@@ -997,10 +1044,10 @@ mod tests {
     #[test]
     fn the_p6_plays_the_selected_part_live() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(2), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(2), rig.now, &mut rig.out);
         rig.send(&[0x93, 60, 100]);
         // Selection moves while the note is held: it's let go on part 3.
-        rig.looper.select(Some(4), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(4), rig.now, &mut rig.out);
         rig.send(&[0x83, 60, 64]);
         let now = rig.now;
         assert_eq!(rig.keys(), [(now, [0x92, 60, 100]), (now, [0x82, 60, 0])]);
@@ -1070,7 +1117,7 @@ mod tests {
     #[test]
     fn a_two_bar_clip_launched_mid_way_starts_from_its_top() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(0), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(0), rig.now, &mut rig.out);
         rig.looper.launch(0, 0);
         rig.start();
         rig.to(0);
@@ -1096,7 +1143,7 @@ mod tests {
     #[test]
     fn a_midi_only_track_records_the_p6_without_playing_it_live() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(0), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(0), rig.now, &mut rig.out);
         rig.send(&[0x93, 64, 100]);
         // Switched while the note's held: let go.
         rig.looper.set_midi_only(0, true, rig.now, &mut rig.out);
@@ -1117,7 +1164,7 @@ mod tests {
     #[test]
     fn a_recording_ends_at_the_bar_line_after_record_or_stop_and_is_kept() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.looper.arm(1);
         rig.start();
         rig.to(0);
@@ -1293,7 +1340,7 @@ mod tests {
         let mut rig = Rig::new();
         rig.looper.set_from_keys(1, true, rig.now, &mut rig.out);
         rig.looper.set_input_delay_us(10_000);
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         assert!(rig.looper.granular(), "the P-6's sound stays");
         rig.looper.arm(1);
         rig.start();
@@ -1346,9 +1393,47 @@ mod tests {
     }
 
     #[test]
+    fn arming_is_exclusive_among_a_sources_tracks_and_an_empty_slot_off_it_stops() {
+        let mut rig = Rig::new();
+        rig.looper.set_from_keys(2, true, rig.now, &mut rig.out);
+        rig.looper.set_armed(0, false, rig.now, &mut rig.out);
+        rig.looper.set_armed(2, false, rig.now, &mut rig.out);
+        // The P-6's track and the keys' are armed together.
+        assert!(rig.looper.armed(0) && rig.looper.armed(2));
+        // Another P-6 track takes over from the first; added, both are.
+        rig.looper.set_armed(1, false, rig.now, &mut rig.out);
+        assert!(!rig.looper.armed(0) && rig.looper.armed(1) && rig.looper.armed(2));
+        rig.looper.set_armed(0, true, rig.now, &mut rig.out);
+        assert!(rig.looper.armed(0) && rig.looper.armed(1));
+        // Again: disarmed.
+        rig.looper.set_armed(0, false, rig.now, &mut rig.out);
+        assert!(!rig.looper.armed(0));
+        // Not armed, an empty slot stops its track; armed, it records.
+        rig.looper.launch(0, 0);
+        assert_eq!(rig.looper.clips()[0][0].state(), State::Empty);
+        rig.looper.launch(1, 0);
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Armed { .. }
+        ));
+    }
+
+    #[test]
+    fn a_clips_name_goes_with_its_notes() {
+        let mut rig = two_clips();
+        rig.looper.name(1, 0, "  Riff ");
+        assert_eq!(rig.looper.clips()[1][0].name(), "Riff");
+        // An empty one takes none.
+        rig.looper.name(1, 5, "Nothing");
+        assert_eq!(rig.looper.clips()[1][5].name(), "");
+        rig.looper.clear(1, 0, rig.now, &mut rig.out);
+        assert_eq!(rig.looper.clips()[1][0].name(), "");
+    }
+
+    #[test]
     fn a_recording_ended_just_past_a_bar_line_ends_at_it() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.looper.arm(1);
         rig.start();
         rig.to(0);
@@ -1371,7 +1456,7 @@ mod tests {
     #[test]
     fn capture_makes_a_clip_of_the_last_phrase_to_the_nearest_bar_line() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.start();
         // An old phrase, then more than a bar of silence.
         rig.to(10);
@@ -1406,7 +1491,7 @@ mod tests {
     #[test]
     fn capture_before_the_bar_line_records_on_till_it() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.start();
         rig.to(0);
         rig.send(&[0x93, 60, 100]);
@@ -1435,7 +1520,7 @@ mod tests {
     #[test]
     fn a_track_with_a_length_records_that_many_bars_then_plays() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.looper.set_length(1, 2);
         rig.looper.arm(1);
         rig.start();
@@ -1460,7 +1545,7 @@ mod tests {
     #[test]
     fn a_downbeat_played_a_touch_early_is_recorded_on_the_first_tick() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
         rig.start();
         rig.to(40);
         rig.looper.arm(1);
@@ -1657,7 +1742,7 @@ mod tests {
     #[test]
     fn recording_waits_for_the_next_bar() {
         let mut rig = Rig::new();
-        rig.looper.select(Some(0), rig.now, &mut rig.out);
+        rig.looper.arm_only(Some(0), rig.now, &mut rig.out);
         rig.start();
         rig.to(10);
         rig.looper.arm(0);

@@ -109,7 +109,10 @@ fn the_p6_connects_by_itself_and_gets_none_of_the_keyboards_bytes() {
 #[test]
 fn a_loop_from_the_p6_plays_its_part_on_time() {
     let mut shell = rig();
-    shell.send(Event::Loop(LoopEvent::Select(Some(1))));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 1,
+        add: false,
+    }));
     shell.send(Event::Loop(LoopEvent::Record(1)));
     // The granular sound silenced, at once.
     assert_eq!(shell.timed, [("p6".into(), 0, vec![0xB3, 7, 0])]);
@@ -168,7 +171,10 @@ fn the_clock_redraws_once_a_bar_not_a_tick() {
 #[test]
 fn untimed_p6_bytes_leave_the_looper_idle() {
     let mut shell = rig();
-    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
     shell.timed.clear();
     let mut connect = shell.connects.remove("p6").unwrap();
     for bytes in [vec![0xFA], vec![0xF8], vec![0x93, 60, 100]] {
@@ -201,10 +207,17 @@ fn the_keyboards_tempo_follows_the_p6s_at_each_bar() {
 }
 
 #[test]
-fn deselecting_leaves_the_granular_sound_off_until_switched_on() {
+fn disarming_leaves_the_granular_sound_off_until_switched_on() {
     let mut shell = rig();
-    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
-    shell.send(Event::Loop(LoopEvent::Select(None)));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
+    // Again: disarmed.
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
     assert!(!shell.view().looper.granular);
     shell.send(Event::Loop(LoopEvent::SetGranular(true)));
     assert!(shell.view().looper.granular);
@@ -230,7 +243,10 @@ fn the_delay_is_kept_within_two_ticks_at_the_fastest() {
 #[test]
 fn the_p6_lost_lets_every_loop_go() {
     let mut shell = rig();
-    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
     shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
@@ -254,7 +270,10 @@ impl Shell {
     /// Track 2 records a bar of note 60 (ticks 0–12) from Start; the
     /// clock left at tick 100.
     fn record_a_bar(&mut self) {
-        self.send(Event::Loop(LoopEvent::Select(Some(1))));
+        self.send(Event::Loop(LoopEvent::Arm {
+            track: 1,
+            add: false,
+        }));
         self.send(Event::Loop(LoopEvent::Record(1)));
         self.p6_sends(at(0) - 100, &[0xFA]);
         self.ticks(0, 0);
@@ -330,7 +349,10 @@ fn a_setup_without_loops_keeps_no_song() {
 #[test]
 fn the_p6_unplugged_lets_every_loop_go() {
     let mut shell = rig();
-    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
     shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);

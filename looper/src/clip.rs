@@ -2,7 +2,7 @@
 //! part. Whatever it's asked to do (play, stop, record) happens at the
 //! next bar.
 
-use alloc::vec::Vec;
+use alloc::{string::String, vec::Vec};
 
 use crate::transport::{TICKS_PER_BAR, TICKS_PER_BEAT};
 
@@ -117,6 +117,8 @@ pub struct Clip {
     held: u128,
     /// Notes this clip has played and not yet let go, a bit each.
     sounding: u128,
+    /// Its name, "" for none: gone with its notes.
+    name: String,
 }
 
 impl Default for Clip {
@@ -151,6 +153,7 @@ impl Clip {
             events: Vec::new(),
             held: 0,
             sounding: 0,
+            name: String::new(),
         }
     }
 
@@ -535,6 +538,7 @@ impl Clip {
 
     /// Forgets the loop; lets go of what it plays.
     pub fn clear(&mut self) -> u128 {
+        self.name.clear();
         self.state = State::Empty;
         self.overdub = false;
         self.events.clear();
@@ -551,6 +555,20 @@ impl Clip {
             State::Playing | State::Ending | State::Armed { playing: true, .. } => Some(self.from),
             State::Recording { start, .. } => Some(start),
             _ => None,
+        }
+    }
+
+    /// Its name, "" for none.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Names it; a name on an empty clip isn't kept. Spaces around it
+    /// are trimmed.
+    pub fn set_name(&mut self, name: &str) {
+        if self.has_loop() {
+            self.name = String::from(name.trim());
         }
     }
 
@@ -656,6 +674,7 @@ impl Clip {
                 self.events.clear();
                 self.unquantised = None;
                 self.held = 0;
+                self.name.clear();
                 // Free: as long as it's let run, till it's ended.
                 self.bars_asked = bars;
                 self.bars = if bars == 0 { MOST_BARS } else { bars };

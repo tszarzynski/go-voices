@@ -29,10 +29,25 @@ pub const MOST_DELAY_MS: u8 = 20;
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum LoopEvent {
-    /// Play the P-6's granular notes live on this track's part, and record
-    /// there (tracks from 0), switching the P-6's granular sound off; or
-    /// none, leaving that as it is.
-    Select(Option<u8>),
+    /// A track's arm button: armed, it's disarmed; else it's armed, with
+    /// the others (`add`) or instead of those of its source. The P-6's
+    /// notes play live on its armed tracks (switching its granular sound
+    /// off), and an empty slot clicked records on an armed track.
+    Arm {
+        /// The track, from 0.
+        track: u8,
+        /// Whether the others stay armed.
+        add: bool,
+    },
+    /// Name a clip with a loop; "" for none.
+    NameClip {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+        /// Its name.
+        name: String,
+    },
     /// Switch the P-6's granular sound on (at its last level) or off.
     SetGranular(bool),
     /// The track's record button: cancel the clip it records, else record
@@ -165,6 +180,8 @@ pub enum TrackState {
 pub struct ClipView {
     /// What it's doing.
     pub state: TrackState,
+    /// Its name, "" for none.
+    pub name: String,
     /// Its length, in bars.
     pub bars: u8,
     /// Whether it's playing and taking the P-6's notes on top.
@@ -198,10 +215,17 @@ pub struct CountIn {
     pub to: u32,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "a lane's toggles, as the view shows them"
+)]
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct TrackView {
     /// What it's doing: what its busiest clip does.
     pub state: TrackState,
+    /// Whether it's armed: the P-6 plays it live if it's its source, and
+    /// an empty slot clicked records.
+    pub armed: bool,
     /// Whether it's muted.
     pub muted: bool,
     /// Whether it takes the P-6's notes only to record, not playing them
@@ -261,8 +285,6 @@ pub struct LooperView {
     /// How late the GO:KEYS' notes come, in milliseconds: they're
     /// recorded that much earlier.
     pub input_delay_ms: u8,
-    /// The track the P-6 plays live, from 0.
-    pub selected: Option<u8>,
     /// The tracks, part 1's first.
     pub tracks: Vec<TrackView>,
 }
@@ -395,6 +417,13 @@ fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
 
 /// What the P-6's messages can change on the looper's screen: compared
 /// before and after, cheaply, every tick.
+/// Arms a track to record on, if it isn't, as its source's only one.
+fn arm_for_record(looper: &mut Looper, track: usize, out: &mut Vec<Out>) {
+    if !looper.armed(track) {
+        looper.set_armed(track, false, 0, out);
+    }
+}
+
 #[derive(PartialEq, Eq)]
 struct Seen {
     clock: Option<(u32, u64, u64)>,
@@ -428,10 +457,20 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
     let mut out = Vec::new();
     let mut kept = false;
     match event {
-        LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
         LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
-        LoopEvent::Record(track) => looper.arm(track.into()),
-        LoopEvent::RecordClip { track, scene } => looper.record(track.into(), scene.into()),
+        // Recording arms its track, if it isn't.
+        LoopEvent::Record(track) => {
+            arm_for_record(looper, track.into(), &mut out);
+            looper.arm(track.into());
+        }
+        LoopEvent::RecordClip { track, scene } => {
+            arm_for_record(looper, track.into(), &mut out);
+            looper.record(track.into(), scene.into());
+        }
+        LoopEvent::Arm { track, add } => looper.set_armed(track.into(), add, 0, &mut out),
+        LoopEvent::NameClip { track, scene, name } => {
+            looper.name(track.into(), scene.into(), &name);
+        }
         LoopEvent::Launch { track, scene } => looper.launch(track.into(), scene.into()),
         LoopEvent::LaunchScene(scene) => looper.launch_scene(scene.into()),
         LoopEvent::Stop(track) => looper.stop(track.into()),
@@ -510,6 +549,7 @@ pub fn song(model: &Model) -> Song {
             let mut clips: Vec<ClipSong> = clips
                 .iter()
                 .map(|c| ClipSong {
+                    name: c.name().into(),
                     once: c.once(),
                     bars: c.bars(),
                     notes: if c.has_loop() {
@@ -578,6 +618,7 @@ pub fn load(model: &mut Model, song: &Song) {
             .map(|c| {
                 let mut clip = Clip::with_notes(c.bars, c.notes.iter().copied());
                 clip.set_once(c.once);
+                clip.set_name(&c.name);
                 clip
             })
             .collect(),
@@ -632,6 +673,7 @@ pub fn view(model: &Model) -> LooperView {
                 .iter()
                 .map(|c| ClipView {
                     state: clip_state(c.state()),
+                    name: c.name().into(),
                     bars: c.bars(),
                     overdub: c.overdub(),
                     from: c.loop_from(),
@@ -650,6 +692,7 @@ pub fn view(model: &Model) -> LooperView {
                     .into_iter()
                     .find(|&s| clips.iter().any(|c| c.state == s))
                     .unwrap_or(TrackState::Empty),
+                armed: looper.armed(track),
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
@@ -680,7 +723,6 @@ pub fn view(model: &Model) -> LooperView {
         granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
         input_delay_ms: model.loop_input_delay_ms,
-        selected: looper.selected().and_then(|track| u8::try_from(track).ok()),
         tracks,
     }
 }

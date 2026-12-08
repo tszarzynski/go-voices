@@ -29,6 +29,8 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Settled
 
+- **Arm separate from select; clip names** (8 December 2026): each part has an Arm button (A; ⌘-click or ⇧A adds). Arming one disarms the others of the same source (P-6 or GO:KEYS), so a P-6 part and a keys part can be armed together. The P-6 plays its armed parts live; an empty slot records on an armed part and stops an unarmed one; Record arms its part. Selecting is the window's own: the larger lane, the cursor, what the keys act on. Clips take names (right-click → Rename…, or N), shown in the slot, gone when it's cleared or recorded over; no colours.
+
 - **Capture and ending late** (8 December 2026): C or the Capture button makes a clip of the phrase just played (from its bar line, after a bar of silence, to the nearest bar line, up to 8 bars), playing at once in time. Record pressed within a beat after a bar line ends the recording at that line. Next: arming separate from selecting; clip names (no colours). Undo is separate. The count-in rule differs from Ableton (which always starts at the next launch point): the user is testing it.
 
 - **A loop's length is how long you record** (8 December 2026): Record starts it at the next bar, Record again ends it at the next bar line and plays it, Stop ends it and stops; 1–8 bars, ending by itself at 8. A part can instead be set to 1, 2, 4 or 8 bars (right-click → Length), recording that long and then playing. Record pressed under half a launch point before one counts in to the one after.

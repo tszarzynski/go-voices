@@ -12,7 +12,7 @@
 //! the Mac app's saved settings, which the GO:KEYS is sent on connecting,
 //! as when Go:Voices starts. It saves nothing.
 //!
-//! Keys: 1–7 select a track (its part on the GO:KEYS; again for none),
+//! Keys: 1–7 arm a track (its part on the GO:KEYS; again to disarm),
 //! r record the selected track from the next bar (again, before it
 //! starts, to cancel; once it records, to end it at the next bar line),
 //! m mute, c clear, `[` and `]` the
@@ -283,8 +283,7 @@ fn status(looper: &LooperView) -> String {
                 TrackState::Playing if t.muted => "muted",
                 TrackState::Playing => "plays",
             };
-            let selected = looper.selected.map(usize::from) == Some(i);
-            let mark = if selected { ">" } else { " " };
+            let mark = if t.armed { ">" } else { " " };
             let bars = t.clips.first().map_or(0, |c| c.bars);
             format!("{mark}{} {state} {bars}b", i + 1)
         })
@@ -299,13 +298,15 @@ fn status(looper: &LooperView) -> String {
 
 /// The looper control a key stands for, if any.
 fn control(code: KeyCode, looper: &LooperView) -> Option<LoopEvent> {
-    let selected = looper.selected;
+    let selected = looper
+        .tracks
+        .iter()
+        .position(|t| t.armed)
+        .and_then(|i| u8::try_from(i).ok());
     match code {
         KeyCode::Char(c @ '1'..='7') => {
             let track = u8::try_from(c).ok()? - b'1';
-            Some(LoopEvent::Select(
-                (selected != Some(track)).then_some(track),
-            ))
+            Some(LoopEvent::Arm { track, add: false })
         }
         KeyCode::Char('[') => Some(LoopEvent::SetDelay(looper.delay_ms.saturating_sub(1))),
         KeyCode::Char(']') => Some(LoopEvent::SetDelay(
@@ -346,7 +347,6 @@ fn main() -> Result<()> {
 
     // Every loop let go and the P-6's granular sound back, given time to
     // go out.
-    shell.send(Event::Loop(LoopEvent::Select(None)));
     for track in 0..7 {
         for scene in 0..8 {
             shell.send(Event::Loop(LoopEvent::Clear { track, scene }));
