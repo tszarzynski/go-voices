@@ -162,8 +162,6 @@ private struct GranularLane: View, Equatable {
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
                 .disabled(!connected)
-                // Under the tracks' Mute: Clear's place left empty.
-                Color.clear.frame(width: GoKeys.s(24), height: GoKeys.s(24))
             }
             .padding(.horizontal, GoKeys.gap)
         }
@@ -177,7 +175,7 @@ private struct GranularLane: View, Equatable {
 }
 
 /// A track, on its part's lane: the part's number, sound and category,
-/// what it's doing, then its length, Record, Mute and Clear. A line along
+/// what it's doing, then its length, Record, Clear and Mute. A line along
 /// its foot goes round with the loop. Clicking it selects it.
 private struct TrackLane: View, Equatable {
     let part: UInt8
@@ -239,14 +237,14 @@ private struct TrackLane: View, Equatable {
             Spacer(minLength: 0)
             round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
                 .help(recordTip)
-            round(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", on: track.muted) { send(.loop(.mute(part))) }
-                .opacity(track.state == .empty ? GoKeys.disabled : 1)
-                .disabled(track.state == .empty)
-                .help(muteTip)
             round("xmark", on: false) { send(.loop(.clear(part))) }
                 .opacity(track.state == .empty ? GoKeys.disabled : 1)
                 .disabled(track.state == .empty)
                 .help(clearTip)
+            round(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", on: track.muted) { send(.loop(.mute(part))) }
+                .opacity(track.state == .empty ? GoKeys.disabled : 1)
+                .disabled(track.state == .empty)
+                .help(muteTip)
         }
         .padding(.horizontal, GoKeys.page)
     }
@@ -307,16 +305,16 @@ private struct TrackLane: View, Equatable {
                 send(.loop(.record(part)))
             }
             .help(recordTip)
+            icon("xmark", lit: false) { send(.loop(.clear(part))) }
+                .opacity(track.state == .empty ? GoKeys.off : 1)
+                .disabled(track.state == .empty)
+                .help(clearTip)
             icon(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", lit: track.muted) {
                 send(.loop(.mute(part)))
             }
             .opacity(track.state == .empty ? GoKeys.off : 1)
             .disabled(track.state == .empty)
             .help(muteTip)
-            icon("xmark", lit: false) { send(.loop(.clear(part))) }
-                .opacity(track.state == .empty ? GoKeys.off : 1)
-                .disabled(track.state == .empty)
-                .help(clearTip)
         }
         .padding(.horizontal, GoKeys.gap)
     }
