@@ -9,6 +9,8 @@ use super::*;
 /// The keyboards' connection, for the toolbar: the connected ones by name,
 /// or that one is connecting, or that none is.
 pub(super) fn connection_view(devices: &[DeviceView]) -> ConnectionView {
+    // A P-6 plays the looper, not the sounds.
+    let devices: Vec<&DeviceView> = devices.iter().filter(|d| !is_p6_name(&d.name)).collect();
     let connected: Vec<&str> = devices
         .iter()
         .filter(|d| d.state == DeviceState::Connected)

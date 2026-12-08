@@ -41,10 +41,13 @@ use crate::{
     view::{self, Change, ShowTexts, ViewModel},
 };
 
+mod loops;
 mod outgoing;
 mod places;
 mod update;
 
+pub use loops::{LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView};
+pub use loops::{is_p6_name, view as looper_view};
 use outgoing::*;
 pub use places::*;
 use update::*;
@@ -355,6 +358,8 @@ pub enum Event {
     StopBluetoothScan,
     /// Hide the error message.
     DismissStatus,
+    /// A looper control (a P-6 on USB playing GO:KEYS parts).
+    Loop(LoopEvent),
 
     // Internal
     /// The shell's answer to a MIDI request.
@@ -549,6 +554,10 @@ pub struct Model {
     pub(crate) channel: u8,
     /// The MIDI devices and their connections.
     pub(crate) midi: Connections,
+    /// The P-6's loops on parts 1–7.
+    pub(crate) looper: looper::Looper,
+    /// How early loop notes go, in milliseconds.
+    pub(crate) loop_delay_ms: u8,
 }
 
 impl Default for Model {
@@ -601,6 +610,8 @@ impl Default for Model {
             recents: Vec::new(),
             channel: 1,
             midi: Connections::default(),
+            looper: loops::new_looper(),
+            loop_delay_ms: LOOP_DELAY_MS,
         }
     }
 }
@@ -847,9 +858,11 @@ impl App for GoVoices {
         // keyboard has the edits again before they change.
         let end = match event {
             Event::Compare(on) => return compare(model, on),
-            Event::Midi(_) | Event::Loaded(_) | Event::Paced(_) | Event::SoundPaced => {
-                Command::done()
-            }
+            Event::Midi(_)
+            | Event::Loaded(_)
+            | Event::Paced(_)
+            | Event::SoundPaced
+            | Event::Loop(_) => Command::done(),
             _ => end_compare(model),
         };
         end.and(Self::handle(event, model))
@@ -1036,6 +1049,7 @@ impl GoVoices {
                 apply(model, update)
             }
             Event::Paced(paced) => model.midi.paced(paced),
+            Event::Loop(event) => loops::handle(model, event),
             Event::SoundPaced => sound_paced(model),
             Event::Compare(_) => Command::done(),
         }

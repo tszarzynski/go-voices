@@ -1,0 +1,177 @@
+//! The looper: a P-6 on USB, stamped by the shell, plays GO:KEYS parts.
+
+use shared::{LoopEvent, TrackState};
+
+use crate::shell::*;
+
+/// A tick's length at 120 bpm, in microseconds.
+const TICK: u64 = 20_833;
+
+/// An Android shell with a GO:KEYS ("go") and a P-6 ("p6") listed, both
+/// connected by themselves.
+fn rig() -> Shell {
+    let mut shell = Shell::start_on(Platform::Android);
+    let mut load = shell.load.take().unwrap();
+    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
+    shell.handle(effects);
+    let mut watch = shell.watch.take().unwrap();
+    let device = |id: &str, name: &str, transport| MidiDevice {
+        id: id.into(),
+        name: name.into(),
+        transport,
+    };
+    let devices = vec![
+        device("go", "GO:KEYS MIDI", Transport::Bluetooth),
+        device("p6", "P-6", Transport::Usb),
+    ];
+    let effects = shell
+        .core
+        .resolve(&mut watch, MidiDevices(devices))
+        .unwrap();
+    shell.watch = Some(watch);
+    shell.handle(effects);
+    for id in ["go", "p6"] {
+        let mut connect = shell.connects.remove(id).expect("connects by itself");
+        let effects = shell
+            .core
+            .resolve(&mut connect, Connection::Connected)
+            .unwrap();
+        shell.connects.insert(id.into(), connect);
+        shell.handle(effects);
+    }
+    shell.sent.clear();
+    shell
+}
+
+impl Shell {
+    /// The P-6 sends these bytes, arrived at `at_us`.
+    fn p6_sends(&mut self, at_us: u64, bytes: &[u8]) {
+        let mut connect = self.connects.remove("p6").expect("connected");
+        let item = Connection::Stamped {
+            at_us,
+            data: WireData::Midi1(bytes.to_vec()),
+        };
+        let effects = self.core.resolve(&mut connect, item).unwrap();
+        self.connects.insert("p6".into(), connect);
+        self.handle(effects);
+    }
+
+    /// The P-6's clock, ticks `from..=to` from Start, a tick at `TICK`s.
+    fn ticks(&mut self, from: u32, to: u32) {
+        for position in from..=to {
+            self.p6_sends(at(position), &[0xF8]);
+        }
+    }
+}
+
+/// When the tick at `position` comes.
+fn at(position: u32) -> u64 {
+    1_000_000 + u64::from(position) * TICK
+}
+
+#[test]
+fn the_p6_connects_by_itself_and_gets_none_of_the_keyboards_bytes() {
+    let mut shell = rig();
+    assert!(shell.view().looper.connected);
+    assert_eq!(
+        shell.view().connection.label,
+        "GO:KEYS MIDI",
+        "not a keyboard"
+    );
+    let id = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(id));
+    assert_ne!(shell.sent, []);
+    assert!(shell.sent.iter().all(|(device, _)| device == "go"));
+}
+
+#[test]
+fn a_loop_from_the_p6_plays_its_part_on_time() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Select(Some(1))));
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    // The granular sound silenced, at once.
+    assert_eq!(shell.timed, [("p6".into(), 0, vec![0xB3, 7, 0])]);
+    shell.timed.clear();
+
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    assert_eq!(shell.view().looper.tracks[1].state, TrackState::Recording);
+    // A note on the first tick: played live on part 2.
+    shell.p6_sends(at(0) + 50, &[0x93, 60, 100]);
+    shell.p6_sends(at(12), &[0x83, 60, 64]);
+    assert_eq!(
+        shell.timed,
+        [
+            ("go".into(), at(0) + 50, vec![0x91, 60, 100]),
+            ("go".into(), at(12), vec![0x81, 60, 0]),
+        ]
+    );
+    shell.timed.clear();
+
+    // Played back from the next bar, 10 ms early for Bluetooth.
+    shell.ticks(1, 96);
+    assert_eq!(
+        shell.timed,
+        [("go".into(), at(96) - 10_000, vec![0x91, 60, 100])]
+    );
+    assert_eq!(shell.view().looper.tracks[1].state, TrackState::Playing);
+    assert!(shell.sent.is_empty(), "nothing untimed");
+}
+
+#[test]
+fn clock_ticks_dont_redraw() {
+    let mut shell = rig();
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    let renders = shell.renders;
+    shell.ticks(1, 200);
+    assert_eq!(shell.renders, renders);
+    assert!(shell.view().looper.playing);
+    assert_eq!(shell.view().looper.bpm, 120);
+}
+
+#[test]
+fn untimed_p6_bytes_leave_the_looper_idle() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.timed.clear();
+    let mut connect = shell.connects.remove("p6").unwrap();
+    for bytes in [vec![0xFA], vec![0xF8], vec![0x93, 60, 100]] {
+        let effects = shell
+            .core
+            .resolve(&mut connect, Connection::Bytes(bytes))
+            .unwrap();
+        shell.handle(effects);
+    }
+    assert!(!shell.view().looper.playing);
+    assert!(shell.timed.is_empty() && shell.sent.is_empty());
+}
+
+#[test]
+fn the_delay_is_kept_within_two_ticks_at_the_fastest() {
+    let mut shell = rig();
+    assert_eq!(shell.view().looper.delay_ms, 10);
+    shell.send(Event::Loop(LoopEvent::SetDelay(90)));
+    assert_eq!(shell.view().looper.delay_ms, 20);
+}
+
+#[test]
+fn the_p6_lost_lets_every_loop_go() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    shell.p6_sends(at(0), &[0x93, 60, 100]);
+    shell.ticks(1, 96);
+    shell.timed.clear();
+    let mut connect = shell.connects.remove("p6").unwrap();
+    let effects = shell.core.resolve(&mut connect, Connection::Lost).unwrap();
+    shell.handle(effects);
+    let offs: Vec<_> = shell
+        .timed
+        .iter()
+        .map(|(d, _, b)| (d.as_str(), b.clone()))
+        .collect();
+    assert_eq!(offs, [("go", vec![0x80, 60, 0])]);
+}

@@ -39,10 +39,19 @@ pub struct Shell {
     /// The wait after a sound is sent runs out only with `pass_time`, as
     /// when sounds come faster than it; otherwise at once.
     pub sounds_fast: bool,
+    /// Timed sends, apart from `sent`: device, time, bytes.
+    pub timed: Vec<(String, u64, Vec<u8>)>,
+    /// How many times the core asked to redraw.
+    pub renders: usize,
 }
 
 impl Shell {
     pub fn start() -> Self {
+        Self::start_on(Platform::Ios)
+    }
+
+    /// Starts on `platform`, nothing answered.
+    pub fn start_on(platform: Platform) -> Self {
         let mut shell = Self {
             core: Core::new(),
             load: None,
@@ -54,10 +63,10 @@ impl Shell {
             texts: None,
             timers: Vec::new(),
             sounds_fast: false,
+            timed: Vec::new(),
+            renders: 0,
         };
-        shell.send(Event::Start {
-            platform: Platform::Ios,
-        });
+        shell.send(Event::Start { platform });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
         assert!(shell.load.is_some(), "LoadSettings requested at start");
         assert!(shell.watch.is_some(), "WatchDevices requested at start");
@@ -132,6 +141,13 @@ impl Shell {
                 }
                 Effect::TransmitMidi(request) => {
                     let op = request.operation;
+                    if let Some(at_us) = op.at_us {
+                        let WireData::Midi1(bytes) = op.data else {
+                            panic!("timed sends are tested on a MIDI 1.0 wire");
+                        };
+                        self.timed.push((op.device_id, at_us, bytes));
+                        continue;
+                    }
                     let bytes = match op.data {
                         WireData::Midi1(bytes) => bytes,
                         WireData::Ump(words) => self
@@ -162,8 +178,8 @@ impl Shell {
                     let id = request.operation.id;
                     effects.extend(self.core.resolve(&mut request, id).unwrap());
                 }
-                Effect::Render(_)
-                | Effect::DisconnectMidi(_)
+                Effect::Render(_) => self.renders += 1,
+                Effect::DisconnectMidi(_)
                 | Effect::ForgetDevice(_)
                 | Effect::ScanBluetooth(_)
                 | Effect::StopBluetoothScan(_)

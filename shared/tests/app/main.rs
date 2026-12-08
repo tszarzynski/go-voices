@@ -18,6 +18,7 @@ mod keyboard;
 mod keys;
 mod kit;
 mod layers;
+mod loops;
 mod parts;
 mod persistence;
 mod presets;

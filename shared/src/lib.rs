@@ -31,7 +31,10 @@ mod roland;
 pub mod settings;
 mod view;
 
-pub use app::{Answer, DEFAULT_SOUND, Effect, Event, GoVoices, Model, Place, Platform};
+pub use app::{
+    Answer, DEFAULT_SOUND, Effect, Event, GoVoices, LOOP_DELAY_MS, LoopEvent, LooperView,
+    MOST_DELAY_MS, Model, Place, Platform, TrackState, TrackView,
+};
 pub use catalogue::{Bank, Category};
 pub use crux_core::Core;
 /// MIDI and Bluetooth operations, from [`crux_midi`].

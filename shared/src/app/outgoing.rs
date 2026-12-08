@@ -258,9 +258,10 @@ pub(super) fn state(model: &Model) -> Vec<u8> {
 /// none of 16 KB).
 pub(super) const GAP: Duration = Duration::from_millis(10);
 
-/// Sends these bytes, if any, to every connected keyboard.
+/// Sends these bytes, if any, to every connected keyboard: not to a P-6,
+/// which the looper alone talks to.
 pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
-    let devices: Vec<String> = model.midi.connected().map(String::from).collect();
+    let devices = loops::not_p6(model);
     send_to(model, &devices, bytes)
 }
 

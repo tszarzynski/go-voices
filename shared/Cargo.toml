@@ -20,6 +20,7 @@ catalogue.workspace = true
 crux_core.workspace = true
 crux_midi.workspace = true
 crux_time.workspace = true
+looper.workspace = true
 strum.workspace = true
 serde_with.workspace = true
 facet.workspace = true

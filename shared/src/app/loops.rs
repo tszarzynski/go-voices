@@ -1,0 +1,212 @@
+//! The looper: a Roland P-6 on USB records its granular notes on its own
+//! clock, and the loops play GO:KEYS parts 1–7 (see the `looper` crate and
+//! `docs/p6-midi.md`).
+//!
+//! It needs the shell to stamp what the P-6 sends with when it arrived
+//! (`Connection::Stamped`) and to send timed messages at their time: a
+//! shell that doesn't leaves it idle.
+
+use crux_midi::wire::split;
+use looper::{Dest, Looper, Out, track::State};
+
+use super::*;
+
+/// How early loop notes go by default, for the Bluetooth delay: heard best
+/// against the P-6 from a Mac (`docs/p6-midi.md`).
+pub const LOOP_DELAY_MS: u8 = 10;
+
+/// The longest delay allowed, in milliseconds: the looper gives notes only
+/// two ticks ahead, 20 ms at 240 bpm.
+pub const MOST_DELAY_MS: u8 = 20;
+
+/// What the looper's controls do.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum LoopEvent {
+    /// Play the P-6's granular notes live on this track's part, and record
+    /// there (tracks from 0); none to play the P-6's own granular sound
+    /// again.
+    Select(Option<u8>),
+    /// Record the track from the next bar; again to cancel.
+    Record(u8),
+    /// Silence the track, or let it play again.
+    Mute(u8),
+    /// Forget the track's loop.
+    Clear(u8),
+    /// The track's length for its next recording: 1, 2, 4 or 8 bars.
+    SetBars {
+        /// The track, from 0.
+        track: u8,
+        /// Its length, in bars.
+        bars: u8,
+    },
+    /// Send loop notes this many milliseconds early, for the Bluetooth
+    /// delay, up to [`MOST_DELAY_MS`].
+    SetDelay(u8),
+}
+
+/// What a track is doing.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum TrackState {
+    /// Nothing recorded.
+    Empty,
+    /// Recording from the next bar.
+    Armed,
+    /// Recording.
+    Recording,
+    /// Playing its loop.
+    Playing,
+}
+
+/// A track of the looper: part `n + 1`'s loop.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct TrackView {
+    /// What it's doing.
+    pub state: TrackState,
+    /// Its length, in bars.
+    pub bars: u8,
+    /// Whether it's muted.
+    pub muted: bool,
+}
+
+/// The looper, for its screen.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct LooperView {
+    /// Whether a P-6 is connected.
+    pub connected: bool,
+    /// Whether the P-6 is playing.
+    pub playing: bool,
+    /// The P-6's tempo, in beats a minute.
+    pub bpm: u32,
+    /// How early loop notes go, in milliseconds.
+    pub delay_ms: u8,
+    /// The track the P-6 plays live, from 0.
+    pub selected: Option<u8>,
+    /// The tracks, part 1's first.
+    pub tracks: Vec<TrackView>,
+}
+
+/// Whether a MIDI device is a Roland P-6 (`P-6 MIDI OUT` on a Mac).
+pub(super) fn is_p6(device: &MidiDevice) -> bool {
+    is_p6_name(&device.name)
+}
+
+/// Whether a MIDI device's name is a Roland P-6's.
+pub fn is_p6_name(name: &str) -> bool {
+    name.to_ascii_uppercase().contains("P-6")
+}
+
+/// The connected devices for which `wanted` holds.
+fn connected_where(model: &Model, wanted: fn(&MidiDevice) -> bool) -> Vec<String> {
+    let devices = model.midi.devices();
+    model
+        .midi
+        .connected()
+        .filter(|id| devices.iter().any(|d| d.id == *id && wanted(d)))
+        .map(String::from)
+        .collect()
+}
+
+/// Whether the connected device `id` is a P-6.
+pub(super) fn from_p6(model: &Model, id: &str) -> bool {
+    model.midi.devices().iter().any(|d| d.id == id && is_p6(d))
+}
+
+/// The connected devices that aren't a P-6: where the GO:KEYS' bytes go.
+pub(super) fn not_p6(model: &Model) -> Vec<String> {
+    connected_where(model, |d| !is_p6(d))
+}
+
+/// Sends what the looper gave, each at its time.
+fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
+    if out.is_empty() {
+        return Command::done();
+    }
+    let keys = connected_where(model, is_go_keys);
+    let p6 = connected_where(model, is_p6);
+    Command::all(out.into_iter().flat_map(|o| {
+        let devices = match o.dest {
+            Dest::GoKeys => &keys,
+            Dest::P6 => &p6,
+        };
+        devices
+            .iter()
+            .map(move |d| model.midi.send_at(d, [(o.at_us, o.bytes.to_vec())]))
+    }))
+}
+
+/// A looper with the default delay.
+pub(super) fn new_looper() -> Looper {
+    let mut looper = Looper::new();
+    looper.set_latency_us(u64::from(LOOP_DELAY_MS) * 1_000);
+    looper
+}
+
+/// What the P-6 sent, arrived at `at_us`: what to send, and whether the
+/// looper's screen changed (not on every clock tick).
+pub(super) fn receive(
+    model: &mut Model,
+    bytes: &[u8],
+    at_us: u64,
+) -> (Command<Effect, Event>, bool) {
+    let before = view(model);
+    let mut out = Vec::new();
+    // `split` skips real-time bytes (clock, Start, Stop), which may come
+    // anywhere, even inside a message: they go first, the rest after.
+    let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= 0xF8);
+    for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
+        model.looper.receive(&message, at_us, &mut out);
+    }
+    (send_out(model, out), view(model) != before)
+}
+
+/// A looper control. What it sends goes now: a time of 0 is past.
+pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
+    let looper = &mut model.looper;
+    let mut out = Vec::new();
+    match event {
+        LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
+        LoopEvent::Record(track) => looper.arm(track.into()),
+        LoopEvent::Mute(track) => {
+            let track = usize::from(track);
+            if let Some(muted) = looper.tracks().get(track).map(|t| !t.muted()) {
+                looper.set_muted(track, muted, 0, &mut out);
+            }
+        }
+        LoopEvent::Clear(track) => looper.clear(track.into(), 0, &mut out),
+        LoopEvent::SetBars { track, bars } => looper.set_bars(track.into(), bars),
+        LoopEvent::SetDelay(ms) => {
+            model.loop_delay_ms = ms.min(MOST_DELAY_MS);
+            looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
+        }
+    }
+    send_out(model, out).and(render())
+}
+
+/// The looper's screen.
+pub fn view(model: &Model) -> LooperView {
+    let looper = &model.looper;
+    let tracks = looper
+        .tracks()
+        .iter()
+        .map(|t| TrackView {
+            state: match t.state() {
+                State::Empty => TrackState::Empty,
+                State::Armed => TrackState::Armed,
+                State::Recording { .. } => TrackState::Recording,
+                State::Playing => TrackState::Playing,
+            },
+            bars: t.bars(),
+            muted: t.muted(),
+        })
+        .collect();
+    LooperView {
+        connected: !connected_where(model, is_p6).is_empty(),
+        playing: looper.playing(),
+        bpm: looper.bpm(),
+        delay_ms: model.loop_delay_ms,
+        selected: looper.selected().and_then(|track| u8::try_from(track).ok()),
+        tracks,
+    }
+}

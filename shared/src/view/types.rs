@@ -72,6 +72,8 @@ pub struct ViewModel {
     /// Why the last connection or scan failed, until `DismissStatus` or
     /// the next attempt.
     pub status: Option<MidiError>,
+    /// The looper: a P-6's loops on parts 1–7.
+    pub looper: LooperView,
 }
 
 /// Where a device's connection is.

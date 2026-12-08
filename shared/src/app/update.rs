@@ -795,7 +795,14 @@ fn rewritten(model: &Model) -> Vec<u8> {
 /// watched and paced, the editor's tooltips sent.
 pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Event> {
     model.platform = platform;
-    model.midi.auto_connect_only(is_go_keys);
+    // A P-6 too where the looper works: the shell stamps what arrives.
+    if platform == Platform::Android {
+        model
+            .midi
+            .auto_connect_only(|device| is_go_keys(device) || loops::is_p6(device));
+    } else {
+        model.midi.auto_connect_only(is_go_keys);
+    }
     // Apple's CoreMIDI speaks Universal MIDI Packets; and a
     // GO:KEYS loses SysEx sent faster than one every 10 ms
     // (docs/go-keys-midi.md).
@@ -973,14 +980,31 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     let mut connected = Vec::new();
     let mut healed = Vec::new();
     let mut asks = Vec::new();
+    let mut looped = Vec::new();
     for notice in &notices {
         match notice {
+            // A P-6 is the looper's: it gets none of the keyboard's state.
+            Notice::Connected(device_id) if loops::from_p6(model, device_id) => changed = true,
             Notice::Connected(device_id) => {
                 // Anything asked for before is asked again.
                 layers::forget_reads(model);
                 connected.push(device_id.clone());
             }
-            Notice::Bytes { device_id, bytes } => {
+            Notice::Bytes {
+                device_id,
+                bytes,
+                at_us,
+            } if loops::from_p6(model, device_id) => {
+                // The looper's, with when it came; untimed, it's idle.
+                if let Some(at_us) = *at_us {
+                    let (command, shown) = loops::receive(model, bytes, at_us);
+                    looped.push(command);
+                    changed |= shown;
+                }
+            }
+            Notice::Bytes {
+                device_id, bytes, ..
+            } => {
                 // Not one set here since it was asked: the answer is older.
                 for (control, value) in go_keys::preferences(bytes) {
                     if !model.own_set.contains(&control) {
@@ -994,6 +1018,12 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 healed.extend(received.healed);
                 asks.extend(received.asks);
             }
+            Notice::Released(device_id) if loops::from_p6(model, device_id) => {
+                // The P-6 gone: as if it stopped, every loop let go.
+                let (command, _) = loops::receive(model, &[0xFC], 0);
+                looped.push(command);
+                changed = true;
+            }
             Notice::Released(_) => layers::forget_reads(model),
         }
     }
@@ -1006,7 +1036,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
         command.and(send_to(model, &connected, &bytes))
     };
     // Reads asked again: sent, nothing kept.
-    let command = command.and(send(model, &asks));
+    let command = command.and(send(model, &asks)).and(Command::all(looped));
     // Older saved changes made whole, now their sound is read.
     let command = if healed.is_empty() {
         command

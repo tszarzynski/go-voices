@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
 use crate::{
-    app::{CHANNELS, Model, Place},
+    app::{CHANNELS, LooperView, Model, Place, is_p6_name, looper_view},
     codec::{self, Choices},
     go_keys,
     kit::KeyControl,
@@ -137,5 +137,6 @@ pub fn view_model(model: &Model) -> ViewModel {
         devices,
         bluetooth: bluetooth_view(model, found),
         status: model.midi.status().cloned(),
+        looper: looper_view(model),
     }
 }
