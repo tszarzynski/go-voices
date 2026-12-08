@@ -151,3 +151,118 @@ Today each window has its own habits. The most visible differences:
 1. Menus and naming (sections 4 and 5): small edits, no visual risk.
 2. Text and icon tokens (section 3), and the on/off colour rule (section 2): mostly mechanical.
 3. Button weights (section 1): the visible change, once Quiet is decided.
+
+---
+
+# Second pass (8 December 2026, from screenshots of the main window, Effects and the Looper)
+
+## Where the first pass stands
+
+| First-pass item | Status |
+|---|---|
+| Quiet button style | Done. But applying it to Wiring was wrong, see A1. |
+| Launch as a group of buttons, LAUNCH in caps | Done |
+| Clip Clear → Delete | Done |
+| Looper lanes in the main window's text style | Done, but it truncates and "Free" says too little, see B1 |
+| Right-click menu rules (order, ticks, no repeated names, dividers) | **Not done.** Only the clip menu changed. |
+| Naming: Stop All twice, GO:KEYS vs keys, rename dialogs, Remove/Delete | **Not done** |
+| Red only for live or changed | **Not done.** Looper Arm and Record icons still turn red on a grey row. |
+| Text tokens (lane name size, three icon sizes) | **Not done** |
+| P-6 shown like the GO:KEYS status | **Not done** |
+| Timing: popover and system steppers | **Not done** |
+| Effects menu names (Reset … Settings vs Reset …; Effect / No effect) | **Not done** |
+
+So most of the first pass is still open. Only its three decisions were built.
+
+## A. Visual language
+
+**A1. Two looks for one kind of control in the same window.** In Effects, Wiring (Split / Chain) is now Quiet, while Filter (OFF / LOW PASS / HIGH PASS) right under it is pads. Both are one-of-several sound settings. The Quiet rule was meant for things you press while playing, or that only change what's shown. Wiring changes the sound.
+**Fix:** Wiring goes back to pads.
+**Rule:** if it changes the sound or the song, it's a pad. If it only changes the view or is pressed often while playing (tabs, scenes, launch quantise), it's Quiet.
+
+**A2. Quiet buttons use the monospaced readout type** (`Part`, `Split`, `½ bar`). In a row with COMPARE and RESET PART, the tabs look like values, not buttons.
+**Fix:** Quiet buttons use the plain UI type (`row`) in normal case. Mono stays for values only: numbers, addresses, ranges, settings lines.
+
+**A3. Settings lines change case window by window.**
+- The main window writes `MIDI only · Channel 1` and `Reverb 50 · Chorus 60`.
+- Effects cards write `filter Off`, `level 127` and `time 1200 ms`, in lower case.
+
+**Fix:** sentence case everywhere: `Filter off`, `Level 127`, `Time 1200 ms`.
+
+**A4. The one text-in-a-circle round button.** EDIT on the selected part is the only round button with a word; the rest are icons. That's fine, it's the main action. But on the selected row it's filled while MIDI only (the mic) is also filled. Filled means "on" for the mic and "main action" for EDIT.
+**Fix:** EDIT as an outline like the others, or keep it filled and make it the only filled-by-default button. **Decide.**
+
+**A5. Red icons on grey rows.** In the looper, Arm and Record turn red on unselected rows. No icon in the main window does that. This is the first pass's colour rule. **Fix:** red only for recording and armed, which is what Arm and Record are, so keep it. Make sure nothing else turns red, and write the rule down. (It's this way already; it just needs recording.)
+
+**A6. Device status.** The main window has `● GO:KEYS MIDI BLUETOOTH` as a pad. The looper has `P-6` as a bold title with `Stopped · 122 BPM` in grey.
+**Fix:** `● P-6 USB` the same way, followed by `Stopped · 122 BPM`.
+
+**A7. Hint text in the diagram.** Effect 3's `Func + red pads` reads as a value, but it's an instruction (how to change it on the keyboard). It's in the same mono as `level 127`.
+**Fix:** say it in words in the tooltip, and on the card write `Off` and, under it, `Set on the keyboard`.
+
+## B. Information architecture
+
+**B1. Looper row text.** It sits in the name column, so it collides with the sound's category (`Other…  P-6…`, `P-6 · F…`). The main window puts its row text at the right, before the buttons, where there's room. The looper has the same room, between the last slot and the buttons.
+**Fix:** move it there, right-aligned, as in the main window.
+
+**B2. Rows repeat the default.** Every row says `P-6 · Free`, including `No part` rows. The main window does the same with `All keys`, but there the text is the part's key range, which you need. Here it's noise until something differs.
+**Fix:** on unselected rows, show only what's not the default. On the selected row, show everything. **Decide:** or keep it on every row, as the main window does.
+
+**B3. Slots show a bare number** (`2`). Read cold, it could be a scene, a count or a take.
+**Fix:** `2 bars`, or the clip's name.
+
+**B4. One window, three kinds of Stop.**
+- The Keyboard menu's Stop All Sound and the Devices sheet's Stop All both silence the keyboard.
+- The looper's STOP ALL stops its clips.
+
+**Fix:** `STOP ALL CLIPS` in the looper; `Stop All Sound` in both other places.
+
+**B5. Where settings live.**
+- The P-6 tempo note is in Keyboard Settings.
+- The Bluetooth delays are in a popover in the looper.
+- Source and Length are in a right-click menu.
+
+The delays are set once per setup, like the tempo. **Fix:** move Timing into Keyboard Settings, under a P-6 heading with the tempo note, and drop the popover. Source and Length stay in the right-click menu (Ableton puts them on the track, but there's no room on a row).
+
+## C. Copy
+
+### Row text in the looper
+`Free` alone means nothing, and `P-6` is a device, not a setting. They should say what each part of the line is, as `Channel 1` does in the main window:
+
+| Now | Proposed |
+|---|---|
+| `P-6 · Free` | `From P-6 · Any length` |
+| `GO:KEYS · 4 bars` | `From GO:KEYS · 4-bar loops` |
+| Length menu: `Free: until Record again` | `Any length (press Record to end)` |
+
+### Buttons, everywhere
+
+| Where | Now | Proposed | Why |
+|---|---|---|---|
+| Part settings (many) | `SOUND'S` | `FROM SOUND` | "Sound's" is a possessive with no noun. The choice means "as the sound has it". |
+| Edit panel tab | `Changed` | `Changes` | It's a list of changes, not a state. |
+| Edit panel | `RESET PART` | keep | — |
+| Effects | `RESET EFFECT 1`, `RESET ALL EFFECTS` | keep | — |
+| Effects card menu | `Reset Effect 1 Settings` | `Reset` | Same action as the button; the menu implies the object. |
+| Effects diagram | `NO EFFECT`, `DRY`, `OUT` | `NO EFFECT`, `DRY`, `OUT` | Keep. |
+| Main header | `EFFECTS` | keep | — |
+| Looper header | `P-6` + `Stopped · 122 BPM` | `● P-6 USB` + `Stopped · 122 BPM` | A6 |
+| Looper | `STOP ALL` | `STOP ALL CLIPS` | B4 |
+| Looper scenes | `▶ Main`, `▶ 2` | keep | — |
+| Looper Launch | `½ bar · 1 bar · 2 bars` | keep | — |
+| Looper granular row | `Off` | `Off` / `Heard` | "Off" reads as the P-6 being off. It's the P-6's own granular sound. |
+| Looper slots | `2` | `2 bars` | B3 |
+| Octave | `−` `0` `+` | keep | — |
+| Main row | `Add part` | keep | — |
+
+### Icon-only buttons (looper)
+Arm, Record, Capture, Overdub, Stop and Mute have only tooltips. Arm (radio waves) and Capture (arrow into a tray) aren't icons anyone would guess.
+**Fix:** keep the icons, but on the selected row put a small caps label under each round button (`ARM`, `REC`, `CAPTURE`, `OVERDUB`, `STOP`, `MUTE`), as a hardware panel prints names under its buttons. **Decide.**
+
+## Proposed order
+
+1. **Fixes that undo my mistakes:** Wiring back to pads (A1); looper row text moved and reworded (B1, C).
+2. **Copy:** FROM SOUND, Changes, STOP ALL CLIPS, `2 bars`, Effects settings in sentence case, the Effect 3 hint.
+3. **First-pass leftovers:** menus and naming, the colour rule written down, text tokens.
+4. **IA moves:** Timing into Keyboard Settings, P-6 status pill.
+5. **Decide first:** EDIT outline or filled (A4); defaults on every row or not (B2); labels under the round buttons.
