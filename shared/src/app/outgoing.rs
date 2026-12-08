@@ -276,7 +276,8 @@ pub(super) fn send_now(model: &Model, bytes: &[u8]) -> Command<Effect, Event> {
         Wire::Ump
     };
     let messages = crux_midi::wire::split(bytes);
-    Command::all(model.midi.connected().flat_map(|device| {
+    // Not to a P-6, which the looper alone talks to.
+    Command::all(model.keyboards().flat_map(|device| {
         messages.iter().map(move |message| {
             crux_midi::effects::transmit(String::from(device), wire.encode(message)).build()
         })

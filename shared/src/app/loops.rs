@@ -9,7 +9,7 @@
 use crux_midi::wire::split;
 use looper::{
     Dest, Kept, Looper, Out, SCENES,
-    track::{State, Track},
+    clip::{Clip, State},
     transport::TICKS_PER_BEAT,
 };
 
@@ -154,12 +154,14 @@ pub struct TrackView {
 /// bar, so the core redraws once a bar, not every tick.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ClockView {
-    /// The bar's first tick, in ticks since Start (24 a beat).
+    /// The bar's first tick, in ticks since Start.
     pub position: u32,
     /// When it came, in microseconds on the shell's clock.
     pub at_us: u64,
     /// A tick's length then, in microseconds.
     pub tick_us: u32,
+    /// Ticks to a beat.
+    pub ticks_per_beat: u8,
 }
 
 /// The looper, for its screen.
@@ -173,8 +175,13 @@ pub struct LooperView {
     pub bpm: u32,
     /// Where the P-6 is, while it plays.
     pub clock: Option<ClockView>,
-    /// Launch quantise, in beats: 2, 4 or 8.
+    /// Launch quantise, in beats: one of `quantises`.
     pub quantise: u8,
+    /// The launch quantise there is, in beats.
+    pub quantises: Vec<u8>,
+    /// The lengths a track can record, in bars.
+    pub lengths: Vec<u8>,
+
     /// The scenes' names, scene 1's first; "" for none.
     pub scenes: Vec<String>,
     /// Whether the P-6's granular sound is on.
@@ -208,14 +215,15 @@ fn connected_where(model: &Model, wanted: fn(&MidiDevice) -> bool) -> Vec<String
         .collect()
 }
 
-/// Whether the connected device `id` is a P-6.
+/// Whether the device `id` is a P-6: one listed now, or the one that
+/// connected last (no longer listed once it's unplugged).
 pub(super) fn from_p6(model: &Model, id: &str) -> bool {
-    model.midi.devices().iter().any(|d| d.id == id && is_p6(d))
+    model.p6.as_deref() == Some(id) || model.midi.devices().iter().any(|d| d.id == id && is_p6(d))
 }
 
 /// The connected devices that aren't a P-6: where the GO:KEYS' bytes go.
 pub(super) fn not_p6(model: &Model) -> Vec<String> {
-    connected_where(model, |d| !is_p6(d))
+    model.keyboard_links()
 }
 
 /// Sends what the looper gave, each at its time.
@@ -252,24 +260,83 @@ pub(super) fn receive(
     bytes: &[u8],
     at_us: u64,
 ) -> (Command<Effect, Event>, bool) {
-    let before = view(model);
+    let before = seen(model);
     let (bar, revision) = (model.looper.bar(), model.looper.revision());
     let mut out = Vec::new();
-    // `split` skips real-time bytes (clock, Start, Stop), which may come
-    // anywhere, even inside a message: they go first, the rest after.
-    let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= 0xF8);
-    for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
-        model.looper.receive(&message, at_us, &mut out);
+    if let [0xF8] = bytes {
+        // A clock tick, nearly everything the P-6 sends.
+        model.looper.receive(bytes, at_us, &mut out);
+    } else {
+        // `split` skips real-time bytes (clock, Start, Stop), which may
+        // come anywhere, even inside a message: they go first, the rest
+        // after.
+        let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= 0xF8);
+        for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
+            model.looper.receive(&message, at_us, &mut out);
+        }
+    }
+    if bytes.contains(&0xF8) {
+        model.p6_tempo = Some(held_tempo(model.p6_tempo, model.looper.bpm_tenths()));
     }
     let mut command = send_out(model, out);
     if model.looper.bar() != bar && model.looper.bar().is_some() {
-        let bpm = i16::try_from(model.looper.bpm()).unwrap_or(i16::MAX);
-        command = command.and(set_control(model, Control::Tempo, bpm));
+        command = command.and(follow_tempo(model));
     }
     if model.looper.revision() != revision {
         command = command.and(keep(model));
     }
-    (command, view(model) != before)
+    (command, seen(model) != before)
+}
+
+/// The tempo shown and followed, from the P-6's in tenths of a beat a
+/// minute: it moves only once the P-6's is most of a beat a minute away,
+/// so one between two whole numbers doesn't flip between them.
+fn held_tempo(held: Option<i16>, tenths: u32) -> i16 {
+    let tenths = i32::try_from(tenths).unwrap_or(i32::MAX);
+    match held {
+        Some(held) if (tenths - i32::from(held) * 10).abs() < 8 => held,
+        _ => i16::try_from((tenths + 5) / 10).unwrap_or(i16::MAX),
+    }
+}
+
+/// The keyboard's tempo set to the P-6's, for effects set to note values,
+/// if it's moved. Not an edit: nothing's kept, and no preset is changed.
+fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
+    let tempo = model.value(Control::Tempo);
+    if model.tempo_sent == Some(tempo) {
+        return Command::done();
+    }
+    model.tempo_sent = Some(tempo);
+    let bytes = go_keys::setting(model.target(Control::Tempo), Control::Tempo, tempo);
+    send(model, &bytes)
+}
+
+/// What the P-6's messages can change on the looper's screen: compared
+/// before and after, cheaply, every tick.
+#[derive(PartialEq, Eq)]
+struct Seen {
+    clock: Option<(u32, u64, u64)>,
+    playing: bool,
+    tempo: Option<i16>,
+    granular: bool,
+    revision: u32,
+    clips: [[(State, bool, Option<u32>); SCENES]; looper::TRACKS],
+}
+
+fn seen(model: &Model) -> Seen {
+    let looper = &model.looper;
+    Seen {
+        clock: looper.bar(),
+        playing: looper.playing(),
+        tempo: model.p6_tempo,
+        granular: looper.granular(),
+        revision: looper.revision(),
+        clips: looper.clips().each_ref().map(|clips| {
+            clips
+                .each_ref()
+                .map(|c| (c.state(), c.overdub(), c.loop_from()))
+        }),
+    }
 }
 
 /// A looper control. What it sends goes now: a time of 0 is past.
@@ -299,7 +366,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             }
         }
         LoopEvent::SetQuantise(beats) => {
-            looper.set_quantum(u32::from(beats) * TICKS_PER_BEAT);
+            looper.set_quantum(quantum(beats));
             kept = true;
         }
         LoopEvent::Mute(track) => {
@@ -366,12 +433,22 @@ pub fn song(model: &Model) -> Song {
     trim(&mut tracks);
     let mut scenes = model.scene_names.clone();
     trim(&mut scenes);
-    let quantise = u8::try_from(looper.quantum() / TICKS_PER_BEAT).unwrap_or(4);
+    let quantise = beats(looper.quantum());
     Song {
         quantise: if quantise == 4 { 0 } else { quantise },
         scenes,
         tracks,
     }
+}
+
+/// Launch quantise in ticks, as beats.
+fn beats(quantum: u32) -> u8 {
+    u8::try_from(quantum / TICKS_PER_BEAT).unwrap_or(u8::MAX)
+}
+
+/// Launch quantise in beats, as ticks.
+fn quantum(beats: u8) -> u32 {
+    u32::from(beats) * TICKS_PER_BEAT
 }
 
 /// Without its trailing defaults.
@@ -391,14 +468,14 @@ pub fn load(model: &mut Model, song: &Song) {
         clips: t
             .clips
             .iter()
-            .map(|c| Track::with_notes(c.bars, c.notes.iter().copied()))
+            .map(|c| Clip::with_notes(c.bars, c.notes.iter().copied()))
             .collect(),
     });
     let mut out = core::mem::take(&mut model.loop_out);
     model.looper.load(kept, 0, &mut out);
     model.loop_out = out;
     let beats = if song.quantise == 0 { 4 } else { song.quantise };
-    model.looper.set_quantum(u32::from(beats) * TICKS_PER_BEAT);
+    model.looper.set_quantum(quantum(beats));
     model.scene_names.clone_from(&song.scenes);
 }
 
@@ -465,13 +542,17 @@ pub fn view(model: &Model) -> LooperView {
     LooperView {
         connected: !connected_where(model, is_p6).is_empty(),
         playing: looper.playing(),
-        bpm: looper.bpm(),
+        bpm: model.p6_tempo.map_or(0, |t| u32::try_from(t).unwrap_or(0)),
         clock: looper.bar().map(|(position, at_us, tick_us)| ClockView {
             position,
             at_us,
             tick_us: u32::try_from(tick_us).unwrap_or(u32::MAX),
+            ticks_per_beat: u8::try_from(TICKS_PER_BEAT).unwrap_or(u8::MAX),
         }),
-        quantise: u8::try_from(looper.quantum() / TICKS_PER_BEAT).unwrap_or(4),
+        quantise: beats(looper.quantum()),
+        quantises: looper::QUANTA.map(beats).to_vec(),
+        lengths: looper::clip::BARS.to_vec(),
+
         scenes: (0..SCENES)
             .map(|scene| model.scene_names.get(scene).cloned().unwrap_or_default())
             .collect(),

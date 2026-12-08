@@ -27,6 +27,8 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Settled
 
+- **Stopping a recording** (Stop, a scene, another clip on its track): kept if it's done by the next launch point, else thrown away; Record again always throws it away. Reviewed 8 December 2026.
+- **Tempo:** while the P-6 is connected the keyboard's Tempo is the P-6's, held to whole beats a minute (it moves once the P-6's is 0.8 away), sent at a bar's start, not kept in presets.
 - **P-6 Keyboard mode** records already: its pads send notes on the granular channel. A drum kit on a part, played from Keyboard mode, is the drum machine.
 - **The P-6's pads** aren't used: they always sound (unless turned to level 0 on the P-6, which still sends notes), and the looper can't silence them.
 - **The P-6's CTRL knobs** send nothing in playing mode.

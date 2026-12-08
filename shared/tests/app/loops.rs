@@ -10,27 +10,33 @@ const TICK: u64 = 20_833;
 /// An Android shell with a GO:KEYS ("go") and a P-6 ("p6") listed, both
 /// connected by themselves.
 fn rig() -> Shell {
-    let mut shell = Shell::start_on(Platform::Android);
-    let mut load = shell.load.take().unwrap();
-    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
-    shell.handle(effects);
-    let mut watch = shell.watch.take().unwrap();
+    rig_of(&["go", "p6"])
+}
+
+/// The devices listed: "go" a GO:KEYS on Bluetooth, "p6" a P-6 on USB.
+fn listed(ids: &[&str]) -> Vec<MidiDevice> {
     let device = |id: &str, name: &str, transport| MidiDevice {
         id: id.into(),
         name: name.into(),
         transport,
     };
-    let devices = vec![
-        device("go", "GO:KEYS MIDI", Transport::Bluetooth),
-        device("p6", "P-6", Transport::Usb),
-    ];
-    let effects = shell
-        .core
-        .resolve(&mut watch, MidiDevices(devices))
-        .unwrap();
-    shell.watch = Some(watch);
+    ids.iter()
+        .map(|&id| match id {
+            "go" => device("go", "GO:KEYS MIDI", Transport::Bluetooth),
+            _ => device(id, "P-6", Transport::Usb),
+        })
+        .collect()
+}
+
+/// An Android shell with these devices ([`listed`]), each connected by
+/// itself.
+fn rig_of(ids: &[&str]) -> Shell {
+    let mut shell = Shell::start_on(Platform::Android);
+    let mut load = shell.load.take().unwrap();
+    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
     shell.handle(effects);
-    for id in ["go", "p6"] {
+    shell.list(ids);
+    for &id in ids {
         let mut connect = shell.connects.remove(id).expect("connects by itself");
         let effects = shell
             .core
@@ -44,6 +50,17 @@ fn rig() -> Shell {
 }
 
 impl Shell {
+    /// Lists these devices ([`listed`]), as plugged in or out.
+    fn list(&mut self, ids: &[&str]) {
+        let mut watch = self.watch.take().unwrap();
+        let effects = self
+            .core
+            .resolve(&mut watch, MidiDevices(listed(ids)))
+            .unwrap();
+        self.watch = Some(watch);
+        self.handle(effects);
+    }
+
     /// The P-6 sends these bytes, arrived at `at_us`.
     fn p6_sends(&mut self, at_us: u64, bytes: &[u8]) {
         let mut connect = self.connects.remove("p6").expect("connected");
@@ -115,7 +132,9 @@ fn a_loop_from_the_p6_plays_its_part_on_time() {
         [("go".into(), at(96) - 10_000, vec![0x91, 60, 100])]
     );
     assert_eq!(shell.view().looper.tracks[1].state, TrackState::Playing);
-    assert!(shell.sent.is_empty(), "nothing untimed");
+    // Untimed, only the keyboard's tempo set to the P-6's, once.
+    let tempo = go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[0x7, 0x8]);
+    assert_eq!(shell.sent, [("go".into(), tempo)]);
     // A bar's loop, counted from Start.
     let clip = &shell.view().looper.tracks[1].clips[0];
     assert_eq!((clip.from, clip.length), (Some(0), 96));
@@ -295,4 +314,68 @@ fn a_setup_without_loops_keeps_no_song() {
     shell.send(Event::Loop(LoopEvent::SetQuantise(4)));
     let json = shell.saved.clone().unwrap().to_json();
     assert!(!json.contains("\"song\""), "{json}");
+}
+
+#[test]
+fn the_p6_unplugged_lets_every_loop_go() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Select(Some(0))));
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    shell.p6_sends(at(0), &[0x93, 60, 100]);
+    shell.ticks(1, 96);
+    shell.timed.clear();
+    shell.list(&["go"]);
+    let offs: Vec<_> = shell
+        .timed
+        .iter()
+        .map(|(d, _, b)| (d.as_str(), b.clone()))
+        .collect();
+    assert_eq!(offs, [("go", vec![0x80, 60, 0])]);
+    assert!(!shell.view().looper.playing);
+}
+
+#[test]
+fn stop_all_goes_to_the_keyboard_not_the_p6() {
+    let mut shell = rig();
+    shell.send(Event::StopAll);
+    assert_ne!(shell.sent, []);
+    assert!(shell.sent.iter().all(|(device, _)| device == "go"));
+}
+
+#[test]
+fn with_only_a_p6_the_layers_tab_says_not_connected() {
+    let mut shell = rig_of(&["p6"]);
+    shell.send(Event::ToggleEditor);
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert_eq!(layers(&shell).status, Some(LayersStatus::NotConnected));
+}
+
+#[test]
+fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
+    let mut shell = rig();
+    shell.send(Event::SavePreset {
+        name: "Song".into(),
+    });
+    let saved = shell.saved.clone();
+    shell.p6_sends(1_000_000, &[0xFA]);
+    // 90 bpm for two bars, then 90.4 for two.
+    let mut now = 1_000_000;
+    for i in 0..=384 {
+        now += if i < 192 { 27_778 } else { 27_655 };
+        shell.p6_sends(now, &[0xF8]);
+    }
+    let tempo = |n: u8| go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[n >> 4, n & 0xF]);
+    let sends = |n| {
+        shell
+            .sent
+            .iter()
+            .filter(|(_, b)| contains(b, &tempo(n)))
+            .count()
+    };
+    assert_eq!((sends(90), sends(91)), (1, 0));
+    assert_eq!(shell.view().looper.bpm, 90);
+    assert!(!shell.view().loaded.unwrap().edited);
+    assert_eq!(shell.saved, saved, "nothing kept");
 }

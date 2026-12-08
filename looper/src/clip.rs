@@ -9,7 +9,7 @@ use crate::transport::TICKS_PER_BAR;
 /// The loop lengths a clip can have, in bars.
 pub const BARS: [u8; 4] = [1, 2, 4, 8];
 
-/// What a [`Track`] (a clip) is doing.
+/// What a [`Clip`] is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     /// Nothing recorded.
@@ -46,15 +46,18 @@ struct Event {
 
 /// A clip: a loop of notes on one part.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Track {
+pub struct Clip {
     bars: u8,
     state: State,
     muted: bool,
     /// Whether, playing, it takes the P-6's notes on top of its loop.
     overdub: bool,
+    /// Whether, recording, it stops once its loop is recorded.
+    then_stop: bool,
     /// Where its loop started, in ticks since Start: it's at
     /// `(position − from) % length`.
     from: u32,
+    /// Sorted by tick; at one tick, in the order they came.
     events: Vec<Event>,
     /// Notes recorded on whose note off hasn't come, a bit each.
     held: u128,
@@ -62,14 +65,14 @@ pub struct Track {
     sounding: u128,
 }
 
-impl Default for Track {
+impl Default for Clip {
     fn default() -> Self {
         Self::new()
     }
 }
 
 /// A note's bit in a set of notes.
-const fn bit(note: u8) -> u128 {
+pub(crate) const fn bit(note: u8) -> u128 {
     1 << (note & 0x7F)
 }
 
@@ -78,7 +81,7 @@ fn notes(set: u128) -> impl Iterator<Item = u8> {
     (0..128).filter(move |&note| set & bit(note) != 0)
 }
 
-impl Track {
+impl Clip {
     /// Empty, a bar long.
     #[must_use]
     pub const fn new() -> Self {
@@ -87,6 +90,7 @@ impl Track {
             state: State::Empty,
             muted: false,
             overdub: false,
+            then_stop: false,
             from: 0,
             events: Vec::new(),
             held: 0,
@@ -118,28 +122,47 @@ impl Track {
         self.overdub && matches!(self.state, State::Playing)
     }
 
-    /// Starts or ends overdubbing, playing; ended at `position`, notes still
-    /// held are let go there.
+    /// Starts or ends overdubbing, playing; ended at `position` (the last
+    /// tick), notes still held are let go there.
     pub fn set_overdub(&mut self, on: bool, position: Option<u32>) {
         if on {
             self.overdub = self.state == State::Playing;
-            return;
+        } else {
+            self.end_overdub(position);
         }
-        let tick = position.map_or(0, |p| p.saturating_sub(self.from) % self.length());
-        self.end_overdub(tick);
     }
 
-    /// Ends overdubbing: notes still held are let go at `tick` of the loop.
-    fn end_overdub(&mut self, tick: u32) {
+    /// Ends overdubbing: notes still held are let go at `position`.
+    fn end_overdub(&mut self, position: Option<u32>) {
         if self.overdub() {
-            let held = core::mem::take(&mut self.held);
-            self.events.extend(notes(held).map(|note| Event {
+            let tick = position.map_or(0, |p| p.saturating_sub(self.from) % self.length());
+            self.let_go_held(tick);
+        }
+        self.overdub = false;
+    }
+
+    /// Notes recorded and still held get their note off at `tick`.
+    fn let_go_held(&mut self, tick: u32) {
+        for note in notes(core::mem::take(&mut self.held)) {
+            self.insert(Event {
                 tick,
                 note,
                 velocity: 0,
-            }));
+            });
         }
-        self.overdub = false;
+    }
+
+    /// Adds a note in its place: after those at its tick.
+    fn insert(&mut self, event: Event) {
+        let at = self.events.partition_point(|e| e.tick <= event.tick);
+        self.events.insert(at, event);
+    }
+
+    /// The notes at `tick`.
+    fn at(&self, tick: u32) -> &[Event] {
+        let from = self.events.partition_point(|e| e.tick < tick);
+        let to = self.events.partition_point(|e| e.tick <= tick);
+        &self.events[from..to]
     }
 
     /// Its length, in ticks.
@@ -149,7 +172,7 @@ impl Track {
     }
 
     /// A stopped clip of `bars` bars playing these notes, as (tick from
-    /// its start, note, velocity, 0 for a note off): what [`Track::notes`]
+    /// its start, note, velocity, 0 for a note off): what [`Clip::notes`]
     /// gave. Notes past its end are left out; with none, it's empty.
     #[must_use]
     pub fn with_notes(bars: u8, notes: impl IntoIterator<Item = (u32, u8, u8)>) -> Self {
@@ -165,12 +188,13 @@ impl Track {
                 velocity: velocity & 0x7F,
             })
             .collect();
+        clip.events.sort_by_key(|e| e.tick);
         clip.state = clip.idle();
         clip
     }
 
     /// Its notes, as (tick from its start, note, velocity, 0 for a note
-    /// off), in the order played.
+    /// off), by tick.
     pub fn notes(&self) -> impl Iterator<Item = (u32, u8, u8)> + '_ {
         self.events.iter().map(|e| (e.tick, e.note, e.velocity))
     }
@@ -199,15 +223,16 @@ impl Track {
         }
     }
 
-    /// The record button: arms it (its old loop playing until the next bar
-    /// if it plays), or cancels recording.
-    pub fn arm(&mut self) {
-        self.end_overdub(0);
+    /// The record button, at `position` (the last tick): arms it (its old
+    /// loop playing until the next bar if it plays), or cancels recording.
+    pub fn arm(&mut self, position: Option<u32>) {
+        self.end_overdub(position);
         self.state = match self.state {
             State::Playing | State::Ending => State::Armed { playing: true },
             State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
             State::Armed { playing: true } => State::Playing,
-            State::Armed { .. } | State::Recording { .. } => self.idle(),
+            State::Armed { .. } => self.idle(),
+            State::Recording { .. } => self.thrown_away(),
         };
     }
 
@@ -220,15 +245,36 @@ impl Track {
         }
     }
 
-    /// Stops it at the next bar; a recording is thrown away.
-    pub fn stop(&mut self) {
-        self.end_overdub(0);
+    /// Stops it at the next multiple of `quantum` (launch quantise), asked
+    /// at `position` (the last tick). A recording done by then is kept and
+    /// stops; one that isn't is thrown away.
+    pub fn stop(&mut self, position: Option<u32>, quantum: u32) {
+        self.end_overdub(position);
         self.state = match self.state {
             State::Playing | State::Armed { playing: true } => State::Ending,
             State::Queued => State::Stopped,
-            State::Armed { .. } | State::Recording { .. } => self.idle(),
+            State::Armed { .. } => self.idle(),
+            State::Recording { start } => {
+                let quantum = quantum.max(1);
+                let next = position.map_or(0, |p| (p / quantum + 1) * quantum);
+                if start + self.length() <= next {
+                    self.then_stop = true;
+                    self.state
+                } else {
+                    self.thrown_away()
+                }
+            }
             state => state,
         };
+    }
+
+    /// A recording under way thrown away: its old loop went as it started,
+    /// so it's empty.
+    fn thrown_away(&mut self) -> State {
+        self.events.clear();
+        self.held = 0;
+        self.then_stop = false;
+        State::Empty
     }
 
     /// Stopped if it has notes, else empty.
@@ -240,13 +286,14 @@ impl Track {
         }
     }
 
-    /// The P-6 started from the top, or stopped: a recording under way is
-    /// thrown away and waits for the next bar again, and loops count from
-    /// the top.
-    pub fn restart(&mut self) {
-        self.end_overdub(0);
+    /// The P-6 started from the top, or stopped, after `position`: a
+    /// recording under way is thrown away and waits for the next bar
+    /// again, and loops count from the top.
+    pub fn restart(&mut self, position: Option<u32>) {
+        self.end_overdub(position);
         self.from = 0;
         if let State::Recording { .. } = self.state {
+            self.thrown_away();
             self.state = State::Armed { playing: false };
         }
     }
@@ -261,6 +308,7 @@ impl Track {
     pub fn clear(&mut self) -> u128 {
         self.state = State::Empty;
         self.overdub = false;
+        self.then_stop = false;
         self.events.clear();
         self.held = 0;
         self.silence()
@@ -299,18 +347,17 @@ impl Track {
             }
             self.held &= !bit(note);
             // An on and off on the same tick would play the off first.
-            let on = self
-                .events
+            if self
+                .at(tick)
                 .iter()
-                .rev()
-                .find(|e| e.note == note && e.velocity > 0);
-            if on.is_some_and(|on| on.tick == tick) {
+                .any(|e| e.note == note && e.velocity > 0)
+            {
                 tick = (tick + 1) % length;
             }
         } else {
             self.held |= bit(note);
         }
-        self.events.push(Event {
+        self.insert(Event {
             tick,
             note,
             velocity,
@@ -327,14 +374,13 @@ impl Track {
         if position < start + self.length() {
             return false;
         }
-        let held = core::mem::take(&mut self.held);
-        self.events.extend(notes(held).map(|note| Event {
-            tick: 0,
-            note,
-            velocity: 0,
-        }));
+        self.let_go_held(0);
         self.from = start;
-        self.state = State::Playing;
+        self.state = if core::mem::take(&mut self.then_stop) {
+            State::Stopped
+        } else {
+            State::Playing
+        };
         true
     }
 
@@ -364,7 +410,7 @@ impl Track {
                 self.state = State::Playing;
             }
             State::Armed { playing: true } | State::Playing | State::Ending => {}
-            State::Recording { start } if position >= start + self.length() => {
+            State::Recording { start } if position >= start + self.length() && !self.then_stop => {
                 self.from = start;
             }
             _ => return false,
@@ -373,18 +419,23 @@ impl Track {
             return false;
         }
         let tick = position.saturating_sub(self.from) % self.length();
-        let due = self.events.iter().filter(|e| e.tick == tick);
+        let due = self.at(tick);
         // Note offs first, so a note let go and played again sounds.
-        let offs = due.clone().filter(|e| e.velocity == 0);
-        let ons = due.filter(|e| e.velocity > 0);
-        for e in offs.chain(ons) {
+        let (mut ons, mut offs) = (0, 0);
+        for e in due {
             if e.velocity == 0 {
-                self.sounding &= !bit(e.note);
+                offs |= bit(e.note);
+                out.push((e.note, 0));
             } else {
-                self.sounding |= bit(e.note);
+                ons |= bit(e.note);
             }
-            out.push((e.note, e.velocity));
         }
+        out.extend(
+            due.iter()
+                .filter(|e| e.velocity > 0)
+                .map(|e| (e.note, e.velocity)),
+        );
+        self.sounding = (self.sounding & !offs) | ons;
         false
     }
 }

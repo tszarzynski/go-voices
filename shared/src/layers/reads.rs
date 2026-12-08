@@ -58,7 +58,7 @@ impl Owed {
 /// value, to make them whole. Each once, unless read or being read.
 pub fn reads(model: &mut Model) -> Vec<u8> {
     // Stepping through sounds: read once it stops.
-    if model.midi.connected().next().is_none() || model.sound_pace.stepping {
+    if model.keyboards().next().is_none() || model.sound_pace.stepping {
         return Vec::new();
     }
     let editing = model.editing();
@@ -101,11 +101,11 @@ fn ask_more(model: &mut Model, index: usize) -> Vec<u8> {
     if !blocks.is_empty() {
         model.reads.check = Some((read, kit.heard));
     }
-    for link in model.midi.connected() {
+    for link in model.keyboard_links() {
         model
             .reads
             .owed
-            .entry(link.into())
+            .entry(link)
             .or_default()
             .extend(blocks.iter().map(|&block| Owed {
                 part,
@@ -174,11 +174,11 @@ pub(super) fn read(model: &mut Model, index: usize) -> Vec<u8> {
     layers.reading = Some(part);
     layers.read_id = read;
     layers.received = Default::default();
-    for link in model.midi.connected() {
+    for link in model.keyboard_links() {
         model
             .reads
             .owed
-            .entry(link.into())
+            .entry(link)
             .or_default()
             .extend(go_keys::sound_blocks().map(|block| Owed {
                 part,

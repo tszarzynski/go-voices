@@ -316,7 +316,7 @@ pub(super) fn modulation_note(controls: &[LayerControl], route: Option<u8>) -> &
 pub(super) fn sound_status(model: &Model) -> Option<LayersStatus> {
     if model.edited().layers.ready() {
         None
-    } else if model.midi.connected().next().is_none() {
+    } else if model.keyboards().next().is_none() {
         Some(LayersStatus::NotConnected)
     } else if model.edited().layers.failed() {
         Some(LayersStatus::Failed)

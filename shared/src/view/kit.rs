@@ -11,7 +11,7 @@ use crate::kit::{self, Kit, WAVES};
 pub(super) fn kit_status(model: &Model) -> Option<LayersStatus> {
     if model.edited().kit.has(kit::COMMON) {
         None
-    } else if model.midi.connected().next().is_none() {
+    } else if model.keyboards().next().is_none() {
         Some(LayersStatus::NotConnected)
     } else if model.edited().kit.failed {
         Some(LayersStatus::Failed)

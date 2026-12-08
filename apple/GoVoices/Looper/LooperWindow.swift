@@ -46,6 +46,7 @@ struct LooperWindow: View {
                         selected: looper.selected == part,
                         cursor: looper.selected == part ? cursor : nil,
                         clock: looper.clock,
+                        lengths: looper.lengths,
                         send: send
                     )
                     .equatable()
@@ -133,7 +134,7 @@ private struct LooperHeader: View, Equatable {
                 BeatDots(clock: clock)
             }
             Spacer()
-            Quantise(beats: looper.quantise) { send(.loop(.setQuantise($0))) }
+            Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
@@ -155,14 +156,16 @@ private struct LooperHeader: View, Equatable {
 /// two bars.
 private struct Quantise: View {
     let beats: UInt8
+    let choices: [UInt8]
     let set: (UInt8) -> Void
 
     var body: some View {
         HStack(spacing: GoKeys.tight) {
             Text("Launch").goKeys(.readout, color: GoKeys.dim)
-            ForEach([(UInt8(2), "½"), (4, "1"), (8, "2")], id: \.0) { value, label in
+            ForEach(choices, id: \.self) { value in
                 Button { set(value) } label: {
-                    Text(label)
+                    // In bars, of four beats.
+                    Text(value < 4 ? "½" : "\(value / 4)")
                         .goKeys(.readout, color: beats == value ? GoKeys.text : GoKeys.dim)
                         .frame(width: GoKeys.s(16), height: GoKeys.s(18))
                         .contentShape(Rectangle())
@@ -177,15 +180,18 @@ private struct Quantise: View {
 }
 
 extension ClockView {
-    /// The shell's clock (microseconds) less the wall clock's, taken once:
-    /// turns a timeline's date into the clock the core's times are on.
-    private static let offset = Date().timeIntervalSince1970 * 1_000_000 - Double(MidiShell.nowMicros())
-
     /// Where the P-6 is at `date` (a timeline's), in ticks since Start,
-    /// counted on from the bar's first tick at its tempo then.
+    /// counted on from the bar's first tick at its tempo then. The date is
+    /// put on the shell's clock (microseconds) as it is now, not once:
+    /// the two drift apart, over sleep say.
     func ticks(at date: Date) -> Double {
-        let micros = date.timeIntervalSince1970 * 1_000_000 - Self.offset
+        let micros = Double(MidiShell.nowMicros()) + date.timeIntervalSinceNow * 1_000_000
         return Double(position) + max(micros - Double(atUs), 0) / Double(max(tickUs, 1))
+    }
+
+    /// [`ticks(at:)`] in beats.
+    func beats(at date: Date) -> Double {
+        ticks(at: date) / Double(max(ticksPerBeat, 1))
     }
 }
 
@@ -200,7 +206,7 @@ private struct BeatDots: View {
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            let beats = clock.ticks(at: timeline.date) / 24
+            let beats = clock.beats(at: timeline.date)
             let phase = beats - beats.rounded(.down)
             let from = Int(beats) % 4
             let x = (CGFloat(from) + CGFloat(from == 3 ? -3 : 1) * CGFloat(phase)) * step
@@ -354,10 +360,12 @@ private struct TrackLane: View, Equatable {
     /// The clip cursor's scene, on the selected part.
     let cursor: Int?
     let clock: ClockView?
+    /// The lengths it can record, in bars.
+    let lengths: [UInt8]
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.part == b.part && a.track == b.track && a.zone?.sound == b.zone?.sound
+        a.part == b.part && a.track == b.track && a.lengths == b.lengths && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
             && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
@@ -411,7 +419,7 @@ private struct TrackLane: View, Equatable {
             HStack(spacing: GoKeys.gap) {
                 Text(state).goKeys(.readout, color: pad.dim).lineLimit(1).allowsHitTesting(false)
                 Spacer(minLength: 0)
-                lengths
+                lengthPicker
             }
         }
     }
@@ -471,10 +479,10 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// The length for its next recording, 1, 2, 4 or 8 bars.
-    private var lengths: some View {
+    /// The length for its next recording, in bars.
+    private var lengthPicker: some View {
         HStack(spacing: 0) {
-            ForEach([UInt8(1), 2, 4, 8], id: \.self) { bars in
+            ForEach(lengths, id: \.self) { bars in
                 Button { send(.loop(.setBars(track: part, bars: bars))) } label: {
                     Text("\(bars)")
                         .goKeys(.readout, color: track.bars == bars ? pad.text : pad.dim)
@@ -668,7 +676,7 @@ private struct Blink<Content: View>: View {
     var body: some View {
         if let clock {
             TimelineView(.animation(minimumInterval: 1 / 15)) { timeline in
-                let beat = clock.ticks(at: timeline.date) / 24
+                let beat = clock.beats(at: timeline.date)
                 content().opacity(beat - beat.rounded(.down) < 0.5 ? 1 : 0.35)
             }
         } else {

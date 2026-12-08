@@ -564,6 +564,12 @@ pub struct Model {
     /// What the looper gave as a song was loaded (its loops let go), to
     /// send with the change.
     pub(crate) loop_out: Vec<looper::Out>,
+    /// The P-6 connected, by its link: known after it's unplugged too.
+    pub(crate) p6: Option<String>,
+    /// The P-6's tempo, while it's connected: the keyboard's follows it.
+    pub(crate) p6_tempo: Option<i16>,
+    /// The tempo the keyboard was last set to, to follow the P-6's.
+    pub(crate) tempo_sent: Option<i16>,
     /// How early loop notes go, in milliseconds.
     pub(crate) loop_delay_ms: u8,
 }
@@ -621,6 +627,9 @@ impl Default for Model {
             looper: loops::new_looper(),
             scene_names: Vec::new(),
             loop_out: Vec::new(),
+            p6: None,
+            p6_tempo: None,
+            tempo_sent: None,
             loop_delay_ms: LOOP_DELAY_MS,
         }
     }
@@ -755,6 +764,12 @@ impl Model {
 
     /// A setting's value: of the part being edited, or of the keyboard.
     pub(crate) fn value(&self, control: Control) -> i16 {
+        // The P-6 leads: the keyboard's tempo is its.
+        if control == Control::Tempo
+            && let Some(tempo) = self.p6_tempo
+        {
+            return self.clamp(control, tempo);
+        }
         self.edits_for(control)
             .get(&control)
             .copied()
@@ -790,6 +805,17 @@ impl Model {
     /// Part `index`'s sound.
     pub(crate) fn sound(&self, index: usize) -> Option<&Patch> {
         self.patch(self.picked(index)?)
+    }
+
+    /// The connected links that are keyboards: all but a P-6, which the
+    /// looper alone talks to.
+    pub(crate) fn keyboards(&self) -> impl Iterator<Item = &str> {
+        self.midi.connected().filter(|id| !loops::from_p6(self, id))
+    }
+
+    /// [`Self::keyboards`], owned.
+    pub(crate) fn keyboard_links(&self) -> Vec<String> {
+        self.keyboards().map(String::from).collect()
     }
 
     /// The preset recalled or saved last, and whether what's playing has

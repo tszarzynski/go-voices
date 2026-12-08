@@ -82,8 +82,15 @@ impl Transport {
     /// last it had.
     #[must_use]
     pub fn bpm(&self) -> u32 {
-        let per_beat = (self.interval * u64::from(TICKS_PER_BEAT) / 16).max(1);
-        u32::try_from((60_000_000 + per_beat / 2) / per_beat).unwrap_or(0)
+        (self.bpm_tenths() + 5) / 10
+    }
+
+    /// The tempo, in tenths of a beat a minute.
+    #[must_use]
+    pub fn bpm_tenths(&self) -> u32 {
+        // The interval is in sixteenths of a microsecond.
+        let per_beat = (self.interval * u64::from(TICKS_PER_BEAT)).max(1);
+        u32::try_from((9_600_000_000 + per_beat / 2) / per_beat).unwrap_or(0)
     }
 
     /// The last tick's position since Start, while playing.

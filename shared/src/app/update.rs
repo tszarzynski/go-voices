@@ -981,7 +981,10 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     for notice in &notices {
         match notice {
             // A P-6 is the looper's: it gets none of the keyboard's state.
-            Notice::Connected(device_id) if loops::from_p6(model, device_id) => changed = true,
+            Notice::Connected(device_id) if loops::from_p6(model, device_id) => {
+                model.p6 = Some(device_id.clone());
+                changed = true;
+            }
             Notice::Connected(device_id) => {
                 // Anything asked for before is asked again.
                 layers::forget_reads(model);
@@ -1016,6 +1019,8 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 asks.extend(received.asks);
             }
             Notice::Released(device_id) if loops::from_p6(model, device_id) => {
+                model.p6 = None;
+                model.p6_tempo = None;
                 // The P-6 gone: as if it stopped, every loop let go.
                 let (command, _) = loops::receive(model, &[0xFC], 0);
                 looped.push(command);
