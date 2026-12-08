@@ -16,7 +16,13 @@ struct LooperWindow: View {
 
     static let id = "looper"
 
+    /// The scene of the clip cursor on the selected part: ← → move it,
+    /// Return launches it.
+    @State private var cursor = 0
+    @FocusState private var focused: Bool
+
     private var looper: LooperView { view.looper }
+    private var scenes: Int { looper.tracks.first?.clips.count ?? 0 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,6 +44,7 @@ struct LooperWindow: View {
                         track: track,
                         zone: view.layout.zones.first { $0.part == part },
                         selected: looper.selected == part,
+                        cursor: looper.selected == part ? cursor : nil,
                         clock: looper.clock,
                         send: send
                     )
@@ -49,8 +56,64 @@ struct LooperWindow: View {
         }
         .frame(minWidth: 980, minHeight: 520)
         .background(GoKeys.background)
-        // Esc: no track, the P-6's notes no longer played.
-        .onExitCommand { send(.loop(.select(nil))) }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($focused)
+        .onAppear { focused = true }
+        .onTapGesture { focused = true }
+        .onKeyPress(action: key)
+    }
+
+    /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
+    /// cursor on it, Return launching that clip and ⌫ clearing it; R
+    /// records, S stops the part (⇧S all), M mutes it, I makes it MIDI
+    /// only; G switches the granular sound; Esc selects none.
+    private func key(_ press: KeyPress) -> KeyPress.Result {
+        let selected = looper.selected
+        let parts = looper.tracks.count
+        let shift = press.modifiers.contains(.shift)
+        guard press.modifiers.subtracting([.shift, .numericPad, .function]).isEmpty else { return .ignored }
+        func loop(_ event: LoopEvent) -> KeyPress.Result {
+            send(.loop(event))
+            return .handled
+        }
+        switch press.key {
+        case .escape: return loop(.select(nil))
+        case .upArrow:
+            return loop(.select(UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))))
+        case .downArrow:
+            return loop(.select(selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0))
+        case .leftArrow:
+            cursor = max(cursor - 1, 0)
+            return .handled
+        case .rightArrow:
+            cursor = min(cursor + 1, scenes - 1)
+            return .handled
+        case .return:
+            guard let selected else { return .ignored }
+            return loop(.launch(track: selected, scene: UInt8(cursor)))
+        case .delete, .deleteForward:
+            guard let selected else { return .ignored }
+            return loop(.clear(track: selected, scene: UInt8(cursor)))
+        default: break
+        }
+        let character = press.characters.lowercased()
+        if let digit = Int(character), (1...scenes).contains(digit), !shift {
+            return loop(.launchScene(UInt8(digit - 1)))
+        }
+        switch character {
+        case "g": return loop(.setGranular(!looper.granular))
+        case "s" where shift: return loop(.stopAll)
+        default: break
+        }
+        guard let selected else { return .ignored }
+        switch character {
+        case "r": return loop(.record(selected))
+        case "s": return loop(.stop(selected))
+        case "m": return loop(.mute(selected))
+        case "i": return loop(.midiOnly(selected))
+        default: return .ignored
+        }
     }
 }
 
@@ -212,7 +275,7 @@ private struct SceneRow: View, Equatable {
                     }
                     .buttonStyle(.plain)
                     .focusEffectDisabled()
-                    .help(tip("Scene \(scene + 1): its clip on every track.", "Click to play them from the next bar; tracks with none stop."))
+                    .help(tip("Scene \(scene + 1): its clip on every track.", "Click, or press \(scene + 1), to play them from the next bar; tracks with none stop."))
                 }
             }
             Button { send(.loop(.stopAll)) } label: {
@@ -220,7 +283,7 @@ private struct SceneRow: View, Equatable {
             }
             .buttonStyle(FlatButtonStyle(on: false, compact: true))
             .frame(width: Columns.buttons, alignment: .trailing)
-            .help(tip("Stops every track.", "Click to stop them at the next bar."))
+            .help(tip("Stops every track.", "Click, or press ⇧S, to stop them at the next bar."))
         }
         .padding(.trailing, GoKeys.gap)
     }
@@ -235,13 +298,15 @@ private struct TrackLane: View, Equatable {
     let track: TrackView
     let zone: ZoneView?
     let selected: Bool
+    /// The clip cursor's scene, on the selected part.
+    let cursor: Int?
     let clock: ClockView?
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
         a.part == b.part && a.track == b.track && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
-            && (a.idle || a.clock == b.clock)
+            && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
 
     private var pad: Pad { selected ? GoKeys.look.lit : .silver }
@@ -262,7 +327,7 @@ private struct TrackLane: View, Equatable {
                     .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 HStack(spacing: GoKeys.tight) {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
-                        ClipSlot(clip: clip, clock: clock, pad: pad) {
+                        ClipSlot(clip: clip, clock: clock, pad: pad, cursor: cursor == scene) {
                             send(.loop(.launch(track: part, scene: UInt8(scene))))
                         } clear: {
                             send(.loop(.clear(track: part, scene: UInt8(scene))))
@@ -427,6 +492,8 @@ private struct ClipSlot: View {
     let clip: ClipView
     let clock: ClockView?
     let pad: Pad
+    /// Whether the clip cursor is on it: drawn lighter.
+    let cursor: Bool
     let launch: () -> Void
     let clear: () -> Void
 
@@ -437,6 +504,9 @@ private struct ClipSlot: View {
                     Blink(clock: clock) { fill }
                 } else {
                     fill
+                }
+                if cursor {
+                    RoundedRectangle(cornerRadius: GoKeys.radius).fill(Color.white.opacity(0.25))
                 }
                 label
             }
