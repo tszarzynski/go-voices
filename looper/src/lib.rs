@@ -495,6 +495,18 @@ impl Looper {
         }
     }
 
+    /// Doubles a clip's loop ([`Clip::double`]).
+    pub fn double(&mut self, track: usize, scene: usize) {
+        if self
+            .clips
+            .get_mut(track)
+            .and_then(|c| c.get_mut(scene))
+            .is_some_and(Clip::double)
+        {
+            self.changed();
+        }
+    }
+
     /// Forgets a clip's loop.
     pub fn clear(&mut self, track: usize, scene: usize, now_us: u64, out: &mut Vec<Out>) {
         let at = self.horizon_us.max(now_us);
@@ -898,6 +910,43 @@ mod tests {
             notes.contains(&(16, 64, 100)) && notes.contains(&(36, 64, 0)),
             "{notes:?}"
         );
+    }
+
+    #[test]
+    fn a_doubled_clip_plays_on_and_its_second_half_takes_an_overdub() {
+        let mut rig = two_clips();
+        rig.to(400);
+        rig.looper.double(1, 0);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!((clip.bars(), clip.length()), (2, 192));
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(0, 60, 100), (12, 60, 0), (96, 60, 100), (108, 60, 0)]
+        );
+        // It played from 288: 400 is 112 in, its second half. Its top
+        // comes at 480 as it would have.
+        rig.keys();
+        rig.to(478);
+        assert_eq!(rig.keys(), [(rig.time_of(480), [0x91, 60, 100])]);
+        // Overdubbed in the second half only.
+        rig.to(576);
+        rig.looper.overdub(1, rig.now, &mut rig.out);
+        rig.send(&[0x93, 64, 100]);
+        rig.to(580);
+        rig.send(&[0x83, 64, 64]);
+        let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
+        assert!(notes.contains(&(96, 64, 100)) && !notes.contains(&(0, 64, 100)));
+    }
+
+    #[test]
+    fn eight_bars_or_a_recording_dont_double() {
+        let mut rig = recording();
+        let revision = rig.looper.revision();
+        rig.looper.double(1, 0);
+        assert_eq!(rig.looper.clips()[1][0].bars(), 1);
+        assert_eq!(rig.looper.revision(), revision);
+        let mut clip = Clip::with_notes(8, [(0, 60, 100)]);
+        assert!(!clip.double());
     }
 
     #[test]

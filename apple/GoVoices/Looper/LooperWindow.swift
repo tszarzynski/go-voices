@@ -67,8 +67,8 @@ struct LooperWindow: View {
 
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
-    /// records, O overdubs, S stops the part (⇧S all), M mutes it, I makes it MIDI
-    /// only; G switches the granular sound; Esc selects none.
+    /// records, O overdubs, D doubles the clip, S stops the part (⇧S all), M
+    /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = looper.selected
         let parts = looper.tracks.count
@@ -114,6 +114,7 @@ struct LooperWindow: View {
         case "m": return loop(.mute(selected))
         case "o": return loop(.overdub(selected))
         case "i": return loop(.midiOnly(selected))
+        case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
         default: return .ignored
         }
     }
@@ -610,6 +611,9 @@ private struct ClipSlot: View {
             if clip.state == .playing {
                 Button(clip.overdub ? "Stop Overdubbing" : "Overdub") { send(.loop(.overdub(part))) }
             }
+            if clip.canDouble {
+                Button("Double") { send(.loop(.double(track: part, scene: scene))) }
+            }
             if clip.state != .empty {
                 Button("Record Again") { send(.loop(.recordClip(track: part, scene: scene))) }
                 Button("Clear", role: .destructive) { send(.loop(.clear(track: part, scene: scene))) }
@@ -657,12 +661,12 @@ private struct ClipSlot: View {
     private var help: String {
         switch clip.state {
         case .empty: tip("An empty slot.", "Click to record the P-6 here from the next bar.")
-        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Right-click to clear it.")
+        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Right-click to double or clear it.")
         case .queued: tip("Plays from the next bar.", "Right-click to clear it.")
         case .armed: tip("Records from the next bar.", "Click to cancel.")
         case .recording: tip("Recording.", "Click to cancel.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
-        case .playing: tip("Playing.", "Press O, or right-click, to overdub; right-click to record again or clear it.")
+        case .playing: tip("Playing \(clip.bars) bars.", "Press O, or right-click, to overdub; D, or right-click, to double it; right-click to record again or clear it.")
         case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
         }
     }

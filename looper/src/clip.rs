@@ -209,6 +209,37 @@ impl Clip {
         }
     }
 
+    /// Whether it can be doubled: a loop, not armed or recording, shorter
+    /// than the longest length.
+    #[must_use]
+    pub fn can_double(&self) -> bool {
+        matches!(
+            self.state,
+            State::Stopped | State::Queued | State::Playing | State::Ending
+        ) && BARS.contains(&(self.bars * 2))
+    }
+
+    /// Twice as long, its notes played twice: the second half can then be
+    /// overdubbed or changed. Playing, it plays on as it did. False if it
+    /// [can't](Self::can_double).
+    pub fn double(&mut self) -> bool {
+        if !self.can_double() {
+            return false;
+        }
+        let length = self.length();
+        let again: Vec<Event> = self
+            .events
+            .iter()
+            .map(|&e| Event {
+                tick: e.tick + length,
+                ..e
+            })
+            .collect();
+        self.events.extend(again);
+        self.bars *= 2;
+        true
+    }
+
     /// Whether it plays, will at the next bar, or records.
     #[must_use]
     pub const fn active(&self) -> bool {

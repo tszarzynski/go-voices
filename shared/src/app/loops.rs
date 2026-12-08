@@ -79,6 +79,13 @@ pub enum LoopEvent {
     /// Let the track take the P-6's notes only to record, not playing them
     /// live; again to play them live.
     MidiOnly(u8),
+    /// Make a clip's loop twice as long, its notes played twice.
+    Double {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// Forget a clip's loop.
     Clear {
         /// The track, from 0.
@@ -132,6 +139,8 @@ pub struct ClipView {
     pub from: Option<u32>,
     /// Its length, in ticks (24 a beat).
     pub length: u32,
+    /// Whether it can be doubled: a loop, shorter than the longest.
+    pub can_double: bool,
 }
 
 /// A track of the looper: part `n + 1`'s clips.
@@ -377,6 +386,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             let track = usize::from(track);
             looper.set_midi_only(track, !looper.midi_only(track), 0, &mut out);
         }
+        LoopEvent::Double { track, scene } => looper.double(track.into(), scene.into()),
         LoopEvent::Clear { track, scene } => {
             looper.clear(track.into(), scene.into(), 0, &mut out);
         }
@@ -525,6 +535,7 @@ pub fn view(model: &Model) -> LooperView {
                     overdub: c.overdub(),
                     from: c.loop_from(),
                     length: c.length(),
+                    can_double: c.can_double(),
                 })
                 .collect();
             TrackView {
