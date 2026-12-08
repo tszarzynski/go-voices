@@ -1,12 +1,12 @@
 # Effects
 
-The **Effects** button, beside the keyboard button, opens a window that shows how each part's sound flows: through Effect 1, Effect 2 or neither, then through the Keyboard effect, the chorus and the reverb.
+The **Effects** button, beside the keyboard button, opens a window that shows how each part's sound flows: through Effect 1, Effect 2 or neither, then through Effect 3, the chorus and the reverb.
 
-![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the Keyboard effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](../images/go-voices-effects.png)
+![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the third effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](../images/go-voices-effects.png)
 
 ## Split or Chain
 
-- **Split:** Effect 1 and Effect 2 sit side by side and both feed the Keyboard effect. This is how the keyboard itself is wired.
+- **Split:** Effect 1 and Effect 2 sit side by side and both feed Effect 3. This is how the keyboard itself is wired.
 - **Chain:** all three run one after another, and each part joins at the effect it's set to. Effect 1 goes through all three, Effect 2 through the last two.
 
 ## Effect types
@@ -43,4 +43,4 @@ The reverb and chorus are shared by every part. Click their blocks to turn them 
 
 ## On the keyboard
 
-The keyboard's **Func + red pads** change the Keyboard effect too. The app's Help explains how.
+Effect 3 is the keyboard's own: its **Func + red pads** switch it on and off and change one of its settings, so the app can't see them do it. Its block says so.

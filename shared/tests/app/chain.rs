@@ -82,11 +82,13 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     set(&mut shell, Control::Effect, 2);
     assert_eq!(sheet(&mut shell).flow, "Part 1 through Effect 3 only");
 
-    // Side by side again: the keyboard effect, and no effect.
+    // Side by side again: still Effect 3, the keyboard's own, and no
+    // effect.
     set(&mut shell, Control::EffectChain, SPLIT);
     let view = sheet(&mut shell);
-    assert_eq!(view.keyboard.name, "Keyboard effect");
-    assert_eq!(view.flow, "Part 1 straight to the keyboard effect");
+    assert_eq!(view.keyboard.name, "Effect 3");
+    assert_eq!(view.keyboard.detail, "Func + red pads");
+    assert_eq!(view.flow, "Part 1 straight to Effect 3");
 }
 
 #[test]

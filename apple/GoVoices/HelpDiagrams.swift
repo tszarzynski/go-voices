@@ -40,7 +40,7 @@ enum HelpDiagram {
         case .sound:
             "Up to four layers, each a wave, pitch, filter and amp, go into the mix, then the part, then the effects."
         case .effects:
-            "Split: a part goes through Effect 1 or 2, then the Keyboard effect, then out. Chain: Effect 1, then 2, then 3, then out."
+            "Split: a part goes through Effect 1 or 2, then Effect 3, then out. Chain: Effect 1, then 2, then 3, then out."
         }
     }
 }

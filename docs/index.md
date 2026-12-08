@@ -30,7 +30,7 @@ The keyboard's panel reaches only a fraction of what's inside it: over MIDI it c
 <a class="gv-tile" href="guide/edit-panel/"><div class="gv-tile__crop" style="background-image: url(images/tiles/part.png)"></div><span class="gv-tile__title">Shape each part</span><span class="gv-tile__text">Level, octave, mono and glide, tuning, and offsets to the sound.</span></a>
 <a class="gv-tile" href="guide/layers-editor/"><div class="gv-tile__crop" style="background-image: url(images/tiles/layers.png)"></div><span class="gv-tile__title">Layers Editor</span><span class="gv-tile__text">Each layer's wave, filter, envelopes and LFOs.</span></a>
 <a class="gv-tile" href="guide/drum-kit-editor/"><div class="gv-tile__crop" style="background-image: url(images/tiles/drums.png)"></div><span class="gv-tile__title">Drum Kit Editor</span><span class="gv-tile__text">Kits key by key: waves, envelopes, choke groups.</span></a>
-<a class="gv-tile" href="guide/effects/"><div class="gv-tile__crop" style="background-image: url(images/tiles/effects.png)"></div><span class="gv-tile__title">Effects</span><span class="gv-tile__text">Two multi-effects and the Keyboard effect, split or chained.</span></a>
+<a class="gv-tile" href="guide/effects/"><div class="gv-tile__crop" style="background-image: url(images/tiles/effects.png)"></div><span class="gv-tile__title">Effects</span><span class="gv-tile__text">Three multi-effects, split or chained.</span></a>
 <a class="gv-tile" href="guide/presets/"><div class="gv-tile__crop" style="background-image: url(images/tiles/presets.png)"></div><span class="gv-tile__title">Presets</span><span class="gv-tile__text">Save the whole arrangement and step through it like a setlist.</span></a>
 </div>
 

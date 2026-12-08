@@ -75,7 +75,7 @@ private struct Wiring: View {
         }
     }
 
-    static let split = "Effect 1 and 2 side by side, each for the parts set to it; then the keyboard effect, on every part."
+    static let split = "Effect 1 and 2 side by side, each for the parts set to it; then Effect 3, on every part."
     static let chain = "Effect 1, then 2, then 3: a part joins at the effect it's set to and goes on through the rest."
 }
 
@@ -294,7 +294,7 @@ private struct EffectFlow: View {
             }
             Passage(
                 label: "No effect", key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
-                help: "Parts set to no effect go straight to the keyboard effect."
+                help: "Parts set to no effect go straight to Effect 3."
             )
             if let two = effects.units.last {
                 blockButton(two)

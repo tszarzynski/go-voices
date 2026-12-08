@@ -66,7 +66,7 @@ A part's chorus send only scales what the sound's layers send. JUNO Piano 1's la
 - **Red pad:** bends pitch, and sends CC 1 (modulation), which builds up while you hold it wherever you touch, and falls back to 0 within half a second of letting go (listened to, then checked by hand). CC 1 is what a sound's modulation routes follow.
 - **Silver pad:** pitch bend, right up and left down (checked by hand).
 - **The other performance pads** send only a reset, or nothing, so the app can't tell them apart.
-- **Func + the red pads** switch the multi-effect the app calls the Keyboard effect on and off, and change one of its settings, without sending anything.
+- **Func + the red pads** switch the multi-effect the app calls Effect 3 on and off, and change one of its settings, without sending anything.
 
 ### Drum kits
 
@@ -97,7 +97,7 @@ GO:Plus lists **Clavi Bass** (121·3) and **Hammer** (121·4) at program 40; on 
 
 - Patch Remain and the part's sound change with a sustain pedal held.
 - 15 of the 16 ways the multi-effects can be connected (only the two the app uses were heard).
-- Effect 2's controls by ear (Effect 1's and the Keyboard effect's were heard).
+- Effect 2's controls by ear (Effect 1's and Effect 3's were heard).
 - Writing the tempo, and whether the keyboard follows incoming MIDI clock.
 - A bend range of "the sound's own" by ear.
 - Six of the 47 effect types the app writes aren't used by any factory sound, so their layouts rest on Roland's guide and on ear alone. The other 41 were also checked against a factory sound read from the keyboard.

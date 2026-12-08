@@ -28,9 +28,9 @@ The Drum Kit Editor lays the kit out like the keyboard. Hit a key and it's there
 
 ## Shape the effects
 
-See how each part flows through two multi-effects and the Keyboard effect, side by side or chained, then the chorus and reverb. 47 effect types from the JUNO-DS, with slicer steps you draw and pads that move settings as you play. [Effects →](https://tszarzynski.github.io/go-voices/guide/effects/)
+See how each part flows through three multi-effects, side by side or chained, then the chorus and reverb. 47 effect types from the JUNO-DS, with slicer steps you draw and pads that move settings as you play. [Effects →](https://tszarzynski.github.io/go-voices/guide/effects/)
 
-![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the Keyboard effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](docs/images/go-voices-effects.png)
+![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the third effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](docs/images/go-voices-effects.png)
 
 ## Save it as a preset
 

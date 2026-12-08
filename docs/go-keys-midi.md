@@ -114,7 +114,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - **MFX3 is after MFX1:** only zone 1 was on, part 1 going to MFX1. Toggling part 3's output changed nothing, but switching MFX3's type between DISTORTION and THRU did. So with structure TYPE08, MFX3 processes what comes out of MFX1, and likely MFX2's too.
 - **Found since (3–4 December 2026, `tools/probes/mfx.py`):**
   - **The Setup switches matter:** an MFX whose switch is off isn't heard.
-  - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Keyboard effect is MFX3, so the pads change it unseen (said in Help and on its card).
+  - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Effect 3 is MFX3, so the pads change it unseen (said in Help and on its card).
   - **The sends:** a part's chorus and reverb sends take the part before its MFX; an MFX's own sends (`02`/`03`) take what comes out of it. Both count, and they add up.
   - **The layouts:** a scan of every factory sound's MFX (`mfx scan`, 1,383 sounds) matches the Parameter Guide's lists, slot for slot, with the hidden switch-and-note slots above. A time that can be a note takes 3 slots as a rate does (switch, ms, note).
 - **Structure TYPE11, effects in a row (heard, 4 December 2026, `tools/probes/mfx.py chain`):** `37` = 10, a distortion in one unit and THRU in the others, part 1 into one unit (its Output MFX Select), three 20 s runs, which one hidden from the listener:
@@ -123,14 +123,14 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - distortion in MFX3, part into MFX1: distorted, so what goes in at MFX1 comes out through MFX3.
   - So a part's effect choice is where it joins the row. Not tried: a part into MFX2 heard through MFX3 (expected from the guide's diagram), and the other 15 types.
 - **MFX controls, heard (4 December 2026):**
-  - The red pad (CC 1) moving Rotary's Level on Effect 1 and on the keyboard effect (its control channel off before the app set it): quieter while held, back when let go.
+  - The red pad (CC 1) moving Rotary's Level on Effect 1 and on Effect 3 (its control channel off before the app set it): quieter while held, back when let go.
   - On a switch (Rotary's Speed, Slow/Fast) a control flips it each time CC 1 rises past halfway, rather than following it: hold for fast, stays fast when let go, the next press slows it.
   - The silver pad (bend) moving Rotary's Level, amount −63: quieter to the right, louder to the left, both ways from its middle. With the part's Bend range at 0 the pitch stays put and the level still follows.
   - The red pad sends CC 1 back to 0 within half a second of letting go (`tools/probes/mfx.py listen`).
 - **Matrix control from velocity, heard (4 December 2026):** a route from Velocity (102) to Pitch, +63, made hard and soft notes clearly differ in pitch.
 - **Not yet known:**
   - the other 15 structures;
-  - Effect 2's controls by ear (Effect 1's and the keyboard effect's were heard, below).
+  - Effect 2's controls by ear (Effect 1's and Effect 3's were heard, below).
 
 ### MFX types the app writes
 

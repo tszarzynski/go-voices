@@ -220,23 +220,13 @@ impl Unit {
     /// Every one, in order.
     pub const ALL: [Self; 3] = [Self::One, Self::Two, Self::Keyboard];
 
-    /// What the app calls it with the effects wired as `chained`: the
-    /// third is Effect 3 in a chain, the keyboard effect side by side.
-    #[must_use]
-    pub const fn name(self, chained: bool) -> &'static str {
-        match self {
-            Self::Keyboard if chained => "Effect 3",
-            unit => unit.title(),
-        }
-    }
-
     /// What the app calls it side by side: its card's title.
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
             Self::One => "Effect 1",
             Self::Two => "Effect 2",
-            Self::Keyboard => "Keyboard effect",
+            Self::Keyboard => "Effect 3",
         }
     }
 
@@ -1040,7 +1030,7 @@ impl Control {
             Self::ReverbTime => "How long the reverb rings, or the time between a delay's echoes.",
             Self::ReverbFeedback => "For Delay and Pan delay: how many echoes, from one to many.",
             Self::EffectChain => {
-                "How the three effects are wired. Split: each part goes through Effect 1 or Effect 2, side by side, then every part through the keyboard effect. Chain: Effect 1, then 2, then 3, one after another; a part joins at the effect it picks, so Effect 1 hears all three, Effect 2 the last two."
+                "How the three effects are wired. Split: each part goes through Effect 1 or Effect 2, side by side, then every part through Effect 3. Chain: Effect 1, then 2, then 3, one after another; a part joins at the effect it picks, so Effect 1 hears all three, Effect 2 the last two."
             }
             Self::Tempo => {
                 "The keyboard's tempo, in beats a minute: LFO rates and layer delays set to note values (1/8, 1/4 …) keep time with it."
@@ -1118,7 +1108,7 @@ impl Control {
             }
             Self::TuningKey => "The key a tuning other than Equal is pure in.",
             Self::Effect => {
-                "The multi-effect this part plays through: Effect 1 or Effect 2, set in the keyboard sheet and shared by the parts that pick it; or None. Every part then goes through the keyboard effect, if it's on."
+                "The multi-effect this part plays through: Effect 1 or Effect 2, set in the keyboard sheet and shared by the parts that pick it; or None. Every part then goes through Effect 3, if it's on."
             }
             Self::EffectType(Unit::Keyboard) => {
                 "An effect after Effect 1 and 2, on every part: Off, or a filter, modulation, drive or delay."

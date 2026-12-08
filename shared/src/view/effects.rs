@@ -14,7 +14,11 @@ const PART_CONTROLS: [Control; 3] = [Control::Effect, Control::ReverbSend, Contr
 /// The card an effect's level, balance and sends are in.
 const OUTPUT: &str = "Output";
 
-/// The keyboard effect's note: the keyboard's Func + red pads share it.
+/// Effect 3's line on its block: the keyboard's own Func + red pads
+/// change it.
+const KEYS: &str = "Func + red pads";
+
+/// Effect 3's note: the keyboard's Func + red pads share it.
 const PADS: &str =
     "Func + the red pads on the keyboard switch it on and off and change one of its settings.";
 
@@ -29,7 +33,7 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
             (Unit::One, true) => format!("{} through Effect 1, 2 and 3", part.title),
             (Unit::Two, true) => format!("{} through Effect 2 and 3", part.title),
             (Unit::Keyboard, true) => format!("{} through Effect 3 only", part.title),
-            (Unit::Keyboard, false) => format!("{} straight to the keyboard effect", part.title),
+            (Unit::Keyboard, false) => format!("{} straight to Effect 3", part.title),
             (unit, false) => format!("{} through {}", part.title, unit.title()),
         })
         .collect::<Vec<_>>()
@@ -144,9 +148,11 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
                 let value = model.value(setting(unit, n));
                 format!("{} {}", param.label.to_lowercase(), param.text(value))
             })
+            .chain((unit == Unit::Keyboard).then(|| KEYS.into()))
             .collect::<Vec<_>>()
             .join(" · "),
-        (None, Unit::Keyboard) => String::new(),
+        // The keyboard's own: its Func + red pads change it.
+        (None, Unit::Keyboard) => KEYS.into(),
         // Left to the sound: the first part through it, whose own it plays.
         (None, _) => users.first().map_or_else(
             || {
@@ -177,7 +183,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
     };
     EffectBlockView {
         block,
-        name: unit.name(model.chained()).into(),
+        name: unit.title().into(),
         summary: kind.text(model.value(kind)),
         detail,
         on: match unit {
@@ -275,7 +281,7 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
     Vec::from([
         card(
             format!("{} · {sound}", part_label(index)),
-            "Effect 1 or 2: through that effect, then the keyboard effect. None: through the keyboard effect alone.",
+            "Effect 1 or 2: through that effect, then Effect 3. None: through Effect 3 alone.",
             &PART_CONTROLS[..1],
         ),
         card(
@@ -316,7 +322,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         }
     };
     let type_card = card(
-        unit.name(model.chained()),
+        unit.title(),
         &note,
         Vec::from([control_view(model, Control::EffectType(unit))]),
     );
