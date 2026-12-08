@@ -27,7 +27,7 @@ A part's sends scale what its sound's layers send, so turning up a part's Chorus
 
 ## Reset and copy
 
-Right-click a block for its menu:
+Right-click a block for its menu. A picked effect also has **Copy to** and **Reset** at the right of its Type row.
 
 - **Reset** puts Effect 1, 2 or 3, the chorus or the reverb back as the keyboard has it: its type, settings, controls and sends. To reset one setting, right-click its knob instead.
 - **Copy to**, on Effect 1, 2 or 3, gives another effect the same type and every setting. An effect left to the sound (**Sound's**) or off has nothing to copy.

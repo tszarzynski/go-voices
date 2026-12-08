@@ -10,6 +10,13 @@ struct EffectsSheet: View {
     let send: (Event) -> Void
     var done: (() -> Void)?
 
+    /// Effect 1, 2 and 3.
+    private var effectBlocks: [EffectBlockView] { effects.units + [effects.keyboard] }
+    /// The effect, chorus or reverb picked, whose settings show.
+    private var picked: EffectBlockView? {
+        (effectBlocks + effects.sends).first(where: \.selected)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // The Mac's window has its title in its title bar.
@@ -20,7 +27,8 @@ struct EffectsSheet: View {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
                     EffectFlow(effects: effects, send: send)
-                    EffectSettings(groups: effects.groups, send: send).settingsRule()
+                    EffectSettings(groups: effects.groups, picked: picked, others: effectBlocks.filter { $0.block != picked?.block }, send: send)
+                        .settingsRule()
                 }
                 .padding([.horizontal, .bottom], GoKeys.page)
                 .padding(.top, done == nil ? GoKeys.page : 0)
@@ -75,12 +83,16 @@ private struct Wiring: View {
 /// beside its menu, then its settings' cards packed in rows.
 struct EffectSettings: View {
     let groups: [GroupView]
+    /// The effect picked, to reset or copy beside its type.
+    var picked: EffectBlockView?
+    /// The other effects, to copy it to.
+    var others: [EffectBlockView] = []
     let send: (Event) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
             if let type = typeCard {
-                EffectTypeCard(group: type, send: send)
+                EffectTypeCard(group: type, picked: picked, others: others, send: send)
                 ControlGrid(groups: Array(groups.dropFirst()), packed: true, send: send)
             } else {
                 ControlGrid(groups: groups, packed: true, send: send)
@@ -98,9 +110,13 @@ struct EffectSettings: View {
 }
 
 /// An effect's type: its label, then its menu beside it, in one line,
-/// with what the effect is for under them.
+/// with what the effect is for under them; at the right, Copy to and
+/// Reset for the effect.
 struct EffectTypeCard: View {
     let group: GroupView
+    /// The effect it's the type of: Reset and Copy to, at the right.
+    var picked: EffectBlockView?
+    var others: [EffectBlockView] = []
     let send: (Event) -> Void
 
     var body: some View {
@@ -112,6 +128,9 @@ struct EffectTypeCard: View {
                     ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
                         .frame(width: GoKeys.s(260))
                     Spacer(minLength: 0)
+                    if let picked, case .unit = picked.block {
+                        actions(picked)
+                    }
                 }
                 if !group.note.isEmpty {
                     Text(group.note).goKeys(.detail, color: GoKeys.dim)
@@ -897,5 +916,37 @@ private struct Out: View {
         }
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key: $0] }
         .accessibilityHidden(true)
+    }
+}
+
+extension EffectTypeCard {
+    /// Copy to and Reset, as Reset Part is beside the Edit panel's tabs.
+    /// Faded, not disabled, so their tooltips still say why.
+    @ViewBuilder func actions(_ effect: EffectBlockView) -> some View {
+        Menu {
+            ForEach(others, id: \.name) { other in
+                if case let .unit(from) = effect.block, case let .unit(to) = other.block {
+                    Button(other.name) { send(.copyEffect(from: from, to: to)) }
+                }
+            }
+        } label: {
+            Text("Copy to")
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(EditPadStyle())
+        .fixedSize()
+        .allowsHitTesting(effect.copyable)
+        .inactive(!effect.copyable)
+        .help(effect.copyable
+            ? tip("Give another effect \(effect.name)'s type and every setting.", "Click to pick which.")
+            : tip("\(effect.name) has no type of its own to copy: it's left to the sound, or off.", "Pick a type first."))
+        Button("Reset \(effect.name)") { if effect.edited { send(.resetEffect(effect.block)) } }
+            .buttonStyle(EditPadStyle())
+            .fixedSize()
+            .inactive(!effect.edited)
+            .help(effect.edited
+                ? tip("\(effect.name)'s type, settings, controls and sends back as the keyboard has them.", "Click to reset it.")
+                : tip("\(effect.name) is as the keyboard has it.", "Change a setting to reset it later."))
     }
 }
