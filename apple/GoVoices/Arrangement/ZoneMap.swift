@@ -136,10 +136,6 @@ struct ZoneLane: View {
         }
         // The selected part twice as tall: its sound on two lines, and Edit.
         .frame(height: zone.editing ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
-        .help(tip(
-            "\(zone.title): \(zone.sound) · \(zone.keys).",
-            "Click to pick its sound; double-click to edit it. Drag an end to set its keys, or the middle to move them."
-        ))
         .contextMenu {
             Button("Edit \(zone.title)") { send(.openEditor(zone.part)) }
             Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") { send(.mutePart(zone.part)) }
@@ -211,7 +207,13 @@ struct ZoneLane: View {
         let pad: Pad = zone.editing ? GoKeys.look.lit : .silver
         let dim = pad.dim
         return ZStack(alignment: .leading) {
+            // The lane's tooltip on its fill, not around the lane: there it
+            // would hide its buttons' own.
             PadFill(pad: pad)
+                .help(tip(
+                    "\(zone.title): \(zone.sound) · \(zone.keys).",
+                    "Click to pick its sound; double-click to edit it. Drag an end to set its keys, or the middle to move them."
+                ))
             if zone.editing {
                 selected(pad)
             } else {
