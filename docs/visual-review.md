@@ -54,7 +54,7 @@ This is the rule the looper mostly follows already. Write it into `Theme.swift` 
 
 - **Big names.** The selected lane's name is set as `.ui(21, semibold)` by hand in three places (parts editor, looper, editor window), and Help has its own 26. Add it to `GoKeysText` as `.lane`.
 - **Labels.** The looper's header word `Launch` is in normal case; every other control label is small caps (`WIRING`, `TYPE`, `SCENES`). Make it `LAUNCH`.
-- **Lane tags.** The parts lanes show settings as readout text, `MIDI only · Channel 1`, right-aligned. The looper lanes show them as icon + word (cable icon + `P-6`, loop icon + `Free`) after the name. **Decide:** pick one. The icon + word version reads better at a glance and is the one you liked, so I'd move the parts lanes to it (an icon + `MIDI only`, then `Ch 1`).
+- **Lane tags.** The parts lanes show settings as readout text, `MIDI only · Channel 1`, right-aligned. The looper lanes show them as icon + word (cable icon + `P-6`, loop icon + `Free`) after the name. **Decided (8 Dec):** the main window's text style. It's quieter and the words say enough. The looper lanes move to it: `GO:KEYS · 4 bars`, right-aligned, no icons.
 - **Icon sizes.** There are 36 hand-sized icons, at 8, 9, 10, 11, 12, 13 and 14 pt. Use three: **inline** 11 (next to text), **icon button** 12, **round button** 14.
 
 ## 4. Right-click menus
@@ -139,6 +139,12 @@ Today each window has its own habits. The most visible differences:
 
 - The looper's tooltips write "Click" and "Right-click" directly; the rest of the app uses `Wording.tap` and `Wording.menu`, so they read right on iPad. This only matters if the looper reaches iPad or Android. Change it when it does.
 - The cursor on a clip is a white 25% wash. Lists show their selection with `selectedRim` (a lighter fill). These are near enough to keep; just name the cursor wash as a token.
+
+## Decisions (8 December 2026)
+
+- **Quiet buttons:** try them in place of pads for the Edit panel tabs, Help and About, and Split/Chain.
+- **Clip "Clear" → "Delete".**
+- **Lane tags:** the main window's readout text, everywhere.
 
 ## Order to do it in
 
