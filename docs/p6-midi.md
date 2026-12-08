@@ -31,3 +31,7 @@ The `looper` crate, driven by `tools/loop-test` on the Mac (P-6 on USB in, GO:KE
 - Mute, unmute and clear did what they should, no hanging notes.
 - Once, a recording didn't take; the next try did. Not known whether it was a key slip.
 - The P-6 sends clock while stopped too (the tempo showed before PLAY).
+
+## The looper in the core (heard)
+
+The same 1-bar test through the Crux core, with `tools/loop-test` as a shell that stamps what arrives and sends timed messages at their time (as the Android app will), the core running as Android, on 8 December 2026: "works great", as before. The P-6 connected by itself and the delay started at 10 ms.
