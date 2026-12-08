@@ -11,7 +11,12 @@ What a looper that plays the GO:KEYS from a Roland P-6 relies on. Everything her
 - **Clock and Start:** 976 clock ticks in 20 s at 122 bpm, 24 to the quarter note, with 0.5 ms standard deviation between ticks as the Mac received them. Start (`FA`) came with the first step's notes.
 - **The granular track's sequence goes out as notes on channel 4** (G.CH): note on and a matching note off for every step, about 0.1 s apart at 122 bpm.
 - **The sample pads go out as notes on channel 11** (S.CH), notes 54 and 55 here, and CC 121 (reset all controllers) on channel 11, seen once.
-- **Every velocity was 100,** note offs 64. Not yet known whether that's the steps' own velocity or what the sequencer always sends.
+- **Each step's own velocity goes out** (checked again: 65, 80, 100 and 110 from steps set apart); note offs are velocity 64 from the sequencer, 0 from a pad pressed by hand.
+
+- **The pads' notes: six to a bank, on channel 11,** pad 1 to 6: bank A 48–53, B 54–59, C 60–65 (so, by the same step, H 90–95), all velocity 100.
+- **The granular level, moved by hand, goes out as CC 7 on channel 4,** 0 to 100 (197 messages for a slow sweep down and up).
+- **Recorded knob motion goes out as CC 76,** on channel 4 and on the Auto channel (15) both: 13 and 21 values in 15 s, 82–114. Nothing else did. On the GO:KEYS CC 76 is another setting (GM2's vibrato rate), so the looper records and passes on only notes.
+- **Clock goes out while stopped too;** Start and Stop with PLAY and STOP.
 
 ## What the P-6 takes (checked)
 
