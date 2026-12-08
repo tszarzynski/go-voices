@@ -246,8 +246,9 @@ impl Looper {
         }
     }
 
-    /// A note from the P-6's granular track: played live on the selected
-    /// part unless that part plays its loop, and recorded.
+    /// A note from the P-6's granular track: recorded on the selected
+    /// track and on any recording, and played live on them unless they
+    /// play their loop.
     fn live_note(&mut self, key: u8, velocity: u8, now_us: u64, out: &mut Vec<Out>) {
         let bit = 1u128 << key;
         if velocity == 0 {
@@ -259,16 +260,19 @@ impl Looper {
                 }
             }
         }
-        let Some(track) = self.selected else {
-            return;
-        };
-        let t = &mut self.tracks[track];
-        if let Some(position) = self.transport.position_at(now_us) {
-            t.record(position, key, velocity);
-        }
-        if velocity > 0 && t.state() != State::Playing {
-            self.live[track] |= bit;
-            out.push(note(now_us, track, key, velocity));
+        let position = self.transport.position_at(now_us);
+        for (track, t) in self.tracks.iter_mut().enumerate() {
+            let recording = matches!(t.state(), State::Recording { .. });
+            if self.selected != Some(track) && !recording {
+                continue;
+            }
+            if let Some(position) = position {
+                t.record(position, key, velocity);
+            }
+            if velocity > 0 && t.state() != State::Playing {
+                self.live[track] |= bit;
+                out.push(note(now_us, track, key, velocity));
+            }
         }
     }
 
@@ -421,6 +425,26 @@ mod tests {
         rig.send(&[0x83, 60, 64]);
         let now = rig.now;
         assert_eq!(rig.keys(), [(now, [0x92, 60, 100]), (now, [0x82, 60, 0])]);
+    }
+
+    #[test]
+    fn every_recording_track_takes_the_p6s_notes_not_only_the_selected() {
+        let mut rig = recording();
+        // Track 4 armed too, not selected: recording from the next bar.
+        rig.looper.arm(3);
+        rig.to(96);
+        rig.out.clear();
+        rig.send(&[0x93, 60, 100]);
+        let now = rig.now;
+        // Heard live on it as it records; track 2's loop plays its own.
+        assert_eq!(rig.keys(), [(now, [0x93, 60, 100])]);
+        rig.to(108);
+        rig.send(&[0x83, 60, 64]);
+        rig.to(192);
+        assert_eq!(rig.looper.tracks()[3].state(), State::Playing);
+        rig.keys();
+        rig.to(190 + 96);
+        assert!(rig.keys().iter().any(|(_, b)| *b == [0x93, 60, 100]));
     }
 
     #[test]
