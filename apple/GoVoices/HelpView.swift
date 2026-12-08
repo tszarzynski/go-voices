@@ -378,6 +378,7 @@ struct HelpView: View {
         Shortcut(keys: ["↓"], action: "Next sound or preset (or ⌘→)"),
         Shortcut(keys: ["⌘", "1–7"], action: "Select a part"),
         Shortcut(keys: ["⌥", "⌘", "1–7"], action: "Mute or unmute a part"),
+        Shortcut(keys: ["⌘", "."], action: "Stop All: every note stops now"),
         Shortcut(keys: ["⌘", "E"], action: "Open or close the Edit panel"),
         Shortcut(keys: ["⌘", "N"], action: "New"),
         Shortcut(keys: ["⌘", "S"], action: "Save the preset"),
