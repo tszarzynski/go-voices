@@ -260,6 +260,7 @@ The MIDI Implementation's whole address map and the Parameter Guide's Performanc
 - **System Common** (`02 00 00 xx`) read: Scale Tune Switch (`06`) **1**, so part temperaments aren't blocked; **Patch Remain** (`07`) **1**.
 - **Patch Remain heard:** a chord held on part 1 (Mystic Str) **keeps sounding** when part 1 changes to Pop Organ 1, by bank select and program change and by writing the part's patch (`10 00 20 04`) alike; new notes play the new sound. The held notes' **effect changes** under them (the part's effect follows its new sound's own). Not tried: with the app's settings and layer edits written after the sound, and with a sustain pedal.
 - **Not in the map, or not worth it here:** master EQ (only as a knob assignment), MIDI clock follow (Sync Mode isn't addressable), per-channel receive switches, velocity curve and phase lock (they shape incoming MIDI), voice reserve and patch priority, per-tone receive bender/hold/expression, redamper, wave tempo sync, release velocity. Different bend up and down (Patch Common `29`/`2A`, 0–48) exists; left out for now.
+- **No Super Layer (7 December 2026):** the JUNO-DS map names no Super Layer, Split or Dual setting (split and dual are zones), and the GO:KEYS has no panel layering. A read of every Setup, Performance Common, MIDI, Part and Zone block (`tools/probes/layers.py`, read only) found no detune or pan spread, and reserved bytes the same on all 16 parts. A Super Layer would have to be built from layered parts' fine tune and pan.
 
 ## Setup (`01 00 00 xx`)
 
