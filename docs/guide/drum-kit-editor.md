@@ -1,6 +1,6 @@
 # Drum Kit Editor
 
-When the part plays a drum kit, **Open Drum Kit Editor** on the [Part tab](edit-panel.md#part) (or ⌘L) opens the Drum Kit Editor in its own window. Like the [Layers Editor](layers-editor.md), it follows the part you're editing and needs the keyboard connected.
+When the part plays a drum kit, **Open Drum Kit Editor** on the [Part tab](edit-panel.md#part) (or ⌘L) opens the Drum Kit Editor in its own window. Like the [Layers Editor](layers-editor.md), it follows the part you're editing and needs the keyboard connected. Your edits are reset when you pick another sound, so [save a preset](presets.md) to keep them.
 
 ![The Drum Kit Editor on part 1's 808 Kit, with Follow Keys, Compare and Reset Drum Kit; the kit's keys laid out like the keyboard, each named after its drum, with C2 selected; below, C2 · 808 Kick 2 with Copy, Paste and Reset, its four wave cards, and its Sound and Filter cards](../images/go-voices-drum-kit.png)
 

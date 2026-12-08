@@ -83,6 +83,13 @@ struct AboutView: View {
                 }
                 .buttonStyle(FlatButtonStyle(on: showingCredits))
                 .accessibilityValue(showingCredits ? "Shown" : "Hidden")
+                if let guide = URL(string: Wording.guide) {
+                    Link(destination: guide) {
+                        Label("User Guide", systemImage: "arrow.up.right")
+                    }
+                    .buttonStyle(FlatButtonStyle())
+                    .help(tip("The full guide, with pictures, on the web.", Wording.guide))
+                }
                 if let source = URL(string: Wording.repository) {
                     Link(destination: source) {
                         Label("Source", systemImage: "arrow.up.right")
@@ -239,6 +246,8 @@ struct HelpView: View {
             point("A sound is up to four layers", "(Roland calls them tones), mixed together.",
                   "Each has its own wave, pitch, filter and amp, two LFOs and a step LFO."),
             point("On the Mac,", "layers are edited in the Layers Editor, a window the Part tab opens (or ⌘L). Keep it open while you play: it follows the part you edit, and becomes the Drum Kit Editor when the part plays a kit."),
+            point("Picking another sound", "starts its layers afresh, as the keyboard has them: your layer edits go. Save a preset to keep them.",
+                  "The Part tab's settings stay"),
             point("A layer's pad", "picks it in the Layers Editor; an arrow runs to its blocks.",
                   "Power icon: switch it on or off (faded while off)",
                   "Headphones: play it alone while you shape it; switching a layer on or off brings the others back",
@@ -265,6 +274,7 @@ struct HelpView: View {
         Topic(icon: "square.grid.3x3", title: "Drum kits", points: [
             point("A part playing a kit", "edits it drum by drum: on the Mac in the Drum Kit Editor, which the Part tab opens (or ⌘L); elsewhere in its Drum Kit tab.",
                   "The Part tab keeps what works on a kit: no mono, glide, vibrato or scale tunings"),
+            point("Picking another sound", "starts the kit afresh: your drum edits go. Save a preset to keep them."),
             point("The kit's keys", "run across the top as the keyboard's, each drum's name down its key; scroll with the mouse wheel.",
                   "\(Wording.tap) a key, or hit it on the keyboard, to show its settings",
                   "Follow Keys off keeps the key shown while you play",

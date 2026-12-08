@@ -8,6 +8,8 @@ enum Wording {
     static let tagline = "Browse, arrange and shape the sounds and effects of a Roland GO:KEYS."
     /// Where its code and its full acknowledgements are.
     static let repository = "https://github.com/tszarzynski/go-voices"
+    /// The user guide, the docs site.
+    static let guide = "https://tszarzynski.github.io/go-voices/"
 
     #if os(macOS)
     /// "Click" on the Mac, "Tap" elsewhere.

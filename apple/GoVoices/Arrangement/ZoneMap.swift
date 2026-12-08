@@ -193,11 +193,9 @@ struct ZoneLane: View {
         send(.copyPartSettings(from: zone.part, to: other.part))
     }
 
-    /// Another part by its sound's name; by its own where that doesn't
-    /// tell it apart (no sound, or another part's too).
+    /// Another part by its number, as on its lane, and its sound's name.
     private func name(_ other: ZoneView) -> String {
-        let shared = others.filter { $0.sound == other.sound }.count > 1 || other.sound == zone.sound
-        return other.sound == "—" || shared ? "\(other.title) · \(other.sound)" : other.sound
+        "[\(other.part + 1)] \(other.sound)"
     }
 
     private func band(in size: CGSize) -> some View {
