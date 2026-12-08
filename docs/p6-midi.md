@@ -41,3 +41,7 @@ The `looper` crate, driven by `tools/loop-test` on the Mac (P-6 on USB in, GO:KE
 ## The looper in the core (heard)
 
 The same 1-bar test through the Crux core, with `tools/loop-test` as a shell that stamps what arrives and sends timed messages at their time (as the Android app will), the core running as Android, on 8 December 2026: "works great", as before. The P-6 connected by itself and the delay started at 10 ms.
+
+## The Looper window on the Mac (heard)
+
+Go:Voices' own Mac shell, stamping with CoreMIDI's packet times and sending loop notes with CoreMIDI timestamps, in the Looper window (⇧⌘L), on 8 December 2026: "all good", the 10 ms delay sitting right.
