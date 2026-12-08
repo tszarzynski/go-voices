@@ -930,11 +930,15 @@ extension EffectTypeCard {
                 }
             }
         } label: {
+            // Drawn as Reset's pad: a menu doesn't take a button style.
             Text("Copy to")
+                .padding(.horizontal, GoKeys.gap)
+                .frame(minWidth: EditPadStyle.width, minHeight: EditPadStyle.height)
+                .modifier(PadFace(pad: .wine, pressed: false))
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .buttonStyle(EditPadStyle())
+        .buttonStyle(.plain)
         .fixedSize()
         .allowsHitTesting(effect.copyable)
         .inactive(!effect.copyable)
