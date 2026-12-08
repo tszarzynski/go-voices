@@ -10,7 +10,7 @@ Hover over a tab or a knob to see what it does.
 
 ![The Part tab's Level & pan, Play, Mono and Glide cards; settings left to the sound show Sound's](../images/crops/part-play.png)
 
-These settings are about how you play the part, so they stay when you pick another sound. Where a sound has its own value for a setting, the setting shows **Sound's**, and the sound plays as it was made until you change it.
+These settings are about how you play the part, so **they stay when you pick another sound**. Where a sound has its own value for a setting, the setting shows **Sound's**, and the sound plays as it was made until you change it.
 
 | Card | Settings |
 |---|---|
@@ -22,6 +22,11 @@ These settings are about how you play the part, so they stay when you pick anoth
 | **Filter offset** | Cutoff and resonance, raised or lowered from the sound's own |
 | **Envelope offset** | Attack, decay and release, the same way |
 | **Vibrato** | Its rate, depth and delay |
+
+!!! warning "Picking another sound"
+    **Kept:** everything on the Part tab, and the part's keys and its mute, solo and MIDI-only settings.
+
+    **Reset:** your edits in the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The new sound starts as the keyboard has it. [Save a preset](presets.md) first to keep them.
 
 Below them, **Layers** says whether you've changed the sound and opens the Layers Editor, and **Effects** shows the part's effect and its reverb and chorus sends, with a button to open [Effects](effects.md), where they're set.
 

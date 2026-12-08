@@ -1,6 +1,11 @@
 # Layers Editor
 
-The Layers Editor edits the sound itself. Your edits are reset when you pick another sound, so [save a preset](presets.md) to keep them.
+The Layers Editor edits the sound itself.
+
+!!! warning "Picking another sound resets layer edits"
+    When you pick another sound on a part, it starts as the keyboard has it, and your layer edits are gone. [Save a preset](presets.md) first to keep them.
+
+    The [Part tab](edit-panel.md#part)'s settings (level, pan, octave, tuning, the filter and envelope offsets, vibrato, mono and glide) stay, and so do the part's keys and its mute, solo and MIDI-only settings.
 
 ![The Layers Editor on part 1's Monster Bass, with Compare and Reset All Layers; its four layer pads and All; the Wave, Pitch, Filter and Amp blocks with the LFOs and Step LFO, Mix and Modulation; and below, the selected wave's waveform with its gain and FXM](../images/go-voices-layers-editor.png)
 
