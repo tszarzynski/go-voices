@@ -18,7 +18,7 @@ struct EffectsSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
-                    Wiring(control: effects.chain, chained: effects.chained, send: send)
+                    Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
                     EffectFlow(effects: effects, send: send)
                     EffectSettings(groups: effects.groups, send: send).settingsRule()
                 }
@@ -39,6 +39,8 @@ struct EffectsSheet: View {
 private struct Wiring: View {
     let control: ControlView
     let chained: Bool
+    /// Anything to reset: Reset All Effects.
+    let edited: Bool
     let send: (Event) -> Void
 
     var body: some View {
@@ -51,6 +53,17 @@ private struct Wiring: View {
                 .goKeys(.detail, color: GoKeys.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            Button("Reset All Effects") { if edited { send(.resetEffects) } }
+                .buttonStyle(FlatButtonStyle())
+                // Faded, not disabled, so its tooltip still shows.
+                .inactive(!edited)
+                .help(tip(
+                    edited
+                        ? "Effect 1, 2 and 3, the chorus, the reverb and Split or Chain back as the keyboard has them."
+                        : "Nothing changed: the effects are as the keyboard has them.",
+                    "Each part's effect and sends stay: Reset Part puts those back. Right-click an effect to reset it alone."
+                ))
+                .fixedSize()
         }
     }
 
@@ -186,14 +199,14 @@ private struct EffectFlow: View {
             // the chorus and reverb, which the parts' sends feed.
             column {
                 if let chorus = effects.sends.first {
-                    EffectBlockButton(block: chorus, send: send)
+                    blockButton(chorus)
                 }
                 Passage(
                     label: "Dry", key: Self.dry, used: true,
                     help: "The sound as it comes out of the effects, without the chorus or reverb."
                 )
                 if let reverb = effects.sends.last {
-                    EffectBlockButton(block: reverb, send: send)
+                    blockButton(reverb)
                 }
             }
             Out()
@@ -214,6 +227,14 @@ private struct EffectFlow: View {
 
     private var chained: Bool { effects.chained }
 
+    /// A block, with the other effects to copy it to.
+    private func blockButton(_ block: EffectBlockView) -> some View {
+        let effectsAll = effects.units + [effects.keyboard]
+        return EffectBlockButton(
+            block: block, others: effectsAll.filter { $0.block != block.block }, send: send
+        )
+    }
+
     /// Whether any part's route matches.
     private func joins(_ matches: (EffectPartView) -> Bool) -> Bool {
         effects.parts.contains(where: matches)
@@ -222,10 +243,10 @@ private struct EffectFlow: View {
     /// Effect 1, then 2, then 3, a line running on beneath each of the
     /// first two for the parts that join after it.
     @ViewBuilder private var chain: some View {
-        column { lane(Self.past1) { effects.units.first.map { EffectBlockButton(block: $0, send: send) } } }
-        column { lane(Self.past2) { effects.units.last.map { EffectBlockButton(block: $0, send: send) } } }
+        column { lane(Self.past1) { effects.units.first.map { blockButton($0) } } }
+        column { lane(Self.past2) { effects.units.last.map { blockButton($0) } } }
         // Its lane unused, for the three to line up.
-        column { lane(Self.past3) { EffectBlockButton(block: effects.keyboard, send: send) } }
+        column { lane(Self.past3) { blockButton(effects.keyboard) } }
     }
 
     /// An effect with the lane beside it for the parts that join later: on
@@ -253,18 +274,18 @@ private struct EffectFlow: View {
         // sound passes between the chorus and reverb.
         column {
             if let one = effects.units.first {
-                EffectBlockButton(block: one, send: send)
+                blockButton(one)
             }
             Passage(
                 label: "No effect", key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
                 help: "Parts set to no effect go straight to the keyboard effect."
             )
             if let two = effects.units.last {
-                EffectBlockButton(block: two, send: send)
+                blockButton(two)
             }
         }
         column {
-            EffectBlockButton(block: effects.keyboard, send: send)
+            blockButton(effects.keyboard)
         }
     }
 
@@ -749,6 +770,8 @@ private struct PartBlock: View {
 /// below. Faded while it does nothing.
 private struct EffectBlockButton: View {
     let block: EffectBlockView
+    /// The other effects, to copy an effect to.
+    let others: [EffectBlockView]
     let send: (Event) -> Void
 
     /// How far a block that does nothing fades.
@@ -773,6 +796,27 @@ private struct EffectBlockButton: View {
         }
     }
 
+    /// Effect 1, 2 or 3 (the keyboard effect), not the chorus or reverb.
+    private var isEffect: Bool {
+        if case .unit = block.block { return true }
+        return false
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Reset \(block.name)") { send(.resetEffect(block.block)) }
+            .disabled(!block.edited)
+        if case let .unit(from) = block.block {
+            Menu("Copy \(block.name) to") {
+                ForEach(others, id: \.name) { other in
+                    if case let .unit(to) = other.block {
+                        Button(other.name) { send(.copyEffect(from: from, to: to)) }
+                    }
+                }
+            }
+            .disabled(!block.copyable)
+        }
+    }
+
     var body: some View {
         Button { send(.showEffectBlock(block.block)) } label: {
             BlockFace(
@@ -785,7 +829,11 @@ private struct EffectBlockButton: View {
         // Faded less than a setting: its name and summary still read.
         .opacity(block.on ? 1 : Self.idle)
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(block.block): $0] }
-        .help(tip("\(block.name): \(block.summary).", "\(Wording.tap) to show its settings below."))
+        .contextMenu { menu }
+        .help(tip(
+            "\(block.name): \(block.summary).",
+            "\(Wording.tap) to show its settings below; \(Wording.menu) to reset\(isEffect ? " or copy" : "") it."
+        ))
         .accessibilityLabel(block.name)
         .accessibilityValue(
             [block.summary, block.detail, block.edited ? "Changed" : ""].filter { !$0.isEmpty }.joined(separator: ", ")

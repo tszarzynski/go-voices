@@ -311,6 +311,9 @@ pub struct EffectsView {
     pub sends: Vec<EffectBlockView>,
     /// The block picked's settings.
     pub groups: Vec<GroupView>,
+    /// An effect, the chorus, the reverb or the wiring is changed from the
+    /// keyboard's own: Reset All Effects puts them back.
+    pub edited: bool,
     /// The whole flow in words, for a screen reader: `Part 1 through Effect 1;
     /// Part 2 straight to the keyboard effect`.
     pub flow: String,
@@ -340,6 +343,10 @@ pub struct EffectPartView {
 
 /// An effect in the Effects sheet, drawn as a block.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things a block shows: on, picked, edited, copyable"
+)]
 pub struct EffectBlockView {
     /// For `ShowEffectBlock`.
     pub block: EffectBlock,
@@ -357,6 +364,8 @@ pub struct EffectBlockView {
     pub selected: bool,
     /// Changed from the keyboard's own.
     pub edited: bool,
+    /// An effect with a type of its own, which can be copied to another.
+    pub copyable: bool,
     /// Where its own sound goes besides out: for an effect with a type,
     /// the chorus and reverb its sends reach.
     pub feeds: Vec<EffectBlock>,

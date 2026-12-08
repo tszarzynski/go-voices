@@ -25,6 +25,15 @@ Each part picks its effect and sets its sends, and each effect has its own sends
 
 A part's sends scale what its sound's layers send, so turning up a part's Chorus also opens up layers that send none.
 
+## Reset and copy
+
+Right-click a block for its menu:
+
+- **Reset** puts Effect 1, 2 or 3, the chorus or the reverb back as the keyboard has it: its type, settings, controls and sends. To reset one setting, right-click its knob instead.
+- **Copy to**, on Effect 1, 2 or 3, gives another effect the same type and every setting. An effect left to the sound (**Sound's**) or off has nothing to copy.
+
+**Reset All Effects**, beside Split or Chain, puts every effect, the chorus, the reverb and the wiring back at once. Each part's choice of effect and its sends are the part's own settings, so they stay: **Reset Part** puts them back.
+
 ## Reverb and chorus
 
 The reverb and chorus are shared by every part. Click their blocks to turn them on or off and to set their level and type.

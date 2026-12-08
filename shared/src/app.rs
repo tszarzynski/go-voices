@@ -92,6 +92,9 @@ pub enum Event {
     AddPart,
     /// Take a part away: a neighbour takes over its keys.
     RemovePart(u8),
+    /// Add a copy of a part (from 0) after the others: its sound, settings,
+    /// layers and kit, on its keys. The copy is edited next.
+    DuplicatePart(u8),
     /// Silence a part (from 0), or let it sound again.
     MutePart(u8),
     /// Hear only this part (from 0), or every part again.
@@ -314,6 +317,22 @@ pub enum Event {
     },
     /// Put a setting back to the keyboard's own.
     ResetControl(Control),
+    /// Put an effect (its type, settings, controls and sends), the chorus or
+    /// the reverb back as the keyboard has it. Not a part's: those are its
+    /// own settings.
+    ResetEffect(EffectBlock),
+    /// Put every effect, the chorus, the reverb and how the effects are
+    /// wired back as the keyboard has them. The parts' own effect and sends
+    /// stay.
+    ResetEffects,
+    /// Give effect `to` effect `from`'s type and every setting, as they
+    /// are. Not from an effect left to the sound or off.
+    CopyEffect {
+        /// The effect copied.
+        from: Unit,
+        /// The effect given it.
+        to: Unit,
+    },
     /// Put back one change the Changed tab lists, whichever layer is
     /// selected.
     ResetChange(Change),
@@ -846,9 +865,10 @@ impl GoVoices {
                 model.channel = channel;
                 commit(model, sound(model, 0))
             }
-            Event::StartLayout(_) | Event::AddPart | Event::RemovePart(_) => {
-                edit_parts(model, &event)
-            }
+            Event::StartLayout(_)
+            | Event::AddPart
+            | Event::RemovePart(_)
+            | Event::DuplicatePart(_) => edit_parts(model, &event),
             Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
             Event::CopyPartSettings { from, to } => {
                 copy_part_settings(model, usize::from(from), usize::from(to))
@@ -964,6 +984,9 @@ impl GoVoices {
                 let value = model.default_value(control);
                 set_control(model, control, value)
             }
+            Event::ResetEffect(block) => reset_effect(model, block),
+            Event::ResetEffects => reset_effects(model),
+            Event::CopyEffect { from, to } => copy_effect(model, from, to),
             Event::ResetChange(change) => reset_change(model, change),
             Event::ResetEditor => reset_editor(model),
             Event::ToggleDevice { device_id } => {

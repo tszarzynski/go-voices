@@ -781,3 +781,60 @@ fn removing_the_last_part_on_the_keys_gives_them_the_part_edited() {
     shell.send(Event::RemovePart(1));
     assert_eq!(keys_only(&shell), [false]);
 }
+
+#[test]
+fn a_part_duplicates_whole_on_its_own_keys() {
+    // 88StageGrand below (part 2), its sound read, a layer changed.
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::StartLayout(Layout::Split));
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.send(Event::OpenEditor(1));
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.receive(sound_replies(2));
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Lfo1Pitch,
+        value: 10,
+    });
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 80,
+    });
+    shell.send(Event::MutePart(1));
+    shell.send(Event::EditPart(0));
+    shell.sent.clear();
+
+    shell.send(Event::DuplicatePart(1));
+    let zones = shell.view().layout.zones;
+    assert_eq!(zones.len(), 3);
+    let (grand, copy) = (&zones[1], &zones[2]);
+    assert_eq!(
+        (&copy.sound, copy.low, copy.high),
+        (&grand.sound, grand.low, grand.high)
+    );
+    assert!(copy.editing, "edited next");
+    assert!(!copy.muted, "heard");
+    assert_eq!(part_text(&mut shell, 2, Control::Level), "80");
+    shell.send(Event::ShowTab(Tab::Layers));
+    assert!(layers(&shell).cards.iter().any(|card| card.edited));
+    // Its sound and settings written to part 3.
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(contains(
+        &sent,
+        &go_keys::part_patch(3, &patch("88StageGrand"))
+    ));
+    assert!(sets(
+        &sent,
+        &go_keys::setting(Scope::Part(3), Control::Level, 80)
+    ));
+
+    // No room: nothing.
+    for _ in 0..4 {
+        shell.send(Event::AddPart);
+    }
+    shell.sent.clear();
+    shell.send(Event::DuplicatePart(0));
+    shell.send(Event::DuplicatePart(9));
+    assert_eq!(shell.view().layout.zones.len(), 7);
+    assert_eq!(shell.sent, []);
+}

@@ -842,3 +842,134 @@ fn an_effect_left_to_the_sound_that_no_part_picks_passes_the_sound_through() {
     set(&mut shell, Control::EffectType(Unit::Two), 0);
     assert!(sent_contains(&shell, &go_keys::effect_thru(Unit::Two)));
 }
+
+#[test]
+fn an_effect_copies_to_another_whole() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    set(&mut shell, Control::EffectSetting(Unit::One, 0), 120);
+    set(&mut shell, Control::EffectReverb(Unit::One), 40);
+    set(&mut shell, Control::EffectControlSource(Unit::One, 0), 1);
+    assert!(sheet(&mut shell).units[0].copyable);
+    shell.sent.clear();
+
+    shell.send(Event::CopyEffect {
+        from: Unit::One,
+        to: Unit::Keyboard,
+    });
+    let mut parameters = distortion_defaults();
+    parameters[0] = 120;
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let controls = go_keys::Controls {
+        sources: [1, 0, 0, 0],
+        ..go_keys::Controls::default()
+    };
+    let sends = go_keys::Sends {
+        chorus: 0,
+        reverb: 40,
+    };
+    assert!(contains(
+        &sent,
+        &go_keys::effect(Unit::Keyboard, Some((36, &parameters, sends, controls)))
+    ));
+    let texts = |shell: &mut Shell, unit| {
+        card(shell, unit)
+            .controls
+            .into_iter()
+            .map(|control| control.text)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        texts(&mut shell, Unit::Keyboard),
+        texts(&mut shell, Unit::One)
+    );
+    assert!(shell.saved.is_some(), "kept");
+
+    // Left to the sound: nothing to copy.
+    assert!(!sheet(&mut shell).units[1].copyable);
+    shell.sent.clear();
+    shell.send(Event::CopyEffect {
+        from: Unit::Two,
+        to: Unit::One,
+    });
+    shell.send(Event::CopyEffect {
+        from: Unit::One,
+        to: Unit::One,
+    });
+    assert_eq!(shell.sent, []);
+}
+
+#[test]
+fn an_effect_resets_whole() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::Two);
+    set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
+    set(&mut shell, Control::EffectChorus(Unit::Two), 30);
+    distortion(&mut shell, Unit::One);
+    shell.sent.clear();
+
+    shell.send(Event::ResetEffect(EffectBlock::Unit(Unit::Two)));
+    // Back to the sound's own; no part through it, so it passes the sound.
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(contains(&sent, &go_keys::effect(Unit::Two, None)));
+    let effects = sheet(&mut shell);
+    assert!(!effects.units[1].edited);
+    assert_eq!(effects.units[1].summary, "Sound's");
+    assert!(effects.units[0].edited, "Effect 1 as it was");
+    assert!(shell.saved.is_some(), "kept");
+}
+
+#[test]
+fn the_chorus_and_reverb_reset_whole() {
+    let mut shell = Shell::connected();
+    set(&mut shell, Control::ReverbLevel, 20);
+    set(&mut shell, Control::ReverbTime, 99);
+    set(&mut shell, Control::ChorusLevel, 20);
+    shell.sent.clear();
+
+    shell.send(Event::ResetEffect(EffectBlock::Reverb));
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let level = Control::ReverbLevel.default(Scope::Keyboard);
+    assert!(sets(
+        &sent,
+        &go_keys::setting(Scope::Keyboard, Control::ReverbLevel, level)
+    ));
+    let effects = sheet(&mut shell);
+    assert!(!effects.sends[1].edited);
+    assert!(effects.sends[0].edited, "the chorus as it was");
+}
+
+#[test]
+fn every_effect_resets_at_once() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    distortion(&mut shell, Unit::Keyboard);
+    set(&mut shell, Control::ChorusLevel, 20);
+    set(&mut shell, Control::EffectChain, 10);
+    set(&mut shell, Control::ReverbSend, 90);
+    assert!(sheet(&mut shell).edited);
+    shell.sent.clear();
+
+    shell.send(Event::ResetEffects);
+    let effects = sheet(&mut shell);
+    assert!(!effects.edited);
+    assert!(!effects.chained);
+    assert!(
+        effects
+            .units
+            .iter()
+            .chain(&effects.sends)
+            .all(|block| !block.edited)
+    );
+    assert!(!effects.keyboard.edited);
+    // A part's sends are its own: Reset Part puts them back.
+    assert_eq!(
+        effect_text(&mut shell, EffectBlock::Part(0), Control::ReverbSend),
+        "90"
+    );
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(
+        contains(&sent, &go_keys::effect(Unit::Keyboard, None)),
+        "written off"
+    );
+}

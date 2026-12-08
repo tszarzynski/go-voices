@@ -8,6 +8,7 @@
 //! `SYS_CTRL_MODEL`).
 
 use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
+use core::iter;
 
 use facet::Facet;
 use serde::{Deserialize, Serialize};
@@ -767,6 +768,38 @@ impl Control {
             | Self::EffectControlAmount(..) => Encoding::Signed,
             _ => Encoding::Byte,
         }
+    }
+
+    /// Effect `unit`'s every setting, with `settings` its type has: the
+    /// type, its own settings, its controls, then its sends. In the same
+    /// order for each effect, so one copies to another.
+    pub fn of_effect(unit: Unit, settings: usize) -> impl Iterator<Item = Self> {
+        iter::once(Self::EffectType(unit))
+            .chain(
+                (0..settings)
+                    .map(move |n| Self::EffectSetting(unit, u8::try_from(n).unwrap_or_default())),
+            )
+            .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
+                [
+                    Self::EffectControlSource(unit, n),
+                    Self::EffectControlTarget(unit, n),
+                    Self::EffectControlAmount(unit, n),
+                ]
+            }))
+            .chain([Self::EffectReverb(unit), Self::EffectChorus(unit)])
+    }
+
+    /// The chorus's or reverb's settings, for its block; none for another.
+    #[must_use]
+    pub fn send_group(block: EffectBlock) -> Option<&'static Group> {
+        let title = match block {
+            EffectBlock::Chorus => "Chorus",
+            EffectBlock::Reverb => "Reverb",
+            _ => return None,
+        };
+        Self::KEYBOARD_GROUPS
+            .iter()
+            .find(|group| group.title == title)
     }
 
     /// Whether it's one of effect `unit`'s settings that mean something

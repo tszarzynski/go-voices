@@ -183,17 +183,34 @@ pub fn add(model: &mut Model) -> bool {
     if !can_add(model) {
         return false;
     }
-    let index = model.parts.len();
-    let route = model.part_value(model.editing(), Control::Effect);
-    let mut new = model.parts[model.editing()].clone();
+    let new = copy(model, model.editing());
     new.play_every_key();
+    new.midi_only = false;
+    true
+}
+
+/// Adds a copy of part `index` after the others: its sound, settings,
+/// layers and kit, on its keys, heard. It's then the part edited. False
+/// with no room, or no such part.
+pub fn duplicate(model: &mut Model, index: usize) -> bool {
+    if !can_add(model) || index >= model.parts.len() {
+        return false;
+    }
+    copy(model, index);
+    true
+}
+
+/// Part `index` copied after the others, heard, and edited next.
+fn copy(model: &mut Model, index: usize) -> &mut Part {
+    let at = model.parts.len();
+    let route = model.part_value(index, Control::Effect);
+    let mut new = model.parts[index].clone();
     new.muted = false;
     new.soloed = false;
-    new.midi_only = false;
     model.parts.push(new);
-    keep_route(model, index, route);
-    model.editing = index;
-    true
+    keep_route(model, at, route);
+    model.editing = at;
+    &mut model.parts[at]
 }
 
 /// Takes part `index` away. A neighbour it touched takes over its keys;

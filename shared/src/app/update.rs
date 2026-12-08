@@ -33,6 +33,11 @@ pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Ev
             bytes.extend(effect_sources(model));
             bytes.extend(parts::zones(model));
         }
+        Event::DuplicatePart(part) if parts::duplicate(model, usize::from(part)) => {
+            bytes.extend(whole_part(model, model.editing()));
+            bytes.extend(effect_sources(model));
+            bytes.extend(parts::zones(model));
+        }
         Event::RemovePart(part) if parts::remove(model, usize::from(part)) => {
             bytes.extend(everything(model));
         }
@@ -198,6 +203,86 @@ fn as_made(model: &Model, index: usize) -> Vec<u8> {
         Control::Octave.default(parts::scope(index)),
     ));
     bytes
+}
+
+/// Puts an effect, the chorus or the reverb back as the keyboard has it.
+pub(super) fn reset_effect(model: &mut Model, block: EffectBlock) -> Command<Effect, Event> {
+    if matches!(block, EffectBlock::Part(_)) {
+        return Command::done();
+    }
+    let bytes = reset_block(model, block);
+    commit(model, bytes)
+}
+
+/// Puts every effect, the chorus, the reverb and the wiring back as the
+/// keyboard has them.
+pub(super) fn reset_effects(model: &mut Model) -> Command<Effect, Event> {
+    let chain = Control::EffectChain;
+    model.system.remove(&chain);
+    model.touched.insert(chain);
+    let mut bytes = go_keys::settings(
+        Scope::Keyboard,
+        &Edits::from([(chain, model.default_value(chain))]),
+    );
+    for block in [EffectBlock::Chorus, EffectBlock::Reverb]
+        .into_iter()
+        .chain(Unit::ALL.map(EffectBlock::Unit))
+    {
+        bytes.extend(reset_block(model, block));
+    }
+    // Rewired: where each effect takes its sound and controls from.
+    bytes.extend(effect_sources(model));
+    commit(model, bytes)
+}
+
+/// Puts `block` back, and what writes it.
+fn reset_block(model: &mut Model, block: EffectBlock) -> Vec<u8> {
+    if let EffectBlock::Unit(unit) = block {
+        model
+            .system
+            .retain(|&control, _| control.target() != Target::Effect(unit));
+        model.touched.insert(Control::EffectType(unit));
+        return effect_unit(model, unit);
+    }
+    let Some(group) = Control::send_group(block) else {
+        return Vec::new();
+    };
+    let defaults: Edits = group
+        .controls
+        .iter()
+        .map(|&control| (control, model.default_value(control)))
+        .collect();
+    model
+        .system
+        .retain(|control, _| !defaults.contains_key(control));
+    model.touched.extend(defaults.keys());
+    let mut bytes = go_keys::settings(Scope::Keyboard, &defaults);
+    // The type back may be the first part's sound's again.
+    bytes.extend(outgoing::shared_sources(model, false));
+    bytes
+}
+
+/// Gives effect `to` effect `from`'s type and every setting, as they are.
+pub(super) fn copy_effect(model: &mut Model, from: Unit, to: Unit) -> Command<Effect, Event> {
+    let Some(kind) = model.effect(from).filter(|_| from != to) else {
+        return Command::done();
+    };
+    let values: Vec<(Control, i16)> = Control::of_effect(from, kind.settings.len())
+        .zip(Control::of_effect(to, kind.settings.len()))
+        .map(|(of, control)| (control, model.value(of)))
+        .collect();
+    model
+        .system
+        .retain(|&control, _| control.target() != Target::Effect(to));
+    // The type first: its settings' defaults are its own.
+    for (control, value) in values {
+        if value != model.default_value(control) {
+            model.system.insert(control, value);
+        }
+    }
+    model.touched.insert(Control::EffectType(to));
+    let bytes = effect_unit(model, to);
+    commit(model, bytes)
 }
 
 /// Puts back one change the Changed tab lists.

@@ -23,7 +23,7 @@ struct ZoneMap: View {
         VStack(spacing: GoKeys.gap) {
             ForEach(layout.zones, id: \.part) { zone in
                 ZoneLane(zone: zone, current: zone.editing ? current : nil, others: layout.zones.filter { $0.part != zone.part },
-                         editorOpen: editorOpen, keyboard: keyboard, send: send)
+                         canAdd: layout.canAdd, editorOpen: editorOpen, keyboard: keyboard, send: send)
             }
             if layout.canAdd {
                 AddPartLane(send: send)
@@ -105,6 +105,8 @@ struct ZoneLane: View {
     let current: CurrentView?
     /// The other parts, to copy its settings to.
     let others: [ZoneView]
+    /// Room for another part, to duplicate this one.
+    let canAdd: Bool
     let editorOpen: Bool
     let keyboard: KeyAxis
     let send: (Event) -> Void
@@ -148,6 +150,8 @@ struct ZoneLane: View {
                 }
                 .disabled(!zone.midiOnly && !zone.canMidiOnly)
             }
+            Button("Duplicate \(zone.title)") { send(.duplicatePart(zone.part)) }
+                .disabled(!canAdd)
             copyMenu
             if let remove = zone.remove {
                 Button(remove, role: .destructive) { send(.removePart(zone.part)) }
@@ -165,6 +169,9 @@ struct ZoneLane: View {
             send(.midiOnlyPart(zone.part))
         }
         .accessibilityActions {
+            if canAdd {
+                Button("Duplicate \(zone.title)") { send(.duplicatePart(zone.part)) }
+            }
             ForEach(others, id: \.part) { other in
                 Button("Copy Settings to \(name(other))") { copy(to: other) }
             }

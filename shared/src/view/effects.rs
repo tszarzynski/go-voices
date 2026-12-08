@@ -34,17 +34,28 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
         })
         .collect::<Vec<_>>()
         .join("; ");
+    let units: Vec<EffectBlockView> = [Unit::One, Unit::Two]
+        .map(|unit| unit_view(model, unit))
+        .into();
+    let keyboard = unit_view(model, Unit::Keyboard);
+    let sends: Vec<EffectBlockView> = [EffectBlock::Chorus, EffectBlock::Reverb]
+        .map(|block| send_view(model, block))
+        .into();
+    let chain = Control::EffectChain;
+    let edited = units
+        .iter()
+        .chain(&sends)
+        .chain([&keyboard])
+        .any(|block| block.edited)
+        || model.value(chain) != model.default_value(chain);
     EffectsView {
-        units: [Unit::One, Unit::Two]
-            .map(|unit| unit_view(model, unit))
-            .into(),
-        keyboard: unit_view(model, Unit::Keyboard),
-        chain: control_view(model, Control::EffectChain),
+        units,
+        keyboard,
+        chain: control_view(model, chain),
         chained: model.chained(),
-        sends: [EffectBlock::Chorus, EffectBlock::Reverb]
-            .map(|block| send_view(model, block))
-            .into(),
+        sends,
         groups: picked_groups(model),
+        edited,
         flow,
         parts,
     }
@@ -174,17 +185,11 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
             _ => reached,
         },
         selected: model.effect_block == block,
-        edited: iter::once(kind)
-            .chain((0..settings).map(|n| setting(unit, n)))
-            .chain((0..EFFECT_CONTROLS).flat_map(|n| {
-                [
-                    Control::EffectControlSource(unit, n),
-                    Control::EffectControlTarget(unit, n),
-                    Control::EffectControlAmount(unit, n),
-                ]
-            }))
-            .chain(effect_sends(unit).map(|(_, control)| control))
+        edited: Control::of_effect(unit, settings)
             .any(|control| model.value(control) != model.default_value(control)),
+        // An effect with its own type: one left to the sound, or off, has
+        // nothing to give another.
+        copyable: model.effect(unit).is_some(),
         feeds,
     }
 }
@@ -227,21 +232,14 @@ fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
             .controls
             .iter()
             .any(|&control| model.value(control) != model.default_value(control)),
+        copyable: false,
         feeds: Vec::new(),
     }
 }
 
 /// The chorus's or reverb's settings.
 fn send_group(block: EffectBlock) -> &'static Group {
-    let title = if block == EffectBlock::Chorus {
-        "Chorus"
-    } else {
-        "Reverb"
-    };
-    Control::KEYBOARD_GROUPS
-        .iter()
-        .find(|group| group.title == title)
-        .unwrap_or(&Control::KEYBOARD_GROUPS[0])
+    Control::send_group(block).unwrap_or(&Control::KEYBOARD_GROUPS[0])
 }
 
 /// The section of a type's steps, drawn as bars.
