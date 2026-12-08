@@ -8,7 +8,9 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 2. **Keyboard keys** (built 8 December 2026, to try): 1–8 launch scenes; ↑ ↓ select a part; ← → move a clip cursor on it (drawn lighter), Return launches that clip (records into it if empty), ⌫ clears it; R record, S stop the part, ⇧S Stop All, M mute, I MIDI only, G granular, Esc deselect. O overdub.
 3. **Launch quantise** (built 8 December 2026): "Launch ½ 1 2 bar" in the header; kept with the song.
 4. **Record from the GO:KEYS:** a source for each track, P-6 or GO:KEYS. The GO:KEYS sends what's played on each part's channel, so a track records its own part. Notes arrive late over Bluetooth, so an input delay (about 10 ms to start, by ear) moves them back onto the beat.
-5. **Live effects, on screen and keys:** held for as long as they're pressed. Repeat (the loops stutter on the last ⅛ or ¼ beat), Drop (only the drums play), Filter (if the GO:KEYS' cutoff follows CC 74, to be checked).
+5. **One-shot clips (fills):** a clip set to play once plays to its end, then its part goes back to the clip it was playing (or stops, if none). Set per clip from its right-click menu, shown on the slot.
+10. **Quantise a clip:** right-click → *Quantise* snaps its notes to the nearest 1/16, keeping each note's length; Undo puts them back. Maybe later: quantise as it records.
+11. **Double a clip:** right-click → *Double* makes a 1-bar clip 2 bars (2 → 4, 4 → 8) with its notes twice, so the second half can be overdubbed or changed: a loop that varies.
 9. **Send a clip to the P-6's pattern** (idea): if the P-6's real-time recording takes notes over MIDI, the app could play a clip into it. A probe would tell.
 
 ## Keeping and setting up
@@ -29,6 +31,7 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 - **Stopping a recording** (Stop, a scene, another clip on its track): kept if it's done by the next launch point, else thrown away; Record again always throws it away. Reviewed 8 December 2026.
 - **Tempo:** while the P-6 is connected the keyboard's Tempo is the P-6's, held to whole beats a minute (it moves once the P-6's is 0.8 away), sent at a bar's start, not kept in presets.
+- **Live effects** (Repeat, Drop, Filter) dropped, 8 December 2026: the GO:KEYS goes through the P-6's mix in, so its filter and effects already do this, and the rest felt gimmicky.
 - **P-6 Keyboard mode** records already: its pads send notes on the granular channel. A drum kit on a part, played from Keyboard mode, is the drum machine.
 - **The P-6's pads** aren't used: they always sound (unless turned to level 0 on the P-6, which still sends notes), and the looper can't silence them.
 - **The P-6's CTRL knobs** send nothing in playing mode.
