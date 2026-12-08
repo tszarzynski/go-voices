@@ -63,13 +63,18 @@ impl Shell {
 
     /// The P-6 sends these bytes, arrived at `at_us`.
     fn p6_sends(&mut self, at_us: u64, bytes: &[u8]) {
-        let mut connect = self.connects.remove("p6").expect("connected");
+        self.device_sends("p6", at_us, bytes);
+    }
+
+    /// A device sends these bytes, arrived at `at_us`.
+    fn device_sends(&mut self, id: &str, at_us: u64, bytes: &[u8]) {
+        let mut connect = self.connects.remove(id).expect("connected");
         let item = Connection::Stamped {
             at_us,
             data: WireData::Midi1(bytes.to_vec()),
         };
         let effects = self.core.resolve(&mut connect, item).unwrap();
-        self.connects.insert("p6".into(), connect);
+        self.connects.insert(id.into(), connect);
         self.handle(effects);
     }
 
@@ -403,4 +408,31 @@ fn a_one_shot_is_kept_with_the_song() {
     shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
     let json = shell.saved.clone().unwrap().to_json();
     assert!(!json.contains("\"once\""), "left out unless set");
+}
+
+#[test]
+fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::FromKeys(1)));
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    assert!(shell.view().looper.tracks[1].from_keys);
+    assert_eq!(shell.view().looper.input_delay_ms, 10);
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    // Played on part 2 at tick 12, come 10 ms late.
+    shell.device_sends("go", at(12) + 10_000, &[0x91, 64, 90]);
+    shell.device_sends("go", at(24) + 10_000, &[0x81, 64, 0]);
+    shell.timed.clear();
+    // Played back from tick 96: its note at 108.
+    shell.ticks(1, 110);
+    let song = shell.saved.clone().unwrap().setup.song;
+    assert!(song.tracks[1].from_keys);
+    assert_eq!(song.tracks[1].clips[0].notes, [(12, 64, 90), (24, 64, 0)]);
+    // Played back on part 2, as any loop.
+    assert!(
+        shell
+            .timed
+            .iter()
+            .any(|(d, _, b)| d == "go" && b == &vec![0x91, 64, 90])
+    );
 }

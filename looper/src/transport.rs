@@ -140,8 +140,13 @@ impl Transport {
             return Some(0);
         };
         let tick = self.tick_us().max(1);
-        let ahead = (now_us.saturating_sub(at) + tick / 2) / tick;
-        Some(position + u32::try_from(ahead).unwrap_or(u32::MAX - position))
+        // Before the last tick too: a note stamped late, moved back.
+        let ticks = |us: u64| u32::try_from((us + tick / 2) / tick).unwrap_or(u32::MAX);
+        Some(if now_us >= at {
+            position.saturating_add(ticks(now_us - at))
+        } else {
+            position.saturating_sub(ticks(at - now_us))
+        })
     }
 
     /// When the tick at `position` is due, from the last tick and the tempo.
@@ -187,6 +192,17 @@ mod tests {
         transport.clock(1_000_000);
         assert_eq!(transport.position_at(1_000_000 + TICK / 3), Some(0));
         assert_eq!(transport.position_at(1_000_000 + TICK * 2 / 3), Some(1));
+    }
+
+    #[test]
+    fn a_time_before_the_last_tick_counts_back() {
+        let mut transport = Transport::new();
+        transport.start();
+        (0..=20).for_each(|i| _ = transport.clock(1_000_000 + i * TICK));
+        let at = |tick: u64| 1_000_000 + tick * TICK;
+        assert_eq!(transport.position_at(at(18) + 100), Some(18));
+        assert_eq!(transport.position_at(at(21) + 100), Some(21));
+        assert_eq!(transport.position_at(0), Some(0));
     }
 
     #[test]

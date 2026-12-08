@@ -69,6 +69,8 @@ pub struct Kept {
     pub muted: bool,
     /// Whether it only takes the P-6's notes to record.
     pub midi_only: bool,
+    /// Whether it records the GO:KEYS' part instead of the P-6.
+    pub from_keys: bool,
     /// Its clips, scene 1's first ([`Clip::with_notes`]).
     pub clips: Vec<Clip>,
 }
@@ -87,6 +89,10 @@ pub struct Looper {
     /// Whether each track only takes the P-6's notes to record, not
     /// playing them live.
     midi_only: [bool; TRACKS],
+    /// Tracks that record the GO:KEYS' own part, not the P-6.
+    from_keys: [bool; TRACKS],
+    /// How late the GO:KEYS' notes come, taken off when they're recorded.
+    input_delay_us: u64,
     /// Launch quantise: what's asked happens at the next multiple of
     /// this, in ticks.
     quantum: u32,
@@ -148,6 +154,8 @@ impl Looper {
             back_to: [None; TRACKS],
             muted: [false; TRACKS],
             midi_only: [false; TRACKS],
+            from_keys: [false; TRACKS],
+            input_delay_us: 0,
             quantum: TICKS_PER_BAR,
             revision: 0,
             selected: None,
@@ -203,6 +211,7 @@ impl Looper {
             level: self.level,
             granular: self.granular,
             latency_us: self.latency_us,
+            input_delay_us: self.input_delay_us,
             given_to: self.given_to,
             horizon_us: self.horizon_us,
             live: self.live,
@@ -218,6 +227,7 @@ impl Looper {
             };
             self.muted[track] = kept.muted;
             self.midi_only[track] = kept.midi_only;
+            self.from_keys[track] = kept.from_keys;
             for (slot, clip) in self.clips[track].iter_mut().zip(kept.clips) {
                 *slot = clip;
                 slot.set_muted(kept.muted);
@@ -255,6 +265,58 @@ impl Looper {
             out.extend(let_go(core::mem::take(held), now_us, track));
         }
         self.changed();
+    }
+
+    /// Whether a track records the GO:KEYS' part, not the P-6.
+    #[must_use]
+    pub fn from_keys(&self, track: usize) -> bool {
+        self.from_keys.get(track).copied().unwrap_or(false)
+    }
+
+    /// Makes a track record what's played on its part of the GO:KEYS (the
+    /// keyboard sounds it itself), not the P-6, or the P-6 again; live
+    /// notes from the P-6 it holds are let go.
+    pub fn set_from_keys(&mut self, track: usize, on: bool, now_us: u64, out: &mut Vec<Out>) {
+        let (Some(f), Some(held)) = (self.from_keys.get_mut(track), self.live.get_mut(track))
+        else {
+            return;
+        };
+        *f = on;
+        out.extend(let_go(core::mem::take(held), now_us, track));
+        self.changed();
+    }
+
+    /// Records the GO:KEYS' notes this much earlier than they came, for
+    /// the Bluetooth delay.
+    pub const fn set_input_delay_us(&mut self, delay_us: u64) {
+        self.input_delay_us = delay_us;
+    }
+
+    /// A message from the GO:KEYS, arrived at `now_us`: a note played on
+    /// a part whose track records the keyboard is recorded on its clips
+    /// recording or overdubbing. Nothing's sent: the keyboard sounds it.
+    pub fn receive_keys(&mut self, bytes: &[u8], now_us: u64) {
+        let [status, key, velocity] = *bytes else {
+            return;
+        };
+        let velocity = match status & 0xF0 {
+            0x90 => velocity & 0x7F,
+            0x80 => 0,
+            _ => return,
+        };
+        let track = usize::from(status & 0x0F);
+        if !self.from_keys(track) {
+            return;
+        }
+        let Some(position) = self
+            .transport
+            .position_at(now_us.saturating_sub(self.input_delay_us))
+        else {
+            return;
+        };
+        for clip in &mut self.clips[track] {
+            clip.record(position, key & 0x7F, velocity);
+        }
     }
 
     /// Whether a track is muted.
@@ -314,7 +376,8 @@ impl Looper {
     /// isn't heard twice; none leaves it as it is.
     pub fn select(&mut self, track: Option<usize>, now_us: u64, out: &mut Vec<Out>) {
         self.selected = track.filter(|&t| t < TRACKS);
-        if self.selected.is_some() {
+        // A track recording the GO:KEYS doesn't play the P-6's notes.
+        if self.selected.is_some_and(|t| !self.from_keys[t]) {
             self.set_granular(false, now_us, out);
         }
     }
@@ -615,6 +678,9 @@ impl Looper {
         }
         let position = self.transport.position_at(now_us);
         for (track, clips) in self.clips.iter_mut().enumerate() {
+            if self.from_keys[track] {
+                continue;
+            }
             let recording = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Recording { .. }) || c.overdub());
@@ -1088,6 +1154,37 @@ mod tests {
     }
 
     #[test]
+    fn a_track_from_the_keys_records_its_part_moved_back_by_the_input_delay() {
+        let mut rig = Rig::new();
+        rig.looper.set_from_keys(1, true, rig.now, &mut rig.out);
+        rig.looper.set_input_delay_us(10_000);
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        assert!(rig.looper.granular(), "the P-6's sound stays");
+        rig.looper.arm(1);
+        rig.start();
+        rig.to(11);
+        // Played at tick 12, come 10 ms late; part 2 is channel 2.
+        let late = rig.time_of(12) + 10_000;
+        rig.looper.receive_keys(&[0x91, 64, 90], late);
+        // The P-6's notes and other parts' aren't recorded here.
+        rig.send(&[0x93, 60, 100]);
+        rig.looper.receive_keys(&[0x92, 67, 90], late);
+        rig.to(24);
+        rig.looper.receive_keys(&[0x81, 64, 0], rig.now);
+        rig.to(96);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!(clip.state(), State::Playing);
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(12, 64, 90), (24, 64, 0)]
+        );
+        assert!(
+            rig.keys().iter().all(|(_, b)| b[1] != 60),
+            "the P-6's note isn't played on it"
+        );
+    }
+
+    #[test]
     fn with_half_a_bar_quantise_a_clip_launched_starts_at_the_next_half_bar() {
         let mut rig = two_clips();
         rig.looper.set_quantum(48);
@@ -1121,6 +1218,7 @@ mod tests {
                     bars: 2,
                     muted: false,
                     midi_only: true,
+                    from_keys: false,
                     clips: kept,
                 },
             ],

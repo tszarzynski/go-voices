@@ -68,7 +68,8 @@ struct LooperWindow: View {
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
     /// records, O overdubs, D doubles the clip, F makes it a one-shot (a
-    /// fill), Q quantises it (or undoes that), S stops the part (⇧S all), M
+    /// fill), Q quantises it (or undoes that), K records the part from the
+    /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = looper.selected
@@ -118,6 +119,7 @@ struct LooperWindow: View {
         case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
         case "f": return loop(.playOnce(track: selected, scene: UInt8(cursor)))
         case "q": return loop(.quantise(track: selected, scene: UInt8(cursor)))
+        case "k": return loop(.fromKeys(selected))
         default: return .ignored
         }
     }
@@ -147,6 +149,17 @@ private struct LooperHeader: View, Equatable {
             }
             .fixedSize()
             .help(tip("How early loop notes go, for the Bluetooth delay.", "Raise it if loops lag the P-6, lower it if they rush."))
+            Stepper(
+                onIncrement: { send(.loop(.setInputDelay(looper.inputDelayMs &+ 1))) },
+                onDecrement: { send(.loop(.setInputDelay(looper.inputDelayMs > 0 ? looper.inputDelayMs - 1 : 0))) }
+            ) {
+                Text("Keys in \(looper.inputDelayMs) ms").goKeys(.readout, color: GoKeys.dim)
+            }
+            .fixedSize()
+            .help(tip(
+                "How late the GO:KEYS' notes come: parts recording the keys are recorded that much earlier.",
+                "Raise it if what you record from the keys plays back late, lower it if early."
+            ))
         }
     }
 
@@ -423,6 +436,7 @@ private struct TrackLane: View, Equatable {
             HStack(spacing: GoKeys.gap) {
                 Text(state).goKeys(.readout, color: pad.dim).lineLimit(1).allowsHitTesting(false)
                 Spacer(minLength: 0)
+                sourcePicker
                 lengthPicker
             }
         }
@@ -440,8 +454,34 @@ private struct TrackLane: View, Equatable {
             if let category = zone?.category, !category.isEmpty {
                 Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
             }
+            if track.fromKeys {
+                Image(systemName: "pianokeys").font(.system(size: GoKeys.t(11))).foregroundStyle(pad.dim)
+            }
         }
         .allowsHitTesting(false)
+    }
+
+    /// What it records: the P-6, or its own part played on the GO:KEYS.
+    private var sourcePicker: some View {
+        HStack(spacing: 0) {
+            ForEach([(false, "P-6"), (true, "Keys")], id: \.0) { fromKeys, label in
+                Button {
+                    if track.fromKeys != fromKeys { send(.loop(.fromKeys(part))) }
+                } label: {
+                    Text(label)
+                        .goKeys(.readout, color: track.fromKeys == fromKeys ? pad.text : pad.dim)
+                        .padding(.horizontal, GoKeys.tight)
+                        .frame(height: GoKeys.s(18))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+            }
+        }
+        .help(tip(
+            "What it records: the P-6, or this part played on the GO:KEYS (which sounds it itself).",
+            "Click P-6 or Keys, or press K."
+        ))
     }
 
     /// Record, Stop and Mute: round on the selected lane, icons on others.
@@ -451,6 +491,8 @@ private struct TrackLane: View, Equatable {
         HStack(spacing: GoKeys.gap) {
             if selected {
                 round(Self.midi, on: track.midiOnly) { send(.loop(.midiOnly(part))) }
+                    .opacity(track.fromKeys ? GoKeys.disabled : 1)
+                    .disabled(track.fromKeys)
                     .help(midiTip)
                 round(recording ? "record.circle.fill" : "record.circle", on: recording) {
                     send(.loop(.recordClip(track: part, scene: UInt8(cursor ?? 0))))
@@ -468,6 +510,8 @@ private struct TrackLane: View, Equatable {
                     .help(muteTip)
             } else {
                 icon(Self.midi, lit: track.midiOnly) { send(.loop(.midiOnly(part))) }
+                    .opacity(track.fromKeys ? GoKeys.disabled : 1)
+                    .disabled(track.fromKeys)
                     .help(midiTip)
                 icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                     send(.loop(.record(part)))

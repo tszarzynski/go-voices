@@ -119,6 +119,12 @@ pub enum LoopEvent {
     /// Send loop notes this many milliseconds early, for the Bluetooth
     /// delay, up to [`MOST_DELAY_MS`].
     SetDelay(u8),
+    /// Record the track's part of the GO:KEYS instead of the P-6, or the
+    /// P-6 again.
+    FromKeys(u8),
+    /// Record the GO:KEYS' notes this many milliseconds earlier than they
+    /// come, for the Bluetooth delay, up to [`MOST_DELAY_MS`].
+    SetInputDelay(u8),
 }
 
 /// What a clip, or a track, is doing.
@@ -182,6 +188,8 @@ pub struct TrackView {
     /// Whether it takes the P-6's notes only to record, not playing them
     /// live.
     pub midi_only: bool,
+    /// Whether it records its part of the GO:KEYS, not the P-6.
+    pub from_keys: bool,
     /// Its clips, scene 1's first.
     pub clips: Vec<ClipView>,
 }
@@ -224,6 +232,9 @@ pub struct LooperView {
     pub granular: bool,
     /// How early loop notes go, in milliseconds.
     pub delay_ms: u8,
+    /// How late the GO:KEYS' notes come, in milliseconds: they're
+    /// recorded that much earlier.
+    pub input_delay_ms: u8,
     /// The track the P-6 plays live, from 0.
     pub selected: Option<u8>,
     /// The tracks, part 1's first.
@@ -262,6 +273,14 @@ pub(super) fn not_p6(model: &Model) -> Vec<String> {
     model.keyboard_links()
 }
 
+/// What a GO:KEYS sent, arrived at `at_us`: notes played on a part whose
+/// track records the keyboard.
+pub(super) fn from_keys(model: &mut Model, bytes: &[u8], at_us: u64) {
+    for message in split(bytes) {
+        model.looper.receive_keys(&message, at_us);
+    }
+}
+
 /// Sends what the looper gave, each at its time.
 fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
     if out.is_empty() {
@@ -284,6 +303,7 @@ fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
 pub(super) fn new_looper() -> Looper {
     let mut looper = Looper::new();
     looper.set_latency_us(u64::from(LOOP_DELAY_MS) * 1_000);
+    looper.set_input_delay_us(u64::from(LOOP_DELAY_MS) * 1_000);
     looper
 }
 
@@ -432,6 +452,14 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             model.loop_delay_ms = ms.min(MOST_DELAY_MS);
             looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
         }
+        LoopEvent::FromKeys(track) => {
+            let track = usize::from(track);
+            looper.set_from_keys(track, !looper.from_keys(track), 0, &mut out);
+        }
+        LoopEvent::SetInputDelay(ms) => {
+            model.loop_input_delay_ms = ms.min(MOST_DELAY_MS);
+            looper.set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
+        }
     }
     let keep = if kept || model.looper.revision() != revision {
         keep(model)
@@ -474,6 +502,7 @@ pub fn song(model: &Model) -> Song {
                 bars: looper.bars(track),
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
+                from_keys: looper.from_keys(track),
                 clips,
             }
         })
@@ -513,6 +542,7 @@ pub fn load(model: &mut Model, song: &Song) {
         bars: t.bars,
         muted: t.muted,
         midi_only: t.midi_only,
+        from_keys: t.from_keys,
         clips: t
             .clips
             .iter()
@@ -591,6 +621,7 @@ pub fn view(model: &Model) -> LooperView {
                 bars: looper.bars(track),
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
+                from_keys: looper.from_keys(track),
                 clips,
             }
         })
@@ -614,6 +645,7 @@ pub fn view(model: &Model) -> LooperView {
             .collect(),
         granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
+        input_delay_ms: model.loop_input_delay_ms,
         selected: looper.selected().and_then(|track| u8::try_from(track).ok()),
         tracks,
     }

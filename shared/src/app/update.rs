@@ -1003,8 +1003,14 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 }
             }
             Notice::Bytes {
-                device_id, bytes, ..
+                device_id,
+                bytes,
+                at_us,
             } => {
+                // Played on a part a looper track records.
+                if let Some(at_us) = *at_us {
+                    loops::from_keys(model, bytes, at_us);
+                }
                 // Not one set here since it was asked: the answer is older.
                 for (control, value) in go_keys::preferences(bytes) {
                     if !model.own_set.contains(&control) {

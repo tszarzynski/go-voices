@@ -122,6 +122,9 @@ pub struct TrackSong {
     /// Whether it only takes the P-6's notes to record.
     #[serde_as(as = "DefaultOnError")]
     pub midi_only: bool,
+    /// Whether it records its part of the GO:KEYS, not the P-6.
+    #[serde_as(as = "DefaultOnError")]
+    pub from_keys: bool,
     /// Its clips, scene 1's first. Trailing empty ones are left out.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub clips: Vec<ClipSong>,
@@ -133,6 +136,7 @@ impl Default for TrackSong {
             bars: 1,
             muted: false,
             midi_only: false,
+            from_keys: false,
             clips: Vec::new(),
         }
     }

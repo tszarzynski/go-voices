@@ -572,6 +572,8 @@ pub struct Model {
     pub(crate) tempo_sent: Option<i16>,
     /// How early loop notes go, in milliseconds.
     pub(crate) loop_delay_ms: u8,
+    /// How late the GO:KEYS' notes come to the looper, in milliseconds.
+    pub(crate) loop_input_delay_ms: u8,
 }
 
 impl Default for Model {
@@ -631,6 +633,7 @@ impl Default for Model {
             p6_tempo: None,
             tempo_sent: None,
             loop_delay_ms: LOOP_DELAY_MS,
+            loop_input_delay_ms: LOOP_DELAY_MS,
         }
     }
 }
