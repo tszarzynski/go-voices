@@ -22,7 +22,7 @@ pub mod transport;
 
 use alloc::vec::Vec;
 
-use clip::{Clip, State, bit, offs};
+use clip::{Clip, Played, State, bit, offs};
 use transport::{TICKS_PER_BAR, Transport};
 
 /// Tracks, one for each GO:KEYS part from 1: Loop Mix owns 8, 9 and 11–16.
@@ -80,6 +80,8 @@ pub struct Looper {
     clips: [[Clip; SCENES]; TRACKS],
     /// Each track's length for its next recording, in bars.
     bars: [u8; TRACKS],
+    /// The clip each track goes back to once its one-shot has played.
+    back_to: [Option<usize>; TRACKS],
     /// Whether each track is muted.
     muted: [bool; TRACKS],
     /// Whether each track only takes the P-6's notes to record, not
@@ -143,6 +145,7 @@ impl Looper {
             transport: Transport::new(),
             clips: core::array::from_fn(|_| core::array::from_fn(|_| Clip::new())),
             bars: [1; TRACKS],
+            back_to: [None; TRACKS],
             muted: [false; TRACKS],
             midi_only: [false; TRACKS],
             quantum: TICKS_PER_BAR,
@@ -396,7 +399,21 @@ impl Looper {
     /// A clip slot clicked: its loop plays from the next bar; empty, it
     /// records from the next bar; armed or recording, that's cancelled.
     /// Playing, it plays on.
+    /// A one-shot plays through once, then the track goes back to the clip
+    /// that played (or was about to), if any.
     pub fn launch(&mut self, track: usize, scene: usize) {
+        let back = self.clips.get(track).and_then(|clips| {
+            let playing = || {
+                clips
+                    .iter()
+                    .position(|c| matches!(c.state(), State::Playing | State::Queued))
+            };
+            clips
+                .get(scene)
+                .filter(|c| c.once())
+                .and_then(|_| self.back_to[track].or_else(playing))
+                .filter(|&back| back != scene)
+        });
         self.change(track, scene, |clip, bars, position| match clip.state() {
             State::Stopped | State::Queued | State::Ending => clip.queue(),
             State::Empty => {
@@ -406,6 +423,21 @@ impl Looper {
             State::Armed { .. } | State::Recording { .. } => clip.arm(position),
             State::Playing => {}
         });
+        if let Some(b) = self.back_to.get_mut(track) {
+            *b = back;
+        }
+    }
+
+    /// Makes a clip a one-shot, or a loop again.
+    pub fn set_once(&mut self, track: usize, scene: usize, once: bool) {
+        if self
+            .clips
+            .get_mut(track)
+            .and_then(|c| c.get_mut(scene))
+            .is_some_and(|c| c.set_once(once))
+        {
+            self.changed();
+        }
     }
 
     /// Does `what` to a clip, given its track's length for recordings; if
@@ -417,6 +449,9 @@ impl Looper {
         what: impl FnOnce(&mut Clip, u8, Option<u32>),
     ) {
         self.ending_overdub(track);
+        if let Some(back) = self.back_to.get_mut(track) {
+            *back = None;
+        }
         let (bars, position, quantum) = (self.bars(track), self.transport.position(), self.quantum);
         let Some(clips) = self.clips.get_mut(track) else {
             return;
@@ -475,6 +510,9 @@ impl Looper {
     /// Stops a track's clips at the next bar.
     fn stop_clips(&mut self, track: usize) {
         self.ending_overdub(track);
+        if let Some(back) = self.back_to.get_mut(track) {
+            *back = None;
+        }
         let (position, quantum) = (self.transport.position(), self.quantum);
         if let Some(clips) = self.clips.get_mut(track) {
             for clip in clips {
@@ -608,8 +646,21 @@ impl Looper {
             self.horizon_us = self.horizon_us.max(at);
             for (track, clips) in self.clips.iter_mut().enumerate() {
                 due.clear();
+                let mut done = false;
                 for clip in clips.iter_mut() {
-                    changed |= clip.play(ahead, self.quantum, &mut due);
+                    match clip.play(ahead, self.quantum, &mut due) {
+                        Played::Notes => {}
+                        Played::Recording => changed = true,
+                        Played::Done => done = true,
+                    }
+                }
+                // A one-shot played: its track goes back, on the beat.
+                if done
+                    && let Some(back) = self.back_to[track].take()
+                    && let Some(clip) = clips.get_mut(back)
+                {
+                    clip.start(ahead);
+                    clip.play(ahead, self.quantum, &mut due);
                 }
                 // A clip ending lets go before the next one plays.
                 due.sort_by_key(|&(_, velocity)| velocity > 0);
@@ -950,6 +1001,51 @@ mod tests {
     }
 
     #[test]
+    fn a_one_shot_plays_once_then_its_track_goes_back_on_the_beat() {
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.launch(1, 1);
+        rig.to(382);
+        rig.keys();
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Playing);
+        // Its bar ends at 480: scene 1 again, from its top, then.
+        rig.to(477);
+        rig.keys();
+        rig.to(478);
+        assert_eq!(rig.keys(), [(rig.time_of(480), [0x91, 60, 100])]);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Stopped);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[1][0].loop_from(), Some(480));
+        assert!(rig.looper.clips()[1][1].once(), "still a one-shot");
+    }
+
+    #[test]
+    fn a_one_shot_stopped_or_from_silence_doesnt_go_back() {
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.launch(1, 1);
+        rig.to(400);
+        rig.looper.stop(1);
+        rig.to(600);
+        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()));
+        // Launched with nothing playing: once, then nothing.
+        rig.looper.launch(1, 1);
+        rig.to(800);
+        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()));
+    }
+
+    #[test]
+    fn recording_into_a_one_shot_makes_it_a_loop() {
+        let mut rig = two_clips();
+        let revision = rig.looper.revision();
+        rig.looper.set_once(1, 1, true);
+        assert_ne!(rig.looper.revision(), revision);
+        rig.looper.record(1, 1);
+        assert!(!rig.looper.clips()[1][1].once());
+        assert!(!Clip::new().set_once(true), "an empty slot can't be one");
+    }
+
+    #[test]
     fn with_half_a_bar_quantise_a_clip_launched_starts_at_the_next_half_bar() {
         let mut rig = two_clips();
         rig.looper.set_quantum(48);
@@ -1086,7 +1182,10 @@ mod tests {
         assert_eq!(rig.keys(), [(rig.time_of(96), [0x91, 60, 100])]);
         assert_eq!(
             rig.looper.clips()[1][0].state(),
-            State::Recording { start: 0 }
+            State::Recording {
+                start: 0,
+                then_stop: false
+            }
         );
         rig.to(96);
         assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);

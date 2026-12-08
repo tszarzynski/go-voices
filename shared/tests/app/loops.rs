@@ -391,3 +391,16 @@ fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
         "{notes:?}"
     );
 }
+
+#[test]
+fn a_one_shot_is_kept_with_the_song() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
+    assert!(shell.view().looper.tracks[1].clips[0].once);
+    let song = shell.saved.clone().unwrap().setup.song;
+    assert!(song.tracks[1].clips[0].once);
+    shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
+    let json = shell.saved.clone().unwrap().to_json();
+    assert!(!json.contains("\"once\""), "left out unless set");
+}

@@ -67,7 +67,8 @@ struct LooperWindow: View {
 
     /// The keys: 1–8 launch scenes; ↑ ↓ select a part and ← → move the clip
     /// cursor on it, Return launching that clip and ⌫ clearing it; R
-    /// records, O overdubs, D doubles the clip, S stops the part (⇧S all), M
+    /// records, O overdubs, D doubles the clip, F makes it a one-shot (a
+    /// fill), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = looper.selected
@@ -115,6 +116,7 @@ struct LooperWindow: View {
         case "o": return loop(.overdub(selected))
         case "i": return loop(.midiOnly(selected))
         case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
+        case "f": return loop(.playOnce(track: selected, scene: UInt8(cursor)))
         default: return .ignored
         }
     }
@@ -611,6 +613,12 @@ private struct ClipSlot: View {
             if clip.state == .playing {
                 Button(clip.overdub ? "Stop Overdubbing" : "Overdub") { send(.loop(.overdub(part))) }
             }
+            if clip.state != .empty && clip.state != .armed && clip.state != .recording {
+                Toggle("Play Once", isOn: Binding(
+                    get: { clip.once },
+                    set: { _ in send(.loop(.playOnce(track: part, scene: scene))) }
+                ))
+            }
             if clip.canDouble {
                 Button("Double") { send(.loop(.double(track: part, scene: scene))) }
             }
@@ -654,6 +662,11 @@ private struct ClipSlot: View {
                     Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(GoKeys.text)
                 }
                 Text("\(clip.bars)").goKeys(.readout, color: lit ? GoKeys.text : pad.text)
+                if clip.once {
+                    // A one-shot: plays once.
+                    Image(systemName: "1.circle").font(.system(size: GoKeys.t(10)))
+                        .foregroundStyle(lit ? GoKeys.text : pad.text)
+                }
             }
         }
     }
@@ -661,11 +674,13 @@ private struct ClipSlot: View {
     private var help: String {
         switch clip.state {
         case .empty: tip("An empty slot.", "Click to record the P-6 here from the next bar.")
-        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Right-click to double or clear it.")
+        case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "Click to play it from the next bar. Press F, or right-click, to make it loop.")
+        case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or clear it.")
         case .queued: tip("Plays from the next bar.", "Right-click to clear it.")
         case .armed: tip("Records from the next bar.", "Click to cancel.")
         case .recording: tip("Recording.", "Click to cancel.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
+        case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or right-click, to keep it looping.")
         case .playing: tip("Playing \(clip.bars) bars.", "Press O, or right-click, to overdub; D, or right-click, to double it; right-click to record again or clear it.")
         case .ending: tip("Stops at the next bar.", "Click to keep it playing.")
         }

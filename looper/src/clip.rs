@@ -27,11 +27,24 @@ pub enum State {
     Recording {
         /// The position recording started at, a bar's start.
         start: u32,
+        /// Whether it stops once its loop is recorded, instead of playing.
+        then_stop: bool,
     },
     /// Playing its loop.
     Playing,
     /// Playing its loop until the next bar, then stopped.
     Ending,
+}
+
+/// What playing a tick did, besides the notes it gave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Played {
+    /// Nothing else.
+    Notes,
+    /// It started recording: its old loop is gone.
+    Recording,
+    /// A one-shot clip played through, and stopped.
+    Done,
 }
 
 /// A note in the loop.
@@ -52,8 +65,8 @@ pub struct Clip {
     muted: bool,
     /// Whether, playing, it takes the P-6's notes on top of its loop.
     overdub: bool,
-    /// Whether, recording, it stops once its loop is recorded.
-    then_stop: bool,
+    /// Whether, launched, it plays through once and stops (a fill).
+    once: bool,
     /// Where its loop started, in ticks since Start: it's at
     /// `(position − from) % length`.
     from: u32,
@@ -90,7 +103,7 @@ impl Clip {
             state: State::Empty,
             muted: false,
             overdub: false,
-            then_stop: false,
+            once: false,
             from: 0,
             events: Vec::new(),
             held: 0,
@@ -209,6 +222,29 @@ impl Clip {
         }
     }
 
+    /// Whether, launched, it plays through once and stops: a fill.
+    #[must_use]
+    pub const fn once(&self) -> bool {
+        self.once
+    }
+
+    /// Makes it play once when launched, or loop; only a loop can. False
+    /// if nothing changed.
+    pub const fn set_once(&mut self, once: bool) -> bool {
+        let was = self.once;
+        self.once = once && self.has_loop();
+        self.once != was
+    }
+
+    /// Plays its loop from its top at `position`, now: a one-shot's part
+    /// going back to it.
+    pub const fn start(&mut self, position: u32) {
+        if self.has_loop() {
+            self.from = position;
+            self.state = State::Playing;
+        }
+    }
+
     /// Whether it can be doubled: a loop, not armed or recording, shorter
     /// than the longest length.
     #[must_use]
@@ -256,8 +292,10 @@ impl Clip {
 
     /// The record button, at `position` (the last tick): arms it (its old
     /// loop playing until the next bar if it plays), or cancels recording.
+    /// A recording loops: arming it makes it no longer a one-shot.
     pub fn arm(&mut self, position: Option<u32>) {
         self.end_overdub(position);
+        self.once = false;
         self.state = match self.state {
             State::Playing | State::Ending => State::Armed { playing: true },
             State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
@@ -285,12 +323,14 @@ impl Clip {
             State::Playing | State::Armed { playing: true } => State::Ending,
             State::Queued => State::Stopped,
             State::Armed { .. } => self.idle(),
-            State::Recording { start } => {
+            State::Recording { start, .. } => {
                 let quantum = quantum.max(1);
                 let next = position.map_or(0, |p| (p / quantum + 1) * quantum);
                 if start + self.length() <= next {
-                    self.then_stop = true;
-                    self.state
+                    State::Recording {
+                        start,
+                        then_stop: true,
+                    }
                 } else {
                     self.thrown_away()
                 }
@@ -304,7 +344,6 @@ impl Clip {
     fn thrown_away(&mut self) -> State {
         self.events.clear();
         self.held = 0;
-        self.then_stop = false;
         State::Empty
     }
 
@@ -339,7 +378,6 @@ impl Clip {
     pub fn clear(&mut self) -> u128 {
         self.state = State::Empty;
         self.overdub = false;
-        self.then_stop = false;
         self.events.clear();
         self.held = 0;
         self.silence()
@@ -351,7 +389,7 @@ impl Clip {
     pub const fn loop_from(&self) -> Option<u32> {
         match self.state {
             State::Playing | State::Ending | State::Armed { playing: true } => Some(self.from),
-            State::Recording { start } => Some(start),
+            State::Recording { start, .. } => Some(start),
             _ => None,
         }
     }
@@ -366,7 +404,7 @@ impl Clip {
     pub fn record(&mut self, position: u32, note: u8, velocity: u8) {
         let length = self.length();
         let mut tick = match self.state {
-            State::Recording { start } if (start..start + length).contains(&position) => {
+            State::Recording { start, .. } if (start..start + length).contains(&position) => {
                 position - start
             }
             State::Playing if self.overdub => position.saturating_sub(self.from) % length,
@@ -399,7 +437,7 @@ impl Clip {
     /// with a note off at the loop's start for each note still held, and
     /// plays on. True if it ended.
     pub fn reached(&mut self, position: u32) -> bool {
-        let State::Recording { start } = self.state else {
+        let State::Recording { start, then_stop } = self.state else {
             return false;
         };
         if position < start + self.length() {
@@ -407,7 +445,7 @@ impl Clip {
         }
         self.let_go_held(0);
         self.from = start;
-        self.state = if core::mem::take(&mut self.then_stop) {
+        self.state = if then_stop {
             State::Stopped
         } else {
             State::Playing
@@ -418,36 +456,48 @@ impl Clip {
     /// What to play at `position`, a tick that's about to come, as (note,
     /// velocity). Where `position` is a multiple of `quantum` (launch
     /// quantise, in ticks) what was asked happens: an armed clip starts
-    /// recording (its old loop gone: true), a queued one playing, and an
-    /// ending one stops.
-    pub fn play(&mut self, position: u32, quantum: u32, out: &mut Vec<(u8, u8)>) -> bool {
+    /// recording, a queued one playing, and an ending one stops. A
+    /// one-shot stops as it comes round to its top.
+    pub fn play(&mut self, position: u32, quantum: u32, out: &mut Vec<(u8, u8)>) -> Played {
         let bar = position.is_multiple_of(quantum.max(1));
         match self.state {
             State::Ending if bar => {
                 out.extend(offs(self.silence()));
                 self.state = State::Stopped;
                 self.overdub = false;
-                return false;
+                return Played::Notes;
+            }
+            State::Playing if self.once && position >= self.from + self.length() => {
+                out.extend(offs(self.silence()));
+                self.state = State::Stopped;
+                self.overdub = false;
+                return Played::Done;
             }
             State::Armed { .. } if bar => {
                 out.extend(offs(self.silence()));
                 self.events.clear();
                 self.held = 0;
-                self.state = State::Recording { start: position };
-                return true;
+                self.state = State::Recording {
+                    start: position,
+                    then_stop: false,
+                };
+                return Played::Recording;
             }
             State::Queued if bar => {
                 self.from = position;
                 self.state = State::Playing;
             }
             State::Armed { playing: true } | State::Playing | State::Ending => {}
-            State::Recording { start } if position >= start + self.length() && !self.then_stop => {
+            State::Recording {
+                start,
+                then_stop: false,
+            } if position >= start + self.length() => {
                 self.from = start;
             }
-            _ => return false,
+            _ => return Played::Notes,
         }
         if self.muted {
-            return false;
+            return Played::Notes;
         }
         let tick = position.saturating_sub(self.from) % self.length();
         let due = self.at(tick);
@@ -467,7 +517,7 @@ impl Clip {
                 .map(|e| (e.note, e.velocity)),
         );
         self.sounding = (self.sounding & !offs) | ons;
-        false
+        Played::Notes
     }
 }
 

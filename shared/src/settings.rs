@@ -150,6 +150,10 @@ pub struct ClipSong {
     /// beat), note, velocity (0 for a note off)].
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub notes: Vec<(u32, u8, u8)>,
+    /// Whether it's a one-shot: launched, it plays through once.
+    #[serde_as(as = "DefaultOnError")]
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub once: bool,
 }
 
 impl Default for ClipSong {
@@ -157,6 +161,7 @@ impl Default for ClipSong {
         Self {
             bars: 1,
             notes: Vec::new(),
+            once: false,
         }
     }
 }

@@ -8,7 +8,7 @@
 
 use crux_midi::wire::split;
 use looper::{
-    Dest, Kept, Looper, Out, SCENES,
+    Dest, Kept, Looper, Out, SCENES, TRACKS,
     clip::{Clip, State},
     transport::TICKS_PER_BEAT,
 };
@@ -79,6 +79,14 @@ pub enum LoopEvent {
     /// Let the track take the P-6's notes only to record, not playing them
     /// live; again to play them live.
     MidiOnly(u8),
+    /// Make a clip a one-shot (it plays through once, then its track goes
+    /// back to what it played), or a loop again.
+    PlayOnce {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// Make a clip's loop twice as long, its notes played twice.
     Double {
         /// The track, from 0.
@@ -141,6 +149,8 @@ pub struct ClipView {
     pub length: u32,
     /// Whether it can be doubled: a loop, shorter than the longest.
     pub can_double: bool,
+    /// Whether it's a one-shot: launched, it plays through once.
+    pub once: bool,
 }
 
 /// A track of the looper: part `n + 1`'s clips.
@@ -329,7 +339,7 @@ struct Seen {
     tempo: Option<i16>,
     granular: bool,
     revision: u32,
-    clips: [[(State, bool, Option<u32>); SCENES]; looper::TRACKS],
+    clips: [[(State, bool, Option<u32>); SCENES]; TRACKS],
 }
 
 fn seen(model: &Model) -> Seen {
@@ -387,6 +397,15 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             looper.set_midi_only(track, !looper.midi_only(track), 0, &mut out);
         }
         LoopEvent::Double { track, scene } => looper.double(track.into(), scene.into()),
+        LoopEvent::PlayOnce { track, scene } => {
+            let (track, scene) = (usize::from(track), usize::from(scene));
+            let once = looper
+                .clips()
+                .get(track)
+                .and_then(|clips| clips.get(scene))
+                .is_some_and(Clip::once);
+            looper.set_once(track, scene, !once);
+        }
         LoopEvent::Clear { track, scene } => {
             looper.clear(track.into(), scene.into(), 0, &mut out);
         }
@@ -416,6 +435,7 @@ pub fn song(model: &Model) -> Song {
             let mut clips: Vec<ClipSong> = clips
                 .iter()
                 .map(|c| ClipSong {
+                    once: c.once(),
                     bars: c.bars(),
                     notes: if c.has_loop() {
                         c.notes().collect()
@@ -478,7 +498,11 @@ pub fn load(model: &mut Model, song: &Song) {
         clips: t
             .clips
             .iter()
-            .map(|c| Clip::with_notes(c.bars, c.notes.iter().copied()))
+            .map(|c| {
+                let mut clip = Clip::with_notes(c.bars, c.notes.iter().copied());
+                clip.set_once(c.once);
+                clip
+            })
             .collect(),
     });
     let mut out = core::mem::take(&mut model.loop_out);
@@ -536,6 +560,7 @@ pub fn view(model: &Model) -> LooperView {
                     from: c.loop_from(),
                     length: c.length(),
                     can_double: c.can_double(),
+                    once: c.once(),
                 })
                 .collect();
             TrackView {
