@@ -48,6 +48,7 @@ struct LooperWindow: View {
                         part: part,
                         track: track,
                         zone: view.layout.zones.first { $0.part == part },
+                        lengths: looper.lengths,
                         selected: looper.selected == part,
                         cursor: target == part ? cursor : nil,
                         clock: looper.clock,
@@ -409,6 +410,8 @@ private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
     let zone: ZoneView?
+    /// The lengths it can record, in bars, besides free.
+    let lengths: [UInt8]
     let selected: Bool
     /// The clip cursor's scene, if it's on this part.
     let cursor: Int?
@@ -419,7 +422,7 @@ private struct TrackLane: View, Equatable {
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.part == b.part && a.track == b.track && a.zone?.sound == b.zone?.sound
+        a.part == b.part && a.track == b.track && a.lengths == b.lengths && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
             && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
@@ -449,7 +452,7 @@ private struct TrackLane: View, Equatable {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
                         ClipSlot(
                             clip: clip, clock: clock, pad: pad, cursor: cursor == scene,
-                            part: part, scene: UInt8(scene),
+                            part: part, scene: UInt8(scene), free: track.length == 0,
                             pick: { pick(part, scene) }, send: send
                         )
                     }
@@ -535,71 +538,85 @@ private struct TrackLane: View, Equatable {
     /// The length for its next recording, in bars.
     private var recordTip: String {
         tip(
-            recording ? "Recording, or waiting for the next bar." : "Records into this part's first empty slot, from the next bar, until you end it.",
+            recording ? "Recording, or waiting for the next bar." : "Records into this part's first empty slot, from the next bar: its length, or (Free) until you end it. Right-click the part for its source and length.",
             recording ? "Click to end it at the next bar line (before it starts: to cancel)." : "Click to record, and again to end it; or click an empty slot."
         )
     }
 
     private var cursorRecordTip: String {
         tip(
-            "Records into the slot under the cursor (the lighter one), from the next bar, over its loop if it has one, until you end it: as many bars as you play, up to 8.",
+            "Records into the slot under the cursor (the lighter one), from the next bar, over its loop if it has one: its length, or (Free) as many bars as you play, up to 8.",
             "Click, or press R, to start; again to end it at the next bar line. ← → move the cursor."
         )
     }
 
     private var stopTip: String { tip("Stops this track; a recording ends at the next bar line and is kept.", "Click, or press S, to stop it at the next bar.") }
 
-    /// What it records and plays live: the P-6, played live or (as the
-    /// parts editor's MIDI only) only recorded, or its part on the keys.
-    private enum Input: CaseIterable {
-        case p6, midiOnly, keys
+    /// The P-6's notes are heard live on it while it's selected or
+    /// records, unless it's MIDI only (as the parts editor's).
+    private var monitored: Bool { !track.fromKeys && !track.midiOnly }
 
-        /// Short, for the lane.
-        var label: String {
-            switch self {
-            case .p6: "P-6"
-            case .midiOnly: "P-6 · MIDI only"
-            case .keys: "Keys"
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .p6: "The P-6, played live while selected"
-            case .midiOnly: "The P-6, MIDI only (not played live)"
-            case .keys: "Its part on the GO:KEYS"
-            }
+    /// Its length, as the menu and lane say it.
+    private static func lengthName(_ bars: UInt8) -> String {
+        switch bars {
+        case 0: "Free"
+        case 1: "1 bar"
+        default: "\(bars) bars"
         }
     }
 
-    private var input: Input { track.fromKeys ? .keys : track.midiOnly ? .midiOnly : .p6 }
-
-    /// Sets what it records.
-    private func setInput(_ wanted: Input) {
-        if (wanted == .keys) != track.fromKeys { send(.loop(.fromKeys(part))) }
-        if (wanted == .midiOnly) != track.midiOnly { send(.loop(.midiOnly(part))) }
-    }
-
+    /// The lane's right-click menu: where it records from, whether the
+    /// P-6 is heard as it plays, and how long it records.
     @ViewBuilder private var inputMenu: some View {
-        Section("Records") {
-            ForEach(Input.allCases, id: \.self) { choice in
-                Toggle(choice.title, isOn: Binding(get: { input == choice }, set: { _ in setInput(choice) }))
+        Section("Source") {
+            Toggle("P-6", isOn: Binding(get: { !track.fromKeys }, set: { _ in
+                if track.fromKeys { send(.loop(.fromKeys(part))) }
+            }))
+            Toggle("GO:KEYS, part \(part + 1)", isOn: Binding(get: { track.fromKeys }, set: { _ in
+                if !track.fromKeys { send(.loop(.fromKeys(part))) }
+            }))
+        }
+        Section {
+            Toggle("Monitor the P-6", isOn: Binding(get: { monitored }, set: { _ in send(.loop(.midiOnly(part))) }))
+                .disabled(track.fromKeys)
+        }
+        Section("Length") {
+            ForEach(lengths + [0], id: \.self) { bars in
+                Toggle(bars == 0 ? "Free: until Record again" : Self.lengthName(bars), isOn: Binding(
+                    get: { track.length == bars },
+                    set: { _ in send(.loop(.setLength(track: part, bars: bars))) }
+                ))
             }
         }
     }
 
-    /// What it records, with its icon: on the selected lane always, on
-    /// others only if not the P-6 played live.
+    /// One of its settings, as an icon and a word.
+    private func setting(_ icon: String, _ name: String, style: GoKeysText) -> some View {
+        HStack(spacing: GoKeys.tight) {
+            Image(systemName: icon).font(.system(size: GoKeys.t(11), weight: .semibold))
+            Text(name).goKeys(style, color: pad.dim).lineLimit(1)
+        }
+        .foregroundStyle(pad.dim)
+    }
+
+    /// Its source, monitoring and length: on the selected lane all of
+    /// them, on others only what's not as a new track has it.
     @ViewBuilder private func inputLabel(style: GoKeysText, always: Bool) -> some View {
-        if always || input != .p6 {
-            HStack(spacing: GoKeys.tight) {
-                Image(systemName: input == .keys ? "pianokeys" : "cable.connector")
-                    .font(.system(size: GoKeys.t(11), weight: .semibold))
-                Text(input.label).goKeys(style, color: pad.dim).lineLimit(1)
+        HStack(spacing: GoKeys.gap) {
+            if track.fromKeys {
+                setting("pianokeys", "GO:KEYS", style: style)
+            } else if always {
+                setting("cable.connector", "P-6", style: style)
             }
-            .foregroundStyle(pad.dim)
+            if track.midiOnly && !track.fromKeys {
+                setting("speaker.slash", "Monitor off", style: style)
+            }
+            if always || track.length != 0 {
+                setting("repeat", Self.lengthName(track.length), style: style)
+            }
         }
     }
+
     private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
 
     /// A big round button, as the parts editor's selected lane has.
@@ -644,6 +661,9 @@ private struct ClipSlot: View {
     let cursor: Bool
     let part: UInt8
     let scene: UInt8
+    /// Whether its track records until Record's pressed again, not a
+    /// set length.
+    let free: Bool
     /// Puts the cursor on it.
     let pick: () -> Void
     let send: (Event) -> Void
@@ -706,8 +726,12 @@ private struct ClipSlot: View {
     /// Where its line counts from and how long it is, in ticks: its loop
     /// as it plays or records; waiting to, the time to its launch point.
     private func line(_ clock: ClockView) -> (UInt32, UInt32)? {
-        // Recording, as long as it's let run: a bar at a time.
-        if clip.state == .recording, let from = clip.from { return (from, clock.ticksPerBar) }
+        // Recording free, as long as it's let run: a bar at a time.
+        if free, clip.state == .recording, let from = clip.from { return (from, clock.ticksPerBar) }
+        // Counting in: from Record to where it records.
+        if clip.state == .armed, let countIn = clip.countIn, countIn.to > countIn.from {
+            return (countIn.from, countIn.to - countIn.from)
+        }
         if let from = clip.from { return (from, clip.length) }
         return waiting ? (0, clock.quantum) : nil
     }
@@ -738,10 +762,12 @@ private struct ClipSlot: View {
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: "record.circle.fill").font(.system(size: GoKeys.t(11))).foregroundStyle(GoKeys.text)
                 if let clock, let from = clip.from {
-                    // The bars it has so far: its length, if ended now.
+                    // The bar it's on: its length, if ended now; of how many,
+                    // with a set length.
                     TimelineView(.animation(minimumInterval: 1 / 10)) { timeline in
                         let ticks = clock.ticks(at: timeline.date) - Double(from)
-                        Text("\(max(Int(ticks / Double(max(clock.ticksPerBar, 1))) + 1, 1))")
+                        let bar = min(max(Int(ticks / Double(max(clock.ticksPerBar, 1))) + 1, 1), Int(clip.bars))
+                        Text(free ? "\(bar)" : "\(bar)/\(clip.bars)")
                             .goKeys(.readout, color: GoKeys.text)
                     }
                 }
@@ -775,8 +801,8 @@ private struct ClipSlot: View {
         case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "Click to play it from the next bar. Press F, or right-click, to make it loop.")
         case .stopped: tip("A \(clip.bars)-bar loop.", "Click to play it from the next bar. Press F, or right-click, to make it play once; right-click to double or clear it.")
         case .queued: tip("Plays from the next launch point, as its line fills.", "Right-click to clear it.")
-        case .armed: tip("Records from the next launch point, as its line fills; a note played just before it counts as on it.", "Click to cancel.")
-        case .recording: tip("Recording: the number is its bars so far, up to 8.", "Click, or press R, to end it at the next bar line and play it; S to end it and stop.")
+        case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "Click to cancel.")
+        case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "Click, or press R, to end it at the next bar line and play it; S to end it and stop.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or right-click, to stop overdubbing.")
         case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "Right-click to stop it, overdub later, double or clear it.")
         case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or right-click, to keep it looping.")

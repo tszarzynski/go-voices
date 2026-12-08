@@ -115,6 +115,14 @@ pub enum LoopEvent {
     /// Record the track's part of the GO:KEYS instead of the P-6, or the
     /// P-6 again.
     FromKeys(u8),
+    /// The length a track records from now on: 1, 2, 4 or 8 bars, or 0
+    /// until Record is pressed again.
+    SetLength {
+        /// The track, from 0.
+        track: u8,
+        /// Its length in bars, or 0.
+        bars: u8,
+    },
     /// Record the GO:KEYS' notes this many milliseconds earlier than they
     /// come, for the Bluetooth delay, up to [`MOST_DELAY_MS`].
     SetInputDelay(u8),
@@ -158,6 +166,9 @@ pub struct ClipView {
     pub from: Option<u32>,
     /// Its length, in ticks (24 a beat).
     pub length: u32,
+    /// Armed while the clock runs: from the tick it was asked at to the
+    /// one it records from.
+    pub count_in: Option<CountIn>,
     /// Whether it can be doubled: a loop, shorter than the longest.
     pub can_double: bool,
     /// Whether it's a one-shot: launched, it plays through once.
@@ -170,6 +181,15 @@ pub struct ClipView {
 }
 
 /// A track of the looper: part `n + 1`'s clips.
+/// A clip's count-in, in ticks since Start.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CountIn {
+    /// Where Record was pressed.
+    pub from: u32,
+    /// Where it records from.
+    pub to: u32,
+}
+
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct TrackView {
     /// What it's doing: what its busiest clip does.
@@ -181,6 +201,8 @@ pub struct TrackView {
     pub midi_only: bool,
     /// Whether it records its part of the GO:KEYS, not the P-6.
     pub from_keys: bool,
+    /// The length it records, in bars; 0 until Record is pressed again.
+    pub length: u8,
     /// Its clips, scene 1's first.
     pub clips: Vec<ClipView>,
 }
@@ -218,6 +240,9 @@ pub struct LooperView {
     pub quantise: u8,
     /// The launch quantise there is, in beats.
     pub quantises: Vec<u8>,
+    /// The lengths a track can record, in bars, besides 0: until it's
+    /// ended.
+    pub lengths: Vec<u8>,
 
     /// The scenes' names, scene 1's first; "" for none.
     pub scenes: Vec<String>,
@@ -448,6 +473,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             let track = usize::from(track);
             looper.set_from_keys(track, !looper.from_keys(track), 0, &mut out);
         }
+        LoopEvent::SetLength { track, bars } => looper.set_length(track.into(), bars),
         LoopEvent::SetInputDelay(ms) => {
             model.loop_input_delay_ms = ms.min(MOST_DELAY_MS);
             looper.set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
@@ -494,6 +520,7 @@ pub fn song(model: &Model) -> Song {
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
+                length: looper.length(track),
                 clips,
             }
         })
@@ -533,6 +560,7 @@ pub fn load(model: &mut Model, song: &Song) {
         muted: t.muted,
         midi_only: t.midi_only,
         from_keys: t.from_keys,
+        length: t.length,
         clips: t
             .clips
             .iter()
@@ -597,6 +625,9 @@ pub fn view(model: &Model) -> LooperView {
                     overdub: c.overdub(),
                     from: c.loop_from(),
                     length: c.length(),
+                    count_in: c
+                        .count_in(looper.quantum())
+                        .map(|(from, to)| CountIn { from, to }),
                     can_double: c.can_double(),
                     once: c.once(),
                     editable: c.can_quantise(),
@@ -611,6 +642,7 @@ pub fn view(model: &Model) -> LooperView {
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
+                length: looper.length(track),
                 clips,
             }
         })
@@ -629,6 +661,7 @@ pub fn view(model: &Model) -> LooperView {
         }),
         quantise: beats(looper.quantum()),
         quantises: looper::QUANTA.map(beats).to_vec(),
+        lengths: [1, 2, 4, 8].to_vec(),
 
         scenes: (0..SCENES)
             .map(|scene| model.scene_names.get(scene).cloned().unwrap_or_default())

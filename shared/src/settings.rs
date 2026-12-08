@@ -122,6 +122,9 @@ pub struct TrackSong {
     /// Whether it records its part of the GO:KEYS, not the P-6.
     #[serde_as(as = "DefaultOnError")]
     pub from_keys: bool,
+    /// The length it records, in bars; 0 until Record is pressed again.
+    #[serde_as(as = "DefaultOnError")]
+    pub length: u8,
     /// Its clips, scene 1's first. Trailing empty ones are left out.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub clips: Vec<ClipSong>,

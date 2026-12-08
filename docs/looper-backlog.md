@@ -29,7 +29,7 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Settled
 
-- **A loop's length is how long you record** (8 December 2026): Record starts it at the next bar, Record again ends it at the next bar line and plays it, Stop ends it and stops; 1–8 bars, ending by itself at 8. The fixed 1 2 4 8 lengths are gone.
+- **A loop's length is how long you record** (8 December 2026): Record starts it at the next bar, Record again ends it at the next bar line and plays it, Stop ends it and stops; 1–8 bars, ending by itself at 8. A part can instead be set to 1, 2, 4 or 8 bars (right-click → Length), recording that long and then playing. Record pressed under half a launch point before one counts in to the one after.
 
 - **Tempo:** while the P-6 is connected the keyboard's Tempo is the P-6's, held to whole beats a minute (it moves once the P-6's is 0.8 away), sent at a bar's start, not kept in presets.
 - **Live effects** (Repeat, Drop, Filter) dropped, 8 December 2026: the GO:KEYS goes through the P-6's mix in, so its filter and effects already do this, and the rest felt gimmicky.

@@ -69,6 +69,8 @@ pub struct Kept {
     pub midi_only: bool,
     /// Whether it records the GO:KEYS' part instead of the P-6.
     pub from_keys: bool,
+    /// The length it records, in bars; 0 until it's ended.
+    pub length: u8,
     /// Its clips, scene 1's first ([`Clip::with_notes`]).
     pub clips: Vec<Clip>,
 }
@@ -85,6 +87,8 @@ pub struct Looper {
     /// Whether each track only takes the P-6's notes to record, not
     /// playing them live.
     midi_only: [bool; TRACKS],
+    /// The length each track records, in bars; 0 until it's ended.
+    lengths: [u8; TRACKS],
     /// Tracks that record the GO:KEYS' own part, not the P-6.
     from_keys: [bool; TRACKS],
     /// How late the GO:KEYS' notes come, taken off when they're recorded.
@@ -153,6 +157,7 @@ impl Looper {
             back_to: [None; TRACKS],
             muted: [false; TRACKS],
             midi_only: [false; TRACKS],
+            lengths: [0; TRACKS],
             from_keys: [false; TRACKS],
             input_delay_us: 0,
             quantum: TICKS_PER_BAR,
@@ -222,6 +227,7 @@ impl Looper {
         for (track, kept) in tracks.into_iter().take(TRACKS).enumerate() {
             self.muted[track] = kept.muted;
             self.midi_only[track] = kept.midi_only;
+            self.lengths[track] = kept.length.min(clip::MOST_BARS);
             self.from_keys[track] = kept.from_keys;
             for (slot, clip) in self.clips[track].iter_mut().zip(kept.clips) {
                 *slot = clip;
@@ -444,7 +450,23 @@ impl Looper {
     /// one; armed, that's cancelled; recording, it ends at the next bar
     /// line and plays.
     pub fn record(&mut self, track: usize, scene: usize) {
-        self.change(track, scene, Clip::arm);
+        let bars = self.length(track);
+        self.change(track, scene, |clip, position| clip.arm(position, bars));
+    }
+
+    /// The length a track records, in bars; 0 until it's ended.
+    #[must_use]
+    pub fn length(&self, track: usize) -> u8 {
+        self.lengths.get(track).copied().unwrap_or(0)
+    }
+
+    /// Sets the length a track records from now on: 1 to
+    /// [`clip::MOST_BARS`] bars, or 0 until it's ended.
+    pub fn set_length(&mut self, track: usize, bars: u8) {
+        if let Some(length) = self.lengths.get_mut(track) {
+            *length = bars.min(clip::MOST_BARS);
+            self.changed();
+        }
     }
 
     /// A clip slot clicked: its loop plays from the next bar; empty, it
@@ -466,9 +488,12 @@ impl Looper {
                 .and_then(|_| self.back_to[track].or_else(playing))
                 .filter(|&back| back != scene)
         });
+        let bars = self.length(track);
         self.change(track, scene, |clip, position| match clip.state() {
             State::Stopped | State::Queued | State::Ending => clip.queue(),
-            State::Empty | State::Armed { .. } | State::Recording { .. } => clip.arm(position),
+            State::Empty | State::Armed { .. } | State::Recording { .. } => {
+                clip.arm(position, bars);
+            }
             State::Playing => {}
         });
         if let Some(b) = self.back_to.get_mut(track) {
@@ -912,9 +937,8 @@ mod tests {
         rig.send(&[0x93, 60, 100]);
         rig.to(12);
         rig.send(&[0x83, 60, 64]);
-        // What's asked at a tick happens at the next bar but one tick
-        // ahead of it: notes are given two ticks ahead.
-        rig.to(90);
+        // Asked more than half a bar ahead: it records from the next.
+        rig.to(40);
         rig.looper.launch(1, 1);
         rig.to(96);
         rig.send(&[0x93, 62, 100]);
@@ -1200,11 +1224,61 @@ mod tests {
     }
 
     #[test]
+    fn record_asked_under_half_a_bar_before_it_counts_in_a_bar_more() {
+        let mut rig = Rig::new();
+        rig.start();
+        rig.to(50);
+        rig.looper.arm(1);
+        assert_eq!(rig.looper.clips()[1][0].count_in(96), Some((50, 192)));
+        rig.to(150);
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Armed { .. }
+        ));
+        rig.to(192);
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Recording { start: 192, .. }
+        ));
+        // Half a bar or more ahead: the next bar.
+        let mut rig = Rig::new();
+        rig.start();
+        rig.to(48);
+        rig.looper.arm(1);
+        assert_eq!(rig.looper.clips()[1][0].count_in(96), Some((48, 96)));
+    }
+
+    #[test]
+    fn a_track_with_a_length_records_that_many_bars_then_plays() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.looper.set_length(1, 2);
+        rig.looper.arm(1);
+        rig.start();
+        rig.to(0);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(100);
+        rig.send(&[0x83, 60, 0]);
+        rig.to(191);
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Recording { .. }
+        ));
+        rig.to(192);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!((clip.state(), clip.length()), (State::Playing, 192));
+        assert_eq!(rig.looper.length(1), 2);
+        // Kept, and free again with 0.
+        rig.looper.set_length(1, 0);
+        assert_eq!(rig.looper.length(1), 0);
+    }
+
+    #[test]
     fn a_downbeat_played_a_touch_early_is_recorded_on_the_first_tick() {
         let mut rig = Rig::new();
         rig.looper.select(Some(1), rig.now, &mut rig.out);
         rig.start();
-        rig.to(90);
+        rig.to(40);
         rig.looper.arm(1);
         rig.to(95);
         rig.send(&[0x93, 60, 100]);
@@ -1221,7 +1295,7 @@ mod tests {
         rig.looper.set_from_keys(1, true, rig.now, &mut rig.out);
         rig.looper.set_input_delay_us(0);
         rig.start();
-        rig.to(80);
+        rig.to(40);
         rig.looper.arm(1);
         // Five ticks early, from the keys; one before that is too early.
         rig.to(89);
@@ -1270,6 +1344,7 @@ mod tests {
                     muted: false,
                     midi_only: true,
                     from_keys: false,
+                    length: 0,
                     clips: kept,
                 },
             ],
@@ -1316,10 +1391,10 @@ mod tests {
     fn record_takes_the_first_empty_slot_and_leaves_the_clip_playing_till_then() {
         let mut rig = two_clips();
         rig.looper.arm(1);
-        assert_eq!(
+        assert!(matches!(
             rig.looper.clips()[1][2].state(),
-            State::Armed { playing: false }
-        );
+            State::Armed { playing: false, .. }
+        ));
         assert_eq!(rig.looper.clips()[1][0].state(), State::Ending);
         // Again: cancelled.
         rig.looper.arm(1);
@@ -1352,10 +1427,10 @@ mod tests {
     fn recording_a_clip_with_a_loop_records_over_it() {
         let mut rig = two_clips();
         rig.looper.record(1, 0);
-        assert_eq!(
+        assert!(matches!(
             rig.looper.clips()[1][0].state(),
-            State::Armed { playing: true }
-        );
+            State::Armed { playing: true, .. }
+        ));
         rig.looper.record(1, 0);
         assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
     }

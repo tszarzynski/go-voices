@@ -27,10 +27,16 @@ pub enum State {
     Stopped,
     /// A loop, playing from the next bar.
     Queued,
-    /// Recording from the next bar.
+    /// Recording from the next launch point, once its count-in's done
+    /// ([`count_in_end`]).
     Armed {
         /// Whether its old loop plays until then.
         playing: bool,
+        /// The position it was asked at, if the clock ran: none, it
+        /// starts at the first launch point.
+        asked: Option<u32>,
+        /// Its length in bars, or 0 to record until it's ended.
+        bars: u8,
     },
     /// Recording, from the tick at `start`.
     Recording {
@@ -43,6 +49,22 @@ pub enum State {
     Playing,
     /// Playing its loop until the next bar, then stopped.
     Ending,
+}
+
+/// Where a recording asked for at `asked` (the last tick) starts.
+///
+/// With launch quantise `quantum` ticks: the first launch point not yet given,
+/// or, if that's less than half a launch quantise away, the one after,
+/// for a count-in to play along to.
+#[must_use]
+pub const fn count_in_end(asked: u32, quantum: u32) -> u32 {
+    let quantum = if quantum == 0 { 1 } else { quantum };
+    let next = (asked + EARLY) / quantum * quantum + quantum;
+    if next - asked < quantum / 2 {
+        next + quantum
+    } else {
+        next
+    }
 }
 
 /// What playing a tick did, besides the notes it gave.
@@ -70,6 +92,9 @@ struct Event {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Clip {
     bars: u8,
+    /// The length its recording under way was asked for, 0 for free:
+    /// kept to arm it again if the P-6 starts over.
+    bars_asked: u8,
     state: State,
     muted: bool,
     /// Whether, playing, it takes the P-6's notes on top of its loop.
@@ -112,6 +137,7 @@ impl Clip {
     pub const fn new() -> Self {
         Self {
             bars: 1,
+            bars_asked: 0,
             state: State::Empty,
             muted: false,
             overdub: false,
@@ -355,14 +381,20 @@ impl Clip {
     /// The record button, at `position` (the last tick): arms it (its old
     /// loop playing until the next bar if it plays), cancels that, or,
     /// recording, ends the recording at the next bar line, to play.
-    /// A recording loops: arming it makes it no longer a one-shot.
-    pub fn arm(&mut self, position: Option<u32>) {
+    /// A recording loops: arming it makes it no longer a one-shot. It
+    /// records `bars` bars, or with 0 until it's ended.
+    pub fn arm(&mut self, position: Option<u32>, bars: u8) {
         self.end_overdub(position);
         self.once = false;
+        let armed = |playing| State::Armed {
+            playing,
+            asked: position,
+            bars: bars.min(MOST_BARS),
+        };
         self.state = match self.state {
-            State::Playing | State::Ending => State::Armed { playing: true },
-            State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
-            State::Armed { playing: true } => State::Playing,
+            State::Playing | State::Ending => armed(true),
+            State::Empty | State::Stopped | State::Queued => armed(false),
+            State::Armed { playing: true, .. } => State::Playing,
             State::Armed { .. } => self.idle(),
             State::Recording { start, .. } => self.ended(start, position, false),
         };
@@ -393,7 +425,7 @@ impl Clip {
     pub fn stop(&mut self, position: Option<u32>) {
         self.end_overdub(position);
         self.state = match self.state {
-            State::Playing | State::Armed { playing: true } => State::Ending,
+            State::Playing | State::Armed { playing: true, .. } => State::Ending,
             State::Queued => State::Stopped,
             State::Armed { .. } => self.idle(),
             State::Recording { start, .. } => self.ended(start, position, true),
@@ -427,7 +459,11 @@ impl Clip {
         self.from = 0;
         if let State::Recording { .. } = self.state {
             self.thrown_away();
-            self.state = State::Armed { playing: false };
+            self.state = State::Armed {
+                playing: false,
+                asked: None,
+                bars: self.bars_asked,
+            };
         }
     }
 
@@ -452,8 +488,20 @@ impl Clip {
     #[must_use]
     pub const fn loop_from(&self) -> Option<u32> {
         match self.state {
-            State::Playing | State::Ending | State::Armed { playing: true } => Some(self.from),
+            State::Playing | State::Ending | State::Armed { playing: true, .. } => Some(self.from),
             State::Recording { start, .. } => Some(start),
+            _ => None,
+        }
+    }
+
+    /// Its count-in, armed while the clock runs, with launch quantise
+    /// `quantum` ticks: from where it was asked to where it records.
+    #[must_use]
+    pub const fn count_in(&self, quantum: u32) -> Option<(u32, u32)> {
+        match self.state {
+            State::Armed {
+                asked: Some(asked), ..
+            } => Some((asked, count_in_end(asked, quantum))),
             _ => None,
         }
     }
@@ -540,13 +588,16 @@ impl Clip {
                 self.overdub = false;
                 return Played::Done;
             }
-            State::Armed { .. } if bar => {
+            State::Armed { asked, bars, .. }
+                if bar && asked.is_none_or(|a| position >= count_in_end(a, quantum)) =>
+            {
                 out.extend(offs(self.silence()));
                 self.events.clear();
                 self.unquantised = None;
                 self.held = 0;
-                // As long as it's let run, till it's ended.
-                self.bars = MOST_BARS;
+                // Free: as long as it's let run, till it's ended.
+                self.bars_asked = bars;
+                self.bars = if bars == 0 { MOST_BARS } else { bars };
                 self.state = State::Recording {
                     start: position,
                     then_stop: false,
@@ -557,7 +608,7 @@ impl Clip {
                 self.from = position;
                 self.state = State::Playing;
             }
-            State::Armed { playing: true } | State::Playing | State::Ending => {}
+            State::Armed { playing: true, .. } | State::Playing | State::Ending => {}
             State::Recording {
                 start,
                 then_stop: false,
