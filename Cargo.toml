@@ -2,7 +2,7 @@
 # connection library, the BoltFFI bridge for the Apple shell, and the
 # importer that builds the catalogue.
 [workspace]
-members = ["catalogue", "looper", "shared", "shared_ffi", "tools/import-sounds"]
+members = ["catalogue", "looper", "shared", "shared_ffi", "tools/import-sounds", "tools/loop-test"]
 resolver = "3"
 
 [workspace.package]
