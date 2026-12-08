@@ -701,6 +701,31 @@ impl Model {
         Unit::kind(self.value(Control::EffectType(unit)))
     }
 
+    /// The settings `block`'s Reset puts back, its type (and on or off)
+    /// kept: an effect's own settings, controls and sends; the chorus's or
+    /// reverb's level and settings. None for a part's, or for an effect
+    /// left to the sound or off.
+    pub(crate) fn reset_controls(&self, block: EffectBlock) -> Vec<Control> {
+        match block {
+            EffectBlock::Unit(unit) => self.effect(unit).map_or_else(Vec::new, |kind| {
+                Control::of_effect(unit, kind.settings.len())
+                    .skip(1)
+                    .collect()
+            }),
+            // After the switch and the type.
+            EffectBlock::Chorus | EffectBlock::Reverb => Control::send_group(block)
+                .map_or_else(Vec::new, |group| group.controls[2..].to_vec()),
+            EffectBlock::Part(_) => Vec::new(),
+        }
+    }
+
+    /// Whether `block`'s Reset would change anything.
+    pub(crate) fn resettable(&self, block: EffectBlock) -> bool {
+        self.reset_controls(block)
+            .into_iter()
+            .any(|control| self.value(control) != self.default_value(control))
+    }
+
     /// Effect `unit`'s `n`th setting, as its type has it.
     pub(crate) fn effect_param(&self, unit: Unit, n: u8) -> Option<&'static Param> {
         self.effect(unit)?.settings.get(usize::from(n))

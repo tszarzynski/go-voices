@@ -900,28 +900,45 @@ fn an_effect_copies_to_another_whole() {
 }
 
 #[test]
-fn an_effect_resets_whole() {
+fn an_effect_resets_its_settings_and_keeps_its_type() {
     let mut shell = Shell::connected();
     distortion(&mut shell, Unit::Two);
+    assert!(!sheet(&mut shell).units[1].resettable, "a type alone");
     set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
     set(&mut shell, Control::EffectChorus(Unit::Two), 30);
+    set(&mut shell, Control::EffectControlSource(Unit::Two, 0), 1);
     distortion(&mut shell, Unit::One);
+    set(&mut shell, Control::EffectSetting(Unit::One, 0), 90);
+    assert!(sheet(&mut shell).units[1].resettable);
     shell.sent.clear();
 
     shell.send(Event::ResetEffect(EffectBlock::Unit(Unit::Two)));
-    // Back to the sound's own; no part through it, so it passes the sound.
-    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
-    assert!(contains(&sent, &go_keys::effect(Unit::Two, None)));
+    // Still Distortion, at its defaults: no part through it, no channel.
+    shell.assert_sent(written(
+        Unit::Two,
+        &distortion_defaults(),
+        go_keys::Sends::default(),
+        None,
+    ));
     let effects = sheet(&mut shell);
-    assert!(!effects.units[1].edited);
-    assert_eq!(effects.units[1].summary, "Sound's");
-    assert!(effects.units[0].edited, "Effect 1 as it was");
+    assert_eq!(effects.units[1].summary, "Distortion");
+    assert!(!effects.units[1].resettable);
+    assert!(effects.units[1].edited, "its type is still changed");
+    assert!(effects.units[0].resettable, "Effect 1 as it was");
     assert!(shell.saved.is_some(), "kept");
+
+    // Left to the sound: nothing to reset.
+    shell.send(Event::ResetEffects);
+    shell.sent.clear();
+    shell.send(Event::ResetEffect(EffectBlock::Unit(Unit::Two)));
+    assert_eq!(shell.sent, []);
 }
 
 #[test]
-fn the_chorus_and_reverb_reset_whole() {
+fn the_chorus_and_reverb_reset_their_settings_and_keep_their_type() {
     let mut shell = Shell::connected();
+    let hall = sheet_type(&mut shell, EffectBlock::Reverb, Control::ReverbType);
+    set(&mut shell, Control::ReverbType, hall);
     set(&mut shell, Control::ReverbLevel, 20);
     set(&mut shell, Control::ReverbTime, 99);
     set(&mut shell, Control::ChorusLevel, 20);
@@ -935,8 +952,13 @@ fn the_chorus_and_reverb_reset_whole() {
         &go_keys::setting(Scope::Keyboard, Control::ReverbLevel, level)
     ));
     let effects = sheet(&mut shell);
-    assert!(!effects.sends[1].edited);
-    assert!(effects.sends[0].edited, "the chorus as it was");
+    assert!(!effects.sends[1].resettable);
+    assert_eq!(
+        effect_text(&mut shell, EffectBlock::Reverb, Control::ReverbType),
+        "Hall 1",
+        "its type kept"
+    );
+    assert!(effects.sends[0].resettable, "the chorus as it was");
 }
 
 #[test]
@@ -972,4 +994,19 @@ fn every_effect_resets_at_once() {
         contains(&sent, &go_keys::effect(Unit::Keyboard, None)),
         "written off"
     );
+}
+
+/// The value of the type called `Hall 1` in `block`'s type menu.
+fn sheet_type(shell: &mut Shell, block: EffectBlock, control: Control) -> i16 {
+    let settings = settings(shell, block);
+    settings
+        .controls
+        .iter()
+        .find(|view| view.setting == Setting::Part(control))
+        .unwrap()
+        .choices
+        .iter()
+        .find(|choice| choice.label == "Hall 1")
+        .unwrap()
+        .value
 }

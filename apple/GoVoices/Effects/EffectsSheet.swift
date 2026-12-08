@@ -819,8 +819,8 @@ private struct EffectBlockButton: View {
     }
 
     @ViewBuilder private var menu: some View {
-        Button("Reset \(block.name)") { send(.resetEffect(block.block)) }
-            .disabled(!block.edited)
+        Button("Reset \(block.name) Settings") { send(.resetEffect(block.block)) }
+            .disabled(!block.resettable)
         if case let .unit(from) = block.block {
             Menu("Copy \(block.name) to") {
                 ForEach(others, id: \.name) { other in
@@ -920,12 +920,12 @@ extension EffectTypeCard {
     /// Reset, as Reset Part is beside the Edit panel's tabs. Faded, not
     /// disabled, so its tooltip still says why.
     @ViewBuilder func actions(_ effect: EffectBlockView) -> some View {
-        Button("Reset \(effect.name)") { if effect.edited { send(.resetEffect(effect.block)) } }
+        Button("Reset \(effect.name)") { if effect.resettable { send(.resetEffect(effect.block)) } }
             .buttonStyle(EditPadStyle())
             .fixedSize()
-            .inactive(!effect.edited)
-            .help(effect.edited
-                ? tip("\(effect.name)'s type, settings, controls and sends back as the keyboard has them.", "Click to reset it.")
-                : tip("\(effect.name) is as the keyboard has it.", "Change a setting to reset it later."))
+            .inactive(!effect.resettable)
+            .help(effect.resettable
+                ? tip("\(effect.name)'s settings, controls and sends back to \(effect.summary)'s own. Its type stays.", "Click to reset them.")
+                : tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset All Effects, at the top, puts the types back too."))
     }
 }

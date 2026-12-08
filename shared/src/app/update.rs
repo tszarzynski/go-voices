@@ -207,10 +207,10 @@ fn as_made(model: &Model, index: usize) -> Vec<u8> {
 
 /// Puts an effect, the chorus or the reverb back as the keyboard has it.
 pub(super) fn reset_effect(model: &mut Model, block: EffectBlock) -> Command<Effect, Event> {
-    if matches!(block, EffectBlock::Part(_)) {
+    if !model.resettable(block) {
         return Command::done();
     }
-    let bytes = reset_block(model, block);
+    let bytes = reset_block(model, block, true);
     commit(model, bytes)
 }
 
@@ -228,29 +228,32 @@ pub(super) fn reset_effects(model: &mut Model) -> Command<Effect, Event> {
         .into_iter()
         .chain(Unit::ALL.map(EffectBlock::Unit))
     {
-        bytes.extend(reset_block(model, block));
+        bytes.extend(reset_block(model, block, false));
     }
     // Rewired: where each effect takes its sound and controls from.
     bytes.extend(effect_sources(model));
     commit(model, bytes)
 }
 
-/// Puts `block` back, and what writes it.
-fn reset_block(model: &mut Model, block: EffectBlock) -> Vec<u8> {
+/// Puts `block` back, and what writes it: its settings, keeping its type
+/// (`keep_type`), or whole as the keyboard has it.
+fn reset_block(model: &mut Model, block: EffectBlock, keep_type: bool) -> Vec<u8> {
     if let EffectBlock::Unit(unit) = block {
-        model
-            .system
-            .retain(|&control, _| control.target() != Target::Effect(unit));
-        model.touched.insert(Control::EffectType(unit));
+        let kind = Control::EffectType(unit);
+        model.system.retain(|&control, _| {
+            control.target() != Target::Effect(unit) || keep_type && control == kind
+        });
+        model.touched.insert(kind);
         return effect_unit(model, unit);
     }
-    let Some(group) = Control::send_group(block) else {
-        return Vec::new();
+    let controls = if keep_type {
+        model.reset_controls(block)
+    } else {
+        Control::send_group(block).map_or_else(Vec::new, |group| group.controls.to_vec())
     };
-    let defaults: Edits = group
-        .controls
-        .iter()
-        .map(|&control| (control, model.default_value(control)))
+    let defaults: Edits = controls
+        .into_iter()
+        .map(|control| (control, model.default_value(control)))
         .collect();
     model
         .system

@@ -345,7 +345,7 @@ pub struct EffectPartView {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things a block shows: on, picked, edited, copyable"
+    reason = "independent things a block shows: on, picked, edited, copyable, resettable"
 )]
 pub struct EffectBlockView {
     /// For `ShowEffectBlock`.
@@ -366,6 +366,9 @@ pub struct EffectBlockView {
     pub edited: bool,
     /// An effect with a type of its own, which can be copied to another.
     pub copyable: bool,
+    /// Its settings are changed from its type's own: Reset puts them back,
+    /// keeping the type.
+    pub resettable: bool,
     /// Where its own sound goes besides out: for an effect with a type,
     /// the chorus and reverb its sends reach.
     pub feeds: Vec<EffectBlock>,

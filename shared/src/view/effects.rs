@@ -196,6 +196,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
         // An effect with its own type: one left to the sound, or off, has
         // nothing to give another.
         copyable: model.effect(unit).is_some(),
+        resettable: model.resettable(block),
         feeds,
     }
 }
@@ -239,6 +240,7 @@ fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
             .iter()
             .any(|&control| model.value(control) != model.default_value(control)),
         copyable: false,
+        resettable: model.resettable(block),
         feeds: Vec::new(),
     }
 }
