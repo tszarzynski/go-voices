@@ -6,6 +6,11 @@ use alloc::vec::Vec;
 
 use crate::transport::TICKS_PER_BAR;
 
+/// How close, in ticks, a note overdubbed must come to the same note in
+/// the loop to be taken as it, played again: the P-6's own pattern coming
+/// round, give or take its timing.
+const NEAR: u32 = 2;
+
 /// The loop lengths a clip can have, in bars.
 pub const BARS: [u8; 4] = [1, 2, 4, 8];
 
@@ -263,7 +268,14 @@ impl Track {
             State::Recording { start } if (start..start + length).contains(&position) => {
                 position - start
             }
-            State::Playing if self.overdub => position.saturating_sub(self.from) % length,
+            State::Playing if self.overdub => {
+                let tick = position.saturating_sub(self.from) % length;
+                // The P-6's pattern coming round again: the loop has it.
+                if velocity > 0 && self.has(note, tick) {
+                    return;
+                }
+                tick
+            }
             _ => return,
         };
         if velocity == 0 {
@@ -288,6 +300,22 @@ impl Track {
             note,
             velocity,
         });
+    }
+
+    /// Whether, overdubbing, its loop already plays `note` at `position`
+    /// (give or take two ticks): the P-6's pattern coming round.
+    #[must_use]
+    pub fn plays(&self, position: u32, note: u8) -> bool {
+        self.overdub() && self.has(note, position.saturating_sub(self.from) % self.length())
+    }
+
+    /// Whether the loop plays `note` within [`NEAR`] ticks of `tick`.
+    fn has(&self, note: u8, tick: u32) -> bool {
+        let length = self.length();
+        self.events.iter().any(|e| {
+            let apart = e.tick.abs_diff(tick);
+            e.note == note && e.velocity > 0 && apart.min(length - apart) <= NEAR
+        })
     }
 
     /// The clock reached `position`: a recording that's a loop long ends,
