@@ -110,12 +110,9 @@ impl Song {
 
 /// A track of the looper, as kept.
 #[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct TrackSong {
-    /// Its length for its next recording, in bars.
-    #[serde_as(as = "DefaultOnError")]
-    pub bars: u8,
     /// Whether it's muted.
     #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
@@ -128,18 +125,6 @@ pub struct TrackSong {
     /// Its clips, scene 1's first. Trailing empty ones are left out.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub clips: Vec<ClipSong>,
-}
-
-impl Default for TrackSong {
-    fn default() -> Self {
-        Self {
-            bars: 1,
-            muted: false,
-            midi_only: false,
-            from_keys: false,
-            clips: Vec::new(),
-        }
-    }
 }
 
 /// A clip, as kept: its length and notes; with none, an empty slot.

@@ -10,7 +10,7 @@ use crux_midi::wire::split;
 use looper::{
     Dest, Kept, Looper, Out, SCENES, TRACKS,
     clip::{Clip, State},
-    transport::TICKS_PER_BEAT,
+    transport::{TICKS_PER_BAR, TICKS_PER_BEAT},
 };
 
 use crate::settings::{ClipSong, Song, TrackSong};
@@ -109,13 +109,6 @@ pub enum LoopEvent {
         /// The scene, from 0.
         scene: u8,
     },
-    /// The track's length for its next recording: 1, 2, 4 or 8 bars.
-    SetBars {
-        /// The track, from 0.
-        track: u8,
-        /// Its length, in bars.
-        bars: u8,
-    },
     /// Send loop notes this many milliseconds early, for the Bluetooth
     /// delay, up to [`MOST_DELAY_MS`].
     SetDelay(u8),
@@ -181,8 +174,6 @@ pub struct ClipView {
 pub struct TrackView {
     /// What it's doing: what its busiest clip does.
     pub state: TrackState,
-    /// Its length for its next recording, in bars.
-    pub bars: u8,
     /// Whether it's muted.
     pub muted: bool,
     /// Whether it takes the P-6's notes only to record, not playing them
@@ -206,6 +197,8 @@ pub struct ClockView {
     pub tick_us: u32,
     /// Ticks to a beat.
     pub ticks_per_beat: u8,
+    /// Ticks to a bar.
+    pub ticks_per_bar: u32,
     /// Launch quantise, in ticks: what's asked starts at a multiple.
     pub quantum: u32,
 }
@@ -225,8 +218,6 @@ pub struct LooperView {
     pub quantise: u8,
     /// The launch quantise there is, in beats.
     pub quantises: Vec<u8>,
-    /// The lengths a track can record, in bars.
-    pub lengths: Vec<u8>,
 
     /// The scenes' names, scene 1's first; "" for none.
     pub scenes: Vec<String>,
@@ -449,7 +440,6 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Clear { track, scene } => {
             looper.clear(track.into(), scene.into(), 0, &mut out);
         }
-        LoopEvent::SetBars { track, bars } => looper.set_bars(track.into(), bars),
         LoopEvent::SetDelay(ms) => {
             model.loop_delay_ms = ms.min(MOST_DELAY_MS);
             looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
@@ -501,7 +491,6 @@ pub fn song(model: &Model) -> Song {
                 .collect();
             trim(&mut clips);
             TrackSong {
-                bars: looper.bars(track),
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
@@ -541,7 +530,6 @@ fn trim<T: Default + PartialEq>(list: &mut Vec<T>) {
 /// let go, sent with the change ([`flush`]).
 pub fn load(model: &mut Model, song: &Song) {
     let kept = song.tracks.iter().map(|t| Kept {
-        bars: t.bars,
         muted: t.muted,
         midi_only: t.midi_only,
         from_keys: t.from_keys,
@@ -620,7 +608,6 @@ pub fn view(model: &Model) -> LooperView {
                     .into_iter()
                     .find(|&s| clips.iter().any(|c| c.state == s))
                     .unwrap_or(TrackState::Empty),
-                bars: looper.bars(track),
                 muted: looper.muted(track),
                 midi_only: looper.midi_only(track),
                 from_keys: looper.from_keys(track),
@@ -637,11 +624,11 @@ pub fn view(model: &Model) -> LooperView {
             at_us,
             tick_us: u32::try_from(tick_us).unwrap_or(u32::MAX),
             ticks_per_beat: u8::try_from(TICKS_PER_BEAT).unwrap_or(u8::MAX),
+            ticks_per_bar: TICKS_PER_BAR,
             quantum: looper.quantum(),
         }),
         quantise: beats(looper.quantum()),
         quantises: looper::QUANTA.map(beats).to_vec(),
-        lengths: looper::clip::BARS.to_vec(),
 
         scenes: (0..SCENES)
             .map(|scene| model.scene_names.get(scene).cloned().unwrap_or_default())

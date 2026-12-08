@@ -117,6 +117,8 @@ fn a_loop_from_the_p6_plays_its_part_on_time() {
 
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
+    // Ended as it starts: a bar long.
+    shell.send(Event::Loop(LoopEvent::Record(1)));
     assert_eq!(shell.view().looper.tracks[1].state, TrackState::Recording);
     // A note on the first tick: played live on part 2.
     shell.p6_sends(at(0) + 50, &[0x93, 60, 100]);
@@ -232,6 +234,8 @@ fn the_p6_lost_lets_every_loop_go() {
     shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
+    // Ended as it starts: a bar long.
+    shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0), &[0x93, 60, 100]);
     shell.ticks(1, 96);
     shell.timed.clear();
@@ -254,6 +258,8 @@ impl Shell {
         self.send(Event::Loop(LoopEvent::Record(1)));
         self.p6_sends(at(0) - 100, &[0xFA]);
         self.ticks(0, 0);
+        // Ended as it starts: a bar long.
+        self.send(Event::Loop(LoopEvent::Record(1)));
         self.p6_sends(at(0) + 50, &[0x93, 60, 100]);
         self.p6_sends(at(12), &[0x83, 60, 64]);
         self.ticks(1, 100);
@@ -328,6 +334,8 @@ fn the_p6_unplugged_lets_every_loop_go() {
     shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
+    // Ended as it starts: a bar long.
+    shell.send(Event::Loop(LoopEvent::Record(0)));
     shell.p6_sends(at(0), &[0x93, 60, 100]);
     shell.ticks(1, 96);
     shell.timed.clear();
@@ -419,6 +427,8 @@ fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
     assert_eq!(shell.view().looper.input_delay_ms, 10);
     shell.p6_sends(at(0) - 100, &[0xFA]);
     shell.ticks(0, 0);
+    // Ended as it starts: a bar long.
+    shell.send(Event::Loop(LoopEvent::Record(1)));
     // Played on part 2 at tick 12, come 10 ms late.
     shell.device_sends("go", at(12) + 10_000, &[0x91, 64, 90]);
     shell.device_sends("go", at(24) + 10_000, &[0x81, 64, 0]);

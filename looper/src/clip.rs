@@ -14,8 +14,9 @@ const EARLY: u32 = 2;
 /// What [`Clip::quantise`] snaps notes to: a sixteenth.
 pub const GRID: u32 = TICKS_PER_BEAT / 4;
 
-/// The loop lengths a clip can have, in bars.
-pub const BARS: [u8; 4] = [1, 2, 4, 8];
+/// The longest a clip can be, in bars: a recording not ended sooner ends
+/// there.
+pub const MOST_BARS: u8 = 8;
 
 /// What a [`Clip`] is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,7 +204,7 @@ impl Clip {
     #[must_use]
     pub fn with_notes(bars: u8, notes: impl IntoIterator<Item = (u32, u8, u8)>) -> Self {
         let mut clip = Self::new();
-        clip.set_bars(bars);
+        clip.bars = bars.clamp(1, MOST_BARS);
         let length = clip.length();
         clip.events = notes
             .into_iter()
@@ -261,11 +262,11 @@ impl Clip {
     /// Whether it can be doubled: a loop, not armed or recording, shorter
     /// than the longest length.
     #[must_use]
-    pub fn can_double(&self) -> bool {
+    pub const fn can_double(&self) -> bool {
         matches!(
             self.state,
             State::Stopped | State::Queued | State::Playing | State::Ending
-        ) && BARS.contains(&(self.bars * 2))
+        ) && self.bars * 2 <= MOST_BARS
     }
 
     /// Twice as long, its notes played twice: the second half can then be
@@ -351,16 +352,9 @@ impl Clip {
         !matches!(self.state, State::Empty | State::Stopped)
     }
 
-    /// Sets the length, one of [`BARS`], for the next recording. Ignored
-    /// while it records.
-    pub fn set_bars(&mut self, bars: u8) {
-        if BARS.contains(&bars) && !matches!(self.state, State::Recording { .. }) {
-            self.bars = bars;
-        }
-    }
-
     /// The record button, at `position` (the last tick): arms it (its old
-    /// loop playing until the next bar if it plays), or cancels recording.
+    /// loop playing until the next bar if it plays), cancels that, or,
+    /// recording, ends the recording at the next bar line, to play.
     /// A recording loops: arming it makes it no longer a one-shot.
     pub fn arm(&mut self, position: Option<u32>) {
         self.end_overdub(position);
@@ -370,8 +364,19 @@ impl Clip {
             State::Empty | State::Stopped | State::Queued => State::Armed { playing: false },
             State::Armed { playing: true } => State::Playing,
             State::Armed { .. } => self.idle(),
-            State::Recording { .. } => self.thrown_away(),
+            State::Recording { start, .. } => self.ended(start, position, false),
         };
+    }
+
+    /// A recording asked to end at `position` (the last tick): it ends at
+    /// the next bar line not yet given, as many bars long as that makes,
+    /// and then plays or (`then_stop`) stops.
+    fn ended(&mut self, start: u32, position: Option<u32>, then_stop: bool) -> State {
+        // Ticks up to this many ahead have been given already.
+        let given = position.map_or(start, |p| p + EARLY);
+        let bars = (given + 1 - start.min(given)).div_ceil(TICKS_PER_BAR);
+        self.bars = u8::try_from(bars).unwrap_or(MOST_BARS).clamp(1, MOST_BARS);
+        State::Recording { start, then_stop }
     }
 
     /// Plays its loop from the next bar; an ending one keeps playing.
@@ -383,27 +388,15 @@ impl Clip {
         }
     }
 
-    /// Stops it at the next multiple of `quantum` (launch quantise), asked
-    /// at `position` (the last tick). A recording done by then is kept and
-    /// stops; one that isn't is thrown away.
-    pub fn stop(&mut self, position: Option<u32>, quantum: u32) {
+    /// Stops it at the next launch point, asked at `position` (the last
+    /// tick); a recording ends at the next bar line, kept, and stops.
+    pub fn stop(&mut self, position: Option<u32>) {
         self.end_overdub(position);
         self.state = match self.state {
             State::Playing | State::Armed { playing: true } => State::Ending,
             State::Queued => State::Stopped,
             State::Armed { .. } => self.idle(),
-            State::Recording { start, .. } => {
-                let quantum = quantum.max(1);
-                let next = position.map_or(0, |p| (p / quantum + 1) * quantum);
-                if start + self.length() <= next {
-                    State::Recording {
-                        start,
-                        then_stop: true,
-                    }
-                } else {
-                    self.thrown_away()
-                }
-            }
+            State::Recording { start, .. } => self.ended(start, position, true),
             state => state,
         };
     }
@@ -552,6 +545,8 @@ impl Clip {
                 self.events.clear();
                 self.unquantised = None;
                 self.held = 0;
+                // As long as it's let run, till it's ended.
+                self.bars = MOST_BARS;
                 self.state = State::Recording {
                     start: position,
                     then_stop: false,

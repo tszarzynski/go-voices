@@ -13,8 +13,9 @@
 //! as when Go:Voices starts. It saves nothing.
 //!
 //! Keys: 1–7 select a track (its part on the GO:KEYS; again for none),
-//! r record the selected track from the next bar (again to cancel),
-//! b its length (1, 2, 4, 8 bars), m mute, c clear, `[` and `]` the
+//! r record the selected track from the next bar (again, before it
+//! starts, to cancel; once it records, to end it at the next bar line),
+//! m mute, c clear, `[` and `]` the
 //! Bluetooth delay, q quit.
 
 use std::{
@@ -43,9 +44,6 @@ use shared::{
     midi_wire::WireData,
     settings::StoredSettings,
 };
-
-/// The loop lengths, in bars, as `b` steps through them.
-const BARS: [u8; 4] = [1, 2, 4, 8];
 
 /// Locks, whatever a panicking thread left.
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -287,7 +285,8 @@ fn status(looper: &LooperView) -> String {
             };
             let selected = looper.selected.map(usize::from) == Some(i);
             let mark = if selected { ">" } else { " " };
-            format!("{mark}{} {state} {}b", i + 1, t.bars)
+            let bars = t.clips.first().map_or(0, |c| c.bars);
+            format!("{mark}{} {state} {bars}b", i + 1)
         })
         .collect();
     format!(
@@ -315,15 +314,6 @@ fn control(code: KeyCode, looper: &LooperView) -> Option<LoopEvent> {
         KeyCode::Char('r') => selected.map(LoopEvent::Record),
         KeyCode::Char('m') => selected.map(LoopEvent::Mute),
         KeyCode::Char('c') => selected.map(|track| LoopEvent::Clear { track, scene: 0 }),
-        KeyCode::Char('b') => {
-            let track = selected?;
-            let bars = looper.tracks.get(usize::from(track))?.bars;
-            let next = BARS
-                .iter()
-                .position(|&b| b == bars)
-                .map_or(BARS[0], |i| BARS[(i + 1) % BARS.len()]);
-            Some(LoopEvent::SetBars { track, bars: next })
-        }
         _ => None,
     }
 }
