@@ -160,16 +160,89 @@ private struct TrackLane: View, Equatable {
                     selected ? "The P-6 plays part \(part + 1) live, and records here." : "Part \(part + 1)'s track.",
                     selected ? "Click, or press Esc, to stop." : "Click to play the P-6 live on this part and record here."
                 ))
-            content
+            if selected { big } else { line }
             if let clock, let from = track.from {
                 LoopLine(clock: clock, from: from, length: track.length, recording: recording, color: pad.text)
             }
         }
-        .frame(height: GoKeys.row)
+        .frame(height: selected ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
         .opacity(track.muted ? GoKeys.off : 1)
     }
 
-    private var content: some View {
+    /// The selected lane, as the parts editor's: its number and state, the
+    /// sound large and its category, then the length and round buttons.
+    private var big: some View {
+        HStack(spacing: GoKeys.gap) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: GoKeys.gap) {
+                    Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
+                    Text(state).goKeys(.readout, color: pad.text)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                    Text(zone?.sound ?? "No part")
+                        .font(.ui(21, weight: .semibold, relativeTo: .title3))
+                        .foregroundStyle(zone == nil ? pad.dim : pad.text)
+                        .lineLimit(1)
+                    if let category = zone?.category, !category.isEmpty {
+                        Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            Spacer(minLength: 0)
+            lengths
+            round(recording ? "record.circle.fill" : "record.circle", on: recording) { send(.loop(.record(part))) }
+                .help(recordTip)
+            round(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", on: track.muted) { send(.loop(.mute(part))) }
+                .opacity(track.state == .empty ? GoKeys.disabled : 1)
+                .disabled(track.state == .empty)
+                .help(muteTip)
+            round("xmark", on: false) { send(.loop(.clear(part))) }
+                .opacity(track.state == .empty ? GoKeys.disabled : 1)
+                .disabled(track.state == .empty)
+                .help(clearTip)
+        }
+        .padding(.horizontal, GoKeys.page)
+    }
+
+    /// The loop's length for its next recording, 1, 2, 4 or 8 bars.
+    private var lengths: some View {
+        HStack(spacing: 0) {
+            ForEach([UInt8(1), 2, 4, 8], id: \.self) { bars in
+                Button { send(.loop(.setBars(track: part, bars: bars))) } label: {
+                    Text("\(bars)")
+                        .goKeys(.readout, color: track.bars == bars ? pad.text : pad.dim)
+                        .frame(width: GoKeys.s(20), height: GoKeys.s(24))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+            }
+        }
+        .disabled(track.state == .recording)
+        .help(tip("The loop's length in bars, for its next recording.", "Click 1, 2, 4 or 8."))
+    }
+
+    private var recordTip: String {
+        tip(
+            recording ? "Recording, or waiting for the next bar." : "Records the P-6 on this part, from the next bar.",
+            recording ? "Click to cancel." : "Click to record; the old loop plays until then."
+        )
+    }
+
+    private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this loop.", "Click to \(track.muted ? "unmute" : "mute") it.") }
+    private var clearTip: String { tip("Forgets this loop.", "Click to clear it.") }
+
+    /// A big round button, as the parts editor's selected lane has.
+    private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: name).font(.system(size: GoKeys.t(14), weight: .semibold))
+        }
+        .buttonStyle(OutlineButtonStyle(pad: pad, on: on))
+    }
+
+    /// A lane not selected: one line.
+    private var line: some View {
         HStack(spacing: GoKeys.gap) {
             Text("[\(part + 1)]").goKeys(.readout, color: pad.dim)
             Text(zone?.sound ?? "No part")
@@ -182,37 +255,21 @@ private struct TrackLane: View, Equatable {
             }
             Spacer(minLength: 0)
             Text(state).goKeys(.readout, color: track.state == .empty ? pad.dim : pad.text)
-            HStack(spacing: 0) {
-                ForEach([UInt8(1), 2, 4, 8], id: \.self) { bars in
-                    Button { send(.loop(.setBars(track: part, bars: bars))) } label: {
-                        Text("\(bars)")
-                            .goKeys(.readout, color: track.bars == bars ? pad.text : pad.dim)
-                            .frame(width: GoKeys.s(20), height: GoKeys.s(24))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .focusEffectDisabled()
-                }
-            }
-            .disabled(track.state == .recording)
-            .help(tip("The loop's length in bars, for its next recording.", "Click 1, 2, 4 or 8."))
+            lengths
             icon(recording ? "record.circle.fill" : "record.circle", lit: recording, tint: recording ? GoKeys.accent : nil) {
                 send(.loop(.record(part)))
             }
-            .help(tip(
-                recording ? "Recording, or waiting for the next bar." : "Records the P-6 on this part, from the next bar.",
-                recording ? "Click to cancel." : "Click to record; the old loop plays until then."
-            ))
+            .help(recordTip)
             icon(track.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", lit: track.muted) {
                 send(.loop(.mute(part)))
             }
             .opacity(track.state == .empty ? GoKeys.off : 1)
             .disabled(track.state == .empty)
-            .help(tip(track.muted ? "Muted." : "Mutes this loop.", "Click to \(track.muted ? "unmute" : "mute") it."))
+            .help(muteTip)
             icon("xmark", lit: false) { send(.loop(.clear(part))) }
                 .opacity(track.state == .empty ? GoKeys.off : 1)
                 .disabled(track.state == .empty)
-                .help(tip("Forgets this loop.", "Click to clear it."))
+                .help(clearTip)
         }
         .padding(.horizontal, GoKeys.gap)
     }
