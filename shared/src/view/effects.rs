@@ -110,7 +110,7 @@ fn part_view(model: &Model, index: usize) -> EffectPartView {
         edited: PART_CONTROLS.iter().any(|&control| {
             model.part_value(index, control) != control.default(parts::scope(index))
         }),
-        muted: model.parts[index].muted,
+        muted: model.parts[index].silent(),
     }
 }
 

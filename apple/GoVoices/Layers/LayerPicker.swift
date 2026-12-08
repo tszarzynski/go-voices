@@ -15,8 +15,11 @@ struct LayerTab: View {
     /// Lit when it's the layer shown; with every layer at once, only All
     /// is.
     private var pad: Pad { Pad.picked(card.chosen) }
-    /// Off: faded, as a muted part lane.
-    private var fade: Double { card.on ? 1 : GoKeys.off }
+    /// Not heard (off, or another layer soloed): faded, as a muted or
+    /// unsoloed part lane.
+    private var fade: Double { card.heard ? 1 : GoKeys.off }
+    /// On, or soloed: a solo plays it even switched off, until it ends.
+    private var lit: Bool { card.on || card.soloed }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -28,7 +31,8 @@ struct LayerTab: View {
         }
         .padding(GoKeys.gap)
         .frame(maxWidth: .infinity, minHeight: PickerType.height, alignment: .leading)
-        // Off, faded as a muted lane; all but its switch, to switch it on.
+        // Not heard, faded as a muted lane; all but its switch, to switch
+        // it on.
         .background(pad.base.opacity(fade), in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         // The core leaves All for the layer picked.
@@ -50,7 +54,7 @@ struct LayerTab: View {
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
             Text("[\(card.layer + 1)]").goKeys(.readout, color: pad.dim)
-            Text(card.on ? card.wave : "Off")
+            Text(lit ? card.wave : "Off")
                 .font(PickerType.wave)
                 .foregroundStyle(pad.text)
                 .lineLimit(1)
@@ -61,7 +65,7 @@ struct LayerTab: View {
 
     private var power: some View {
         Button { send(.toggleLayer(card.layer)) } label: {
-            PadIcon(symbol: "power", pad: pad, on: card.on)
+            PadIcon(symbol: "power", pad: pad, on: lit)
         }
         .buttonStyle(.plain)
         .help(powerHelp)
@@ -94,7 +98,10 @@ struct LayerTab: View {
     }
 
     private var powerHelp: String {
-        card.on
+        if card.soloed && !card.on {
+            return tip("\(card.label) is off, but plays while soloed.", "Click to switch it on.")
+        }
+        return card.on
             ? tip("\(card.label) is on: it sounds.", "Click to switch it off.")
             : tip("\(card.label) is off: it's silent.", "Click to switch it on.")
     }

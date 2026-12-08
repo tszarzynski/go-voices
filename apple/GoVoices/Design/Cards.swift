@@ -218,6 +218,16 @@ extension View {
             .accessibilityLabel(zone.muted ? "Unmute" : "Mute")
     }
 
+    /// A MIDI-only button's tooltip and VoiceOver label.
+    func midiOnly(_ zone: ZoneView) -> some View {
+        help(zone.midiOnly
+            ? tip("\(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "Click to play it from the keys again.")
+            : zone.canMidiOnly
+                ? tip("Play \(zone.title) only from MIDI on channel \(zone.part + 1): from Live, say, while the keys play the other parts.", "Click to take it off the keys.")
+                : "The keys play at least one part.")
+            .accessibilityLabel(zone.midiOnly ? "Play from the keys" : "Play from MIDI only")
+    }
+
     /// A solo button's tooltip and VoiceOver label.
     func solo(_ zone: ZoneView) -> some View {
         help(zone.soloed

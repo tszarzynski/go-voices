@@ -41,8 +41,10 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
                     keys: go_keys::keys_text(part.low, part.high),
                     octave: part.octave(),
                     editing: index == editing,
-                    muted: part.muted,
+                    muted: part.silent(),
                     soloed: part.soloed,
+                    midi_only: part.midi_only,
+                    can_midi_only: parts::can_midi_only(model, index),
                 }
             })
             .collect(),

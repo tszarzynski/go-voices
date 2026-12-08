@@ -213,6 +213,10 @@ pub struct LayoutView {
 
 /// One part on the zone map.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things a lane shows: edited, muted, soloed, MIDI only"
+)]
 pub struct ZoneView {
     /// For `EditPart`, `RemovePart` and `SetKeys`, from 0.
     pub part: u8,
@@ -234,10 +238,14 @@ pub struct ZoneView {
     pub octave: i8,
     /// The part being edited.
     pub editing: bool,
-    /// It's muted (`MutePart`).
+    /// It's muted (`MutePart`), and not soloed: a solo plays it.
     pub muted: bool,
     /// It's soloed (`SoloPart`): the only part heard.
     pub soloed: bool,
+    /// Played only from MIDI on its channel, not the keys (`MidiOnlyPart`).
+    pub midi_only: bool,
+    /// It can be: another part is played from the keys.
+    pub can_midi_only: bool,
 }
 
 /// A key marked under the zone map.
@@ -326,7 +334,7 @@ pub struct EffectPartView {
     pub selected: bool,
     /// Its effect or sends changed from the keyboard's own.
     pub edited: bool,
-    /// It's muted.
+    /// It's muted, and not soloed.
     pub muted: bool,
 }
 
@@ -711,6 +719,9 @@ pub struct LayerCardView {
     pub chosen: bool,
     /// Playing alone.
     pub soloed: bool,
+    /// Heard: on, or soloed (even switched off); not while another layer
+    /// is soloed.
+    pub heard: bool,
     /// Changed from the sound's.
     pub edited: bool,
     /// The lowest key it plays (a MIDI note, may be past the keyboard's

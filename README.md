@@ -12,7 +12,7 @@ Browse every sound by bank and category, or by tag: the machine its waves come f
 
 ## Split, layer and shape
 
-Play up to four sounds at once, side by side across the keyboard or layered on the same keys. Drag a lane's ends to set its keys, mute or solo parts, and set how each part plays: level, octave, mono and glide, tuning. [Arrangement →](https://tszarzynski.github.io/go-voices/guide/arrangement/) · [Edit panel →](https://tszarzynski.github.io/go-voices/guide/edit-panel/)
+Play up to seven sounds at once, side by side across the keyboard or layered on the same keys. Drag a lane's ends to set its keys, mute or solo parts, and set how each part plays: level, octave, mono and glide, tuning. [Arrangement →](https://tszarzynski.github.io/go-voices/guide/arrangement/) · [Edit panel →](https://tszarzynski.github.io/go-voices/guide/edit-panel/)
 
 ## Edit the sound itself
 

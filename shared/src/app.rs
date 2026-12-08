@@ -96,6 +96,9 @@ pub enum Event {
     MutePart(u8),
     /// Hear only this part (from 0), or every part again.
     SoloPart(u8),
+    /// Play a part (from 0) only from MIDI on its channel, not the keys, or
+    /// from the keys again.
+    MidiOnlyPart(u8),
     /// Set a part's lowest and highest keys (MIDI notes), on its own: other
     /// parts stay where they are. At the keyboard's ends, every key past
     /// them too.
@@ -850,6 +853,7 @@ impl GoVoices {
             }
             Event::MutePart(part) => mute_part(model, usize::from(part)),
             Event::SoloPart(part) => solo_part(model, usize::from(part)),
+            Event::MidiOnlyPart(part) => midi_only_part(model, usize::from(part)),
             Event::RecallPreset(id) => ask(model, Pending::Recall(id)),
             Event::NewPreset(sound) => new(model, sound.map(|id| id as usize)),
             Event::Unsaved(answer) => unsaved(model, answer),

@@ -753,12 +753,13 @@ fn a_preset_saved_while_settings_load_is_kept() {
 #[test]
 fn a_split_from_a_soloed_part_gives_the_new_part_no_solo_or_mute() {
     let mut shell = Shell::connected();
-    shell.send(Event::SoloPart(0));
     shell.send(Event::MutePart(0));
+    shell.send(Event::SoloPart(0));
     shell.send(Event::StartLayout(Layout::Split));
     let zones = shell.view().layout.zones;
     assert_eq!(zones.len(), 2);
     let flags: Vec<(bool, bool)> = zones.iter().map(|z| (z.muted, z.soloed)).collect();
+    // The soloed part plays, shown unmuted; the new one neither.
     assert_eq!(flags.iter().filter(|(_, soloed)| *soloed).count(), 1);
-    assert_eq!(flags.iter().filter(|(muted, _)| *muted).count(), 1);
+    assert!(flags.iter().all(|(muted, _)| !muted));
 }

@@ -121,6 +121,9 @@ pub struct PartSetup {
     /// It's muted: silent on the keyboard, its level kept.
     #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
+    /// It's played only from MIDI, not the keys.
+    #[serde_as(as = "DefaultOnError")]
+    pub midi_only: bool,
 }
 
 impl Default for PartSetup {
@@ -133,6 +136,7 @@ impl Default for PartSetup {
             layers: Vec::new(),
             kit: Vec::new(),
             muted: false,
+            midi_only: false,
         }
     }
 }
@@ -331,6 +335,7 @@ pub(crate) fn setup(model: &Model) -> Setup {
                 low: part.low,
                 high: part.high,
                 muted: part.muted,
+                midi_only: part.midi_only,
                 edits: part::to_list(&part.edits),
                 layers: part
                     .layers
@@ -466,6 +471,7 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
     }
     model.parts = kept;
     model.editing = model.editing();
+    parts::keep_keys(model);
     model.system = part::from_list(&setup.system_edits, Scope::Keyboard);
 }
 
@@ -477,6 +483,7 @@ fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
     }
     part.edits = part::from_list(&kept.edits, parts::scope(index));
     part.muted = kept.muted;
+    part.midi_only = kept.midi_only;
     part.layers.restore(
         kept.layers
             .iter()

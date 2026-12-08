@@ -43,7 +43,7 @@ pub(super) fn part_bytes(model: &Model, index: usize, patch: Vec<u8>, settings: 
         settings,
     ));
     // After the settings: a muted part stays silent whatever its level.
-    if model.parts[index].muted {
+    if model.parts[index].silent() {
         bytes.extend(level(model, index));
     }
     let layers = model.parts[index].layers.bytes();

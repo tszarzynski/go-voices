@@ -96,7 +96,7 @@ pub(super) fn set_control(
         effect_unit(model, unit)
     } else if !control.written(value) {
         sound_again(model, model.editing())
-    } else if control == Control::Level && model.edited().muted {
+    } else if control == Control::Level && model.edited().silent() {
         // Kept for when it's unmuted.
         Vec::new()
     } else if control.written_together() {
@@ -189,7 +189,7 @@ fn as_made(model: &Model, index: usize) -> Vec<u8> {
         .collect();
     let mut bytes = go_keys::part_patch(parts::number(index), sound);
     bytes.extend(go_keys::settings(scope, &defaults));
-    if model.parts[index].muted {
+    if model.parts[index].silent() {
         bytes.extend(level(model, index));
     }
     bytes.extend(go_keys::setting(
@@ -261,7 +261,7 @@ fn reset_part(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
         Scope::Part(parts::number(index)),
         &defaults,
     ));
-    if model.parts[index].muted {
+    if model.parts[index].silent() {
         bytes.extend(level(model, index));
     }
     if defaults.contains_key(&Control::Effect) {
@@ -308,7 +308,7 @@ pub(super) fn copy_part_settings(
         sound_again(model, to)
     } else {
         let mut bytes = go_keys::settings(Scope::Part(parts::number(to)), &values);
-        if model.parts[to].muted {
+        if model.parts[to].silent() {
             bytes.extend(level(model, to));
         }
         bytes
@@ -325,24 +325,49 @@ pub(super) fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Even
     let Some(part) = model.parts.get_mut(index) else {
         return Command::done();
     };
-    part.muted = !part.muted;
-    let bytes = level(model, index);
+    let mut bytes = Vec::new();
+    if part.soloed {
+        // Muting what's soloed ends the solo: muted, as asked.
+        part.soloed = false;
+        part.muted = true;
+        bytes.extend(outgoing::solo(model));
+    } else {
+        part.muted = !part.muted;
+    }
+    bytes.extend(level(model, index));
     // Kept, as the part's other settings are.
     commit(model, bytes)
 }
 
+/// Plays part `index` only from MIDI, or from the keys again: its zone
+/// written.
+pub(super) fn midi_only_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
+    if !parts::toggle_midi_only(model, index) {
+        return Command::done();
+    }
+    commit(model, parts::zones(model))
+}
+
 /// Solos part `index`, the only part heard, or unsolos it; another part
-/// soloed before isn't any more.
+/// soloed before isn't any more. A muted part soloed plays until its solo
+/// ends, then is muted again.
 pub(super) fn solo_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
     if index >= model.parts.len() {
         return Command::done();
     }
     let on = !model.parts[index].soloed;
+    let before = model.parts.iter().position(|part| part.soloed);
     for (n, part) in model.parts.iter_mut().enumerate() {
         part.soloed = on && n == index;
     }
     model.solo_set = true;
-    let bytes = outgoing::solo(model);
+    let mut bytes = outgoing::solo(model);
+    // Its level, and the one soloed before's: a muted part's changes.
+    for at in before.into_iter().chain([index]) {
+        if model.parts[at].muted {
+            bytes.extend(level(model, at));
+        }
+    }
     // Not kept: nothing to save.
     look(model, bytes)
 }
@@ -351,7 +376,7 @@ pub(super) fn solo_part(model: &mut Model, index: usize) -> Command<Effect, Even
 /// muted, else its setting.
 pub(super) fn level(model: &Model, index: usize) -> Vec<u8> {
     let part = &model.parts[index];
-    let value = if part.muted {
+    let value = if part.silent() {
         0
     } else {
         model.part_value(index, Control::Level)

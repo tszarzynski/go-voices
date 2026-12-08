@@ -1,5 +1,5 @@
-//! The parts the keyboard plays: up to four whole sounds, each on its own
-//! keys. Keys that two parts share play both (a layer); parts side by side
+//! The parts the keyboard plays: up to seven whole sounds, each on its own
+//! keys (Loop Mix takes part 8 on). Keys that two parts share play both (a layer); parts side by side
 //! split the keyboard. Each part's keys are set on their own.
 //!
 //! Part `i` (from 0) is the keyboard's part `i + 1`. Notes still sounding
@@ -20,12 +20,13 @@ use crate::{
     part::{Control, Edits, Scope},
 };
 
-/// The most parts the app plays.
-pub const MOST: usize = 4;
+/// The most parts the app plays: parts 1–7, the run Loop Mix leaves free
+/// (it takes parts 8, 9 and 11–16).
+pub const MOST: usize = 7;
 
-/// The parts the app switches off when it doesn't play them: its own four,
-/// and the four an earlier version took turns with (seamless switching)
-/// that a keyboard may still have on.
+/// The parts the app switches off when it doesn't play them: its own
+/// seven, and part 8, which an earlier version took turns with (seamless
+/// switching) and a keyboard may still have on.
 const USED: RangeInclusive<u8> = 1..=8;
 
 /// One part: its sound, keys, settings and layers.
@@ -50,6 +51,10 @@ pub struct Part {
     /// The only part heard: every other is silent while it's soloed. One
     /// at most; not kept between launches or in presets.
     pub soloed: bool,
+    /// Played only by MIDI on its channel, not by the keys: its zone over
+    /// note 0 alone (a zone filters only the keys). Its keys are kept for
+    /// when the keys play it again. Kept, as muted is.
+    pub midi_only: bool,
 }
 
 impl Part {
@@ -64,7 +69,13 @@ impl Part {
             kit: Kit::default(),
             muted: false,
             soloed: false,
+            midi_only: false,
         }
+    }
+
+    /// Silent on the keyboard: muted, and not soloed (a solo plays it).
+    pub const fn silent(&self) -> bool {
+        self.muted && !self.soloed
     }
 
     /// Its octave shift.
@@ -81,12 +92,19 @@ impl Part {
         self.high = 127;
     }
 
-    /// Its zone: on, its keys and its octave shift.
+    /// Its zone: on, its keys and its octave shift. Played only from MIDI,
+    /// on over note 0 alone, which no key reaches: switched off, the keys
+    /// may play part 1 anyway (heard, 4 December 2026).
     fn zone(&self) -> Zone {
+        let (low, high) = if self.midi_only {
+            (0, 0)
+        } else {
+            (self.low, self.high)
+        };
         Zone {
             on: true,
-            low: self.low,
-            high: self.high,
+            low,
+            high,
             octave: self.octave(),
         }
     }
@@ -131,6 +149,7 @@ pub fn start(model: &mut Model, layout: Layout) {
     let mut first = model.parts.swap_remove(editing);
     let second = model.parts.drain(..).next();
     first.play_every_key();
+    first.midi_only = false;
     model.parts.push(first);
     if layout != Layout::One {
         // Another part kept, or the same sound with its own settings.
@@ -143,6 +162,7 @@ pub fn start(model: &mut Model, layout: Layout) {
             copy.soloed = false;
             copy
         });
+        other.midi_only = false;
         other.play_every_key();
         if layout == Layout::Split {
             // The kept part from C4 up, the other below.
@@ -169,6 +189,7 @@ pub fn add(model: &mut Model) -> bool {
     new.play_every_key();
     new.muted = false;
     new.soloed = false;
+    new.midi_only = false;
     model.parts.push(new);
     keep_route(model, index, route);
     model.editing = index;
@@ -211,7 +232,40 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     for (part, route) in routes.into_iter().enumerate() {
         keep_route(model, part, route);
     }
+    keep_keys(model);
     true
+}
+
+/// Whether part `index` can be played only from MIDI: another part is
+/// played from the keys.
+pub fn can_midi_only(model: &Model, index: usize) -> bool {
+    model
+        .parts
+        .iter()
+        .enumerate()
+        .any(|(at, part)| at != index && !part.midi_only)
+}
+
+/// Plays part `index` only from MIDI, or from the keys again. False if
+/// it's the last part the keys play: they'd play part 1 anyway.
+pub fn toggle_midi_only(model: &mut Model, index: usize) -> bool {
+    let Some(part) = model.parts.get(index) else {
+        return false;
+    };
+    if !part.midi_only && !can_midi_only(model, index) {
+        return false;
+    }
+    model.parts[index].midi_only = !model.parts[index].midi_only;
+    true
+}
+
+/// The keys play a part: the one edited, if none did (one taken away, or
+/// kept so).
+pub fn keep_keys(model: &mut Model) {
+    if model.parts.iter().all(|part| part.midi_only) {
+        let editing = model.editing();
+        model.parts[editing].midi_only = false;
+    }
 }
 
 /// Part `index` through the effect `route` picks, wherever it now is: the

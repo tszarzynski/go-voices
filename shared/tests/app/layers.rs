@@ -1231,3 +1231,19 @@ fn the_part_tab_says_what_s_changed_in_the_layers() {
         "1 setting changed"
     );
 }
+
+#[test]
+fn a_layer_soloed_is_heard_even_switched_off_and_the_others_aren_t_until_it_ends() {
+    let mut shell = layers_read();
+    shell.send(Event::ToggleLayer(3));
+    shell.send(Event::SoloLayer(Some(3)));
+    let heard = |shell: &Shell| -> Vec<bool> {
+        layers(shell).cards.iter().map(|card| card.heard).collect()
+    };
+    assert_eq!(heard(&shell), [false, false, false, true]);
+    assert!(!layers(&shell).cards[3].on, "its own switch stays off");
+
+    // Ended: as the sound has it again, layer 4 off.
+    shell.send(Event::SoloLayer(None));
+    assert_eq!(heard(&shell), [true, true, true, false]);
+}

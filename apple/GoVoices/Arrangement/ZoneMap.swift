@@ -146,6 +146,12 @@ struct ZoneLane: View {
             if soloable {
                 Button(zone.soloed ? "Unsolo \(zone.title)" : "Solo \(zone.title)") { send(.soloPart(zone.part)) }
             }
+            if soloable {
+                Button(zone.midiOnly ? "Play \(zone.title) from the Keys" : "Play \(zone.title) from MIDI Only") {
+                    send(.midiOnlyPart(zone.part))
+                }
+                .disabled(!zone.midiOnly && !zone.canMidiOnly)
+            }
             copyMenu
             if let remove = zone.remove {
                 Button(remove, role: .destructive) { send(.removePart(zone.part)) }
@@ -159,6 +165,9 @@ struct ZoneLane: View {
         .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
         .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
         .accessibilityAction(named: zone.soloed ? "Unsolo" : "Solo") { send(.soloPart(zone.part)) }
+        .accessibilityAction(named: zone.midiOnly ? "Play from the keys" : "Play from MIDI only") {
+            send(.midiOnlyPart(zone.part))
+        }
         .accessibilityActions {
             ForEach(others, id: \.part) { other in
                 Button("Copy Settings to \(name(other))") { copy(to: other) }
@@ -247,6 +256,7 @@ struct ZoneLane: View {
             }
             Spacer(minLength: 0)
             if soloable {
+                midiButton(pad)
                 soloButton(pad)
             }
             muteButton(pad)
@@ -267,8 +277,10 @@ struct ZoneLane: View {
     }
 
     /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
+    /// Played only from MIDI, the channel that plays it instead.
     private var keys: String {
-        switch zone.octave {
+        if zone.midiOnly { return "MIDI only · Channel \(zone.part + 1)" }
+        return switch zone.octave {
         case 0: zone.keys
         case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
         }
@@ -296,6 +308,7 @@ struct ZoneLane: View {
                 .lineLimit(1)
                 .layoutPriority(dragging == nil ? 0 : 3)
             if soloable {
+                midiIcon(pad)
                 soloIcon(pad)
             }
             muteIcon(pad)
@@ -328,6 +341,35 @@ struct ZoneLane: View {
         .focusEffectDisabled()
         .mute(zone)
     }
+
+    /// Plays the part only from MIDI on its channel, not the keys, or from
+    /// the keys again: a round outline like Mute's, filled while it's
+    /// MIDI only.
+    private func midiButton(_ pad: Pad) -> some View {
+        Button { send(.midiOnlyPart(zone.part)) } label: {
+            Image(systemName: Self.midi).font(.system(size: GoKeys.t(14), weight: .semibold))
+        }
+        .buttonStyle(OutlineButtonStyle(pad: pad, on: zone.midiOnly))
+        .disabled(!zone.midiOnly && !zone.canMidiOnly)
+        .midiOnly(zone)
+    }
+
+    /// The same on another part's line: just the plug, lit while MIDI only.
+    private func midiIcon(_ pad: Pad) -> some View {
+        Button { send(.midiOnlyPart(zone.part)) } label: {
+            Image(systemName: Self.midi)
+                .font(.system(size: GoKeys.t(12), weight: .semibold))
+                .foregroundStyle(zone.midiOnly ? pad.text : pad.dim)
+                .frame(width: GoKeys.s(24), height: GoKeys.s(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .disabled(!zone.midiOnly && !zone.canMidiOnly)
+        .midiOnly(zone)
+    }
+
+    private static let midi = "cable.connector"
 
     /// Solos the part, the only one heard, or unsolos it: a round outline
     /// like Mute's, filled while it's soloed.

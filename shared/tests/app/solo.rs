@@ -67,3 +67,53 @@ fn nothing_is_written_until_a_part_is_soloed() {
     shell.send(Event::AddPart);
     assert!(!sent_contains(&shell, &go_keys::solo(None)));
 }
+
+fn muted(shell: &Shell) -> Vec<bool> {
+    shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .map(|zone| zone.muted)
+        .collect()
+}
+
+fn level(part: u8, value: i16) -> Vec<u8> {
+    go_keys::setting(Scope::Part(part), Control::Level, value)
+}
+
+#[test]
+fn soloing_a_muted_part_plays_it_until_the_solo_ends_then_mutes_it_again() {
+    let mut shell = two_parts();
+    shell.send(Event::MutePart(1));
+    shell.sent.clear();
+    shell.send(Event::SoloPart(1));
+    assert!(sent_contains(&shell, &go_keys::solo(Some(2))));
+    assert!(sent_contains(&shell, &level(2, 100)), "heard while soloed");
+    assert_eq!(muted(&shell), [false, false]);
+
+    // Soloing another: muted again.
+    shell.sent.clear();
+    shell.send(Event::SoloPart(0));
+    assert!(sent_contains(&shell, &level(2, 0)));
+    assert_eq!(muted(&shell), [false, true]);
+
+    // Soloed again, then unsoloed: muted again.
+    shell.send(Event::SoloPart(1));
+    shell.sent.clear();
+    shell.send(Event::SoloPart(1));
+    assert!(sent_contains(&shell, &level(2, 0)));
+    assert_eq!(muted(&shell), [false, true]);
+}
+
+#[test]
+fn muting_a_soloed_part_ends_its_solo() {
+    let mut shell = two_parts();
+    shell.send(Event::SoloPart(1));
+    shell.sent.clear();
+    shell.send(Event::MutePart(1));
+    assert!(sent_contains(&shell, &go_keys::solo(None)));
+    assert!(sent_contains(&shell, &level(2, 0)));
+    assert_eq!(zones(&shell), [false, false]);
+    assert_eq!(muted(&shell), [false, true]);
+}

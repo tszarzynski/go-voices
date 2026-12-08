@@ -21,7 +21,7 @@ It always shows the part you're editing, named as on its lane, and has its own *
 
 The editor draws the sound as a diagram of how it flows, in three sections:
 
-1. **The layers.** A pad for each of the sound's layers (Roland calls them TONE 1–4). The power icon turns a layer on or off, the headphones play it on its own, and **All** edits every playing layer at once. A layer's menu copies, pastes (even from another sound) or resets it.
+1. **The layers.** A pad for each of the sound's layers (Roland calls them TONE 1–4). The power icon turns a layer on or off, the headphones play it on its own (even when it's off; the others fade until you click again), and **All** edits every playing layer at once. A layer's menu copies, pastes (even from another sound) or resets it.
 2. **The selected layer's path:** Wave → Pitch → Filter → Amp, with its LFOs and Step LFO below. Each block sums up what it's doing.
 3. **Mix and Modulation** for the whole sound.
 

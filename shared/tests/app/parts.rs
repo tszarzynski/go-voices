@@ -401,25 +401,26 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
         [(0, "All keys", false), (1, "All keys", true)]
     );
 
-    // Up to four, then no more.
-    shell.send(Event::AddPart);
-    shell.send(Event::AddPart);
+    // Up to seven (Loop Mix takes part 8 on), then no more.
+    for _ in 0..5 {
+        shell.send(Event::AddPart);
+    }
     assert!(!shell.view().layout.can_add);
+    assert!(sent_contains(&shell, &go_keys::zone(7, Zone::FULL)));
     shell.sent.clear();
     shell.send(Event::AddPart);
-    assert_eq!(shell.view().layout.zones.len(), 4);
+    assert_eq!(shell.view().layout.zones.len(), 7);
 
-    // Part 2 taken away: parts 3 and 4 move down to 2 and 3, written
-    // again.
+    // Part 2 taken away: parts 3 to 7 move down one, written again.
     shell.send(Event::RemovePart(1));
     let zones = shell.view().layout.zones;
-    assert_eq!(zones.len(), 3);
+    assert_eq!(zones.len(), 6);
     assert_eq!((zones[0].low, zones[0].high), (0, 127));
     assert!(contains(
         &shell.sent[0].1,
-        &go_keys::part_patch(3, &patch("JUNO Piano 1"))
+        &go_keys::part_patch(6, &patch("JUNO Piano 1"))
     ));
-    assert!(shell.sent[0].1.ends_with(&off_from(4)));
+    assert!(shell.sent[0].1.ends_with(&off_from(7)));
 }
 
 #[test]
@@ -698,4 +699,85 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
     shell.send(Event::CopyPartSettings { from: 1, to: 1 });
     shell.send(Event::CopyPartSettings { from: 0, to: 3 });
     assert_eq!(shell.sent, []);
+}
+
+fn keys_only(shell: &Shell) -> Vec<bool> {
+    shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .map(|zone| zone.midi_only)
+        .collect()
+}
+
+#[test]
+fn a_part_played_only_from_midi_leaves_the_keys_and_comes_back_to_its_own() {
+    let mut shell = Shell::connected();
+    shell.send(Event::StartLayout(Layout::Split));
+    shell.sent.clear();
+
+    // Part 2 (below C4): its zone on over note 0 alone, so the keys never
+    // reach it; MIDI on its channel still plays it.
+    shell.send(Event::MidiOnlyPart(1));
+    shell.assert_sent(
+        [
+            go_keys::zone(
+                1,
+                Zone {
+                    low: 60,
+                    ..Zone::FULL
+                },
+            ),
+            go_keys::zone(
+                2,
+                Zone {
+                    low: 0,
+                    high: 0,
+                    ..Zone::FULL
+                },
+            ),
+        ]
+        .concat(),
+    );
+    assert_eq!(keys_only(&shell), [false, true]);
+    let zones = shell.view().layout.zones;
+    assert_eq!((zones[1].low, zones[1].high), (0, 59), "its keys kept");
+    assert!(!zones[0].can_midi_only, "the keys must play a part");
+
+    // The last part the keys play stays theirs.
+    shell.sent.clear();
+    shell.send(Event::MidiOnlyPart(0));
+    assert_eq!(shell.sent, []);
+    assert_eq!(keys_only(&shell), [false, true]);
+
+    // Kept, and back to its keys.
+    let mut relaunched = Shell::with_settings(shell.saved.clone());
+    assert_eq!(keys_only(&relaunched), [false, true]);
+    relaunched.connect_keyboard();
+    relaunched.sent.clear();
+    relaunched.send(Event::MidiOnlyPart(1));
+    assert!(sent_contains(&relaunched, &split_zones(60)));
+    assert_eq!(keys_only(&relaunched), [false, false]);
+}
+
+#[test]
+fn a_part_added_or_a_layout_started_plays_from_the_keys() {
+    let mut shell = Shell::connected();
+    shell.send(Event::AddPart);
+    shell.send(Event::MidiOnlyPart(1));
+    shell.send(Event::AddPart);
+    assert_eq!(keys_only(&shell), [false, true, false]);
+    shell.send(Event::EditPart(1));
+    shell.send(Event::StartLayout(Layout::One));
+    assert_eq!(keys_only(&shell), [false]);
+}
+
+#[test]
+fn removing_the_last_part_on_the_keys_gives_them_the_part_edited() {
+    let mut shell = Shell::connected();
+    shell.send(Event::AddPart);
+    shell.send(Event::MidiOnlyPart(0));
+    shell.send(Event::RemovePart(1));
+    assert_eq!(keys_only(&shell), [false]);
 }

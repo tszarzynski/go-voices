@@ -169,17 +169,19 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
                 key(LayerControl::VelocityLow, layer),
                 key(LayerControl::VelocityHigh, layer),
             );
+            let on = LayerControl::Switch.value(layer, byte) == 1;
             LayerCardView {
                 layer,
                 label: format!("Layer {}", layer + 1),
                 wave: layers::wave_name(model, layer),
-                on: LayerControl::Switch.value(layer, byte) == 1,
+                on,
                 level: LayerControl::Level.value(layer, byte).to_string(),
                 follows: layer::follows(layer, byte),
                 // With every layer edited at once, each that plays is.
                 selected: reached.contains(&layer),
                 chosen: !model.all_layers && layer == model.layer,
                 soloed: model.solo == Some(layer),
+                heard: model.solo.map_or(on, |solo| solo == layer),
                 edited: sounds
                     .edits
                     .keys()

@@ -152,7 +152,7 @@ extension View {
 
 /// Over the list: an error, if there is one, and the search. With no
 /// buttons: ↑ and ↓ (or ⌘← and ⌘→) step the selected part's sound, ⌘1 to
-/// ⌘4 select a part.
+/// ⌘7 select a part.
 struct TargetBar: View {
     let view: ViewModel
     /// The search field has the keyboard: ⌘← and ⌘→ are its, then.
@@ -185,14 +185,14 @@ struct TargetBar: View {
             }
             .background {
                 // ↑ and ↓, or ⌘← and ⌘→, step the selected part's sound
-                // through the list; ⌘1 to ⌘4 pick a part, ⌥⌘1 to ⌥⌘4 mute
+                // through the list; ⌘1 to ⌘7 pick a part, ⌥⌘1 to ⌥⌘7 mute
                 // or unmute it. No buttons.
                 ZStack {
                     step(.previous, key: .upArrow, modifiers: [])
                     step(.next, key: .downArrow, modifiers: [])
                     step(.previous, key: .leftArrow, modifiers: .command)
                     step(.next, key: .rightArrow, modifiers: .command)
-                    // ⌘1 to ⌘4 select that part, searching or not.
+                    // ⌘1 to ⌘7 select that part, searching or not.
                     ForEach(view.layout.zones, id: \.part) { zone in
                         Button(zone.title) { send(.editPart(zone.part)) }
                             .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: .command)
