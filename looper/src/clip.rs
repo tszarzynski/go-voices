@@ -6,6 +6,11 @@ use alloc::vec::Vec;
 
 use crate::transport::{TICKS_PER_BAR, TICKS_PER_BEAT};
 
+/// How many ticks before a recording starts a note played is still taken,
+/// on its first tick: a downbeat played a touch early. Recording starts
+/// as its first tick is given, this many ahead.
+const EARLY: u32 = 2;
+
 /// What [`Clip::quantise`] snaps notes to: a sixteenth.
 pub const GRID: u32 = TICKS_PER_BEAT / 4;
 
@@ -470,8 +475,11 @@ impl Clip {
     pub fn record(&mut self, position: u32, note: u8, velocity: u8) {
         let length = self.length();
         let mut tick = match self.state {
-            State::Recording { start, .. } if (start..start + length).contains(&position) => {
-                position - start
+            // Played a moment before it started: on its first tick.
+            State::Recording { start, .. }
+                if (start.saturating_sub(EARLY)..start + length).contains(&position) =>
+            {
+                position.saturating_sub(start)
             }
             State::Playing if self.overdub => position.saturating_sub(self.from) % length,
             _ => return,

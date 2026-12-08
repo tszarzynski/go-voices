@@ -1185,6 +1185,22 @@ mod tests {
     }
 
     #[test]
+    fn a_downbeat_played_a_touch_early_is_recorded_on_the_first_tick() {
+        let mut rig = Rig::new();
+        rig.looper.select(Some(1), rig.now, &mut rig.out);
+        rig.start();
+        rig.to(90);
+        rig.looper.arm(1);
+        rig.to(95);
+        rig.send(&[0x93, 60, 100]);
+        rig.to(100);
+        rig.send(&[0x83, 60, 64]);
+        rig.to(192);
+        let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
+        assert_eq!(notes, [(0, 60, 100), (4, 60, 0)]);
+    }
+
+    #[test]
     fn with_half_a_bar_quantise_a_clip_launched_starts_at_the_next_half_bar() {
         let mut rig = two_clips();
         rig.looper.set_quantum(48);

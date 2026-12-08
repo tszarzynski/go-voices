@@ -206,6 +206,8 @@ pub struct ClockView {
     pub tick_us: u32,
     /// Ticks to a beat.
     pub ticks_per_beat: u8,
+    /// Launch quantise, in ticks: what's asked starts at a multiple.
+    pub quantum: u32,
 }
 
 /// The looper, for its screen.
@@ -635,6 +637,7 @@ pub fn view(model: &Model) -> LooperView {
             at_us,
             tick_us: u32::try_from(tick_us).unwrap_or(u32::MAX),
             ticks_per_beat: u8::try_from(TICKS_PER_BEAT).unwrap_or(u8::MAX),
+            quantum: looper.quantum(),
         }),
         quantise: beats(looper.quantum()),
         quantises: looper::QUANTA.map(beats).to_vec(),
