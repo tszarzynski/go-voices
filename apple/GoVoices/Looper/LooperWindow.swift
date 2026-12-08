@@ -19,10 +19,15 @@ struct LooperWindow: View {
     /// The scene of the clip cursor on the selected part: ← → move it,
     /// Return launches it.
     @State private var cursor = 0
+    /// The part the cursor is on: the selected one, or one whose clip was
+    /// clicked since. The keys act on it.
+    @State private var cursorPart: UInt8?
     @FocusState private var focused: Bool
 
     private var looper: LooperView { view.looper }
     private var scenes: Int { looper.tracks.first?.clips.count ?? 0 }
+    /// The part the keys act on.
+    private var target: UInt8? { cursorPart ?? looper.selected }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,8 +49,12 @@ struct LooperWindow: View {
                         track: track,
                         zone: view.layout.zones.first { $0.part == part },
                         selected: looper.selected == part,
-                        cursor: looper.selected == part ? cursor : nil,
+                        cursor: target == part ? cursor : nil,
                         clock: looper.clock,
+                        pick: { picked, scene in
+                            cursorPart = picked
+                            if let scene { cursor = scene }
+                        },
                         send: send
                     )
                     .equatable()
@@ -71,7 +80,7 @@ struct LooperWindow: View {
     /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
     /// mutes it, I makes it MIDI only; G switches the granular sound; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
-        let selected = looper.selected
+        let selected = target
         let parts = looper.tracks.count
         let shift = press.modifiers.contains(.shift)
         guard press.modifiers.subtracting([.shift, .numericPad, .function]).isEmpty else { return .ignored }
@@ -80,11 +89,17 @@ struct LooperWindow: View {
             return .handled
         }
         switch press.key {
-        case .escape: return loop(.select(nil))
+        case .escape:
+            cursorPart = nil
+            return loop(.select(nil))
         case .upArrow:
-            return loop(.select(UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))))
+            let part = UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))
+            cursorPart = part
+            return loop(.select(part))
         case .downArrow:
-            return loop(.select(selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0))
+            let part = selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0
+            cursorPart = part
+            return loop(.select(part))
         case .leftArrow:
             cursor = max(cursor - 1, 0)
             return .handled
@@ -395,9 +410,12 @@ private struct TrackLane: View, Equatable {
     let track: TrackView
     let zone: ZoneView?
     let selected: Bool
-    /// The clip cursor's scene, on the selected part.
+    /// The clip cursor's scene, if it's on this part.
     let cursor: Int?
     let clock: ClockView?
+    /// Puts the cursor on a part (none: on the selected one), and on a
+    /// clip of it if one's given.
+    let pick: (UInt8?, Int?) -> Void
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
@@ -414,7 +432,10 @@ private struct TrackLane: View, Equatable {
     var body: some View {
         ZStack {
             PadFill(pad: pad)
-                .onTapGesture { send(.loop(.select(selected ? nil : part))) }
+                .onTapGesture {
+                    pick(selected ? nil : part, nil)
+                    send(.loop(.select(selected ? nil : part)))
+                }
                 .contextMenu { inputMenu }
                 .help(tip(
                     selected ? "The P-6 plays part \(part + 1) live, and records here." : "Part \(part + 1)'s track.",
@@ -428,7 +449,8 @@ private struct TrackLane: View, Equatable {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
                         ClipSlot(
                             clip: clip, clock: clock, pad: pad, cursor: cursor == scene,
-                            part: part, scene: UInt8(scene), send: send
+                            part: part, scene: UInt8(scene),
+                            pick: { pick(part, scene) }, send: send
                         )
                     }
                 }
@@ -454,11 +476,7 @@ private struct TrackLane: View, Equatable {
                     .lineLimit(1)
             }
             .allowsHitTesting(false)
-            HStack(spacing: GoKeys.gap) {
-                Text(state).goKeys(.readout, color: pad.dim).lineLimit(1).allowsHitTesting(false)
-                Spacer(minLength: 0)
-                inputTag
-            }
+            inputLabel(style: .readout, always: true).allowsHitTesting(false)
         }
     }
 
@@ -474,7 +492,7 @@ private struct TrackLane: View, Equatable {
             if let category = zone?.category, !category.isEmpty {
                 Text(category).goKeys(.detail, color: pad.dim).lineLimit(1)
             }
-            inputTag
+            inputLabel(style: .detail, always: false)
         }
         .allowsHitTesting(false)
     }
@@ -486,7 +504,7 @@ private struct TrackLane: View, Equatable {
         HStack(spacing: GoKeys.gap) {
             if selected {
                 round(recording ? "record.circle.fill" : "record.circle", on: recording) {
-                    send(.loop(.recordClip(track: part, scene: UInt8(cursor ?? 0))))
+                    send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
                 }
                 .help(cursorRecordTip)
                 round("plus.circle", on: overdubbing) { send(.loop(.overdub(part))) }
@@ -536,6 +554,15 @@ private struct TrackLane: View, Equatable {
     private enum Input: CaseIterable {
         case p6, midiOnly, keys
 
+        /// Short, for the lane.
+        var label: String {
+            switch self {
+            case .p6: "P-6"
+            case .midiOnly: "P-6 · MIDI only"
+            case .keys: "Keys"
+            }
+        }
+
         var title: String {
             switch self {
             case .p6: "The P-6, played live while selected"
@@ -561,12 +588,16 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// What it records, if not the P-6 played live: shown after its name.
-    @ViewBuilder private var inputTag: some View {
-        switch input {
-        case .p6: EmptyView()
-        case .midiOnly: Text("MIDI only").goKeys(.detail, color: pad.dim).lineLimit(1)
-        case .keys: Text("Keys").goKeys(.detail, color: pad.dim).lineLimit(1)
+    /// What it records, with its icon: on the selected lane always, on
+    /// others only if not the P-6 played live.
+    @ViewBuilder private func inputLabel(style: GoKeysText, always: Bool) -> some View {
+        if always || input != .p6 {
+            HStack(spacing: GoKeys.tight) {
+                Image(systemName: input == .keys ? "pianokeys" : "cable.connector")
+                    .font(.system(size: GoKeys.t(11), weight: .semibold))
+                Text(input.label).goKeys(style, color: pad.dim).lineLimit(1)
+            }
+            .foregroundStyle(pad.dim)
         }
     }
     private var muteTip: String { tip(track.muted ? "Muted." : "Mutes this track.", "Click to \(track.muted ? "unmute" : "mute") it.") }
@@ -586,19 +617,6 @@ private struct TrackLane: View, Equatable {
         overdubbing
             ? tip("Overdubbing: the P-6's notes are added to the playing clip, pass after pass.", "Click, or press O, to stop.")
             : tip("Adds the P-6's notes on top of the playing clip, from now; its length stays.", "Click, or press O.")
-    }
-
-    private var state: String {
-        switch track.state {
-        case .empty: "Empty"
-        case .stopped: "Stopped"
-        case .queued: "Plays next bar"
-        case .armed: "Records next bar"
-        case .recording: "Recording"
-        // The P-6 stopped: it plays again from Start.
-        case .playing: clock == nil ? "Ready" : track.muted ? "Muted" : "Playing"
-        case .ending: "Stops next bar"
-        }
     }
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
@@ -626,10 +644,15 @@ private struct ClipSlot: View {
     let cursor: Bool
     let part: UInt8
     let scene: UInt8
+    /// Puts the cursor on it.
+    let pick: () -> Void
     let send: (Event) -> Void
 
     var body: some View {
-        Button { send(.loop(.launch(track: part, scene: scene))) } label: {
+        Button {
+            pick()
+            send(.loop(.launch(track: part, scene: scene)))
+        } label: {
             ZStack {
                 if waiting {
                     Blink(clock: clock) { fill }
@@ -643,10 +666,8 @@ private struct ClipSlot: View {
             }
             .overlay(alignment: .bottom) {
                 if let clock, let (from, length) = line(clock) {
-                    LoopLine(
-                        clock: clock, from: from, length: length,
-                        recording: clip.state == .recording, color: GoKeys.text
-                    )
+                    // Light, so it shows on the record colour too.
+                    LoopLine(clock: clock, from: from, length: length, color: GoKeys.text)
                     .padding(.horizontal, GoKeys.tight)
                     .padding(.bottom, GoKeys.s(3))
                 }
@@ -789,13 +810,12 @@ private struct LoopLine: View {
     let clock: ClockView
     let from: UInt32
     let length: UInt32
-    let recording: Bool
     let color: Color
 
     var body: some View {
         TimelineView(.animation) { timeline in
             Rectangle()
-                .fill(recording ? GoKeys.accent : color)
+                .fill(color)
                 .scaleEffect(x: fraction(clock.ticks(at: timeline.date)), anchor: .leading)
         }
         .frame(height: GoKeys.s(2))
