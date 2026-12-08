@@ -4,7 +4,8 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Playing
 
-1. **Overdub** (built 8 December 2026, to try): O, the selected part's ⊕ button or right-click → *Overdub* starts it at once on the playing clip; the P-6's notes are heard live and added on top, pass after pass, its length kept. Stopping, recording again or the P-6 stopping ends it. Right-click → *Record again* replaces the clip instead.
+1. **Overdub** (built 8 December 2026, to try): O, the selected part's ⊕ button or right-click → *Overdub* starts it at once on the playing clip; the P-6's notes are heard live and added on top, pass after pass, its length kept. Stopping, recording again or the P-6 stopping ends it. Right-click → *Record again* replaces the clip instead. Overdub takes everything on the granular channel, so the P-6's own pattern, if it plays, is added again each pass: overdub with an empty or stopped pattern. (The P-6's pattern and Keyboard mode send alike, so they can't be told apart; skipping notes the loop already had was tried and taken out.)
+9. **Send a clip to the P-6's pattern** (idea): if the P-6's real-time recording takes notes over MIDI, the app could play a clip into it. A probe would tell.
 2. **Keyboard keys** (built 8 December 2026, to try): 1–8 launch scenes; ↑ ↓ select a part; ← → move a clip cursor on it (drawn lighter), Return launches that clip (records into it if empty), ⌫ clears it; R record, S stop the part, ⇧S Stop All, M mute, I MIDI only, G granular, Esc deselect. O for overdub once it exists.
 3. **Launch quantise:** clips and scenes start at the next ½, 1 or 2 bars (now always 1).
 4. **Record from the GO:KEYS:** a source for each track, P-6 or GO:KEYS. The GO:KEYS sends what's played on each part's channel, so a track records its own part. Notes arrive late over Bluetooth, so an input delay (about 10 ms to start, by ear) moves them back onto the beat.
