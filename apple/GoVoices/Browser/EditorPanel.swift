@@ -27,7 +27,7 @@ struct EditorPanel: View {
                 ToggleGroup {
                     ForEach(editor.tabs, id: \.tab) { tab in
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
-                            .buttonStyle(EditPadStyle(on: tab.selected))
+                            .buttonStyle(QuietButtonStyle(on: tab.selected))
                             .help(tip(tab.tab.help(kit: editor.kit), "Click to show it."))
                             .accessibilityAddTraits(tab.selected ? .isSelected : [])
                     }

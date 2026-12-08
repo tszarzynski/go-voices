@@ -91,6 +91,31 @@ struct PadFace: ViewModifier {
     }
 }
 
+/// A quiet button, for what's pressed often while playing (scenes,
+/// launch quantise) and for switching what's shown (tabs, wiring): a
+/// grey well with its words as they are, not in caps; silver when `on`.
+/// Pads stay for what saves or changes a sound.
+struct QuietButtonStyle: ButtonStyle {
+    var on = false
+    /// Shorter, as a row of scenes.
+    var compact = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(GoKeysText.readout.font)
+            .foregroundStyle(on ? GoKeys.onSilver : GoKeys.text)
+            .lineLimit(1)
+            .padding(.horizontal, GoKeys.gap)
+            .frame(minHeight: compact ? GoKeys.s(24) : EditPadStyle.height)
+            .background(
+                on ? Pad.silver.base : configuration.isPressed ? GoKeys.controlPressed : GoKeys.control,
+                in: RoundedRectangle(cornerRadius: GoKeys.radius)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+            .focusEffectDisabled()
+    }
+}
+
 /// A round button drawn on a pad, as printed on a display: an outline in
 /// the pad's text colour; `on`, filled with it.
 struct OutlineButtonStyle: ButtonStyle {

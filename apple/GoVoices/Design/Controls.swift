@@ -193,6 +193,9 @@ struct ChoiceCell: View {
     let control: ControlView
     /// Its label over it; off in a table, whose column says it.
     var labelled = true
+    /// Its choices as quiet buttons, not pads: for switching what's
+    /// shown, as Wiring.
+    var quiet = false
     let set: (Int16) -> Void
 
     var body: some View {
@@ -218,9 +221,15 @@ struct ChoiceCell: View {
                 ViewThatFits(in: .horizontal) {
                     ToggleGroup {
                         ForEach(control.choices, id: \.value) { choice in
-                            Button(choice.label) { set(choice.value) }
-                                .buttonStyle(EditPadStyle(on: choice.value == control.value))
-                                .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
+                            if quiet {
+                                Button(choice.label) { set(choice.value) }
+                                    .buttonStyle(QuietButtonStyle(on: choice.value == control.value))
+                                    .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
+                            } else {
+                                Button(choice.label) { set(choice.value) }
+                                    .buttonStyle(EditPadStyle(on: choice.value == control.value))
+                                    .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
+                            }
                         }
                     }
                     .fixedSize()

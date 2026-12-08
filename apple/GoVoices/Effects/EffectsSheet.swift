@@ -55,7 +55,7 @@ private struct Wiring: View {
         HStack(spacing: GoKeys.page) {
             CellLabel(text: control.label)
             // Its own width: two short choices fit as joined buttons.
-            ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+            ChoiceCell(control: control, labelled: false, quiet: true) { send(control.set($0)) }
                 .fixedSize(horizontal: true, vertical: false)
             Text(chained ? Self.chain : Self.split)
                 .goKeys(.detail, color: GoKeys.dim)

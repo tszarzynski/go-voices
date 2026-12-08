@@ -34,10 +34,10 @@ struct DevicesSheet: View {
                     Card(title: "Go:Voices", icon: "info.circle") {
                         Rows {
                             CardRow(title: "How it works") {
-                                Button("Help") { showing = .help }.buttonStyle(FlatButtonStyle())
+                                Button("Help") { showing = .help }.buttonStyle(QuietButtonStyle())
                             }
                             CardRow(title: "Version and credits") {
-                                Button("About") { showing = .about }.buttonStyle(FlatButtonStyle())
+                                Button("About") { showing = .about }.buttonStyle(QuietButtonStyle())
                             }
                         }
                     }
