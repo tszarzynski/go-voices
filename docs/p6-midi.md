@@ -20,3 +20,14 @@ What a looper that plays the GO:KEYS from a Roland P-6 relies on. Everything her
 ## Playing the GO:KEYS from it (checked)
 
 - The P-6's channel 4 notes, sent on to GO:KEYS part 1 over Bluetooth by the Mac, with the granular engine at 0, sounded **"pretty tight"** against the P-6's own pads, and no note hung.
+
+## The looper on the Mac (heard)
+
+The `looper` crate, driven by `tools/loop-test` on the Mac (P-6 on USB in, GO:KEYS on Bluetooth out), on 8 December 2026:
+
+- A 1-bar loop recorded from the granular track and played on part 1 sounded good, "maybe a tiny bit behind" the P-6's pads; **sending loop notes 10 ms early** improved it. That's the starting Bluetooth delay.
+- Two and more parts looped together, in time; a 2-bar loop played both bars and stayed lined up.
+- Stop and Start: the loops stopped at once and came back in on the first beat, no hanging notes.
+- Mute, unmute and clear did what they should, no hanging notes.
+- Once, a recording didn't take; the next try did. Not known whether it was a key slip.
+- The P-6 sends clock while stopped too (the tempo showed before PLAY).
