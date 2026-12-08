@@ -7,7 +7,13 @@
 //! shell that doesn't leaves it idle. The P-6 connects by itself.
 
 use crux_midi::wire::split;
-use looper::{Dest, Looper, Out, track::State};
+use looper::{
+    Dest, Kept, Looper, Out, SCENES,
+    track::{State, Track},
+    transport::TICKS_PER_BEAT,
+};
+
+use crate::settings::{ClipSong, Song, TrackSong};
 
 use super::*;
 
@@ -20,7 +26,7 @@ pub const LOOP_DELAY_MS: u8 = 10;
 pub const MOST_DELAY_MS: u8 = 20;
 
 /// What the looper's controls do.
-#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[repr(C)]
 pub enum LoopEvent {
     /// Play the P-6's granular notes live on this track's part, and record
@@ -56,6 +62,15 @@ pub enum LoopEvent {
     Stop(u8),
     /// Stop every track at the next bar.
     StopAll,
+    /// Call a scene something ("" for its number).
+    NameScene {
+        /// The scene, from 0.
+        scene: u8,
+        /// Its name.
+        name: String,
+    },
+    /// Launch quantise: what's asked happens at the next 2, 4 or 8 beats.
+    SetQuantise(u8),
     /// Start or end overdubbing the track's playing clip, now: the P-6's
     /// notes are added on top of its loop, and heard live.
     Overdub(u8),
@@ -158,6 +173,10 @@ pub struct LooperView {
     pub bpm: u32,
     /// Where the P-6 is, while it plays.
     pub clock: Option<ClockView>,
+    /// Launch quantise, in beats: 2, 4 or 8.
+    pub quantise: u8,
+    /// The scenes' names, scene 1's first; "" for none.
+    pub scenes: Vec<String>,
     /// Whether the P-6's granular sound is on.
     pub granular: bool,
     /// How early loop notes go, in milliseconds.
@@ -234,7 +253,7 @@ pub(super) fn receive(
     at_us: u64,
 ) -> (Command<Effect, Event>, bool) {
     let before = view(model);
-    let bar = model.looper.bar();
+    let (bar, revision) = (model.looper.bar(), model.looper.revision());
     let mut out = Vec::new();
     // `split` skips real-time bytes (clock, Start, Stop), which may come
     // anywhere, even inside a message: they go first, the rest after.
@@ -247,13 +266,18 @@ pub(super) fn receive(
         let bpm = i16::try_from(model.looper.bpm()).unwrap_or(i16::MAX);
         command = command.and(set_control(model, Control::Tempo, bpm));
     }
+    if model.looper.revision() != revision {
+        command = command.and(keep(model));
+    }
     (command, view(model) != before)
 }
 
 /// A looper control. What it sends goes now: a time of 0 is past.
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
+    let revision = model.looper.revision();
     let looper = &mut model.looper;
     let mut out = Vec::new();
+    let mut kept = false;
     match event {
         LoopEvent::Select(track) => looper.select(track.map(usize::from), 0, &mut out),
         LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
@@ -264,6 +288,20 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Stop(track) => looper.stop(track.into()),
         LoopEvent::Overdub(track) => looper.overdub(track.into(), 0, &mut out),
         LoopEvent::StopAll => looper.stop_all(),
+        LoopEvent::NameScene { scene, name } => {
+            let scene = usize::from(scene);
+            if scene < SCENES {
+                if model.scene_names.len() <= scene {
+                    model.scene_names.resize(scene + 1, String::new());
+                }
+                model.scene_names[scene] = name.trim().into();
+                kept = true;
+            }
+        }
+        LoopEvent::SetQuantise(beats) => {
+            looper.set_quantum(u32::from(beats) * TICKS_PER_BEAT);
+            kept = true;
+        }
         LoopEvent::Mute(track) => {
             let track = usize::from(track);
             looper.set_muted(track, !looper.muted(track), 0, &mut out);
@@ -281,7 +319,93 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
         }
     }
-    send_out(model, out).and(render())
+    let keep = if kept || model.looper.revision() != revision {
+        keep(model)
+    } else {
+        Command::done()
+    };
+    send_out(model, out).and(keep).and(render())
+}
+
+/// The looper's session, to keep: trailing tracks as new, clips empty and
+/// scenes unnamed are left out, so a setup without loops has none.
+pub fn song(model: &Model) -> Song {
+    let looper = &model.looper;
+    let mut tracks: Vec<TrackSong> = looper
+        .clips()
+        .iter()
+        .enumerate()
+        .map(|(track, clips)| {
+            let mut clips: Vec<ClipSong> = clips
+                .iter()
+                .map(|c| ClipSong {
+                    bars: c.bars(),
+                    notes: if c.has_loop() {
+                        c.notes().collect()
+                    } else {
+                        Vec::new()
+                    },
+                })
+                .map(|c| {
+                    if c.notes.is_empty() {
+                        ClipSong::default()
+                    } else {
+                        c
+                    }
+                })
+                .collect();
+            trim(&mut clips);
+            TrackSong {
+                bars: looper.bars(track),
+                muted: looper.muted(track),
+                midi_only: looper.midi_only(track),
+                clips,
+            }
+        })
+        .collect();
+    trim(&mut tracks);
+    let mut scenes = model.scene_names.clone();
+    trim(&mut scenes);
+    let quantise = u8::try_from(looper.quantum() / TICKS_PER_BEAT).unwrap_or(4);
+    Song {
+        quantise: if quantise == 4 { 0 } else { quantise },
+        scenes,
+        tracks,
+    }
+}
+
+/// Without its trailing defaults.
+fn trim<T: Default + PartialEq>(list: &mut Vec<T>) {
+    while list.last().is_some_and(|last| *last == T::default()) {
+        list.pop();
+    }
+}
+
+/// Puts a kept session in the looper in place of its own; what played is
+/// let go, sent with the change ([`flush`]).
+pub fn load(model: &mut Model, song: &Song) {
+    let kept = song.tracks.iter().map(|t| Kept {
+        bars: t.bars,
+        muted: t.muted,
+        midi_only: t.midi_only,
+        clips: t
+            .clips
+            .iter()
+            .map(|c| Track::with_notes(c.bars, c.notes.iter().copied()))
+            .collect(),
+    });
+    let mut out = core::mem::take(&mut model.loop_out);
+    model.looper.load(kept, 0, &mut out);
+    model.loop_out = out;
+    let beats = if song.quantise == 0 { 4 } else { song.quantise };
+    model.looper.set_quantum(u32::from(beats) * TICKS_PER_BEAT);
+    model.scene_names.clone_from(&song.scenes);
+}
+
+/// Sends what the looper gave when a song was loaded.
+pub(super) fn flush(model: &mut Model) -> Command<Effect, Event> {
+    let out = core::mem::take(&mut model.loop_out);
+    send_out(model, out)
 }
 
 /// A track's states, busiest first: what a track shows is its busiest
@@ -347,6 +471,10 @@ pub fn view(model: &Model) -> LooperView {
             at_us,
             tick_us: u32::try_from(tick_us).unwrap_or(u32::MAX),
         }),
+        quantise: u8::try_from(looper.quantum() / TICKS_PER_BEAT).unwrap_or(4),
+        scenes: (0..SCENES)
+            .map(|scene| model.scene_names.get(scene).cloned().unwrap_or_default())
+            .collect(),
         granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
         selected: looper.selected().and_then(|track| u8::try_from(track).ok()),

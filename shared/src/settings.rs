@@ -77,6 +77,88 @@ pub struct Setup {
     pub parts: Vec<PartSetup>,
     /// The whole keyboard's changed settings.
     pub system_edits: Vec<Edit>,
+    /// The looper's clips and scenes, if any: a preset with them is a song.
+    #[serde(skip_serializing_if = "Song::is_empty")]
+    pub song: Song,
+}
+
+/// The looper's session, as kept: what's recorded and how it's laid out,
+/// not what's playing. Empty for a setup without loops.
+#[serde_as]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(default)]
+pub struct Song {
+    /// Launch quantise in beats (2, 4 or 8); 0 for the usual, a bar.
+    #[serde_as(as = "DefaultOnError")]
+    pub quantise: u8,
+    /// The scenes' names, scene 1's first; "" for none. Trailing ones
+    /// without a name are left out.
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub scenes: Vec<String>,
+    /// The tracks, part 1's first. Trailing ones as new are left out.
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub tracks: Vec<TrackSong>,
+}
+
+impl Song {
+    /// Whether it has nothing: no loops, as a setup without them.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// A track of the looper, as kept.
+#[serde_as]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(default)]
+pub struct TrackSong {
+    /// Its length for its next recording, in bars.
+    #[serde_as(as = "DefaultOnError")]
+    pub bars: u8,
+    /// Whether it's muted.
+    #[serde_as(as = "DefaultOnError")]
+    pub muted: bool,
+    /// Whether it only takes the P-6's notes to record.
+    #[serde_as(as = "DefaultOnError")]
+    pub midi_only: bool,
+    /// Its clips, scene 1's first. Trailing empty ones are left out.
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub clips: Vec<ClipSong>,
+}
+
+impl Default for TrackSong {
+    fn default() -> Self {
+        Self {
+            bars: 1,
+            muted: false,
+            midi_only: false,
+            clips: Vec::new(),
+        }
+    }
+}
+
+/// A clip, as kept: its length and notes; with none, an empty slot.
+#[serde_as]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(default)]
+pub struct ClipSong {
+    /// Its length, in bars.
+    #[serde_as(as = "DefaultOnError")]
+    pub bars: u8,
+    /// Its notes in the order played, as [tick from its start (24 a
+    /// beat), note, velocity (0 for a note off)].
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    pub notes: Vec<(u32, u8, u8)>,
+}
+
+impl Default for ClipSong {
+    fn default() -> Self {
+        Self {
+            bars: 1,
+            notes: Vec::new(),
+        }
+    }
 }
 
 impl Setup {
@@ -91,6 +173,7 @@ impl Setup {
                 ..PartSetup::default()
             }]),
             system_edits: Vec::new(),
+            song: Song::default(),
         }
     }
 }
@@ -167,6 +250,8 @@ struct RawSetup {
     upper_layers: Vec<LayerEdit>,
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     lower_layers: Vec<LayerEdit>,
+    #[serde_as(as = "DefaultOnError")]
+    song: Song,
 }
 
 impl From<RawSetup> for Setup {
@@ -208,6 +293,7 @@ impl From<RawSetup> for Setup {
         Self {
             parts,
             system_edits: raw.system_edits,
+            song: raw.song,
         }
     }
 }
@@ -357,6 +443,7 @@ pub(crate) fn setup(model: &Model) -> Setup {
             })
             .collect(),
         system_edits: part::to_list(&model.system),
+        song: crate::app::loops_song(model),
     }
 }
 
@@ -403,6 +490,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
         .filter(|&id| model.presets.iter().any(|p| p.id == id));
     let picked = model.parts[0].sound;
     apply(model, &settings.setup);
+    crate::app::load_song(model, &settings.setup.song);
     // A sound picked while they loaded stays, without the kept sound's
     // layer changes.
     if picked.is_some() && picked != model.parts[0].sound {
@@ -451,7 +539,10 @@ fn normalized(model: &mut Model, setup: &Setup) -> Setup {
     let parts = model.parts.clone();
     let (editing, system) = (model.editing, model.system.clone());
     apply(model, setup);
-    let normalized = self::setup(model);
+    let normalized = Setup {
+        song: setup.song.clone(),
+        ..self::setup(model)
+    };
     (model.parts, model.editing, model.system) = (parts, editing, system);
     normalized
 }

@@ -771,6 +771,7 @@ fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
     // A solo ends on the sound it's on, before that sound goes.
     let bytes = layers::end_solo(model);
     settings::apply(model, setup);
+    loops::load(model, &setup.song);
     bytes
 }
 

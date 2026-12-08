@@ -344,7 +344,7 @@ fn fresh() -> Setup {
             sound: Some("87.64.1".into()),
             ..PartSetup::default()
         }]),
-        system_edits: Vec::new(),
+        ..Setup::default()
     }
 }
 

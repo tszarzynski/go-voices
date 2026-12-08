@@ -148,6 +148,33 @@ impl Track {
         self.bars as u32 * TICKS_PER_BAR
     }
 
+    /// A stopped clip of `bars` bars playing these notes, as (tick from
+    /// its start, note, velocity, 0 for a note off): what [`Track::notes`]
+    /// gave. Notes past its end are left out; with none, it's empty.
+    #[must_use]
+    pub fn with_notes(bars: u8, notes: impl IntoIterator<Item = (u32, u8, u8)>) -> Self {
+        let mut clip = Self::new();
+        clip.set_bars(bars);
+        let length = clip.length();
+        clip.events = notes
+            .into_iter()
+            .filter(|&(tick, ..)| tick < length)
+            .map(|(tick, note, velocity)| Event {
+                tick,
+                note: note & 0x7F,
+                velocity: velocity & 0x7F,
+            })
+            .collect();
+        clip.state = clip.idle();
+        clip
+    }
+
+    /// Its notes, as (tick from its start, note, velocity, 0 for a note
+    /// off), in the order played.
+    pub fn notes(&self) -> impl Iterator<Item = (u32, u8, u8)> + '_ {
+        self.events.iter().map(|e| (e.tick, e.note, e.velocity))
+    }
+
     /// Whether it has a loop to play.
     #[must_use]
     pub const fn has_loop(&self) -> bool {
@@ -292,13 +319,13 @@ impl Track {
 
     /// The clock reached `position`: a recording that's a loop long ends,
     /// with a note off at the loop's start for each note still held, and
-    /// plays on.
-    pub fn reached(&mut self, position: u32) {
+    /// plays on. True if it ended.
+    pub fn reached(&mut self, position: u32) -> bool {
         let State::Recording { start } = self.state else {
-            return;
+            return false;
         };
         if position < start + self.length() {
-            return;
+            return false;
         }
         let held = core::mem::take(&mut self.held);
         self.events.extend(notes(held).map(|note| Event {
@@ -308,26 +335,29 @@ impl Track {
         }));
         self.from = start;
         self.state = State::Playing;
+        true
     }
 
     /// What to play at `position`, a tick that's about to come, as (note,
-    /// velocity). At a bar's start what was asked happens: an armed clip
-    /// starts recording, a queued one playing, and an ending one stops.
-    pub fn play(&mut self, position: u32, out: &mut Vec<(u8, u8)>) {
-        let bar = position.is_multiple_of(TICKS_PER_BAR);
+    /// velocity). Where `position` is a multiple of `quantum` (launch
+    /// quantise, in ticks) what was asked happens: an armed clip starts
+    /// recording (its old loop gone: true), a queued one playing, and an
+    /// ending one stops.
+    pub fn play(&mut self, position: u32, quantum: u32, out: &mut Vec<(u8, u8)>) -> bool {
+        let bar = position.is_multiple_of(quantum.max(1));
         match self.state {
             State::Ending if bar => {
                 out.extend(offs(self.silence()));
                 self.state = State::Stopped;
                 self.overdub = false;
-                return;
+                return false;
             }
             State::Armed { .. } if bar => {
                 out.extend(offs(self.silence()));
                 self.events.clear();
                 self.held = 0;
                 self.state = State::Recording { start: position };
-                return;
+                return true;
             }
             State::Queued if bar => {
                 self.from = position;
@@ -337,10 +367,10 @@ impl Track {
             State::Recording { start } if position >= start + self.length() => {
                 self.from = start;
             }
-            _ => return,
+            _ => return false,
         }
         if self.muted {
-            return;
+            return false;
         }
         let tick = position.saturating_sub(self.from) % self.length();
         let due = self.events.iter().filter(|e| e.tick == tick);
@@ -355,6 +385,7 @@ impl Track {
             }
             out.push((e.note, e.velocity));
         }
+        false
     }
 }
 

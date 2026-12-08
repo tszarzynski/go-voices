@@ -328,14 +328,23 @@ pub(super) fn send_to(
 /// Also asks for the sound the Layers tab shows, if it needs reading.
 pub(super) fn commit(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
     bytes.extend(layers::reads(model));
+    let loops = loops::flush(model);
+    keep(model)
+        .and(send(model, &bytes))
+        .and(loops)
+        .and(render())
+}
+
+/// Keeps the settings (once they've been read), noting whether the preset
+/// loaded has changed.
+pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     let snapshot = settings::snapshot(model);
     model.note_preset_edited(&snapshot.setup);
-    let save = if model.stored == Stored::Read {
+    if model.stored == Stored::Read {
         settings::save(&snapshot).build()
     } else {
         Command::done()
-    };
-    save.and(send(model, &bytes)).and(render())
+    }
 }
 
 /// After a change only of what's shown: sends these bytes (if any), asks

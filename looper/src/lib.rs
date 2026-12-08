@@ -23,7 +23,7 @@ pub mod transport;
 use alloc::vec::Vec;
 
 use track::{State, Track, offs};
-use transport::Transport;
+use transport::{TICKS_PER_BAR, Transport};
 
 /// Tracks, one for each GO:KEYS part from 1: Loop Mix owns 8, 9 and 11–16.
 pub const TRACKS: usize = 7;
@@ -60,6 +60,19 @@ pub struct Out {
     pub bytes: [u8; 3],
 }
 
+/// A track as kept: its clips and settings, for [`Looper::load`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Kept {
+    /// Its length for its next recording, in bars.
+    pub bars: u8,
+    /// Whether it's muted.
+    pub muted: bool,
+    /// Whether it only takes the P-6's notes to record.
+    pub midi_only: bool,
+    /// Its clips, scene 1's first ([`Track::with_notes`]).
+    pub clips: Vec<Track>,
+}
+
 /// The looper: its tracks' clips, the P-6's clock, and the live notes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Looper {
@@ -72,6 +85,12 @@ pub struct Looper {
     /// Whether each track only takes the P-6's notes to record, not
     /// playing them live.
     midi_only: [bool; TRACKS],
+    /// Launch quantise: what's asked happens at the next multiple of
+    /// this, in ticks.
+    quantum: u32,
+    /// Counts changes to what would be kept: clips' notes and lengths,
+    /// tracks' lengths, mutes and MIDI only.
+    revision: u32,
     /// The track the P-6's notes play live, and record on.
     selected: Option<usize>,
     /// What the granular level goes back to when it's switched on.
@@ -116,6 +135,8 @@ impl Looper {
             bars: [1; TRACKS],
             muted: [false; TRACKS],
             midi_only: [false; TRACKS],
+            quantum: TICKS_PER_BAR,
+            revision: 0,
             selected: None,
             level: 100,
             granular: true,
@@ -123,6 +144,70 @@ impl Looper {
             given_to: None,
             horizon_us: 0,
             live: [0; TRACKS],
+        }
+    }
+
+    /// Counts changes to what would be kept (clips' notes and lengths,
+    /// tracks' lengths, mutes and MIDI only), not to what's playing: kept
+    /// when it moves.
+    #[must_use]
+    pub const fn revision(&self) -> u32 {
+        self.revision
+    }
+
+    /// Launch quantise, in ticks: what's asked happens at the next multiple.
+    #[must_use]
+    pub const fn quantum(&self) -> u32 {
+        self.quantum
+    }
+
+    /// Sets launch quantise, in ticks: half a bar, a bar or two.
+    pub fn set_quantum(&mut self, ticks: u32) {
+        if [TICKS_PER_BAR / 2, TICKS_PER_BAR, TICKS_PER_BAR * 2].contains(&ticks) {
+            self.quantum = ticks;
+        }
+    }
+
+    /// Puts kept clips in place of every clip, each track's length, mute
+    /// and MIDI only with them; what's playing is let go first. The
+    /// P-6's clock, the selection and the granular sound stay.
+    pub fn load(
+        &mut self,
+        tracks: impl IntoIterator<Item = Kept>,
+        now_us: u64,
+        out: &mut Vec<Out>,
+    ) {
+        let at = self.horizon_us.max(now_us);
+        for (track, clips) in self.clips.iter_mut().enumerate() {
+            for clip in clips {
+                out.extend(offs(clip.clear()).map(|(n, v)| note(at, track, n, v)));
+            }
+        }
+        *self = Self {
+            transport: self.transport.clone(),
+            selected: self.selected,
+            level: self.level,
+            granular: self.granular,
+            latency_us: self.latency_us,
+            given_to: self.given_to,
+            horizon_us: self.horizon_us,
+            live: self.live,
+            quantum: self.quantum,
+            revision: self.revision.wrapping_add(1),
+            ..Self::new()
+        };
+        for (track, kept) in tracks.into_iter().take(TRACKS).enumerate() {
+            self.bars[track] = if track::BARS.contains(&kept.bars) {
+                kept.bars
+            } else {
+                1
+            };
+            self.muted[track] = kept.muted;
+            self.midi_only[track] = kept.midi_only;
+            for (slot, clip) in self.clips[track].iter_mut().zip(kept.clips) {
+                *slot = clip;
+                slot.set_muted(kept.muted);
+            }
         }
     }
 
@@ -155,6 +240,7 @@ impl Looper {
         if on {
             out.extend(track::offs(core::mem::take(held)).map(|(n, v)| note(now_us, track, n, v)));
         }
+        self.changed();
     }
 
     /// Whether a track is muted.
@@ -199,6 +285,7 @@ impl Looper {
             && track::BARS.contains(&bars)
         {
             *b = bars;
+            self.changed();
         }
     }
 
@@ -271,6 +358,7 @@ impl Looper {
         let on = !clip.overdub();
         clip.set_overdub(on, position);
         if !on {
+            self.changed();
             // What it played live is let go.
             let held = core::mem::take(&mut self.live[track]);
             out.extend(offs(held).map(|(n, v)| note(now_us, track, n, v)));
@@ -306,6 +394,7 @@ impl Looper {
     /// Does `what` to a clip, given its track's length for recordings; if
     /// it then plays or records, the track's other clips stop.
     fn change(&mut self, track: usize, scene: usize, what: impl FnOnce(&mut Track, u8)) {
+        self.ending_overdub(track);
         let bars = self.bars(track);
         let Some(clips) = self.clips.get_mut(track) else {
             return;
@@ -349,8 +438,21 @@ impl Looper {
         (0..TRACKS).for_each(|track| self.stop_clips(track));
     }
 
+    /// A track's overdub about to end, by what's asked of it: what it
+    /// added is kept.
+    fn ending_overdub(&mut self, track: usize) {
+        if self
+            .clips
+            .get(track)
+            .is_some_and(|c| c.iter().any(Track::overdub))
+        {
+            self.changed();
+        }
+    }
+
     /// Stops a track's clips at the next bar.
     fn stop_clips(&mut self, track: usize) {
+        self.ending_overdub(track);
         if let Some(clips) = self.clips.get_mut(track) {
             clips.iter_mut().for_each(Track::stop);
         }
@@ -364,6 +466,7 @@ impl Looper {
             for clip in clips {
                 out.extend(offs(clip.set_muted(muted)).map(|(n, v)| note(at, track, n, v)));
             }
+            self.changed();
         }
     }
 
@@ -372,6 +475,7 @@ impl Looper {
         let at = self.horizon_us.max(now_us);
         if let Some(clip) = self.clips.get_mut(track).and_then(|c| c.get_mut(scene)) {
             out.extend(offs(clip.clear()).map(|(n, v)| note(at, track, n, v)));
+            self.changed();
         }
     }
 
@@ -451,10 +555,10 @@ impl Looper {
         let Some(position) = self.transport.clock(now_us) else {
             return;
         };
-        self.clips
-            .iter_mut()
-            .flatten()
-            .for_each(|c| c.reached(position));
+        let mut changed = false;
+        for clip in self.clips.iter_mut().flatten() {
+            changed |= clip.reached(position);
+        }
         let from = self.given_to.map_or(position, |given| given + 1);
         let mut due = Vec::new();
         for ahead in from..=position + LOOKAHEAD {
@@ -468,7 +572,7 @@ impl Looper {
             for (track, clips) in self.clips.iter_mut().enumerate() {
                 due.clear();
                 for clip in clips.iter_mut() {
-                    clip.play(ahead, &mut due);
+                    changed |= clip.play(ahead, self.quantum, &mut due);
                 }
                 // A clip ending lets go before the next one plays.
                 due.sort_by_key(|&(_, velocity)| velocity > 0);
@@ -476,11 +580,20 @@ impl Looper {
             }
         }
         self.given_to = Some(position + LOOKAHEAD);
+        if changed {
+            self.changed();
+        }
+    }
+
+    /// What would be kept changed.
+    const fn changed(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
     }
 
     /// Start or Stop: every loop lets go, after what's already been given,
     /// and a recording under way starts again from the next bar.
     fn restart(&mut self, now_us: u64, out: &mut Vec<Out>) {
+        (0..TRACKS).for_each(|track| self.ending_overdub(track));
         let at = self.horizon_us.max(now_us);
         for (track, clips) in self.clips.iter_mut().enumerate() {
             for clip in clips {
@@ -705,6 +818,71 @@ mod tests {
         assert_eq!(rig.keys(), [], "not heard live");
         rig.to(94);
         assert_eq!(rig.keys(), [(rig.time_of(96), [0x90, 60, 100])], "recorded");
+    }
+
+    #[test]
+    fn with_half_a_bar_quantise_a_clip_launched_starts_at_the_next_half_bar() {
+        let mut rig = two_clips();
+        rig.looper.set_quantum(48);
+        rig.to(400);
+        rig.looper.launch(1, 1);
+        // Tick 432 is given two ahead, at 430.
+        rig.to(429);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Queued);
+        rig.to(430);
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[1][1].loop_from(), Some(432));
+    }
+
+    #[test]
+    fn clips_kept_and_loaded_play_as_they_did() {
+        let mut rig = two_clips();
+        let kept: Vec<_> = rig.looper.clips()[1]
+            .iter()
+            .map(|c| Track::with_notes(c.bars(), c.notes()))
+            .collect();
+        assert_eq!(kept[0].state(), State::Stopped);
+        assert_eq!(kept[2].state(), State::Empty);
+        let before = rig.looper.revision();
+        // Loaded while scene 1's note plays: let go first.
+        rig.to(384);
+        rig.keys();
+        rig.looper.load(
+            [
+                Kept::default(),
+                Kept {
+                    bars: 2,
+                    muted: false,
+                    midi_only: true,
+                    clips: kept,
+                },
+            ],
+            rig.now,
+            &mut rig.out,
+        );
+        assert_eq!(
+            rig.keys().iter().map(|(_, b)| *b).collect::<Vec<_>>(),
+            [[0x81, 60, 0]]
+        );
+        assert_ne!(rig.looper.revision(), before);
+        assert_eq!((rig.looper.bars(1), rig.looper.midi_only(1)), (2, true));
+        assert_eq!(rig.looper.bars(0), 1, "a length that isn't one is 1");
+        rig.looper.launch(1, 0);
+        rig.to(478);
+        assert_eq!(rig.keys(), [(rig.time_of(480), [0x91, 60, 100])]);
+    }
+
+    #[test]
+    fn the_revision_moves_when_a_recording_ends_not_as_loops_play() {
+        let mut rig = recording();
+        rig.send(&[0x93, 60, 100]);
+        rig.to(90);
+        let recording = rig.looper.revision();
+        rig.to(96);
+        assert_ne!(rig.looper.revision(), recording);
+        let playing = rig.looper.revision();
+        rig.to(300);
+        assert_eq!(rig.looper.revision(), playing);
     }
 
     #[test]

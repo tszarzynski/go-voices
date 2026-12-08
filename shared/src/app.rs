@@ -50,6 +50,7 @@ pub use loops::{
     ClipView, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView,
 };
 pub use loops::{is_p6_name, view as looper_view};
+pub use loops::{load as load_song, song as loops_song};
 use outgoing::*;
 pub use places::*;
 use update::*;
@@ -558,6 +559,11 @@ pub struct Model {
     pub(crate) midi: Connections,
     /// The P-6's loops on parts 1–7.
     pub(crate) looper: looper::Looper,
+    /// The looper's scenes' names, scene 1's first; "" for none.
+    pub(crate) scene_names: Vec<String>,
+    /// What the looper gave as a song was loaded (its loops let go), to
+    /// send with the change.
+    pub(crate) loop_out: Vec<looper::Out>,
     /// How early loop notes go, in milliseconds.
     pub(crate) loop_delay_ms: u8,
 }
@@ -613,6 +619,8 @@ impl Default for Model {
             channel: 1,
             midi: Connections::default(),
             looper: loops::new_looper(),
+            scene_names: Vec::new(),
+            loop_out: Vec::new(),
             loop_delay_ms: LOOP_DELAY_MS,
         }
     }
@@ -799,7 +807,7 @@ impl Model {
                 let setup = settings::setup(self);
                 let first = Setup {
                     parts: Vec::from([PartSetup::default()]),
-                    system_edits: Vec::new(),
+                    ..Setup::default()
                 };
                 setup != settings::clean(self, self.fresh) && setup != first
             },

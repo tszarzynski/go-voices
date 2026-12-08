@@ -6,14 +6,14 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 1. **Overdub** (built 8 December 2026, to try): O, the selected part's ⊕ button or right-click → *Overdub* starts it at once on the playing clip; the P-6's notes are heard live and added on top, pass after pass, its length kept. Stopping, recording again or the P-6 stopping ends it. Right-click → *Record again* replaces the clip instead. Overdub takes everything on the granular channel, so the P-6's own pattern, if it plays, is added again each pass: overdub with an empty or stopped pattern. (The P-6's pattern and Keyboard mode send alike, so they can't be told apart; skipping notes the loop already had was tried and taken out.)
 2. **Keyboard keys** (built 8 December 2026, to try): 1–8 launch scenes; ↑ ↓ select a part; ← → move a clip cursor on it (drawn lighter), Return launches that clip (records into it if empty), ⌫ clears it; R record, S stop the part, ⇧S Stop All, M mute, I MIDI only, G granular, Esc deselect. O overdub.
-3. **Launch quantise:** clips and scenes start at the next ½, 1 or 2 bars (now always 1).
+3. **Launch quantise** (built 8 December 2026): "Launch ½ 1 2 bar" in the header; kept with the song.
 4. **Record from the GO:KEYS:** a source for each track, P-6 or GO:KEYS. The GO:KEYS sends what's played on each part's channel, so a track records its own part. Notes arrive late over Bluetooth, so an input delay (about 10 ms to start, by ear) moves them back onto the beat.
 5. **Live effects, on screen and keys:** held for as long as they're pressed. Repeat (the loops stutter on the last ⅛ or ¼ beat), Drop (only the drums play), Filter (if the GO:KEYS' cutoff follows CC 74, to be checked).
 9. **Send a clip to the P-6's pattern** (idea): if the P-6's real-time recording takes notes over MIDI, the app could play a clip into it. A probe would tell.
 
 ## Keeping and setting up
 
-6. **Save and load sessions** ("songs"): each clip, its length, and the parts' sounds.
+6. **Songs** (built 8 December 2026): a preset keeps the looper's clips, scene names (right-click a scene → Rename…) and launch quantise with the parts' sounds; recalling it asks about unsaved changes as for any preset. The session is kept between launches, saved when a recording or overdub ends, a clip is cleared, or a track's length, mute or MIDI only changes.
 7. **Choose each part's sound in the Looper window,** from the catalogue, as the main window does.
 
 ## Audio (later)

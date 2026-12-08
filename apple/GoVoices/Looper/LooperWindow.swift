@@ -35,7 +35,7 @@ struct LooperWindow: View {
                     send(.loop(.setGranular(!looper.granular)))
                 }
                 .equatable()
-                SceneRow(scenes: looper.tracks.first?.clips.count ?? 0, send: send)
+                SceneRow(names: looper.scenes, send: send)
                     .equatable()
                 ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
                     let part = UInt8(index)
@@ -133,6 +133,7 @@ private struct LooperHeader: View, Equatable {
                 BeatDots(clock: clock)
             }
             Spacer()
+            Quantise(beats: looper.quantise) { send(.loop(.setQuantise($0))) }
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
@@ -147,6 +148,31 @@ private struct LooperHeader: View, Equatable {
     private var transport: String {
         guard looper.connected else { return "Not connected" }
         return looper.playing ? "Playing · \(looper.bpm) BPM" : "Stopped · \(looper.bpm) BPM"
+    }
+}
+
+/// Launch quantise: clips and scenes start at the next half bar, bar or
+/// two bars.
+private struct Quantise: View {
+    let beats: UInt8
+    let set: (UInt8) -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.tight) {
+            Text("Launch").goKeys(.readout, color: GoKeys.dim)
+            ForEach([(UInt8(2), "½"), (4, "1"), (8, "2")], id: \.0) { value, label in
+                Button { set(value) } label: {
+                    Text(label)
+                        .goKeys(.readout, color: beats == value ? GoKeys.text : GoKeys.dim)
+                        .frame(width: GoKeys.s(16), height: GoKeys.s(18))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+            }
+            Text("bar").goKeys(.readout, color: GoKeys.dim)
+        }
+        .help(tip("When clips and scenes start: the next half bar, bar or two bars.", "Click ½, 1 or 2."))
     }
 }
 
@@ -251,10 +277,15 @@ private enum Columns {
 /// The scenes, above the clip slots: each launches its clips on every
 /// track at the next bar; Stop All stops every track then.
 private struct SceneRow: View, Equatable {
-    let scenes: Int
+    /// The scenes' names; "" for none, shown as its number.
+    let names: [String]
     let send: (Event) -> Void
 
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.scenes == b.scenes }
+    /// The scene being renamed, and the name typed so far.
+    @State private var renaming: Int?
+    @State private var name = ""
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.names == b.names }
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
@@ -264,20 +295,41 @@ private struct SceneRow: View, Equatable {
                 .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 .padding(.leading, GoKeys.gap)
             HStack(spacing: GoKeys.tight) {
-                ForEach(0..<scenes, id: \.self) { scene in
+                ForEach(Array(names.enumerated()), id: \.offset) { scene, title in
                     Button { send(.loop(.launchScene(UInt8(scene)))) } label: {
                         HStack(spacing: GoKeys.tight) {
                             Image(systemName: "play.fill").font(.system(size: GoKeys.t(9))).foregroundStyle(GoKeys.text)
-                            Text("\(scene + 1)").goKeys(.readout, color: GoKeys.text)
+                            Text(title.isEmpty ? "\(scene + 1)" : title)
+                                .goKeys(.readout, color: GoKeys.text)
+                                .lineLimit(1)
                         }
+                        .padding(.horizontal, GoKeys.tight)
                         .frame(maxWidth: .infinity, minHeight: GoKeys.s(24))
                         .background(GoKeys.panel, in: RoundedRectangle(cornerRadius: GoKeys.radius))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .focusEffectDisabled()
-                    .help(tip("Scene \(scene + 1): its clip on every track.", "Click, or press \(scene + 1), to play them from the next bar; tracks with none stop."))
+                    .contextMenu {
+                        Button("Rename…") {
+                            name = title
+                            renaming = scene
+                        }
+                    }
+                    .help(tip(
+                        "Scene \(scene + 1)\(title.isEmpty ? "" : ", \(title)"): its clip on every track.",
+                        "Click, or press \(scene + 1), to play them; tracks with none stop. Right-click to rename it."
+                    ))
                 }
+            }
+            .alert("Scene name", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Scene \((renaming ?? 0) + 1)", text: $name)
+                Button("Rename") {
+                    if let renaming { send(.loop(.nameScene(scene: UInt8(renaming), name: name))) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Leave it empty for its number.")
             }
             Button { send(.loop(.stopAll)) } label: {
                 Text(caps: "Stop All").font(GoKeysText.label.font).tracking(GoKeysText.label.tracking)

@@ -1,6 +1,6 @@
 //! The looper: a P-6 on USB, stamped by the shell, plays GO:KEYS parts.
 
-use shared::{LoopEvent, TrackState};
+use shared::{Answer, LoopEvent, TrackState, settings::TrackSong};
 
 use crate::shell::*;
 
@@ -220,4 +220,79 @@ fn the_p6_lost_lets_every_loop_go() {
         .map(|(d, _, b)| (d.as_str(), b.clone()))
         .collect();
     assert_eq!(offs, [("go", vec![0x80, 60, 0])]);
+}
+
+impl Shell {
+    /// Track 2 records a bar of note 60 (ticks 0–12) from Start; the
+    /// clock left at tick 100.
+    fn record_a_bar(&mut self) {
+        self.send(Event::Loop(LoopEvent::Select(Some(1))));
+        self.send(Event::Loop(LoopEvent::Record(1)));
+        self.p6_sends(at(0) - 100, &[0xFA]);
+        self.ticks(0, 0);
+        self.p6_sends(at(0) + 50, &[0x93, 60, 100]);
+        self.p6_sends(at(12), &[0x83, 60, 64]);
+        self.ticks(1, 100);
+    }
+}
+
+#[test]
+fn a_recording_is_kept_and_a_preset_brings_its_loops_back() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    let kept = shell.saved.clone().expect("kept as it ended").setup.song;
+    assert_eq!(kept.tracks[1].clips[0].notes, [(0, 60, 100), (12, 60, 0)]);
+    assert_eq!(kept.tracks[0], TrackSong::default(), "an untouched track");
+
+    shell.send(Event::SavePreset {
+        name: "Song".into(),
+    });
+    let saved = shell.saved.clone().unwrap();
+    let id = saved.presets.iter().find(|p| p.name == "Song").unwrap().id;
+    let edited = |shell: &Shell| shell.view().loaded.is_some_and(|l| l.edited);
+    assert!(!edited(&shell));
+    shell.send(Event::Loop(LoopEvent::Clear { track: 1, scene: 0 }));
+    assert!(edited(&shell), "a cleared loop is a change");
+
+    shell.send(Event::RecallPreset(id));
+    assert!(shell.view().unsaved, "asked first");
+    shell.send(Event::Unsaved(Answer::Discard));
+    let clip = &shell.view().looper.tracks[1].clips[0];
+    assert_eq!((clip.state, clip.bars), (TrackState::Stopped, 1));
+    assert!(!edited(&shell));
+}
+
+#[test]
+fn loops_playing_dont_keep_the_settings_on_every_tick() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.saved = None;
+    shell.ticks(101, 400);
+    assert!(shell.saved.is_none());
+}
+
+#[test]
+fn scene_names_and_launch_quantise_are_kept_with_the_loops() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::NameScene {
+        scene: 1,
+        name: " Verse ".into(),
+    }));
+    shell.send(Event::Loop(LoopEvent::SetQuantise(8)));
+    let looper = shell.view().looper;
+    assert_eq!(&looper.scenes[..3], ["", "Verse", ""]);
+    assert_eq!(looper.quantise, 8);
+    let song = shell.saved.clone().unwrap().setup.song;
+    assert_eq!(
+        (song.scenes, song.quantise),
+        (vec![String::new(), "Verse".into()], 8)
+    );
+}
+
+#[test]
+fn a_setup_without_loops_keeps_no_song() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::SetQuantise(4)));
+    let json = shell.saved.clone().unwrap().to_json();
+    assert!(!json.contains("\"song\""), "{json}");
 }
