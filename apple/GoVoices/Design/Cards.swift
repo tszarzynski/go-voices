@@ -231,7 +231,13 @@ extension View {
 
     /// A MIDI-only button's tooltip and VoiceOver label.
     func midiOnly(_ zone: ZoneView) -> some View {
-        help(zone.midiOnly
+        // Armed or not, a change the keys rule refuses says so, below.
+        let settable = zone.midiOnly || zone.canMidiOnly
+        return help(zone.armed && settable
+            ? tip("\(Wording.Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. Its track is armed in the Looper, so the keys play \(zone.title) for now, and MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when the track's disarmed.")
+            : zone.offTheKeys && settable
+            ? tip("\(Wording.Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. A track armed in the Looper has the keys, so they don't play \(zone.title) for now; MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when that track's disarmed.")
+            : zone.midiOnly
             ? tip("\(Wording.Item.midiOnly): on. \(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "\(Wording.tap) to play it from the keys again.")
             : zone.canMidiOnly
                 ? tip("\(Wording.Item.midiOnly): plays \(zone.title) only from MIDI on channel \(zone.part + 1), from Live, say, while the keys play the other parts.", "\(Wording.tap) to take it off the keys.")

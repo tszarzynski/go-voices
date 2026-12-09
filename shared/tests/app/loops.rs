@@ -697,10 +697,15 @@ fn a_track_armed_for_the_keys_has_them_to_itself_till_its_disarmed() {
         "part 2 alone"
     );
     assert_eq!(midi_only(&shell), [false, true], "MIDI only as it was");
+    let zones = shell.view().layout.zones;
+    assert!(zones[0].off_the_keys && !zones[0].armed, "for the tooltip");
+    assert!(zones[1].armed && !zones[1].off_the_keys);
 
     shell.sent.clear();
     arm(&mut shell, 1);
     assert!(zones_sent(&shell, &[Zone::FULL, OFF_THE_KEYS]), "as before");
+    let zones = shell.view().layout.zones;
+    assert!(zones.iter().all(|zone| !zone.armed && !zone.off_the_keys));
 }
 
 #[test]
@@ -756,4 +761,55 @@ fn a_track_with_no_part_or_armed_for_the_p6_leaves_the_keys_as_they_are() {
     // The P-6 gone, track 2 records the keys: they're its.
     shell.list(&["go"]);
     assert!(zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]));
+}
+
+/// A beat at 120 bpm, in microseconds.
+const BEAT: u64 = 500_000;
+
+#[test]
+fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
+    let mut shell = rig_of(&["go"]);
+    assert!(!shell.view().looper.click, "off till asked");
+    shell.send(Event::Loop(LoopEvent::Click(true)));
+    assert!(shell.view().looper.click);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert_eq!(shell.clicks, [(1_000_000, true)], "the first, at once");
+    // Each a little ahead of its time, for the Mac to play it on time.
+    shell.now_us += 4 * BEAT - 60_000;
+    shell.pass_time();
+    let at = |beat: u64| 1_000_000 + beat * BEAT;
+    assert_eq!(
+        shell.clicks,
+        [
+            (at(0), true),
+            (at(1), false),
+            (at(2), false),
+            (at(3), false),
+            (at(4), true),
+        ]
+    );
+    // Off: no more; kept.
+    shell.send(Event::Loop(LoopEvent::Click(false)));
+    shell.now_us += 2 * BEAT;
+    shell.pass_time();
+    assert_eq!(shell.clicks.len(), 5);
+    assert_eq!(shell.saved.clone().unwrap().loop_click, Some(false));
+}
+
+#[test]
+fn the_click_switched_on_while_playing_starts_on_the_next_beat() {
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    shell.now_us += BEAT + 200_000;
+    shell.pass_time();
+    shell.send(Event::Loop(LoopEvent::Click(true)));
+    // A step later: nothing due yet, then the next beat, a little ahead.
+    shell.pass_time();
+    assert_eq!(shell.clicks, []);
+    shell.now_us = 1_000_000 + 2 * BEAT - 50_000;
+    shell.pass_time();
+    assert_eq!(shell.clicks, [(1_000_000 + 2 * BEAT, false)]);
+    // Kept on, from launch to launch.
+    let relaunched = Shell::with_settings(shell.saved.clone());
+    assert!(relaunched.view().looper.click);
 }

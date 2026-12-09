@@ -71,6 +71,9 @@ pub struct Settings {
     pub loop_delay_ms: Option<u8>,
     #[serde_as(as = "DefaultOnError")]
     pub loop_input_delay_ms: Option<u8>,
+    /// The looper's click, on or off; none, off.
+    #[serde_as(as = "DefaultOnError")]
+    pub loop_click: Option<bool>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -414,6 +417,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         keys_still: !model.kit_follow,
         loop_delay_ms: Some(model.loop_delay_ms),
         loop_input_delay_ms: Some(model.loop_input_delay_ms),
+        loop_click: Some(model.loop_click),
     }
 }
 
@@ -500,6 +504,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     };
     model.loop_delay_ms = delay(settings.loop_delay_ms);
     model.loop_input_delay_ms = delay(settings.loop_input_delay_ms);
+    model.loop_click = settings.loop_click.unwrap_or(false);
     crate::app::set_delays(model);
     model.loaded = settings
         .loaded

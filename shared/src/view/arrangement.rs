@@ -19,6 +19,7 @@ pub(super) const fn removable(model: &Model) -> bool {
 /// The zone map: each part's keys, sound and label, and which is edited.
 pub(super) fn layout_view(model: &Model) -> LayoutView {
     let editing = model.editing();
+    let armed = parts::armed_for_keys(model);
     LayoutView {
         zones: model
             .parts
@@ -45,6 +46,8 @@ pub(super) fn layout_view(model: &Model) -> LayoutView {
                     soloed: part.soloed,
                     midi_only: part.midi_only,
                     can_midi_only: parts::can_midi_only(model, index),
+                    armed: armed.contains(&index),
+                    off_the_keys: !armed.is_empty() && !armed.contains(&index),
                 }
             })
             .collect(),

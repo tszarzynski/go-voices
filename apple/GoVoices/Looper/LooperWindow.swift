@@ -170,17 +170,18 @@ private struct LooperHeader: View, Equatable {
 
     var body: some View {
         WindowHeader {
-            HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-                Text(looper.connected ? "P-6" : "GO:KEYS").goKeys(.part)
-                Text(transport).goKeys(.readout, color: GoKeys.dim)
-            }
-            if let clock = looper.clock {
-                BeatDots(clock: clock)
-            }
+            Text(looper.connected ? "P-6" : "GO:KEYS").goKeys(.part)
             if looper.connected {
+                // The P-6 leads: its state and tempo, read only.
+                Text(transport).goKeys(.readout, color: GoKeys.dim)
+                BeatDots(clock: looper.clock)
                 granular
             } else {
+                // The app's own clock: started, set and heard here.
                 play
+                tempo
+                click
+                BeatDots(clock: looper.clock)
             }
         } trailing: {
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
@@ -206,11 +207,40 @@ private struct LooperHeader: View, Equatable {
     private var play: some View {
         let on = looper.playing
         return Button(on ? "Stop" : "Play") { send(.loop(.play(!on))) }
-            .buttonStyle(PadButtonStyle(on: on, size: .compact))
+            .buttonStyle(PadButtonStyle(on: on))
             .accessibilityAddTraits(on ? .isSelected : [])
             .help(tip(
-                on ? "Playing, at the keyboard's tempo: the Tempo in Devices." : "Plays the loops, at the keyboard's tempo: the Tempo in Devices. A P-6 connected leads instead.",
+                on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo. A P-6 connected leads instead.",
                 "\(Wording.tap), or press Space, to \(on ? "stop" : "start")."
+            ))
+    }
+
+    /// The keyboard's tempo, as Devices sets it: a beat a minute at a time.
+    private var tempo: some View {
+        let bpm = Int(looper.bpm)
+        func set(_ value: Int) { send(.setControl(control: .tempo, value: Int16(value))) }
+        return PadStepper(
+            text: "\(bpm) BPM",
+            down: bpm > Self.slowest ? { set(bpm - 1) } : nil,
+            up: bpm < Self.fastest ? { set(bpm + 1) } : nil
+        )
+        .help(tip("Tempo: the keyboard's, as in Devices, for the loops and its effects.", "\(Wording.tap) − or + for a beat a minute slower or faster."))
+    }
+
+    /// The keyboard's tempo range.
+    private static let slowest = 20
+    private static let fastest = 250
+
+    /// The click, on the Mac: each beat while playing, louder on a bar's
+    /// first. Silver while it's on.
+    private var click: some View {
+        let on = looper.click
+        return Button("Click") { send(.loop(.click(!on))) }
+            .buttonStyle(PadButtonStyle(on: on, choice: true))
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .help(tip(
+                on ? "Click: on. Each beat ticks on the Mac while the loops play, louder on a bar's first." : "Click: off. A tick on the Mac each beat, to play in time with.",
+                "\(Wording.tap) to switch it \(on ? "off" : "on")."
             ))
     }
 
@@ -262,15 +292,16 @@ extension ClockView {
 /// Four beat dots and one that jumps from each to the next, landing on the
 /// beat, as the GO:KEYS' Loop Mix shows it.
 private struct BeatDots: View {
-    let clock: ClockView
+    /// None while stopped: the dots resting on the first beat.
+    let clock: ClockView?
 
     private var dot: CGFloat { GoKeys.s(6) }
     private var step: CGFloat { GoKeys.s(14) }
     private var hop: CGFloat { GoKeys.s(8) }
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let beats = clock.beats(at: timeline.date)
+        TimelineView(.animation(paused: clock == nil)) { timeline in
+            let beats = clock?.beats(at: timeline.date) ?? 0
             let phase = beats - beats.rounded(.down)
             let from = Int(beats) % 4
             let x = (CGFloat(from) + CGFloat(from == 3 ? -3 : 1) * CGFloat(phase)) * step

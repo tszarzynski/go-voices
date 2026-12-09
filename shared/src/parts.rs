@@ -312,10 +312,7 @@ pub fn set_keys(model: &mut Model, index: usize, low: u8, high: u8) -> bool {
 /// While a Looper track is armed for the keys, they play its part alone,
 /// to be heard and recorded on its own; MIDI-only is as set, for after.
 pub fn zones(model: &Model) -> Vec<u8> {
-    let looper = &model.looper;
-    let armed: Vec<usize> = (0..model.parts.len())
-        .filter(|&index| looper.armed(index) && looper.records_keys(index))
-        .collect();
+    let armed = armed_for_keys(model);
     model
         .parts
         .iter()
@@ -328,6 +325,15 @@ pub fn zones(model: &Model) -> Vec<u8> {
             };
             go_keys::zone(number(index), part.zone(keys))
         })
+        .collect()
+}
+
+/// The parts whose Looper track is armed to record the keys: the keys
+/// play those alone while there are any.
+pub fn armed_for_keys(model: &Model) -> Vec<usize> {
+    let looper = &model.looper;
+    (0..model.parts.len())
+        .filter(|&index| looper.armed(index) && looper.records_keys(index))
         .collect()
 }
 

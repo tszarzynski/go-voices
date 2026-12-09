@@ -37,6 +37,8 @@ enum Symbol {
     static let stop = "stop.fill"
     // The looper's, as DAWs draw them: plain glyphs, the round button
     // their circle.
+    /// The Looper: Help's topic on it.
+    static let looper = "repeat"
     /// Record, and a recording clip.
     static let record = "circle.fill"
     /// Arm: what it hears is recorded.

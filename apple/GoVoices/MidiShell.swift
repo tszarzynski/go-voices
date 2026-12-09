@@ -96,8 +96,9 @@ final class MidiShell: EffectHandler {
         hostTime * UInt64(timebase.numer) / UInt64(timebase.denom) / 1000
     }
 
-    /// Microseconds as host time, for CoreMIDI to send at.
-    private nonisolated static func hostTime(_ micros: UInt64) -> UInt64 {
+    /// Microseconds as host time, for CoreMIDI to send at (and the
+    /// looper's click to play at).
+    nonisolated static func hostTime(_ micros: UInt64) -> UInt64 {
         micros * 1000 * UInt64(timebase.denom) / UInt64(timebase.numer)
     }
 
@@ -200,6 +201,11 @@ final class MidiShell: EffectHandler {
     /// looper's own clock, with no P-6.
     nonisolated func askNow(_ operation: AskNow) async -> Micros {
         Micros(value: Self.nowMicros())
+    }
+
+    /// The looper's click, on the Mac, at its beat.
+    nonisolated func playClick(_ operation: PlayClick) {
+        ClickPlayer.shared.play(atMicros: operation.atUs, accent: operation.accent)
     }
 
     // MARK: - EffectHandler: settings

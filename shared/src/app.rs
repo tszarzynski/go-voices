@@ -49,7 +49,7 @@ mod update;
 pub use loops::set_delays;
 pub use loops::{
     AskNow, ClipView, ClockStep, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS,
-    Micros, OwnClock, TrackState, TrackView,
+    Micros, OwnClock, PlayClick, TrackState, TrackView,
 };
 pub use loops::{is_p6_name, view as looper_view};
 pub use loops::{load as load_song, song as loops_song};
@@ -455,6 +455,8 @@ pub enum Effect {
     SaveSettings(SaveSettings),
     /// See [`AskNow`].
     AskNow(AskNow),
+    /// See [`PlayClick`].
+    PlayClick(PlayClick),
     /// See [`ShowTexts`].
     ShowTexts(ShowTexts),
 }
@@ -582,6 +584,8 @@ pub struct Model {
     pub(crate) loop_delay_ms: u8,
     /// How late the GO:KEYS' notes come to the looper, in milliseconds.
     pub(crate) loop_input_delay_ms: u8,
+    /// Whether the click sounds each beat, with no P-6.
+    pub(crate) loop_click: bool,
     /// The app's own clock while it runs, with no P-6.
     pub(crate) own_clock: Option<OwnClock>,
     /// Counts the own clock's runs: a step from one stopped since is
@@ -647,6 +651,7 @@ impl Default for Model {
             tempo_sent: None,
             loop_delay_ms: LOOP_DELAY_MS,
             loop_input_delay_ms: LOOP_DELAY_MS,
+            loop_click: false,
             own_clock: None,
             clock_runs: 0,
         }

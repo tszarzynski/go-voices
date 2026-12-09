@@ -150,7 +150,25 @@ pub enum LoopEvent {
     /// Start the app's own clock, at the keyboard's tempo, or stop it:
     /// with no P-6, which leads when it's there.
     Play(bool),
+    /// Switch the click on or off: each beat on the Mac, while the app's
+    /// own clock runs (no P-6), louder on a bar's first.
+    Click(bool),
 }
+
+/// A click to play at `at_us`, on the clock of `Connection::Stamped`'s
+/// times: the beat, while the app's own clock runs and the click is on.
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(notify)]
+pub struct PlayClick {
+    /// When, in microseconds.
+    pub at_us: u64,
+    /// A bar's first beat: louder.
+    pub accent: bool,
+}
+
+/// How far ahead clicks are asked for: past the clock's pace, so each is
+/// asked before it's due, for the shell to play it on time.
+const CLICK_AHEAD_US: u64 = 100_000;
 
 /// Now, in microseconds on the clock of `Connection::Stamped`'s times:
 /// for the app's own clock, so its ticks fall where the P-6's would.
@@ -181,6 +199,11 @@ pub struct OwnClock {
     /// Ticks given since `from_us`.
     ticks: u64,
     bpm: u64,
+    /// Ticks given before `from_us`, since Start.
+    before: u64,
+    /// The next beat to click, in ticks since Start: none till the click
+    /// is on.
+    click: Option<u64>,
 }
 
 /// How often the own clock asks the time: well inside the two ticks the
@@ -211,6 +234,8 @@ fn play(model: &mut Model, on: bool) -> Command<Effect, Event> {
             from_us: None,
             ticks: 0,
             bpm: 120,
+            before: 0,
+            click: None,
         });
         return ask_now(model.clock_runs);
     }
@@ -251,6 +276,7 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
             // The tempo changed: counted on from the last tick given.
             if bpm != clock.bpm && clock.ticks > 0 {
                 from_us += ticks_us(clock.ticks - 1, clock.bpm);
+                clock.before += clock.ticks - 1;
                 clock.ticks = 1;
                 clock.bpm = bpm;
             }
@@ -263,9 +289,15 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
                 clock.ticks += 1;
             }
             clock.from_us = Some(from_us);
+            let clicks = clicks(&mut clock, from_us, now_us, model.loop_click);
             model.own_clock = Some(clock);
             let (timer, _) = crux_time::clock::Time::notify_after(CLOCK_PACE);
             let mut command = send_out(model, out)
+                .and(Command::all(
+                    clicks
+                        .into_iter()
+                        .map(|click| Command::notify_shell(click).build()),
+                ))
                 .and(timer.then_send(move |_| Event::OwnClock(ClockStep::Paced(run))));
             if model.looper.revision() != revision {
                 command = command.and(keep(model));
@@ -277,6 +309,34 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
         }
         ClockStep::Paced(_) | ClockStep::Now(..) => Command::done(),
     }
+}
+
+/// The clicks due by a little after `now_us`, if the click's on: each
+/// beat from the next one not yet asked for.
+fn clicks(clock: &mut OwnClock, from_us: u64, now_us: u64, on: bool) -> Vec<PlayClick> {
+    if !on {
+        clock.click = None;
+        return Vec::new();
+    }
+    // The last tick given, at `now_us` or just before.
+    let last = (clock.before + clock.ticks).saturating_sub(1);
+    let beat = u64::from(TICKS_PER_BEAT);
+    // Switched on, from that tick's beat (Start's first), else the next.
+    let mut next = clock.click.unwrap_or_else(|| last.div_ceil(beat) * beat);
+    let mut clicks = Vec::new();
+    loop {
+        let at_us = from_us + ticks_us(next.saturating_sub(clock.before), clock.bpm);
+        if at_us > now_us + CLICK_AHEAD_US {
+            break;
+        }
+        clicks.push(PlayClick {
+            at_us,
+            accent: next.is_multiple_of(u64::from(TICKS_PER_BAR)),
+        });
+        next += beat;
+    }
+    clock.click = Some(next);
+    clicks
 }
 
 /// A P-6 connected: it leads, so the app's own clock stops, and tracks
@@ -404,6 +464,10 @@ pub struct ClockView {
 
 /// The looper, for its screen.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent things the header shows: a P-6 connected, playing, its granular sound, the click"
+)]
 pub struct LooperView {
     /// Whether a P-6 is connected.
     pub connected: bool,
@@ -429,6 +493,8 @@ pub struct LooperView {
     pub delay_ms: u8,
     /// How late the GO:KEYS' notes come, in milliseconds: they're
     /// recorded that much earlier.
+    /// Whether the click sounds each beat, with no P-6.
+    pub click: bool,
     pub input_delay_ms: u8,
     /// The most either delay goes up to: [`MOST_DELAY_MS`].
     pub most_delay_ms: u8,
@@ -708,6 +774,10 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             kept = true;
         }
         LoopEvent::Play(on) => return play(model, on),
+        LoopEvent::Click(on) => {
+            model.loop_click = on;
+            kept = true;
+        }
     }
     let zones = changed_zones(model, &zones);
     let keep = if kept || model.looper.revision() != revision {
@@ -906,6 +976,7 @@ pub fn view(model: &Model) -> LooperView {
         granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
         input_delay_ms: model.loop_input_delay_ms,
+        click: model.loop_click,
         most_delay_ms: MOST_DELAY_MS,
         tracks,
     }

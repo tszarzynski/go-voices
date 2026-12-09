@@ -34,7 +34,8 @@ pub mod words;
 
 pub use app::{
     Answer, AskNow, ClipView, ClockView, DEFAULT_SOUND, Effect, Event, GoVoices, LOOP_DELAY_MS,
-    LoopEvent, LooperView, MOST_DELAY_MS, Micros, Model, Place, Platform, TrackState, TrackView,
+    LoopEvent, LooperView, MOST_DELAY_MS, Micros, Model, Place, Platform, PlayClick, TrackState,
+    TrackView,
 };
 pub use catalogue::{Bank, Category};
 pub use crux_core::Core;

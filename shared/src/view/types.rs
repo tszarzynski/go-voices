@@ -248,6 +248,12 @@ pub struct ZoneView {
     pub midi_only: bool,
     /// It can be: another part is played from the keys.
     pub can_midi_only: bool,
+    /// Its Looper track is armed for the keys: they play it (alone, or
+    /// with other armed parts), MIDI-only or not.
+    pub armed: bool,
+    /// Another part's track is armed for the keys: they don't play this
+    /// one till it's disarmed.
+    pub off_the_keys: bool,
 }
 
 /// A key marked under the zone map.

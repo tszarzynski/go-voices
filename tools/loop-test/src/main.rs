@@ -139,7 +139,9 @@ impl Shell {
                 | Effect::ScanBluetooth(_)
                 | Effect::StopBluetoothScan(_)
                 | Effect::OpenBluetoothSettings(_)
-                | Effect::ShowTexts(_) => {}
+                | Effect::ShowTexts(_)
+                // Heard on the Mac, not here.
+                | Effect::PlayClick(_) => {}
             }
         }
     }

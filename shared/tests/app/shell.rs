@@ -8,7 +8,8 @@ pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
     EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Layout, Micros,
-    PasteView, Place, Platform, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel,
+    ZoneView,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
@@ -47,6 +48,8 @@ pub struct Shell {
     pub now_us: u64,
     /// How many times the core asked what time it is.
     pub asked_now: usize,
+    /// The clicks asked for: when, and whether it's a bar's first beat.
+    pub clicks: Vec<(u64, bool)>,
 }
 
 impl Shell {
@@ -64,6 +67,7 @@ impl Shell {
             sent: Vec::new(),
             now_us: 1_000_000,
             asked_now: 0,
+            clicks: Vec::new(),
             wires: BTreeMap::new(),
             saved: None,
             texts: None,
@@ -185,6 +189,10 @@ impl Shell {
                     effects.extend(self.core.resolve(&mut request, id).unwrap());
                 }
                 Effect::Render(_) => self.renders += 1,
+                Effect::PlayClick(request) => {
+                    let PlayClick { at_us, accent } = request.operation;
+                    self.clicks.push((at_us, accent));
+                }
                 Effect::AskNow(mut request) => {
                     self.asked_now += 1;
                     let now = Micros(self.now_us);
