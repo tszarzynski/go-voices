@@ -19,9 +19,6 @@ struct GoVoicesApp: App {
         _core = State(initialValue: core)
         _pairing = State(initialValue: pairing)
         GoKeys.registerFonts()
-        #if os(macOS)
-        NSScroller.useOverlayScrollers()
-        #endif
     }
 
     var body: some Scene {
