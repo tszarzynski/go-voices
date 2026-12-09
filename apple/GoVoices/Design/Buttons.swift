@@ -342,12 +342,11 @@ extension View {
 struct IconButtonStyle: ButtonStyle {
     var pad: Pad?
     var on = false
-    var tint: Color?
     /// Its target's height: a lane's, where it's in one.
     var height = GoKeys.target
 
     private var color: Color {
-        tint ?? (on ? pad?.text ?? GoKeys.text : pad?.dim ?? GoKeys.dim)
+        on ? pad?.text ?? GoKeys.text : pad?.dim ?? GoKeys.dim
     }
 
     func makeBody(configuration: Configuration) -> some View {
