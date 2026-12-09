@@ -67,7 +67,7 @@ struct GoVoicesApp: App {
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                 Divider()
             }
-            CommandMenu("Keyboard") {
+            CommandMenu(Wording.keyboard) {
                 // For notes that hang: every channel, at once.
                 Button(Wording.Item.stopSound) { core.update(.stopAll) }
                     .keyboardShortcut(".", modifiers: .command)

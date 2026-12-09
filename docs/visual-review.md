@@ -364,3 +364,16 @@ The result:
 ### 8. The frame
 
 The red body around the main window is the largest saturated area on screen and carries no information. It sits next to orange lanes and wine pads, so three reds compete. The darker red under a sheet reads calmer. This is the Look's choice; worth trying a darker frame red in the GO:KEYS look.
+
+### Fourth pass: status
+
+| | Done |
+|---|---|
+| 1. One meaning per colour | Orange only for the selected (Granular is a silver lane, faded while off). Choices not picked recede (`PadButtonStyle(choice:)`); actions stay full. Navigation is Quiet: Done, Effects, the Keyboard button, Open MIDI Setup, Open Effects / Editor, Help's index, About's links. Connect / Disconnect are plain pads (the light shows the connection). |
+| 2. Weight | Save already shows only while there's something to save. The Keyboard button says Keyboard, the device in its tooltip. Effect 1's Reset sits beside its heading. |
+| 3. Repetition | **Not doing.** In an app, repeating a live value on every row is fine: it changes per row. |
+| 4. Headings | The effect being edited is a heading in the part size. The Edit panel's centred choice rows are left as they are, for now. |
+| 5. State | An effect setting whose switch is off is shown inactive (`EffectType::needs`: cutoff, Humanizer drive, VS amp, Guitar amp pre-amp and speaker). Looper rows with no part fade. Empty slots fainter, clips stronger. An unlit Record dot is smaller. |
+| 6. Contrast | Silver lifted to `A8A8A8` / `8E8E8E`, its small print `333333`: 4.55 over the dots, main text 6.3. Orange small print `4A1F02`: 5.0 (3.9 in the Dark theme, where even the main text is 4.9). Wine can't separate from the panel by lightness and stay wine; it keeps hue and dots. |
+| 7. Symbols | Connecting has its own symbol (`link`); Tempo has a metronome. |
+| 8. Frame | Left to the Look. |

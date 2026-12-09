@@ -12,6 +12,8 @@ enum Wording {
     static let guide = "https://tszarzynski.github.io/go-voices/"
     /// The app's name.
     static let appName = "Go:Voices"
+    /// The keyboard: its button, its sheet, its menu.
+    static let keyboard = "Keyboard"
 
     /// The windows' names, in their title bars and wherever they're
     /// opened from.

@@ -208,7 +208,7 @@ struct ChoiceCell: View {
                 Button { set(next) } label: {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(PadButtonStyle(on: on))
+                .buttonStyle(PadButtonStyle(on: on, choice: true))
                 .help(control.tooltip("\(Wording.tap) to switch."))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
@@ -220,7 +220,7 @@ struct ChoiceCell: View {
                     ToggleGroup {
                         ForEach(control.choices, id: \.value) { choice in
                             Button(choice.label) { set(choice.value) }
-                                .buttonStyle(PadButtonStyle(on: choice.value == control.value))
+                                .buttonStyle(PadButtonStyle(on: choice.value == control.value, choice: true))
                                 .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
                         }
                     }
@@ -295,8 +295,8 @@ struct ChoiceCell: View {
 /// card is as wide and its cells as wide, so knobs line up down the page.
 struct ControlGrid: View {
     let groups: [GroupView]
-    /// The cards' symbol, if any.
-    var icon: String?
+    /// Each card's symbol, if any.
+    var icon: (GroupView) -> String? = { _ in nil }
     /// As many cards to a row as fit at their settings' width, each row
     /// filled and its cards as tall as each other (the Effects window's
     /// many small cards), rather than in pairs.
@@ -378,7 +378,7 @@ struct ControlGrid: View {
     }
 
     private func card(_ group: GroupView, fills: Bool = false) -> some View {
-        Card(title: group.title, icon: icon, fills: fills) {
+        Card(title: group.title, icon: icon(group), fills: fills) {
             // An envelope's shape across the top, its stages under it.
             if !group.envelope.isEmpty {
                 EnvelopeShape(points: group.envelope)

@@ -301,7 +301,8 @@ private struct GranularLane: View, Equatable {
 
     nonisolated static func == (a: Self, b: Self) -> Bool { a.on == b.on && a.connected == b.connected }
 
-    private var pad: Pad { on ? GoKeys.look.lit : .silver }
+    /// A lane like the tracks', never lit: orange is the selected track's.
+    private let pad = Pad.silver
 
     var body: some View {
         ZStack {
@@ -321,7 +322,8 @@ private struct GranularLane: View, Equatable {
             .padding(.horizontal, GoKeys.gap)
         }
         .frame(height: GoKeys.row)
-        .opacity(connected ? 1 : GoKeys.disabled)
+        // Off, faded as a muted part is.
+        .opacity(!connected ? GoKeys.disabled : on ? 1 : GoKeys.off)
         .help(tip(
             on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the armed track.",
             "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off."
@@ -455,7 +457,8 @@ private struct TrackLane: View, Equatable {
             .padding(.trailing, GoKeys.gap)
         }
         .frame(height: selected ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
-        .opacity(track.muted ? GoKeys.off : 1)
+        // Muted, or no part to play it: faded.
+        .opacity(track.muted || zone == nil ? GoKeys.off : 1)
     }
 
     /// The selected lane's name, as the parts editor's: the number, the
@@ -519,7 +522,7 @@ private struct TrackLane: View, Equatable {
                     send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
                 }
                 .help(armTip)
-                icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil) {
+                icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil, solid: true) {
                     send(.loop(.record(part)))
                 }
                 .help(recordTip)
@@ -636,8 +639,13 @@ private struct TrackLane: View, Equatable {
     }
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
-    private func icon(_ name: String, lit: Bool, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: name) }.buttonStyle(IconButtonStyle(pad: pad, on: lit, tint: tint))
+    /// `solid`: a filled glyph (Record's dot), drawn smaller while unlit
+    /// so a column of them doesn't outweigh the clips.
+    private func icon(_ name: String, lit: Bool, tint: Color? = nil, solid: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: name).imageScale(solid && !lit ? .small : .medium)
+        }
+        .buttonStyle(IconButtonStyle(pad: pad, on: lit, tint: tint))
     }
 }
 
@@ -752,8 +760,9 @@ private struct ClipSlot: View {
 
     private var color: Color {
         switch clip.state {
-        case .empty: pad.dim.opacity(0.12)
-        case .stopped, .queued: pad.dim.opacity(0.4)
+        // Empty, barely there: a clip stands out from it.
+        case .empty: pad.dim.opacity(0.06)
+        case .stopped, .queued: pad.dim.opacity(0.45)
         case .playing, .ending: ready ? pad.dim.opacity(0.4) : pad.text.opacity(0.85)
         case .armed, .recording: GoKeys.accent
         }

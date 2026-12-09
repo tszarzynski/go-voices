@@ -35,11 +35,12 @@ enum GoKeys {
     static let keys = Color(hex: 0x6E6E6E)
     static let keysBlack = background
 
-    // The pads' two dotted finishes and the text on them.
-    static let silver: UInt32 = 0x9C9C9C
-    static let silverDots: UInt32 = 0x808080
+    // The pads' two dotted finishes and the text on them. Small print on
+    // silver reaches 4.5:1 over its dots (a lane's category, its keys).
+    static let silver: UInt32 = 0xA8A8A8
+    static let silverDots: UInt32 = 0x8E8E8E
     static let onSilver = Color(hex: 0x1A1A1A)
-    static let onSilverDim = Color(hex: 0x3D3D3D)
+    static let onSilverDim = Color(hex: 0x333333)
     static let wine: UInt32 = 0x4A1418
     static let wineDots: UInt32 = 0x6A2228
     static let onWine = text
@@ -52,7 +53,8 @@ enum GoKeys {
     static let litDark: UInt32 = 0xE06A10
     static let litDarkDots: UInt32 = 0xD2620C
     static let onLit = Color(hex: 0x2E0F00)
-    static let onLitDim = Color(hex: 0x6E3005)
+    /// 5:1 over the lit dots; 3.9:1 in the Dark theme's dimmer lit.
+    static let onLitDim = Color(hex: 0x4A1F02)
 
     // LEDs, and the favourite star's amber.
     static let green = Color(hex: 0x4CD964)

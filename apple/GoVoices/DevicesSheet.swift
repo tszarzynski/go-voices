@@ -20,7 +20,7 @@ struct DevicesSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "Keyboard", done: done)
+            SheetHeader(title: Wording.keyboard, done: done)
             ScrollView {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     if let status = view.status {
@@ -28,7 +28,9 @@ struct DevicesSheet: View {
                     }
                     keyboards
                     playing
-                    ControlGrid(groups: view.keyboard ?? [], icon: Symbol.keyboardEffect, send: send)
+                    ControlGrid(groups: view.keyboard ?? [], icon: { group in
+                        group.controls.contains { $0.setting == .part(.tempo) } ? Symbol.tempo : Symbol.keyboardEffect
+                    }, send: send)
                     #if os(iOS)
                     // The Mac has these in its menus.
                     Card(title: Wording.appName, icon: "info.circle") {
@@ -83,7 +85,7 @@ struct DevicesSheet: View {
                     Button(Wording.bluetoothAction) {
                         send(view.bluetooth.scanning ? .stopBluetoothScan : .startBluetoothScan)
                     }
-                    .buttonStyle(PadButtonStyle(on: view.bluetooth.scanning))
+                    .buttonStyle(QuietButtonStyle(on: view.bluetooth.scanning))
                 }
             }
         }
@@ -121,7 +123,7 @@ private struct DeviceRow: View {
             }
             Spacer(minLength: GoKeys.gap)
             Button(device.action, action: toggle)
-                .buttonStyle(PadButtonStyle(on: device.state == .connected))
+                .buttonStyle(PadButtonStyle())
         }
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.gap)

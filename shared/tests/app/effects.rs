@@ -1010,3 +1010,21 @@ fn sheet_type(shell: &mut Shell, block: EffectBlock, control: Control) -> i16 {
         .unwrap()
         .value
 }
+
+#[test]
+fn a_setting_its_switch_has_off_is_shown_inactive() {
+    let mut shell = Shell::connected();
+    let chorus = type_value(&mut shell, Unit::One, "3D chorus");
+    set(&mut shell, Control::EffectType(Unit::One), chorus);
+    let cutoff = |shell: &mut Shell| {
+        settings(shell, EffectBlock::Unit(Unit::One))
+            .controls
+            .into_iter()
+            .find(|control| control.setting == Setting::Part(Control::EffectSetting(Unit::One, 1)))
+            .unwrap()
+    };
+    // 3D chorus starts with its filter off: its cutoff does nothing.
+    assert!(!cutoff(&mut shell).active);
+    set(&mut shell, Control::EffectSetting(Unit::One, 0), 1);
+    assert!(cutoff(&mut shell).active);
+}

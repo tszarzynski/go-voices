@@ -163,12 +163,13 @@ struct KeyboardButton: View {
         Button(action: open) {
             HStack(spacing: GoKeys.tight) {
                 LedDot(color: connection.state.led)
-                Text(connection.label)
+                Text(Wording.keyboard)
             }
         }
-        .buttonStyle(PadButtonStyle(size: .compact))
-        .help(tip("The keyboard: its connection, MIDI channel and effects.", "\(Wording.tap) to open its settings."))
-        .accessibilityLabel("Keyboard: \(connection.label)")
+        .buttonStyle(QuietButtonStyle(compact: true))
+        .help(tip("\(Wording.keyboard): \(connection.label). Its connection, MIDI channel, tempo and keys.", "\(Wording.tap) to open its settings."))
+        .accessibilityLabel(Wording.keyboard)
+        .accessibilityValue(connection.label)
     }
 }
 

@@ -80,7 +80,7 @@ struct EditorPanel: View {
                             Card(title: Wording.Window.effects, icon: Symbol.effects) {
                                 CardRow(title: editor.effects) {
                                     EffectsButton(send: send) { Text("Open Effects") }
-                                        .buttonStyle(PadButtonStyle())
+                                        .buttonStyle(QuietButtonStyle())
                                 }
                             }
                         }

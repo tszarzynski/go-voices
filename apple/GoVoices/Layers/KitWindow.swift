@@ -43,7 +43,7 @@ struct KitWindowContent: View {
         EditorWindowHeader(name: window.name) {
             if window.kit != nil {
                 Button("Follow Keys") { send(.followKeys(!window.follow)) }
-                    .buttonStyle(PadButtonStyle(on: window.follow))
+                    .buttonStyle(PadButtonStyle(on: window.follow, choice: true))
                     .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "\(Wording.tap) to keep the key shown." : "\(Wording.tap) to show each key you hit."))
             }
             CompareButton(compare: window.compare, what: "the kit", send: send)

@@ -83,7 +83,7 @@ struct EditorWindowCard: View {
         Card(title: title, icon: icon) {
             CardRow(title: line) {
                 Button(open) { openWindow(id: EditorWindow.id) }
-                    .buttonStyle(PadButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .help(tip("\(open.dropFirst(5)): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it."))
             }
         }

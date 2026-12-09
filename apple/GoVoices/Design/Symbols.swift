@@ -23,6 +23,10 @@ enum Symbol {
     static let presets = "square.stack"
     /// The keyboard's own controls, and its Effect 3.
     static let keyboardEffect = "dial.medium"
+    /// The tempo.
+    static let tempo = "metronome"
+    /// Connecting a keyboard.
+    static let connect = "link"
     /// The keyboard's output.
     static let output = "speaker.wave.2"
     /// Plays: a scene, a clip.

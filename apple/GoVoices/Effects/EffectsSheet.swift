@@ -118,23 +118,31 @@ struct EffectTypeCard: View {
 
     var body: some View {
         let control = group.controls[0]
-        Card(title: group.title) {
-            VStack(alignment: .leading, spacing: GoKeys.gap) {
-                HStack(spacing: GoKeys.page) {
-                    CellLabel(text: control.label)
-                    ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
-                        .frame(width: GoKeys.s(260))
-                    Spacer(minLength: 0)
-                    if let picked, case .unit = picked.block {
-                        actions(picked)
-                    }
-                }
-                if !group.note.isEmpty {
-                    Text(group.note).goKeys(.detail, color: GoKeys.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+        // The effect being edited leads, larger than its settings' cards,
+        // as a part's name leads its editor; its Reset beside it.
+        VStack(alignment: .leading, spacing: GoKeys.gap) {
+            HStack(alignment: .firstTextBaseline, spacing: GoKeys.page) {
+                Text(group.title).goKeys(.part).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if let picked, case .unit = picked.block {
+                    actions(picked)
                 }
             }
-            .padding(GoKeys.page)
+            Well {
+                VStack(alignment: .leading, spacing: GoKeys.gap) {
+                    HStack(spacing: GoKeys.page) {
+                        CellLabel(text: control.label)
+                        ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+                            .frame(width: GoKeys.s(260))
+                        Spacer(minLength: 0)
+                    }
+                    if !group.note.isEmpty {
+                        Text(group.note).goKeys(.detail, color: GoKeys.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(GoKeys.page)
+            }
         }
     }
 }

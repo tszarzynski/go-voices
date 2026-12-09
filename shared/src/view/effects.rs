@@ -334,7 +334,13 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         .chain(sections.into_iter().map(|(title, members)| {
             let controls = members
                 .into_iter()
-                .map(|n| effect_setting_view(model, setting(unit, n), &settings[n], title))
+                .map(|n| {
+                    // Heard only while its switch is on: a filter's cutoff.
+                    let active = kind
+                        .and_then(|kind| kind.needs(&settings[n]))
+                        .is_none_or(|switch| model.value(setting(unit, switch)) != 0);
+                    effect_setting_view(model, setting(unit, n), &settings[n], title, active)
+                })
                 .collect();
             // A pattern's steps (the slicer's) as bars to draw, as the step
             // LFO's.
@@ -455,6 +461,7 @@ fn effect_setting_view(
     control: Control,
     param: &Param,
     section: &str,
+    active: bool,
 ) -> ControlView {
     let value = model.value(control);
     let (min, max) = param.range();
@@ -473,7 +480,7 @@ fn effect_setting_view(
         min,
         max,
         edited: value != model.default_value(control),
-        active: true,
+        active,
         sound_value: None,
         choices: choices(named),
         kind,

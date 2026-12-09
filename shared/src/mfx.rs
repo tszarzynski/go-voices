@@ -1332,6 +1332,37 @@ impl EffectType {
         }
     }
 
+    /// The switch `param` needs on to be heard, by its index in the
+    /// settings: a filter's cutoff needs the filter, a speaker's type the
+    /// speaker. `None` for a setting that always counts.
+    #[must_use]
+    pub fn needs(&self, param: &Param) -> Option<usize> {
+        let switches: &[&str] = match (self.name, param.label) {
+            (_, words::CUTOFF) => &[words::FILTER, words::POST_FILTER],
+            (words::HUMANIZER, words::DRIVE) => &["Drive on"],
+            (words::VS_DISTORTION | words::VS_OVERDRIVE, words::AMP) => &[words::AMP_ON],
+            (
+                words::GUITAR_AMP,
+                "Amp type"
+                | "Volume"
+                | "Master"
+                | words::GAIN
+                | words::BASS
+                | words::MIDDLE
+                | words::TREBLE
+                | "Presence"
+                | "Bright",
+            ) => &["Pre-amp"],
+            (words::GUITAR_AMP, words::SPEAKER_TYPE | words::MIC_DISTANCE | words::MIC_LEVEL) => {
+                &[words::SPEAKER]
+            }
+            _ => &[],
+        };
+        self.settings.iter().position(|setting| {
+            switches.contains(&setting.label) && setting.names().first() == Some(&words::OFF)
+        })
+    }
+
     /// The card setting `param` goes in, as effect editors group them:
     /// what the type is built round (its filter, delay, drive, speakers or
     /// tape), its modulation, then its EQ and output, always last.

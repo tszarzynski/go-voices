@@ -56,6 +56,10 @@ struct PadButtonStyle: ButtonStyle {
 
     var on = false
     var size = Size.regular
+    /// One of a set of choices, or a switch: not picked (`on` false), its
+    /// words recede, so the one picked leads. An action's pad stays at
+    /// full strength.
+    var choice = false
 
     static var height: CGFloat { GoKeys.s(30) }
     static var compactHeight: CGFloat { GoKeys.s(24) }
@@ -68,7 +72,7 @@ struct PadButtonStyle: ButtonStyle {
                 minWidth: size == .square ? Self.height : size == .regular ? Self.width : nil,
                 minHeight: size == .compact ? Self.compactHeight : Self.height
             )
-            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed))
+            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed, receded: choice && !on))
     }
 }
 
@@ -76,13 +80,15 @@ struct PadButtonStyle: ButtonStyle {
 struct PadFace: ViewModifier {
     let pad: Pad
     let pressed: Bool
+    /// A choice not picked: its words in the pad's small-print colour.
+    var receded = false
 
     func body(content: Content) -> some View {
         content
             .goKeysType(.label)
             .tracking(GoKeysText.label.tracking)
             .textCase(.uppercase)
-            .foregroundStyle(pad.text)
+            .foregroundStyle(receded ? pad.dim : pad.text)
             .lineLimit(1)
             .background { PadFill(pad: pad).brightness(pressed ? 0.08 : 0) }
             .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))

@@ -807,7 +807,7 @@ private struct FollowingRow: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(PadButtonStyle(on: follow.on))
+        .buttonStyle(PadButtonStyle(on: follow.on, choice: true))
         .inactive(!follow.plays)
         .help(help)
         .accessibilityLabel(follow.label)
