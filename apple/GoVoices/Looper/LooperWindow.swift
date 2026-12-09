@@ -332,9 +332,9 @@ private struct SceneRow: View, Equatable {
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
+            // Against the buttons it names, not over the tracks' names.
             CellLabel(text: "Scenes")
-                .padding(.leading, GoKeys.gap)
-                .frame(width: Columns.name, alignment: .leading)
+                .frame(width: Columns.name, alignment: .trailing)
             HStack(spacing: GoKeys.tight) {
                 ForEach(Array(names.enumerated()), id: \.offset) { scene, title in
                     Button { send(.loop(.launchScene(UInt8(scene)))) } label: {
