@@ -302,7 +302,7 @@ struct BlockButton: View {
                 }
                 Spacer(minLength: 0)
                 if !block.link.isEmpty {
-                    Label(block.link, systemImage: "arrow.turn.down.right")
+                    Label(block.link, systemImage: Symbol.moves)
                         .labelStyle(LinkLabel())
                         .foregroundStyle(pad.text)
                 }

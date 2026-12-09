@@ -18,7 +18,7 @@ struct SearchField: View {
         }
         .background {
             // ⌘F, without a visible button.
-            Button("Search") { focused.wrappedValue = true }
+            Button(Wording.Item.search) { focused.wrappedValue = true }
                 .keyboardShortcut("f", modifiers: .command)
                 .hiddenShortcut()
         }
@@ -60,7 +60,7 @@ struct PresetList: View {
     @State private var name = ""
 
     var body: some View {
-        ScrollView {
+        Scroller {
             LazyVStack(spacing: 0) {
                 if let empty { EmptyMessage(text: empty) }
                 ForEach(presets, id: \.id) { preset in
@@ -68,7 +68,6 @@ struct PresetList: View {
                 }
             }
         }
-        .background(GoKeys.panel)
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
     }
 
@@ -84,7 +83,7 @@ struct PresetList: View {
                     .fontWeight(preset.current ? .semibold : .regular)
                     .lineLimit(1)
                 if preset.edited {
-                    Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
+                    EditedMark()
                 }
                 Spacer(minLength: GoKeys.gap)
                 Text(preset.detail)
@@ -136,7 +135,7 @@ struct PatchList: View, @MainActor Equatable {
     // and crashed while the window was being resized.
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
+            Scroller {
                 // Each category's heading stays at the top while its sounds
                 // scroll under it.
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
@@ -166,7 +165,6 @@ struct PatchList: View, @MainActor Equatable {
                     }
                 }
             }
-            .background(GoKeys.panel)
             .onChange(of: current) { old, id in
                 guard let id else { return }
                 let ease = Animation.easeOut(duration: 0.35)
@@ -247,7 +245,7 @@ struct PatchRow: View {
         .background(GoKeys.panel)
         // Right-click, or long-press: a clean slate with this sound.
         .contextMenu {
-            Button("More Like This") { send(.open(.like(row.id))) }
+            Button(Wording.Item.moreLikeThis) { send(.open(.like(row.id))) }
             Button("New with This Sound") { send(.newPreset(row.id)) }
         }
     }

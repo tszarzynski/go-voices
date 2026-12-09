@@ -48,8 +48,7 @@ struct EditorPanel: View {
                     .help(editor.edited ? tip(tab.resetHelp, Wording.resetThem) : Wording.nothingChanged)
             }
             .padding(GoKeys.page)
-            .background(GoKeys.panel)
-            ScrollView {
+            Scroller {
                 Group {
                     if let layers = editor.layers {
                         if let status = layers.status {
@@ -70,18 +69,19 @@ struct EditorPanel: View {
                             // Its layers or kit are edited in their own
                             // window.
                             if !editor.layersLine.isEmpty {
-                                EditorWindowCard(title: Wording.Window.layers, icon: "square.3.layers.3d", line: editor.layersLine, open: "Open \(Wording.Window.layers) Editor")
+                                WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine) {
+                                    EditorWindowButton(title: "Open \(Wording.Window.layersEditor)")
+                                }
                             }
                             if !editor.kitLine.isEmpty {
-                                EditorWindowCard(title: Wording.Window.kit, icon: "square.grid.3x3", line: editor.kitLine, open: "Open \(Wording.Window.kit) Editor")
+                                WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine) {
+                                    EditorWindowButton(title: "Open \(Wording.Window.kitEditor)")
+                                }
                             }
                             #endif
                             // Its effect and sends are set in Effects.
-                            Card(title: Wording.Window.effects, icon: Symbol.effects) {
-                                CardRow(title: editor.effects) {
-                                    EffectsButton(send: send) { Text("Open Effects") }
-                                        .buttonStyle(QuietButtonStyle())
-                                }
+                            WindowCard(title: Wording.Window.effects, icon: Symbol.effects, line: editor.effects) {
+                                EffectsButton(send: send) { Text("Open \(Wording.Window.effects)") }
                             }
                         }
                         .settingsRule()
@@ -90,7 +90,6 @@ struct EditorPanel: View {
                 .padding(GoKeys.page)
             }
         }
-        .background(GoKeys.panel)
         // Waves are chosen in the editor window, on the Mac.
         .wavePicker(waves, shown: waves != nil && !Self.editorWindow, send: send)
     }

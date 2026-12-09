@@ -23,7 +23,7 @@ private struct DoneButton: View {
 
     var body: some View {
         #if os(iOS)
-        Button("Done") { dismiss() }
+        Button(Wording.Item.done) { dismiss() }
             .buttonStyle(QuietButtonStyle())
         #endif
     }
@@ -117,7 +117,7 @@ struct AboutView: View {
         .padding(.bottom, GoKeys.section)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .topTrailing) { DoneButton().padding(GoKeys.page) }
-        .background(GoKeys.panel.ignoresSafeArea())
+        .goKeysWindow()
     }
 
     @ViewBuilder
@@ -191,8 +191,8 @@ struct HelpView: View {
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
             point("Tags", "under the banks list the sounds built on a machine's waves (TB-303, Juno, Jupiter-8 …) or a kind of wave (super saw, noise, pad, vocal …).",
                   "Each sound shows its first tags beside its name, where there's room."),
-            point("Search", "finds sounds by name in whatever is listed, then by the waves they play and their tags: “303”, “juno”, “noise”."),
-            point("More Like This", "(\(Wording.menu) a sound) lists the sounds built on the same waves, the most alike first."),
+            point(Wording.Item.search, "finds sounds by name in whatever is listed, then by the waves they play and their tags: “303”, “juno”, “noise”."),
+            point(Wording.Item.moreLikeThis, "(\(Wording.menu) a sound) lists the sounds built on the same waves, the most alike first."),
             point("A dimmed sound", "plays waves the GO:KEYS hasn't got: it's silent here."),
             point("\(Wording.tap) a sound", "to send it to the keyboard\(Wording.steps).",
                   "Notes you're holding keep their sound."),
@@ -205,7 +205,7 @@ struct HelpView: View {
             point("Drag a lane's ends", "to set its keys, or its middle to move it.",
                   "Side by side, parts split the keyboard.",
                   "Over the same keys, they layer."),
-            point("Add part", "puts a new part on every key, over the others.",
+            point(Wording.Item.addPart, "puts a new part on every key, over the others.",
                   "Drag its ends to give it its own keys.",
                   "Remove, in a lane's menu, gives its keys to a neighbour.",
                   "Duplicate, in the same menu, adds a copy of the part (sound, settings, edits and keys) over the same keys; a MIDI-only part's copy is MIDI only too."),
@@ -241,7 +241,7 @@ struct HelpView: View {
                   "Named by where it is: Layer 2 · Filter · Cutoff",
                   "Its Reset Changes puts back all of them."),
         ]),
-        Topic(icon: "square.3.layers.3d", title: "Shaping a sound", diagram: .sound, points: [
+        Topic(icon: Symbol.layers, title: "Shaping a sound", diagram: .sound, points: [
             point("A sound is up to four layers", "(Roland calls them tones), mixed together.",
                   "Each has its own wave, pitch, filter and amp, two LFOs and a step LFO."),
             point("On the Mac,", "layers are edited in the Layers Editor, a window the Part tab opens (or ⌘L). Keep it open while you play: it follows the part you edit, and becomes the Drum Kit Editor when the part plays a kit."),
@@ -270,7 +270,7 @@ struct HelpView: View {
                   "For each layer: Off, On or Reverse (the other way)",
                   "Add Route starts one while the sound has one free; Remove takes one away"),
         ]),
-        Topic(icon: "square.grid.3x3", title: "Drum kits", points: [
+        Topic(icon: Symbol.kit, title: "Drum kits", points: [
             point("A part playing a kit", "edits it drum by drum: on the Mac in the Drum Kit Editor, which the Part tab opens (or ⌘L); elsewhere in its Drum Kit tab.",
                   "The Part tab keeps what works on a kit: no mono, glide, vibrato or scale tunings"),
             point("Picking another sound", "starts the kit afresh: your drum edits go. Save a preset to keep them."),
@@ -346,10 +346,10 @@ struct HelpView: View {
                   "Switch them on or off in their settings",
                   "From sound uses the first part's sound's own; its Level then does nothing"),
         ]),
-        Topic(icon: "gearshape", title: "The keyboard button", points: [
+        Topic(icon: Symbol.keyboardSettings, title: "The keyboard button", points: [
             point("Keyboards", "to connect, the MIDI channel, and the tempo that synced LFOs and delays follow."),
         ]),
-        Topic(icon: "textformat.size", title: "The look", points: [
+        Topic(icon: Symbol.look, title: "The look", points: [
             point("Text Size,", "in the View menu: Compact or Comfortable (⌘− and ⌘=)."),
             point("Theme,", "in the View menu: the keyboard's red body round the panels, or dark."),
         ]),
@@ -370,7 +370,7 @@ struct HelpView: View {
     }
 
     private static let shortcuts = [
-        Shortcut(keys: ["⌘", "F"], action: "Search"),
+        Shortcut(keys: ["⌘", "F"], action: Wording.Item.search),
         Shortcut(keys: ["esc"], action: "Clear the search"),
         Shortcut(keys: ["↑"], action: "Previous sound or preset (or ⌘←)"),
         Shortcut(keys: ["↓"], action: "Next sound or preset (or ⌘→)"),
@@ -378,7 +378,7 @@ struct HelpView: View {
         Shortcut(keys: ["⌥", "⌘", "1–7"], action: "Mute or unmute a part"),
         Shortcut(keys: ["⌘", "."], action: "Stop Sound: every note stops now"),
         Shortcut(keys: ["⌘", "E"], action: "Open or close the Edit panel"),
-        Shortcut(keys: ["⌘", "N"], action: "New"),
+        Shortcut(keys: ["⌘", "N"], action: Wording.Item.new),
         Shortcut(keys: ["⌘", "S"], action: "Save the preset"),
         Shortcut(keys: ["⇧", "⌘", "S"], action: "Save as a new preset"),
         Shortcut(keys: ["⌘", "−"], action: "Smaller text (Compact)"),
@@ -392,14 +392,14 @@ struct HelpView: View {
     private static var index: [(title: String, icon: String)] {
         var all = topics.map { ($0.title, $0.icon) }
         #if os(macOS)
-        all.append((shortcutsTitle, "command"))
+        all.append((shortcutsTitle, Symbol.shortcuts))
         #endif
         return all
     }
 
     var body: some View {
         ScrollViewReader { scroller in
-            ScrollView {
+            Scroller {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     header
                     topicIndex(scroller)
@@ -427,7 +427,7 @@ struct HelpView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .background(GoKeys.panel)
+        .goKeysWindow()
     }
 
     private var header: some View {
@@ -486,7 +486,7 @@ struct HelpView: View {
 
     #if os(macOS)
     private var shortcutsCard: some View {
-        Card(title: Self.shortcutsTitle, icon: "command") {
+        Card(title: Self.shortcutsTitle, icon: Symbol.shortcuts) {
             Rows {
                 ForEach(Self.shortcuts, id: \.self) { shortcut in
                     HStack(spacing: GoKeys.page) {

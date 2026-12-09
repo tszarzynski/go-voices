@@ -105,6 +105,13 @@ enum GoKeys {
     /// One row's height: a lane, Add part, the keyboard, a row of a list
     /// (and so its selection's outline).
     @MainActor static var row: CGFloat { GoKeys.s(32) }
+    /// A settings cell's width: a knob and its label.
+    @MainActor static var cell: CGFloat { GoKeys.s(70) }
+    /// A bare icon's tap target, across and (outside a lane) up.
+    @MainActor static var target: CGFloat { GoKeys.s(24) }
+    /// A lane's height: a row, or two and the gap between while it's the
+    /// selected one (its name larger, and a second line).
+    @MainActor static func lane(selected: Bool) -> CGFloat { selected ? row * 2 + gap : row }
     /// The corners of everything inside a panel: pads, fields, readouts.
     @MainActor static var radius: CGFloat { GoKeys.s(4) }
     /// The tree's width: 220 points at Comfortable.

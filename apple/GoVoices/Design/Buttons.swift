@@ -4,18 +4,42 @@ import SwiftUI
 import AppKit
 #endif
 
-/// The one dotted outline: on the selected layer card, and on Add part.
+/// The app's one dotted line: small silver dots, for the diagram's lines,
+/// chevrons and frames, the settings' edge, and the outlines of Add part
+/// and the picked layer.
+enum Dotted {
+    static let width: CGFloat = 1.5
+    static var style: StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: [0.1, 4]) }
+    /// Every dotted thing is silver: lines, chevrons, frames, outlines.
+    static var line: Color { Pad.silver.base }
+}
+
+/// The one dotted outline: Add part, the selected layer card, the
+/// diagrams' passages, their output and their sections (`radius` larger).
 struct DottedOutline: View {
+    var radius = GoKeys.radius
+
     var body: some View {
-        RoundedRectangle(cornerRadius: GoKeys.radius)
+        RoundedRectangle(cornerRadius: radius)
             .strokeBorder(Dotted.line, style: Dotted.style)
     }
 }
 
 extension View {
-    /// A panel set into the red body: its corners rounded.
+    /// A panel set into the red body: on the panel colour, its corners
+    /// rounded.
     func panel() -> some View {
-        clipShape(RoundedRectangle(cornerRadius: GoKeys.s(12)))
+        background(GoKeys.panel)
+            .clipShape(RoundedRectangle(cornerRadius: GoKeys.s(12)))
+    }
+
+    /// A window's or sheet's ground, the same for each: dark, the accent
+    /// tint, on `ground` (the panel; the main window's red body; the
+    /// looper's stage). Set at each one's root.
+    func goKeysWindow(on ground: Color = GoKeys.panel) -> some View {
+        background(ground.ignoresSafeArea())
+            .tint(GoKeys.accent)
+            .preferredColorScheme(.dark)
     }
 }
 
@@ -186,7 +210,7 @@ struct FlatMenu<Content: View>: View {
                     .minimumScaleFactor(0.8)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.up.chevron.down")
+                Image(systemName: Symbol.menu)
                     .icon(.mark)
                     .foregroundStyle(GoKeys.dim)
             }
@@ -203,7 +227,7 @@ struct FlatMenu<Content: View>: View {
         // At least wide enough to read, as wide as its cell; a very long
         // value shrinks, then is cut in the middle.
         .fixedSize(horizontal: false, vertical: true)
-        .help(help ?? tip("\(label).", "\(Wording.tap) to choose."))
+        .help(help ?? tip("\(label).", Wording.choose))
         .accessibilityLabel(label)
         .accessibilityValue(title)
     }
@@ -320,7 +344,7 @@ struct IconButtonStyle: ButtonStyle {
     var on = false
     var tint: Color?
     /// Its target's height: a lane's, where it's in one.
-    var height = GoKeys.s(24)
+    var height = GoKeys.target
 
     private var color: Color {
         tint ?? (on ? pad?.text ?? GoKeys.text : pad?.dim ?? GoKeys.dim)
@@ -330,9 +354,43 @@ struct IconButtonStyle: ButtonStyle {
         configuration.label
             .icon(.control)
             .foregroundStyle(color)
-            .frame(width: GoKeys.s(24), height: height)
+            .frame(width: GoKeys.target, height: height)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.7 : 1)
             .focusEffectDisabled()
+    }
+}
+
+/// A lane's switch or action as an icon: round on the selected lane, bare
+/// on the others'; lit while `on`. The parts' Mute, Solo and MIDI Only;
+/// the tracks' Arm, Record, Capture, Overdub, Stop and Mute.
+struct LaneButton: View {
+    let symbol: String
+    let pad: Pad
+    var on = false
+    /// The selected lane's: round. The others': bare.
+    let round: Bool
+    /// A bare one's colour over its lit and dim: an armed track's accent.
+    var tint: Color?
+    /// A filled glyph (Record's dot): bare and unlit, drawn smaller, so a
+    /// column of them doesn't outweigh the lanes.
+    var solid = false
+    let action: () -> Void
+
+    var body: some View {
+        if round {
+            Button(action: action) { Image(systemName: symbol) }
+                .buttonStyle(RoundButtonStyle(pad: pad, on: on))
+        } else {
+            Button(action: action) { Image(systemName: symbol).imageScale(solid && !on ? .small : .medium) }
+                .buttonStyle(IconButtonStyle(pad: pad, on: on, tint: tint))
+        }
+    }
+}
+
+extension View {
+    /// Keeps `width` as this view's width, as it's laid out.
+    func measuredWidth(_ width: Binding<CGFloat>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.wrappedValue = $0 }
     }
 }

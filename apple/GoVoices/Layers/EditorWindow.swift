@@ -21,9 +21,10 @@ struct EditorWindow: View {
             case .layers(let window):
                 LayersWindowContent(window: window, waves: view.waves, ticks: view.layout.ticks, send: send)
             case nil:
-                GoKeys.panel
+                Color.clear
             }
         }
+        .goKeysWindow()
         .frame(minWidth: 820, minHeight: 520)
         .onAppear { send(.showEditorWindow(true)) }
         .onDisappear { send(.showEditorWindow(false)) }
@@ -47,13 +48,11 @@ struct LayersWindowContent: View {
                 SoundStatus(status: status)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
+                Scroller {
                     LayersContent(layers: window.layers, ticks: ticks, fullWidth: true, send: send)
                 }
             }
         }
-        .background(GoKeys.panel)
-        .tint(GoKeys.accent)
         .navigationTitle(Wording.Window.layersEditor)
         .wavePicker(waves, shown: waves.map { !$0.kit } ?? false, send: send)
     }
@@ -69,23 +68,15 @@ struct LayersWindowContent: View {
     }
 }
 
-/// In the Part tab, on the Mac: what's changed in the part's layers or
-/// kit, and a button opening its editor.
-struct EditorWindowCard: View {
+/// Opens the editor window, from the Edit panel's Part tab: `title`,
+/// "Open Layers Editor" or "Open Drum Kit Editor".
+struct EditorWindowButton: View {
     let title: String
-    let icon: String
-    let line: String
-    let open: String
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Card(title: title, icon: icon) {
-            CardRow(title: line) {
-                Button(open) { openWindow(id: EditorWindow.id) }
-                    .buttonStyle(QuietButtonStyle())
-                    .help(tip("\(open.dropFirst(5)): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it."))
-            }
-        }
+        Button(title) { openWindow(id: EditorWindow.id) }
+            .help(tip("\(title.dropFirst(5)): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it."))
     }
 }
 

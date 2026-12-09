@@ -391,3 +391,25 @@ The Layers diagram keeps its dotted groups (layers, one layer's path, mix and mo
 ### Open: quieter scroll bars
 
 The thumbs are too visible with the Mac set to always show scroll bars. I tried swapping `NSScroller.preferredScrollerStyle` to overlay at launch (reverted in c0070e8). Only the Drum Kit keys' horizontal scroll view took it: the vertical ones (the list, the editors) kept the full bars. So SwiftUI sets their style some other way. Next try: set `scrollerStyle = .overlay` on each `NSScrollView` as it appears (one modifier, applied in one shared place, e.g. a scroll container component), and re-apply on `NSScroller.preferredScrollerStyleDidChangeNotification`.
+
+## The UI's shared pieces (sixth pass, DRY)
+
+Each thing below is written once; a change to it shows everywhere.
+
+| Piece | Where it's used |
+|---|---|
+| `Scroller` | every scrolling area (12): a scroll bar change goes here |
+| `.goKeysWindow(on:)` | every window's and sheet's ground: dark, the accent tint, its colour |
+| `.panel()` | the main window's panels: the panel colour and the rounded corners |
+| `WindowHeader` / `SheetHeader` | every window's header bar; a sheet's is one with Done |
+| `.stage()` | what a window's settings are picked from |
+| `Card(minHeight:padded:)`, `Well` | every card; settings cards one least height |
+| `WindowCard` | the Edit panel's cards for Layers, Drum Kit and Effects |
+| `PartHeading`, `GoKeys.lane(selected:)`, `Pad.picked` | a part's name, a lane's height and colour |
+| `LaneButton` | the lanes' Mute, Solo, MIDI Only, Arm, Record, Capture, Overdub, Stop |
+| `PadButtonStyle`, `QuietButtonStyle`, `RoundButtonStyle`, `IconButtonStyle` | every button: no system styles |
+| `CellLabel`, `Note`, `EditedMark` | small caps labels, small print, the Edited mark |
+| `EmptyMessage(connect:)` | every empty list or area |
+| `DottedOutline(radius:)`, `Dotted`, `FlowArrow` | every dotted outline, line and arrow |
+| `TargetTable` | the red pad's targets and a route's |
+| `Symbol`, `Wording`, `GoKeysText`, `GoKeysIcon`, `GoKeys` sizes | every symbol, word, text style, icon size and size |

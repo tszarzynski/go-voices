@@ -21,7 +21,7 @@ struct DevicesSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(title: Wording.keyboard, done: done)
-            ScrollView {
+            Scroller {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     if let status = view.status {
                         StatusLine(status: status.message) { send(.dismissStatus) }
@@ -33,7 +33,7 @@ struct DevicesSheet: View {
                     }, send: send)
                     #if os(iOS)
                     // The Mac has these in its menus.
-                    Card(title: Wording.appName, icon: "info.circle") {
+                    Card(title: Wording.appName, icon: Symbol.about) {
                         Rows {
                             CardRow(title: "How it works") {
                                 Button("Help") { showing = .help }.buttonStyle(QuietButtonStyle())
@@ -48,8 +48,7 @@ struct DevicesSheet: View {
                 .padding([.horizontal, .bottom], GoKeys.page)
             }
         }
-        .background(GoKeys.panel)
-        .tint(GoKeys.accent)
+        .goKeysWindow()
         #if os(macOS)
         // As tall as what it holds.
         .frame(width: 520)
@@ -94,7 +93,7 @@ struct DevicesSheet: View {
     /// How sounds are played: the channel; and stopping every sound, for
     /// notes that hang.
     private var playing: some View {
-        Card(title: "Playing", icon: "music.note") {
+        Card(title: "Playing", icon: Symbol.playing) {
             Rows {
                 CardRow(title: "MIDI channel", hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()

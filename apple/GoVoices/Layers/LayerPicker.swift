@@ -94,11 +94,11 @@ struct LayerTab: View {
 
     private var powerHelp: String {
         if card.soloed && !card.on {
-            return tip("\(card.label) is off, but plays while soloed.", "\(Wording.tap) to switch it on.")
+            return tip("\(card.label) is off, but plays while soloed.", Wording.switchOn)
         }
         return card.on
             ? tip("\(card.label) is on: it sounds.", "\(Wording.tap) to switch it off.")
-            : tip("\(card.label) is off: it's silent.", "\(Wording.tap) to switch it on.")
+            : tip("\(card.label) is off: it's silent.", Wording.switchOn)
     }
 
     private var soloHelp: String {

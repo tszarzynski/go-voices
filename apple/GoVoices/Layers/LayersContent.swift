@@ -28,7 +28,7 @@ struct LayersContent: View {
             // The part shown: the lit block above names it.
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 if !layers.note.isEmpty {
-                    Text(layers.note).goKeys(.detail, color: GoKeys.dim)
+                    Note(layers.note)
                 }
                 if let wave = layers.wave {
                     WaveRow(wave: wave, send: send)
@@ -36,10 +36,9 @@ struct LayersContent: View {
                 // The mix: every layer's keys and velocities at a
                 // glance, as Roland's Tone Mix Table lays them out.
                 if layers.section == .mix {
-                    Card(title: "Layers' ranges", minHeight: GoKeys.settingsHeight) {
+                    Card(title: "Layers' ranges", minHeight: GoKeys.settingsHeight, padded: true) {
                         LayerRanges(cards: layers.cards, keyboard: keyboard, ticks: ticks,
                                     velocityLayers: layers.velocityLayers, pairs: layers.pairs, part: layers.part, send: send)
-                            .padding(GoKeys.page)
                     }
                 }
                 if layers.section == .modulation {
@@ -55,6 +54,7 @@ struct LayersContent: View {
                     }
                     if layers.routeFree {
                         Button("Add Route") { send(.addRoute) }
+                            .buttonStyle(PadButtonStyle())
                             .help(tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "\(Wording.tap) to add one."))
                     }
                 }

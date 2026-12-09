@@ -43,8 +43,8 @@ struct AddPartLane: View {
     var body: some View {
         Button { send(.addPart) } label: {
             HStack(spacing: GoKeys.tight) {
-                Image(systemName: "plus").icon(.mark)
-                Text("Add part").goKeysType(.name)
+                Image(systemName: Symbol.add).icon(.mark)
+                Text(Wording.Item.addPart).goKeysType(.name)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GoKeys.dim)
@@ -137,7 +137,7 @@ struct ZoneLane: View {
             .rangeCursor { range.grab(at: $0, width: size.width) }
         }
         // The selected part twice as tall: its sound on two lines, and Edit.
-        .frame(height: zone.editing ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
+        .frame(height: GoKeys.lane(selected: zone.editing))
         // Edit — its settings, ticked — copies — Remove.
         .contextMenu {
             Button(Wording.Item.edit) { send(.openEditor(zone.part)) }
@@ -162,7 +162,7 @@ struct ZoneLane: View {
         .accessibilityValue(zone.keys)
         .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.editPart(zone.part)) }
-        .accessibilityAction(named: "Edit") { send(.openEditor(zone.part)) }
+        .accessibilityAction(named: Wording.Item.edit) { send(.openEditor(zone.part)) }
         .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
         .accessibilityAction(named: zone.soloed ? "Unsolo" : "Solo") { send(.soloPart(zone.part)) }
         .accessibilityAction(named: zone.midiOnly ? "Play from the keys" : "Play from MIDI only") {
@@ -209,7 +209,7 @@ struct ZoneLane: View {
         let (from, to) = range.edges(width: size.width)
         // The selected part lit, as the keyboard's display; the others in
         // its silver pads.
-        let pad: Pad = zone.editing ? GoKeys.look.lit : .silver
+        let pad = Pad.picked(zone.editing)
         let dim = pad.dim
         return ZStack(alignment: .leading) {
             // The lane's tooltip on its fill, not around the lane: there it
@@ -305,32 +305,18 @@ struct ZoneLane: View {
 
     /// Mutes the part, or unmutes it: round on the selected lane, a bare
     /// icon on the others'; lit while it's muted.
-    @ViewBuilder private func mute(_ pad: Pad, round: Bool) -> some View {
-        let action = { send(.mutePart(zone.part)) }
-        Group {
-            if round {
-                Button(action: action) { Image(systemName: speaker) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.muted))
-            } else {
-                Button(action: action) { Image(systemName: speaker) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.muted))
-            }
-        }
-        .mute(zone)
+    private func mute(_ pad: Pad, round: Bool) -> some View {
+        LaneButton(symbol: speaker, pad: pad, on: zone.muted, round: round) { send(.mutePart(zone.part)) }
+            .mute(zone)
     }
 
     /// Plays the part only from MIDI on its channel, not the keys, or from
     /// the keys again; lit while it's MIDI only. Faded, not disabled, so
     /// its tooltip still says why.
-    @ViewBuilder private func midi(_ pad: Pad, round: Bool) -> some View {
-        let action = { send(.midiOnlyPart(zone.part)) }
-        Group {
-            if round {
-                Button(action: action) { Image(systemName: Symbol.midiOnly) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.midiOnly))
-            } else {
-                Button(action: action) { Image(systemName: Symbol.midiOnly) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.midiOnly))
-            }
-        }
-        .opacity(midiAvailable ? 1 : GoKeys.off)
-        .midiOnly(zone)
+    private func midi(_ pad: Pad, round: Bool) -> some View {
+        LaneButton(symbol: Symbol.midiOnly, pad: pad, on: zone.midiOnly, round: round) { send(.midiOnlyPart(zone.part)) }
+            .opacity(midiAvailable ? 1 : GoKeys.off)
+            .midiOnly(zone)
     }
 
     /// It can be switched: it's MIDI only, or another part has the keys.
@@ -338,16 +324,9 @@ struct ZoneLane: View {
 
     /// Solos the part, the only one heard, or unsolos it; lit while it's
     /// soloed.
-    @ViewBuilder private func solo(_ pad: Pad, round: Bool) -> some View {
-        let action = { send(.soloPart(zone.part)) }
-        Group {
-            if round {
-                Button(action: action) { Image(systemName: Symbol.solo) }.buttonStyle(RoundButtonStyle(pad: pad, on: zone.soloed))
-            } else {
-                Button(action: action) { Image(systemName: Symbol.solo) }.buttonStyle(IconButtonStyle(pad: pad, on: zone.soloed))
-            }
-        }
-        .solo(zone)
+    private func solo(_ pad: Pad, round: Bool) -> some View {
+        LaneButton(symbol: Symbol.solo, pad: pad, on: zone.soloed, round: round) { send(.soloPart(zone.part)) }
+            .solo(zone)
     }
 
     /// How soon a second tap makes a double tap: on the Mac, its own

@@ -26,7 +26,7 @@ struct EffectsSheet: View {
             WindowHeader {
                 Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
             }
-            ScrollView {
+            Scroller {
                 VStack(alignment: .leading, spacing: 0) {
                     EffectFlow(effects: effects, send: send)
                         .stage()
@@ -36,8 +36,7 @@ struct EffectsSheet: View {
                 }
             }
         }
-        .background(GoKeys.panel)
-        .tint(GoKeys.accent)
+        .goKeysWindow()
         #if os(macOS)
         .frame(minWidth: 860, idealWidth: 940, minHeight: 520, idealHeight: 760)
         #endif
@@ -59,9 +58,7 @@ private struct Wiring: View {
             // Its own width: two short choices fit as joined buttons.
             ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
                 .fixedSize(horizontal: true, vertical: false)
-            Text(chained ? Self.chain : Self.split)
-                .goKeys(.detail, color: GoKeys.dim)
-                .fixedSize(horizontal: false, vertical: true)
+            Note(chained ? Self.chain : Self.split)
             Spacer(minLength: 0)
             Button("Reset Effects") { if edited { send(.resetEffects) } }
                 .buttonStyle(PadButtonStyle())
@@ -143,8 +140,7 @@ struct EffectTypeCard: View {
                     // well's and sit above its label.
                     .fixedSize(horizontal: false, vertical: true)
                     if !group.note.isEmpty {
-                        Text(group.note).goKeys(.detail, color: GoKeys.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Note(group.note)
                     }
                 }
                 .padding(GoKeys.page)
@@ -187,7 +183,7 @@ struct EffectsWindow: View {
             if let effects = view.effectsSheet {
                 EffectsSheet(effects: effects, send: send)
             } else {
-                GoKeys.panel.frame(minWidth: 860, minHeight: 520)
+                Color.clear.frame(minWidth: 860, minHeight: 520).goKeysWindow()
             }
         }
         .onAppear { send(.showEffects(true)) }
@@ -885,12 +881,9 @@ private struct Passage: View {
     let help: String
 
     var body: some View {
-        Text(caps: label).goKeys(.label, color: GoKeys.dim)
-            .frame(maxWidth: .infinity, minHeight: GoKeys.s(32))
-            .overlay {
-                RoundedRectangle(cornerRadius: GoKeys.radius)
-                    .stroke(Dotted.line, style: Dotted.style)
-            }
+        CellLabel(text: label)
+            .frame(maxWidth: .infinity, minHeight: GoKeys.row)
+            .overlay { DottedOutline() }
             .inactive(!used)
             .anchorPreference(key: BlockBounds.self, value: .bounds) { [key: $0] }
             .help(help)
@@ -921,14 +914,11 @@ private struct Out: View {
         VStack(spacing: GoKeys.tight) {
             Image(systemName: Symbol.output)
                 .icon(.round)
-            Text(caps: "Out").goKeys(.label, color: GoKeys.dim)
+            CellLabel(text: "Out")
         }
         .foregroundStyle(GoKeys.dim)
         .frame(maxWidth: .infinity, minHeight: GoKeys.s(48))
-        .overlay {
-            RoundedRectangle(cornerRadius: GoKeys.radius)
-                .stroke(Dotted.line, style: Dotted.style)
-        }
+        .overlay { DottedOutline() }
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key: $0] }
         .accessibilityHidden(true)
     }

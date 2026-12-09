@@ -24,7 +24,6 @@ struct GoVoicesApp: App {
     var body: some Scene {
         WindowGroup(Wording.appName) {
             BrowserScreen(view: core.view, send: core.update)
-                .preferredColorScheme(.dark)
                 #if os(iOS)
                 .sheet(isPresented: $pairing.isPresented) {
                     PairingSheet { pairing.isPresented = false }
@@ -85,7 +84,6 @@ struct GoVoicesApp: App {
             AboutView()
                 .frame(width: 400)
                 .fixedSize(horizontal: false, vertical: true)
-                .preferredColorScheme(.dark)
                 .closeButtonOnly()
         }
         .windowResizability(.contentSize)
@@ -93,19 +91,16 @@ struct GoVoicesApp: App {
 
         Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsWindow(view: core.view, send: core.update)
-                .preferredColorScheme(.dark)
         }
         .defaultSize(width: 940, height: 760)
 
         Window("Editor", id: EditorWindow.id) {
             EditorWindow(view: core.view, send: core.update)
-                .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1080, height: 780)
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperWindow(view: core.view, send: core.update)
-                .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1100, height: 620)
 
@@ -114,7 +109,6 @@ struct GoVoicesApp: App {
                 // Opens as wide as its cards and their margins, at the text
                 // size in use.
                 .frame(minWidth: 480, idealWidth: HelpView.width, minHeight: 480, idealHeight: 760)
-                .preferredColorScheme(.dark)
                 .closeButtonOnly()
         }
         #endif

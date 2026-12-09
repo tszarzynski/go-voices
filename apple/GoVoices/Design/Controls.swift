@@ -175,8 +175,9 @@ final class Throttle {
     }
 }
 
-/// A cell's label over its knob or choice: one line, shrunk a little
-/// rather than cut short.
+/// The one small caps label: a cell's over its knob or choice, a row's
+/// (Scenes, Launch, Wiring), a passage's in a diagram. One line, shrunk a
+/// little rather than cut short.
 struct CellLabel: View {
     let text: String
 
@@ -184,6 +185,26 @@ struct CellLabel: View {
         Text(caps: text).goKeys(.label, color: GoKeys.dim)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
+    }
+}
+
+/// The one note: small print under settings, a row or a switch, wrapping
+/// as long as it needs.
+struct Note: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).goKeys(.detail, color: GoKeys.dim)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Said beside a preset changed since it was saved.
+struct EditedMark: View {
+    var body: some View {
+        Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
     }
 }
 
@@ -225,8 +246,8 @@ struct ChoiceCell: View {
                         }
                     }
                     .fixedSize()
-                    .help(control.tooltip("\(Wording.tap) to choose."))
-                    FlatMenu(title: control.text, label: control.label, help: control.tooltip("\(Wording.tap) to choose.")) {
+                    .help(control.tooltip(Wording.choose))
+                    FlatMenu(title: control.text, label: control.label, help: control.tooltip(Wording.choose)) {
                         // A long list (an effect's types) under headings:
                         // each run of one group as a section.
                         ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
@@ -308,7 +329,7 @@ struct ControlGrid: View {
             CardRows(
                 gap: GoKeys.page,
                 lineGap: GoKeys.section,
-                cell: GoKeys.s(70),
+                cell: GoKeys.cell,
                 cellGap: GoKeys.page,
                 inset: GoKeys.page
             ) {
@@ -387,13 +408,12 @@ struct ControlGrid: View {
             }
             // A value's line has room under its digits: a little less
             // below, so the card looks even.
-            GridLayout(minCell: GoKeys.s(70), gap: GoKeys.page, lineGap: GoKeys.gap) { cells(group) }
+            GridLayout(minCell: GoKeys.cell, gap: GoKeys.page, lineGap: GoKeys.gap) { cells(group) }
                 .padding([.horizontal, .top], GoKeys.page)
                 .padding(.bottom, GoKeys.gap)
             // Steps say theirs under their bars, with how to draw them.
             if !group.note.isEmpty, group.steps.isEmpty {
-                Text(group.note).goKeys(.detail, color: GoKeys.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                Note(group.note)
                     .padding(.horizontal, GoKeys.page)
                     .padding(.bottom, GoKeys.page)
             }

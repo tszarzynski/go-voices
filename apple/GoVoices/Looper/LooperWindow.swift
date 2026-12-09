@@ -70,7 +70,7 @@ struct LooperWindow: View {
             .padding(GoKeys.page)
         }
         .frame(minWidth: 980, minHeight: 520)
-        .background(GoKeys.background)
+        .goKeysWindow(on: GoKeys.background)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -202,7 +202,7 @@ private struct LooperHeader: View, Equatable {
     /// The Bluetooth delays, each set by ear.
     private var timingSheet: some View {
         VStack(alignment: .leading, spacing: GoKeys.gap) {
-            Text(caps: "Timing").goKeys(.label, color: GoKeys.dim)
+            CellLabel(text: "Timing")
             Stepper(
                 onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
                 onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
@@ -240,7 +240,7 @@ private struct Quantise: View {
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            Text(caps: "Launch").goKeys(.label, color: GoKeys.dim)
+            CellLabel(text: "Launch")
             ToggleGroup {
                 ForEach(choices, id: \.self) { value in
                     // In bars, of four beats.
@@ -325,8 +325,7 @@ private struct SceneRow: View, Equatable {
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            Text(caps: "Scenes")
-                .goKeys(.label, color: GoKeys.dim)
+            CellLabel(text: "Scenes")
                 .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 .padding(.leading, GoKeys.gap)
             HStack(spacing: GoKeys.tight) {
@@ -393,7 +392,7 @@ private struct TrackLane: View, Equatable {
             && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
 
-    private var pad: Pad { selected ? GoKeys.look.lit : .silver }
+    private var pad: Pad { Pad.picked(selected) }
 
     /// Whether nothing on it moves with the clock.
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
@@ -411,7 +410,7 @@ private struct TrackLane: View, Equatable {
                         + " \(Wording.menuFirst) for its source and length."
                 ))
             HStack(spacing: GoKeys.gap) {
-                (selected ? AnyView(bigName) : AnyView(lineName))
+                name
                     .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 HStack(spacing: GoKeys.tight) {
                     ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
@@ -428,9 +427,15 @@ private struct TrackLane: View, Equatable {
             .padding(.leading, selected ? GoKeys.page : GoKeys.gap)
             .padding(.trailing, GoKeys.gap)
         }
-        .frame(height: selected ? GoKeys.row * 2 + GoKeys.gap : GoKeys.row)
+        .frame(height: GoKeys.lane(selected: selected))
         // Muted, or no part to play it: faded.
         .opacity(track.muted || zone == nil ? GoKeys.off : 1)
+    }
+
+    /// Its name: large, with its settings under it, while selected; on
+    /// one line otherwise.
+    @ViewBuilder private var name: some View {
+        if selected { bigName } else { lineName }
     }
 
     /// The selected lane's name, as the parts editor's: the number, the
@@ -598,7 +603,7 @@ private struct TrackLane: View, Equatable {
 
     /// A big round button, as the parts editor's selected lane has.
     private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: name) }.buttonStyle(RoundButtonStyle(pad: pad, on: on))
+        LaneButton(symbol: name, pad: pad, on: on, round: true, action: action)
     }
 
     private var recording: Bool { track.state == .armed || track.state == .recording }
@@ -611,13 +616,8 @@ private struct TrackLane: View, Equatable {
     }
 
     /// A lane's icon button, as the lanes' Mute: lit while on.
-    /// `solid`: a filled glyph (Record's dot), drawn smaller while unlit
-    /// so a column of them doesn't outweigh the clips.
     private func icon(_ name: String, lit: Bool, tint: Color? = nil, solid: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name).imageScale(solid && !lit ? .small : .medium)
-        }
-        .buttonStyle(IconButtonStyle(pad: pad, on: lit, tint: tint))
+        LaneButton(symbol: name, pad: pad, on: lit, round: false, tint: tint, solid: solid, action: action)
     }
 }
 
@@ -656,7 +656,7 @@ private struct ClipSlot: View {
                     fill
                 }
                 if cursor {
-                    RoundedRectangle(cornerRadius: GoKeys.radius).fill(Color.white.opacity(0.25))
+                    RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.selectedText.opacity(0.25))
                 }
                 label
             }

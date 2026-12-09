@@ -23,7 +23,6 @@ struct Arrangement: View {
             ZoneMap(layout: view.layout, current: view.current, editorOpen: view.editor != nil, send: send)
         }
         .padding(GoKeys.page)
-        .background(GoKeys.panel)
     }
 }
 
@@ -40,7 +39,7 @@ struct ArrangementBar: View {
         HStack(spacing: GoKeys.gap) {
             Menu {
                 // A clean slate; the core asks first if there's anything to save.
-                Button("New") { send(.newPreset(nil)) }
+                Button(Wording.Item.new) { send(.newPreset(nil)) }
                 Divider()
                 Button("Save as New Preset…") { send(.namePreset(true)) }
                 if let loaded = view.loaded {
@@ -65,7 +64,7 @@ struct ArrangementBar: View {
                         .goKeys(.title, color: view.loaded == nil ? GoKeys.dim : GoKeys.text)
                         .lineLimit(1)
                     if view.loaded?.edited == true {
-                        Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
+                        EditedMark()
                     }
                     Image(systemName: Symbol.opens).icon(.mark)
                         .foregroundStyle(GoKeys.dim)
@@ -91,7 +90,7 @@ struct ArrangementBar: View {
         // ⌘⇧S always a new one.
         .background {
             Group {
-                Button("New") { send(.newPreset(nil)) }
+                Button(Wording.Item.new) { send(.newPreset(nil)) }
                     .keyboardShortcut("n", modifiers: .command)
                 Button(Wording.Item.save) { send(.save) }
                     .keyboardShortcut("s", modifiers: .command)
@@ -106,7 +105,7 @@ struct ArrangementBar: View {
             "Save as New Preset",
             item: Binding(get: { view.naming ? true : nil }, set: { if $0 == nil { send(.namePreset(false)) } }),
             name: $name,
-            action: "Save"
+            action: Wording.Item.save
         ) { _, name in send(.savePreset(name: name)) }
         // Before a new preset or another one recalled, while what's playing
         // has unsaved changes. Each button answers; Escape is Cancel.
@@ -189,7 +188,6 @@ struct TargetBar: View {
             bar
         }
         .padding(GoKeys.page)
-        .background(GoKeys.panel)
     }
 
     private var bar: some View {

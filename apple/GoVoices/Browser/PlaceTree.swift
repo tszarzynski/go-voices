@@ -13,7 +13,7 @@ struct PlaceTree: View {
     @State private var expanded: Set<Place> = []
 
     var body: some View {
-        ScrollView {
+        Scroller {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(view.places, id: \.place) { place in
                     TreeRow(place: place, icon: place.place.icon) { open(place) }
@@ -37,12 +37,11 @@ struct PlaceTree: View {
                 // What sounds are built from: machines, then kinds of wave.
                 heading("Tags")
                 ForEach(view.tags, id: \.place) { tag in
-                    TreeRow(place: tag, icon: "tag") { open(tag) }
+                    TreeRow(place: tag, icon: Symbol.tag) { open(tag) }
                 }
             }
             .padding(.vertical, GoKeys.page)
         }
-        .background(GoKeys.panel)
         // The bank holding what the list shows stays open.
         .onChange(of: view.banks.map(\.holdsSelection), initial: true) {
             for node in view.banks where node.holdsSelection {
@@ -89,7 +88,7 @@ struct TreeRow: View {
                     Image(systemName: Symbol.forward)
                         .icon(.mark)
                         .rotationEffect(.degrees(disclosure ? 90 : 0))
-                        .frame(width: GoKeys.s(16), height: GoKeys.s(24))
+                        .frame(width: GoKeys.s(16), height: GoKeys.target)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -149,6 +148,5 @@ struct PlaceHeader: View {
         }
         .padding(.horizontal, GoKeys.page)
         .frame(minHeight: GoKeys.row)
-        .background(GoKeys.panel)
     }
 }

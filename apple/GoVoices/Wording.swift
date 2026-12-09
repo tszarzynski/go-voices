@@ -50,6 +50,11 @@ enum Wording {
         static let fromSound = "From Sound"
         /// Every note on every part, now.
         static let stopSound = "Stop Sound"
+        static let new = "New"
+        static let search = "Search"
+        static let moreLikeThis = "More Like This"
+        static let addPart = "Add part"
+        static let done = "Done"
         static let save = "Save"
         static let cancel = "Cancel"
     }
@@ -94,6 +99,10 @@ enum Wording {
 
     /// A Reset pad's how: what it puts back is its tooltip's first line.
     static var resetThem: String { "\(tap) to reset them." }
+    /// A choice's how.
+    static var choose: String { "\(tap) to choose." }
+    /// An off switch's how.
+    static var switchOn: String { "\(tap) to switch it on." }
 
     /// A Reset pad's tooltip with nothing to put back.
     static let nothingChanged = "Nothing's changed yet."

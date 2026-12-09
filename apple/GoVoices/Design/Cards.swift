@@ -10,14 +10,13 @@ struct SheetHeader: View {
     let done: () -> Void
 
     var body: some View {
-        HStack {
+        WindowHeader {
             Text(title).goKeys(.title)
-            Spacer()
+        } trailing: {
             Button("Done", action: done)
                 .buttonStyle(QuietButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
-        .padding(GoKeys.page)
     }
 }
 
@@ -53,7 +52,7 @@ struct SearchBox<Trailing: View>: View {
             trailing
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(GoKeys.dim)
+                    Image(systemName: Symbol.clear).foregroundStyle(GoKeys.dim)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
@@ -72,30 +71,20 @@ struct SearchBox<Trailing: View>: View {
 /// What an empty list says, centred in it.
 struct EmptyMessage: View {
     let text: String
-
-    var body: some View {
-        Text(text)
-            .goKeys(.row, color: GoKeys.dim)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.vertical, GoKeys.empty)
-    }
-}
-
-/// What an empty area says while no keyboard is connected: one line, and
-/// Connect keyboard, which opens the keyboards sheet.
-struct ConnectPrompt: View {
-    let text: String
-    let connect: () -> Void
+    /// While no keyboard is connected: Connect keyboard under it, opening
+    /// the keyboards sheet.
+    var connect: (() -> Void)?
 
     var body: some View {
         VStack(spacing: GoKeys.page) {
             Text(text)
                 .goKeys(.row, color: GoKeys.dim)
                 .multilineTextAlignment(.center)
-            Button(Wording.connect, action: connect)
-                .buttonStyle(QuietButtonStyle())
-                .help(tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it."))
+            if let connect {
+                Button(Wording.connect, action: connect)
+                    .buttonStyle(QuietButtonStyle())
+                    .help(tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it."))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.vertical, GoKeys.empty)
@@ -109,11 +98,7 @@ struct SoundStatus: View {
     var connect: (() -> Void)?
 
     var body: some View {
-        if status == .notConnected, let connect {
-            ConnectPrompt(text: status.message, connect: connect)
-        } else {
-            EmptyMessage(text: status.message)
-        }
+        EmptyMessage(text: status.message, connect: status == .notConnected ? connect : nil)
     }
 }
 
@@ -171,6 +156,9 @@ struct Card<Content: View>: View {
     /// Where its content sits in a well taller than it: a single line, in
     /// the middle.
     var alignment = Alignment.topLeading
+    /// Its content inset by the page margin; not for `Rows`, which run to
+    /// the well's edges, or a grid of settings, which spaces its own.
+    var padded = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -186,7 +174,9 @@ struct Card<Content: View>: View {
             }
             .labelStyle(CardLabelStyle(hasIcon: icon != nil))
             .accessibilityAddTraits(.isHeader)
-            Well(minHeight: minHeight, fills: fills, alignment: alignment) { content }
+            Well(minHeight: minHeight, fills: fills, alignment: alignment) {
+                content.padding(padded ? GoKeys.page : 0)
+            }
         }
         .frame(maxHeight: fills ? .infinity : nil, alignment: .top)
     }
@@ -207,8 +197,7 @@ struct CardRow<Control: View>: View {
                 control
             }
             if let hint {
-                Text(hint).goKeys(.detail, color: GoKeys.dim)
-                    .fixedSize(horizontal: false, vertical: true)
+                Note(hint)
             }
         }
         .padding(.horizontal, GoKeys.page)
@@ -367,5 +356,23 @@ extension View {
         padding(GoKeys.page)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(GoKeys.background, in: RoundedRectangle(cornerRadius: inset ? GoKeys.radius : 0))
+    }
+}
+
+/// In the Edit panel, what's set in its own window (Layers, Drum Kit,
+/// Effects): its line of what's there, and `opener`, a Quiet button that
+/// opens it.
+struct WindowCard<Opener: View>: View {
+    let title: String
+    let icon: String
+    let line: String
+    @ViewBuilder let opener: Opener
+
+    var body: some View {
+        Card(title: title, icon: icon) {
+            CardRow(title: line) {
+                opener.buttonStyle(QuietButtonStyle())
+            }
+        }
     }
 }

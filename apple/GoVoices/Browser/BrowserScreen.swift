@@ -122,13 +122,12 @@ struct BrowserScreen: View {
             #endif
         }
         #if os(iOS)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .measuredWidth($width)
         #endif
         .padding(GoKeys.frame)
         // Under the Mac's hidden title bar too: the traffic lights sit on
         // the frame.
-        .background(GoKeys.look.frame.ignoresSafeArea())
-        .tint(GoKeys.accent)
+        .goKeysWindow(on: GoKeys.look.frame)
         .onChange(of: view.query) { _, query in
             // Typing on the tree shows what it finds.
             if !query.isEmpty { showingList = true }

@@ -68,7 +68,7 @@ private struct Flow: View {
         HStack(spacing: GoKeys.tight) {
             ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
                 if index > 0 {
-                    Image(systemName: "arrow.right")
+                    Image(systemName: Symbol.next)
                         .icon(.mark)
                         .foregroundStyle(GoKeys.dim)
                 }

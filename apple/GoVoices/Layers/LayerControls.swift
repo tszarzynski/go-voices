@@ -131,10 +131,9 @@ struct WaveRow: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: title, fills: fills, minHeight: GoKeys.settingsHeight, alignment: .leading) {
+        Card(title: title, fills: fills, minHeight: GoKeys.settingsHeight, alignment: .leading, padded: true) {
             WaveStepper(name: wave.name, detail: wave.detail) { send(step($0)) } choose: { send(choose) }
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(GoKeys.page)
         }
     }
 }
@@ -253,7 +252,7 @@ struct WavePicker: View {
                 .onChange(of: query) { _, query in send(.searchWaves(query)) }
                 .padding([.horizontal, .bottom], GoKeys.page)
             ScrollViewReader { proxy in
-                ScrollView {
+                Scroller {
                     LazyVStack(spacing: 0) {
                         if let empty = picker.empty { EmptyMessage(text: empty) }
                         // As the sound list: a row high, the one in use
@@ -285,8 +284,7 @@ struct WavePicker: View {
                 }
             }
         }
-        .background(GoKeys.panel)
-        .tint(GoKeys.accent)
+        .goKeysWindow()
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 520)
         #endif
@@ -464,7 +462,7 @@ private struct LayerLane: View {
                 send(.toggleLayer(card.layer))
             } label: { Image(systemName: Symbol.power) }
 .buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
-            .help(tip("\(card.label) is off.", "\(Wording.tap) to switch it on."))
+            .help(tip("\(card.label) is off.", Wording.switchOn))
             Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -596,7 +594,7 @@ struct RouteCard: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: route.title, minHeight: GoKeys.settingsHeight) {
+        Card(title: route.title, minHeight: GoKeys.settingsHeight, padded: true) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.page) {
                     CellLabel(text: "From")
@@ -605,66 +603,18 @@ struct RouteCard: View {
                         .frame(maxWidth: GoKeys.s(220))
                     Spacer()
                     Button(Wording.Item.remove, role: .destructive) { send(.removeRoute(route.route)) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(PadButtonStyle())
                         .help(tip("Takes this route away: nothing drives it and it moves nothing.", "\(Wording.tap) to remove it."))
                 }
-                RouteTable(targets: route.targets, send: send)
+                TargetTable(targets: route.targets, send: send)
                 if !route.note.isEmpty {
-                    Text(route.note).goKeys(.detail, color: GoKeys.dim)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Note(route.note)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(GoKeys.page)
         }
         .contextMenu {
             Button(Wording.Item.remove, role: .destructive) { send(.removeRoute(route.route)) }
-        }
-    }
-}
-
-/// A route's targets, a column each: their number, a row of targets, a row
-/// of amounts, then a row for each layer's switch.
-private struct RouteTable: View {
-    let targets: [RouteTargetView]
-    let send: (Event) -> Void
-
-    private var columns: [(id: Int, target: RouteTargetView)] {
-        targets.enumerated().map { (id: $0.offset + 1, target: $0.element) }
-    }
-
-    var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: GoKeys.page, verticalSpacing: GoKeys.gap) {
-            GridRow {
-                Color.clear.frame(width: ModulationCard.labels, height: 1)
-                ForEach(columns, id: \.id) { column in
-                    Text("\(column.id)").goKeys(.readout, color: GoKeys.dim)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            GridRow {
-                CellLabel(text: "Target")
-                ForEach(columns, id: \.id) { column in
-                    let control = column.target.target
-                    ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
-                }
-            }
-            GridRow {
-                CellLabel(text: "Amount")
-                ForEach(columns, id: \.id) { column in
-                    let control = column.target.amount
-                    Knob(control: control, labelled: false) { send(control.set($0)) } reset: { send(control.reset) }
-                        .inactive(!control.active)
-                }
-            }
-            ForEach(0..<(targets.first?.layers.count ?? 0), id: \.self) { layer in
-                GridRow {
-                    CellLabel(text: "Layer \(layer + 1)")
-                    ForEach(columns, id: \.id) { column in
-                        LayerSwitch(control: column.target.layers[layer], send: send)
-                    }
-                }
-            }
         }
     }
 }
@@ -676,17 +626,12 @@ private struct LayerSwitch: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Button {
-            send(control.set((control.value + 1) % 3))
-        } label: {
-            Text(control.text)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.bordered)
-        .tint(control.value == 0 ? nil : GoKeys.accent)
-        .inactive(!control.active)
-        .disabled(!control.active)
+        // A pad as the others: lit while it follows (On or Reverse).
+        // Faded, not disabled, so its tooltip still shows.
+        Button(control.text) { if control.active { send(control.set((control.value + 1) % 3)) } }
+            .buttonStyle(PadButtonStyle(on: control.value != 0, choice: true))
+            .frame(maxWidth: .infinity)
+            .inactive(!control.active)
         .help(tip("\(control.label): \(control.text). Reverse moves it the other way.", "\(Wording.tap) for Off, On, Reverse in turn."))
     }
 }
@@ -704,43 +649,52 @@ struct ModulationCard: View {
 
     var body: some View {
         ForEach(groups, id: \.key) { group in
-            Card(title: group.title, minHeight: GoKeys.settingsHeight) {
+            Card(title: group.title, minHeight: GoKeys.settingsHeight, padded: true) {
                 VStack(alignment: .leading, spacing: GoKeys.page) {
                     if !group.controls.isEmpty {
-                        TargetTable(controls: group.controls, send: send)
+                        TargetTable(pairs: group.controls, send: send)
                     }
                     if !follows.isEmpty {
                         FollowingRow(follows: follows, send: send)
                     }
                     if !group.note.isEmpty {
-                        Text(group.note).goKeys(.detail, color: GoKeys.dim)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Note(group.note)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(GoKeys.page)
             }
         }
     }
 }
 
-/// The red pad's targets, a column each: their number, then a row of
-/// targets and a row of amounts.
+/// Targets in a table, a column each: their number, a row of targets,
+/// a row of amounts, then (a route's) a row for each layer, whether it
+/// follows. The red pad's and a route's alike.
 private struct TargetTable: View {
-    /// Target 1, Amount 1, Target 2 … in pairs.
-    let controls: [ControlView]
-    let send: (Event) -> Void
-
-    private struct Column: Identifiable {
+    struct Column: Identifiable {
         let id: Int
         let target: ControlView
         let amount: ControlView
+        var layers: [ControlView] = []
     }
 
-    private var columns: [Column] {
-        stride(from: 0, to: controls.count - 1, by: 2).map {
+    let columns: [Column]
+    let send: (Event) -> Void
+
+    /// The red pad's: Target 1, Amount 1, Target 2 … in pairs.
+    init(pairs controls: [ControlView], send: @escaping (Event) -> Void) {
+        columns = stride(from: 0, to: controls.count - 1, by: 2).map {
             Column(id: $0 / 2 + 1, target: controls[$0], amount: controls[$0 + 1])
         }
+        self.send = send
+    }
+
+    /// A route's, each with its layers.
+    init(targets: [RouteTargetView], send: @escaping (Event) -> Void) {
+        columns = targets.enumerated().map {
+            Column(id: $0.offset + 1, target: $0.element.target, amount: $0.element.amount, layers: $0.element.layers)
+        }
+        self.send = send
     }
 
     var body: some View {
@@ -755,26 +709,26 @@ private struct TargetTable: View {
             GridRow {
                 CellLabel(text: "Target")
                 ForEach(columns) { column in
-                    target(column.target)
+                    ChoiceCell(control: column.target, labelled: false) { send(column.target.set($0)) }
+                        .inactive(!column.target.active)
                 }
             }
             GridRow {
                 CellLabel(text: "Amount")
                 ForEach(columns) { column in
-                    amount(column.amount)
+                    Knob(control: column.amount, labelled: false) { send(column.amount.set($0)) } reset: { send(column.amount.reset) }
+                        .inactive(!column.amount.active)
+                }
+            }
+            ForEach(0..<(columns.first?.layers.count ?? 0), id: \.self) { layer in
+                GridRow {
+                    CellLabel(text: "Layer \(layer + 1)")
+                    ForEach(columns) { column in
+                        LayerSwitch(control: column.layers[layer], send: send)
+                    }
                 }
             }
         }
-    }
-
-    private func target(_ control: ControlView) -> some View {
-        ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
-            .inactive(!control.active)
-    }
-
-    private func amount(_ control: ControlView) -> some View {
-        Knob(control: control, labelled: false) { send(control.set($0)) } reset: { send(control.reset) }
-            .inactive(!control.active)
     }
 }
 

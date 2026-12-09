@@ -12,7 +12,7 @@ struct CurveMenu: View {
         FlatMenu(
             title: picked.map(VelocityCurve.name) ?? control.text,
             label: control.label,
-            help: control.tooltip("\(Wording.tap) to choose."),
+            help: control.tooltip(Wording.choose),
             image: picked.map(VelocityCurve.image)
         ) {
             // A picker, inline: a tick by the curve picked, and each one's
@@ -60,10 +60,10 @@ struct VelocityCurve: Shape {
         let renderer = ImageRenderer(content: drawing)
         renderer.scale = 2
         #if os(macOS)
-        guard let rendered = renderer.nsImage else { return Image(systemName: "chart.line.uptrend.xyaxis") }
+        guard let rendered = renderer.nsImage else { return Image(systemName: Symbol.curve) }
         let image = Image(nsImage: rendered)
         #else
-        guard let rendered = renderer.uiImage else { return Image(systemName: "chart.line.uptrend.xyaxis") }
+        guard let rendered = renderer.uiImage else { return Image(systemName: Symbol.curve) }
         let image = Image(uiImage: rendered.withRenderingMode(.alwaysOriginal))
         #endif
         cache[curve] = image

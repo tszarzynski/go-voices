@@ -32,7 +32,7 @@ struct FlowDiagram: View {
     var body: some View {
         #if os(iOS)
         if sizeClass == .compact {
-            ScrollView(.horizontal) { diagram.frame(width: Self.least) }
+            Scroller(.horizontal) { diagram.frame(width: Self.least) }
         } else {
             diagram
         }
@@ -68,7 +68,7 @@ struct FlowDiagram: View {
                 .padding(inset)
                 .padding(.top, gap)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .measuredWidth($width)
         .overlayPreferenceValue(BlockBounds.self) { bounds in
             GeometryReader { proxy in
                 arrow(bounds: bounds, in: proxy)
@@ -98,8 +98,7 @@ struct FlowDiagram: View {
         let amp = layers.path.last.flatMap { bounds[$0.name] }.map { proxy[$0] }
         return ZStack {
             ForEach([to, whole].compactMap(\.self), id: \.minX) { rect in
-                RoundedRectangle(cornerRadius: GoKeys.radius * 2)
-                    .stroke(Dotted.line, style: Dotted.style)
+                DottedOutline(radius: FlowSection.radius)
                     .frame(width: rect.width, height: rect.height)
                     .position(x: rect.midX, y: rect.midY)
             }
@@ -141,27 +140,16 @@ enum PickerType {
 /// blocks, the whole sound's): a little inset, in a light dotted border.
 struct FlowSection: ViewModifier {
     static var inset: CGFloat { GoKeys.s(10) }
+    /// Rounder than a block, as it holds blocks.
+    static var radius: CGFloat { GoKeys.radius * 2 }
 
     func body(content: Content) -> some View {
         content
             .padding(Self.inset)
-            .overlay {
-                RoundedRectangle(cornerRadius: GoKeys.radius * 2)
-                    .stroke(Dotted.line, style: Dotted.style)
-            }
+            .overlay { DottedOutline(radius: Self.radius) }
     }
 }
 
 extension View {
     func flowSection() -> some View { modifier(FlowSection()) }
-}
-
-/// The app's one dotted line: small silver dots, for the diagram's lines,
-/// chevrons and frames, the settings' edge, and the outlines of Add part
-/// and the picked layer.
-enum Dotted {
-    static let width: CGFloat = 1.5
-    static var style: StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: [0.1, 4]) }
-    /// Every dotted thing is silver: lines, chevrons, frames, outlines.
-    static var line: Color { Pad.silver.base }
 }

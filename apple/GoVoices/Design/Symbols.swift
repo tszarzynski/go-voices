@@ -59,4 +59,30 @@ enum Symbol {
     static let close = "xmark"
     /// Something went wrong.
     static let warning = "exclamationmark.triangle.fill"
+    /// A sound's layers, and their editor.
+    static let layers = "square.3.layers.3d"
+    /// A drum kit, and its editor.
+    static let kit = "square.grid.3x3"
+    /// A tag in the tree.
+    static let tag = "tag"
+    /// What the app is: About.
+    static let about = "info.circle"
+    /// Playing: the channel and stopping sound.
+    static let playing = "music.note"
+    /// Keyboard shortcuts.
+    static let shortcuts = "command"
+    /// The keyboard button, its settings.
+    static let keyboardSettings = "gearshape"
+    /// The look: text size and theme.
+    static let look = "textformat.size"
+    /// A menu's value, that opens its choices.
+    static let menu = "chevron.up.chevron.down"
+    /// Clears a search.
+    static let clear = "xmark.circle.fill"
+    /// What a block moves, at its foot.
+    static let moves = "arrow.turn.down.right"
+    /// Flows on, between a diagram's boxes.
+    static let next = "arrow.right"
+    /// A curve that couldn't be drawn.
+    static let curve = "chart.line.uptrend.xyaxis"
 }

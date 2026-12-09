@@ -28,8 +28,6 @@ struct KitWindowContent: View {
                 }
             }
         }
-        .background(GoKeys.panel)
-        .tint(GoKeys.accent)
         .navigationTitle(Wording.Window.kitEditor)
         .wavePicker(waves, shown: waves?.kit ?? false, send: send)
     }
@@ -65,7 +63,7 @@ struct KitEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             KeyboardPads(pads: kit.pads, whole: kit.whole, copied: kit.copied, send: send)
-            ScrollView {
+            Scroller {
                 // Tied to the key shown, as other windows' settings are to
                 // their lit block.
                 KeySettings(kit: kit, send: send)
@@ -122,7 +120,7 @@ struct KeySettings: View {
                     WaveCard(wave: wave, send: send)
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .measuredWidth($width)
             // Two to a row, in order: an envelope pairs as any card does.
             ForEach(Array(stride(from: 0, to: kit.groups.count, by: 2)), id: \.self) { first in
                 HStack(alignment: .top, spacing: GoKeys.page) {
@@ -150,7 +148,7 @@ private struct WaveCard: View {
     private var knobs: ArraySlice<ControlView> { wave.group.controls.dropFirst() }
 
     var body: some View {
-        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title, minHeight: GoKeys.settingsHeight) {
+        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title, minHeight: GoKeys.settingsHeight, padded: true) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.gap) {
                     if let power {
@@ -167,13 +165,12 @@ private struct WaveCard: View {
                 HStack(alignment: .top, spacing: GoKeys.page) {
                     ForEach(Array(knobs), id: \.setting) { control in
                         Knob(control: control) { send(control.set($0)) } reset: { send(control.reset) }
-                            .frame(width: GoKeys.s(70))
+                            .frame(width: GoKeys.cell)
                     }
                     Spacer(minLength: 0)
                 }
                 .inactive(!wave.on)
             }
-            .padding(GoKeys.page)
         }
         .contextMenu {
             Button(Wording.Item.reset) {
@@ -257,7 +254,7 @@ private struct KeyboardPads: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
-            ScrollView(.horizontal) {
+            Scroller(.horizontal) {
                 ZStack(alignment: .topLeading) {
                     HStack(alignment: .top, spacing: Self.gap) {
                         ForEach(whites, id: \.key) { pad in
