@@ -207,7 +207,7 @@ private struct LooperHeader: View, Equatable {
     private var play: some View {
         let on = looper.playing
         return Button(on ? "Stop" : "Play") { send(.loop(.play(!on))) }
-            .buttonStyle(PadButtonStyle(on: on))
+            .buttonStyle(PadButtonStyle(on: on, size: .compact))
             .accessibilityAddTraits(on ? .isSelected : [])
             .help(tip(
                 on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo. A P-6 connected leads instead.",
@@ -221,6 +221,7 @@ private struct LooperHeader: View, Equatable {
         func set(_ value: Int) { send(.setControl(control: .tempo, value: Int16(value))) }
         return PadStepper(
             text: "\(bpm) BPM",
+            size: .compact,
             down: bpm > Self.slowest ? { set(bpm - 1) } : nil,
             up: bpm < Self.fastest ? { set(bpm + 1) } : nil
         )
@@ -236,7 +237,7 @@ private struct LooperHeader: View, Equatable {
     private var click: some View {
         let on = looper.click
         return Button("Click") { send(.loop(.click(!on))) }
-            .buttonStyle(PadButtonStyle(on: on, choice: true))
+            .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
             .accessibilityAddTraits(on ? .isSelected : [])
             .help(tip(
                 on ? "Click: on. Each beat ticks on the Mac while the loops play, louder on a bar's first." : "Click: off. A tick on the Mac each beat, to play in time with.",
