@@ -317,8 +317,9 @@ private struct SceneRow: View, Equatable {
                         .minimumScaleFactor(Self.shrink)
                         .frame(maxWidth: .infinity)
                     }
-                    // A pad, as Stop Clips: launching changes the song.
-                    .buttonStyle(PadButtonStyle(size: .compact))
+                    // A pad: launching changes the song. Silver, as the
+                    // clips it heads.
+                    .buttonStyle(PadButtonStyle(size: .compact, pad: .silver))
                     .contextMenu {
                         Button(Wording.Item.rename) {
                             name = title

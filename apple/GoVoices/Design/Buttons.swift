@@ -84,6 +84,9 @@ struct PadButtonStyle: ButtonStyle {
     /// words recede, so the one picked leads. An action's pad stays at
     /// full strength.
     var choice = false
+    /// Its finish when not `on`: wine, or silver where it heads a column
+    /// of silver clips (the Looper's scenes).
+    var pad = Pad.wine
 
     static var height: CGFloat { GoKeys.s(30) }
     static var compactHeight: CGFloat { GoKeys.s(24) }
@@ -96,7 +99,7 @@ struct PadButtonStyle: ButtonStyle {
                 minWidth: size == .square ? Self.height : size == .regular ? Self.width : nil,
                 minHeight: size == .compact ? Self.compactHeight : Self.height
             )
-            .modifier(PadFace(pad: on ? .silver : .wine, pressed: configuration.isPressed, receded: choice && !on))
+            .modifier(PadFace(pad: on ? .silver : pad, pressed: configuration.isPressed, receded: choice && !on))
     }
 }
 

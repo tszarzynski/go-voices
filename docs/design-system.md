@@ -127,7 +127,7 @@ its scene.
 
 | Component | Use |
 |---|---|
-| `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action (the scenes, Stop Clips), a choice or a switch (silver while on), as the keyboard's pads |
+| `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action (the scenes, Stop Clips), a choice or a switch (silver while on), as the keyboard's pads. Wine; `pad: .silver` where it heads silver clips (the Looper's scenes) |
 | `QuietButtonStyle` | Getting about, nothing more: tabs, opening a window, Help, About, Done, scanning |
 | `RoundButtonStyle` | A round icon button: the selected lane's switches; the looper's track buttons (`page`) |
 | `IconButtonStyle`, `LaneButton` | A bare icon on a lane; round on the selected lane |
