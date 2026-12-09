@@ -379,16 +379,21 @@ struct WindowCard<Opener: View>: View {
 }
 
 /// Every window's size, in one place. The tool windows (Effects, Editor,
-/// Looper, Help) share a least height and the height they open at; each
-/// one's widths fit what it holds.
+/// Looper) share their widths and heights, least and opening; Help its
+/// heights, its widths its cards'.
 enum WindowSize {
     /// A tool window's least width and the width it opens at.
     struct Tool {
-        let minWidth: CGFloat
-        let width: CGFloat
+        var minWidth = WindowSize.minWidth
+        var width = WindowSize.width
         var height = WindowSize.height
     }
 
+    /// Every tool window's least width: the looper's, its names, eight
+    /// clips and buttons.
+    static let minWidth: CGFloat = 980
+    /// The width a tool window opens at.
+    static let width: CGFloat = 1100
     /// Every tool window's and sheet's least height.
     static let minHeight: CGFloat = 520
     /// The height a tool window opens at.
@@ -399,10 +404,10 @@ enum WindowSize {
     static let mainMinHeight: CGFloat = 600
     static let main = CGSize(width: 1320, height: 880)
 
-    static let effects = Tool(minWidth: 860, width: 940)
-    static let editor = Tool(minWidth: 820, width: 1080)
+    static let effects = Tool()
+    static let editor = Tool()
     /// It opens short: its tracks are a fixed seven rows.
-    static let looper = Tool(minWidth: 980, width: 1100, height: 620)
+    static let looper = Tool(height: 620)
     /// Opens as wide as its cards and their margins (`HelpView.width`).
     static let helpMinWidth: CGFloat = 480
 
