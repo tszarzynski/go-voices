@@ -461,7 +461,7 @@ private struct LayerLane: View {
             Button {
                 send(.toggleLayer(card.layer))
             } label: { Image(systemName: Symbol.power) }
-.buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
+            .buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
             .help(tip("\(card.label) is off.", Wording.switchOn))
             Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }

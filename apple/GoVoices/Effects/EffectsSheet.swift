@@ -390,8 +390,6 @@ private struct EffectFlow: View {
         }
     }
 
-    /// A block's least height: lower than the Layers diagram's.
-    static var height: CGFloat { GoKeys.s(56) }
 
     static let straight = "straight"
     static let dry = "dry"
@@ -767,7 +765,7 @@ private struct PartBlock: View {
         Button { send(.showEffectBlock(.part(part.part))) } label: {
             BlockFace(
                 symbol: Symbol.keyboard, name: part.title, summary: part.sound, detail: part.sends,
-                selected: part.selected, edited: part.edited, height: EffectFlow.height
+                selected: part.selected, edited: part.edited
             )
         }
         .buttonStyle(.plain)
@@ -851,7 +849,7 @@ private struct EffectBlockButton: View {
         Button { send(.showEffectBlock(block.block)) } label: {
             BlockFace(
                 symbol: symbol, name: block.name, summary: block.summary, detail: block.detail,
-                selected: block.selected, edited: block.edited, height: EffectFlow.height
+                selected: block.selected, edited: block.edited
             )
         }
         .buttonStyle(.plain)

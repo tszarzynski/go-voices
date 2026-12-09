@@ -352,8 +352,9 @@ extension View {
     /// the effects' flow, a sound's layers, the looper's tracks), on the
     /// darker background. Full width under a window's header; `inset`,
     /// a rounded well, where it sits inside a padded panel.
+    /// Room all round, a section's, so the diagram on it breathes.
     func stage(inset: Bool = false) -> some View {
-        padding(GoKeys.page)
+        padding(inset ? GoKeys.page : GoKeys.section)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(GoKeys.background, in: RoundedRectangle(cornerRadius: inset ? GoKeys.radius : 0))
     }

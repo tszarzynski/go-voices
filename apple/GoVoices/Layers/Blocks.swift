@@ -110,9 +110,22 @@ struct LayerFrame: View {
 @MainActor
 enum BlockType {
     static var summary: Font { .ui(16, weight: .semibold, relativeTo: .headline) }
-    /// Every block's least height, path and movers alike, so the rows
-    /// match; larger text makes a row taller.
-    static var height: CGFloat { GoKeys.s(88) }
+    /// Every block's least height, in both diagrams (a layer's pad, a
+    /// path block, a mover, an effect, a part); a row is as tall as its
+    /// tallest, and larger text makes it taller.
+    static var height: CGFloat { GoKeys.s(56) }
+}
+
+extension View {
+    /// The one block surface, for every block and pad of both diagrams:
+    /// the page inset, at least `BlockType.height` and as tall as its row,
+    /// on `pad`'s colour (faded by `fade`), its corners rounded.
+    func blockSurface(_ pad: Pad, fade: Double = 1) -> some View {
+        padding(GoKeys.page)
+            .frame(maxWidth: .infinity, minHeight: BlockType.height, maxHeight: .infinity, alignment: .topLeading)
+            .background(pad.base.opacity(fade), in: RoundedRectangle(cornerRadius: GoKeys.radius))
+            .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+    }
 }
 
 /// What a block moves or what moves it, at its foot: a small arrow, then
@@ -211,7 +224,7 @@ extension BlockView {
 
 /// A block's face, as both diagrams (Layers, Effects) draw it: its symbol
 /// and name, its summary, more of it, then anything of its own; at least
-/// `BlockType.height`, and as tall as its row. Plain silver, lit while
+/// `BlockType.height` (`blockSurface`), and as tall as its row. Plain silver, lit while
 /// picked, marked when changed.
 struct BlockFace<Extra: View>: View {
     let symbol: String
@@ -220,8 +233,6 @@ struct BlockFace<Extra: View>: View {
     var detail = ""
     let selected: Bool
     let edited: Bool
-    /// Its least height: `BlockType.height` unless given.
-    var height: CGFloat?
     /// Under the rest, in the block's colours.
     @ViewBuilder var extra: (Pad) -> Extra
 
@@ -251,21 +262,16 @@ struct BlockFace<Extra: View>: View {
             }
             extra(pad)
         }
-        .frame(maxWidth: .infinity, minHeight: height ?? BlockType.height, maxHeight: .infinity, alignment: .topLeading)
-        .padding(GoKeys.page)
-        .background(pad.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
-        .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
+        .blockSurface(pad)
     }
 }
 
 extension BlockFace where Extra == EmptyView {
     init(
-        symbol: String, name: String, summary: String, detail: String = "", selected: Bool, edited: Bool,
-        height: CGFloat? = nil
+        symbol: String, name: String, summary: String, detail: String = "", selected: Bool, edited: Bool
     ) {
         self.init(
-            symbol: symbol, name: name, summary: summary, detail: detail, selected: selected, edited: edited,
-            height: height
+            symbol: symbol, name: name, summary: summary, detail: detail, selected: selected, edited: edited
         ) { _ in
             EmptyView()
         }

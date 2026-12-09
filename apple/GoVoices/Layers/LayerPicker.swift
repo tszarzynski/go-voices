@@ -22,19 +22,16 @@ struct LayerTab: View {
     private var lit: Bool { card.on || card.soloed }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: GoKeys.tight) {
             name.opacity(fade)
             HStack(spacing: GoKeys.tight) {
                 power
                 solo.opacity(fade)
             }
         }
-        .padding(GoKeys.gap)
-        .frame(maxWidth: .infinity, minHeight: PickerType.height, alignment: .leading)
         // Not heard, faded as a muted lane; all but its switch, to switch
         // it on.
-        .background(pad.base.opacity(fade), in: RoundedRectangle(cornerRadius: GoKeys.radius))
-        .contentShape(Rectangle())
+        .blockSurface(pad, fade: fade)
         // The core leaves All for the layer picked.
         .onTapGesture { send(.selectLayer(card.layer)) }
         .help(tip(
@@ -55,29 +52,28 @@ struct LayerTab: View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
             Text("[\(card.layer + 1)]").goKeys(.readout, color: pad.dim)
             Text(lit ? card.wave : Wording.off)
-                .font(PickerType.wave)
+                .font(BlockType.summary)
                 .foregroundStyle(pad.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
     }
 
-
     private var power: some View {
         Button { send(.toggleLayer(card.layer)) } label: { Image(systemName: Symbol.power) }
-.buttonStyle(IconButtonStyle(pad: pad, on: lit))
-        .help(powerHelp)
-        .accessibilityLabel("\(card.label) on")
-        .accessibilityAddTraits(card.on ? .isSelected : [])
+            .buttonStyle(IconButtonStyle(pad: pad, on: lit))
+            .help(powerHelp)
+            .accessibilityLabel("\(card.label) on")
+            .accessibilityAddTraits(card.on ? .isSelected : [])
     }
 
     private var solo: some View {
         Button {
             send(.soloLayer(card.soloed ? nil : card.layer))
         } label: { Image(systemName: Symbol.solo) }
-.buttonStyle(IconButtonStyle(pad: pad, on: card.soloed))
-        .help(soloHelp)
-        .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
+            .buttonStyle(IconButtonStyle(pad: pad, on: card.soloed))
+            .help(soloHelp)
+            .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
     }
 
     @ViewBuilder
@@ -108,8 +104,6 @@ struct LayerTab: View {
     }
 }
 
-
-
 /// The picker's last pad: every playing layer at once, a knob moving each
 /// by the same amount.
 struct AllTab: View {
@@ -120,17 +114,15 @@ struct AllTab: View {
         let pad = Pad.picked(on)
         Button { send(.editAllLayers(!on)) } label: {
             // As a layer's pad: the name where the wave is, a line beneath.
-            VStack(alignment: .leading, spacing: 2) {
-                Text("All").font(PickerType.wave).foregroundStyle(pad.text)
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
+                Text("All").font(BlockType.summary).foregroundStyle(pad.text)
                     .lineLimit(1)
                 Text("every layer").goKeys(.readout, color: pad.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(GoKeys.gap)
-            .frame(maxWidth: .infinity, minHeight: PickerType.height, alignment: .leading)
-            .background(pad.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
-            .contentShape(Rectangle())
+            // As tall as the layers' pads beside it.
+            .blockSurface(pad)
         }
         .buttonStyle(.plain)
         .help(tip(

@@ -131,11 +131,6 @@ enum FlowGrid {
 /// The layer picker's type and size: each pad led by its wave, as a part
 /// lane by its sound, every pad (All too) as tall.
 @MainActor
-enum PickerType {
-    static var wave: Font { .ui(15, weight: .semibold, relativeTo: .headline) }
-    static var height: CGFloat { GoKeys.s(56) }
-}
-
 /// One of the diagram's three sections (the layer picker, the layer's
 /// blocks, the whole sound's): a little inset, in a light dotted border.
 struct FlowSection: ViewModifier {

@@ -402,7 +402,8 @@ Each thing below is written once; a change to it shows everywhere.
 | `.goKeysWindow(on:)` | every window's and sheet's ground: dark, the accent tint, its colour |
 | `.panel()` | the main window's panels: the panel colour and the rounded corners |
 | `WindowHeader` / `SheetHeader` | every window's header bar; a sheet's is one with Done |
-| `.stage()` | what a window's settings are picked from |
+| `.stage()` | what a window's settings are picked from, a section's room all round |
+| `.blockSurface()`, `BlockFace`, `BlockType` | every block and pad of both diagrams (a layer's pad, All, path blocks, movers, effects, parts): one inset, one least height, one summary type |
 | `Card(minHeight:padded:)`, `Well` | every card; settings cards one least height |
 | `WindowCard` | the Edit panel's cards for Layers, Drum Kit and Effects |
 | `PartHeading`, `GoKeys.lane(selected:)`, `Pad.picked` | a part's name, a lane's height and colour |
