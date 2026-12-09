@@ -4,10 +4,11 @@ import SwiftUI
 import AppKit
 #endif
 
-/// The GO:KEYS pads' finishes: dotted, silver-grey and wine-red; and lit
-/// amber, as a backlit LCD, for the selected part.
+/// The GO:KEYS pads' finishes: dotted, silver-grey and wine-red; lit
+/// amber, as a backlit LCD, for the selected part; and unlit, dark on the
+/// page (a looper slot, a round button there).
 enum Pad {
-    case silver, wine, lit, litDark
+    case silver, wine, lit, litDark, unlit
 
     private var baseHex: UInt32 {
         switch self {
@@ -15,6 +16,7 @@ enum Pad {
         case .wine: GoKeys.wine
         case .lit: GoKeys.lit
         case .litDark: GoKeys.litDark
+        case .unlit: GoKeys.unlit
         }
     }
 
@@ -24,6 +26,7 @@ enum Pad {
         case .wine: GoKeys.wineDots
         case .lit: GoKeys.litDots
         case .litDark: GoKeys.litDarkDots
+        case .unlit: GoKeys.unlitDots
         }
     }
 
@@ -39,7 +42,7 @@ enum Pad {
     var text: Color {
         switch self {
         case .silver: GoKeys.onSilver
-        case .wine: GoKeys.onWine
+        case .wine, .unlit: GoKeys.onWine
         case .lit, .litDark: GoKeys.onLit
         }
     }
@@ -50,6 +53,7 @@ enum Pad {
         case .silver: GoKeys.onSilverDim
         case .wine: GoKeys.onWineDim
         case .lit, .litDark: GoKeys.onLitDim
+        case .unlit: GoKeys.dim
         }
     }
 
@@ -61,6 +65,7 @@ enum Pad {
         case .wine: Self.wineTile
         case .lit: Self.litTile
         case .litDark: Self.litDarkTile
+        case .unlit: Self.unlitTile
         }
     }
 
@@ -68,6 +73,7 @@ enum Pad {
     private static let wineTile = Pad.wine.makeTile()
     private static let litTile = Pad.lit.makeTile()
     private static let litDarkTile = Pad.litDark.makeTile()
+    private static let unlitTile = Pad.unlit.makeTile()
 
     /// Two rows of dots a pitch apart, the second offset half a pitch, as a
     /// perforated sheet; at twice the points, for sharp dots.

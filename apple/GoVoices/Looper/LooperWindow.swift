@@ -309,8 +309,9 @@ private struct BeatDots: View {
 /// its buttons.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttonGap: CGFloat { GoKeys.page }
-    @MainActor static var buttons: CGFloat { GoKeys.target * 6 + buttonGap * 5 }
+    @MainActor static var buttonGap: CGFloat { GoKeys.gap }
+    /// Six round buttons, as the keyboard's beside its pads.
+    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 6 + buttonGap * 5 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -369,8 +370,9 @@ private struct SceneRow: View, Equatable {
 
 /// A track, in three columns: its part's name on a pad (silver, lit while
 /// it's the track selected, as the main window's lanes), its clip slots
-/// on the page under the scenes, then its buttons, bare. Every track as
-/// tall as the next. Clicking the name selects it.
+/// as the keyboard's Loop Mix pads under the scenes, then its round
+/// buttons, as the keyboard's beside its pads. Every track as tall as the
+/// next. Clicking the name selects it.
 private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
@@ -444,17 +446,17 @@ private struct TrackLane: View, Equatable {
         ))
     }
 
-    /// Arm, Record, Capture, Overdub, Stop and Mute, bare on the page,
+    /// Arm, Record, Capture, Overdub, Stop and Mute, round on the page,
     /// the same on every track. Record and Capture use the clip cursor
     /// on the track selected.
     private var buttons: some View {
         let stoppable = !idle
         return HStack(spacing: Columns.buttonGap) {
-            icon(Symbol.arm, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
+            icon(Symbol.arm, lit: track.armed) {
                 send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
             }
             .help(armTip)
-            icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil, solid: true) {
+            icon(Symbol.record, lit: recording) {
                 send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
             }
             .help(cursor == nil ? recordTip : cursorRecordTip)
@@ -572,14 +574,14 @@ private struct TrackLane: View, Equatable {
             : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "\(Wording.tap), or press O. Only while a clip plays.")
     }
 
-    /// A bare icon button on the page: lit while on.
-    private func icon(_ name: String, lit: Bool, tint: Color? = nil, solid: Bool = false, action: @escaping () -> Void) -> some View {
-        LaneButton(symbol: name, pad: nil, on: lit, round: false, tint: tint, solid: solid, action: action)
+    /// A round button on the page, as the keyboard's: filled while on.
+    private func icon(_ name: String, lit: Bool, action: @escaping () -> Void) -> some View {
+        LaneButton(symbol: name, pad: nil, on: lit, round: true, action: action)
     }
 }
 
-/// A clip slot, on the page as the keyboard's pads are on its panel:
-/// empty, a faint fill; a loop, a quiet one with its name and length;
+/// A clip slot, a pad as the keyboard's Loop Mix pads on its panel:
+/// empty, unlit and faint; a loop, unlit with its name and length;
 /// playing, silver, with its line going round; recording, red. Waiting
 /// for the bar (queued, armed) it blinks with the beat. Right-click to
 /// delete it.
@@ -679,22 +681,18 @@ private struct ClipSlot: View {
     /// Playing, but the P-6 is stopped: it plays again from its Start.
     private var ready: Bool { clock == nil && [.playing, .ending].contains(clip.state) }
 
-    private var fill: some View {
-        RoundedRectangle(cornerRadius: GoKeys.radius).fill(color)
-    }
-
-    /// Playing, heard: a silver pad, as a Quiet button that's on.
-    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
-
-    private var color: Color {
+    @ViewBuilder private var fill: some View {
         switch clip.state {
         // Empty, barely there: a clip stands out from it.
-        case .empty: GoKeys.panel
-        case .stopped, .queued: GoKeys.control
-        case .playing, .ending: ready ? GoKeys.control : Pad.silver.base
-        case .armed, .recording: GoKeys.accent
+        case .empty: PadFill(pad: .unlit).opacity(0.5)
+        case .stopped, .queued: PadFill(pad: .unlit)
+        case .playing, .ending: PadFill(pad: ready ? .unlit : .silver)
+        case .armed, .recording: RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.accent)
         }
     }
+
+    /// Playing, heard: lit silver.
+    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
 
     /// Its words, line and marks: dark on silver, light otherwise.
     private var ink: Color { silver ? Pad.silver.text : GoKeys.text }

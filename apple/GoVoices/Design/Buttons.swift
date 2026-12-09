@@ -363,28 +363,24 @@ struct IconButtonStyle: ButtonStyle {
 
 /// A lane's switch or action as an icon: round on the selected lane, bare
 /// on the others'; lit while `on`. The parts' Mute, Solo and MIDI Only;
-/// the tracks' Arm, Record, Capture, Overdub, Stop and Mute.
+/// the tracks' Arm, Record, Capture, Overdub, Stop and Mute (round, on
+/// the page).
 struct LaneButton: View {
     let symbol: String
-    /// The lane it's on; none, bare on the page (the looper's tracks).
+    /// The lane it's on; none, on the page (the looper's tracks).
     let pad: Pad?
     var on = false
     /// The selected lane's: round. The others': bare.
     let round: Bool
-    /// A bare one's colour over its lit and dim: an armed track's accent.
-    var tint: Color?
-    /// A filled glyph (Record's dot): bare and unlit, drawn smaller, so a
-    /// column of them doesn't outweigh the lanes.
-    var solid = false
     let action: () -> Void
 
     var body: some View {
         if round {
             Button(action: action) { Image(systemName: symbol) }
-                .buttonStyle(RoundButtonStyle(pad: pad ?? .silver, on: on))
+                .buttonStyle(RoundButtonStyle(pad: pad ?? .unlit, on: on))
         } else {
-            Button(action: action) { Image(systemName: symbol).imageScale(solid && !on ? .small : .medium) }
-                .buttonStyle(IconButtonStyle(pad: pad, on: on, tint: tint))
+            Button(action: action) { Image(systemName: symbol) }
+                .buttonStyle(IconButtonStyle(pad: pad, on: on))
         }
     }
 }
