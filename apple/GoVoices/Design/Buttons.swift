@@ -148,12 +148,15 @@ struct QuietButtonStyle: ButtonStyle {
 /// A round icon button drawn on a pad, as printed on a display: the
 /// selected lane's Mute, Solo, MIDI Only, Edit, and the looper's Arm,
 /// Record, Capture, Overdub, Stop. An outline in the pad's text colour;
-/// `on`, filled with it. `page`, on the page: a ring of the pad's colour,
-/// its symbol dim, until it's on.
+/// `on`, filled with it. `page`, on the page: a wine ring round a dim
+/// symbol, cream while on; disabled, only its symbol fades, so a row's
+/// rings stay even.
 struct RoundButtonStyle: ButtonStyle {
     let pad: Pad
     var on = false
     var page = false
+
+    @Environment(\.isEnabled) private var enabled
 
     private var size: CGFloat { GoKeys.s(40) }
 
@@ -161,11 +164,12 @@ struct RoundButtonStyle: ButtonStyle {
         configuration.label
             .icon(.round)
             .foregroundStyle(on ? pad.base : page ? pad.dim : pad.text)
+            .opacity(page && !enabled ? GoKeys.off : 1)
             .frame(width: size, height: size)
             .background {
                 Circle().fill(on ? pad.text : .clear)
                 // A fine ring, as the keyboard's.
-                Circle().strokeBorder(page && !on ? pad.base : pad.text, lineWidth: 1.5)
+                Circle().strokeBorder(page && !on ? GoKeys.wineRing : pad.text, lineWidth: 1.5)
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Circle())

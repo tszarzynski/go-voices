@@ -470,11 +470,9 @@ private struct TrackLane: View, Equatable {
             }
             .help(captureTip)
             icon(Symbol.overdub, lit: overdubbing) { send(.loop(.overdub(part))) }
-                .opacity(track.state == .playing ? 1 : GoKeys.off)
                 .disabled(track.state != .playing)
                 .help(overdubTip)
             icon(Symbol.stop, lit: false) { send(.loop(.stop(part))) }
-                .opacity(stoppable ? 1 : GoKeys.off)
                 .disabled(!stoppable)
                 .help(stopTip)
             icon(Symbol.mute(track.muted), lit: track.muted) { send(.loop(.mute(part))) }

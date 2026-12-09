@@ -45,6 +45,8 @@ enum GoKeys {
     static let wineDots: UInt32 = 0x6A2228
     static let onWine = text
     static let onWineDim = Color(hex: 0xC29A9D)
+    /// A round button's ring on the page: wine, lifted to show on it.
+    static let wineRing = Color(hex: 0x8C3038)
     /// A pad not lit, as the keyboard's Loop Mix pads are when dark: a
     /// little above the page, its dots just showing.
     static let unlit: UInt32 = 0x2C2C2C
