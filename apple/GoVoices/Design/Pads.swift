@@ -47,13 +47,6 @@ enum Pad {
         }
     }
 
-    /// A round button's ring and symbol on it while off: its text, or on
-    /// the page (unlit) dim, so only what's on stands out, as on the
-    /// keyboard.
-    var idle: Color {
-        self == .unlit ? GoKeys.dim : text
-    }
-
     /// Small print on it.
     var dim: Color {
         switch self {
