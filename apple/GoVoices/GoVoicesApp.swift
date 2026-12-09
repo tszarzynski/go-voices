@@ -62,6 +62,7 @@ struct GoVoicesApp: App {
                 // The part being edited's: a kit's, or a sound's layers.
                 OpenWindowButton(title: core.view.editingKit ? Wording.Window.kitEditor : Wording.Window.layersEditor, id: EditorWindow.id)
                     .keyboardShortcut("l", modifiers: .command)
+                OpenWindowButton(title: Wording.Window.effects, id: EffectsWindow.id)
                 OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                 Divider()
@@ -83,21 +84,29 @@ struct GoVoicesApp: App {
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
+        // Opened from its own menu item only, not a second one SwiftUI adds.
+        .commandsRemoved()
 
         Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsWindow(view: core.view, send: core.update)
         }
         .defaultSize(WindowSize.effects)
+        // Opened from its own menu item only, not a second one SwiftUI adds.
+        .commandsRemoved()
 
         Window("Editor", id: EditorWindow.id) {
             EditorWindow(view: core.view, send: core.update)
         }
         .defaultSize(WindowSize.editor)
+        // Opened from its own menu item only, not a second one SwiftUI adds.
+        .commandsRemoved()
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperWindow(view: core.view, send: core.update)
         }
         .defaultSize(WindowSize.looper)
+        // Opened from its own menu item only, not a second one SwiftUI adds.
+        .commandsRemoved()
 
         Window(Wording.Window.help, id: "help") {
             HelpView()
@@ -106,6 +115,7 @@ struct GoVoicesApp: App {
                 .toolWindow(WindowSize.Tool(minWidth: WindowSize.helpMinWidth, width: HelpView.width))
                 .closeButtonOnly()
         }
+        .commandsRemoved()
         #endif
     }
 }

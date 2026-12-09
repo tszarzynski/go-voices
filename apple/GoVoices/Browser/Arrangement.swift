@@ -15,7 +15,8 @@ struct Arrangement: View {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
                 EffectsButton(send: send) { Label(Wording.Window.effects, systemImage: Symbol.effects) }
-                    .buttonStyle(QuietButtonStyle(compact: true))
+                    // Lit while its window's open, from here or the menu bar.
+                    .buttonStyle(QuietButtonStyle(on: view.effectsSheet != nil, compact: true))
                     .fixedSize()
                     .help(tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them."))
                 KeyboardButton(connection: view.connection, open: openDevices)

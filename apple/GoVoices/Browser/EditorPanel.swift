@@ -11,6 +11,10 @@ struct EditorPanel: View {
     let ticks: [NoteTick]
     /// Opens the keyboards sheet, as the Devices button does.
     let connect: () -> Void
+    /// The editor window and Effects, while open (from here or the menu
+    /// bar): their openers lit.
+    var editorWindowOpen = false
+    var effectsOpen = false
     let send: (Event) -> Void
 
     /// A sound's layers or kit are edited in the editor window, beside this
@@ -69,18 +73,18 @@ struct EditorPanel: View {
                             // Its layers or kit are edited in their own
                             // window.
                             if !editor.layersLine.isEmpty {
-                                WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine) {
+                                WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine, open: editorWindowOpen) {
                                     EditorWindowButton(title: "Open \(Wording.Window.layersEditor)")
                                 }
                             }
                             if !editor.kitLine.isEmpty {
-                                WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine) {
+                                WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine, open: editorWindowOpen) {
                                     EditorWindowButton(title: "Open \(Wording.Window.kitEditor)")
                                 }
                             }
                             #endif
                             // Its effect and sends are set in Effects.
-                            WindowCard(title: Wording.Window.effects, icon: Symbol.effects, line: editor.effects) {
+                            WindowCard(title: Wording.Window.effects, icon: Symbol.effects, line: editor.effects, open: effectsOpen) {
                                 EffectsButton(send: send) { Text("Open \(Wording.Window.effects)") }
                             }
                         }

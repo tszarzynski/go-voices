@@ -52,7 +52,7 @@ struct BrowserScreen: View {
                 // Three fifths of the window while it's open, room for the
                 // Layers tab's diagram and the cards; never narrower than its
                 // tab row (the window's minimum keeps that in view).
-                EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, send: send)
+                EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, editorWindowOpen: view.editorWindow != nil, effectsOpen: view.effectsSheet != nil, send: send)
                     .containerRelativeFrame(.horizontal) { width, _ in
                         let left = width - GoKeys.tree - GoKeys.listMin - GoKeys.frame * 4
                         return max(min(width * 3 / 5, left), GoKeys.editorMin)
@@ -124,7 +124,7 @@ struct BrowserScreen: View {
                 }
             }) {
                 if let editor = view.editor {
-                    EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, send: send)
+                    EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, editorWindowOpen: view.editorWindow != nil, effectsOpen: view.effectsSheet != nil, send: send)
                         .presentationDetents([.medium, .large])
                         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 }

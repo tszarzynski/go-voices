@@ -367,12 +367,14 @@ struct WindowCard<Opener: View>: View {
     let title: String
     let icon: String
     let line: String
+    /// Its window open: the opener lit, as a tab picked.
+    var open = false
     @ViewBuilder let opener: Opener
 
     var body: some View {
         Card(title: title, icon: icon) {
             CardRow(title: line) {
-                opener.buttonStyle(QuietButtonStyle())
+                opener.buttonStyle(QuietButtonStyle(on: open))
             }
         }
     }
