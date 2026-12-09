@@ -431,24 +431,16 @@ private struct TrackLane: View, Equatable {
     /// where it records from and how long; on the page, or on its lit pad
     /// while selected. Click to select it.
     private var name: some View {
-        HStack(spacing: GoKeys.gap) {
-            // Its number in a wine ring, as its buttons are: the track's
-            // two ends match.
-            Text("\(Int(part) + 1)")
-                .goKeys(.readout, color: selected ? pad.text : GoKeys.text)
-                .frame(width: GoKeys.target, height: GoKeys.target)
-                .background { Circle().strokeBorder(selected ? pad.dim : GoKeys.wineRing, lineWidth: 1.5) }
-            VStack(alignment: .leading, spacing: 0) {
-                PartHeading(
-                    part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
-                    faded: zone == nil, number: false, pad: selected ? pad : nil
-                )
-                Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
-                    .lineLimit(1)
-            }
-            // Muted: faded, its pad not, so it still shows it's selected.
-            .opacity(track.muted ? GoKeys.off : 1)
+        VStack(alignment: .leading, spacing: 0) {
+            PartHeading(
+                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+                faded: zone == nil, pad: selected ? pad : nil
+            )
+            Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
+                .lineLimit(1)
         }
+        // Muted: faded, its pad not, so it still shows it's selected.
+        .opacity(track.muted ? GoKeys.off : 1)
         .allowsHitTesting(false)
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
