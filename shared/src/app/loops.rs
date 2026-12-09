@@ -6,6 +6,7 @@
 //! (`Connection::Stamped`) and to send timed messages at their time: a
 //! shell that doesn't leaves it idle. The P-6 connects by itself.
 
+use crux_core::macros::Operation;
 use crux_midi::wire::split;
 use looper::{
     Dest, Kept, Looper, Out, SCENES, TRACKS,
@@ -146,6 +147,148 @@ pub enum LoopEvent {
     /// Record the GO:KEYS' notes this many milliseconds earlier than they
     /// come, for the Bluetooth delay, up to [`MOST_DELAY_MS`].
     SetInputDelay(u8),
+    /// Start the app's own clock, at the keyboard's tempo, or stop it:
+    /// with no P-6, which leads when it's there.
+    Play(bool),
+}
+
+/// Now, in microseconds on the clock of `Connection::Stamped`'s times:
+/// for the app's own clock, so its ticks fall where the P-6's would.
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(request, output = Micros)]
+pub struct AskNow;
+
+/// The answer to [`AskNow`].
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Micros(pub u64);
+
+/// A step of the app's own clock's run `run`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClockStep {
+    /// A while has passed: ask the time.
+    Paced(u32),
+    /// The time, asked.
+    Now(u32, u64),
+}
+
+/// The app's own clock while it runs: its ticks at the keyboard's tempo,
+/// counted from where the tempo last changed, so they don't drift.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OwnClock {
+    run: u32,
+    /// Where the count started, none till the first time comes.
+    from_us: Option<u64>,
+    /// Ticks given since `from_us`.
+    ticks: u64,
+    bpm: u64,
+}
+
+/// How often the own clock asks the time: well inside the two ticks the
+/// looper gives notes ahead (20 ms at 240 bpm).
+const CLOCK_PACE: core::time::Duration = core::time::Duration::from_millis(5);
+
+/// A tick's length, in microseconds, `ticks` of them at `bpm`: 24 to a
+/// beat, so 2.5 s over the tempo each.
+const fn ticks_us(ticks: u64, bpm: u64) -> u64 {
+    ticks * 2_500_000 / bpm
+}
+
+/// Asks the shell the time, for run `run`.
+fn ask_now(run: u32) -> Command<Effect, Event> {
+    Command::request_from_shell(AskNow)
+        .then_send(move |Micros(now)| Event::OwnClock(ClockStep::Now(run, now)))
+}
+
+/// Starts the app's own clock, or stops it; not while a P-6 leads.
+fn play(model: &mut Model, on: bool) -> Command<Effect, Event> {
+    if on {
+        if model.own_clock.is_some() || !connected_where(model, is_p6).is_empty() {
+            return Command::done();
+        }
+        model.clock_runs = model.clock_runs.wrapping_add(1);
+        model.own_clock = Some(OwnClock {
+            run: model.clock_runs,
+            from_us: None,
+            ticks: 0,
+            bpm: 120,
+        });
+        return ask_now(model.clock_runs);
+    }
+    stop_own_clock(model)
+}
+
+/// Stops the app's own clock, if it runs: every loop let go, as when the
+/// P-6 stops.
+fn stop_own_clock(model: &mut Model) -> Command<Effect, Event> {
+    if model.own_clock.take().is_none() {
+        return Command::done();
+    }
+    model.clock_runs = model.clock_runs.wrapping_add(1);
+    let mut out = Vec::new();
+    model.looper.receive(&[0xFC], 0, &mut out);
+    send_out(model, out).and(render())
+}
+
+/// A step of the app's own clock: the time asked, the ticks due by then
+/// given to the looper at their own times, then a wait; a step from a run
+/// stopped since is dropped.
+pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, Event> {
+    let Some(mut clock) = model.own_clock else {
+        return Command::done();
+    };
+    match step {
+        ClockStep::Paced(run) if run == clock.run => ask_now(run),
+        ClockStep::Now(run, now_us) if run == clock.run => {
+            let before = seen(model);
+            let revision = model.looper.revision();
+            let mut out = Vec::new();
+            let bpm = u64::try_from(model.value(Control::Tempo).max(1)).unwrap_or(120);
+            let mut from_us = clock.from_us.unwrap_or_else(|| {
+                model.looper.receive(&[0xFA], now_us, &mut out);
+                clock.bpm = bpm;
+                now_us
+            });
+            // The tempo changed: counted on from the last tick given.
+            if bpm != clock.bpm && clock.ticks > 0 {
+                from_us += ticks_us(clock.ticks - 1, clock.bpm);
+                clock.ticks = 1;
+                clock.bpm = bpm;
+            }
+            loop {
+                let at_us = from_us + ticks_us(clock.ticks, clock.bpm);
+                if at_us > now_us {
+                    break;
+                }
+                model.looper.receive(&[0xF8], at_us, &mut out);
+                clock.ticks += 1;
+            }
+            clock.from_us = Some(from_us);
+            model.own_clock = Some(clock);
+            let (timer, _) = crux_time::clock::Time::notify_after(CLOCK_PACE);
+            let mut command = send_out(model, out)
+                .and(timer.then_send(move |_| Event::OwnClock(ClockStep::Paced(run))));
+            if model.looper.revision() != revision {
+                command = command.and(keep(model));
+            }
+            if seen(model) != before {
+                command = command.and(render());
+            }
+            command
+        }
+        ClockStep::Paced(_) | ClockStep::Now(..) => Command::done(),
+    }
+}
+
+/// A P-6 connected: it leads, so the app's own clock stops, and tracks
+/// record what each is set to.
+pub(super) fn p6_connected(model: &mut Model) -> Command<Effect, Event> {
+    model.looper.set_keys_only(false);
+    stop_own_clock(model)
+}
+
+/// The P-6 gone: every track records the GO:KEYS.
+pub(super) const fn p6_gone(model: &mut Model) {
+    model.looper.set_keys_only(true);
 }
 
 /// What a clip, or a track, is doing.
@@ -347,6 +490,8 @@ fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
 /// A looper with the default delay.
 pub(super) fn new_looper() -> Looper {
     let mut looper = Looper::new();
+    // No P-6 till one connects.
+    looper.set_keys_only(true);
     looper.set_latency_us(u64::from(LOOP_DELAY_MS) * 1_000);
     looper.set_input_delay_us(u64::from(LOOP_DELAY_MS) * 1_000);
     looper
@@ -549,6 +694,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
             looper.set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
             kept = true;
         }
+        LoopEvent::Play(on) => return play(model, on),
     }
     let keep = if kept || model.looper.revision() != revision {
         keep(model)
@@ -713,7 +859,7 @@ pub fn view(model: &Model) -> LooperView {
                     .unwrap_or(TrackState::Empty),
                 armed: looper.armed(track),
                 muted: looper.muted(track),
-                from_keys: looper.from_keys(track),
+                from_keys: looper.records_keys(track),
                 length: looper.length(track),
                 clips,
             }
@@ -722,7 +868,9 @@ pub fn view(model: &Model) -> LooperView {
     LooperView {
         connected: !connected_where(model, is_p6).is_empty(),
         playing: looper.playing(),
-        bpm: model.p6_tempo.map_or(0, |t| u32::try_from(t).unwrap_or(0)),
+        // The P-6's, or with none the keyboard's, which the app's own
+        // clock runs at.
+        bpm: u32::try_from(model.value(Control::Tempo)).unwrap_or(0),
         clock: looper.bar().map(|(position, at_us, tick_us)| ClockView {
             position,
             at_us,

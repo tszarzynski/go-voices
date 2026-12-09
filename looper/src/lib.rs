@@ -86,6 +86,8 @@ pub struct Looper {
     lengths: [u8; TRACKS],
     /// Tracks that record the GO:KEYS' own part, not the P-6.
     from_keys: [bool; TRACKS],
+    /// No P-6: every track records the GO:KEYS, whatever it's set to.
+    keys_only: bool,
     /// How late the GO:KEYS' notes come, taken off when they're recorded.
     input_delay_us: u64,
     /// Launch quantise: what's asked happens at the next multiple of
@@ -185,6 +187,7 @@ impl Looper {
             muted: [false; TRACKS],
             lengths: [0; TRACKS],
             from_keys: [false; TRACKS],
+            keys_only: false,
             input_delay_us: 0,
             quantum: TICKS_PER_BAR,
             revision: 0,
@@ -244,6 +247,7 @@ impl Looper {
             granular: self.granular,
             latency_us: self.latency_us,
             input_delay_us: self.input_delay_us,
+            keys_only: self.keys_only,
             given_to: self.given_to,
             horizon_us: self.horizon_us,
             live: self.live,
@@ -272,10 +276,24 @@ impl Looper {
         &self.clips
     }
 
-    /// Whether a track records the GO:KEYS' part, not the P-6.
+    /// Whether a track is set to record the GO:KEYS' part, not the P-6:
+    /// what's kept, whether or not a P-6 is there.
     #[must_use]
     pub fn from_keys(&self, track: usize) -> bool {
         self.from_keys.get(track).copied().unwrap_or(false)
+    }
+
+    /// Whether a track records the GO:KEYS' part now: set to, or with no
+    /// P-6 to record.
+    #[must_use]
+    pub fn records_keys(&self, track: usize) -> bool {
+        self.keys_only || self.from_keys(track)
+    }
+
+    /// No P-6 (or one again): every track records the GO:KEYS, or each
+    /// what it's set to.
+    pub const fn set_keys_only(&mut self, on: bool) {
+        self.keys_only = on;
     }
 
     /// Makes a track record what's played on its part of the GO:KEYS (the
@@ -310,7 +328,7 @@ impl Looper {
             _ => return,
         };
         let track = usize::from(status & 0x0F);
-        if !self.from_keys(track) {
+        if !self.records_keys(track) {
             return;
         }
         let Some(position) = self
@@ -467,16 +485,16 @@ impl Looper {
             return;
         }
         if !add {
-            let keys = self.from_keys[track];
+            let keys = self.records_keys(track);
             for other in 0..TRACKS {
-                if self.from_keys[other] == keys {
+                if self.records_keys(other) == keys {
                     self.armed &= !(1 << other);
                 }
             }
         }
         self.armed |= bit;
         // A track recording the GO:KEYS doesn't play the P-6's notes.
-        if !self.from_keys[track] {
+        if !self.records_keys(track) {
             self.set_granular(false, now_us, out);
         }
     }
@@ -813,13 +831,14 @@ impl Looper {
         let position = self.transport.position_at(now_us);
         if let Some(position) = position {
             for track in 0..TRACKS {
-                if !self.from_keys[track] {
+                if !self.records_keys(track) {
                     self.remember_early(track, position, key, velocity);
                 }
             }
         }
+        let keys_only = self.keys_only;
         for (track, clips) in self.clips.iter_mut().enumerate() {
-            if self.from_keys[track] {
+            if keys_only || self.from_keys[track] {
                 continue;
             }
             let recording = clips
@@ -1353,6 +1372,29 @@ mod tests {
             rig.keys().iter().all(|(_, b)| b[1] != 60),
             "the P-6's note isn't played on it"
         );
+    }
+
+    #[test]
+    fn with_no_p6_every_track_records_its_part_on_the_keys() {
+        let mut rig = Rig::new();
+        rig.looper.set_keys_only(true);
+        assert!(rig.looper.records_keys(1));
+        assert!(!rig.looper.from_keys(1), "its own choice kept for a P-6");
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm(1);
+        rig.start();
+        rig.to(11);
+        rig.looper.receive_keys(&[0x91, 64, 90], rig.time_of(12));
+        rig.to(24);
+        rig.looper.receive_keys(&[0x81, 64, 0], rig.now);
+        rig.looper.arm(1);
+        rig.to(96);
+        assert_eq!(
+            rig.looper.clips()[1][0].notes().collect::<Vec<_>>(),
+            [(12, 64, 90), (24, 64, 0)]
+        );
+        rig.looper.set_keys_only(false);
+        assert!(!rig.looper.records_keys(1));
     }
 
     #[test]

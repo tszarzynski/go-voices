@@ -194,6 +194,14 @@ final class MidiShell: EffectHandler {
         }
     }
 
+    // MARK: - EffectHandler: the looper's own clock
+
+    /// Now, on the clock the stamps and timed sends are on: for the
+    /// looper's own clock, with no P-6.
+    nonisolated func askNow(_ operation: AskNow) async -> Micros {
+        Micros(value: Self.nowMicros())
+    }
+
     // MARK: - EffectHandler: settings
 
     /// The settings, as the core wrote them (JSON).

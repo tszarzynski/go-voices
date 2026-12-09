@@ -7,8 +7,8 @@ pub use strum::IntoEnumIterator;
 pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
-    EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Layout, PasteView,
-    Place, Platform, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Layout, Micros,
+    PasteView, Place, Platform, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
@@ -43,6 +43,10 @@ pub struct Shell {
     pub timed: Vec<(String, u64, Vec<u8>)>,
     /// How many times the core asked to redraw.
     pub renders: usize,
+    /// Now, on the clock of the stamps: the answer to `AskNow`.
+    pub now_us: u64,
+    /// How many times the core asked what time it is.
+    pub asked_now: usize,
 }
 
 impl Shell {
@@ -58,6 +62,8 @@ impl Shell {
             watch: None,
             connects: BTreeMap::new(),
             sent: Vec::new(),
+            now_us: 1_000_000,
+            asked_now: 0,
             wires: BTreeMap::new(),
             saved: None,
             texts: None,
@@ -179,6 +185,11 @@ impl Shell {
                     effects.extend(self.core.resolve(&mut request, id).unwrap());
                 }
                 Effect::Render(_) => self.renders += 1,
+                Effect::AskNow(mut request) => {
+                    self.asked_now += 1;
+                    let now = Micros(self.now_us);
+                    effects.extend(self.core.resolve(&mut request, now).unwrap());
+                }
                 Effect::DisconnectMidi(_)
                 | Effect::ForgetDevice(_)
                 | Effect::ScanBluetooth(_)

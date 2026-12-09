@@ -39,7 +39,7 @@ use crossterm::{
 use crux_core::{Core, Request};
 use midir::{Ignore, MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
 use shared::{
-    Effect, Event, GoVoices, LoopEvent, LooperView, MOST_DELAY_MS, Platform, TrackState,
+    Effect, Event, GoVoices, LoopEvent, LooperView, MOST_DELAY_MS, Micros, Platform, TrackState,
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, MidiError, Transport},
     midi_wire::WireData,
     settings::StoredSettings,
@@ -119,6 +119,11 @@ impl Shell {
                         let effects = shell.core.resolve(&mut request, id);
                         shell.handle(effects.unwrap_or_default());
                     });
+                }
+                // On the clock its stamps are on.
+                Effect::AskNow(mut request) => {
+                    let effects = self.core.resolve(&mut request, Micros(self.now()));
+                    self.handle(effects.unwrap_or_default());
                 }
                 Effect::ClearTimer(mut request) => {
                     let id = request.operation.id;

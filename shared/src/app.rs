@@ -48,7 +48,8 @@ mod update;
 
 pub use loops::set_delays;
 pub use loops::{
-    ClipView, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView,
+    AskNow, ClipView, ClockStep, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS,
+    Micros, OwnClock, TrackState, TrackView,
 };
 pub use loops::{is_p6_name, view as looper_view};
 pub use loops::{load as load_song, song as loops_song};
@@ -382,6 +383,10 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     SoundPaced,
+    /// The app's own clock, with no P-6 to lead: a step of its run.
+    #[serde(skip)]
+    #[facet(skip)]
+    OwnClock(#[facet(opaque)] ClockStep),
 }
 
 /// What to do with unsaved changes before a preset is recalled or a new
@@ -448,6 +453,8 @@ pub enum Effect {
     LoadSettings(LoadSettings),
     /// See [`SaveSettings`].
     SaveSettings(SaveSettings),
+    /// See [`AskNow`].
+    AskNow(AskNow),
     /// See [`ShowTexts`].
     ShowTexts(ShowTexts),
 }
@@ -575,6 +582,11 @@ pub struct Model {
     pub(crate) loop_delay_ms: u8,
     /// How late the GO:KEYS' notes come to the looper, in milliseconds.
     pub(crate) loop_input_delay_ms: u8,
+    /// The app's own clock while it runs, with no P-6.
+    pub(crate) own_clock: Option<OwnClock>,
+    /// Counts the own clock's runs: a step from one stopped since is
+    /// dropped.
+    pub(crate) clock_runs: u32,
 }
 
 impl Default for Model {
@@ -635,6 +647,8 @@ impl Default for Model {
             tempo_sent: None,
             loop_delay_ms: LOOP_DELAY_MS,
             loop_input_delay_ms: LOOP_DELAY_MS,
+            own_clock: None,
+            clock_runs: 0,
         }
     }
 }
@@ -1097,6 +1111,7 @@ impl GoVoices {
             Event::Paced(paced) => model.midi.paced(paced),
             Event::Loop(event) => loops::handle(model, event),
             Event::SoundPaced => sound_paced(model),
+            Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),
         }
     }

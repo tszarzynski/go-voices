@@ -56,6 +56,7 @@ struct LooperWindow: View {
                         selected: selection == part,
                         cursor: target == part ? cursor : nil,
                         clock: looper.clock,
+                        p6: looper.connected,
                         pick: { picked, scene in
                             selection = picked
                             if let scene { cursor = scene }
@@ -93,7 +94,8 @@ struct LooperWindow: View {
     /// played into it (or the first empty slot), A arms the part (⇧A
     /// with the others), N names the clip, K records the part from the
     /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
-    /// mutes it; G switches the granular sound; Esc selects none.
+    /// mutes it; G switches the granular sound; Space starts or stops the
+    /// app's own clock, with no P-6; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = target
         let parts = looper.tracks.count
@@ -107,6 +109,8 @@ struct LooperWindow: View {
         case .escape:
             selection = nil
             return .handled
+        case .space where !looper.connected:
+            return loop(.play(!looper.playing))
         case .upArrow:
             selection = UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))
             return .handled
@@ -156,7 +160,8 @@ struct LooperWindow: View {
     }
 }
 
-/// The P-6: its state and the beat, its granular sound, and the delay.
+/// What leads: the P-6, its state, the beat and its granular sound; or,
+/// with none, the app's own clock at the keyboard's tempo, started here.
 private struct LooperHeader: View, Equatable {
     let looper: LooperView
     let send: (Event) -> Void
@@ -166,13 +171,17 @@ private struct LooperHeader: View, Equatable {
     var body: some View {
         WindowHeader {
             HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-                Text("P-6").goKeys(.part)
+                Text(looper.connected ? "P-6" : "GO:KEYS").goKeys(.part)
                 Text(transport).goKeys(.readout, color: GoKeys.dim)
             }
             if let clock = looper.clock {
                 BeatDots(clock: clock)
             }
-            granular
+            if looper.connected {
+                granular
+            } else {
+                play
+            }
         } trailing: {
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
         }
@@ -192,9 +201,21 @@ private struct LooperHeader: View, Equatable {
             ))
     }
 
+    /// With no P-6: the app's own clock, started and stopped here, at the
+    /// keyboard's tempo.
+    private var play: some View {
+        let on = looper.playing
+        return Button(on ? "Stop" : "Play") { send(.loop(.play(!on))) }
+            .buttonStyle(PadButtonStyle(on: on, size: .compact))
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .help(tip(
+                on ? "Playing, at the keyboard's tempo: the Tempo in Devices." : "Plays the loops, at the keyboard's tempo: the Tempo in Devices. A P-6 connected leads instead.",
+                "\(Wording.tap), or press Space, to \(on ? "stop" : "start")."
+            ))
+    }
+
     private var transport: String {
-        guard looper.connected else { return "Not connected" }
-        return looper.playing ? "Playing · \(looper.bpm) BPM" : "Stopped · \(looper.bpm) BPM"
+        looper.playing ? "Playing · \(looper.bpm) BPM" : "Stopped · \(looper.bpm) BPM"
     }
 }
 
@@ -361,6 +382,8 @@ private struct TrackLane: View, Equatable {
     /// The clip cursor's scene, if it's on this part.
     let cursor: Int?
     let clock: ClockView?
+    /// Whether a P-6 is there: with none, every track records the keys.
+    let p6: Bool
     /// Selects a part (or none), with the cursor on a clip of it if one's
     /// given.
     let pick: (UInt8?, Int?) -> Void
@@ -371,7 +394,7 @@ private struct TrackLane: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool {
         a.part == b.part && a.track == b.track && a.lengths == b.lengths && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
-            && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
+            && a.cursor == b.cursor && a.p6 == b.p6 && (a.idle || a.clock == b.clock)
     }
 
     /// How much of the wine pad shows behind a name not selected.
@@ -521,12 +544,15 @@ private struct TrackLane: View, Equatable {
         MenuToggle(Wording.Item.arm, on: track.armed) { send(.loop(.arm(track: part, add: false))) }
         MenuToggle(Wording.Item.mute, on: track.muted) { send(.loop(.mute(part))) }
         Divider()
-        Section("Source") {
-            MenuChoice(title: "P-6", selected: !track.fromKeys) {
-                if track.fromKeys { send(.loop(.fromKeys(part))) }
-            }
-            MenuChoice(title: "GO:KEYS, Part \(part + 1)", selected: track.fromKeys) {
-                if !track.fromKeys { send(.loop(.fromKeys(part))) }
+        // With no P-6, every track records the keys: nothing to choose.
+        if p6 {
+            Section("Source") {
+                MenuChoice(title: "P-6", selected: !track.fromKeys) {
+                    if track.fromKeys { send(.loop(.fromKeys(part))) }
+                }
+                MenuChoice(title: "GO:KEYS, Part \(part + 1)", selected: track.fromKeys) {
+                    if !track.fromKeys { send(.loop(.fromKeys(part))) }
+                }
             }
         }
         Section("Length") {

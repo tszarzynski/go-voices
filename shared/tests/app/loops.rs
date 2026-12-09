@@ -565,3 +565,79 @@ fn ending_a_recording_leaves_the_arm_where_it_was_moved() {
     assert!(tracks[2].armed);
     assert!(!tracks[1].armed);
 }
+
+/// A tick's length at 120 bpm, exactly: 2.5 s over 120.
+const fn tick_at_120(ticks: u64) -> u64 {
+    ticks * 2_500_000 / 120
+}
+
+#[test]
+fn with_no_p6_the_looper_runs_its_own_clock_at_the_keyboards_tempo() {
+    let mut shell = rig_of(&["go"]);
+    assert!(!shell.view().looper.connected);
+    assert!(!shell.view().looper.playing);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert!(shell.view().looper.playing);
+    // A bar on, at the keyboard's 120 bpm.
+    shell.now_us += tick_at_120(96);
+    shell.pass_time();
+    let clock = shell.view().looper.clock.expect("running");
+    assert_eq!(clock.position, 96);
+    assert_eq!(clock.at_us, 1_000_000 + tick_at_120(96));
+    shell.send(Event::Loop(LoopEvent::Play(false)));
+    assert!(!shell.view().looper.playing);
+    // Stopped: no more asking the time.
+    let asked = shell.asked_now;
+    shell.pass_time();
+    assert_eq!(shell.asked_now, asked);
+}
+
+#[test]
+fn with_no_p6_every_track_records_the_keys_and_its_own_choice_is_kept() {
+    let mut shell = rig_of(&["go"]);
+    assert!(shell.view().looper.tracks.iter().all(|t| t.from_keys));
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 1,
+        add: false,
+    }));
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    // Ended as it starts: a bar long.
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    // Played on part 2 (channel 2) at tick 12, come 10 ms late.
+    shell.device_sends("go", 1_000_000 + tick_at_120(12) + 10_000, &[0x91, 64, 90]);
+    shell.device_sends("go", 1_000_000 + tick_at_120(24) + 10_000, &[0x81, 64, 0]);
+    shell.now_us += tick_at_120(100);
+    shell.pass_time();
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].state,
+        TrackState::Playing
+    );
+    let song = shell.saved.clone().unwrap().setup.song;
+    assert_eq!(song.tracks[1].clips[0].notes, [(12, 64, 90), (24, 64, 0)]);
+    assert!(song.tracks.iter().all(|t| !t.from_keys), "a P-6's, kept");
+}
+
+#[test]
+fn a_p6_connecting_stops_the_apps_own_clock_and_leads() {
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    shell.list(&["go", "p6"]);
+    let mut connect = shell.connects.remove("p6").expect("connects by itself");
+    let effects = shell
+        .core
+        .resolve(&mut connect, Connection::Connected)
+        .unwrap();
+    shell.connects.insert("p6".into(), connect);
+    shell.handle(effects);
+    let looper = shell.view().looper;
+    assert!(looper.connected);
+    assert!(!looper.playing, "until the P-6 starts");
+    assert!(looper.tracks.iter().all(|t| !t.from_keys));
+    let asked = shell.asked_now;
+    shell.pass_time();
+    assert_eq!(shell.asked_now, asked);
+    // Play does nothing while the P-6 leads.
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert!(!shell.view().looper.playing);
+}
