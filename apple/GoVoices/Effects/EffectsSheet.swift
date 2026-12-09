@@ -139,6 +139,9 @@ struct EffectTypeCard: View {
                             .frame(width: GoKeys.s(260))
                         Spacer(minLength: 0)
                     }
+                    // Its own height: the menu mustn't take the taller
+                    // well's and sit above its label.
+                    .fixedSize(horizontal: false, vertical: true)
                     if !group.note.isEmpty {
                         Text(group.note).goKeys(.detail, color: GoKeys.dim)
                             .fixedSize(horizontal: false, vertical: true)

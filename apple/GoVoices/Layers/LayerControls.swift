@@ -133,6 +133,7 @@ struct WaveRow: View {
     var body: some View {
         Card(title: title, fills: fills, minHeight: GoKeys.settingsHeight, alignment: .leading) {
             WaveStepper(name: wave.name, detail: wave.detail) { send(step($0)) } choose: { send(choose) }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(GoKeys.page)
         }
     }
