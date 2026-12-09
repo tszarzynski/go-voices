@@ -46,10 +46,6 @@ struct LooperWindow: View {
                 .padding(GoKeys.page)
                 .background(GoKeys.panel)
             VStack(spacing: GoKeys.gap) {
-                GranularLane(on: looper.granular, connected: looper.connected) {
-                    send(.loop(.setGranular(!looper.granular)))
-                }
-                .equatable()
                 SceneRow(names: looper.scenes, send: send)
                     .equatable()
                 ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
@@ -176,6 +172,7 @@ private struct LooperHeader: View, Equatable {
             if let clock = looper.clock {
                 BeatDots(clock: clock)
             }
+            granular
             Spacer()
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
             Button { timing.toggle() } label: { Image(systemName: Symbol.settings) }
@@ -183,6 +180,20 @@ private struct LooperHeader: View, Equatable {
             .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
             .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
         }
+    }
+
+    /// The P-6's own granular sound, a switch: silver while it's heard.
+    /// Selecting a track switches it off.
+    private var granular: some View {
+        let on = looper.granular
+        return Button("Granular") { if looper.connected { send(.loop(.setGranular(!on))) } }
+            .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
+            .inactive(!looper.connected)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .help(tip(
+                on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
+                looper.connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off." : "Connect the P-6 first."
+            ))
     }
 
     /// Shown with the timing button.
@@ -289,45 +300,6 @@ private struct BeatDots: View {
         }
         .frame(width: dot + step * 3, height: dot + hop, alignment: .bottomLeading)
         .accessibilityHidden(true)
-    }
-}
-
-/// The P-6's own granular sound, as a lane above the tracks: lit while
-/// it's heard. Clicking it switches it; selecting a track switches it off.
-private struct GranularLane: View, Equatable {
-    let on: Bool
-    let connected: Bool
-    let toggle: () -> Void
-
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.on == b.on && a.connected == b.connected }
-
-    /// A lane like the tracks', never lit: orange is the selected track's.
-    private let pad = Pad.silver
-
-    var body: some View {
-        ZStack {
-            PadFill(pad: pad)
-                .onTapGesture { if connected { toggle() } }
-            HStack(spacing: GoKeys.gap) {
-                Text("[P-6]").goKeys(.readout, color: pad.dim).allowsHitTesting(false)
-                Text("Granular")
-                    .goKeys(.name, color: pad.text)
-                    .allowsHitTesting(false)
-                Spacer(minLength: 0)
-                Text(on ? "Heard" : Wording.off).goKeys(.readout, color: on ? pad.text : pad.dim)
-                    .allowsHitTesting(false)
-                Button(action: toggle) { Image(systemName: Symbol.mute(!on)) }.buttonStyle(IconButtonStyle(pad: pad, on: on))
-                    .disabled(!connected)
-            }
-            .padding(.horizontal, GoKeys.gap)
-        }
-        .frame(height: GoKeys.row)
-        // Off, faded as a muted part is.
-        .opacity(!connected ? GoKeys.disabled : on ? 1 : GoKeys.off)
-        .help(tip(
-            on ? "The P-6's own granular sound: heard." : "The P-6's own granular sound: off; its notes still play the armed track.",
-            "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off."
-        ))
     }
 }
 

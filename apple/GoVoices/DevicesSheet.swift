@@ -99,10 +99,10 @@ struct DevicesSheet: View {
                 CardRow(title: "MIDI channel", hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()
                 }
-                CardRow(title: "Stop all sound", hint: Wording.stopAllHint) {
-                    Button(Wording.Item.stopSound) { send(.stopAll) }
+                CardRow(title: "Stop sound", hint: Wording.stopAllHint) {
+                    Button("Stop") { send(.stopAll) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip("Every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
+                        .help(tip("\(Wording.Item.stopSound): every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
                 }
             }
         }
