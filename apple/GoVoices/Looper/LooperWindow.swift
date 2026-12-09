@@ -401,7 +401,7 @@ private struct TrackLane: View, Equatable {
     }
 
     /// How much of the wine pad shows behind a name not selected.
-    private static let faint = 0.35
+    private static let faint = 0.45
 
     /// The name's pad: lit while selected, the only thing that is.
     private var pad: Pad { Pad.picked(selected) }
