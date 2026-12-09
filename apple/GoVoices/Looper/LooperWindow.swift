@@ -584,9 +584,9 @@ private struct TrackLane: View, Equatable {
 }
 
 /// A clip slot, a pad as the keyboard's Loop Mix pads on its panel:
-/// empty, unlit; a loop, a wine pad with its name and length; playing,
-/// silver, with its line going round (wine off, silver on, as every pad
-/// button); recording, red. Waiting
+/// empty, unlit; a loop, the GO:KEYS' silver pad with its name and
+/// length; playing, wine, with its line going round, as the keyboard's
+/// pads light red while their part plays; recording, the brighter red. Waiting
 /// for the bar (queued, armed) it blinks with the beat. Right-click to
 /// delete it.
 private struct ClipSlot: View {
@@ -689,17 +689,17 @@ private struct ClipSlot: View {
         switch clip.state {
         // Empty, barely there: a clip stands out from it.
         case .empty: PadFill(pad: .unlit)
-        case .stopped, .queued: PadFill(pad: .wine)
-        // Heard: on, silver; waiting for the P-6 to start, still wine.
-        case .playing, .ending: PadFill(pad: ready ? .wine : .silver)
+        case .stopped, .queued: PadFill(pad: .silver)
+        // Heard: lit wine; waiting for the P-6 to start, still silver.
+        case .playing, .ending: PadFill(pad: ready ? .silver : .wine)
         case .armed, .recording: RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.accent)
         }
     }
 
-    /// Playing, heard: on a silver pad.
-    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
-    /// A loop not heard: on a wine pad.
-    private var wine: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) && !silver }
+    /// Playing, heard: on a wine pad.
+    private var wine: Bool { [.playing, .ending].contains(clip.state) && !ready }
+    /// A loop not heard: on a silver pad.
+    private var silver: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) && !wine }
 
     /// Its words, line and marks: dark on silver, light otherwise.
     private var ink: Color { silver ? Pad.silver.text : GoKeys.text }
