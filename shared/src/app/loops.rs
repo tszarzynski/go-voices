@@ -282,13 +282,66 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
 /// A P-6 connected: it leads, so the app's own clock stops, and tracks
 /// record what each is set to.
 pub(super) fn p6_connected(model: &mut Model) -> Command<Effect, Event> {
+    let arms = keys_armed(&model.looper);
     model.looper.set_keys_only(false);
-    stop_own_clock(model)
+    let zones = follow_arms(model, arms);
+    stop_own_clock(model).and(send(model, &zones))
 }
 
 /// The P-6 gone: every track records the GO:KEYS.
-pub(super) const fn p6_gone(model: &mut Model) {
+pub(super) fn p6_gone(model: &mut Model) -> Command<Effect, Event> {
+    let arms = keys_armed(&model.looper);
     model.looper.set_keys_only(true);
+    let zones = follow_arms(model, arms);
+    send(model, &zones)
+}
+
+/// The tracks armed to record the GO:KEYS, a bit each.
+fn keys_armed(looper: &Looper) -> u8 {
+    (0..TRACKS)
+        .filter(|&track| looper.armed(track) && looper.records_keys(track))
+        .fold(0, |arms, track| arms | 1 << track)
+}
+
+/// MIDI-only following the arms for the keys, `before` what they were: a
+/// MIDI-only part whose track is armed is played by the keys, heard and
+/// recorded (MIDI still plays it), and is MIDI-only again when the arm
+/// ends. The zones to send, if a part changed.
+fn follow_arms(model: &mut Model, before: u8) -> Vec<u8> {
+    let after = keys_armed(&model.looper);
+    let mut changed = false;
+    for index in 0..model.parts.len().min(TRACKS) {
+        let bit = 1 << index;
+        if after & !before & bit != 0 && model.parts[index].midi_only {
+            model.parts[index].midi_only = false;
+            model.lent_keys |= bit;
+            changed = true;
+        } else if before & !after & model.lent_keys & bit != 0 {
+            model.lent_keys &= !bit;
+            // Unless the keys would play no part.
+            if parts::can_midi_only(model, index) {
+                model.parts[index].midi_only = true;
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        parts::zones(model)
+    } else {
+        Vec::new()
+    }
+}
+
+/// Every part lent the keys by an arm MIDI-only again, as it's kept: before
+/// parts move, when a part's track is no longer its own.
+pub(super) fn take_keys_back(model: &mut Model) {
+    for (index, part) in model.parts.iter_mut().enumerate().take(TRACKS) {
+        if model.lent_keys & 1 << index != 0 {
+            part.midi_only = true;
+        }
+    }
+    model.lent_keys = 0;
+    parts::keep_keys(model);
 }
 
 /// What a clip, or a track, is doing.
@@ -616,6 +669,7 @@ fn seen(model: &Model) -> Seen {
 /// A looper control. What it sends goes now: a time of 0 is past.
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
     let revision = model.looper.revision();
+    let arms = keys_armed(&model.looper);
     let looper = &mut model.looper;
     let mut out = Vec::new();
     let mut kept = false;
@@ -696,12 +750,16 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         }
         LoopEvent::Play(on) => return play(model, on),
     }
+    let zones = follow_arms(model, arms);
     let keep = if kept || model.looper.revision() != revision {
         keep(model)
     } else {
         Command::done()
     };
-    send_out(model, out).and(keep).and(render())
+    send_out(model, out)
+        .and(send(model, &zones))
+        .and(keep)
+        .and(render())
 }
 
 /// The looper's session, to keep: trailing tracks as new, clips empty and

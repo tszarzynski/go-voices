@@ -587,6 +587,10 @@ pub struct Model {
     /// Counts the own clock's runs: a step from one stopped since is
     /// dropped.
     pub(crate) clock_runs: u32,
+    /// The parts, a bit each, played only from MIDI till their track was
+    /// armed for the keys: played by the keys while it's armed, MIDI-only
+    /// again (and kept so) when it isn't.
+    pub(crate) lent_keys: u8,
 }
 
 impl Default for Model {
@@ -649,6 +653,7 @@ impl Default for Model {
             loop_input_delay_ms: LOOP_DELAY_MS,
             own_clock: None,
             clock_runs: 0,
+            lent_keys: 0,
         }
     }
 }

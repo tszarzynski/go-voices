@@ -21,6 +21,10 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
 pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
     // A solo ends on the part it's on, before parts move.
     let mut bytes = layers::end_solo(model);
+    // Parts lent the keys by an arm are MIDI-only again before parts move.
+    if matches!(event, Event::StartLayout(_) | Event::RemovePart(_)) {
+        loops::take_keys_back(model);
+    }
     match *event {
         Event::StartLayout(layout) => {
             parts::start(model, layout);
@@ -433,6 +437,10 @@ pub(super) fn mute_part(model: &mut Model, index: usize) -> Command<Effect, Even
 pub(super) fn midi_only_part(model: &mut Model, index: usize) -> Command<Effect, Event> {
     if !parts::toggle_midi_only(model, index) {
         return Command::done();
+    }
+    // Set by hand: the person's, not put back when the arm ends.
+    if index < u8::BITS as usize {
+        model.lent_keys &= !(1 << index);
     }
     commit(model, parts::zones(model))
 }
@@ -1029,7 +1037,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
             Notice::Released(device_id) if loops::from_p6(model, device_id) => {
                 model.p6 = None;
                 model.p6_tempo = None;
-                loops::p6_gone(model);
+                looped.push(loops::p6_gone(model));
                 // The P-6 gone: as if it stopped, every loop let go; and
                 // the keyboard's tempo back to the app's own.
                 let (command, _) = loops::receive(model, &[0xFC], 0);

@@ -424,12 +424,14 @@ pub(crate) fn setup(model: &Model) -> Setup {
         parts: model
             .parts
             .iter()
-            .map(|part| PartSetup {
+            .enumerate()
+            .map(|(index, part)| PartSetup {
                 sound: key_of(part.sound),
                 low: part.low,
                 high: part.high,
                 muted: part.muted,
-                midi_only: part.midi_only,
+                // As it was before an arm lent it the keys.
+                midi_only: part.midi_only || model.lent_keys & 1 << index != 0,
                 edits: part::to_list(&part.edits),
                 layers: part
                     .layers
@@ -577,6 +579,8 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
         kept.push(Part::new(None));
     }
     model.parts = kept;
+    // Each part MIDI-only as kept: none lent the keys.
+    model.lent_keys = 0;
     model.editing = model.editing();
     parts::keep_keys(model);
     model.system = part::from_list(&setup.system_edits, Scope::Keyboard);

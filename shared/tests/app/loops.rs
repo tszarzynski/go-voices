@@ -641,3 +641,94 @@ fn a_p6_connecting_stops_the_apps_own_clock_and_leads() {
     shell.send(Event::Loop(LoopEvent::Play(true)));
     assert!(!shell.view().looper.playing);
 }
+
+/// What went to a device, every run joined.
+fn sent_to(shell: &Shell, id: &str) -> Vec<u8> {
+    shell
+        .sent
+        .iter()
+        .filter(|(device, _)| device == id)
+        .flat_map(|(_, bytes)| bytes.clone())
+        .collect()
+}
+
+/// Whether each part is played only from MIDI, as Parts shows it.
+fn midi_only(shell: &Shell) -> Vec<bool> {
+    let zones = shell.view().layout.zones;
+    zones.iter().map(|zone| zone.midi_only).collect()
+}
+
+/// A second part, played only from MIDI.
+fn with_a_midi_only_part(ids: &[&str]) -> Shell {
+    let mut shell = rig_of(ids);
+    shell.send(Event::AddPart);
+    shell.send(Event::MidiOnlyPart(1));
+    assert_eq!(midi_only(&shell), [false, true]);
+    shell
+}
+
+fn arm(shell: &mut Shell, track: u8) {
+    shell.send(Event::Loop(LoopEvent::Arm { track, add: false }));
+}
+
+#[test]
+fn arming_a_midi_only_parts_track_gives_it_the_keys_till_its_disarmed() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    let keys = |shell: &Shell| {
+        let zone = &shell.view().layout.zones[1];
+        Zone {
+            low: zone.low,
+            high: zone.high,
+            ..Zone::FULL
+        }
+    };
+    shell.sent.clear();
+    arm(&mut shell, 1);
+    assert_eq!(midi_only(&shell), [false, false], "heard and recorded");
+    assert!(contains(
+        &sent_to(&shell, "go"),
+        &go_keys::zone(2, keys(&shell))
+    ));
+    // Kept as it was, should the app close while it's armed.
+    let saved = shell.saved.clone().unwrap().setup;
+    assert!(saved.parts[1].midi_only);
+
+    shell.sent.clear();
+    arm(&mut shell, 1);
+    assert_eq!(midi_only(&shell), [false, true], "back to MIDI only");
+    let note_0 = Zone {
+        low: 0,
+        high: 0,
+        ..Zone::FULL
+    };
+    assert!(contains(&sent_to(&shell, "go"), &go_keys::zone(2, note_0)));
+}
+
+#[test]
+fn midi_only_set_while_armed_is_the_persons_and_stays() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    arm(&mut shell, 1);
+    shell.send(Event::MidiOnlyPart(1));
+    assert_eq!(midi_only(&shell), [false, true]);
+    shell.send(Event::MidiOnlyPart(1));
+    arm(&mut shell, 1);
+    assert_eq!(midi_only(&shell), [false, false], "switched off by hand");
+}
+
+#[test]
+fn a_part_played_by_the_keys_stays_so_when_its_track_is_disarmed() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    arm(&mut shell, 0);
+    arm(&mut shell, 0);
+    assert_eq!(midi_only(&shell), [false, true]);
+}
+
+#[test]
+fn a_track_armed_for_the_p6_leaves_midi_only_as_it_is() {
+    let mut shell = with_a_midi_only_part(&["go", "p6"]);
+    arm(&mut shell, 1);
+    assert_eq!(midi_only(&shell), [false, true]);
+    // The P-6 gone, the track records the keys: they play it.
+    shell.list(&["go"]);
+    assert_eq!(midi_only(&shell), [false, false]);
+}
