@@ -366,7 +366,8 @@ struct IconButtonStyle: ButtonStyle {
 /// the tracks' Arm, Record, Capture, Overdub, Stop and Mute.
 struct LaneButton: View {
     let symbol: String
-    let pad: Pad
+    /// The lane it's on; none, bare on the page (the looper's tracks).
+    let pad: Pad?
     var on = false
     /// The selected lane's: round. The others': bare.
     let round: Bool
@@ -380,7 +381,7 @@ struct LaneButton: View {
     var body: some View {
         if round {
             Button(action: action) { Image(systemName: symbol) }
-                .buttonStyle(RoundButtonStyle(pad: pad, on: on))
+                .buttonStyle(RoundButtonStyle(pad: pad ?? .silver, on: on))
         } else {
             Button(action: action) { Image(systemName: symbol).imageScale(solid && !on ? .small : .medium) }
                 .buttonStyle(IconButtonStyle(pad: pad, on: on, tint: tint))

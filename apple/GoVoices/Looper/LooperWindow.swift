@@ -4,8 +4,8 @@ import SwiftUI
 #if os(macOS)
 /// The looper, as a simple session: a P-6 on USB records its granular
 /// notes into clips, a track of clips for each GO:KEYS part and a column
-/// for each scene. Drawn as the part lanes are: a silver lane a track, the
-/// selected one lit and larger.
+/// for each scene. Each track in three columns: its name on a pad, lit while
+/// selected; its clips, on the page, the main thing; its buttons, bare.
 ///
 /// The core redraws once a bar at most; between, the beat dots and each
 /// lane's line count on by themselves from the bar's `ClockView`, in a
@@ -67,7 +67,7 @@ struct LooperWindow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(GoKeys.page)
+            .padding(GoKeys.section)
         }
         .frame(minWidth: 980, minHeight: 520)
         .goKeysWindow(on: GoKeys.background)
@@ -305,9 +305,12 @@ private struct BeatDots: View {
 
 /// The widths that line the clip slots up under the scenes: the part's
 /// name on the left, its buttons on the right.
+/// A track's three columns, the scenes' over them: its name, its clips,
+/// its buttons.
 private enum Columns {
     @MainActor static var name: CGFloat { GoKeys.s(230) }
-    @MainActor static var buttons: CGFloat { GoKeys.s(40) * 6 + GoKeys.gap * 5 }
+    @MainActor static var buttonGap: CGFloat { GoKeys.page }
+    @MainActor static var buttons: CGFloat { GoKeys.target * 6 + buttonGap * 5 }
 }
 
 /// The scenes, above the clip slots: each launches its clips on every
@@ -326,8 +329,8 @@ private struct SceneRow: View, Equatable {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             CellLabel(text: "Scenes")
-                .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
                 .padding(.leading, GoKeys.gap)
+                .frame(width: Columns.name, alignment: .leading)
             HStack(spacing: GoKeys.tight) {
                 ForEach(Array(names.enumerated()), id: \.offset) { scene, title in
                     Button { send(.loop(.launchScene(UInt8(scene)))) } label: {
@@ -361,14 +364,13 @@ private struct SceneRow: View, Equatable {
             .frame(width: Columns.buttons, alignment: .trailing)
             .help(tip("Stops every track.", "\(Wording.tap), or press ⇧S, to stop them at the next bar."))
         }
-        .padding(.trailing, GoKeys.gap)
     }
 }
 
-/// A track, on its part's lane: the part's number, sound and category,
-/// its clip slots under the scenes, then Record, Stop and Mute. The
-/// selected lane is larger, with round buttons, as the parts editor's.
-/// Clicking the lane selects it.
+/// A track, in three columns: its part's name on a pad (silver, lit while
+/// it's the track selected, as the main window's lanes), its clip slots
+/// on the page under the scenes, then its buttons, bare. Every track as
+/// tall as the next. Clicking the name selects it.
 private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
@@ -392,124 +394,84 @@ private struct TrackLane: View, Equatable {
             && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
 
+    /// The name's pad: lit while selected, the only thing that is.
     private var pad: Pad { Pad.picked(selected) }
 
     /// Whether nothing on it moves with the clock.
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
 
     var body: some View {
-        ZStack {
-            PadFill(pad: pad)
-                .onTapGesture {
-                    pick(selected ? nil : part, nil)
+        HStack(spacing: GoKeys.gap) {
+            name
+            HStack(spacing: GoKeys.tight) {
+                ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
+                    ClipSlot(
+                        clip: clip, clock: clock, cursor: cursor == scene,
+                        part: part, scene: UInt8(scene), free: track.length == 0, armed: track.armed,
+                        pick: { pick(part, scene) }, rename: { rename(UInt8(scene)) }, send: send
+                    )
                 }
-                .contextMenu { inputMenu }
-                .help(tip(
-                    "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
-                    (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
-                        + " \(Wording.menuFirst) for its source and length."
-                ))
-            HStack(spacing: GoKeys.gap) {
-                name
-                    .frame(width: Columns.name - GoKeys.gap, alignment: .leading)
-                HStack(spacing: GoKeys.tight) {
-                    ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
-                        ClipSlot(
-                            clip: clip, clock: clock, pad: pad, cursor: cursor == scene,
-                            part: part, scene: UInt8(scene), free: track.length == 0, armed: track.armed,
-                            pick: { pick(part, scene) }, rename: { rename(UInt8(scene)) }, send: send
-                        )
-                    }
-                }
-                .padding(.vertical, selected ? GoKeys.page : GoKeys.tight)
-                buttons.frame(width: Columns.buttons, alignment: .trailing)
             }
-            .padding(.leading, selected ? GoKeys.page : GoKeys.gap)
-            .padding(.trailing, GoKeys.gap)
+            buttons.frame(width: Columns.buttons, alignment: .trailing)
         }
-        .frame(height: GoKeys.lane(selected: selected))
+        .frame(height: GoKeys.lane(selected: true))
         // Muted, or no part to play it: faded.
         .opacity(track.muted || zone == nil ? GoKeys.off : 1)
     }
 
-    /// Its name: large, with its settings under it, while selected; on
-    /// one line otherwise.
-    @ViewBuilder private var name: some View {
-        if selected { bigName } else { lineName }
-    }
-
-    /// The selected lane's name, as the parts editor's: the number, the
-    /// sound large, and under it what it's doing and the length.
-    private var bigName: some View {
+    /// Its name on its pad: the part's number, sound and category, and
+    /// under them where it records from and how long. Click to select it.
+    private var name: some View {
         VStack(alignment: .leading, spacing: GoKeys.tight) {
-            heading(large: true).allowsHitTesting(false)
-            settings.allowsHitTesting(false)
-        }
-    }
-
-    /// The part's name, as the main window's lane has it.
-    private func heading(large: Bool) -> some View {
-        PartHeading(
-            part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
-            large: large, faded: zone == nil, pad: pad
-        )
-    }
-
-    /// A lane's name on one line: the number, the sound, its category.
-    private var lineName: some View {
-        HStack(spacing: GoKeys.gap) {
-            heading(large: false)
+            PartHeading(
+                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+                faded: zone == nil, pad: pad
+            )
+            settings
         }
         .allowsHitTesting(false)
+        .padding(.horizontal, GoKeys.page)
+        .frame(width: Columns.name, alignment: .leading)
+        .frame(maxHeight: .infinity)
+        .background { PadFill(pad: pad) }
+        .contentShape(Rectangle())
+        .onTapGesture { pick(selected ? nil : part, nil) }
+        .contextMenu { inputMenu }
+        .help(tip(
+            "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
+            (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
+                + " \(Wording.menuFirst) for its source and length."
+        ))
     }
 
-    /// Record, Stop and Mute: round on the selected lane, icons on others.
-    @ViewBuilder private var buttons: some View {
+    /// Arm, Record, Capture, Overdub, Stop and Mute, bare on the page,
+    /// the same on every track. Record and Capture use the clip cursor
+    /// on the track selected.
+    private var buttons: some View {
         let stoppable = !idle
-        let muteIcon = Symbol.mute(track.muted)
-        HStack(spacing: GoKeys.gap) {
-            if selected {
-                round(Symbol.arm, on: track.armed) { send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command)))) }
-                    .help(armTip)
-                round(Symbol.record, on: recording) {
-                    send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
-                }
-                .help(cursorRecordTip)
-                round(Symbol.capture, on: false) {
-                    send(.loop(.capture(track: part, scene: UInt8(cursor ?? 0))))
-                }
-                .help(captureTip)
-                round(Symbol.overdub, on: overdubbing) { send(.loop(.overdub(part))) }
-                    .opacity(track.state == .playing ? 1 : GoKeys.disabled)
-                    .disabled(track.state != .playing)
-                    .help(overdubTip)
-                round(Symbol.stop, on: false) { send(.loop(.stop(part))) }
-                    .opacity(stoppable ? 1 : GoKeys.disabled)
-                    .disabled(!stoppable)
-                    .help(stopTip)
-                round(muteIcon, on: track.muted) { send(.loop(.mute(part))) }
-                    .help(muteTip)
-            } else {
-                // Right-aligned before the buttons, as the parts lanes.
-                settings
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .allowsHitTesting(false)
-                icon(Symbol.arm, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
-                    send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
-                }
-                .help(armTip)
-                icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil, solid: true) {
-                    send(.loop(.record(part)))
-                }
-                .help(recordTip)
-                icon(Symbol.stop, lit: false) { send(.loop(.stop(part))) }
-                    .opacity(stoppable ? 1 : GoKeys.off)
-                    .disabled(!stoppable)
-                    .help(stopTip)
-                icon(muteIcon, lit: track.muted) { send(.loop(.mute(part))) }
-                    .help(muteTip)
+        return HStack(spacing: Columns.buttonGap) {
+            icon(Symbol.arm, lit: track.armed, tint: track.armed ? GoKeys.accent : nil) {
+                send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
             }
+            .help(armTip)
+            icon(Symbol.record, lit: recording, tint: recording ? GoKeys.accent : nil, solid: true) {
+                send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
+            }
+            .help(cursor == nil ? recordTip : cursorRecordTip)
+            icon(Symbol.capture, lit: false) {
+                send(.loop(.capture(track: part, scene: UInt8(cursor ?? 0))))
+            }
+            .help(captureTip)
+            icon(Symbol.overdub, lit: overdubbing) { send(.loop(.overdub(part))) }
+                .opacity(track.state == .playing ? 1 : GoKeys.off)
+                .disabled(track.state != .playing)
+                .help(overdubTip)
+            icon(Symbol.stop, lit: false) { send(.loop(.stop(part))) }
+                .opacity(stoppable ? 1 : GoKeys.off)
+                .disabled(!stoppable)
+                .help(stopTip)
+            icon(Symbol.mute(track.muted), lit: track.muted) { send(.loop(.mute(part))) }
+                .help(muteTip)
         }
     }
 
@@ -601,11 +563,6 @@ private struct TrackLane: View, Equatable {
             : tip("Mute: silences this part's clips; they keep running in time.", "\(Wording.tap), or press M.")
     }
 
-    /// A big round button, as the parts editor's selected lane has.
-    private func round(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
-        LaneButton(symbol: name, pad: pad, on: on, round: true, action: action)
-    }
-
     private var recording: Bool { track.state == .armed || track.state == .recording }
     private var overdubbing: Bool { track.clips.contains { $0.overdub } }
 
@@ -615,19 +572,20 @@ private struct TrackLane: View, Equatable {
             : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "\(Wording.tap), or press O. Only while a clip plays.")
     }
 
-    /// A lane's icon button, as the lanes' Mute: lit while on.
+    /// A bare icon button on the page: lit while on.
     private func icon(_ name: String, lit: Bool, tint: Color? = nil, solid: Bool = false, action: @escaping () -> Void) -> some View {
-        LaneButton(symbol: name, pad: pad, on: lit, round: false, tint: tint, solid: solid, action: action)
+        LaneButton(symbol: name, pad: nil, on: lit, round: false, tint: tint, solid: solid, action: action)
     }
 }
 
-/// A clip slot: empty, faint; a loop, filled, its length in bars; playing,
-/// solid with its line going round; recording, red. Waiting for the bar
-/// (queued, armed) it blinks with the beat. Right-click to delete it.
+/// A clip slot, on the page as the keyboard's pads are on its panel:
+/// empty, a faint fill; a loop, a quiet one with its name and length;
+/// playing, silver, with its line going round; recording, red. Waiting
+/// for the bar (queued, armed) it blinks with the beat. Right-click to
+/// delete it.
 private struct ClipSlot: View {
     let clip: ClipView
     let clock: ClockView?
-    let pad: Pad
     /// Whether the clip cursor is on it: drawn lighter.
     let cursor: Bool
     let part: UInt8
@@ -662,8 +620,7 @@ private struct ClipSlot: View {
             }
             .overlay(alignment: .bottom) {
                 if let clock, let (from, length) = line(clock) {
-                    // Light, so it shows on the record colour too.
-                    LoopLine(clock: clock, from: from, length: length, color: GoKeys.text)
+                    LoopLine(clock: clock, from: from, length: length, color: ink)
                     .padding(.horizontal, GoKeys.tight)
                     .padding(.bottom, GoKeys.s(3))
                 }
@@ -719,10 +676,6 @@ private struct ClipSlot: View {
         if let from = clip.from { return (from, clip.length) }
         return waiting ? (0, clock.quantum) : nil
     }
-    private var lit: Bool {
-        [.recording, .armed].contains(clip.state) || ready == false && [.playing, .ending].contains(clip.state)
-    }
-
     /// Playing, but the P-6 is stopped: it plays again from its Start.
     private var ready: Bool { clock == nil && [.playing, .ending].contains(clip.state) }
 
@@ -730,15 +683,23 @@ private struct ClipSlot: View {
         RoundedRectangle(cornerRadius: GoKeys.radius).fill(color)
     }
 
+    /// Playing, heard: a silver pad, as a Quiet button that's on.
+    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
+
     private var color: Color {
         switch clip.state {
         // Empty, barely there: a clip stands out from it.
-        case .empty: pad.dim.opacity(0.06)
-        case .stopped, .queued: pad.dim.opacity(0.45)
-        case .playing, .ending: ready ? pad.dim.opacity(0.4) : pad.text.opacity(0.85)
+        case .empty: GoKeys.panel
+        case .stopped, .queued: GoKeys.control
+        case .playing, .ending: ready ? GoKeys.control : Pad.silver.base
         case .armed, .recording: GoKeys.accent
         }
     }
+
+    /// Its words, line and marks: dark on silver, light otherwise.
+    private var ink: Color { silver ? Pad.silver.text : GoKeys.text }
+    /// Its length, under a name: dim on its fill.
+    private var dimInk: Color { silver ? Pad.silver.dim : GoKeys.dim }
 
     /// Its name, or its length.
     private var title: String { clip.name.isEmpty ? Wording.bars(Int(clip.bars)) : clip.name }
@@ -765,23 +726,26 @@ private struct ClipSlot: View {
         case .playing where clip.overdub:
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.accent)
-                Text(title).goKeys(.readout, color: GoKeys.text).lineLimit(1)
+                Text(title).goKeys(.readout, color: ink).lineLimit(1)
             }
         default:
-            HStack(spacing: GoKeys.tight) {
-                if lit || ready {
-                    Image(systemName: Symbol.play).icon(.mark)
-                        .foregroundStyle(ready ? pad.text : GoKeys.text)
+            // Its name, and its length under it; or its length alone.
+            VStack(spacing: GoKeys.tight) {
+                HStack(spacing: GoKeys.tight) {
+                    if silver || ready {
+                        Image(systemName: Symbol.play).icon(.mark).foregroundStyle(ink)
+                    }
+                    Text(title).goKeys(.readout, color: ink).lineLimit(1)
+                    if clip.once {
+                        // A one-shot: plays once.
+                        Image(systemName: Symbol.once).icon(.mark).foregroundStyle(ink)
+                    }
                 }
-                Text(title)
-                    .goKeys(.readout, color: lit ? GoKeys.text : pad.text)
-                    .lineLimit(1)
-                if clip.once {
-                    // A one-shot: plays once.
-                    Image(systemName: Symbol.once).icon(.mark)
-                        .foregroundStyle(lit ? GoKeys.text : pad.text)
+                if !clip.name.isEmpty {
+                    Text(Wording.bars(Int(clip.bars))).goKeys(.readout, color: dimInk).lineLimit(1)
                 }
             }
+            .padding(.horizontal, GoKeys.tight)
         }
     }
 
