@@ -485,13 +485,25 @@ impl Clip {
     pub fn restart(&mut self, position: Option<u32>) {
         self.end_overdub(position);
         self.from = 0;
-        if let State::Recording { .. } = self.state {
-            self.thrown_away();
-            self.state = State::Armed {
-                playing: false,
-                asked: None,
-                bars: self.bars_asked,
-            };
+        match self.state {
+            State::Recording { .. } => {
+                self.thrown_away();
+                self.state = State::Armed {
+                    playing: false,
+                    asked: None,
+                    bars: self.bars_asked,
+                };
+            }
+            // Its count-in was from the old run's position: from the next
+            // bar of the new one instead.
+            State::Armed { playing, bars, .. } => {
+                self.state = State::Armed {
+                    playing,
+                    asked: None,
+                    bars,
+                };
+            }
+            _ => {}
         }
     }
 
@@ -566,10 +578,13 @@ impl Clip {
 
     /// Names it; a name on an empty clip isn't kept. Spaces around it
     /// are trimmed.
-    pub fn set_name(&mut self, name: &str) {
-        if self.has_loop() {
-            self.name = String::from(name.trim());
+    pub fn set_name(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if !self.has_loop() || self.name == name {
+            return false;
         }
+        self.name = String::from(name);
+        true
     }
 
     /// Its count-in, armed while the clock runs, with launch quantise
@@ -675,6 +690,8 @@ impl Clip {
                 self.unquantised = None;
                 self.held = 0;
                 self.name.clear();
+                // A new recording loops, whatever its slot's last clip did.
+                self.once = false;
                 // Free: as long as it's let run, till it's ended.
                 self.bars_asked = bars;
                 self.bars = if bars == 0 { MOST_BARS } else { bars };

@@ -46,6 +46,7 @@ mod outgoing;
 mod places;
 mod update;
 
+pub use loops::set_delays;
 pub use loops::{
     ClipView, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, TrackState, TrackView,
 };
@@ -763,6 +764,12 @@ impl Model {
     /// Effect `unit`'s `n`th setting, as its type has it.
     pub(crate) fn effect_param(&self, unit: Unit, n: u8) -> Option<&'static Param> {
         self.effect(unit)?.settings.get(usize::from(n))
+    }
+
+    /// Whether the P-6 sets `control` now, not the app: the tempo, while
+    /// it's connected.
+    pub(crate) const fn led_by_p6(&self, control: Control) -> bool {
+        matches!(control, Control::Tempo) && self.p6_tempo.is_some()
     }
 
     /// A setting's value: of the part being edited, or of the keyboard.

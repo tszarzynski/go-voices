@@ -97,8 +97,10 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
         max,
         edited: value != model.default_value(control),
         // The sound's own settings need the part's sound to come back to.
+        // Nor what the P-6 sets while it leads (the tempo).
         active: control.active(|other| model.value(other))
-            && (control.sound_s().is_none() || model.sound(model.editing()).is_some()),
+            && (control.sound_s().is_none() || model.sound(model.editing()).is_some())
+            && !model.led_by_p6(control),
         sound_value: sound,
         choices: match control {
             Control::EffectType(_) => type_choices(control.choices()),

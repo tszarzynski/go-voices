@@ -655,6 +655,9 @@ impl Looper {
                         self.launch(track, scene);
                     }
                 }
+                // Recording, or about to, in this scene's slot: it goes on.
+                Some(clip)
+                    if matches!(clip.state(), State::Armed { .. } | State::Recording { .. }) => {}
                 Some(_) => self.stop_clips(track),
                 None => {}
             }
@@ -735,8 +738,12 @@ impl Looper {
 
     /// Names a clip with a loop, "" for none.
     pub fn name(&mut self, track: usize, scene: usize, name: &str) {
-        if let Some(clip) = self.clips.get_mut(track).and_then(|c| c.get_mut(scene)) {
-            clip.set_name(name);
+        if self
+            .clips
+            .get_mut(track)
+            .and_then(|c| c.get_mut(scene))
+            .is_some_and(|clip| clip.set_name(name))
+        {
             self.changed();
         }
     }
@@ -756,11 +763,13 @@ impl Looper {
             [0xF8, ..] => self.clock(now_us, out),
             // The P-6 takes Continue as Start.
             [0xFA | 0xFB, ..] => {
-                self.restart(now_us, out);
+                self.restart(false, now_us, out);
                 self.transport.start();
             }
+            // Stopped, or gone: a pad held now may never send its
+            // note-off, so what was played live is let go too.
             [0xFC, ..] => {
-                self.restart(now_us, out);
+                self.restart(true, now_us, out);
                 self.transport.stop();
             }
             // The granular level, moved on the P-6: on or off, and the
@@ -897,16 +906,26 @@ impl Looper {
     }
 
     /// Start or Stop: every loop lets go, after what's already been given,
-    /// and a recording under way starts again from the next bar.
-    fn restart(&mut self, now_us: u64, out: &mut Vec<Out>) {
+    /// and a recording under way starts again from the next bar. `live`:
+    /// what's played live lets go as well, each note once.
+    fn restart(&mut self, live: bool, now_us: u64, out: &mut Vec<Out>) {
         (0..TRACKS).for_each(|track| self.ending_overdub(track));
         let (at, position) = (self.horizon_us.max(now_us), self.transport.position());
         for (track, clips) in self.clips.iter_mut().enumerate() {
+            let mut held = if live {
+                core::mem::take(&mut self.live[track])
+            } else {
+                0
+            };
             for clip in clips {
                 clip.restart(position);
-                out.extend(let_go(clip.silence(), at, track));
+                held |= clip.silence();
             }
+            out.extend(let_go(held, at, track));
         }
+        // Notes played early for the old run's next bar aren't the new
+        // run's.
+        self.early.iter_mut().for_each(Vec::clear);
         self.given_to = None;
     }
 }
@@ -1368,6 +1387,69 @@ mod tests {
             rig.looper.clips()[1][0].state(),
             State::Armed { .. }
         ));
+    }
+
+    #[test]
+    fn a_clip_armed_before_stop_and_start_records_from_the_next_bar() {
+        let mut rig = Rig::new();
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
+        rig.start();
+        rig.to(5000);
+        rig.looper.arm(1);
+        rig.send(&[0xFC]);
+        rig.start();
+        rig.to(200);
+        // Counted in from the new start, not the old run's position.
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Recording { .. }
+        ));
+    }
+
+    #[test]
+    fn launching_a_scene_leaves_a_track_recording_in_it_recording() {
+        let mut rig = Rig::new();
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
+        rig.looper.arm(1);
+        rig.start();
+        rig.to(10);
+        rig.looper.launch_scene(0);
+        rig.to(200);
+        assert!(matches!(
+            rig.looper.clips()[1][0].state(),
+            State::Recording { .. }
+        ));
+    }
+
+    #[test]
+    fn stop_lets_go_of_notes_played_live() {
+        let mut rig = Rig::new();
+        rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
+        rig.start();
+        rig.to(10);
+        rig.send(&[0x93, 60, 100]);
+        rig.keys();
+        // The P-6 stops, or goes, with the pad held: its note-off won't come.
+        rig.send(&[0xFC]);
+        assert!(rig.keys().iter().any(|(_, bytes)| *bytes == [0x81, 60, 0]));
+    }
+
+    #[test]
+    fn a_new_recording_isnt_a_one_shot() {
+        let mut rig = two_clips();
+        rig.looper.record(1, 0);
+        rig.looper.set_once(1, 0, true);
+        let at = rig.next + TICKS_PER_BAR * 2;
+        rig.to(at);
+        assert!(!rig.looper.clips()[1][0].once());
+    }
+
+    #[test]
+    fn naming_an_empty_clip_changes_nothing() {
+        let mut rig = two_clips();
+        let revision = rig.looper.revision();
+        rig.looper.name(1, 5, "Nothing");
+        assert_eq!(rig.looper.revision(), revision);
     }
 
     #[test]

@@ -64,6 +64,13 @@ pub struct Settings {
     /// off); by default it follows.
     #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,
+    /// The looper's delays, set by ear for the Bluetooth: how early its
+    /// loops play, and how late the keys' notes reach it, in ms. None,
+    /// the default.
+    #[serde_as(as = "DefaultOnError")]
+    pub loop_delay_ms: Option<u8>,
+    #[serde_as(as = "DefaultOnError")]
+    pub loop_input_delay_ms: Option<u8>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -405,6 +412,8 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         loaded: model.loaded,
         added: model.added.clone(),
         keys_still: !model.kit_follow,
+        loop_delay_ms: Some(model.loop_delay_ms),
+        loop_input_delay_ms: Some(model.loop_input_delay_ms),
     }
 }
 
@@ -484,6 +493,14 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     }
     model.added.clone_from(&settings.added);
     model.kit_follow = !settings.keys_still;
+    let delay = |ms: Option<u8>| {
+        ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
+            ms.min(crate::app::MOST_DELAY_MS)
+        })
+    };
+    model.loop_delay_ms = delay(settings.loop_delay_ms);
+    model.loop_input_delay_ms = delay(settings.loop_input_delay_ms);
+    crate::app::set_delays(model);
     model.loaded = settings
         .loaded
         .filter(|&id| model.presets.iter().any(|p| p.id == id));

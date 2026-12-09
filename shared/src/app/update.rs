@@ -66,7 +66,8 @@ pub(super) fn set_control(
     value: i16,
 ) -> Command<Effect, Event> {
     let value = model.clamp(control, value);
-    if value == model.value(control) {
+    // The P-6 leads it (the tempo): set there, not here.
+    if value == model.value(control) || model.led_by_p6(control) {
         return Command::done();
     }
     // A setting of the sound's own, on a part whose sound the app didn't
@@ -1027,9 +1028,11 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
             Notice::Released(device_id) if loops::from_p6(model, device_id) => {
                 model.p6 = None;
                 model.p6_tempo = None;
-                // The P-6 gone: as if it stopped, every loop let go.
+                // The P-6 gone: as if it stopped, every loop let go; and
+                // the keyboard's tempo back to the app's own.
                 let (command, _) = loops::receive(model, &[0xFC], 0);
                 looped.push(command);
+                looped.push(loops::follow_tempo(model));
                 changed = true;
             }
             Notice::Released(_) => layers::forget_reads(model),

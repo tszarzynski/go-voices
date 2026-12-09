@@ -468,3 +468,64 @@ fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
             .any(|(d, _, b)| d == "go" && b == &vec![0x91, 64, 90])
     );
 }
+
+/// The keyboard's tempo set to `bpm`, as the app writes it.
+fn tempo_bytes(bpm: u8) -> Vec<u8> {
+    go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[bpm >> 4, bpm & 0xF])
+}
+
+/// The P-6 started at 90 bpm and run two bars: the keyboard follows it.
+fn at_ninety(shell: &mut Shell) {
+    shell.p6_sends(1_000_000, &[0xFA]);
+    for i in 0..=192 {
+        shell.p6_sends(1_000_000 + i * 27_778, &[0xF8]);
+    }
+}
+
+#[test]
+fn the_p6_unplugged_gives_the_keyboard_its_own_tempo_back() {
+    let mut shell = rig();
+    at_ninety(&mut shell);
+    shell.sent.clear();
+    shell.list(&["go"]);
+    assert!(
+        shell
+            .sent
+            .iter()
+            .any(|(d, b)| d == "go" && contains(b, &tempo_bytes(120)))
+    );
+}
+
+#[test]
+fn while_the_p6_leads_the_tempo_isnt_set_here() {
+    let mut shell = rig();
+    at_ninety(&mut shell);
+    shell.send(Event::ShowKeyboard(true));
+    shell.sent.clear();
+    shell.send(Event::SetControl {
+        control: Control::Tempo,
+        value: 100,
+    });
+    assert!(
+        !shell
+            .sent
+            .iter()
+            .any(|(_, b)| contains(b, &tempo_bytes(100)))
+    );
+    let tempo = find_control(
+        shell.view().keyboard.unwrap(),
+        Setting::Part(Control::Tempo),
+    );
+    assert_eq!(tempo.value, 90);
+    assert!(!tempo.active);
+}
+
+#[test]
+fn the_loop_delays_are_kept() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::SetDelay(14)));
+    shell.send(Event::Loop(LoopEvent::SetInputDelay(12)));
+    let relaunched = Shell::with_settings(shell.saved.clone());
+    let looper = relaunched.view().looper;
+    assert_eq!((looper.delay_ms, looper.input_delay_ms), (14, 12));
+}

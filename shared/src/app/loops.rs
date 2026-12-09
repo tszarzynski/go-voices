@@ -202,7 +202,6 @@ pub struct ClipView {
     pub quantised: bool,
 }
 
-/// A track of the looper: part `n + 1`'s clips.
 /// A clip's count-in, in ticks since Start.
 #[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CountIn {
@@ -212,6 +211,7 @@ pub struct CountIn {
     pub to: u32,
 }
 
+/// A track of the looper: part `n + 1`'s clips.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct TrackView {
     /// What it's doing: what its busiest clip does.
@@ -284,9 +284,14 @@ pub(super) fn is_p6(device: &MidiDevice) -> bool {
     is_p6_name(&device.name)
 }
 
-/// Whether a MIDI device's name is a Roland P-6's.
+/// Whether a MIDI device's name is a Roland P-6's: "P-6" as a word
+/// ("P-6", "P-6 MIDI OUT"), not inside another (XP-60, SP-606).
 pub fn is_p6_name(name: &str) -> bool {
-    name.to_ascii_uppercase().contains("P-6")
+    let name = name.to_ascii_uppercase();
+    let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    name.match_indices("P-6").any(|(at, found)| {
+        !word(name[..at].chars().next_back()) && !word(name[at + found.len()..].chars().next())
+    })
 }
 
 /// The connected devices for which `wanted` holds.
@@ -345,6 +350,16 @@ pub(super) fn new_looper() -> Looper {
     looper
 }
 
+/// The looper set to the model's delays, each set once by ear and kept.
+pub fn set_delays(model: &mut Model) {
+    model
+        .looper
+        .set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
+    model
+        .looper
+        .set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
+}
+
 /// What the P-6 sent, arrived at `at_us`: what to send, and whether the
 /// looper's screen changed (once a bar, not every tick). At each bar's
 /// start the keyboard's tempo follows the P-6's, for effects set to note
@@ -395,7 +410,7 @@ fn held_tempo(held: Option<i16>, tenths: u32) -> i16 {
 
 /// The keyboard's tempo set to the P-6's, for effects set to note values,
 /// if it's moved. Not an edit: nothing's kept, and no preset is changed.
-fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
+pub(super) fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
     let tempo = model.value(Control::Tempo);
     if model.tempo_sent == Some(tempo) {
         return Command::done();
@@ -405,8 +420,6 @@ fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
     send(model, &bytes)
 }
 
-/// What the P-6's messages can change on the looper's screen: compared
-/// before and after, cheaply, every tick.
 /// Arms a track to record on, if it isn't, as its source's only one.
 fn arm_for_record(looper: &mut Looper, track: usize, out: &mut Vec<Out>) {
     if !looper.armed(track) {
@@ -414,6 +427,8 @@ fn arm_for_record(looper: &mut Looper, track: usize, out: &mut Vec<Out>) {
     }
 }
 
+/// What the P-6's messages can change on the looper's screen: compared
+/// before and after, cheaply, every tick.
 #[derive(PartialEq, Eq)]
 struct Seen {
     clock: Option<(u32, u64, u64)>,
@@ -504,6 +519,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::SetDelay(ms) => {
             model.loop_delay_ms = ms.min(MOST_DELAY_MS);
             looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
+            kept = true;
         }
         LoopEvent::FromKeys(track) => {
             let track = usize::from(track);
@@ -513,6 +529,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::SetInputDelay(ms) => {
             model.loop_input_delay_ms = ms.min(MOST_DELAY_MS);
             looper.set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
+            kept = true;
         }
     }
     let keep = if kept || model.looper.revision() != revision {
@@ -707,5 +724,19 @@ pub fn view(model: &Model) -> LooperView {
         delay_ms: model.loop_delay_ms,
         input_delay_ms: model.loop_input_delay_ms,
         tracks,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_p6_name;
+
+    #[test]
+    fn only_a_p6_is_taken_for_one() {
+        assert!(is_p6_name("P-6"));
+        assert!(is_p6_name("P-6 MIDI OUT"));
+        assert!(is_p6_name("Roland p-6"));
+        assert!(!is_p6_name("XP-60"));
+        assert!(!is_p6_name("SP-606"));
     }
 }
