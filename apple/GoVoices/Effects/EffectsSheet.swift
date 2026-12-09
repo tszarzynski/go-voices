@@ -130,7 +130,8 @@ struct EffectTypeCard: View {
                     actions(picked)
                 }
             }
-            Well {
+            // As tall as any settings card, its line in the middle.
+            Well(minHeight: GoKeys.settingsHeight, alignment: .leading) {
                 VStack(alignment: .leading, spacing: GoKeys.gap) {
                     HStack(spacing: GoKeys.page) {
                         CellLabel(text: control.label)

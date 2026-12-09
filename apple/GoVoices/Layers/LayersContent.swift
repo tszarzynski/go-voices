@@ -36,7 +36,7 @@ struct LayersContent: View {
                 // The mix: every layer's keys and velocities at a
                 // glance, as Roland's Tone Mix Table lays them out.
                 if layers.section == .mix {
-                    Card(title: "Layers' ranges") {
+                    Card(title: "Layers' ranges", minHeight: GoKeys.settingsHeight) {
                         LayerRanges(cards: layers.cards, keyboard: keyboard, ticks: ticks,
                                     velocityLayers: layers.velocityLayers, pairs: layers.pairs, part: layers.part, send: send)
                             .padding(GoKeys.page)

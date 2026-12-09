@@ -117,13 +117,27 @@ struct SoundStatus: View {
     }
 }
 
-/// A dark well holding a group of rows, as the layer cards.
+extension GoKeys {
+    /// Every settings card's least height: one line of settings (a
+    /// label, a knob, its value), so one card never sits shorter than
+    /// another.
+    @MainActor static var settingsHeight: CGFloat {
+        page + t(15) + tight + Knob.size + tight + t(15) + gap
+    }
+}
+
+/// A dark well holding a group of rows, as the layer cards. Its fill
+/// grows with it: at least `minHeight`; `fills`, as tall as it's given
+/// (cards side by side match).
 struct Well<Content: View>: View {
+    var minHeight: CGFloat?
+    var fills = false
+    var alignment = Alignment.topLeading
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: fills ? .infinity : nil, alignment: alignment)
             .background(GoKeys.background, in: RoundedRectangle(cornerRadius: GoKeys.radius))
     }
 }
@@ -152,6 +166,11 @@ struct Card<Content: View>: View {
     /// Its well as tall as the card is given, for cards side by side to
     /// match.
     var fills = false
+    /// Its well's least height: a settings card's, `GoKeys.settingsHeight`.
+    var minHeight: CGFloat?
+    /// Where its content sits in a well taller than it: a single line, in
+    /// the middle.
+    var alignment = Alignment.topLeading
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -167,9 +186,9 @@ struct Card<Content: View>: View {
             }
             .labelStyle(CardLabelStyle(hasIcon: icon != nil))
             .accessibilityAddTraits(.isHeader)
-            Well { content }
-                .frame(maxHeight: fills ? .infinity : nil, alignment: .top)
+            Well(minHeight: minHeight, fills: fills, alignment: alignment) { content }
         }
+        .frame(maxHeight: fills ? .infinity : nil, alignment: .top)
     }
 }
 

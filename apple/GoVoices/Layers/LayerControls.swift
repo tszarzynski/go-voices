@@ -131,7 +131,7 @@ struct WaveRow: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: title, fills: fills) {
+        Card(title: title, fills: fills, minHeight: GoKeys.settingsHeight, alignment: .leading) {
             WaveStepper(name: wave.name, detail: wave.detail) { send(step($0)) } choose: { send(choose) }
                 .padding(GoKeys.page)
         }
@@ -595,7 +595,7 @@ struct RouteCard: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Card(title: route.title) {
+        Card(title: route.title, minHeight: GoKeys.settingsHeight) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.page) {
                     CellLabel(text: "From")
@@ -703,7 +703,7 @@ struct ModulationCard: View {
 
     var body: some View {
         ForEach(groups, id: \.key) { group in
-            Card(title: group.title) {
+            Card(title: group.title, minHeight: GoKeys.settingsHeight) {
                 VStack(alignment: .leading, spacing: GoKeys.page) {
                     if !group.controls.isEmpty {
                         TargetTable(controls: group.controls, send: send)

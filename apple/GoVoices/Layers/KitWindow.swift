@@ -66,7 +66,10 @@ struct KitEditor: View {
         VStack(alignment: .leading, spacing: 0) {
             KeyboardPads(pads: kit.pads, whole: kit.whole, copied: kit.copied, send: send)
             ScrollView {
+                // Tied to the key shown, as other windows' settings are to
+                // their lit block.
                 KeySettings(kit: kit, send: send)
+                    .settingsRule()
                     .padding(GoKeys.page)
             }
             .frame(maxWidth: .infinity)
@@ -147,7 +150,7 @@ private struct WaveCard: View {
     private var knobs: ArraySlice<ControlView> { wave.group.controls.dropFirst() }
 
     var body: some View {
-        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title) {
+        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title, minHeight: GoKeys.settingsHeight) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.gap) {
                     if let power {
@@ -293,7 +296,8 @@ private struct KeyboardPads: View {
             }
         }
         .padding(.top, GoKeys.page)
-        .padding(.bottom, GoKeys.gap)
+        // The scroll bar ends the stage: room below only for the note.
+        .padding(.bottom, whole ? 0 : GoKeys.gap)
         .background(GoKeys.background)
     }
 }

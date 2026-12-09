@@ -378,7 +378,7 @@ struct ControlGrid: View {
     }
 
     private func card(_ group: GroupView, fills: Bool = false) -> some View {
-        Card(title: group.title, icon: icon(group), fills: fills) {
+        Card(title: group.title, icon: icon(group), fills: fills, minHeight: GoKeys.settingsHeight) {
             // An envelope's shape across the top, its stages under it.
             if !group.envelope.isEmpty {
                 EnvelopeShape(points: group.envelope)
@@ -398,7 +398,7 @@ struct ControlGrid: View {
                     .padding(.bottom, GoKeys.page)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
     }
 
     /// A group's controls and its steps, as grid cells. One that does
