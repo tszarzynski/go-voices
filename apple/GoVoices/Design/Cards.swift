@@ -310,3 +310,39 @@ struct PartHeading<Trailing: View>: View {
         }
     }
 }
+
+/// A window's header bar, the same in every window but the main one:
+/// what it's about (in the part's large type where it names one), then
+/// its actions. On the panel, above the window's stage.
+struct WindowHeader<Leading: View, Trailing: View>: View {
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    init(@ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.leading = leading()
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            leading
+            Spacer(minLength: GoKeys.gap)
+            trailing
+        }
+        .padding(.horizontal, GoKeys.page)
+        .frame(minHeight: GoKeys.s(60))
+        .background(GoKeys.panel)
+    }
+}
+
+extension View {
+    /// The stage: what a window's settings are picked from (a kit's keys,
+    /// the effects' flow, a sound's layers, the looper's tracks), on the
+    /// darker background. Full width under a window's header; `inset`,
+    /// a rounded well, where it sits inside a padded panel.
+    func stage(inset: Bool = false) -> some View {
+        padding(GoKeys.page)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GoKeys.background, in: RoundedRectangle(cornerRadius: inset ? GoKeys.radius : 0))
+    }
+}

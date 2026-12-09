@@ -43,8 +43,6 @@ struct LooperWindow: View {
         VStack(spacing: 0) {
             LooperHeader(looper: looper, send: send)
                 .equatable()
-                .padding(GoKeys.page)
-                .background(GoKeys.panel)
             VStack(spacing: GoKeys.gap) {
                 SceneRow(names: looper.scenes, send: send)
                     .equatable()
@@ -166,19 +164,21 @@ private struct LooperHeader: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool { a.looper == b.looper }
 
     var body: some View {
-        HStack(spacing: GoKeys.gap * 2) {
-            Text("P-6").goKeys(.title)
-            Text(transport).goKeys(.readout, color: GoKeys.dim)
+        WindowHeader {
+            HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
+                Text("P-6").goKeys(.part)
+                Text(transport).goKeys(.readout, color: GoKeys.dim)
+            }
             if let clock = looper.clock {
                 BeatDots(clock: clock)
             }
             granular
-            Spacer()
+        } trailing: {
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
             Button { timing.toggle() } label: { Image(systemName: Symbol.settings) }
-.buttonStyle(IconButtonStyle(on: timing))
-            .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
-            .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
+                .buttonStyle(IconButtonStyle(on: timing))
+                .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
+                .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
         }
     }
 

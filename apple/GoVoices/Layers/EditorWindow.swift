@@ -48,8 +48,7 @@ struct LayersWindowContent: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LayersContent(layers: window.layers, ticks: ticks, send: send)
-                        .padding(GoKeys.page)
+                    LayersContent(layers: window.layers, ticks: ticks, fullWidth: true, send: send)
                 }
             }
         }
@@ -97,12 +96,11 @@ struct EditorWindowHeader<Buttons: View>: View {
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
-        HStack(spacing: GoKeys.gap) {
+        WindowHeader {
             PartHeading(part: name.part, sound: name.sound, category: name.category, large: true)
-            Spacer(minLength: GoKeys.gap)
+        } trailing: {
             buttons
         }
-        .padding(GoKeys.page)
     }
 }
 

@@ -11,6 +11,10 @@ struct LayersContent: View {
     let layers: LayersView
     /// The octaves marked on the keys.
     let ticks: [NoteTick]
+    /// A window's: the diagram on a full-width stage under the header,
+    /// the settings padded below. Otherwise (the Edit panel's tab), the
+    /// stage is a well in the padded panel.
+    var fullWidth = false
     let send: (Event) -> Void
 
     private var keyboard: KeyAxis { KeyAxis(first: layers.first, last: layers.last) }
@@ -18,8 +22,9 @@ struct LayersContent: View {
     var body: some View {
         // The settings as far below the diagram as its sections are
         // apart.
-        VStack(alignment: .leading, spacing: FlowGrid.gap) {
+        VStack(alignment: .leading, spacing: fullWidth ? 0 : FlowGrid.gap) {
             FlowDiagram(layers: layers, send: send)
+                .stage(inset: !fullWidth)
             // The part shown: the lit block above names it.
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 if !layers.note.isEmpty {
@@ -56,6 +61,7 @@ struct LayersContent: View {
             }
             // Tied to the lit block.
             .settingsRule()
+            .padding(fullWidth ? GoKeys.page : 0)
         }
     }
 }

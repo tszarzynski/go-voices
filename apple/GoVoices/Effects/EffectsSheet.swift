@@ -23,15 +23,17 @@ struct EffectsSheet: View {
             if let done {
                 SheetHeader(title: Wording.Window.effects, done: done)
             }
+            WindowHeader {
+                Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
+            }
             ScrollView {
-                VStack(alignment: .leading, spacing: GoKeys.section) {
-                    Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
+                VStack(alignment: .leading, spacing: 0) {
                     EffectFlow(effects: effects, send: send)
+                        .stage()
                     EffectSettings(groups: effects.groups, picked: picked, send: send)
                         .settingsRule()
+                        .padding(GoKeys.page)
                 }
-                .padding([.horizontal, .bottom], GoKeys.page)
-                .padding(.top, done == nil ? GoKeys.page : 0)
             }
         }
         .background(GoKeys.panel)

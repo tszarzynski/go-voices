@@ -377,3 +377,13 @@ The red body around the main window is the largest saturated area on screen and 
 | 6. Contrast | Silver lifted to `A8A8A8` / `8E8E8E`, its small print `333333`: 4.55 over the dots, main text 6.3. Orange small print `4A1F02`: 5.0 (3.9 in the Dark theme, where even the main text is 4.9). Wine can't separate from the panel by lightness and stay wine; it keeps hue and dots. |
 | 7. Symbols | Connecting has its own symbol (`link`); Tempo has a metronome. |
 | 8. Frame | Left to the Look. |
+
+## Windows: one layout (fifth pass)
+
+Every window but the main one is built the same way, as the Drum Kit Editor already was:
+
+1. **Header bar** (`WindowHeader`, on the panel): what the window is about, in the part's large type where it names something (the part, P-6), then its actions at the right. Effects' header holds Wiring and Reset Effects.
+2. **Stage** (`.stage()`, the darker background, full width): what the settings are picked from. That's a kit's keys, the effects' flow, a sound's layer blocks, and the looper's tracks. In the Edit panel's Layers tab, where it sits inside the padded panel, it's an inset well (`.stage(inset: true)`).
+3. **Settings** (on the panel): cards, tied to the picked block by the dotted rule.
+
+The Layers diagram keeps its dotted groups (layers, one layer's path, mix and modulation) inside the stage: they say what belongs together; the stage gives the boundary.
