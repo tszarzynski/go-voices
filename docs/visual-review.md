@@ -287,3 +287,80 @@ One place for each thing said or drawn more than once.
   - `MenuToggle` / `MenuChoice`: every ticked menu item.
   - `nameAlert`: every naming dialog.
   - `WaveStepper`: the layer's and the drum key's wave.
+
+## Fourth pass: hierarchy, colour and readability
+
+From screenshots of the main window, the Looper, Effects, the Keyboard sheet and Help (9 Dec). Contrast ratios are measured from Theme's colours (WCAG; 4.5 is the floor for small text).
+
+### 1. Each colour has more than one meaning
+
+| Colour | What it means today |
+|---|---|
+| Orange (lit) | the selected part, block or track; **and** the P-6 Granular row being heard |
+| Silver | the selected choice in a pad group; **and** every ordinary, unselected lane and block; **and** on (Disconnect when connected) |
+| Wine | every action (Save, Reset, Stop); **and** every unselected choice; **and** navigation (Effects, Help topics, Open MIDI Setup, Done); **and** the connection status |
+| Grey, faded | unavailable (muted part, Effect 2 nothing goes through, Overdub while stopped) |
+
+The result:
+- A selected choice (Mono, Split, Off, Light) is the same silver as an ordinary lane, and its dark words are weaker than the white words on the wine pads around it. So the choice you've made reads as the background, and the ones you haven't read as the buttons.
+- The Looper shows two orange rows (Granular and the selected track), so it's not clear which is selected.
+
+**Proposed: one meaning per colour.**
+- Orange: selected, and nothing else. Granular becomes a silver lane, with Heard shown by its icon and words.
+- Silver: the lanes and blocks.
+- In a pad choice group, the chosen pad is lit and the others recede: wine with its words dimmed (`onWineDim`), not full white.
+- Wine at full strength: actions that change the sound or the song.
+- Navigation and opening things (Effects, Help topics, Open MIDI Setup, Done): Quiet buttons, by the rule already written (Quiet switches what's shown).
+
+### 2. Too many things at the same weight
+
+- **The main window's top bar** has SAVE, EFFECTS and the connection status as three equal wine pads, and the editor has COMPARE and RESET PART as two more. Nothing says which matters.
+- **Proposed order:**
+  - Save, strong only while there's something to save (EDITED).
+  - Effects, Quiet, since it opens a window.
+  - The connection status as a status: a light and a name, quiet.
+  - Compare and Reset as pads.
+- **Effects has two Reset pads at the same weight**, Reset Effects (everything) and Reset Effect 1 (one block). They differ in scope, not importance. Keep both, but put Reset Effect 1 in the block's own header so its scope is visible.
+- **Help's topic list is 11 wine caps pads.** That's a wall of the strongest button there is, for navigation. Proposed: Quiet buttons, words as they are.
+
+### 3. Repeated information is noise
+
+- **Looper:** "From P-6 · Any length" is the same on all 7 rows. Proposed: say it only where it differs from the default (From GO:KEYS, or a set length). The selected row keeps it.
+- **Effects:** every part block has the changed dot. When everything is marked, nothing is. Proposed: mark a part only if its effect or sends differ from its sound's.
+- **The sound count** appears twice (sidebar 1,408 and the search field's "1,408 sounds"). Keep the sidebar's.
+- **Keyboard sheet:** the row "Stop all sound" has a button "STOP SOUND". Proposed: the row says what it's for ("Notes that hang") and the button says what it does.
+
+### 4. Hierarchy of headings
+
+- **Effects:** "Effect 1" over the editor is the same size and weight as its groups "Filter" and "Delay". Proposed: the editor's subject in the `.part` size, like a part's name over its editor; the groups stay as headings.
+- **Edit panel:** a group heading ("Mono"), a well, then caps labels (VOICE, LEGATO) centred over choice rows. That's three levels for one setting, and the centred rows leave wide gaps that make scanning hard. Proposed: labels left-aligned over their controls, so the eye runs down one edge.
+
+### 5. State not shown
+
+- **Dependent controls stay live:** Cutoff is lit while Filter is Off. Proposed: a control whose switch is off is shown inactive, the way Effect 2 is when nothing goes through it.
+- **Placeholders look like data:** Looper rows 6 and 7 ("No part") are as strong as real tracks. Proposed: faded, as a muted part is.
+- **A clip barely stands out from an empty slot** on a silver row (track 4's "2 bars"). Proposed: a recorded clip is a solid darker fill with its words in `onSilver`, and empty slots are just the lane.
+- **Seven solid black Record dots** down the Looper are the strongest marks in it. Proposed: the dot in `onSilverDim` until armed, accent when armed.
+
+### 6. Readability (measured)
+
+| Text | Contrast | |
+|---|---|---|
+| Lane small print on silver (`[2]`, category, "MIDI only · Channel 2") | 4.0, and **2.8** over the dots | below 4.5 |
+| Small print on orange (`onLitDim`) | 3.9 | below 4.5 |
+| Faint (unset star) | 2.3 | decorative only |
+| Wine pad against the panel | **1.0** | a wine pad is told from the panel by hue alone, so a red-weak eye barely sees its edge |
+| Text on wine / on panel | 11.8 / 11.7 | fine |
+
+**Proposed:**
+- Darken `onSilverDim` and `onLitDim` to reach 4.5 over the dots.
+- Lift the wine pads' lightness a step so they separate from the panel by more than hue.
+
+### 7. Symbols and names that collide
+
+- **One symbol, two meanings:** Arm (looper) and Connecting (Help) both use the radio-waves symbol. Tempo and Keys (Keyboard sheet) share one dial symbol.
+- **"The keyboard button":** Help calls it that, the sheet is titled Keyboard, and the button itself shows the device name ("GO:KEYS MIDI BLUETOOTH"). Proposed: the button reads "Keyboard" with its status light, and the device name moves into its tooltip.
+
+### 8. The frame
+
+The red body around the main window is the largest saturated area on screen and carries no information. It sits next to orange lanes and wine pads, so three reds compete. The darker red under a sheet reads calmer. This is the Look's choice; worth trying a darker frame red in the GO:KEYS look.
