@@ -180,10 +180,14 @@ private struct LooperHeader: View, Equatable {
                 // The app's own clock: started, set and heard here.
                 play
                 tempo
-                click
                 BeatDots(clock: looper.clock)
             }
         } trailing: {
+            // Settings, apart from the transport: the click, then launch.
+            if !looper.connected {
+                click
+                    .padding(.trailing, GoKeys.section)
+            }
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
         }
     }
