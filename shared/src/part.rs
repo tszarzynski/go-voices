@@ -504,7 +504,7 @@ impl Control {
             )
         },
         Group {
-            note: "For LFO rates and layer delays set to note values.",
+            note: "The Looper's, with no P-6, and for LFO rates and layer delays set to note values.",
             ..group("Tempo", &[Self::Tempo])
         },
         Group {
