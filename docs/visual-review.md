@@ -387,3 +387,7 @@ Every window but the main one is built the same way, as the Drum Kit Editor alre
 3. **Settings** (on the panel): cards, tied to the picked block by the dotted rule.
 
 The Layers diagram keeps its dotted groups (layers, one layer's path, mix and modulation) inside the stage: they say what belongs together; the stage gives the boundary.
+
+### Open: quieter scroll bars
+
+The thumbs are too visible with the Mac set to always show scroll bars. I tried swapping `NSScroller.preferredScrollerStyle` to overlay at launch (reverted in c0070e8). Only the Drum Kit keys' horizontal scroll view took it: the vertical ones (the list, the editors) kept the full bars. So SwiftUI sets their style some other way. Next try: set `scrollerStyle = .overlay` on each `NSScrollView` as it appears (one modifier, applied in one shared place, e.g. a scroll container component), and re-apply on `NSScroller.preferredScrollerStyleDidChangeNotification`.
