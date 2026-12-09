@@ -400,6 +400,9 @@ private struct TrackLane: View, Equatable {
             && a.cursor == b.cursor && (a.idle || a.clock == b.clock)
     }
 
+    /// How much of the wine pad shows behind a name not selected.
+    private static let faint = 0.35
+
     /// The name's pad: lit while selected, the only thing that is.
     private var pad: Pad { Pad.picked(selected) }
 
@@ -445,15 +448,9 @@ private struct TrackLane: View, Equatable {
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
         .frame(maxHeight: .infinity)
-        // Outlined in wine as its buttons are ringed, so the track's two
-        // ends match; selected, its lit pad.
-        .background {
-            if selected {
-                PadFill(pad: pad)
-            } else {
-                RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.wineRing, lineWidth: 1.5)
-            }
-        }
+        // A faint wine pad, so the wine of its buttons shows this end
+        // too; selected, its lit pad.
+        .background { PadFill(pad: selected ? pad : .wine).opacity(selected ? 1 : Self.faint) }
         .contentShape(Rectangle())
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
