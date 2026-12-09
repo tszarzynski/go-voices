@@ -330,7 +330,11 @@ struct WindowHeader<Leading: View, Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, GoKeys.page)
+        .padding(.vertical, GoKeys.gap)
         .frame(minHeight: GoKeys.s(60))
+        // As tall as its content, never more: a control in it that would
+        // grow (a choice row) mustn't stretch the bar down the window.
+        .fixedSize(horizontal: false, vertical: true)
         .background(GoKeys.panel)
     }
 }
