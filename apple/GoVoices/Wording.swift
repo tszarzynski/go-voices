@@ -14,6 +14,8 @@ enum Wording {
     static let appName = "Go:Voices"
     /// The keyboard: its button, its sheet, its menu.
     static let keyboard = "Keyboard"
+    /// The sheet for both: the GO:KEYS and the P-6.
+    static let devices = "Devices"
 
     /// The windows' names, in their title bars and wherever they're
     /// opened from.

@@ -25,8 +25,8 @@ enum Symbol {
     static let keyboardEffect = "dial.medium"
     /// The tempo.
     static let tempo = "metronome"
-    /// The P-6's timing with the GO:KEYS, over Bluetooth.
-    static let timing = "timer"
+    /// The P-6, a sampler of pads: its card in Devices.
+    static let p6 = "square.grid.2x2"
     /// Connecting a keyboard.
     static let connect = "link"
     /// The keyboard's output.
@@ -73,7 +73,7 @@ enum Symbol {
     static let playing = "music.note"
     /// Keyboard shortcuts.
     static let shortcuts = "command"
-    /// The keyboard button, its settings.
+    /// The Devices button, its settings.
     static let keyboardSettings = "gearshape"
     /// The look: text size and theme.
     static let look = "textformat.size"

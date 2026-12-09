@@ -182,10 +182,10 @@ struct HelpView: View {
     private static let topics: [Topic] = [
         Topic(icon: Symbol.connect, title: "Connecting", points: [
             point("Pair once.", pairing),
-            point("Then it connects by itself.", "The keyboard button's light says how it's going:",
+            point("Then it connects by itself.", "The Devices button's light says how it's going:",
                   "Green: connected", "Amber: connecting", "Red: not connected"),
-            point("No keyboard yet?", "The Layers and Drum Kit Editors need one to read the sound from. The keyboard button connects one."),
-            point("Channel 1,", "unless you pick another from the keyboard button."),
+            point("No keyboard yet?", "The Layers and Drum Kit Editors need one to read the sound from. The Devices button connects one."),
+            point("Channel 1,", "unless you pick another from the Devices button."),
         ]),
         Topic(icon: Symbol.search, title: "Finding sounds", points: [
             point("Browse", "a bank or category in the tree, or All sounds, Favourites or Recent."),
@@ -302,7 +302,7 @@ struct HelpView: View {
                   "Before you leave unsaved changes, the app asks whether to save them."),
         ]),
         Topic(icon: Symbol.effects, title: Wording.Window.effects, diagram: .effects, points: [
-            point("Effects,", "beside the keyboard button, opens its own window: keep it open while you play.",
+            point("Effects,", "beside the Devices button, opens its own window: keep it open while you play.",
                   "It draws how each part's sound flows, from the part to out",
                   "A line joins each part to its effect; faded blocks do nothing as things are"),
             point("\(Wording.tap) a block", "to set it below.",
@@ -346,8 +346,9 @@ struct HelpView: View {
                   "Switch them on or off in their settings",
                   "From sound uses the first part's sound's own; its Level then does nothing"),
         ]),
-        Topic(icon: Symbol.keyboardSettings, title: "The keyboard button", points: [
+        Topic(icon: Symbol.keyboardSettings, title: "The Devices button", points: [
             point("Keyboards", "to connect, the MIDI channel, and the tempo that synced LFOs and delays follow."),
+            point("The P-6,", "whether it's connected, and its timing with the GO:KEYS: how early loops play, and how much earlier notes from the keys record."),
         ]),
         Topic(icon: Symbol.look, title: "The look", points: [
             point("Text Size,", "in the View menu: Compact or Comfortable (⌘− and ⌘=)."),
@@ -359,7 +360,7 @@ struct HelpView: View {
         #if os(macOS)
         "In Audio MIDI Setup: Window › Show MIDI Studio › Configure Bluetooth."
         #else
-        "Tap the keyboard button at the top right, then Pair keyboard…"
+        "Tap the Devices button at the top right, then Pair keyboard…"
         #endif
     }()
 

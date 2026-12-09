@@ -318,12 +318,12 @@ struct PadStepper: View {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             Button("−") { down?() }
-                .buttonStyle(PadButtonStyle())
+                .buttonStyle(PadButtonStyle(size: .square))
                 .disabled(down == nil)
             Text(text).goKeys(.readout, color: edited ? GoKeys.text : GoKeys.dim)
                 .frame(minWidth: GoKeys.s(24))
             Button("+") { up?() }
-                .buttonStyle(PadButtonStyle())
+                .buttonStyle(PadButtonStyle(size: .square))
                 .disabled(up == nil)
         }
     }

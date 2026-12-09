@@ -9,7 +9,7 @@ struct EditorPanel: View {
     let waves: WavePickerView?
     /// The octaves marked on the keys, as under the lanes.
     let ticks: [NoteTick]
-    /// Opens the keyboards sheet, as the keyboard button does.
+    /// Opens the keyboards sheet, as the Devices button does.
     let connect: () -> Void
     let send: (Event) -> Void
 

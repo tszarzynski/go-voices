@@ -151,9 +151,9 @@ struct BrowserScreen: View {
     }
 }
 
-// MARK: - Keyboard button
+// MARK: - Devices button
 
-/// Which keyboard sounds go to, with its LED; opens the keyboards sheet.
+/// Which keyboard sounds go to, with its LED; opens the Devices sheet.
 struct KeyboardButton: View {
     let connection: ConnectionView
     let open: () -> Void
@@ -162,12 +162,12 @@ struct KeyboardButton: View {
         Button(action: open) {
             HStack(spacing: GoKeys.tight) {
                 LedDot(color: connection.state.led)
-                Text(Wording.keyboard)
+                Text(Wording.devices)
             }
         }
         .buttonStyle(QuietButtonStyle(compact: true))
-        .help(tip("\(Wording.keyboard): \(connection.label). Its connection, MIDI channel, tempo and keys.", "\(Wording.tap) to open its settings."))
-        .accessibilityLabel(Wording.keyboard)
+        .help(tip("\(Wording.keyboard): \(connection.label). The GO:KEYS' connection, channel, tempo and keys; the P-6's connection and timing.", "\(Wording.tap) to open them."))
+        .accessibilityLabel(Wording.devices)
         .accessibilityValue(connection.label)
     }
 }
