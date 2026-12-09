@@ -148,9 +148,9 @@ struct QuietButtonStyle: ButtonStyle {
 /// A round icon button drawn on a pad, as printed on a display: the
 /// selected lane's Mute, Solo, MIDI Only, Edit, and the looper's Arm,
 /// Record, Capture, Overdub, Stop. An outline in the pad's text colour;
-/// `on`, filled with it. `page`, on the page: a wine ring round a dim
-/// symbol, cream while on; disabled, only its symbol fades, so a row's
-/// rings stay even.
+/// `on`, filled with it. `page`, on the page: a wine ring round a cream
+/// symbol, filled cream while on; disabled, only its symbol fades, to a
+/// faint grey, so a row's rings stay even.
 struct RoundButtonStyle: ButtonStyle {
     let pad: Pad
     var on = false
@@ -163,8 +163,7 @@ struct RoundButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .icon(.round)
-            .foregroundStyle(on ? pad.base : page ? pad.dim : pad.text)
-            .opacity(page && !enabled ? GoKeys.off : 1)
+            .foregroundStyle(on ? pad.base : page && !enabled ? GoKeys.dim.opacity(GoKeys.off) : pad.text)
             .frame(width: size, height: size)
             .background {
                 Circle().fill(on ? pad.text : .clear)
