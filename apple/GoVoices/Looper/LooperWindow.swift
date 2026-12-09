@@ -308,7 +308,8 @@ private struct BeatDots: View {
 /// A track's three columns, the scenes' over them: its name, its clips,
 /// its buttons.
 private enum Columns {
-    @MainActor static var name: CGFloat { GoKeys.s(200) }
+    /// As wide as the buttons, so the clips sit in the middle.
+    @MainActor static var name: CGFloat { buttons }
     /// A track's height: one line, the round buttons' and a little, so
     /// its clips are wide pads.
     @MainActor static var row: CGFloat { GoKeys.s(44) }
@@ -417,24 +418,36 @@ private struct TrackLane: View, Equatable {
                     )
                 }
             }
+            // Muted: its clips faded; Mute and the rest stay as they are.
+            .opacity(track.muted ? GoKeys.off : 1)
             buttons.frame(width: Columns.buttons, alignment: .trailing)
         }
         .frame(height: Columns.row)
-        // Muted, or no part to play it: faded.
-        .opacity(track.muted || zone == nil ? GoKeys.off : 1)
+        // No part to play it: all faded.
+        .opacity(zone == nil ? GoKeys.off : 1)
     }
 
     /// Its name: the part's number, sound and category, and under them
     /// where it records from and how long; on the page, or on its lit pad
     /// while selected. Click to select it.
     private var name: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PartHeading(
-                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
-                faded: zone == nil, pad: selected ? pad : nil
-            )
-            Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
-                .lineLimit(1)
+        HStack(spacing: GoKeys.gap) {
+            // Its number in a wine ring, as its buttons are: the track's
+            // two ends match.
+            Text("\(Int(part) + 1)")
+                .goKeys(.readout, color: selected ? pad.text : GoKeys.text)
+                .frame(width: GoKeys.target, height: GoKeys.target)
+                .background { Circle().strokeBorder(selected ? pad.dim : GoKeys.wineRing, lineWidth: 1.5) }
+            VStack(alignment: .leading, spacing: 0) {
+                PartHeading(
+                    part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+                    faded: zone == nil, number: false, pad: selected ? pad : nil
+                )
+                Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
+                    .lineLimit(1)
+            }
+            // Muted: faded, its pad not, so it still shows it's selected.
+            .opacity(track.muted ? GoKeys.off : 1)
         }
         .allowsHitTesting(false)
         .padding(.horizontal, GoKeys.page)
@@ -461,7 +474,7 @@ private struct TrackLane: View, Equatable {
                 send(.loop(.arm(track: part, add: NSEvent.modifierFlags.contains(.command))))
             }
             .help(armTip)
-            icon(Symbol.record, lit: recording) {
+            icon(Symbol.record, lit: recording, fill: GoKeys.accent) {
                 send(.loop(cursor.map { .recordClip(track: part, scene: UInt8($0)) } ?? .record(part)))
             }
             .help(cursor == nil ? recordTip : cursorRecordTip)
@@ -575,9 +588,10 @@ private struct TrackLane: View, Equatable {
             : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "\(Wording.tap), or press O. Only while a clip plays.")
     }
 
-    /// A round button on the page, as the keyboard's: filled while on.
-    private func icon(_ name: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        LaneButton(symbol: name, pad: nil, on: lit, round: true, action: action)
+    /// A round button on the page, as the keyboard's: filled while on,
+    /// cream or `fill`.
+    private func icon(_ name: String, lit: Bool, fill: Color? = nil, action: @escaping () -> Void) -> some View {
+        LaneButton(symbol: name, pad: nil, on: lit, round: true, lit: fill, action: action)
     }
 }
 
@@ -704,51 +718,53 @@ private struct ClipSlot: View {
     /// Its length, under a name: dim on its fill.
     private var dimInk: Color { silver ? Pad.silver.dim : GoKeys.dim }
 
-    /// Its name, or its length.
-    private var title: String { clip.name.isEmpty ? Wording.bars(Int(clip.bars)) : clip.name }
+    private var playing: Bool { [.playing, .ending].contains(clip.state) }
 
+    /// One layout for every state, small, so the pads lead: marks and
+    /// name along the top; at the foot, its length, or the bar it's on.
     @ViewBuilder private var label: some View {
-        switch clip.state {
-        case .empty: EmptyView()
-        case .recording:
-            HStack(spacing: GoKeys.tight) {
-                Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.text)
-                if let clock, let from = clip.from {
-                    // The bar it's on: its length, if ended now; of how many,
-                    // with a set length.
-                    TimelineView(.animation(minimumInterval: 1 / 10)) { timeline in
-                        let ticks = clock.ticks(at: timeline.date) - Double(from)
-                        let bar = min(max(Int(ticks / Double(max(clock.ticksPerBar, 1))) + 1, 1), Int(clip.bars))
-                        Text(free ? "\(bar)" : "\(bar)/\(clip.bars)")
-                            .goKeys(.readout, color: GoKeys.text)
-                    }
-                }
-            }
-        case .armed:
-            Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.text)
-        case .playing where clip.overdub:
-            HStack(spacing: GoKeys.tight) {
-                Image(systemName: Symbol.record).icon(.inline).foregroundStyle(GoKeys.accent)
-                Text(title).goKeys(.readout, color: ink).lineLimit(1)
-            }
-        default:
-            // Its name, and its length under it; or its length alone.
-            VStack(spacing: GoKeys.tight) {
+        if clip.state != .empty {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: GoKeys.tight) {
-                    if [.playing, .ending].contains(clip.state) {
+                    if [.armed, .recording].contains(clip.state) || clip.overdub {
+                        Image(systemName: Symbol.record).icon(.mark)
+                            .foregroundStyle(clip.overdub ? GoKeys.accent : GoKeys.text)
+                    } else if playing {
                         Image(systemName: Symbol.play).icon(.mark).foregroundStyle(ink)
                     }
-                    Text(title).goKeys(.readout, color: ink).lineLimit(1)
+                    if !clip.name.isEmpty {
+                        Text(clip.name).goKeys(.readout, color: ink).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                     if clip.once {
                         // A one-shot: plays once.
                         Image(systemName: Symbol.once).icon(.mark).foregroundStyle(ink)
                     }
                 }
-                if !clip.name.isEmpty {
-                    Text(Wording.bars(Int(clip.bars))).goKeys(.readout, color: dimInk).lineLimit(1)
-                }
+                Spacer(minLength: 0)
+                if clip.state != .armed { position }
             }
-            .padding(.horizontal, GoKeys.tight)
+            .padding(.horizontal, GoKeys.gap)
+            .padding(.top, GoKeys.tight)
+            // Room for its line under it.
+            .padding(.bottom, GoKeys.s(7))
+        }
+    }
+
+    /// Its length; recording, or heard, the bar it's on: of how many, or,
+    /// recording free, alone.
+    @ViewBuilder private var position: some View {
+        let bars = Int(clip.bars)
+        if let clock, let from = clip.from, clip.state == .recording || (playing && !ready) {
+            TimelineView(.animation(minimumInterval: 1 / 10)) { timeline in
+                let ticks = clock.ticks(at: timeline.date) - Double(from)
+                let into = clip.state == .recording ? ticks : ticks.truncatingRemainder(dividingBy: Double(max(clip.length, 1)))
+                let bar = min(max(Int(into / Double(max(clock.ticksPerBar, 1))) + 1, 1), max(bars, 1))
+                Text(free && clip.state == .recording ? "\(bar)" : "\(bar)/\(bars)")
+                    .goKeys(.readout, color: clip.state == .recording ? GoKeys.text : dimInk)
+            }
+        } else {
+            Text(Wording.bars(bars)).goKeys(.readout, color: dimInk).lineLimit(1)
         }
     }
 

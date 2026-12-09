@@ -286,19 +286,22 @@ struct PartHeading<Trailing: View>: View {
     let category: String
     var large = false
     var faded = false
+    /// Its "[n]" in front; off where the number's shown otherwise.
+    var number = true
     private let text: Color
     private let dim: Color
     @ViewBuilder var trailing: Trailing
 
     init(
         part: UInt8, sound: String, category: String, large: Bool = false, faded: Bool = false,
-        pad: Pad? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
+        number: Bool = true, pad: Pad? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         self.part = part
         self.sound = sound
         self.category = category
         self.large = large
         self.faded = faded
+        self.number = number
         text = pad?.text ?? GoKeys.text
         dim = pad?.dim ?? GoKeys.dim
         self.trailing = trailing()
@@ -306,7 +309,9 @@ struct PartHeading<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-            Text("[\(Int(part) + 1)]").goKeys(.readout, color: dim)
+            if number {
+                Text("[\(Int(part) + 1)]").goKeys(.readout, color: dim)
+            }
             Text(sound)
                 .goKeys(large ? .part : .name, color: faded ? dim : text)
                 .lineLimit(1)

@@ -155,6 +155,8 @@ struct RoundButtonStyle: ButtonStyle {
     let pad: Pad
     var on = false
     var page = false
+    /// Its fill while on, with a cream symbol; the pad's text by default.
+    var lit: Color?
 
     @Environment(\.isEnabled) private var enabled
 
@@ -163,12 +165,14 @@ struct RoundButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .icon(.round)
-            .foregroundStyle(on ? pad.base : page && !enabled ? GoKeys.dim.opacity(GoKeys.off) : pad.text)
+            .foregroundStyle(
+                on ? (lit == nil ? pad.base : GoKeys.text) : page && !enabled ? GoKeys.dim.opacity(GoKeys.off) : pad.text
+            )
             .frame(width: size, height: size)
             .background {
-                Circle().fill(on ? pad.text : .clear)
+                Circle().fill(on ? lit ?? pad.text : .clear)
                 // A fine ring, as the keyboard's.
-                Circle().strokeBorder(page && !on ? GoKeys.wineRing : pad.text, lineWidth: 1.5)
+                Circle().strokeBorder(page && !on ? GoKeys.wineRing : lit ?? pad.text, lineWidth: 1.5)
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Circle())
@@ -377,12 +381,14 @@ struct LaneButton: View {
     var on = false
     /// The selected lane's: round. The others': bare.
     let round: Bool
+    /// A round one's fill while on, if not the pad's text.
+    var lit: Color?
     let action: () -> Void
 
     var body: some View {
         if round {
             Button(action: action) { Image(systemName: symbol) }
-                .buttonStyle(RoundButtonStyle(pad: pad ?? .wine, on: on, page: pad == nil))
+                .buttonStyle(RoundButtonStyle(pad: pad ?? .wine, on: on, page: pad == nil, lit: lit))
         } else {
             Button(action: action) { Image(systemName: symbol) }
                 .buttonStyle(IconButtonStyle(pad: pad, on: on))
