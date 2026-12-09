@@ -8,9 +8,9 @@ Hover over a tab or a knob to see what it does.
 
 ## Part
 
-![The Part tab's Level & pan, Play, Mono and Glide cards; settings left to the sound show Sound's](../images/crops/part-play.png)
+![The Part tab's Level & pan, Play, Mono and Glide cards; settings left to the sound show From sound](../images/crops/part-play.png)
 
-These settings are about how you play the part, so **they stay when you pick another sound**. Where a sound has its own value for a setting, the setting shows **Sound's**, and the sound plays as it was made until you change it.
+These settings are about how you play the part, so **they stay when you pick another sound**. Where a sound has its own value for a setting, the setting can be left at **From sound**: the part then plays each sound as it was made, and keeps doing so when you pick another one. Choose a value and the part keeps that value instead, whatever the sound. Mono, legato, glide, glide time, bend range, legato retrigger, the glide's mode, type and start, stretch tuning and analog feel all work this way.
 
 | Card | Settings |
 |---|---|
