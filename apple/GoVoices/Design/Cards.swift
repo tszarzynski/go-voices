@@ -256,23 +256,17 @@ struct SettingsRule: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.leading, GoKeys.page)
-            .overlay(alignment: .leading) { DottedRule() }
-    }
-}
-
-/// The one vertical dotted rule, as tall as it's given: beside the
-/// settings panels; between the looper's names, clips and buttons.
-struct DottedRule: View {
-    var body: some View {
-        GeometryReader { proxy in
-            Path { path in
-                path.move(to: CGPoint(x: Dotted.width, y: Dotted.width))
-                path.addLine(to: CGPoint(x: Dotted.width, y: proxy.size.height))
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Path { path in
+                        path.move(to: CGPoint(x: Dotted.width, y: Dotted.width))
+                        path.addLine(to: CGPoint(x: Dotted.width, y: proxy.size.height))
+                    }
+                    .stroke(Dotted.line, style: Dotted.style)
+                }
+                .frame(width: 2 * Dotted.width)
+                .accessibilityHidden(true)
             }
-            .stroke(Dotted.line, style: Dotted.style)
-        }
-        .frame(width: 2 * Dotted.width)
-        .accessibilityHidden(true)
     }
 }
 

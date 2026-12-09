@@ -46,35 +46,24 @@ struct LooperWindow: View {
             VStack(spacing: GoKeys.gap) {
                 SceneRow(names: looper.scenes, send: send)
                     .equatable()
-                VStack(spacing: GoKeys.gap) {
-                    ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
-                        let part = UInt8(index)
-                        TrackLane(
-                            part: part,
-                            track: track,
-                            zone: view.layout.zones.first { $0.part == part },
-                            lengths: looper.lengths,
-                            selected: selection == part,
-                            cursor: target == part ? cursor : nil,
-                            clock: looper.clock,
-                            pick: { picked, scene in
-                                selection = picked
-                                if let scene { cursor = scene }
-                            },
-                            rename: { scene in rename(part, scene) },
-                            send: send
-                        )
-                        .equatable()
-                    }
-                }
-                // The three sections split by dotted rules, so the clips
-                // sit framed between names and buttons, the same each side.
-                .overlay {
-                    HStack(spacing: 0) {
-                        DottedRule().padding(.leading, Columns.name + (Columns.split - 2 * Dotted.width) / 2)
-                        Spacer(minLength: 0)
-                        DottedRule().padding(.trailing, Columns.buttons + (Columns.split - 2 * Dotted.width) / 2)
-                    }
+                ForEach(Array(looper.tracks.enumerated()), id: \.offset) { index, track in
+                    let part = UInt8(index)
+                    TrackLane(
+                        part: part,
+                        track: track,
+                        zone: view.layout.zones.first { $0.part == part },
+                        lengths: looper.lengths,
+                        selected: selection == part,
+                        cursor: target == part ? cursor : nil,
+                        clock: looper.clock,
+                        pick: { picked, scene in
+                            selection = picked
+                            if let scene { cursor = scene }
+                        },
+                        rename: { scene in rename(part, scene) },
+                        send: send
+                    )
+                    .equatable()
                 }
                 Spacer(minLength: 0)
             }
@@ -325,8 +314,6 @@ private enum Columns {
     /// its clips are wide pads.
     @MainActor static var row: CGFloat { GoKeys.s(44) }
     @MainActor static var buttonGap: CGFloat { GoKeys.gap }
-    /// Between names, clips and buttons, a dotted rule in its middle.
-    @MainActor static var split: CGFloat { GoKeys.page }
     /// Six round buttons, as the keyboard's beside its pads.
     @MainActor static var buttons: CGFloat { GoKeys.s(40) * 6 + buttonGap * 5 }
 }
@@ -345,7 +332,7 @@ private struct SceneRow: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool { a.names == b.names }
 
     var body: some View {
-        HStack(spacing: Columns.split) {
+        HStack(spacing: GoKeys.gap) {
             // Against the buttons it names, not over the tracks' names.
             CellLabel(text: "Scenes")
                 .frame(width: Columns.name, alignment: .trailing)
@@ -420,7 +407,7 @@ private struct TrackLane: View, Equatable {
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
 
     var body: some View {
-        HStack(spacing: Columns.split) {
+        HStack(spacing: GoKeys.gap) {
             name
             HStack(spacing: GoKeys.tight) {
                 ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
