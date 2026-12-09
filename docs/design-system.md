@@ -105,6 +105,24 @@ the rest, never by a solid or thicker line.
 Icons use `GoKeysIcon` (`round`, `control`, `inline`, `mark`). Symbols come
 from `Symbol` and words from `Wording`, never as inline strings.
 
+### Windows (`WindowSize`, `Cards.swift`)
+
+Every window's size is set in one place.
+
+| Window | Least | Opens at |
+|---|---|---|
+| Main | the tree, list and Edit panel (`GoKeys.windowMin`) × 600 | 1320 × 880 |
+| Effects | 860 × 520 | 940 × 780 |
+| Editor (Layers and Kit) | 820 × 520 | 1080 × 780 |
+| Looper | 980 × 520 | 1100 × 620, short because its seven tracks are fixed |
+| Help | 480 × 520 | as wide as its cards × 780 |
+| About, Devices, a wave's picker | 400, 520 and 420 wide | |
+
+Tool windows share a least height (520) and open at the same height (780);
+each one's widths fit what it holds. A tool window takes
+`.toolWindow(WindowSize.x)` on its view and `.defaultSize(WindowSize.x)` on
+its scene.
+
 ## Components
 
 | Component | Use |

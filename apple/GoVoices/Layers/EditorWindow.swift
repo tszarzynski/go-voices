@@ -25,7 +25,7 @@ struct EditorWindow: View {
             }
         }
         .goKeysWindow()
-        .frame(minWidth: 820, minHeight: 520)
+        .toolWindow(WindowSize.editor)
         .onAppear { send(.showEditorWindow(true)) }
         .onDisappear { send(.showEditorWindow(false)) }
     }

@@ -32,11 +32,11 @@ struct GoVoicesApp: App {
                 #else
                 // Wide enough for the tree, list and Edit panel at the Text
                 // Size chosen.
-                .frame(minWidth: GoKeys.windowMin, minHeight: 600)
+                .frame(minWidth: GoKeys.windowMin, minHeight: WindowSize.mainMinHeight)
                 #endif
         }
         #if os(macOS)
-        .defaultSize(width: 1320, height: 880)
+        .defaultSize(WindowSize.main)
         .windowStyle(.hiddenTitleBar)
         .commands {
             // One window, one keyboard: ⌘N starts a new preset instead.
@@ -82,7 +82,7 @@ struct GoVoicesApp: App {
         #if os(macOS)
         Window("About Go:Voices", id: "about") {
             AboutView()
-                .frame(width: 400)
+                .frame(width: WindowSize.about)
                 .fixedSize(horizontal: false, vertical: true)
                 .closeButtonOnly()
         }
@@ -92,23 +92,23 @@ struct GoVoicesApp: App {
         Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsWindow(view: core.view, send: core.update)
         }
-        .defaultSize(width: 940, height: 760)
+        .defaultSize(WindowSize.effects)
 
         Window("Editor", id: EditorWindow.id) {
             EditorWindow(view: core.view, send: core.update)
         }
-        .defaultSize(width: 1080, height: 780)
+        .defaultSize(WindowSize.editor)
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperWindow(view: core.view, send: core.update)
         }
-        .defaultSize(width: 1100, height: 620)
+        .defaultSize(WindowSize.looper)
 
         Window(Wording.Window.help, id: "help") {
             HelpView()
                 // Opens as wide as its cards and their margins, at the text
                 // size in use.
-                .frame(minWidth: 480, idealWidth: HelpView.width, minHeight: 480, idealHeight: 760)
+                .toolWindow(WindowSize.Tool(minWidth: WindowSize.helpMinWidth, width: HelpView.width))
                 .closeButtonOnly()
         }
         #endif

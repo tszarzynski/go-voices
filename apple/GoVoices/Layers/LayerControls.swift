@@ -288,7 +288,7 @@ struct WavePicker: View {
         }
         .goKeysWindow()
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 520)
+        .frame(minWidth: WindowSize.wavePicker, minHeight: WindowSize.minHeight)
         #endif
     }
 }

@@ -51,7 +51,7 @@ struct DevicesSheet: View {
         .goKeysWindow()
         #if os(macOS)
         // As tall as what it holds.
-        .frame(width: 520)
+        .frame(width: WindowSize.devices)
         .fixedSize(horizontal: false, vertical: true)
         #else
         .sheet(item: $showing) { page in

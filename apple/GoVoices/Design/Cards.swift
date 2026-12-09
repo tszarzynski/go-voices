@@ -377,3 +377,53 @@ struct WindowCard<Opener: View>: View {
         }
     }
 }
+
+/// Every window's size, in one place. The tool windows (Effects, Editor,
+/// Looper, Help) share a least height and the height they open at; each
+/// one's widths fit what it holds.
+enum WindowSize {
+    /// A tool window's least width and the width it opens at.
+    struct Tool {
+        let minWidth: CGFloat
+        let width: CGFloat
+        var height = WindowSize.height
+    }
+
+    /// Every tool window's and sheet's least height.
+    static let minHeight: CGFloat = 520
+    /// The height a tool window opens at.
+    static let height: CGFloat = 780
+
+    /// The main window: its least width is the tree, list and Edit
+    /// panel's (`GoKeys.windowMin`), at the text size chosen.
+    static let mainMinHeight: CGFloat = 600
+    static let main = CGSize(width: 1320, height: 880)
+
+    static let effects = Tool(minWidth: 860, width: 940)
+    static let editor = Tool(minWidth: 820, width: 1080)
+    /// It opens short: its tracks are a fixed seven rows.
+    static let looper = Tool(minWidth: 980, width: 1100, height: 620)
+    /// Opens as wide as its cards and their margins (`HelpView.width`).
+    static let helpMinWidth: CGFloat = 480
+
+    /// The fixed-width windows and sheets: About, Devices, a wave's picker.
+    static let about: CGFloat = 400
+    static let devices: CGFloat = 520
+    static let wavePicker: CGFloat = 420
+}
+
+extension View {
+    /// A tool window's least size, and the size it'd like.
+    func toolWindow(_ size: WindowSize.Tool) -> some View {
+        frame(minWidth: size.minWidth, idealWidth: size.width, minHeight: WindowSize.minHeight, idealHeight: size.height)
+    }
+}
+
+#if os(macOS)
+extension Scene {
+    /// The size a tool window opens at.
+    func defaultSize(_ size: WindowSize.Tool) -> some Scene {
+        defaultSize(width: size.width, height: size.height)
+    }
+}
+#endif

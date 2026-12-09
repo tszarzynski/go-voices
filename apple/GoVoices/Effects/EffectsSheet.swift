@@ -38,7 +38,7 @@ struct EffectsSheet: View {
         }
         .goKeysWindow()
         #if os(macOS)
-        .frame(minWidth: 860, idealWidth: 940, minHeight: 520, idealHeight: 760)
+        .toolWindow(WindowSize.effects)
         #endif
     }
 }
@@ -183,7 +183,7 @@ struct EffectsWindow: View {
             if let effects = view.effectsSheet {
                 EffectsSheet(effects: effects, send: send)
             } else {
-                Color.clear.frame(minWidth: 860, minHeight: 520).goKeysWindow()
+                Color.clear.toolWindow(WindowSize.effects).goKeysWindow()
             }
         }
         .onAppear { send(.showEffects(true)) }

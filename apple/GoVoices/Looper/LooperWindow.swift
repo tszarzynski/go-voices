@@ -69,7 +69,7 @@ struct LooperWindow: View {
             }
             .padding(GoKeys.section)
         }
-        .frame(minWidth: 980, minHeight: 520)
+        .toolWindow(WindowSize.looper)
         .goKeysWindow(on: GoKeys.background)
         .focusable()
         .focusEffectDisabled()
