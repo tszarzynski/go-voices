@@ -322,7 +322,8 @@ enum GoKeysText {
 
 /// Icon sizes: every symbol is one of these.
 enum GoKeysIcon {
-    /// In a round button: a selected lane's Mute, Record.
+    /// In a round button: a selected lane's Mute, a track's Record. About
+    /// a third of the circle across, as the keyboard's buttons have it.
     case round
     /// An icon that's a button on its own: a lane's Mute, a card's power,
     /// Back; and a card's or block's heading icon.
@@ -336,7 +337,7 @@ enum GoKeysIcon {
 
     @MainActor var font: Font {
         switch self {
-        case .round: .system(size: GoKeys.t(14), weight: .semibold)
+        case .round: .system(size: GoKeys.t(12), weight: .medium)
         case .control: .system(size: GoKeys.t(12), weight: .semibold)
         case .inline: .system(size: GoKeys.t(11))
         case .mark: .system(size: GoKeys.t(9), weight: .bold)

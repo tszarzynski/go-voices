@@ -162,7 +162,8 @@ struct RoundButtonStyle: ButtonStyle {
             .frame(width: size, height: size)
             .background {
                 Circle().fill(on ? pad.text : .clear)
-                Circle().strokeBorder(on ? pad.text : pad.idle, lineWidth: 2)
+                // A fine ring, as the keyboard's.
+                Circle().strokeBorder(on ? pad.text : pad.idle, lineWidth: 1.5)
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Circle())
