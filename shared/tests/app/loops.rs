@@ -529,3 +529,39 @@ fn the_loop_delays_are_kept() {
     let looper = relaunched.view().looper;
     assert_eq!((looper.delay_ms, looper.input_delay_ms), (14, 12));
 }
+
+#[test]
+fn record_on_a_selected_track_ends_its_recording_wherever_the_cursor_is() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    // Scene 2 records from the next bar.
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    shell.ticks(101, 200);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[1].state,
+        TrackState::Recording
+    );
+    // Record with the cursor on scene 1: scene 2's recording ends.
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 0 }));
+    shell.ticks(201, 300);
+    let clips = &shell.view().looper.tracks[1].clips;
+    assert_eq!(clips[1].state, TrackState::Playing);
+    assert_eq!(clips[0].state, TrackState::Stopped, "not recorded over");
+}
+
+#[test]
+fn ending_a_recording_leaves_the_arm_where_it_was_moved() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    shell.ticks(101, 200);
+    // Track 3 armed instead, to play the P-6 live on it.
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 2,
+        add: false,
+    }));
+    shell.send(Event::Loop(LoopEvent::Record(1)));
+    let tracks = &shell.view().looper.tracks;
+    assert!(tracks[2].armed);
+    assert!(!tracks[1].armed);
+}

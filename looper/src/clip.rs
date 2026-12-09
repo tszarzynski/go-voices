@@ -676,7 +676,13 @@ impl Clip {
                 self.overdub = false;
                 return Played::Notes;
             }
-            State::Playing if self.once && position >= self.from + self.length() => {
+            // At its next top, not its first pass's end: made a one-shot
+            // as it loops, it plays out the pass it's in.
+            State::Playing
+                if self.once
+                    && position > self.from
+                    && (position - self.from).is_multiple_of(self.length().max(1)) =>
+            {
                 out.extend(offs(self.silence()));
                 self.state = State::Stopped;
                 self.overdub = false;

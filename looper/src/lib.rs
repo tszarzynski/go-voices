@@ -257,6 +257,10 @@ impl Looper {
             self.from_keys[track] = kept.from_keys;
             for (slot, clip) in self.clips[track].iter_mut().zip(kept.clips) {
                 *slot = clip;
+            }
+            // Every slot, the empty ones kept trimmed too: what's recorded
+            // into them later stays quiet.
+            for slot in &mut self.clips[track] {
                 slot.set_muted(kept.muted);
             }
         }
@@ -1251,6 +1255,19 @@ mod tests {
     }
 
     #[test]
+    fn a_loop_made_a_one_shot_as_it_plays_ends_at_its_next_top() {
+        let mut rig = two_clips();
+        // Scene 1 plays from 288, a bar long: past its first passes.
+        rig.to(500);
+        rig.looper.set_once(1, 0, true);
+        // Played ahead: its top at 576 is reached at 574.
+        rig.to(570);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+        rig.to(576);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Stopped);
+    }
+
+    #[test]
     fn a_one_shot_stopped_or_from_silence_doesnt_go_back() {
         let mut rig = two_clips();
         rig.looper.set_once(1, 1, true);
@@ -1661,6 +1678,22 @@ mod tests {
         rig.looper.launch(1, 0);
         rig.to(478);
         assert_eq!(rig.keys(), [(rig.time_of(480), [0x91, 60, 100])]);
+    }
+
+    #[test]
+    fn a_muted_track_loaded_keeps_every_slot_muted_not_only_its_clips() {
+        let mut rig = Rig::new();
+        rig.looper.load(
+            [Kept {
+                muted: true,
+                from_keys: false,
+                length: 0,
+                clips: vec![Clip::with_notes(1, [(0, 60, 100)])],
+            }],
+            rig.now,
+            &mut rig.out,
+        );
+        assert!(rig.looper.clips()[0].iter().all(Clip::muted));
     }
 
     #[test]

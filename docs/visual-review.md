@@ -171,7 +171,7 @@ Today each window has its own habits. The most visible differences:
 | Red only for live or changed | **Not done.** Looper Arm and Record icons still turn red on a grey row. |
 | Text tokens (lane name size, three icon sizes) | **Not done** |
 | P-6 shown like the GO:KEYS status | **Not done** |
-| Timing: popover and system steppers | **Done** (9 December): in Keyboard Settings, P-6 Timing, with the app's − value + pads |
+| Timing: popover and system steppers | **Done** (9 December): in the Devices sheet's P-6 card, with the app's − value + pads |
 | Effects menu names (Reset … Settings vs Reset …; Effect / No effect) | **Not done** |
 
 So most of the first pass is still open. Only its three decisions were built.

@@ -68,16 +68,6 @@ struct BrowserScreen: View {
         VStack(spacing: GoKeys.frame) {
             Arrangement(view: view, send: send, openDevices: openDevices)
                 .panel()
-                #if os(macOS)
-                // ⌘. stops every sound, for notes that hang, with no menu
-                // of its own: the Devices sheet's Stop pad says so.
-                .background {
-                    Button(Wording.Item.stopSound) { send(.stopAll) }
-                        .keyboardShortcut(".", modifiers: .command)
-                        .opacity(0)
-                        .accessibilityHidden(true)
-                }
-                #endif
                 #if os(iOS)
                 // On the arrangement, not beside the keyboard sheet's: one
                 // view's two sheets can clash. (The Mac's Effects is a

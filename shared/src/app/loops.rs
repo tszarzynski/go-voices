@@ -54,7 +54,7 @@ pub enum LoopEvent {
     /// into its first empty slot from the next bar.
     Record(u8),
     /// Record into a clip slot from the next bar, over its loop if it has
-    /// one; armed or recording, cancel.
+    /// one; while the track records (in any slot), end or cancel that.
     RecordClip {
         /// The track, from 0.
         track: u8,
@@ -275,6 +275,8 @@ pub struct LooperView {
     /// How late the GO:KEYS' notes come, in milliseconds: they're
     /// recorded that much earlier.
     pub input_delay_ms: u8,
+    /// The most either delay goes up to: [`MOST_DELAY_MS`].
+    pub most_delay_ms: u8,
     /// The tracks, part 1's first.
     pub tracks: Vec<TrackView>,
 }
@@ -420,11 +422,22 @@ pub(super) fn follow_tempo(model: &mut Model) -> Command<Effect, Event> {
     send(model, &bytes)
 }
 
-/// Arms a track to record on, if it isn't, as its source's only one.
+/// Arms a track to record on, if it isn't, as its source's only one; not
+/// when the press ends or cancels a recording, so an arm moved since
+/// stays where it was moved.
 fn arm_for_record(looper: &mut Looper, track: usize, out: &mut Vec<Out>) {
-    if !looper.armed(track) {
+    if !looper.armed(track) && !recording(looper, track) {
         looper.set_armed(track, false, 0, out);
     }
+}
+
+/// Whether a track has a clip armed to record or recording.
+fn recording(looper: &Looper, track: usize) -> bool {
+    looper.clips().get(track).is_some_and(|clips| {
+        clips
+            .iter()
+            .any(|c| matches!(c.state(), State::Armed { .. } | State::Recording { .. }))
+    })
 }
 
 /// What the P-6's messages can change on the looper's screen: compared
@@ -466,6 +479,11 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         // Recording arms its track, if it isn't.
         LoopEvent::Record(track) => {
             arm_for_record(looper, track.into(), &mut out);
+            looper.arm(track.into());
+        }
+        // A recording under way, in whichever slot, ends or is cancelled
+        // first, not recorded over from the cursor's.
+        LoopEvent::RecordClip { track, .. } if recording(looper, track.into()) => {
             looper.arm(track.into());
         }
         LoopEvent::RecordClip { track, scene } => {
@@ -723,6 +741,7 @@ pub fn view(model: &Model) -> LooperView {
         granular: looper.granular(),
         delay_ms: model.loop_delay_ms,
         input_delay_ms: model.loop_input_delay_ms,
+        most_delay_ms: MOST_DELAY_MS,
         tracks,
     }
 }

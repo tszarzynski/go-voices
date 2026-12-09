@@ -179,7 +179,7 @@ private struct LooperHeader: View, Equatable {
     }
 
     /// The P-6's own granular sound, a switch: silver while it's heard.
-    /// Selecting a track switches it off.
+    /// Arming a track for the P-6 switches it off.
     private var granular: some View {
         let on = looper.granular
         return Button("Granular") { if looper.connected { send(.loop(.setGranular(!on))) } }
@@ -188,7 +188,7 @@ private struct LooperHeader: View, Equatable {
             .accessibilityAddTraits(on ? .isSelected : [])
             .help(tip(
                 on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
-                looper.connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off." : "Connect the P-6 first."
+                looper.connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Arming a track for the P-6 switches it off." : "Connect the P-6 first."
             ))
     }
 

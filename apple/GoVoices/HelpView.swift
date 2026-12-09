@@ -347,7 +347,7 @@ struct HelpView: View {
                   "From sound uses the first part's sound's own; its Level then does nothing"),
         ]),
         Topic(icon: Symbol.keyboardSettings, title: "The Devices button", points: [
-            point("The GO:KEYS:", "connecting it, the MIDI channel, Stop Sound (⌘.), and the tempo that synced LFOs and delays follow."),
+            point("The GO:KEYS:", "connecting it, the MIDI channel, Stop Sound, and the tempo that synced LFOs and delays follow."),
             point("The P-6,", "whether it's connected, and its timing with the GO:KEYS: how early loops play, and how much earlier notes from the keys record."),
         ]),
         Topic(icon: Symbol.look, title: "The look", points: [
@@ -377,8 +377,9 @@ struct HelpView: View {
         Shortcut(keys: ["↓"], action: "Next sound or preset (or ⌘→)"),
         Shortcut(keys: ["⌘", "1–7"], action: "Select a part"),
         Shortcut(keys: ["⌥", "⌘", "1–7"], action: "Mute or unmute a part"),
-        Shortcut(keys: ["⌘", "."], action: "Stop Sound: every note stops now"),
         Shortcut(keys: ["⌘", "E"], action: "Open or close the Edit panel"),
+        Shortcut(keys: ["⌘", "L"], action: "Open the Layers Editor, or the Drum Kit Editor"),
+        Shortcut(keys: ["⇧", "⌘", "L"], action: "Open the Looper"),
         Shortcut(keys: ["⌘", "N"], action: Wording.Item.new),
         Shortcut(keys: ["⌘", "S"], action: "Save the preset"),
         Shortcut(keys: ["⇧", "⌘", "S"], action: "Save as a new preset"),

@@ -94,7 +94,7 @@ struct DevicesSheet: View {
                 CardRow(title: "Stop sound", hint: Wording.stopAllHint) {
                     Button("Stop") { send(.stopAll) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip("\(Wording.Item.stopSound): every note on every part stops now, held or not.", "\(Wording.tap), or press ⌘., when notes hang."))
+                        .help(tip("\(Wording.Item.stopSound): every note on every part stops now, held or not.", "\(Wording.tap) when notes hang."))
                 }
             }
         }
@@ -122,14 +122,14 @@ struct DevicesSheet: View {
                     PadStepper(
                         text: "\(looper.delayMs) ms",
                         down: looper.delayMs > 0 ? { send(.loop(.setDelay(looper.delayMs - 1))) } : nil,
-                        up: looper.delayMs < .max ? { send(.loop(.setDelay(looper.delayMs + 1))) } : nil
+                        up: looper.delayMs < looper.mostDelayMs ? { send(.loop(.setDelay(looper.delayMs + 1))) } : nil
                     )
                 }
                 CardRow(title: "Keys record earlier", hint: "Raise it if what you record from the keys plays back late, lower it if early.") {
                     PadStepper(
                         text: "\(looper.inputDelayMs) ms",
                         down: looper.inputDelayMs > 0 ? { send(.loop(.setInputDelay(looper.inputDelayMs - 1))) } : nil,
-                        up: looper.inputDelayMs < .max ? { send(.loop(.setInputDelay(looper.inputDelayMs + 1))) } : nil
+                        up: looper.inputDelayMs < looper.mostDelayMs ? { send(.loop(.setInputDelay(looper.inputDelayMs + 1))) } : nil
                     )
                 }
             }
