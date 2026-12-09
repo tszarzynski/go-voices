@@ -317,12 +317,10 @@ fn follow_arms(model: &mut Model, before: u8) -> Vec<u8> {
             model.lent_keys |= bit;
             changed = true;
         } else if before & !after & model.lent_keys & bit != 0 {
+            // Always possible: a part lent the keys isn't one they play.
             model.lent_keys &= !bit;
-            // Unless the keys would play no part.
-            if parts::can_midi_only(model, index) {
-                model.parts[index].midi_only = true;
-                changed = true;
-            }
+            model.parts[index].midi_only = true;
+            changed = true;
         }
     }
     if changed {

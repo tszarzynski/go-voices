@@ -579,8 +579,6 @@ pub(crate) fn apply(model: &mut Model, setup: &Setup) {
         kept.push(Part::new(None));
     }
     model.parts = kept;
-    // Each part MIDI-only as kept: none lent the keys.
-    model.lent_keys = 0;
     model.editing = model.editing();
     parts::keep_keys(model);
     model.system = part::from_list(&setup.system_edits, Scope::Keyboard);

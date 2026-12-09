@@ -254,13 +254,14 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
 }
 
 /// Whether part `index` can be played only from MIDI: another part is
-/// played from the keys.
+/// played from the keys, of its own (not lent them by a Looper arm, as
+/// it's MIDI-only again when that ends).
 pub fn can_midi_only(model: &Model, index: usize) -> bool {
     model
         .parts
         .iter()
         .enumerate()
-        .any(|(at, part)| at != index && !part.midi_only)
+        .any(|(at, part)| at != index && !part.midi_only && model.lent_keys & 1 << at == 0)
 }
 
 /// Plays part `index` only from MIDI, or from the keys again. False if

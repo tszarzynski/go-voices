@@ -732,3 +732,15 @@ fn a_track_armed_for_the_p6_leaves_midi_only_as_it_is() {
     shell.list(&["go"]);
     assert_eq!(midi_only(&shell), [false, false]);
 }
+
+#[test]
+fn a_part_lent_the_keys_isnt_one_the_keys_play_so_it_always_goes_back() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    arm(&mut shell, 1);
+    // Part 1 is the only part the keys play of its own.
+    assert!(!shell.view().layout.zones[0].can_midi_only);
+    shell.send(Event::MidiOnlyPart(0));
+    assert_eq!(midi_only(&shell), [false, false]);
+    arm(&mut shell, 1);
+    assert_eq!(midi_only(&shell), [false, true]);
+}

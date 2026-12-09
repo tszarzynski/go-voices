@@ -779,6 +779,8 @@ fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event>
 fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
     // A solo ends on the sound it's on, before that sound goes.
     let bytes = layers::end_solo(model);
+    // Each part MIDI-only as kept: none lent the keys.
+    model.lent_keys = 0;
     settings::apply(model, setup);
     loops::load(model, &setup.song);
     bytes
