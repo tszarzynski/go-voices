@@ -308,7 +308,10 @@ private struct BeatDots: View {
 /// A track's three columns, the scenes' over them: its name, its clips,
 /// its buttons.
 private enum Columns {
-    @MainActor static var name: CGFloat { GoKeys.s(230) }
+    @MainActor static var name: CGFloat { GoKeys.s(200) }
+    /// A track's height: one line, the round buttons' and a little, so
+    /// its clips are wide pads.
+    @MainActor static var row: CGFloat { GoKeys.s(44) }
     @MainActor static var buttonGap: CGFloat { GoKeys.gap }
     /// Six round buttons, as the keyboard's beside its pads.
     @MainActor static var buttons: CGFloat { GoKeys.s(40) * 6 + buttonGap * 5 }
@@ -368,11 +371,11 @@ private struct SceneRow: View, Equatable {
     }
 }
 
-/// A track, in three columns: its part's name on a pad (silver, lit while
-/// it's the track selected, as the main window's lanes), its clip slots
-/// as the keyboard's Loop Mix pads under the scenes, then its round
-/// buttons, as the keyboard's beside its pads. Every track as tall as the
-/// next. Clicking the name selects it.
+/// A track, in three columns: its part's name, quiet on the page (lit on
+/// a pad while it's the track selected, the only thing that is); its clip
+/// slots, the GO:KEYS' dotted pads, under the scenes; then its round
+/// buttons, as the keyboard's beside its pads. Every track one line, as
+/// tall as the next. Clicking the name selects it.
 private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
@@ -416,31 +419,28 @@ private struct TrackLane: View, Equatable {
             }
             buttons.frame(width: Columns.buttons, alignment: .trailing)
         }
-        .frame(height: GoKeys.lane(selected: true))
+        .frame(height: Columns.row)
         // Muted, or no part to play it: faded.
         .opacity(track.muted || zone == nil ? GoKeys.off : 1)
     }
 
-    /// Its name on its pad: the part's number, sound and category, and
-    /// under them where it records from and how long. Click to select it.
+    /// Its name: the part's number, sound and category, on the page; on
+    /// its lit pad while selected. Click to select it.
     private var name: some View {
-        VStack(alignment: .leading, spacing: GoKeys.tight) {
-            PartHeading(
-                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
-                faded: zone == nil, pad: pad
-            )
-            settings
-        }
+        PartHeading(
+            part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+            faded: zone == nil, pad: selected ? pad : nil
+        )
         .allowsHitTesting(false)
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
         .frame(maxHeight: .infinity)
-        .background { PadFill(pad: pad) }
+        .background { if selected { PadFill(pad: pad) } }
         .contentShape(Rectangle())
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
         .help(tip(
-            "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
+            "Part \(part + 1)'s track, \(settingsText.lowercased())" + (track.armed ? ", armed." : "."),
             (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
                 + " \(Wording.menuFirst) for its source and length."
         ))
@@ -550,13 +550,11 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// Its source and length, as the parts lanes say theirs: "From P-6 ·
-    /// Any length", "From GO:KEYS · 4-bar loops".
-    private var settings: some View {
-        let length = track.length == 0 ? "Any length" : "\(track.length)-bar loops"
-        return Text("From \(track.fromKeys ? "GO:KEYS" : "P-6") · \(length)")
-            .goKeys(.readout, color: pad.dim)
-            .lineLimit(1)
+    /// Its source and length, as the parts lanes say theirs: "From P-6,
+    /// any length", "From GO:KEYS, 4-bar loops". In its name's tooltip.
+    private var settingsText: String {
+        let length = track.length == 0 ? "any length" : "\(track.length)-bar loops"
+        return "From \(track.fromKeys ? "GO:KEYS" : "P-6"), \(length)"
     }
 
     private var muteTip: String {
@@ -581,8 +579,8 @@ private struct TrackLane: View, Equatable {
 }
 
 /// A clip slot, a pad as the keyboard's Loop Mix pads on its panel:
-/// empty, unlit and faint; a loop, unlit with its name and length;
-/// playing, silver, with its line going round; recording, red. Waiting
+/// empty, unlit; a loop, the GO:KEYS' silver pad with its name and
+/// length; playing, brighter, with its line going round; recording, red. Waiting
 /// for the bar (queued, armed) it blinks with the beat. Right-click to
 /// delete it.
 private struct ClipSlot: View {
@@ -684,15 +682,18 @@ private struct ClipSlot: View {
     @ViewBuilder private var fill: some View {
         switch clip.state {
         // Empty, barely there: a clip stands out from it.
-        case .empty: PadFill(pad: .unlit).opacity(0.5)
-        case .stopped, .queued: PadFill(pad: .unlit)
-        case .playing, .ending: PadFill(pad: ready ? .unlit : .silver)
+        case .empty: PadFill(pad: .unlit)
+        case .stopped, .queued: PadFill(pad: .silver)
+        // Heard: lit up, as the keyboard's pad does.
+        case .playing, .ending: PadFill(pad: .silver).brightness(ready ? 0 : Self.glow)
         case .armed, .recording: RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.accent)
         }
     }
 
-    /// Playing, heard: lit silver.
-    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
+    /// A loop: on a silver pad.
+    private var silver: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) }
+    /// How much a playing clip's pad lights up.
+    private static let glow = 0.15
 
     /// Its words, line and marks: dark on silver, light otherwise.
     private var ink: Color { silver ? Pad.silver.text : GoKeys.text }
@@ -730,7 +731,7 @@ private struct ClipSlot: View {
             // Its name, and its length under it; or its length alone.
             VStack(spacing: GoKeys.tight) {
                 HStack(spacing: GoKeys.tight) {
-                    if silver || ready {
+                    if [.playing, .ending].contains(clip.state) {
                         Image(systemName: Symbol.play).icon(.mark).foregroundStyle(ink)
                     }
                     Text(title).goKeys(.readout, color: ink).lineLimit(1)
