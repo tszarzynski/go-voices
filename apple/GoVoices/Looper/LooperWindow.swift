@@ -424,13 +424,18 @@ private struct TrackLane: View, Equatable {
         .opacity(track.muted || zone == nil ? GoKeys.off : 1)
     }
 
-    /// Its name: the part's number, sound and category, on the page; on
-    /// its lit pad while selected. Click to select it.
+    /// Its name: the part's number, sound and category, and under them
+    /// where it records from and how long; on the page, or on its lit pad
+    /// while selected. Click to select it.
     private var name: some View {
-        PartHeading(
-            part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
-            faded: zone == nil, pad: selected ? pad : nil
-        )
+        VStack(alignment: .leading, spacing: 0) {
+            PartHeading(
+                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+                faded: zone == nil, pad: selected ? pad : nil
+            )
+            Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
+                .lineLimit(1)
+        }
         .allowsHitTesting(false)
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
@@ -440,7 +445,7 @@ private struct TrackLane: View, Equatable {
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
         .help(tip(
-            "Part \(part + 1)'s track, \(settingsText.lowercased())" + (track.armed ? ", armed." : "."),
+            "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
             (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
                 + " \(Wording.menuFirst) for its source and length."
         ))
@@ -550,11 +555,11 @@ private struct TrackLane: View, Equatable {
         }
     }
 
-    /// Its source and length, as the parts lanes say theirs: "From P-6,
-    /// any length", "From GO:KEYS, 4-bar loops". In its name's tooltip.
+    /// Its source and length, as the parts lanes say theirs: "From P-6 ·
+    /// Any length", "From GO:KEYS · 4-bar loops".
     private var settingsText: String {
-        let length = track.length == 0 ? "any length" : "\(track.length)-bar loops"
-        return "From \(track.fromKeys ? "GO:KEYS" : "P-6"), \(length)"
+        let length = track.length == 0 ? "Any length" : "\(track.length)-bar loops"
+        return "From \(track.fromKeys ? "GO:KEYS" : "P-6") · \(length)"
     }
 
     private var muteTip: String {
