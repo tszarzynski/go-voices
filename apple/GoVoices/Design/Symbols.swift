@@ -69,8 +69,6 @@ enum Symbol {
     static let tag = "tag"
     /// What the app is: About.
     static let about = "info.circle"
-    /// Playing: the channel and stopping sound.
-    static let playing = "music.note"
     /// Keyboard shortcuts.
     static let shortcuts = "command"
     /// The Devices button, its settings.

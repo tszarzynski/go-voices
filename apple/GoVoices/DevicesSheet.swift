@@ -27,8 +27,7 @@ struct DevicesSheet: View {
                     if let status = view.status {
                         StatusLine(status: status.message) { send(.dismissStatus) }
                     }
-                    keyboards
-                    playing
+                    goKeys
                     ControlGrid(groups: view.keyboard ?? [], icon: { group in
                         group.controls.contains { $0.setting == .part(.tempo) } ? Symbol.tempo : Symbol.keyboardEffect
                     }, send: send)
@@ -65,10 +64,11 @@ struct DevicesSheet: View {
         #endif
     }
 
-    /// The keyboards listed, then pairing a Bluetooth one (and what a scan
-    /// found).
-    private var keyboards: some View {
-        Card(title: "Keyboards", icon: Symbol.keyboard) {
+    /// The GO:KEYS: the keyboards listed, pairing a Bluetooth one (and
+    /// what a scan found), the channel it plays on, and stopping every
+    /// sound, for notes that hang.
+    private var goKeys: some View {
+        Card(title: "GO:KEYS", icon: Symbol.keyboard) {
             Rows {
                 if view.devices.isEmpty {
                     Text(Wording.devicesHint)
@@ -88,15 +88,6 @@ struct DevicesSheet: View {
                     }
                     .buttonStyle(QuietButtonStyle(on: view.bluetooth.scanning))
                 }
-            }
-        }
-    }
-
-    /// How sounds are played: the channel; and stopping every sound, for
-    /// notes that hang.
-    private var playing: some View {
-        Card(title: "Playing", icon: Symbol.playing) {
-            Rows {
                 CardRow(title: "MIDI channel", hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()
                 }
@@ -119,7 +110,7 @@ struct DevicesSheet: View {
                     LedDot(color: (looper.connected ? DeviceState.connected : .disconnected).led)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Roland P-6").goKeys(.row).lineLimit(1)
-                        Text(looper.connected ? "Connected · leads the Looper's clock" : "Connect it with a USB cable for the Looper.")
+                        Text(looper.connected ? "Connected · its clock leads the Looper" : "Connect it with a USB cable for the Looper.")
                             .goKeys(.detail, color: GoKeys.dim)
                     }
                     Spacer(minLength: 0)
@@ -127,14 +118,14 @@ struct DevicesSheet: View {
                 .padding(.horizontal, GoKeys.page)
                 .padding(.vertical, GoKeys.gap)
                 .frame(minHeight: GoKeys.row)
-                CardRow(title: "Loops play early", hint: "For the Bluetooth delay: raise it if loops lag the P-6, lower it if they rush.") {
+                CardRow(title: "Loops play early", hint: "Raise it if loops lag the P-6, lower it if they rush.") {
                     PadStepper(
                         text: "\(looper.delayMs) ms",
                         down: looper.delayMs > 0 ? { send(.loop(.setDelay(looper.delayMs - 1))) } : nil,
                         up: looper.delayMs < .max ? { send(.loop(.setDelay(looper.delayMs + 1))) } : nil
                     )
                 }
-                CardRow(title: "Keys record earlier", hint: "How late the GO:KEYS' notes come: raise it if what you record from the keys plays back late, lower it if early.") {
+                CardRow(title: "Keys record earlier", hint: "Raise it if what you record from the keys plays back late, lower it if early.") {
                     PadStepper(
                         text: "\(looper.inputDelayMs) ms",
                         down: looper.inputDelayMs > 0 ? { send(.loop(.setInputDelay(looper.inputDelayMs - 1))) } : nil,
