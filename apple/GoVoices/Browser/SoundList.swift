@@ -77,7 +77,7 @@ struct PresetList: View {
             HStack(spacing: GoKeys.gap) {
                 MiniZones(zones: preset.zones, keyboard: keyboard)
                     .frame(width: GoKeys.s(56), height: GoKeys.row - GoKeys.s(12))
-                    .clipShape(RoundedRectangle(cornerRadius: GoKeys.s(2)))
+                    .clipShape(RoundedRectangle(cornerRadius: GoKeys.radius / 2))
                 Text(preset.name)
                     .goKeys(.row, color: preset.current ? GoKeys.selectedText : GoKeys.text)
                     .fontWeight(preset.current ? .semibold : .regular)

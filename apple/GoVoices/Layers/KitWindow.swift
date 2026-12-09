@@ -302,6 +302,10 @@ private struct KeyboardPads: View {
 /// One key: its drum written down it, in the part a black key leaves
 /// clear on a white one, its note at the bottom.
 private struct KeyboardKey: View {
+    /// How much its choke group's chip shows: on the page; on the lit
+    /// pad, selected.
+    private static let chip = 0.6
+    private static let chipLit = 0.3
     let pad: KeyPadView
     let copied: String
     let send: (Event) -> Void
@@ -363,8 +367,8 @@ private struct KeyboardKey: View {
                 Text("\(pad.choke)")
                     .goKeys(.readout, color: text)
                     .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .background(pad.selected ? lit.dim.opacity(0.3) : GoKeys.panel.opacity(0.6), in: Capsule())
+                    .padding(.horizontal, GoKeys.tight)
+                    .background(pad.selected ? lit.dim.opacity(Self.chipLit) : GoKeys.panel.opacity(Self.chip), in: Capsule())
             }
             Text(pad.edited ? "\(pad.note)·" : pad.note)
                 .goKeys(.readout, color: dim)

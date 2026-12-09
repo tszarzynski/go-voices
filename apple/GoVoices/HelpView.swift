@@ -566,7 +566,7 @@ private struct Keycap: View {
             .padding(.horizontal, GoKeys.tight)
             .background(GoKeys.control, in: RoundedRectangle(cornerRadius: GoKeys.radius))
             .overlay {
-                RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.line, lineWidth: 1)
+                RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.line, lineWidth: GoKeys.hairline)
             }
     }
 }

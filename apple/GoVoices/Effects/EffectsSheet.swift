@@ -385,7 +385,7 @@ private struct EffectFlow: View {
             }
             if let keyboard {
                 SendWiring(links: sent, middle: keyboard.midY)
-                    .opacity(lit.isEmpty ? 1 : Lines.faded)
+                    .opacity(lit.isEmpty ? 1 : GoKeys.faded)
             }
         }
     }
@@ -478,13 +478,10 @@ private struct Lines: View {
             arrows: all.arrows.filter { arrow in !lit.arrows.contains { $0 == arrow } }
         )
         ZStack {
-            draw(rest, across: across).opacity(dim ? Self.faded : 1)
+            draw(rest, across: across).opacity(dim ? GoKeys.faded : 1)
             draw(lit, across: across)
         }
     }
-
-    /// How far lines off the path picked fade.
-    static let faded = 0.3
 
     private func draw(_ drawing: Drawing, across: [(CGPoint, CGPoint)]) -> some View {
         let rounded = Corners.rounded(lines: bridged(drawing.lines, across: across), arrows: drawing.arrows)
@@ -677,7 +674,7 @@ enum Corners {
         }
     }
 
-    static var radius: CGFloat { GoKeys.s(12) }
+    static var radius: CGFloat { GoKeys.panelRadius }
 
     static func rounded(lines: [(CGPoint, CGPoint)], arrows: [(CGPoint, CGPoint)]) -> Rounded {
         var segments = lines.map { Segment(a: $0.0, b: $0.1, arrow: false) }
@@ -770,7 +767,7 @@ private struct PartBlock: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .opacity(part.muted ? EffectBlockButton.idle : 1)
+        .opacity(part.muted ? GoKeys.off : 1)
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(part.part): $0] }
         // Its effect: one of three, ticked.
         .contextMenu {
@@ -800,9 +797,6 @@ private struct EffectBlockButton: View {
     /// The other effects, to copy an effect to.
     let others: [EffectBlockView]
     let send: (Event) -> Void
-
-    /// How far a block that does nothing fades.
-    static let idle = 0.6
 
     static func key(_ block: EffectBlock) -> String {
         switch block {
@@ -855,7 +849,7 @@ private struct EffectBlockButton: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         // Faded less than a setting: its name and summary still read.
-        .opacity(block.on ? 1 : Self.idle)
+        .opacity(block.on ? 1 : GoKeys.off)
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(block.block): $0] }
         .contextMenu { menu }
         .help(tip(

@@ -54,7 +54,7 @@ struct VelocityCurve: Shape {
         if let image = cache[curve] { return image }
         let side: CGFloat = 16
         let drawing = VelocityCurve(curve: curve)
-            .stroke(.white, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            .stroke(GoKeys.selectedText, style: StrokeStyle(lineWidth: GoKeys.ring, lineCap: .round, lineJoin: .round))
             .padding(2)
             .frame(width: side, height: side)
         let renderer = ImageRenderer(content: drawing)

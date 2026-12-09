@@ -63,8 +63,8 @@ struct StepBars: View {
             }
             let line = y(from)
             ZStack(alignment: .topLeading) {
-                Rectangle().fill(GoKeys.dim.opacity(0.4))
-                    .frame(height: 1)
+                Rectangle().fill(GoKeys.dim.opacity(GoKeys.disabled))
+                    .frame(height: GoKeys.hairline)
                     .offset(y: min(line, size.height - 1))
                 ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
                     let tip = y(step.value)
@@ -180,6 +180,8 @@ struct WaveStepper: View {
 /// An envelope's shape: the points (0–1000 across and up) joined, and
 /// filled below.
 struct EnvelopeShape: View {
+    /// Its line in a card: heavier than a block's.
+    private static let framedLine: CGFloat = 2
     let points: [PointView]
     /// Its line; filled faintly below.
     var color = Pad.silver.base
@@ -208,8 +210,8 @@ struct EnvelopeShape: View {
                     path.closeSubpath()
                 }
                 // Filled in a card; a bare line in a block.
-                .fill(color.opacity(framed ? 0.15 : 0))
-                line.stroke(color, style: StrokeStyle(lineWidth: framed ? 2 : 1.5, lineJoin: .round))
+                .fill(color.opacity(framed ? GoKeys.wash : 0))
+                line.stroke(color, style: StrokeStyle(lineWidth: framed ? Self.framedLine : GoKeys.ring, lineJoin: .round))
             }
         }
         .padding(framed ? GoKeys.gap : 0)
@@ -490,6 +492,8 @@ private struct LayerLane: View {
 /// A range on an axis, as a part lane's band: drag an end, or the middle to
 /// move both; a tap picks. Its fades taper its ends.
 private struct RangeBand: View {
+    /// How dark the shade out of play is.
+    private static let shaded = 0.7
     let axis: KeyAxis
     let low: UInt8
     let high: UInt8
@@ -539,7 +543,7 @@ private struct RangeBand: View {
         let fadeFrom: CGFloat = x(Int(low) - Int(fadeLow), width: width)
         let fadeTo: CGFloat = x(Int(high) + 1 + Int(fadeHigh), width: width)
         // Its lane, so every range reads as its own.
-        RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.dim.opacity(0.15))
+        RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.dim.opacity(GoKeys.wash))
         Rectangle()
             .fill(LinearGradient(colors: [pad.base.opacity(0), pad.base], startPoint: .leading, endPoint: .trailing))
             .frame(width: max(from - fadeFrom, 0))
@@ -569,8 +573,8 @@ private struct RangeBand: View {
     private func shade(_ within: (low: Int, high: Int), width: CGFloat) -> some View {
         let left: CGFloat = x(within.low, width: width)
         let right: CGFloat = x(within.high + 1, width: width)
-        GoKeys.panel.opacity(0.7).frame(width: max(left, 0))
-        GoKeys.panel.opacity(0.7).frame(width: max(width - right, 0)).offset(x: right)
+        GoKeys.panel.opacity(Self.shaded).frame(width: max(left, 0))
+        GoKeys.panel.opacity(Self.shaded).frame(width: max(width - right, 0)).offset(x: right)
     }
 
     /// Drags an end or the band; a tap picks (a drag has picked already).

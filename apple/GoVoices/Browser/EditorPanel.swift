@@ -144,7 +144,7 @@ private struct ChangedList: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.change) { index, row in
                 if index > 0 {
-                    Rectangle().fill(GoKeys.panel).frame(height: 1)
+                    Rectangle().fill(GoKeys.panel).frame(height: GoKeys.hairline)
                 }
                 ChangedRow(row: row) { send(.resetChange(row.change)) }
             }

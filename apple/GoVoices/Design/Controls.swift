@@ -127,7 +127,7 @@ struct Knob: View {
                 .offset(y: -Self.size * 0.17)
                 .rotationEffect(.degrees(-135 + 270 * fraction))
         }
-        .padding(GoKeys.s(3))
+        .padding(GoKeys.joined)
         .background(Circle().fill(GoKeys.control))
     }
 

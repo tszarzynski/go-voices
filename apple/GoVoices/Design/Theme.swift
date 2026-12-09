@@ -23,11 +23,26 @@ enum GoKeys {
     static let dim = Color(hex: 0xA3A3A3) // small print and labels
     static let faint = Color(hex: 0x5E5E5E) // an unset star, the least there is
 
+    // One opacity scale: everything faded or tinted is one of these, or
+    // a named constant in the one component that uses it.
+    /// A tint behind: a graph's fill, a range's lane.
+    static let wash = 0.15
+    /// A diagram's rest, faded so the path picked leads.
+    static let faded = 0.3
     /// What's switched off or can't be used yet, faded by this.
     static let disabled = 0.4
-    /// What's off but still shown whole (an off layer's pad), faded by
-    /// this: less than what can't be used.
+    /// What's off but still shown whole (an off layer's pad, a muted
+    /// part, a block that does nothing), faded by this: less than what
+    /// can't be used.
     static let off = 0.55
+    /// A button held down.
+    static let pressed = 0.7
+
+    // Lines: every stroke is one of these.
+    /// A border, a divider: one point.
+    static let hairline: CGFloat = 1
+    /// A round button's ring, a dotted line, a curve: a little heavier.
+    static let ring: CGFloat = 1.5
 
     // A keyboard's keys: the ruler's white and black keys; the white is
     // also any range of keys that's played but not selected (a preset's
@@ -120,6 +135,8 @@ enum GoKeys {
     @MainActor static func lane(selected: Bool) -> CGFloat { selected ? row * 2 + gap : row }
     /// The corners of everything inside a panel: pads, fields, readouts.
     @MainActor static var radius: CGFloat { GoKeys.s(4) }
+    /// A panel's corners, and a diagram's rounded passages.
+    @MainActor static var panelRadius: CGFloat { GoKeys.s(12) }
     /// The tree's width: 220 points at Comfortable.
     @MainActor static var tree: CGFloat { GoKeys.s(244) }
     /// The sound list's narrowest.

@@ -129,13 +129,15 @@ private struct LanesDiagram: View {
 
 /// A short keyboard: three octaves of white keys, the black ones over them.
 private struct MiniKeys: View {
+    /// How bright its white keys are.
+    private static let whiteKey = 0.85
     var body: some View {
         Canvas { context, size in
             let whites = 21
             let key = size.width / CGFloat(whites)
             for n in 0..<whites {
                 let rect = CGRect(x: CGFloat(n) * key, y: 0, width: key - 1, height: size.height)
-                context.fill(Path(rect), with: .color(GoKeys.text.opacity(0.85)))
+                context.fill(Path(rect), with: .color(GoKeys.text.opacity(Self.whiteKey)))
                 // Black keys after C, D, F, G and A.
                 if [0, 1, 3, 4, 5].contains(n % 7) {
                     let black = CGRect(x: CGFloat(n + 1) * key - key * 0.3, y: 0, width: key * 0.6, height: size.height * 0.6)

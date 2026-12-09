@@ -8,7 +8,7 @@ import AppKit
 /// chevrons and frames, the settings' edge, and the outlines of Add part
 /// and the picked layer.
 enum Dotted {
-    static let width: CGFloat = 1.5
+    static let width = GoKeys.ring
     static var style: StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, dash: [0.1, 4]) }
     /// Every dotted thing is silver: lines, chevrons, frames, outlines.
     static var line: Color { Pad.silver.base }
@@ -30,7 +30,7 @@ extension View {
     /// rounded.
     func panel() -> some View {
         background(GoKeys.panel)
-            .clipShape(RoundedRectangle(cornerRadius: GoKeys.s(12)))
+            .clipShape(RoundedRectangle(cornerRadius: GoKeys.panelRadius))
     }
 
     /// A window's or sheet's ground, the same for each: dark, the accent
@@ -172,9 +172,9 @@ struct RoundButtonStyle: ButtonStyle {
             .background {
                 Circle().fill(on ? lit ?? pad.text : .clear)
                 // A fine ring, as the keyboard's.
-                Circle().strokeBorder(page && !on ? GoKeys.wineRing : lit ?? pad.text, lineWidth: 1.5)
+                Circle().strokeBorder(page && !on ? GoKeys.wineRing : lit ?? pad.text, lineWidth: GoKeys.ring)
             }
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? GoKeys.pressed : 1)
             .contentShape(Circle())
             .focusEffectDisabled()
     }
@@ -184,12 +184,15 @@ struct RoundButtonStyle: ButtonStyle {
 struct LedDot: View {
     let color: Color
 
+    /// How much its rim shows.
+    private static let rim = 0.5
+
     private var size: CGFloat { GoKeys.s(7) }
 
     var body: some View {
         // A light rim so it shows on the wine pads too.
         Circle().fill(color)
-            .overlay { Circle().strokeBorder(GoKeys.text.opacity(0.5), lineWidth: 1) }
+            .overlay { Circle().strokeBorder(GoKeys.text.opacity(Self.rim), lineWidth: GoKeys.hairline) }
             .frame(width: size, height: size)
     }
 }
@@ -228,7 +231,7 @@ struct FlatMenu<Content: View>: View {
             // Wide enough to read a value whole; as wide as its cell.
             .frame(minWidth: GoKeys.s(120), maxWidth: .infinity, minHeight: PadButtonStyle.height)
             .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
-            .overlay { RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.control, lineWidth: 1) }
+            .overlay { RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.control, lineWidth: GoKeys.hairline) }
             .contentShape(RoundedRectangle(cornerRadius: GoKeys.radius))
         }
         .menuStyle(.button)
@@ -365,7 +368,7 @@ struct IconButtonStyle: ButtonStyle {
             .foregroundStyle(color)
             .frame(width: GoKeys.target, height: height)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? GoKeys.pressed : 1)
             .focusEffectDisabled()
     }
 }

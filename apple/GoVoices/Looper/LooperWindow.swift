@@ -630,7 +630,7 @@ private struct ClipSlot: View {
                     fill
                 }
                 if cursor {
-                    RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.selectedText.opacity(0.25))
+                    RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.selectedText.opacity(Self.cursorTint))
                 }
                 label
             }
@@ -638,7 +638,7 @@ private struct ClipSlot: View {
                 if let clock, let (from, length) = line(clock) {
                     LoopLine(clock: clock, from: from, length: length, color: ink)
                     .padding(.horizontal, GoKeys.tight)
-                    .padding(.bottom, GoKeys.s(3))
+                    .padding(.bottom, Self.lineInset)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -708,6 +708,10 @@ private struct ClipSlot: View {
 
     /// How much brighter a heard clip's pad is.
     private static let glow = 0.15
+    /// Its line's distance from its foot.
+    @MainActor private static var lineInset: CGFloat { GoKeys.joined }
+    /// How much the cursor lightens the slot it's on.
+    private static let cursorTint = 0.25
     /// A loop: on a silver pad.
     private var silver: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) }
 
@@ -745,7 +749,7 @@ private struct ClipSlot: View {
             .padding(.horizontal, GoKeys.gap)
             .padding(.top, GoKeys.tight)
             // Room for its line under it.
-            .padding(.bottom, GoKeys.s(7))
+            .padding(.bottom, Self.lineInset + GoKeys.tight)
         }
     }
 
@@ -787,16 +791,19 @@ private struct ClipSlot: View {
 /// Its content shown on the beat and faint off it, while the P-6 plays.
 private struct Blink<Content: View>: View {
     let clock: ClockView?
+
+    /// How faint it is off the beat.
+    private static var offBeat: Double { 0.35 }
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         if let clock {
             TimelineView(.animation(minimumInterval: 1 / 15)) { timeline in
                 let beat = clock.beats(at: timeline.date)
-                content().opacity(beat - beat.rounded(.down) < 0.5 ? 1 : 0.35)
+                content().opacity(beat - beat.rounded(.down) < 0.5 ? 1 : Self.offBeat)
             }
         } else {
-            content().opacity(0.6)
+            content().opacity(GoKeys.off)
         }
     }
 }

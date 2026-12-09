@@ -133,14 +133,17 @@ struct RangeGrip {
 struct GripMarks: View {
     let color: Color
 
+    /// Each mark's width.
+    private static let mark: CGFloat = 2
+
     var body: some View {
         HStack {
-            Rectangle().fill(color).frame(width: 2)
+            Rectangle().fill(color).frame(width: Self.mark)
             Spacer(minLength: 0)
-            Rectangle().fill(color).frame(width: 2)
+            Rectangle().fill(color).frame(width: Self.mark)
         }
         .padding(.vertical, GoKeys.s(6))
-        .padding(.horizontal, GoKeys.s(3))
+        .padding(.horizontal, GoKeys.joined)
         .allowsHitTesting(false)
     }
 }

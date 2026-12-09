@@ -1,0 +1,145 @@
+# Design system
+
+The one reference for how Go:Voices looks. The code is in
+`apple/GoVoices/Design/`; this page says what's there and the rules for
+using it. Why each decision was made is in [the visual review](visual-review.md).
+
+**The rule:** a screen uses only what's here. A colour, size, opacity,
+line, symbol or word that repeats is a constant here; UI that repeats is a
+component here. A value used by one component only is a named constant in
+that component, with a line saying what it's for, never a bare number.
+
+## Tokens (`Theme.swift`, `GoKeys`)
+
+### Colour
+
+| Token | Use |
+|---|---|
+| `background` | The list, the looper's stage |
+| `panel` | The strips above and below it, cards |
+| `control`, `controlPressed` | Wells: knob faces, fields, quiet buttons |
+| `inset` | A readout or graph set into a card |
+| `line` | 1-point borders between controls |
+| `text`, `selectedText`, `dim`, `faint` | Text, from loudest to least |
+| `accent` | The red: the body, recording, a destructive or warning state |
+| `wineRing` | A round button's ring on the page (the looper's tracks) |
+| `green`, `amber`, `red` | LEDs, the favourite star |
+
+Each colour has one meaning:
+
+- **Silver** picks out what's chosen or playing.
+- **Lit (orange)** is the one selected thing: the part, the layer, the track.
+- **Wine** is the keyboard's own colour for its pads and buttons: effect
+  blocks, the looper's round buttons and names, Stop Clips.
+- **Red** (`accent`) is recording, or something that warns.
+
+Colours are written only in `Theme.swift` and `Pads.swift`.
+
+### Pads (`Pads.swift`)
+
+`Pad` is a dotted finish: `silver`, `wine`, `lit`, `litDark` (the Dark
+look's lit) and `unlit` (a pad not lit, as the Loop Mix pads when dark).
+Each finish has its own `base`, `text` and `dim`, so text on a pad is always
+`pad.text` or `pad.dim`. `PadFill(pad:)` draws one, and `Pad.picked(_:)`
+gives lit when picked and silver when not.
+
+### Spacing
+
+One scale. Every gap and inset is one of these:
+
+| Token | Points | Use |
+|---|---|---|
+| `joined` | 3 | Pads joined in a group; a line's inset |
+| `tight` | 4 | An icon to its text; a heading to its hint |
+| `gap` | 8 | Between controls in a row; inside wells and cards |
+| `page` | 12 | Every panel's edge; a heading to what it heads |
+| `section` | 24 | Between sections and groups |
+| `frame` | 10 | The red between panels |
+
+Sizes: `row` (32), `cell` (70), `target` (24), `lane(selected:)`,
+`settingsHeight` (every settings card's minimum, so cards side by side
+match). Every size goes through `s(_:)` and every text size through `t(_:)`,
+so the Compact and Comfortable text sizes scale everything.
+
+### Corners
+
+- `radius` (4) is used for everything inside a panel.
+- `panelRadius` (12) is used for a panel, and for a diagram's rounded passages.
+
+### Opacity
+
+| Token | Value | Use |
+|---|---|---|
+| `wash` | 0.15 | A tint behind: a graph's fill, a range's lane |
+| `faded` | 0.3 | A diagram's rest, so the path picked leads |
+| `disabled` | 0.4 | What can't be used yet |
+| `off` | 0.55 | What's off but shown whole: an off layer, a muted part, a block that does nothing |
+| `pressed` | 0.7 | A button held down |
+
+### Lines
+
+| Token | Use |
+|---|---|
+| `hairline` (1) | Borders and dividers |
+| `ring` (1.5) | Round buttons' rings, dotted lines, curves |
+
+Dotted lines (`Dotted`) are always silver. A diagram highlights by fading
+the rest, never by a solid or thicker line.
+
+### Text (`GoKeysText`, `.goKeys(_:color:)`)
+
+| Role | Use |
+|---|---|
+| `display` | A window's large title (P-6) |
+| `part` | A part's name, large |
+| `title` | A sheet's title |
+| `heading` | A card's heading |
+| `row` | A list row |
+| `name` | A name in a lane or card |
+| `button` | Button text |
+| `label` | An upper-case label |
+| `detail` | Small print in words: a category, a state |
+| `readout` | Values and numbers, monospaced |
+| `tick` | Note names on a drawn keyboard |
+
+Icons use `GoKeysIcon` (`round`, `control`, `inline`, `mark`). Symbols come
+from `Symbol` and words from `Wording`, never as inline strings.
+
+## Components
+
+| Component | Use |
+|---|---|
+| `PadButtonStyle` | The keyboard's pad buttons: a choice, a switch (lit while on) |
+| `QuietButtonStyle` | A secondary action on a well: Reset, the scene buttons |
+| `RoundButtonStyle` | A round icon button: the selected lane's switches; the looper's track buttons (`page`) |
+| `IconButtonStyle`, `LaneButton` | A bare icon on a lane; round on the selected lane |
+| `StarButton`, `LedDot`, `StatusLine` | Favourite, a status LED, a device's state |
+| `FlatMenu`, `MenuChoice`, `MenuToggle` | Menus and right-click items |
+| `Knob`, `ChoiceCell`, `ControlGrid`, `CellLabel` | Settings controls in a card |
+| `Card`, `CardRow`, `Well`, `Rows` | Cards and their wells (`minHeight: GoKeys.settingsHeight`) |
+| `WindowHeader`, `SheetHeader`, `WindowCard`, `.stage(inset:)` | Every window's header and layout, the same in each but the main one |
+| `PartHeading` | A part's "[n] Sound Category", everywhere a part is named |
+| `SearchBox`, `EmptyMessage`, `Note`, `EditedMark` | Search, an empty state, a footnote, an edited value |
+| `DottedOutline`, `.settingsRule()` | The dotted outline; the vertical dotted rule beside settings panels |
+| `PadFill`, `MiniZones` | A pad's finish; a preset's zones drawn small |
+| `Scroller` | Every scroll view, so scroll bars change in one place |
+| `.goKeysWindow(on:)`, `.panel()` | A window's ground; a panel set into the body |
+
+## Rules
+
+- **One lit thing.** Only the selection is lit (orange). Everything else
+  that's on is silver.
+- **Part numbers are always `[n]`,** in square brackets, never in rings or
+  badges.
+- **Settings cards share one minimum height** (`GoKeys.settingsHeight`).
+  Cards side by side always match.
+- **No borders and no amber in pictures.** Diagrams use fills, and pick out
+  with silver.
+- **Repeated live information is fine.** A row's own state shown on every
+  row isn't noise.
+- **Faded on a lit pad is muddy.** Something that's selected stays at full
+  strength, even when it's muted.
+- **Round buttons** follow the keyboard's panel. On the page they're a wine
+  ring around a cream symbol, filled cream while on. Record fills red while
+  it records. When disabled, only the symbol fades, so a row's rings stay
+  even.

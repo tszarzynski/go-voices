@@ -63,7 +63,7 @@ struct SearchBox<Trailing: View>: View {
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .overlay {
             RoundedRectangle(cornerRadius: GoKeys.radius)
-                .strokeBorder(focused.wrappedValue ? Pad.silver.base : GoKeys.control, lineWidth: 1)
+                .strokeBorder(focused.wrappedValue ? Pad.silver.base : GoKeys.control, lineWidth: GoKeys.hairline)
         }
     }
 }
@@ -135,7 +135,7 @@ struct Rows<Content: View>: View {
         Group(subviews: content) { rows in
             ForEach(rows) { row in
                 if row.id != rows.first?.id {
-                    Rectangle().fill(GoKeys.panel).frame(height: 1)
+                    Rectangle().fill(GoKeys.panel).frame(height: GoKeys.hairline)
                 }
                 row
             }
