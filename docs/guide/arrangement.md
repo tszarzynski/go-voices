@@ -15,7 +15,7 @@ Drag either end of a lane to change its range, or drag its middle to move it. Pa
 - **Select** a part with ⌘1 to ⌘7, or by clicking its lane.
 - **Mute** a part with the speaker on its lane (⌥⌘1 to ⌥⌘7).
 - **Solo** a part with the headphones on its lane, when there's more than one part. The others fade until you click again. A muted part plays while it's soloed, and is muted again when the solo ends. Solo silences parts played from MIDI too.
-- **Play a part from MIDI only** with the plug on its lane. The keys stop playing it, and only MIDI on its channel does (part 2 on channel 2), so Live can play a beat on one part while you play the others. Arming its track in the Looper gives it back to the keys, so you hear it and record it, and MIDI still plays it; disarm and it's MIDI only again. The keys always play at least one part. Each part uses its own share of the keyboard's voices, so many layered parts can run out of notes on big chords.
+- **Play a part from MIDI only** with the plug on its lane. The keys stop playing it, and only MIDI on its channel does (part 2 on channel 2), so Live can play a beat on one part while you play the others. While a track is armed in the Looper, the keys play only its part, MIDI-only or not, so you hear and record it on its own; disarm it and every part plays as its plug says. The keys always play at least one part. Each part uses its own share of the keyboard's voices, so many layered parts can run out of notes on big chords.
 
 ## Pick and edit
 

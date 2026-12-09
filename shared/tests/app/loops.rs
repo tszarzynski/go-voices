@@ -671,76 +671,89 @@ fn arm(shell: &mut Shell, track: u8) {
     shell.send(Event::Loop(LoopEvent::Arm { track, add: false }));
 }
 
+/// Over note 0 alone, which no key reaches.
+const OFF_THE_KEYS: Zone = Zone {
+    low: 0,
+    high: 0,
+    ..Zone::FULL
+};
+
+/// Whether these zones went to the GO:KEYS, part 1's first.
+fn zones_sent(shell: &Shell, zones: &[Zone]) -> bool {
+    let bytes: Vec<u8> = (1..)
+        .zip(zones)
+        .flat_map(|(part, &zone)| go_keys::zone(part, zone))
+        .collect();
+    contains(&sent_to(shell, "go"), &bytes)
+}
+
 #[test]
-fn arming_a_midi_only_parts_track_gives_it_the_keys_till_its_disarmed() {
+fn a_track_armed_for_the_keys_has_them_to_itself_till_its_disarmed() {
     let mut shell = with_a_midi_only_part(&["go"]);
-    let keys = |shell: &Shell| {
-        let zone = &shell.view().layout.zones[1];
-        Zone {
-            low: zone.low,
-            high: zone.high,
-            ..Zone::FULL
-        }
-    };
     shell.sent.clear();
     arm(&mut shell, 1);
-    assert_eq!(midi_only(&shell), [false, false], "heard and recorded");
-    assert!(contains(
+    assert!(
+        zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]),
+        "part 2 alone"
+    );
+    assert_eq!(midi_only(&shell), [false, true], "MIDI only as it was");
+
+    shell.sent.clear();
+    arm(&mut shell, 1);
+    assert!(zones_sent(&shell, &[Zone::FULL, OFF_THE_KEYS]), "as before");
+}
+
+#[test]
+fn arming_a_part_the_keys_play_takes_the_others_off_them() {
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::AddPart);
+    shell.sent.clear();
+    arm(&mut shell, 0);
+    assert!(zones_sent(&shell, &[Zone::FULL, OFF_THE_KEYS]));
+    // Armed already: nothing more to send.
+    shell.sent.clear();
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    assert!(!contains(
         &sent_to(&shell, "go"),
-        &go_keys::zone(2, keys(&shell))
+        &go_keys::zone(1, Zone::FULL)
     ));
-    // Kept as it was, should the app close while it's armed.
-    let saved = shell.saved.clone().unwrap().setup;
-    assert!(saved.parts[1].midi_only);
+}
 
+#[test]
+fn midi_only_set_while_armed_waits_for_the_arm_to_end() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    arm(&mut shell, 1);
+    shell.send(Event::MidiOnlyPart(1));
+    shell.send(Event::MidiOnlyPart(0));
+    assert_eq!(midi_only(&shell), [true, false]);
+    shell.sent.clear();
+    shell.send(Event::MidiOnlyPart(0));
+    shell.send(Event::MidiOnlyPart(0));
+    assert!(
+        zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]),
+        "still armed"
+    );
     shell.sent.clear();
     arm(&mut shell, 1);
-    assert_eq!(midi_only(&shell), [false, true], "back to MIDI only");
-    let note_0 = Zone {
-        low: 0,
-        high: 0,
-        ..Zone::FULL
-    };
-    assert!(contains(&sent_to(&shell, "go"), &go_keys::zone(2, note_0)));
+    // As set already: nothing to send.
+    assert!(!contains(
+        &sent_to(&shell, "go"),
+        &go_keys::zone(1, Zone::FULL)
+    ));
+    assert_eq!(midi_only(&shell), [true, false]);
 }
 
 #[test]
-fn midi_only_set_while_armed_is_the_persons_and_stays() {
-    let mut shell = with_a_midi_only_part(&["go"]);
-    arm(&mut shell, 1);
-    shell.send(Event::MidiOnlyPart(1));
-    assert_eq!(midi_only(&shell), [false, true]);
-    shell.send(Event::MidiOnlyPart(1));
-    arm(&mut shell, 1);
-    assert_eq!(midi_only(&shell), [false, false], "switched off by hand");
-}
-
-#[test]
-fn a_part_played_by_the_keys_stays_so_when_its_track_is_disarmed() {
-    let mut shell = with_a_midi_only_part(&["go"]);
-    arm(&mut shell, 0);
-    arm(&mut shell, 0);
-    assert_eq!(midi_only(&shell), [false, true]);
-}
-
-#[test]
-fn a_track_armed_for_the_p6_leaves_midi_only_as_it_is() {
+fn a_track_with_no_part_or_armed_for_the_p6_leaves_the_keys_as_they_are() {
     let mut shell = with_a_midi_only_part(&["go", "p6"]);
+    shell.sent.clear();
     arm(&mut shell, 1);
-    assert_eq!(midi_only(&shell), [false, true]);
-    // The P-6 gone, the track records the keys: they play it.
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 5,
+        add: true,
+    }));
+    assert!(!zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]));
+    // The P-6 gone, track 2 records the keys: they're its.
     shell.list(&["go"]);
-    assert_eq!(midi_only(&shell), [false, false]);
-}
-
-#[test]
-fn a_part_lent_the_keys_isnt_one_the_keys_play_so_it_always_goes_back() {
-    let mut shell = with_a_midi_only_part(&["go"]);
-    arm(&mut shell, 1);
-    // Part 1 is the only part the keys play of its own.
-    assert!(!shell.view().layout.zones[0].can_midi_only);
-    shell.send(Event::MidiOnlyPart(0));
-    assert_eq!(midi_only(&shell), [false, false]);
-    arm(&mut shell, 1);
-    assert_eq!(midi_only(&shell), [false, true]);
+    assert!(zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]));
 }

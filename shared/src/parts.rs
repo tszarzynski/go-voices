@@ -92,15 +92,12 @@ impl Part {
         self.high = 127;
     }
 
-    /// Its zone: on, its keys and its octave shift. Played only from MIDI,
-    /// on over note 0 alone, which no key reaches: switched off, the keys
-    /// may play part 1 anyway (heard, 4 December 2026).
-    fn zone(&self) -> Zone {
-        let (low, high) = if self.midi_only {
-            (0, 0)
-        } else {
-            (self.low, self.high)
-        };
+    /// Its zone: on, its keys and its octave shift. Off the keys (played
+    /// only from MIDI), on over note 0 alone, which no key reaches:
+    /// switched off, the keys may play part 1 anyway (heard, 4 December
+    /// 2026).
+    fn zone(&self, keys: bool) -> Zone {
+        let (low, high) = if keys { (self.low, self.high) } else { (0, 0) };
         Zone {
             on: true,
             low,
@@ -254,14 +251,13 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
 }
 
 /// Whether part `index` can be played only from MIDI: another part is
-/// played from the keys, of its own (not lent them by a Looper arm, as
-/// it's MIDI-only again when that ends).
+/// played from the keys.
 pub fn can_midi_only(model: &Model, index: usize) -> bool {
     model
         .parts
         .iter()
         .enumerate()
-        .any(|(at, part)| at != index && !part.midi_only && model.lent_keys & 1 << at == 0)
+        .any(|(at, part)| at != index && !part.midi_only)
 }
 
 /// Plays part `index` only from MIDI, or from the keys again. False if
@@ -312,13 +308,26 @@ pub fn set_keys(model: &mut Model, index: usize, low: u8, high: u8) -> bool {
     changed
 }
 
-/// Which keys each part plays.
+/// Which keys each part plays: none for a part played only from MIDI.
+/// While a Looper track is armed for the keys, they play its part alone,
+/// to be heard and recorded on its own; MIDI-only is as set, for after.
 pub fn zones(model: &Model) -> Vec<u8> {
+    let looper = &model.looper;
+    let armed: Vec<usize> = (0..model.parts.len())
+        .filter(|&index| looper.armed(index) && looper.records_keys(index))
+        .collect();
     model
         .parts
         .iter()
         .enumerate()
-        .flat_map(|(index, part)| go_keys::zone(number(index), part.zone()))
+        .flat_map(|(index, part)| {
+            let keys = if armed.is_empty() {
+                !part.midi_only
+            } else {
+                armed.contains(&index)
+            };
+            go_keys::zone(number(index), part.zone(keys))
+        })
         .collect()
 }
 

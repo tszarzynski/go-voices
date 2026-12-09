@@ -21,10 +21,6 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
 pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
     // A solo ends on the part it's on, before parts move.
     let mut bytes = layers::end_solo(model);
-    // Parts lent the keys by an arm are MIDI-only again before parts move.
-    if matches!(event, Event::StartLayout(_) | Event::RemovePart(_)) {
-        loops::take_keys_back(model);
-    }
     match *event {
         Event::StartLayout(layout) => {
             parts::start(model, layout);
@@ -438,10 +434,6 @@ pub(super) fn midi_only_part(model: &mut Model, index: usize) -> Command<Effect,
     if !parts::toggle_midi_only(model, index) {
         return Command::done();
     }
-    // Set by hand: the person's, not put back when the arm ends.
-    if index < u8::BITS as usize {
-        model.lent_keys &= !(1 << index);
-    }
     commit(model, parts::zones(model))
 }
 
@@ -779,8 +771,6 @@ fn new_preset(model: &mut Model, sound: Option<usize>) -> Command<Effect, Event>
 fn replace(model: &mut Model, setup: &Setup) -> Vec<u8> {
     // A solo ends on the sound it's on, before that sound goes.
     let bytes = layers::end_solo(model);
-    // Each part MIDI-only as kept: none lent the keys.
-    model.lent_keys = 0;
     settings::apply(model, setup);
     loops::load(model, &setup.song);
     bytes

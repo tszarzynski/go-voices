@@ -424,14 +424,12 @@ pub(crate) fn setup(model: &Model) -> Setup {
         parts: model
             .parts
             .iter()
-            .enumerate()
-            .map(|(index, part)| PartSetup {
+            .map(|part| PartSetup {
                 sound: key_of(part.sound),
                 low: part.low,
                 high: part.high,
                 muted: part.muted,
-                // As it was before an arm lent it the keys.
-                midi_only: part.midi_only || model.lent_keys & 1 << index != 0,
+                midi_only: part.midi_only,
                 edits: part::to_list(&part.edits),
                 layers: part
                     .layers
