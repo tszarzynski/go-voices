@@ -584,8 +584,9 @@ private struct TrackLane: View, Equatable {
 }
 
 /// A clip slot, a pad as the keyboard's Loop Mix pads on its panel:
-/// empty, unlit; a loop, the GO:KEYS' silver pad with its name and
-/// length; playing, brighter, with its line going round; recording, red. Waiting
+/// empty, unlit; a loop, a wine pad with its name and length; playing,
+/// silver, with its line going round (wine off, silver on, as every pad
+/// button); recording, red. Waiting
 /// for the bar (queued, armed) it blinks with the beat. Right-click to
 /// delete it.
 private struct ClipSlot: View {
@@ -688,22 +689,22 @@ private struct ClipSlot: View {
         switch clip.state {
         // Empty, barely there: a clip stands out from it.
         case .empty: PadFill(pad: .unlit)
-        case .stopped, .queued: PadFill(pad: .silver)
-        // Heard: lit up, as the keyboard's pad does.
-        case .playing, .ending: PadFill(pad: .silver).brightness(ready ? 0 : Self.glow)
+        case .stopped, .queued: PadFill(pad: .wine)
+        // Heard: on, silver; waiting for the P-6 to start, still wine.
+        case .playing, .ending: PadFill(pad: ready ? .wine : .silver)
         case .armed, .recording: RoundedRectangle(cornerRadius: GoKeys.radius).fill(GoKeys.accent)
         }
     }
 
-    /// A loop: on a silver pad.
-    private var silver: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) }
-    /// How much a playing clip's pad lights up.
-    private static let glow = 0.15
+    /// Playing, heard: on a silver pad.
+    private var silver: Bool { [.playing, .ending].contains(clip.state) && !ready }
+    /// A loop not heard: on a wine pad.
+    private var wine: Bool { [.stopped, .queued, .playing, .ending].contains(clip.state) && !silver }
 
     /// Its words, line and marks: dark on silver, light otherwise.
     private var ink: Color { silver ? Pad.silver.text : GoKeys.text }
     /// Its length, under a name: dim on its fill.
-    private var dimInk: Color { silver ? Pad.silver.dim : GoKeys.dim }
+    private var dimInk: Color { silver ? Pad.silver.dim : wine ? Pad.wine.dim : GoKeys.dim }
 
     /// Its name, or its length.
     private var title: String { clip.name.isEmpty ? Wording.bars(Int(clip.bars)) : clip.name }
