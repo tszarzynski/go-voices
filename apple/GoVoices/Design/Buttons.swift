@@ -148,9 +148,8 @@ struct QuietButtonStyle: ButtonStyle {
 /// A round icon button drawn on a pad, as printed on a display: the
 /// selected lane's Mute, Solo, MIDI Only, Edit, and the looper's Arm,
 /// Record, Capture, Overdub, Stop. An outline in the pad's text colour;
-/// `on`, filled with it. `page`, on the page as the keyboard's panel
-/// buttons: a red ring round a white symbol; `on`, filled red, as Loop Mix
-/// lit.
+/// `on`, filled with it. `page`, on the page: a ring of the pad's colour,
+/// its symbol dim, until it's on.
 struct RoundButtonStyle: ButtonStyle {
     let pad: Pad
     var on = false
@@ -161,17 +160,12 @@ struct RoundButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .icon(.round)
-            .foregroundStyle(page ? GoKeys.text : on ? pad.base : pad.text)
+            .foregroundStyle(on ? pad.base : page ? pad.dim : pad.text)
             .frame(width: size, height: size)
             .background {
-                if page {
-                    Circle().fill(on ? GoKeys.accent : .clear)
-                    Circle().strokeBorder(GoKeys.accent, lineWidth: 2)
-                } else {
-                    Circle().fill(on ? pad.text : .clear)
-                    // A fine ring, as the keyboard's.
-                    Circle().strokeBorder(pad.text, lineWidth: 1.5)
-                }
+                Circle().fill(on ? pad.text : .clear)
+                // A fine ring, as the keyboard's.
+                Circle().strokeBorder(page && !on ? pad.base : pad.text, lineWidth: 1.5)
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Circle())
@@ -372,7 +366,7 @@ struct IconButtonStyle: ButtonStyle {
 /// A lane's switch or action as an icon: round on the selected lane, bare
 /// on the others'; lit while `on`. The parts' Mute, Solo and MIDI Only;
 /// the tracks' Arm, Record, Capture, Overdub, Stop and Mute (round, on
-/// the page: red rings).
+/// the page: wine rings).
 struct LaneButton: View {
     let symbol: String
     /// The lane it's on; none, on the page (the looper's tracks).
