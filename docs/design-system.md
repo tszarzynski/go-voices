@@ -127,13 +127,14 @@ its scene.
 
 | Component | Use |
 |---|---|
-| `PadButtonStyle` | The keyboard's pad buttons: a choice, a switch (lit while on) |
-| `QuietButtonStyle` | A secondary action on a well: Reset, the scene buttons |
+| `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action (the scenes, Stop Clips), a choice or a switch (silver while on), as the keyboard's pads |
+| `QuietButtonStyle` | Getting about, nothing more: tabs, opening a window, Help, About, Done, scanning |
 | `RoundButtonStyle` | A round icon button: the selected lane's switches; the looper's track buttons (`page`) |
 | `IconButtonStyle`, `LaneButton` | A bare icon on a lane; round on the selected lane |
 | `StarButton`, `LedDot`, `StatusLine` | Favourite, a status LED, a device's state |
 | `FlatMenu`, `MenuChoice`, `MenuToggle` | Menus and right-click items |
 | `Knob`, `ChoiceCell`, `ControlGrid`, `CellLabel` | Settings controls in a card |
+| `PadStepper` | − value + on pads: an octave, the P-6's timing |
 | `Card`, `CardRow`, `Well`, `Rows` | Cards and their wells (`minHeight: GoKeys.settingsHeight`) |
 | `WindowHeader`, `SheetHeader`, `WindowCard`, `.stage(inset:)` | Every window's header and layout, the same in each but the main one |
 | `PartHeading` | A part's "[n] Sound Category", everywhere a part is named |
@@ -145,6 +146,8 @@ its scene.
 
 ## Rules
 
+- **Pads change things; quiet buttons get you about.** No popovers and
+  no system steppers: settings live in a card, in a window or sheet.
 - **One lit thing.** Only the selection is lit (orange). Everything else
   that's on is silver.
 - **Part numbers are always `[n]`,** in square brackets, never in rings or

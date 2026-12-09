@@ -120,13 +120,13 @@ struct PadFace: ViewModifier {
     }
 }
 
-/// A quiet button, for what's pressed often while playing (scenes,
-/// launch quantise) and for switching what's shown (tabs, wiring): a
-/// grey well with its words as they are, not in caps; silver when `on`.
-/// Pads stay for what changes the sound or the song, or saves it.
+/// A quiet button, for getting about: switching what's shown (tabs),
+/// opening a window, Help, About, Done, scanning. A grey well with its
+/// words as they are, not in caps; silver when `on`. What changes the
+/// sound or the song, or saves it, is a pad.
 struct QuietButtonStyle: ButtonStyle {
     var on = false
-    /// Shorter, as a row of scenes.
+    /// Shorter: in a toolbar.
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -348,10 +348,9 @@ extension View {
 }
 
 /// A bare icon button: the symbol alone on a lane-high target, lit while
-/// `on`, dim off. A lane's Mute, Solo, Arm, Record and Stop; a card's
-/// power; Back; Timing. On a pad (a lane, a card), in its colours; on
-/// the page (`pad` nil), in the page's. `tint` overrides both: the accent
-/// of an armed track.
+/// `on`, dim off. A lane's Mute, Solo and MIDI Only; a card's power;
+/// Back. On a pad (a lane, a card), in its colours; on the page (`pad`
+/// nil), in the page's.
 struct IconButtonStyle: ButtonStyle {
     var pad: Pad?
     var on = false

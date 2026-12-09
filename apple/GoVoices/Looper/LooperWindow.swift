@@ -175,10 +175,6 @@ private struct LooperHeader: View, Equatable {
             granular
         } trailing: {
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
-            Button { timing.toggle() } label: { Image(systemName: Symbol.settings) }
-                .buttonStyle(IconButtonStyle(on: timing))
-                .help(tip("Timing: the Bluetooth delays, set once by ear.", "\(Wording.tap) to set them."))
-                .popover(isPresented: $timing, arrowEdge: .bottom) { timingSheet.padding(GoKeys.page) }
         }
     }
 
@@ -194,35 +190,6 @@ private struct LooperHeader: View, Equatable {
                 on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
                 looper.connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Selecting a track switches it off." : "Connect the P-6 first."
             ))
-    }
-
-    /// Shown with the timing button.
-    @State private var timing = false
-
-    /// The Bluetooth delays, each set by ear.
-    private var timingSheet: some View {
-        VStack(alignment: .leading, spacing: GoKeys.gap) {
-            CellLabel(text: "Timing")
-            Stepper(
-                onIncrement: { send(.loop(.setDelay(looper.delayMs &+ 1))) },
-                onDecrement: { send(.loop(.setDelay(looper.delayMs > 0 ? looper.delayMs - 1 : 0))) }
-            ) {
-                Text("Loops play \(looper.delayMs) ms early").goKeys(.readout, color: GoKeys.text)
-            }
-            .fixedSize()
-            .help(tip("How early loop notes go, for the Bluetooth delay.", "Raise it if loops lag the P-6, lower it if they rush."))
-            Stepper(
-                onIncrement: { send(.loop(.setInputDelay(looper.inputDelayMs &+ 1))) },
-                onDecrement: { send(.loop(.setInputDelay(looper.inputDelayMs > 0 ? looper.inputDelayMs - 1 : 0))) }
-            ) {
-                Text("Keys record \(looper.inputDelayMs) ms earlier").goKeys(.readout, color: GoKeys.text)
-            }
-            .fixedSize()
-            .help(tip(
-                "How late the GO:KEYS' notes come: parts recording the keys are recorded that much earlier.",
-                "Raise it if what you record from the keys plays back late, lower it if early."
-            ))
-        }
     }
 
     private var transport: String {
@@ -245,7 +212,7 @@ private struct Quantise: View {
                 ForEach(choices, id: \.self) { value in
                     // In bars, of four beats.
                     Button(value < 4 ? "½ bar" : Wording.bars(Int(value / 4))) { set(value) }
-                        .buttonStyle(QuietButtonStyle(on: beats == value, compact: true))
+                        .buttonStyle(PadButtonStyle(on: beats == value, size: .compact, choice: true))
                         .accessibilityAddTraits(beats == value ? .isSelected : [])
                 }
             }
@@ -331,6 +298,9 @@ private struct SceneRow: View, Equatable {
 
     nonisolated static func == (a: Self, b: Self) -> Bool { a.names == b.names }
 
+    /// How far a scene's name shrinks to fit.
+    private static let shrink = 0.75
+
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             // Against the buttons it names, not over the tracks' names.
@@ -343,9 +313,12 @@ private struct SceneRow: View, Equatable {
                             Image(systemName: Symbol.play).icon(.mark)
                             Text(title.isEmpty ? "\(scene + 1)" : title)
                         }
+                        // A long name shrinks a little before it's cut.
+                        .minimumScaleFactor(Self.shrink)
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(QuietButtonStyle(compact: true))
+                    // A pad, as Stop Clips: launching changes the song.
+                    .buttonStyle(PadButtonStyle(size: .compact))
                     .contextMenu {
                         Button(Wording.Item.rename) {
                             name = title
@@ -746,7 +719,7 @@ private struct ClipSlot: View {
                 Spacer(minLength: 0)
                 if clip.state != .armed { position }
             }
-            .padding(.horizontal, GoKeys.gap)
+            .padding(.horizontal, GoKeys.tight)
             .padding(.top, GoKeys.tight)
             // Room for its line under it.
             .padding(.bottom, Self.lineInset + GoKeys.tight)

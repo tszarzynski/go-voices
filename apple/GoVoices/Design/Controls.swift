@@ -296,18 +296,36 @@ struct ChoiceCell: View {
             guard let at, control.choices.indices.contains(at + by) else { return nil }
             return control.choices[at + by]
         }
-        return HStack(spacing: GoKeys.gap) {
-            Button("−") { next(-1).map { set($0.value) } }
-                .buttonStyle(PadButtonStyle())
-                .disabled(next(-1) == nil)
-            Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
-                .frame(minWidth: GoKeys.s(24))
-            Button("+") { next(1).map { set($0.value) } }
-                .buttonStyle(PadButtonStyle())
-                .disabled(next(1) == nil)
-        }
+        return PadStepper(
+            text: control.text, edited: control.edited,
+            down: next(-1).map { choice in { set(choice.value) } },
+            up: next(1).map { choice in { set(choice.value) } }
+        )
         .help(control.tooltip("\(Wording.tap) − or + to step it."))
         .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
+    }
+}
+
+/// − and + either side of a value, as the keyboard's own buttons step
+/// one: an octave; the P-6's timing. A step there's no room for is off.
+struct PadStepper: View {
+    let text: String
+    /// Set away from where it starts: full strength; else dim.
+    var edited = true
+    let down: (() -> Void)?
+    let up: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Button("−") { down?() }
+                .buttonStyle(PadButtonStyle())
+                .disabled(down == nil)
+            Text(text).goKeys(.readout, color: edited ? GoKeys.text : GoKeys.dim)
+                .frame(minWidth: GoKeys.s(24))
+            Button("+") { up?() }
+                .buttonStyle(PadButtonStyle())
+                .disabled(up == nil)
+        }
     }
 }
 

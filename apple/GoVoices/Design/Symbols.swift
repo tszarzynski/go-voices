@@ -25,6 +25,8 @@ enum Symbol {
     static let keyboardEffect = "dial.medium"
     /// The tempo.
     static let tempo = "metronome"
+    /// The P-6's timing with the GO:KEYS, over Bluetooth.
+    static let timing = "timer"
     /// Connecting a keyboard.
     static let connect = "link"
     /// The keyboard's output.
@@ -47,7 +49,7 @@ enum Symbol {
     static let once = "1.circle"
     /// Add: a part.
     static let add = "plus"
-    /// Settings to open: the looper's timing.
+    /// Settings: Help's topic on editing a part.
     static let settings = "slider.horizontal.3"
     /// Put back: a changed setting.
     static let reset = "arrow.uturn.backward"

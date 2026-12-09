@@ -171,7 +171,7 @@ Today each window has its own habits. The most visible differences:
 | Red only for live or changed | **Not done.** Looper Arm and Record icons still turn red on a grey row. |
 | Text tokens (lane name size, three icon sizes) | **Not done** |
 | P-6 shown like the GO:KEYS status | **Not done** |
-| Timing: popover and system steppers | **Not done** |
+| Timing: popover and system steppers | **Done** (9 December): in Keyboard Settings, P-6 Timing, with the app's − value + pads |
 | Effects menu names (Reset … Settings vs Reset …; Effect / No effect) | **Not done** |
 
 So most of the first pass is still open. Only its three decisions were built.
@@ -416,3 +416,12 @@ Each thing below is written once; a change to it shows everywhere.
 | `DottedOutline(radius:)`, `Dotted`, `FlowArrow` | every dotted outline, line and arrow |
 | `TargetTable` | the red pad's targets and a route's |
 | `Symbol`, `Wording`, `GoKeysText`, `GoKeysIcon`, `GoKeys` sizes | every symbol, word, text style, icon size and size |
+
+## The Looper on the system (seventh pass, 9 December 2026)
+
+The first pass let quiet buttons stand in for "frequent, low-stakes" ones. That's undone: quiet is for getting about only.
+
+- The scene buttons are compact pads, the same as Stop Clips beside them, because launching changes the song.
+- Launch ½ / 1 / 2 bars is a pad choice, as Granular is.
+- Timing has left the header for Keyboard Settings (P-6 Timing), using `PadStepper`. That removes the app's only popover, its only system steppers and the header's one-off icon button.
+- Clip labels are inset `tight`, so "2 bars" fits at the tool windows' least width.

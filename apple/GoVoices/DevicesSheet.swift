@@ -28,6 +28,7 @@ struct DevicesSheet: View {
                     }
                     keyboards
                     playing
+                    timing
                     ControlGrid(groups: view.keyboard ?? [], icon: { group in
                         group.controls.contains { $0.setting == .part(.tempo) } ? Symbol.tempo : Symbol.keyboardEffect
                     }, send: send)
@@ -106,6 +107,31 @@ struct DevicesSheet: View {
             }
         }
     }
+
+    /// The P-6's timing with the GO:KEYS over Bluetooth, each delay set
+    /// once by ear, as the tempo is.
+    private var timing: some View {
+        let looper = view.looper
+        return Card(title: "P-6 Timing", icon: Symbol.timing) {
+            Rows {
+                CardRow(title: "Loops play early", hint: "For the Bluetooth delay: raise it if loops lag the P-6, lower it if they rush.") {
+                    PadStepper(
+                        text: "\(looper.delayMs) ms",
+                        down: looper.delayMs > 0 ? { send(.loop(.setDelay(looper.delayMs - 1))) } : nil,
+                        up: looper.delayMs < .max ? { send(.loop(.setDelay(looper.delayMs + 1))) } : nil
+                    )
+                }
+                CardRow(title: "Keys record earlier", hint: "How late the GO:KEYS' notes come: raise it if what you record from the keys plays back late, lower it if early.") {
+                    PadStepper(
+                        text: "\(looper.inputDelayMs) ms",
+                        down: looper.inputDelayMs > 0 ? { send(.loop(.setInputDelay(looper.inputDelayMs - 1))) } : nil,
+                        up: looper.inputDelayMs < .max ? { send(.loop(.setInputDelay(looper.inputDelayMs + 1))) } : nil
+                    )
+                }
+            }
+        }
+    }
+
 }
 
 /// One keyboard: its LED, name and state, and what tapping does.
