@@ -442,8 +442,9 @@ private struct TrackLane: View, Equatable {
             Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
                 .lineLimit(1)
         }
-        // Muted: faded, its pad not, so it still shows it's selected.
-        .opacity(track.muted ? GoKeys.off : 1)
+        // Muted: faded; selected, not, as faded on the lit pad it's muddy,
+        // and Mute lit and its clips faded say it.
+        .opacity(track.muted && !selected ? GoKeys.off : 1)
         .allowsHitTesting(false)
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
