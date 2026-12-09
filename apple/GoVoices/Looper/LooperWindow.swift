@@ -445,7 +445,15 @@ private struct TrackLane: View, Equatable {
         .padding(.horizontal, GoKeys.page)
         .frame(width: Columns.name, alignment: .leading)
         .frame(maxHeight: .infinity)
-        .background { if selected { PadFill(pad: pad) } }
+        // Outlined in wine as its buttons are ringed, so the track's two
+        // ends match; selected, its lit pad.
+        .background {
+            if selected {
+                PadFill(pad: pad)
+            } else {
+                RoundedRectangle(cornerRadius: GoKeys.radius).strokeBorder(GoKeys.wineRing, lineWidth: 1.5)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
