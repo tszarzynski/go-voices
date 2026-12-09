@@ -158,11 +158,11 @@ struct RoundButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .icon(.round)
-            .foregroundStyle(on ? pad.base : pad.text)
+            .foregroundStyle(on ? pad.base : pad.idle)
             .frame(width: size, height: size)
             .background {
                 Circle().fill(on ? pad.text : .clear)
-                Circle().strokeBorder(pad.text, lineWidth: 2)
+                Circle().strokeBorder(on ? pad.text : pad.idle, lineWidth: 2)
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Circle())
