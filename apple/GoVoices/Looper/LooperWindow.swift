@@ -171,35 +171,32 @@ private struct LooperHeader: View, Equatable {
     var body: some View {
         WindowHeader {
             Text(looper.connected ? "P-6" : "GO:KEYS").goKeys(.part)
+            // Its state, read only, in the same place either way.
+            Text(state).goKeys(.readout, color: GoKeys.dim)
             if looper.connected {
-                // The P-6 leads: its state and tempo, read only.
-                Text(transport).goKeys(.readout, color: GoKeys.dim)
+                // The P-6 leads: its tempo, read only.
+                Text("· \(looper.bpm) BPM").goKeys(.readout, color: GoKeys.dim)
                 BeatDots(clock: looper.clock)
-                granular
             } else {
-                // The app's own clock: started, set and heard here.
+                // The app's own clock: started and set here.
                 play
                 tempo
                 BeatDots(clock: looper.clock)
             }
         } trailing: {
-            // Settings, apart from the transport: the click, then launch.
-            if !looper.connected {
-                click
-                    .padding(.trailing, GoKeys.section)
-            }
+            // Settings, apart from the transport: the P-6's granular sound
+            // or the click, then launch.
+            Group { if looper.connected { granular } else { click } }
+                .padding(.trailing, GoKeys.section)
             Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
         }
     }
 
-    /// The P-6's own granular sound, a switch: silver while it's heard.
-    /// Arming a track for the P-6 switches it off.
+    /// The P-6's own granular sound, a switch. Arming a track for the P-6
+    /// switches it off.
     private var granular: some View {
         let on = looper.granular
-        return Button("Granular") { if looper.connected { send(.loop(.setGranular(!on))) } }
-            .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
-            .inactive(!looper.connected)
-            .accessibilityAddTraits(on ? .isSelected : [])
+        return HeaderSwitch(label: "Granular", on: on) { send(.loop(.setGranular(!on))) }
             .help(tip(
                 on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
                 looper.connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Arming a track for the P-6 switches it off." : "Connect the P-6 first."
@@ -210,9 +207,10 @@ private struct LooperHeader: View, Equatable {
     /// keyboard's tempo.
     private var play: some View {
         let on = looper.playing
+        // An action, saying what it does; whether it's playing is the
+        // readout's to say.
         return Button(on ? "Stop" : "Play") { send(.loop(.play(!on))) }
-            .buttonStyle(PadButtonStyle(on: on, size: .compact))
-            .accessibilityAddTraits(on ? .isSelected : [])
+            .buttonStyle(PadButtonStyle(size: .compact))
             .help(tip(
                 on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo. A P-6 connected leads instead.",
                 "\(Wording.tap), or press Space, to \(on ? "stop" : "start")."
@@ -237,20 +235,34 @@ private struct LooperHeader: View, Equatable {
     private static let fastest = 250
 
     /// The click, on the Mac: each beat while playing, louder on a bar's
-    /// first. Silver while it's on.
+    /// first. A switch.
     private var click: some View {
         let on = looper.click
-        return Button("Click") { send(.loop(.click(!on))) }
-            .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
-            .accessibilityAddTraits(on ? .isSelected : [])
+        return HeaderSwitch(label: "Click", on: on) { send(.loop(.click(!on))) }
             .help(tip(
                 on ? "Click: on. Each beat ticks on the Mac while the loops play, louder on a bar's first." : "Click: off. A tick on the Mac each beat, to play in time with.",
                 "\(Wording.tap) to switch it \(on ? "off" : "on")."
             ))
     }
 
-    private var transport: String {
-        looper.playing ? "Playing · \(looper.bpm) BPM" : "Stopped · \(looper.bpm) BPM"
+    private var state: String { looper.playing ? "Playing" : "Stopped" }
+}
+
+/// A setting in the header that's off or on, as the settings cards' switches:
+/// its name as a label, then a pad that says Off or On, silver while on.
+private struct HeaderSwitch: View {
+    let label: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            CellLabel(text: label)
+            Button(on ? Wording.Item.on : Wording.off, action: action)
+                .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
+                .accessibilityLabel(label)
+                .accessibilityValue(on ? Wording.Item.on : Wording.off)
+        }
     }
 }
 
@@ -322,7 +334,9 @@ private struct BeatDots: View {
                     .offset(x: x, y: -sin(.pi * phase) * hop)
             }
         }
-        .frame(width: dot + step * 3, height: dot + hop, alignment: .bottomLeading)
+        // As tall as a dot, so the resting dots sit on the header's line;
+        // the hop rises above it.
+        .frame(width: dot + step * 3, height: dot, alignment: .bottomLeading)
         .accessibilityHidden(true)
     }
 }
