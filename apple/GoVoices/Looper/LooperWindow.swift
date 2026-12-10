@@ -500,7 +500,7 @@ private struct TrackLane: View, Equatable {
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
         .help(tip(
-            "Part \(part + 1)'s track" + (track.armed ? ": armed." : "."),
+            "Part \(Wording.number(Int(part)))'s track" + (track.armed ? ": armed." : "."),
             (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
                 + " \(Wording.menuFirst) for its source and length."
         ))
@@ -597,7 +597,7 @@ private struct TrackLane: View, Equatable {
                 MenuChoice(title: "P-6", selected: !track.fromKeys) {
                     if track.fromKeys { send(.loop(.fromKeys(part))) }
                 }
-                MenuChoice(title: "GO:KEYS, Part \(part + 1)", selected: track.fromKeys) {
+                MenuChoice(title: "GO:KEYS, part \(Wording.number(Int(part)))", selected: track.fromKeys) {
                     if !track.fromKeys { send(.loop(.fromKeys(part))) }
                 }
             }

@@ -312,7 +312,7 @@ struct PartHeading<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-            Text("[\(Int(part) + 1)]").goKeys(.readout, color: dim)
+            Text(Wording.number(Int(part))).goKeys(.readout, color: dim)
             Text(sound)
                 .goKeys(large ? .part : .name, color: faded ? dim : text)
                 .lineLimit(1)

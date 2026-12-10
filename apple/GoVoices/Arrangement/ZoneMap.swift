@@ -202,7 +202,7 @@ struct ZoneLane: View {
 
     /// Another part by its number, as on its lane, and its sound's name.
     private func name(_ other: ZoneView) -> String {
-        "[\(other.part + 1)] \(other.sound)"
+        "\(Wording.number(Int(other.part))) \(other.sound)"
     }
 
     private func band(in size: CGSize) -> some View {

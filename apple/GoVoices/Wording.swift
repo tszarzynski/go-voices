@@ -98,6 +98,9 @@ enum Wording {
 
     /// A length in bars: `1 bar`, `2 bars`.
     static func bars(_ bars: Int) -> String { bars == 1 ? "1 bar" : "\(bars) bars" }
+    /// A part's or layer's number, in square brackets, from its index:
+    /// "[2]" for 1.
+    static func number(_ index: Int) -> String { "[\(index + 1)]" }
     /// A tempo, in beats a minute.
     static func bpm(_ bpm: UInt32) -> String { "\(bpm) BPM" }
 

@@ -50,7 +50,7 @@ struct LayerTab: View {
     /// As a part lane: its number, then its wave.
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
-            Text("[\(card.layer + 1)]").goKeys(.readout, color: pad.dim)
+            Text(Wording.number(Int(card.layer))).goKeys(.readout, color: pad.dim)
             Text(lit ? card.wave : Wording.off)
                 .font(BlockType.summary)
                 .foregroundStyle(pad.text)

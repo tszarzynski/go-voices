@@ -407,7 +407,7 @@ private struct LayerLane: View {
 
     var body: some View {
         HStack(spacing: GoKeys.page) {
-            Text("[\(card.layer + 1)]").goKeys(.readout, color: GoKeys.dim)
+            Text(Wording.number(Int(card.layer))).goKeys(.readout, color: GoKeys.dim)
                 .frame(width: number, alignment: .leading)
             if card.on {
                 keys
