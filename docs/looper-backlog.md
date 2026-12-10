@@ -26,7 +26,7 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## Housekeeping (ask first)
 
-- Tag and push crux-midi 0.3.0, and point go-voices at the tag.
+- ~~Tag and push crux-midi 0.3.0, and point go-voices at the tag.~~ Done 10 December 2026.
 - Merge `p6-looper` into main; document the Looper window.
 
 ## Settled
