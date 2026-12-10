@@ -20,6 +20,16 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 6. **Songs** (built 8 December 2026): a preset keeps the looper's clips, scene names (right-click a scene → Rename…) and launch quantise with the parts' sounds; recalling it asks about unsaved changes as for any preset. The session is kept between launches, saved when a recording or overdub ends, a clip is cleared, or a track's length, mute or source changes.
 7. **Choose each part's sound in the Looper window,** from the catalogue, as the main window does.
 
+## To check with a P-6
+
+Undo (built 10 December 2026, checked in the tests and on the GO:KEYS without a P-6):
+
+1. **A clip edited while it plays, undone:** double, quantise or delete a playing clip on one track while another track plays, then ⌘Z. The clip should play on in time, with its notes as before; the other track shouldn't skip.
+2. **A recording undone:** record a clip from the P-6, then ⌘Z: the slot is empty again, and any notes it held are let go.
+3. **An overdub pass undone:** overdub a pass, stop it, then ⌘Z: the clip goes back to its notes before the pass, as one step called *Undo Overdub*.
+4. **Undo waits while recording:** while a track counts in, records or overdubs, Edit ▸ Undo is greyed out.
+5. **A track's mute undone:** mute a playing track, then ⌘Z: it plays again on the beat.
+
 ## Audio (later)
 
 8. **Recording, an EQ display, and a master EQ and compressor,** from the P-6's USB audio, which carries everything (the GO:KEYS goes into the P-6's mix in). Use existing libraries for recording and processing.
