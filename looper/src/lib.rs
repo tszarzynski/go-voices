@@ -1361,6 +1361,17 @@ mod tests {
     }
 
     #[test]
+    fn quantising_ends_a_note_where_the_next_of_its_pitch_starts() {
+        // The first moved later, the second earlier: they'd overlap.
+        let mut clip = Clip::with_notes(1, [(3, 60, 100), (10, 60, 0), (14, 60, 100), (17, 60, 0)]);
+        assert!(clip.quantise());
+        assert_eq!(
+            clip.notes().collect::<Vec<_>>(),
+            [(6, 60, 100), (12, 60, 0), (12, 60, 100), (15, 60, 0)]
+        );
+    }
+
+    #[test]
     fn a_quantised_clip_changed_keeps_its_notes_as_they_are() {
         let mut rig = two_clips();
         let revision = rig.looper.revision();

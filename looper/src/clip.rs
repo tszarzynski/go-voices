@@ -82,6 +82,30 @@ pub enum Played {
     Done,
 }
 
+/// Ends each note no later than the next of its pitch starts, as moving
+/// notes can leave one's off after the next one's on, cutting it short:
+/// in tick order, offs before ons at a tick.
+fn offs_before_next_ons(events: &mut [Event]) {
+    let mut sounding = [0_u8; 128];
+    for at in 0..events.len() {
+        let Event { tick, note, velocity } = events[at];
+        let count = &mut sounding[usize::from(note)];
+        if velocity == 0 {
+            *count = count.saturating_sub(1);
+            continue;
+        }
+        if *count > 0
+            && let Some(off) = events[at + 1..]
+                .iter_mut()
+                .find(|e| e.note == note && e.velocity == 0)
+        {
+            off.tick = tick;
+        }
+        *count = count.saturating_add(1);
+    }
+    events.sort_by_key(|e| (e.tick, e.velocity > 0));
+}
+
 /// A note in the loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Event {
@@ -389,6 +413,7 @@ impl Clip {
             }
         }
         self.events.sort_by_key(|e| e.tick);
+        offs_before_next_ons(&mut self.events);
         self.unquantised = Some(played);
         true
     }
