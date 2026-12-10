@@ -79,7 +79,10 @@ A change isn't done until:
    code), where behaviour changed;
 2. `just` and `just check-nostd` pass; the Mac build too if the change can
    reach the app (below);
-3. `just apple run` if the user will look at it;
+3. `just apple run` if the user will look at it; a change the user would
+   hear on the keyboard gets a check in `status.md` ("To check on the
+   GO:KEYS"), done with them before the release: passing tests show the
+   simulated keyboard behaves, not that the real one sounds right;
 4. `status.md`, `decisions.md` and `CHANGELOG.md` (Unreleased) say what
    changed, in the same commit;
 5. before merging into `main`: a fresh-context review (`/code-review`), its
@@ -120,6 +123,12 @@ without you* (anything from the first two columns above), *Needs you*.
 - Blume is gone: don't use it.
 - **Every correction the user gives goes in `retros.md`'s log at once;** one
   given twice becomes a check or an invariant.
+- **Keep the context small:** a wide search across many files goes to a
+  helper agent that returns only its conclusion; read only the parts of a
+  file you need.
+- **Parallel work in a second worktree** (as `~/Sites/go-voices-presets`)
+  only when it doesn't depend on the other work: its own branch, merged
+  into `main` one at a time, `just` passing on each before it goes in.
 - **Keep the notes small:** `CLAUDE.md` under ~150 lines, `status.md` under
   ~200, `decisions.md` under ~300. Move finished items out (`status.md`
   keeps only what's open) and archive old decisions rather than letting the

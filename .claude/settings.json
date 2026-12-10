@@ -1,5 +1,28 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(just)",
+      "Bash(just check)",
+      "Bash(just check-nostd)",
+      "Bash(just invariants)",
+      "Bash(just typegen)",
+      "Bash(just ui-tools)",
+      "Bash(just apple build)",
+      "Bash(just apple run)",
+      "Bash(cargo fmt)",
+      "Bash(cargo fmt -- --check)",
+      "Bash(cargo test *)",
+      "Bash(cargo nextest *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo build *)",
+      "Bash(cargo check *)",
+      "Bash(mkdocs build *)",
+      "Bash(defaults read *)",
+      "Bash(screencapture *)",
+      "Bash(target/ui-tools/wins)",
+      "Bash(target/ui-tools/ax list)",
+      "Bash(target/ui-tools/ax tree *)"
+    ],
     "ask": [
       "Bash(git push *)",
       "Bash(git tag *)"
