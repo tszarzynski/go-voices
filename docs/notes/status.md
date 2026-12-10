@@ -85,11 +85,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 What's left before it's released; history in `looper-backlog.md`.
 
-- [ ] The user decides the count-in rule: Record pressed under half a launch
-      interval before the next launch point waits one more (Ableton always
-      starts at the next one).
-- [ ] Choose each part's sound in the Looper window, from the catalogue.
-- [ ] Publish it: the steps are at the top of `docs/guide/looper.md`.
+- [ ] Publish it, at the user's word: the steps are at the top of
+      `docs/guide/looper.md`.
 - Later: recording, an EQ display and a master EQ and compressor from the
   P-6's USB audio (use existing libraries, not hand-written DSP); sending a
   clip to the P-6's pattern (needs a probe).
@@ -99,7 +96,9 @@ What's left before it's released; history in `looper-backlog.md`.
 - **Mobile performance app:** Android first (the user's phone), iOS later.
   Browse and arrange sounds, light effects, the Looper; no layer or kit
   editing. One core: the looper already lives in the shared Rust core. Mac
-  first for hardware checks. Android shell pattern: `~/Sites/chord-detector`
+  first for hardware checks. Choosing each part's sound from the Looper's
+  own screen belongs here, not on the Mac, and needs UX research first
+  (10 Dec 2026). Android shell pattern: `~/Sites/chord-detector`
   (BoltFFI `[targets.android]`, Kotlin, Compose, `MidiShell.kt`,
   `BleScanner.kt`).
 - **iPhone and iPad** (`plans/go-voices.md`, "iOS parked", says how to bring

@@ -119,6 +119,11 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   knobs aren't used.
 - Generates MIDI, which goes against the scope above: that's why it stays
   experimental until the user says otherwise.
+- **The count-in rule is decided** (confirmed 10 Dec 2026) and stays as
+  built: Record pressed under half a launch interval before a launch point
+  waits for the next one (Ableton always starts at the next).
+- Picking each part's sound from the Looper's own screen is for the mobile
+  app only, after UX research; the Mac Looper doesn't get it.
 
 ## UI
 
