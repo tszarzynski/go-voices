@@ -29,3 +29,4 @@ mod red_pad;
 mod routes;
 mod solo;
 mod sound_settings;
+mod undo;

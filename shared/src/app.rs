@@ -44,6 +44,7 @@ use crate::{
 mod loops;
 mod outgoing;
 mod places;
+mod undo;
 mod update;
 
 pub use loops::set_delays;
@@ -55,6 +56,7 @@ pub use loops::{is_p6_name, view as looper_view};
 pub use loops::{load as load_song, song as loops_song};
 use outgoing::*;
 pub use places::*;
+pub use undo::can_undo;
 use update::*;
 
 /// How many picks the Recent tab keeps.
@@ -205,6 +207,11 @@ pub enum Event {
     /// sends it as the app quits or goes to the background; the core, a
     /// moment after a change.
     SaveNow,
+    /// Take back the last change to what's kept (what plays, the looper's
+    /// clips, the presets).
+    Undo,
+    /// Make the last change undone again.
+    Redo,
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
@@ -523,6 +530,16 @@ pub struct Model {
     /// A change not yet written to the settings kept: they're written
     /// [`SAVE_DELAY`] after the first, all at once.
     pub(crate) save_waiting: bool,
+    /// The changes to undo and redo.
+    pub(crate) history: crate::history::History,
+    /// What the event being handled is, as a step to undo.
+    pub(crate) cause: crate::history::Cause,
+    /// How many things have been asked: what the looper takes in between
+    /// two is one step.
+    pub(crate) asked: u32,
+    /// Undo or Redo is putting a step back: what's kept after isn't a
+    /// change to undo.
+    pub(crate) undoing: bool,
     /// Its tab.
     pub(crate) tab: Tab,
     /// The layer the Layers tab edits, 0–3.
@@ -633,6 +650,10 @@ impl Default for Model {
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             save_waiting: false,
+            history: crate::history::History::default(),
+            cause: crate::history::Cause::new("Change"),
+            asked: 0,
+            undoing: false,
             tab: Tab::Part,
             layer: 0,
             key: kit::FIRST_SHOWN,
@@ -942,6 +963,23 @@ impl App for GoVoices {
     fn update(&self, event: Event, model: &mut Model) -> Command<Effect, Event> {
         // Anything else from the shell ends a compare first, so the
         // keyboard has the edits again before they change.
+        // What this is as a step to undo: something asked, or what the
+        // looper takes in on the clock.
+        match event {
+            Event::Midi(_) | Event::OwnClock(_) => model.cause = undo::take_cause(model),
+            Event::Start { .. }
+            | Event::Loaded(_)
+            | Event::Paced(_)
+            | Event::SoundPaced
+            | Event::SaveNow
+            | Event::CheckKitRead { .. }
+            | Event::Undo
+            | Event::Redo => {}
+            _ => {
+                model.cause = undo::cause(&event, model);
+                model.asked = model.asked.wrapping_add(1);
+            }
+        }
         let end = match event {
             Event::Compare(on) => return compare(model, on),
             Event::Midi(_)
@@ -1139,6 +1177,8 @@ impl GoVoices {
             Event::SwitchLooper(on) => loops::switch(model, on),
             Event::SoundPaced => sound_paced(model),
             Event::SaveNow => save_now(model),
+            Event::Undo => undo::undo(model, false),
+            Event::Redo => undo::undo(model, true),
             Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),
         }

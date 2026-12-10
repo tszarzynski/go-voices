@@ -1,6 +1,6 @@
-//! Whatever the run of changes, the keyboard ends as the settings kept
-//! say: sending them whole to a keyboard just connected leaves it the
-//! same. Checked on the simulated keyboard ([`Keyboard`]).
+//! Whatever the run of changes, undone and redone, the keyboard ends as
+//! the settings kept say: sending them whole to a keyboard just connected
+//! leaves it the same. Checked on the simulated keyboard ([`Keyboard`]).
 
 use crate::{shell::*, sim::*};
 
@@ -14,10 +14,19 @@ fn part(shell: &Shell, dice: &mut Dice) -> u8 {
     u8::try_from(dice.below(parts(shell))).unwrap()
 }
 
-/// One change, any of those the parts and presets take.
-fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32]) {
+/// One change, any of those the parts and presets take; with `undo`,
+/// sometimes Undo or Redo.
+fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32], undo: bool) {
     let controls: Vec<Control> = Control::part_controls().collect();
-    match dice.below(15) {
+    match dice.below(if undo { 21 } else { 17 }) {
+        15 | 16 => effect_change(shell, dice),
+        17 | 18 => {
+            if shell.view().undo.is_some() {
+                shell.undone += 1;
+            }
+            shell.send(Event::Undo);
+        }
+        19 | 20 => shell.send(Event::Redo),
         0 | 1 => shell.send(Event::Select(dice.pick(sounds))),
         12..=14 => layer_change(shell, dice),
         2 => shell.send(Event::EditPart(part(shell, dice))),
@@ -61,6 +70,53 @@ fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32]) {
             if shell.view().unsaved {
                 shell.send(Event::Unsaved(Answer::Discard));
             }
+        }
+    }
+}
+
+/// A change to an effect, the chorus or the reverb, as the Effects sheet
+/// makes it.
+fn effect_change(shell: &mut Shell, dice: &mut Dice) {
+    let units = [Unit::One, Unit::Two, Unit::Keyboard];
+    match dice.below(8) {
+        0 => shell.send(Event::ResetEffect(EffectBlock::Unit(dice.pick(&units)))),
+        1 => shell.send(Event::CopyEffect {
+            from: dice.pick(&units),
+            to: dice.pick(&units),
+        }),
+        _ => {
+            let blocks = [
+                EffectBlock::Unit(Unit::One),
+                EffectBlock::Unit(Unit::Two),
+                EffectBlock::Unit(Unit::Keyboard),
+                EffectBlock::Chorus,
+                EffectBlock::Reverb,
+            ];
+            shell.send(Event::ShowEffects(true));
+            shell.send(Event::ShowEffectBlock(dice.pick(&blocks)));
+            let controls: Vec<ControlView> = shell
+                .view()
+                .effects_sheet
+                .unwrap()
+                .groups
+                .into_iter()
+                .flat_map(|group| group.controls)
+                .filter(|control| matches!(control.setting, Setting::Part(_)))
+                .collect();
+            if controls.is_empty() {
+                return;
+            }
+            let view = &controls[dice.below(controls.len())];
+            let Setting::Part(control) = view.setting else {
+                return;
+            };
+            let value = if view.choices.is_empty() {
+                let span = usize::try_from(view.max - view.min).unwrap() + 1;
+                view.min + i16::try_from(dice.below(span)).unwrap()
+            } else {
+                view.choices[dice.below(view.choices.len())].value
+            };
+            shell.send(Event::SetControl { control, value });
         }
     }
 }
@@ -115,47 +171,136 @@ fn layers_status(shell: &Shell) -> Option<LayersStatus> {
         .and_then(|l| l.status)
 }
 
-/// What the keyboard has after `changes` changes from `seed`, what a
-/// keyboard sent the same settings whole has, the parts playing and how
-/// many layer changes are kept.
-fn after_changes(seed: u64, changes: usize) -> (Keyboard, Keyboard, u8, usize) {
-    let mut shell = Shell::connected();
-    let sounds: Vec<u32> = shell.listed().into_iter().step_by(97).collect();
+/// A shell after a sound's picked and `changes` changes from `seed`
+/// (`undo`: Undo and Redo among them), every sound let through.
+fn run(seed: u64, changes: usize, undo: bool) -> Shell {
+    let mut shell = with_a_sound();
+    let sounds = sounds(&shell);
     let mut dice = Dice::new(seed);
-    // A sound picked first: a part copied before any is has none, which
-    // leaves the keyboard's own on it.
-    shell.send(Event::Select(sounds[0]));
     for _ in 0..changes {
-        change(&mut shell, &mut dice, &sounds);
+        change(&mut shell, &mut dice, &sounds, undo);
     }
-    // Every sound let through, as the pace allows.
     shell.pass_time();
-    let run = Keyboard::from_sent(&shell);
+    shell
+}
 
+/// Launched with a sound playing, a keyboard connected: nothing to undo.
+/// A sound's picked first as a part copied before any is has none, which
+/// leaves the keyboard's own on it.
+fn with_a_sound() -> Shell {
+    let mut first = Shell::connected();
+    first.send(Event::Select(sounds(&first)[0]));
+    let mut shell = Shell::with_settings(first.saved.clone());
+    shell.connect_keyboard();
+    // As kept, till a change is.
+    shell.saved = first.saved;
+    shell
+}
+
+/// Some sounds to pick from, from every bank.
+fn sounds(shell: &Shell) -> Vec<u32> {
+    shell.listed().into_iter().step_by(97).collect()
+}
+
+/// Where the keyboard `shell` has sent to differs from one sent its
+/// settings kept whole, a line each.
+fn differences(shell: &Shell) -> Vec<String> {
     let mut whole = Shell::with_settings(shell.saved.clone());
     whole.connect_keyboard();
-    let parts = u8::try_from(parts(&shell)).unwrap();
-    let layer_edits = shell.saved.as_ref().map_or(0, |saved| {
+    let parts = u8::try_from(parts(shell)).unwrap();
+    Keyboard::from_sent(shell).differences(&Keyboard::from_sent(&whole), parts)
+}
+
+/// `setup` without settings at their part's own: the same, as the app
+/// plays it, as it is with them.
+fn tidy(setup: &Setup) -> Setup {
+    let mut setup = setup.clone();
+    for (index, part) in setup.parts.iter_mut().enumerate() {
+        let scope = Scope::Part(u8::try_from(index + 1).unwrap());
+        part.edits
+            .retain(|edit| edit.value != edit.control.default(scope));
+    }
+    setup
+}
+
+/// Layer changes kept.
+fn layer_edits(shell: &Shell) -> usize {
+    shell.saved.as_ref().map_or(0, |saved| {
         saved.setup.parts.iter().map(|p| p.layers.len()).sum()
-    });
-    (run, Keyboard::from_sent(&whole), parts, layer_edits)
+    })
 }
 
 #[test]
 fn runs_of_changes_leave_the_keyboard_as_the_settings_kept_say() {
-    let mut layer_edits = 0;
+    let mut layers = 0;
     for seed in 1..=40 {
-        let (changed, whole, parts, layers) = after_changes(seed, 60);
-        layer_edits += layers;
-        let differences = changed.differences(&whole, parts);
+        let shell = run(seed, 60, false);
+        layers += layer_edits(&shell);
+        let found = differences(&shell);
+        assert!(found.is_empty(), "seed {seed}:\n{}", found.join("\n"));
+    }
+    assert!(layers > 40, "layers changed in the runs: {layers}");
+}
+
+#[test]
+fn undo_and_redo_among_them_leave_it_so_too() {
+    let mut undone = 0;
+    for seed in 1..=40 {
+        let shell = run(seed, 80, true);
+        undone += shell.undone;
+        let found = differences(&shell);
+        assert!(found.is_empty(), "seed {seed}:\n{}", found.join("\n"));
+    }
+    assert!(undone > 100, "steps undone: {undone}");
+}
+
+#[test]
+fn undoing_every_step_goes_back_to_the_start_and_redoing_them_to_the_end() {
+    for seed in 1..=20 {
+        let mut shell = run(seed, 0, false);
+        assert_eq!(shell.view().undo, None);
+        let start = shell.saved.clone().unwrap();
+        let mut dice = Dice::new(seed);
+        let sounds = sounds(&shell);
+        for _ in 0..40 {
+            change(&mut shell, &mut dice, &sounds, false);
+        }
+        shell.pass_time();
+        let end = shell.saved.clone().unwrap();
+
+        let mut steps = 0;
+        while shell.view().undo.is_some() {
+            shell.send(Event::Undo);
+            shell.pass_time();
+            steps += 1;
+            assert!(steps <= 100, "seed {seed}: undo runs on");
+        }
+        let undone = shell.saved.clone().unwrap();
+        assert_eq!(
+            tidy(&undone.setup),
+            tidy(&start.setup),
+            "seed {seed}: what plays"
+        );
+        assert_eq!(undone.presets, start.presets, "seed {seed}: the presets");
+        let found = differences(&shell);
         assert!(
-            differences.is_empty(),
-            "seed {seed}, {parts} parts:\n{}",
-            differences.join("\n")
+            found.is_empty(),
+            "seed {seed} undone:\n{}",
+            found.join("\n")
+        );
+
+        while shell.view().redo.is_some() {
+            shell.send(Event::Redo);
+            shell.pass_time();
+        }
+        let redone = shell.saved.clone().unwrap();
+        assert_eq!(tidy(&redone.setup), tidy(&end.setup), "seed {seed}: redone");
+        assert_eq!(redone.presets, end.presets, "seed {seed}: presets redone");
+        let found = differences(&shell);
+        assert!(
+            found.is_empty(),
+            "seed {seed} redone:\n{}",
+            found.join("\n")
         );
     }
-    assert!(
-        layer_edits > 40,
-        "layers changed in the runs: {layer_edits}"
-    );
 }

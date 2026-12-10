@@ -940,7 +940,24 @@ fn trim<T: Default + PartialEq>(list: &mut Vec<T>) {
 /// Puts a kept session in the looper in place of its own; what played is
 /// let go, sent with the change ([`flush`]).
 pub fn load(model: &mut Model, song: &Song) {
-    let kept = song.tracks.iter().map(|t| Kept {
+    let mut out = core::mem::take(&mut model.loop_out);
+    model.looper.load(kept_tracks(song), 0, &mut out);
+    model.loop_out = out;
+    set_song_settings(model, song);
+}
+
+/// Puts a kept session back as [`load`] does, but only the clips that
+/// differ: the rest play on (Undo).
+pub(super) fn restore(model: &mut Model, song: &Song) {
+    let mut out = core::mem::take(&mut model.loop_out);
+    model.looper.restore(kept_tracks(song), 0, &mut out);
+    model.loop_out = out;
+    set_song_settings(model, song);
+}
+
+/// A kept session's tracks, for the looper.
+fn kept_tracks(song: &Song) -> impl Iterator<Item = Kept> + '_ {
+    song.tracks.iter().map(|t| Kept {
         muted: t.muted,
         from_keys: t.from_keys,
         length: t.length,
@@ -954,10 +971,11 @@ pub fn load(model: &mut Model, song: &Song) {
                 clip
             })
             .collect(),
-    });
-    let mut out = core::mem::take(&mut model.loop_out);
-    model.looper.load(kept, 0, &mut out);
-    model.loop_out = out;
+    })
+}
+
+/// A kept session's launch quantise and scene names.
+fn set_song_settings(model: &mut Model, song: &Song) {
     let beats = if song.quantise == 0 { 4 } else { song.quantise };
     model.looper.set_quantum(quantum(beats));
     model.scene_names.clone_from(&song.scenes);

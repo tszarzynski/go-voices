@@ -38,6 +38,10 @@ pub struct ViewModel {
     /// recalled or a new one started: changes to [`Self::loaded`], or with
     /// none, a setup never saved. Answered with `Unsaved`.
     pub unsaved: bool,
+    /// What Undo would take back ("Pick Sound"), if it can now.
+    pub undo: Option<String>,
+    /// What Redo would do again, if it can now.
+    pub redo: Option<String>,
     /// How many are listed, e.g. `1,383 sounds`, `12 matches`.
     pub count: String,
     /// What to say when the list is empty.

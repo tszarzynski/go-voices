@@ -42,6 +42,8 @@ pub struct Shell {
     /// The settings are written only once `pass_time` lets their delay run
     /// out; otherwise at once.
     pub saves_late: bool,
+    /// How many times Undo took a step back, as a test counts them.
+    pub undone: usize,
     /// Timed sends, apart from `sent`: device, time, bytes.
     pub timed: Vec<(String, u64, Vec<u8>)>,
     /// How many times the core asked to redraw.
@@ -82,6 +84,7 @@ impl Shell {
             timers: Vec::new(),
             sounds_fast: false,
             saves_late: false,
+            undone: 0,
             timed: Vec::new(),
             renders: 0,
         };

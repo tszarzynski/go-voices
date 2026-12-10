@@ -325,6 +325,28 @@ impl Clip {
         clip
     }
 
+    /// Whether it's as `other` is kept: its notes, length, name and
+    /// one-shot. Notes shared are the same without being compared.
+    #[must_use]
+    pub fn same_kept(&self, other: &Self) -> bool {
+        self.bars == other.bars
+            && self.once == other.once
+            && self.name == other.name
+            && self.shared_notes() == other.shared_notes()
+    }
+
+    /// Takes `old`'s place as it plays (playing, about to, or ending),
+    /// in time with it, if this has a loop to play: what Undo puts back
+    /// in a slot plays on as the clip it replaces did. `old` lets go of
+    /// what it played (returned).
+    pub fn take_place_of(&mut self, old: &mut Self) -> u128 {
+        if self.has_loop() && matches!(old.state, State::Playing | State::Queued | State::Ending) {
+            self.state = old.state;
+            self.from = old.from;
+        }
+        old.silence()
+    }
+
     /// Its notes themselves, shared: for keeping, without a copy. None
     /// while it has no loop to play (one recording, say).
     #[must_use]

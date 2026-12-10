@@ -522,7 +522,7 @@ pub struct SoundPace {
 impl SoundPace {
     /// Holds `held` back if a sound went within [`SOUND_PACE`] (true);
     /// else lets it go, the pace starting (false).
-    fn hold(&mut self, held: Held) -> bool {
+    pub(super) fn hold(&mut self, held: Held) -> bool {
         if !self.open {
             self.open = true;
             return false;
@@ -539,7 +539,7 @@ impl SoundPace {
 }
 
 /// A wait of [`SOUND_PACE`], then [`Event::SoundPaced`].
-fn pace_sounds() -> Command<Effect, Event> {
+pub(super) fn pace_sounds() -> Command<Effect, Event> {
     let (timer, _) = crux_time::clock::Time::notify_after(SOUND_PACE);
     timer.then_send(|_| Event::SoundPaced)
 }
@@ -817,7 +817,11 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
         model.stored = Stored::Read;
-        return with_classics(model).and(render());
+        let classics = with_classics(model);
+        // The app's own presets added: nothing to undo yet.
+        let setup = settings::setup(model);
+        model.history.start(undo::kept(model, setup));
+        return classics.and(render());
     };
     let Some(settings) = Settings::from_json(json) else {
         model.stored = Stored::Unreadable;
@@ -825,7 +829,9 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     };
     model.stored = Stored::Read;
     let saved_early = settings::restore(model, &settings);
-    model.note_preset_edited(&settings::setup(model));
+    let setup = settings::setup(model);
+    model.note_preset_edited(&setup);
+    model.history.start(undo::kept(model, setup));
     let classics = with_classics(model);
     // Presets saved while they loaded, kept now they can be.
     let classics = if saved_early {

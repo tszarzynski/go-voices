@@ -337,7 +337,15 @@ pub const SAVE_DELAY: Duration = Duration::from_millis(500);
 /// loaded has changed. They're written [`SAVE_DELAY`] after the first
 /// change since they last were, or at [`Event::SaveNow`].
 pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
-    model.note_preset_edited(&settings::setup(model));
+    let setup = settings::setup(model);
+    model.note_preset_edited(&setup);
+    let kept = undo::kept(model, setup);
+    if model.undoing {
+        model.history.settle(kept);
+    } else {
+        let cause = model.cause.clone();
+        model.history.note(kept, cause);
+    }
     if model.stored != Stored::Read || model.save_waiting {
         return Command::done();
     }

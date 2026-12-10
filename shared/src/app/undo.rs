@@ -1,0 +1,389 @@
+//! Undo and Redo in the app: what made each change, what's kept after it,
+//! and putting back what was kept, sending the keyboard only what differs.
+
+use alloc::{collections::BTreeMap, format};
+
+use crate::history::{Cause, Kept, Merge};
+
+use super::*;
+
+/// What `event` is called as a step, and what a run of it merges as. One
+/// not listed changes nothing kept, or is plainly a "Change".
+pub(super) fn cause(event: &Event, model: &Model) -> Cause {
+    let part = model.editing();
+    let layer = model.layer;
+    let presets = model.filters.place == Place::Presets;
+    match event {
+        Event::Next | Event::Previous if presets => Cause::merged("Recall Preset", Merge::Presets),
+        Event::Select(_) | Event::Next | Event::Previous => {
+            Cause::merged("Pick Sound", Merge::Sound(part))
+        }
+        Event::AddPart => Cause::new("Add Part"),
+        Event::RemovePart(_) => Cause::new("Remove Part"),
+        Event::DuplicatePart(_) => Cause::new("Duplicate Part"),
+        Event::MutePart(_) => Cause::new("Mute Part"),
+        Event::MidiOnlyPart(_) => Cause::new("MIDI Only"),
+        Event::SetKeys { part, .. } => Cause::merged("Set Keys", Merge::Keys(usize::from(*part))),
+        Event::CopyPartSettings { .. } => Cause::new("Copy Settings"),
+        Event::SavePreset { .. } | Event::Save => Cause::new("Save Preset"),
+        Event::RecallPreset(_) => Cause::new("Recall Preset"),
+        Event::NewPreset(_) => Cause::new("New Preset"),
+        Event::Unsaved(_) => Cause::new("Change Preset"),
+        Event::Revert => Cause::new("Revert to Saved"),
+        Event::UpdatePreset(_) => Cause::new("Update Preset"),
+        Event::RenamePreset { .. } => Cause::new("Rename Preset"),
+        Event::DeletePreset(_) => Cause::new("Delete Preset"),
+        Event::SetControl { control, .. } => Cause::merged(
+            &format!("Change {}", control.name()),
+            Merge::Setting(Some(part), *control),
+        ),
+        Event::ResetControl(control) => Cause::new(&format!("Reset {}", control.name())),
+        Event::SetKeyControl { control, .. } => Cause::merged(
+            &format!("Change {}", control.label()),
+            Merge::Key(part, model.key, *control),
+        ),
+        Event::ResetKeyControl { control, .. } => Cause::new(&format!("Reset {}", control.label())),
+        Event::ResetKey(_) => Cause::new("Reset Key"),
+        Event::ResetKit => Cause::new("Reset Kit"),
+        Event::ResetLayers => Cause::new("Reset Layers"),
+        Event::PasteKey(_) => Cause::new("Paste Key"),
+        Event::StepKeyWave { .. } | Event::ChooseKeyWave(_) => {
+            Cause::merged("Change Wave", Merge::Wave(part, model.key))
+        }
+        Event::SetLayerControl { control, .. } => Cause::merged(
+            &format!("Change {}", control.label()),
+            Merge::Layer(part, layer, *control),
+        ),
+        Event::ResetLayerControl(control) => Cause::new(&format!("Reset {}", control.label())),
+        Event::ResetLayer(_) => Cause::new("Reset Layer"),
+        Event::ResetSection(_) => Cause::new("Reset Section"),
+        Event::ToggleLayer(_) => Cause::new("Switch Layer"),
+        Event::ToggleFollowsModulation(_) => Cause::new("Change Modulation"),
+        Event::SetLayerKeys { .. } => {
+            Cause::merged("Set Layer Keys", Merge::LayerKeys(part, layer))
+        }
+        Event::SetLayerVelocities { .. } => {
+            Cause::merged("Set Velocities", Merge::LayerKeys(part, layer))
+        }
+        Event::ResetLayerKeys => Cause::new("Reset Layer Keys"),
+        Event::SetRoute { route, .. } => {
+            Cause::merged("Change Modulation", Merge::Route(part, *route))
+        }
+        Event::ResetRoutePart { .. } => Cause::new("Reset Modulation"),
+        Event::AddRoute => Cause::new("Add Modulation"),
+        Event::RemoveRoute(_) => Cause::new("Remove Modulation"),
+        Event::PasteLayer(_) => Cause::new("Paste Layer"),
+        Event::StepWave(_) | Event::SetWave { .. } => {
+            Cause::merged("Change Wave", Merge::Wave(part, layer))
+        }
+        Event::ResetEffect(_) => Cause::new("Reset Effect"),
+        Event::ResetEffects => Cause::new("Reset Effects"),
+        Event::CopyEffect { .. } => Cause::new("Copy Effect"),
+        Event::ResetChange(_) => Cause::new("Reset Change"),
+        Event::ResetEditor => Cause::new("Reset Changes"),
+        Event::Loop(event) => loop_cause(event),
+        _ => Cause::new("Change"),
+    }
+}
+
+/// What a looper control is called as a step.
+fn loop_cause(event: &LoopEvent) -> Cause {
+    Cause::new(match event {
+        LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => TAKE,
+        LoopEvent::Overdub(_) => "Overdub",
+        LoopEvent::Capture { .. } => "Capture",
+        LoopEvent::NameClip { .. } => "Rename Clip",
+        LoopEvent::Mute(_) => "Mute Track",
+        LoopEvent::PlayOnce { .. } => "Play Once",
+        LoopEvent::Quantise { .. } => "Quantise",
+        LoopEvent::Double { .. } => "Double",
+        LoopEvent::Clear { .. } => "Delete Clip",
+        LoopEvent::FromKeys(_) => "Change Source",
+        LoopEvent::SetLength { .. } => "Set Length",
+        LoopEvent::NameScene { .. } => "Rename Scene",
+        LoopEvent::SetQuantise(_) => "Launch Quantise",
+        _ => "Change",
+    })
+}
+
+/// What a recording is called as a step, when no control names it.
+const TAKE: &str = "Record";
+
+/// What the looper takes in on the clock, between two things asked of it:
+/// a recording landing, an overdub's notes. Named as what was asked; one
+/// step however many notes come.
+pub(super) fn take_cause(model: &Model) -> Cause {
+    let name = if model.cause.name == "Overdub" {
+        "Overdub"
+    } else {
+        TAKE
+    };
+    Cause::merged(name, Merge::Take(model.asked))
+}
+
+/// What's kept now, to undo to.
+pub(super) fn kept(model: &Model, setup: Setup) -> Kept {
+    Kept {
+        setup,
+        presets: Arc::clone(&model.presets),
+        loaded: model.loaded,
+    }
+}
+
+/// Whether Undo and Redo can go: not while the looper takes in notes,
+/// which would change what's kept under them.
+pub fn can_undo(model: &Model) -> bool {
+    model.stored == Stored::Read && !model.looper.taking()
+}
+
+/// Undo (`forward` false) or Redo: what was kept the other side of the
+/// last step, put back.
+pub(super) fn undo(model: &mut Model, forward: bool) -> Command<Effect, Event> {
+    if !can_undo(model) {
+        return Command::done();
+    }
+    let kept = if forward {
+        model.history.redo()
+    } else {
+        model.history.undo()
+    };
+    let Some(kept) = kept.cloned() else {
+        return Command::done();
+    };
+    restore(model, &kept)
+}
+
+/// Makes the model keep `kept`, sending the keyboard only what differs
+/// from what it was sent, and the looper only the clips that differ.
+fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
+    let before = Sent::of(model);
+    let old = model.parts.clone();
+    let soloed = old.iter().position(|part| part.soloed);
+    // A layer's solo ends on the sound it's on, before that sound goes.
+    let mut bytes = layers::end_solo(model);
+    settings::apply(model, &kept.setup);
+    for (part, old) in model.parts.iter_mut().zip(&old) {
+        if part.sound == old.sound {
+            // The same sound on the same part: what was read of it stays,
+            // with the edits kept.
+            let mut layers = old.layers.clone();
+            layers.restore(core::mem::take(&mut part.layers.edits));
+            part.layers = layers;
+            let mut kit = old.kit.clone();
+            kit.restore(core::mem::take(&mut part.kit.edits));
+            part.kit = kit;
+        }
+    }
+    // Solo isn't kept: it stays where it was.
+    if let Some(part) = soloed.and_then(|index| model.parts.get_mut(index)) {
+        part.soloed = true;
+    }
+    model.presets = Arc::clone(&kept.presets);
+    model.loaded = kept
+        .loaded
+        .filter(|&id| model.presets.iter().any(|preset| preset.id == id));
+    loops::restore(model, &kept.setup.song);
+    let after = Sent::of(model);
+    let (difference, sound) = after.since(&before, model);
+    // What's kept now is the step put back, maybe tidied (an edit to a
+    // part's own default dropped): not a change of its own.
+    model.undoing = true;
+    let command = if sound && model.sound_pace.hold(Held::Everything) {
+        // A sound went within the pace: everything goes once it allows.
+        commit(model, bytes)
+    } else {
+        bytes.extend(difference);
+        let paced = if sound {
+            pace_sounds()
+        } else {
+            Command::done()
+        };
+        commit(model, bytes).and(paced)
+    };
+    model.undoing = false;
+    command
+}
+
+/// What the keyboard was sent of everything Undo puts back, as messages.
+struct Sent {
+    parts: Vec<PartSent>,
+    /// The keys, the effects, their sources and the keyboard's settings.
+    shared: Vec<u8>,
+}
+
+/// What a part was sent.
+struct PartSent {
+    sound: Option<usize>,
+    /// Its settings, every one; its level 0 if it's silent.
+    settings: Vec<u8>,
+    /// Its settings that are the sound's own, by value: one back to the
+    /// sound's needs the sound written again.
+    sound_settings: Vec<(Control, i16)>,
+    layers: BTreeMap<layer::Place, (u8, u8)>,
+    kit: BTreeMap<layer::Place, (u8, u8)>,
+    /// What goes after its layers: its layers' solo and chorus.
+    after: Vec<u8>,
+}
+
+impl Sent {
+    fn of(model: &Model) -> Self {
+        let parts = (0..model.parts.len())
+            .map(|index| {
+                let part = &model.parts[index];
+                let mut settings = go_keys::settings_apart(
+                    Scope::Part(parts::number(index)),
+                    &every_setting(model, index),
+                );
+                if part.silent() {
+                    settings.extend(level(model, index));
+                }
+                let mut after = layers::solo_again(model, index);
+                after.extend(chorus_layers(model, index));
+                PartSent {
+                    sound: part.sound,
+                    settings,
+                    sound_settings: Control::part_controls()
+                        .filter(|control| matches!(control.target(), Target::Sound(_)))
+                        .map(|control| (control, model.part_value(index, control)))
+                        .collect(),
+                    layers: part.layers.edits.clone(),
+                    kit: part.kit.edits.clone(),
+                    after,
+                }
+            })
+            .collect();
+        let mut shared = effect_sources(model);
+        shared.extend(parts::zones(model));
+        shared.extend(parts::others_off(model));
+        shared.extend(shared_sources(model, true));
+        shared.extend(go_keys::settings_apart(
+            Scope::Keyboard,
+            &keyboard_settings(model, true),
+        ));
+        shared.extend(effect_units(model, true));
+        Self { parts, shared }
+    }
+
+    /// What to send a keyboard sent `before` for it to have this, and
+    /// whether a part's sound is written.
+    fn since(&self, before: &Self, model: &Model) -> (Vec<u8>, bool) {
+        let mut bytes = Vec::new();
+        let mut sound = false;
+        for (index, now) in self.parts.iter().enumerate() {
+            if let Some(difference) = before
+                .parts
+                .get(index)
+                .and_then(|was| now.since(was, index))
+            {
+                bytes.extend(difference);
+            } else {
+                bytes.extend(whole_part(model, index));
+                sound = true;
+            }
+        }
+        bytes.extend(differing(&before.shared, &self.shared).0);
+        (bytes, sound)
+    }
+}
+
+impl PartSent {
+    /// What to send part `index` (from 0), sent `was`, for it to have
+    /// this; none if it's to be written whole: its sound new, or what was
+    /// written over the sound's own no longer written.
+    fn since(&self, was: &Self, index: usize) -> Option<Vec<u8>> {
+        let back_to_sound = self
+            .sound_settings
+            .iter()
+            .zip(&was.sound_settings)
+            .any(|(&(control, value), &(_, old))| value != old && !control.written(value));
+        let (after, dropped) = differing(&was.after, &self.after);
+        if was.sound != self.sound || back_to_sound || dropped {
+            return None;
+        }
+        let (mut bytes, _) = differing(&was.settings, &self.settings);
+        let part = parts::number(index);
+        let layers = changed_bytes(&was.layers, &self.layers);
+        let kit = changed_bytes(&was.kit, &self.kit);
+        if layers.is_empty() && kit.is_empty() {
+            bytes.extend(after);
+            return Some(bytes);
+        }
+        if !layers.is_empty() {
+            bytes.extend(go_keys::sound_bytes(part, &layers));
+        }
+        if !kit.is_empty() {
+            bytes.extend(go_keys::kit_bytes(part, &kit));
+        }
+        // Layers written again: what goes over them goes again too.
+        bytes.extend(&self.after);
+        Some(bytes)
+    }
+}
+
+/// Of a sound's changed bytes, then and now, each byte either has, as it
+/// should be now: its value, or as it was without the change. Empty if
+/// none differ; else every one, so each value goes whole.
+fn changed_bytes(
+    was: &BTreeMap<layer::Place, (u8, u8)>,
+    now: &BTreeMap<layer::Place, (u8, u8)>,
+) -> layer::Bytes {
+    if was == now {
+        return layer::Bytes::new();
+    }
+    was.iter()
+        .map(|(&place, &(_, own))| (place, own))
+        .chain(now.iter().map(|(&place, &(value, _))| (place, value)))
+        .collect()
+}
+
+/// The messages of `now` to send a keyboard sent `was` for it to have
+/// what `now` writes, in `now`'s order, whole: each that writes a byte
+/// `now` leaves other than `was` did, and after one goes, each later one
+/// writing its bytes, so the last lands. Then whether `was` wrote a byte
+/// `now` doesn't: one only writing over the sound's own can't be put back
+/// so.
+fn differing(was: &[u8], now: &[u8]) -> (Vec<u8>, bool) {
+    let (was_bytes, was_rest) = memory(was);
+    let (now_bytes, now_rest) = memory(now);
+    let mut rewritten = BTreeSet::new();
+    let mut bytes = Vec::new();
+    for message in go_keys::messages(now) {
+        let writes = go_keys::writes(&message.bytes);
+        let send = if writes.is_empty() {
+            !was_rest.contains(&message.bytes)
+        } else {
+            addresses(&writes)
+                .any(|(at, _)| rewritten.contains(&at) || was_bytes.get(&at) != now_bytes.get(&at))
+        };
+        if send {
+            rewritten.extend(addresses(&writes).map(|(at, _)| at));
+            bytes.extend(message.bytes);
+        }
+    }
+    let dropped = was_bytes.keys().any(|at| !now_bytes.contains_key(at))
+        || was_rest.iter().any(|message| !now_rest.contains(message));
+    (bytes, dropped)
+}
+
+/// What `bytes` leave a keyboard's memory as, by address, the last write
+/// counting; and its messages that aren't data sets.
+fn memory(bytes: &[u8]) -> (BTreeMap<u32, u8>, BTreeSet<Vec<u8>>) {
+    let mut memory = BTreeMap::new();
+    let mut rest = BTreeSet::new();
+    for message in go_keys::messages(bytes) {
+        let writes = go_keys::writes(&message.bytes);
+        if writes.is_empty() {
+            rest.insert(message.bytes);
+        }
+        memory.extend(addresses(&writes));
+    }
+    (memory, rest)
+}
+
+/// Each byte data sets write, by address as one number.
+fn addresses(writes: &[([u8; 4], Vec<u8>)]) -> impl Iterator<Item = (u32, u8)> + '_ {
+    writes.iter().flat_map(|&([a, b, c, d], ref data)| {
+        let at = u32::from(a) << 21 | u32::from(b) << 14 | u32::from(c) << 7 | u32::from(d);
+        (at..).zip(data.iter().copied())
+    })
+}

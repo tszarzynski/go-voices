@@ -116,6 +116,12 @@ pub fn view_model(model: &Model) -> ViewModel {
         }),
         naming: model.naming,
         unsaved: model.pending.is_some() && !model.naming,
+        undo: crate::app::can_undo(model)
+            .then(|| model.history.undo_name().map(String::from))
+            .flatten(),
+        redo: crate::app::can_undo(model)
+            .then(|| model.history.redo_name().map(String::from))
+            .flatten(),
         count: count(filters.searching(), listed, noun),
         empty: (listed == 0).then(|| empty_text(model)),
         current: current_view(model),

@@ -1,0 +1,281 @@
+//! Undo and Redo: what a preset keeps, step by step.
+//!
+//! A step is what was kept before a change: what plays (parts, settings,
+//! effects and the looper's clips) and the presets. Whatever made the
+//! change, it's kept the same way, so every change to them can be undone,
+//! with nothing to say how. What isn't kept (what's shown, what plays
+//! live, preferences) isn't undone.
+
+use alloc::{collections::VecDeque, string::String, sync::Arc, vec::Vec};
+
+use crate::{
+    kit::KeyControl,
+    layer::LayerControl,
+    part::Control,
+    settings::{Preset, Setup},
+};
+
+/// The most steps kept to undo: past these, the oldest goes.
+pub const MOST: usize = 100;
+
+/// What Undo and Redo put back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Kept {
+    /// What plays.
+    pub setup: Setup,
+    /// The presets: shared with the model until either changes them.
+    pub presets: Arc<Vec<Preset>>,
+    /// The preset loaded, if any.
+    pub loaded: Option<u32>,
+}
+
+/// One change, to undo or redo: what it was called, and what was kept
+/// the other side of it.
+#[derive(Clone, Debug)]
+struct Step {
+    name: String,
+    kept: Kept,
+}
+
+/// What made a change, for its step's name and for merging a run of the
+/// same change into one step: a knob turned through many values, a
+/// sound picked after sound while browsing, an overdub's notes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cause {
+    /// What the Edit menu calls it: "Pick Sound", "Change Cutoff".
+    pub name: String,
+    /// Changes in a row with the same are one step.
+    pub merge: Option<Merge>,
+}
+
+impl Cause {
+    /// A change of its own: never merged.
+    pub fn new(name: &str) -> Self {
+        Self {
+            name: name.into(),
+            merge: None,
+        }
+    }
+
+    /// A change merged with others like it in a row.
+    pub fn merged(name: &str, merge: Merge) -> Self {
+        Self {
+            name: name.into(),
+            merge: Some(merge),
+        }
+    }
+}
+
+/// What a run of changes merged into one step has in common.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Merge {
+    /// A part's sound picked, again and again.
+    Sound(usize),
+    /// Presets stepped through.
+    Presets,
+    /// A part's or the keyboard's setting.
+    Setting(Option<usize>, Control),
+    /// A layer's setting.
+    Layer(usize, u8, LayerControl),
+    /// A drum key's setting.
+    Key(usize, u8, KeyControl),
+    /// A part's keys.
+    Keys(usize),
+    /// A layer's keys or velocities.
+    LayerKeys(usize, u8),
+    /// A modulation route.
+    Route(usize, u8),
+    /// A layer's wave stepped through.
+    Wave(usize, u8),
+    /// What the looper took in between two things asked of it: an
+    /// overdub's notes, a recording's.
+    Take(u32),
+}
+
+/// The steps to undo and redo.
+#[derive(Debug, Default)]
+pub struct History {
+    undo: VecDeque<Step>,
+    redo: Vec<Step>,
+    /// What's kept now: the far side of the last step.
+    now: Option<Kept>,
+    /// What made the last step, while more of it may merge into it.
+    merge: Option<Merge>,
+}
+
+impl History {
+    /// Starts again from `kept`, with nothing to undo: the settings read
+    /// at launch.
+    pub fn start(&mut self, kept: Kept) {
+        *self = Self {
+            now: Some(kept),
+            ..Self::default()
+        };
+    }
+
+    /// What's kept is now `kept`, by `cause`: a step to undo, if anything
+    /// changed. Merged into the last if it's more of the same; a run that
+    /// comes back to where it started leaves no step.
+    pub fn note(&mut self, kept: Kept, cause: Cause) {
+        let Some(now) = self.now.as_mut() else {
+            self.now = Some(kept);
+            return;
+        };
+        if *now == kept {
+            return;
+        }
+        let before = core::mem::replace(now, kept);
+        self.redo.clear();
+        let more = cause.merge.is_some() && cause.merge == self.merge;
+        if !more || self.undo.is_empty() {
+            self.undo.push_back(Step {
+                name: cause.name,
+                kept: before,
+            });
+            if self.undo.len() > MOST {
+                self.undo.pop_front();
+            }
+        }
+        self.merge = cause.merge;
+        if self
+            .undo
+            .back()
+            .is_some_and(|step| Some(&step.kept) == self.now.as_ref())
+        {
+            self.undo.pop_back();
+            self.merge = None;
+        }
+    }
+
+    /// What's kept is now `kept`, as a step was put back: no step of its
+    /// own, whatever tidying made it differ.
+    pub fn settle(&mut self, kept: Kept) {
+        self.now = Some(kept);
+    }
+
+    /// Takes the last step back: what was kept before it, now kept again.
+    pub fn undo(&mut self) -> Option<&Kept> {
+        let step = self.undo.pop_back()?;
+        let now = self.now.replace(step.kept)?;
+        self.redo.push(Step {
+            name: step.name,
+            kept: now,
+        });
+        self.merge = None;
+        self.now.as_ref()
+    }
+
+    /// Takes the last step undone again.
+    pub fn redo(&mut self) -> Option<&Kept> {
+        let step = self.redo.pop()?;
+        let now = self.now.replace(step.kept)?;
+        self.undo.push_back(Step {
+            name: step.name,
+            kept: now,
+        });
+        self.merge = None;
+        self.now.as_ref()
+    }
+
+    /// What Undo would take back, if anything.
+    pub fn undo_name(&self) -> Option<&str> {
+        self.undo.back().map(|step| step.name.as_str())
+    }
+
+    /// What Redo would do again, if anything.
+    pub fn redo_name(&self) -> Option<&str> {
+        self.redo.last().map(|step| step.name.as_str())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What's kept, told apart by the preset loaded.
+    fn kept(n: u32) -> Kept {
+        Kept {
+            setup: Setup::default(),
+            presets: Arc::default(),
+            loaded: Some(n),
+        }
+    }
+
+    fn started() -> History {
+        let mut history = History::default();
+        history.start(kept(0));
+        history
+    }
+
+    #[test]
+    fn a_step_undone_can_be_redone_till_something_else_changes() {
+        let mut history = started();
+        history.note(kept(1), Cause::new("Add Part"));
+        history.note(kept(2), Cause::new("Mute"));
+        assert_eq!(history.undo_name(), Some("Mute"));
+        assert_eq!(history.undo(), Some(&kept(1)));
+        assert_eq!(history.redo_name(), Some("Mute"));
+        assert_eq!(history.undo(), Some(&kept(0)));
+        assert_eq!(history.undo(), None);
+        assert_eq!(history.redo(), Some(&kept(1)));
+        history.note(kept(3), Cause::new("Remove Part"));
+        assert_eq!(history.redo_name(), None, "a new change clears Redo");
+        assert_eq!(history.undo(), Some(&kept(1)));
+    }
+
+    #[test]
+    fn nothing_changed_is_no_step() {
+        let mut history = started();
+        history.note(kept(0), Cause::new("Mute"));
+        assert_eq!(history.undo_name(), None);
+    }
+
+    #[test]
+    fn a_run_of_the_same_change_is_one_step() {
+        let mut history = started();
+        let turn = || Cause::merged("Change Cutoff", Merge::Setting(Some(0), Control::Cutoff));
+        for n in 1..=5 {
+            history.note(kept(n), turn());
+        }
+        assert_eq!(history.undo(), Some(&kept(0)), "the whole turn");
+        assert_eq!(history.undo_name(), None);
+
+        // Another change between: two steps.
+        let mut history = started();
+        history.note(kept(1), turn());
+        history.note(kept(2), Cause::new("Mute"));
+        history.note(kept(3), turn());
+        assert_eq!(history.undo(), Some(&kept(2)));
+
+        // After an undo, the same change again is a step of its own.
+        history.note(kept(4), turn());
+        history.note(kept(5), turn());
+        assert_eq!(history.undo(), Some(&kept(2)));
+        assert_eq!(history.undo(), Some(&kept(1)));
+    }
+
+    #[test]
+    fn a_turn_back_to_where_it_started_leaves_no_step() {
+        let mut history = started();
+        let turn = || Cause::merged("Change Cutoff", Merge::Setting(Some(0), Control::Cutoff));
+        history.note(kept(1), turn());
+        history.note(kept(0), turn());
+        assert_eq!(history.undo_name(), None);
+    }
+
+    #[test]
+    fn past_the_most_steps_the_oldest_go() {
+        let mut history = started();
+        for n in 1..=u32::try_from(MOST).unwrap() + 10 {
+            history.note(kept(n), Cause::new("Mute"));
+        }
+        let mut undone = 0;
+        let mut last = None;
+        while let Some(kept) = history.undo() {
+            last = Some(kept.clone());
+            undone += 1;
+        }
+        assert_eq!(undone, MOST);
+        assert_eq!(last, Some(kept(10)));
+    }
+}

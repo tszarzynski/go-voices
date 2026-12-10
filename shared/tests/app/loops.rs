@@ -966,3 +966,58 @@ fn triples(clip: &ClipSong) -> Vec<(u32, u8, u8)> {
         .map(|n| (n.tick, n.note, n.velocity))
         .collect()
 }
+
+#[test]
+fn undo_puts_a_clip_back_as_it_plays_and_waits_while_one_records() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.ticks(101, 150);
+    assert_eq!(shell.view().undo.as_deref(), Some("Record"));
+    let clip = |shell: &Shell| shell.view().looper.tracks[1].clips[0].clone();
+    assert_eq!(
+        (clip(&shell).state, clip(&shell).bars),
+        (TrackState::Playing, 1)
+    );
+
+    // Doubled as it plays, then undone: a bar again, still playing, in
+    // time; nothing sent to the keyboard but its notes.
+    shell.send(Event::Loop(LoopEvent::Double { track: 1, scene: 0 }));
+    assert_eq!(clip(&shell).bars, 2);
+    assert_eq!(shell.view().undo.as_deref(), Some("Double"));
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(
+        (clip(&shell).state, clip(&shell).bars),
+        (TrackState::Playing, 1)
+    );
+    assert_eq!(shell.sent, [], "only the looper's notes change");
+    assert_eq!(shell.view().redo.as_deref(), Some("Double"));
+    shell.timed.clear();
+    shell.ticks(151, 192);
+    assert_eq!(
+        shell.timed,
+        [("go".into(), at(192) - 10_000, vec![0x91, 60, 100])],
+        "its next loop, on the bar"
+    );
+
+    // Redo, and undo the recording itself: the slot's empty again.
+    shell.send(Event::Redo);
+    assert_eq!(clip(&shell).bars, 2);
+    shell.send(Event::Undo);
+    shell.send(Event::Undo);
+    assert_eq!(clip(&shell).state, TrackState::Empty);
+    assert_eq!(shell.view().undo, None);
+
+    // While a recording's under way, neither goes.
+    shell.send(Event::Redo);
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 1 }));
+    shell.ticks(193, 300);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[1].state,
+        TrackState::Recording
+    );
+    assert_eq!((shell.view().undo, shell.view().redo), (None, None));
+    let before = shell.view().looper.tracks[1].clips.clone();
+    shell.send(Event::Undo);
+    assert_eq!(shell.view().looper.tracks[1].clips, before);
+}

@@ -526,6 +526,22 @@ fn address(scope: Scope, control: Control) -> [u8; 4] {
 /// As [`setting`], or if the temperament is written for the whole keyboard.
 #[must_use]
 pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
+    written_settings(scope, edits, true)
+}
+
+/// As [`settings`], but each setting a data set of its own, not joined
+/// with those beside it: what's compared one setting at a time (Undo).
+///
+/// # Panics
+///
+/// As [`settings`].
+#[must_use]
+pub fn settings_apart(scope: Scope, edits: &Edits) -> Vec<u8> {
+    written_settings(scope, edits, false)
+}
+
+/// [`settings`], those side by side `joined` as one data set or not.
+fn written_settings(scope: Scope, edits: &Edits, joined: bool) -> Vec<u8> {
     let value = |control: Control| {
         edits
             .get(&control)
@@ -544,7 +560,8 @@ pub fn settings(scope: Scope, edits: &Edits) -> Vec<u8> {
         })
         .collect();
     writes.sort_unstable_by_key(|&(group, start, _)| (group, start));
-    let mut bytes: Vec<u8> = runs(writes)
+    let writes = if joined { runs(writes) } else { writes };
+    let mut bytes: Vec<u8> = writes
         .into_iter()
         .flat_map(|([a, b, c], d, data)| dt1([a, b, c, d], &data))
         .collect();

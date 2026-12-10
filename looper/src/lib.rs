@@ -291,6 +291,53 @@ impl Looper {
         }
     }
 
+    /// Whether a recording is under way or waits to start, or an overdub
+    /// is on: what's kept is still changing, as notes come.
+    #[must_use]
+    pub fn taking(&self) -> bool {
+        self.clips.iter().flatten().any(|clip| {
+            clip.overdub() || matches!(clip.state(), State::Armed { .. } | State::Recording { .. })
+        })
+    }
+
+    /// Puts kept clips back as [`Looper::load`] does, but only where
+    /// they differ: every other clip plays on undisturbed. A clip put back
+    /// where one played plays on in its place, in time; what that played
+    /// is let go. Each track's mute, MIDI only and length too.
+    pub fn restore(
+        &mut self,
+        tracks: impl IntoIterator<Item = Kept>,
+        now_us: u64,
+        out: &mut Vec<Out>,
+    ) {
+        let at = self.horizon_us.max(now_us);
+        let mut kept: Vec<Kept> = tracks.into_iter().take(TRACKS).collect();
+        kept.resize_with(TRACKS, Kept::default);
+        for (track, kept) in kept.into_iter().enumerate() {
+            if self.muted[track] != kept.muted {
+                self.set_muted(track, kept.muted, now_us, out);
+            }
+            if self.from_keys[track] != kept.from_keys {
+                self.set_from_keys(track, kept.from_keys, now_us, out);
+            }
+            self.lengths[track] = kept.length.min(clip::MOST_BARS);
+            let mut clips = kept.clips.into_iter();
+            for (scene, slot) in self.clips[track].iter_mut().enumerate() {
+                let mut clip = clips.next().unwrap_or_default();
+                if slot.same_kept(&clip) {
+                    continue;
+                }
+                clip.set_muted(self.muted[track]);
+                out.extend(let_go(clip.take_place_of(slot), at, track));
+                *slot = clip;
+                if self.back_to[track] == Some(scene) && !slot.has_loop() {
+                    self.back_to[track] = None;
+                }
+            }
+        }
+        self.changed();
+    }
+
     /// Each track's clips, part 1's first, scene 1's first in each.
     #[must_use]
     pub const fn clips(&self) -> &[[Clip; SCENES]; TRACKS] {

@@ -1,0 +1,226 @@
+//! Undo and Redo: every change to what's kept, taken back and done again,
+//! the keyboard sent only what differs.
+
+use crate::shell::*;
+
+/// What `shell` sent, as one run.
+fn sent(shell: &Shell) -> Vec<u8> {
+    shell
+        .sent
+        .iter()
+        .flat_map(|(_, bytes)| bytes.clone())
+        .collect()
+}
+
+/// The names Undo and Redo show.
+fn names(shell: &Shell) -> (Option<String>, Option<String>) {
+    let view = shell.view();
+    (view.undo, view.redo)
+}
+
+#[test]
+fn a_knob_turned_is_one_step_and_undoing_it_sends_that_setting_alone() {
+    let mut shell = editing_piano();
+    for value in [5, 10, 20, 30] {
+        shell.send(Event::SetControl {
+            control: Control::Cutoff,
+            value,
+        });
+    }
+    assert_eq!(names(&shell), (Some("Change Cutoff".into()), None));
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(
+        sent(&shell),
+        go_keys::setting(Scope::Part(1), Control::Cutoff, 0)
+    );
+    assert_eq!(
+        names(&shell),
+        (Some("Pick Sound".into()), Some("Change Cutoff".into()))
+    );
+
+    shell.sent.clear();
+    shell.send(Event::Redo);
+    assert_eq!(
+        sent(&shell),
+        go_keys::setting(Scope::Part(1), Control::Cutoff, 30)
+    );
+}
+
+#[test]
+fn a_new_change_clears_redo() {
+    let mut shell = editing_piano();
+    shell.send(Event::MutePart(0));
+    shell.send(Event::Undo);
+    assert_eq!(names(&shell).1, Some("Mute Part".into()));
+    shell.send(Event::AddPart);
+    assert_eq!(names(&shell), (Some("Add Part".into()), None));
+}
+
+#[test]
+fn undoing_a_mute_sends_the_level_back() {
+    let mut shell = editing_piano();
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 90,
+    });
+    shell.send(Event::MutePart(0));
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(
+        sent(&shell),
+        go_keys::setting(Scope::Part(1), Control::Level, 90)
+    );
+    assert!(!shell.view().layout.zones[0].muted);
+}
+
+#[test]
+fn a_layer_change_undone_writes_its_bytes_back_without_reading_the_sound_again() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Level,
+        value: 60,
+    });
+    assert_eq!(names(&shell).0, Some("Change Level".into()));
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    let bytes = sent(&shell);
+    // The layer's level as the sound has it (100), and nothing else: not
+    // the sound, not a read.
+    let place = LayerControl::Level.places(0, 0).next().unwrap();
+    let level = layer::Bytes::from([(place, 100)]);
+    assert_eq!(bytes, go_keys::sound_bytes(1, &level));
+    assert_eq!(layers(&shell).status, None, "still read");
+}
+
+#[test]
+fn a_sound_picked_over_layer_changes_comes_back_with_them() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Level,
+        value: 60,
+    });
+    let grand = shell.id_of("88StageGrand");
+    shell.send(Event::Select(grand));
+    assert_eq!(names(&shell).0, Some("Pick Sound".into()));
+    shell.pass_time();
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    shell.pass_time();
+    let bytes = sent(&shell);
+    assert!(bytes.starts_with(&go_keys::part_patch(1, &patch("JUNO Piano 1"))));
+    let place = LayerControl::Level.places(0, 0).next().unwrap();
+    let level = layer::Bytes::from([(place, 60)]);
+    assert!(
+        contains(&bytes, &go_keys::sound_bytes(1, &level)),
+        "the layer change written after it"
+    );
+    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+}
+
+#[test]
+fn sounds_picked_one_after_another_are_one_step() {
+    let mut shell = editing_piano();
+    shell.send(Event::MutePart(0));
+    shell.send(Event::Next);
+    shell.send(Event::Next);
+    shell.send(Event::Next);
+    shell.send(Event::Undo);
+    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(names(&shell).0, Some("Mute Part".into()));
+}
+
+#[test]
+fn a_part_removed_comes_back() {
+    let mut shell = editing_piano();
+    split(&mut shell);
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.send(Event::RemovePart(1));
+    assert_eq!(shell.view().layout.zones.len(), 1);
+    shell.send(Event::Undo);
+    let zones = shell.view().layout.zones;
+    let keys: Vec<(u8, u8)> = zones.iter().map(|z| (z.low, z.high)).collect();
+    assert_eq!(keys, [(60, 127), (0, 59)]);
+    assert_eq!(zone_for(&mut shell, "88StageGrand").keys, "Up to B3");
+}
+
+#[test]
+fn a_preset_deleted_or_updated_comes_back_as_it_was() {
+    let (mut shell, id) = with_a_preset();
+    let saved = shell.saved.clone().unwrap().presets;
+    shell.send(Event::DeletePreset(id));
+    assert_eq!(names(&shell).0, Some("Delete Preset".into()));
+    shell.send(Event::Undo);
+    assert_eq!(shell.saved.clone().unwrap().presets, saved);
+
+    shell.send(Event::AddPart);
+    shell.send(Event::UpdatePreset(id));
+    assert_ne!(shell.saved.clone().unwrap().presets, saved);
+    shell.send(Event::Undo);
+    assert_eq!(shell.saved.clone().unwrap().presets, saved);
+    assert_eq!(shell.view().layout.zones.len(), 3, "what plays stays");
+
+    shell.send(Event::RenamePreset {
+        id,
+        name: "Sunday".into(),
+    });
+    shell.send(Event::Undo);
+    assert_eq!(shell.saved.clone().unwrap().presets, saved);
+}
+
+#[test]
+fn a_preset_recalled_is_undone_back_to_what_played() {
+    let (mut shell, id) = with_a_preset();
+    one_part(&mut shell);
+    let before = shell.saved.clone().unwrap().setup;
+    shell.send(Event::RecallPreset(id));
+    if shell.view().unsaved {
+        shell.send(Event::Unsaved(Answer::Discard));
+    }
+    assert_eq!(shell.view().layout.zones.len(), 2);
+    shell.send(Event::Undo);
+    assert_eq!(shell.saved.clone().unwrap().setup, before);
+    assert_eq!(shell.view().layout.zones.len(), 1);
+}
+
+#[test]
+fn favourites_recents_and_solo_stay_as_they_are() {
+    let mut shell = editing_piano();
+    split(&mut shell);
+    shell.send(Event::SoloPart(0));
+    let grand = shell.id_of("88StageGrand");
+    shell.send(Event::ToggleFavourite(grand));
+    shell.send(Event::Select(grand));
+    shell.send(Event::Undo);
+    let saved = shell.saved.clone().unwrap();
+    assert_eq!(saved.favourites, ["87.64.1"]);
+    assert_eq!(saved.recents.first().map(String::as_str), Some("87.64.1"));
+    assert!(shell.view().layout.zones[0].soloed);
+}
+
+#[test]
+fn undo_ends_a_compare_first() {
+    let mut shell = editing_piano();
+    shell.send(Event::SetControl {
+        control: Control::Cutoff,
+        value: 10,
+    });
+    shell.send(Event::SetControl {
+        control: Control::Resonance,
+        value: 10,
+    });
+    shell.send(Event::Compare(true));
+    shell.send(Event::Undo);
+    let editor = shell.view().editor.unwrap();
+    assert!(!editor.compare.held);
+}
+
+#[test]
+fn nothing_to_undo_at_launch_and_the_first_change_can_be() {
+    let mut shell = Shell::with_settings(None);
+    assert_eq!(names(&shell), (None, None));
+    shell.send(Event::AddPart);
+    assert_eq!(names(&shell).0, Some("Add Part".into()));
+    shell.send(Event::Undo);
+    assert_eq!(shell.view().layout.zones.len(), 1);
+}
