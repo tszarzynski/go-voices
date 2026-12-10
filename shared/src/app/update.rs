@@ -597,7 +597,7 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
                 "" => view::preset_name(model),
                 name => name.into(),
             };
-            model.presets.push(Preset { id, name, setup });
+            model.presets_mut().push(Preset { id, name, setup });
             model.loaded = Some(id);
             model.naming = false;
             // Named to save it before something else: kept, then that.
@@ -620,7 +620,7 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
             }
         }
         Event::DeletePreset(id) => {
-            model.presets.retain(|p| p.id != *id);
+            model.presets_mut().retain(|p| p.id != *id);
             if model.loaded == Some(*id) {
                 model.loaded = None;
             }

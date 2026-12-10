@@ -39,6 +39,9 @@ pub struct Shell {
     /// The wait after a sound is sent runs out only with `pass_time`, as
     /// when sounds come faster than it; otherwise at once.
     pub sounds_fast: bool,
+    /// The settings are written only once `pass_time` lets their delay run
+    /// out; otherwise at once.
+    pub saves_late: bool,
     /// Timed sends, apart from `sent`: device, time, bytes.
     pub timed: Vec<(String, u64, Vec<u8>)>,
     /// How many times the core asked to redraw.
@@ -78,6 +81,7 @@ impl Shell {
             texts: None,
             timers: Vec::new(),
             sounds_fast: false,
+            saves_late: false,
             timed: Vec::new(),
             renders: 0,
         };
@@ -192,7 +196,10 @@ impl Shell {
                     let gap = request.operation.duration == crux_time::Duration::from_millis(10);
                     // The core's SOUND_PACE.
                     let pace = request.operation.duration == crux_time::Duration::from_millis(100);
-                    if gap || pace && !self.sounds_fast {
+                    // The core's SAVE_DELAY: written at once, unless a test
+                    // watches the wait.
+                    let save = request.operation.duration == crux_time::Duration::from_millis(500);
+                    if gap || pace && !self.sounds_fast || save && !self.saves_late {
                         let id = request.operation.id;
                         effects.extend(self.core.resolve(&mut request, id).unwrap());
                     } else {

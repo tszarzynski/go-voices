@@ -1,0 +1,155 @@
+//! A GO:KEYS as the tests see it: its memory, written by what the app
+//! sends. A part's sound newly set puts its temporary sound back to the
+//! sound's own: every sound here is the made-up one the tests answer reads
+//! with ([`sound_replies`]); a kit's bytes are forgotten, as unknown. The
+//! tests compare two of them: what a run of changes left, and what sending
+//! the same settings whole leaves.
+
+use std::collections::BTreeMap;
+
+use crate::shell::*;
+
+/// The keyboard's memory, by linear address, as written.
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
+pub struct Keyboard {
+    pub memory: BTreeMap<u32, u8>,
+    /// Bank select MSB and LSB, by channel, for the next program change.
+    banks: [(u8, u8); 16],
+}
+
+/// A 7-bit address as one number.
+pub const fn linear([a, b, c, d]: [u8; 4]) -> u32 {
+    (a as u32) << 21 | (b as u32) << 14 | (c as u32) << 7 | d as u32
+}
+
+/// Where part `part`'s sound starts, and where the next part's does.
+const fn sound_area(part: u8) -> core::ops::Range<u32> {
+    let start = linear([0x11 + (part - 1) / 4, ((part - 1) % 4) * 0x20, 0, 0]);
+    start..start + (0x20 << 14)
+}
+
+/// Where part `part`'s sound is picked: bank MSB, LSB and program.
+const fn patch_place(part: u8) -> u32 {
+    linear([0x10, 0x00, 0x20 + part - 1, 0x04])
+}
+
+impl Keyboard {
+    /// Takes in what the app sent.
+    pub fn feed(&mut self, bytes: &[u8]) {
+        for message in go_keys::messages(bytes) {
+            let bytes = &message.bytes;
+            match bytes.first().copied() {
+                Some(0xF0) => self.data_set(bytes),
+                Some(status) if status & 0xF0 == 0xB0 && bytes.len() == 3 => {
+                    let bank = &mut self.banks[usize::from(status & 0x0F)];
+                    match bytes[1] {
+                        0 => bank.0 = bytes[2],
+                        32 => bank.1 = bytes[2],
+                        _ => {}
+                    }
+                }
+                // A program change reaches part 1, on the app's channel.
+                Some(status) if status & 0xF0 == 0xC0 && bytes.len() == 2 => {
+                    let (msb, lsb) = self.banks[usize::from(status & 0x0F)];
+                    self.write(patch_place(1), &[msb, lsb, bytes[1]]);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// A DT1's bytes written; anything else (a read) ignored.
+    fn data_set(&mut self, message: &[u8]) {
+        for (address, data) in go_keys::writes(message) {
+            self.write(linear(address), &data);
+        }
+    }
+
+    fn write(&mut self, at: u32, data: &[u8]) {
+        for (n, &byte) in (at..).zip(data) {
+            self.memory.insert(n, byte);
+        }
+        // A part's sound set: its layers and kit the sound's own again.
+        for part in 1..=16 {
+            let place = patch_place(part);
+            if (at..).zip(data).any(|(n, _)| n == place) {
+                let area = sound_area(part);
+                self.memory.retain(|n, _| !area.contains(n));
+                for (address, data) in go_keys::writes(&sound_replies(part)) {
+                    for (n, &byte) in (linear(address)..).zip(&data) {
+                        self.memory.insert(n, byte);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Takes in everything `shell` sent, in order.
+    pub fn from_sent(shell: &Shell) -> Self {
+        let mut keyboard = Self::default();
+        for (_, bytes) in &shell.sent {
+            keyboard.feed(bytes);
+        }
+        keyboard
+    }
+
+    /// Where two keyboards playing `parts` parts differ, a line each: a
+    /// byte both have that isn't the same, or one of a part's sound one has
+    /// changed and the other has as the sound's own. Settings only one has
+    /// written are left out: the other may have the keyboard's own there.
+    pub fn differences(&self, other: &Self, parts: u8) -> Vec<String> {
+        let sounds: Vec<_> = (1..=parts).map(sound_area).collect();
+        let in_sound = |n: &u32| sounds.iter().any(|area| area.contains(n));
+        let mut lines = Vec::new();
+        let keys: std::collections::BTreeSet<u32> = self
+            .memory
+            .keys()
+            .chain(other.memory.keys())
+            .copied()
+            .collect();
+        for n in keys {
+            match (self.memory.get(&n), other.memory.get(&n)) {
+                (Some(a), Some(b)) if a != b => {
+                    lines.push(format!("{:08X}: {a:02X} ≠ {b:02X}", seven(n)));
+                }
+                (Some(a), None) if in_sound(&n) => {
+                    lines.push(format!("{:08X}: {a:02X} ≠ the sound's own", seven(n)));
+                }
+                (None, Some(b)) if in_sound(&n) => {
+                    lines.push(format!("{:08X}: the sound's own ≠ {b:02X}", seven(n)));
+                }
+                _ => {}
+            }
+        }
+        lines
+    }
+}
+
+/// A linear address as its four 7-bit bytes, for reading.
+const fn seven(n: u32) -> u32 {
+    (n >> 21 & 0x7F) << 24 | (n >> 14 & 0x7F) << 16 | (n >> 7 & 0x7F) << 8 | n & 0x7F
+}
+
+/// A small, steady source of numbers for runs of changes that are the
+/// same each time a test runs.
+pub struct Dice(u64);
+
+impl Dice {
+    pub const fn new(seed: u64) -> Self {
+        Self(seed | 1)
+    }
+
+    /// 0 up to `n`, not including it.
+    pub fn below(&mut self, n: usize) -> usize {
+        // xorshift64*
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        let x = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        usize::try_from(x >> 33).unwrap() % n
+    }
+
+    pub fn pick<T: Copy>(&mut self, from: &[T]) -> T {
+        from[self.below(from.len())]
+    }
+}

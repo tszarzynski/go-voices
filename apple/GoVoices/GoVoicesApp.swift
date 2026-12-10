@@ -18,6 +18,15 @@ struct GoVoicesApp: App {
         #endif
         _core = State(initialValue: core)
         _pairing = State(initialValue: pairing)
+        #if os(macOS)
+        // Changes are written a moment after they're made: what waits is
+        // written now, before the app goes. On the main thread, at once.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in
+            MainActor.assumeIsolated { core.update(.saveNow) }
+        }
+        #endif
         GoKeys.registerFonts()
     }
 

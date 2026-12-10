@@ -1,6 +1,9 @@
 //! The looper: a P-6 on USB, stamped by the shell, plays GO:KEYS parts.
 
-use shared::{Answer, LoopEvent, TrackState, settings::TrackSong};
+use shared::{
+    Answer, LoopEvent, TrackState,
+    settings::{ClipSong, TrackSong},
+};
 
 use crate::shell::*;
 
@@ -298,7 +301,10 @@ fn a_recording_is_kept_and_a_preset_brings_its_loops_back() {
     let mut shell = rig();
     shell.record_a_bar();
     let kept = shell.saved.clone().expect("kept as it ended").setup.song;
-    assert_eq!(kept.tracks[1].clips[0].notes, [(0, 60, 100), (12, 60, 0)]);
+    assert_eq!(
+        triples(&kept.tracks[1].clips[0]),
+        [(0, 60, 100), (12, 60, 0)]
+    );
     assert_eq!(kept.tracks[0], TrackSong::default(), "an untouched track");
 
     shell.send(Event::SavePreset {
@@ -467,7 +473,10 @@ fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
     shell.ticks(1, 110);
     let song = shell.saved.clone().unwrap().setup.song;
     assert!(song.tracks[1].from_keys);
-    assert_eq!(song.tracks[1].clips[0].notes, [(12, 64, 90), (24, 64, 0)]);
+    assert_eq!(
+        triples(&song.tracks[1].clips[0]),
+        [(12, 64, 90), (24, 64, 0)]
+    );
     // Played back on part 2, as any loop.
     assert!(
         shell
@@ -661,7 +670,10 @@ fn with_no_p6_every_track_records_the_keys_and_its_own_choice_is_kept() {
         TrackState::Playing
     );
     let song = shell.saved.clone().unwrap().setup.song;
-    assert_eq!(song.tracks[1].clips[0].notes, [(12, 64, 90), (24, 64, 0)]);
+    assert_eq!(
+        triples(&song.tracks[1].clips[0]),
+        [(12, 64, 90), (24, 64, 0)]
+    );
     assert!(song.tracks.iter().all(|t| !t.from_keys), "a P-6's, kept");
 }
 
@@ -945,4 +957,12 @@ fn the_tempos_note_names_the_looper_only_while_its_on() {
     assert!(!tempo_note(&mut shell).contains("Looper"));
     shell.send(Event::SwitchLooper(true));
     assert!(tempo_note(&mut shell).contains("Looper"));
+}
+
+/// A kept clip's notes, as [tick, note, velocity].
+fn triples(clip: &ClipSong) -> Vec<(u32, u8, u8)> {
+    clip.notes
+        .iter()
+        .map(|n| (n.tick, n.note, n.velocity))
+        .collect()
 }

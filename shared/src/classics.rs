@@ -58,7 +58,7 @@ pub fn add(model: &mut Model) -> bool {
     for mut classic in new {
         classic.id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
         model.added.push(classic.name.clone());
-        model.presets.push(classic);
+        model.presets_mut().push(classic);
     }
     any
 }

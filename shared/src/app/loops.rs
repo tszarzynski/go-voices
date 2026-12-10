@@ -890,11 +890,7 @@ pub fn song(model: &Model) -> Song {
                     name: c.name().into(),
                     once: c.once(),
                     bars: c.bars(),
-                    notes: if c.has_loop() {
-                        c.notes().collect()
-                    } else {
-                        Vec::new()
-                    },
+                    notes: c.shared_notes(),
                 })
                 .map(|c| {
                     if c.notes.is_empty() {
@@ -952,7 +948,7 @@ pub fn load(model: &mut Model, song: &Song) {
             .clips
             .iter()
             .map(|c| {
-                let mut clip = Clip::with_notes(c.bars, c.notes.iter().copied());
+                let mut clip = Clip::with_shared(c.bars, &c.notes);
                 clip.set_once(c.once);
                 clip.set_name(&c.name);
                 clip

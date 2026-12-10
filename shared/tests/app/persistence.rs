@@ -390,3 +390,57 @@ fn a_kept_sound_since_removed_comes_back_as_the_default_muted() {
     relaunched.send(Event::ShowTab(Tab::Layers));
     assert!(!layers(&relaunched).cards.iter().any(|card| card.edited));
 }
+
+#[test]
+fn a_run_of_changes_is_written_once_a_moment_after_the_first() {
+    let mut shell = Shell::with_settings(None);
+    shell.saves_late = true;
+    shell.saved = None;
+    for value in [20, 30, 40] {
+        shell.send(Event::SetControl {
+            control: Control::Cutoff,
+            value,
+        });
+    }
+    assert!(shell.saved.is_none(), "not on every step");
+    assert_eq!(shell.timers.len(), 1, "one wait, for the whole run");
+    shell.pass_time();
+    let saved = shell.saved.take().unwrap();
+    assert_eq!(cutoff(&saved), Some(40));
+    shell.pass_time();
+    assert!(shell.saved.is_none(), "nothing new to write");
+
+    // Quitting writes what waits at once; then there's nothing to write.
+    shell.send(Event::SetControl {
+        control: Control::Cutoff,
+        value: 50,
+    });
+    shell.send(Event::SaveNow);
+    let saved = shell.saved.take().unwrap();
+    assert_eq!(cutoff(&saved), Some(50));
+    shell.pass_time();
+    assert!(shell.saved.is_none(), "written already");
+}
+
+#[test]
+fn the_save_s_wait_running_out_doesn_t_end_a_compare() {
+    let mut shell = editing_piano();
+    shell.saves_late = true;
+    shell.send(Event::SetControl {
+        control: Control::Cutoff,
+        value: 10,
+    });
+    shell.send(Event::Compare(true));
+    shell.pass_time();
+    assert!(shell.saved.is_some());
+    assert!(shell.view().editor.unwrap().compare.held);
+}
+
+/// Part 1's cutoff, as kept.
+fn cutoff(saved: &Settings) -> Option<i16> {
+    saved.setup.parts[0]
+        .edits
+        .iter()
+        .find(|edit| edit.control == Control::Cutoff)
+        .map(|edit| edit.value)
+}

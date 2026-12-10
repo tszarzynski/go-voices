@@ -2,7 +2,7 @@
 //! part. Whatever it's asked to do (play, stop, record) happens at the
 //! next bar.
 
-use alloc::{string::String, vec::Vec};
+use alloc::{string::String, sync::Arc, vec::Vec};
 
 use crate::transport::{TICKS_PER_BAR, TICKS_PER_BEAT};
 
@@ -85,10 +85,10 @@ pub enum Played {
 /// Ends each note no later than the next of its pitch starts, as moving
 /// notes can leave one's off after the next one's on, cutting it short:
 /// in tick order, offs before ons at a tick.
-fn offs_before_next_ons(events: &mut [Event]) {
+fn offs_before_next_ons(events: &mut [Note]) {
     let mut sounding = [0_u8; 128];
     for at in 0..events.len() {
-        let Event {
+        let Note {
             tick,
             note,
             velocity,
@@ -112,13 +112,19 @@ fn offs_before_next_ons(events: &mut [Event]) {
 
 /// A note in the loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Event {
+pub struct Note {
     /// Ticks from the loop's start.
-    tick: u32,
-    note: u8,
+    pub tick: u32,
+    /// The MIDI note.
+    pub note: u8,
     /// 0 for a note off.
-    velocity: u8,
+    pub velocity: u8,
 }
+
+/// A clip's notes, by tick: shared, so a song kept or a step to undo
+/// holds the same notes as the clip, not a copy. A clip changing them
+/// copies them first if anything else holds them.
+pub type Notes = Arc<Vec<Note>>;
 
 /// A clip: a loop of notes on one part.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -135,12 +141,12 @@ pub struct Clip {
     once: bool,
     /// Its notes as played, while it's quantised and they haven't changed
     /// since: [`Clip::quantise`] again puts them back.
-    unquantised: Option<Vec<Event>>,
+    unquantised: Option<Notes>,
     /// Where its loop started, in ticks since Start: it's at
     /// `(position − from) % length`.
     from: u32,
     /// Sorted by tick; at one tick, in the order they came.
-    events: Vec<Event>,
+    events: Notes,
     /// Notes recorded on whose note off hasn't come, a bit each.
     held: u128,
     /// Notes this clip has played and not yet let go, a bit each.
@@ -168,7 +174,7 @@ fn notes(set: u128) -> impl Iterator<Item = u8> {
 impl Clip {
     /// Empty, a bar long.
     #[must_use]
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             bars: 1,
             bars_asked: 0,
@@ -178,7 +184,7 @@ impl Clip {
             once: false,
             unquantised: None,
             from: 0,
-            events: Vec::new(),
+            events: Notes::default(),
             held: 0,
             sounding: 0,
             name: String::new(),
@@ -231,7 +237,7 @@ impl Clip {
     /// Notes recorded and still held get their note off at `tick`.
     fn let_go_held(&mut self, tick: u32) {
         for note in notes(core::mem::take(&mut self.held)) {
-            self.insert(Event {
+            self.insert(Note {
                 tick,
                 note,
                 velocity: 0,
@@ -243,7 +249,9 @@ impl Clip {
     /// holds what's still held at its end.
     fn cut(&mut self) {
         let length = self.length();
-        self.events.retain(|e| e.tick < length);
+        if self.events.iter().any(|e| e.tick >= length) {
+            Arc::make_mut(&mut self.events).retain(|e| e.tick < length);
+        }
         self.held = self.events.iter().fold(0, |held, e| {
             if e.velocity > 0 {
                 held | bit(e.note)
@@ -254,14 +262,14 @@ impl Clip {
     }
 
     /// Adds a note in its place: after those at its tick.
-    fn insert(&mut self, event: Event) {
+    fn insert(&mut self, event: Note) {
         self.unquantised = None;
         let at = self.events.partition_point(|e| e.tick <= event.tick);
-        self.events.insert(at, event);
+        Arc::make_mut(&mut self.events).insert(at, event);
     }
 
     /// The notes at `tick`.
-    fn at(&self, tick: u32) -> &[Event] {
+    fn at(&self, tick: u32) -> &[Note] {
         let from = self.events.partition_point(|e| e.tick < tick);
         let to = self.events.partition_point(|e| e.tick <= tick);
         &self.events[from..to]
@@ -281,18 +289,51 @@ impl Clip {
         let mut clip = Self::new();
         clip.bars = bars.clamp(1, MOST_BARS);
         let length = clip.length();
-        clip.events = notes
+        let mut events: Vec<Note> = notes
             .into_iter()
             .filter(|&(tick, ..)| tick < length)
-            .map(|(tick, note, velocity)| Event {
+            .map(|(tick, note, velocity)| Note {
                 tick,
                 note: note & 0x7F,
                 velocity: velocity & 0x7F,
             })
             .collect();
-        clip.events.sort_by_key(|e| e.tick);
+        events.sort_by_key(|e| e.tick);
+        clip.events = Arc::new(events);
         clip.state = clip.idle();
         clip
+    }
+
+    /// As [`Clip::with_notes`], holding these notes themselves when
+    /// they're as a clip keeps them (what [`Clip::shared_notes`] gave):
+    /// none past its end, in order. Otherwise from a copy, made so.
+    #[must_use]
+    pub fn with_shared(bars: u8, notes: &Notes) -> Self {
+        let mut clip = Self::new();
+        clip.bars = bars.clamp(1, MOST_BARS);
+        let length = clip.length();
+        let kept = notes.is_sorted_by_key(|e| e.tick)
+            && notes
+                .iter()
+                .all(|e| e.tick < length && e.note < 0x80 && e.velocity < 0x80);
+        if !kept {
+            let notes = notes.iter().map(|e| (e.tick, e.note, e.velocity));
+            return Self::with_notes(bars, notes);
+        }
+        clip.events = Arc::clone(notes);
+        clip.state = clip.idle();
+        clip
+    }
+
+    /// Its notes themselves, shared: for keeping, without a copy. None
+    /// while it has no loop to play (one recording, say).
+    #[must_use]
+    pub fn shared_notes(&self) -> Notes {
+        if self.has_loop() {
+            Arc::clone(&self.events)
+        } else {
+            Notes::default()
+        }
     }
 
     /// Its notes, as (tick from its start, note, velocity, 0 for a note
@@ -303,7 +344,7 @@ impl Clip {
 
     /// Whether it has a loop to play.
     #[must_use]
-    pub const fn has_loop(&self) -> bool {
+    pub fn has_loop(&self) -> bool {
         match self.state {
             State::Stopped | State::Queued | State::Playing | State::Ending => true,
             State::Armed { .. } => !self.events.is_empty(),
@@ -319,7 +360,7 @@ impl Clip {
 
     /// Makes it play once when launched, or loop; only a loop can. False
     /// if nothing changed.
-    pub const fn set_once(&mut self, once: bool) -> bool {
+    pub fn set_once(&mut self, once: bool) -> bool {
         let was = self.once;
         self.once = once && self.has_loop();
         self.once != was
@@ -327,7 +368,7 @@ impl Clip {
 
     /// Plays its loop from its top at `position`, now: a one-shot's part
     /// going back to it.
-    pub const fn start(&mut self, position: u32) {
+    pub fn start(&mut self, position: u32) {
         if self.has_loop() {
             self.from = position;
             self.state = State::Playing;
@@ -352,15 +393,15 @@ impl Clip {
             return false;
         }
         let length = self.length();
-        let again: Vec<Event> = self
+        let again: Vec<Note> = self
             .events
             .iter()
-            .map(|&e| Event {
+            .map(|&e| Note {
                 tick: e.tick + length,
                 ..e
             })
             .collect();
-        self.events.extend(again);
+        Arc::make_mut(&mut self.events).extend(again);
         self.unquantised = None;
         self.bars *= 2;
         true
@@ -405,8 +446,9 @@ impl Clip {
         for e in self.events.iter().filter(|e| e.velocity > 0) {
             moved[usize::from(e.note)] = Some(snap(e.tick) - i64::from(e.tick));
         }
-        let played = self.events.clone();
-        for e in &mut self.events {
+        let played = Arc::clone(&self.events);
+        let events = Arc::make_mut(&mut self.events);
+        for e in &mut *events {
             let note = usize::from(e.note);
             if e.velocity > 0 {
                 let by = snap(e.tick) - i64::from(e.tick);
@@ -416,8 +458,8 @@ impl Clip {
                 e.tick = shift(e.tick, by);
             }
         }
-        self.events.sort_by_key(|e| e.tick);
-        offs_before_next_ons(&mut self.events);
+        events.sort_by_key(|e| e.tick);
+        offs_before_next_ons(events);
         self.unquantised = Some(played);
         true
     }
@@ -493,14 +535,14 @@ impl Clip {
     /// A recording under way thrown away: its old loop went as it started,
     /// so it's empty.
     fn thrown_away(&mut self) -> State {
-        self.events.clear();
+        self.events = Notes::default();
         self.unquantised = None;
         self.held = 0;
         State::Empty
     }
 
     /// Stopped if it has notes, else empty.
-    const fn idle(&self) -> State {
+    fn idle(&self) -> State {
         if self.events.is_empty() {
             State::Empty
         } else {
@@ -583,7 +625,7 @@ impl Clip {
         self.name.clear();
         self.state = State::Empty;
         self.overdub = false;
-        self.events.clear();
+        self.events = Notes::default();
         self.unquantised = None;
         self.held = 0;
         self.silence()
@@ -664,7 +706,7 @@ impl Clip {
         } else {
             self.held |= bit(note);
         }
-        self.insert(Event {
+        self.insert(Note {
             tick,
             note,
             velocity,
@@ -722,7 +764,7 @@ impl Clip {
                 if bar && asked.is_none_or(|a| position >= count_in_end(a, quantum)) =>
             {
                 out.extend(offs(self.silence()));
-                self.events.clear();
+                self.events = Notes::default();
                 self.unquantised = None;
                 self.held = 0;
                 self.name.clear();
@@ -783,4 +825,51 @@ fn snap(tick: u32) -> i64 {
 /// The notes in a set, as note offs.
 pub fn offs(set: u128) -> impl Iterator<Item = (u8, u8)> {
     notes(set).map(|note| (note, 0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notes_kept_are_the_clip_s_own_till_it_changes_them() {
+        let mut clip = Clip::with_notes(1, [(2, 60, 100), (10, 60, 0)]);
+        let kept = clip.shared_notes();
+        assert!(Arc::ptr_eq(&kept, &clip.shared_notes()), "not a copy");
+
+        // A clip from them holds them too.
+        let again = Clip::with_shared(1, &kept);
+        assert!(Arc::ptr_eq(&kept, &again.shared_notes()));
+
+        // Changed, the clip has its own; what was kept stays as it was.
+        assert!(clip.quantise());
+        assert!(!Arc::ptr_eq(&kept, &clip.shared_notes()));
+        assert_eq!(kept[0].tick, 2);
+        assert_eq!(clip.shared_notes()[0].tick, 0, "on the sixteenth");
+    }
+
+    #[test]
+    fn notes_not_as_a_clip_keeps_them_are_made_so() {
+        // Out of order, one past a bar's end.
+        let notes: Notes = Arc::new(Vec::from([
+            Note {
+                tick: 10,
+                note: 60,
+                velocity: 0,
+            },
+            Note {
+                tick: 3,
+                note: 60,
+                velocity: 100,
+            },
+            Note {
+                tick: TICKS_PER_BAR,
+                note: 62,
+                velocity: 100,
+            },
+        ]));
+        let clip = Clip::with_shared(1, &notes);
+        let ticks: Vec<u32> = clip.shared_notes().iter().map(|n| n.tick).collect();
+        assert_eq!(ticks, [3, 10]);
+    }
 }

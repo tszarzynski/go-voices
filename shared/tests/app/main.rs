@@ -7,12 +7,14 @@
 )]
 
 mod shell;
+mod sim;
 
 mod browse;
 mod chain;
 mod chorus;
 mod classics;
 mod compare;
+mod consistency;
 mod effects;
 mod keyboard;
 mod keys;

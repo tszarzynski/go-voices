@@ -5,7 +5,7 @@
     reason = "one module, its parts in files: each sees the others as its own"
 )]
 
-use alloc::{collections::BTreeSet, string::String, vec::Vec};
+use alloc::{collections::BTreeSet, string::String, sync::Arc, vec::Vec};
 use core::ops::RangeInclusive;
 
 use catalogue::{Bank, Catalogue, Category, Patch, Tag, Waves};
@@ -201,6 +201,10 @@ pub enum Event {
         /// How many replies it had.
         heard: u32,
     },
+    /// Write the settings kept now, if a change waits to be: the shell
+    /// sends it as the app quits or goes to the background; the core, a
+    /// moment after a change.
+    SaveNow,
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
@@ -516,6 +520,9 @@ pub struct Model {
     /// Whether the settings kept have been read: until they are, or if
     /// they can't be, nothing is saved over them.
     pub(crate) stored: Stored,
+    /// A change not yet written to the settings kept: they're written
+    /// [`SAVE_DELAY`] after the first, all at once.
+    pub(crate) save_waiting: bool,
     /// Its tab.
     pub(crate) tab: Tab,
     /// The layer the Layers tab edits, 0–3.
@@ -548,7 +555,7 @@ pub struct Model {
     /// The sound reads asked of the keyboard, their replies still to come.
     pub(crate) reads: layers::Reads,
     /// The presets, in the order they were saved.
-    pub(crate) presets: Vec<Preset>,
+    pub(crate) presets: Arc<Vec<Preset>>,
     /// The app's own presets added so far, by name.
     pub(crate) added: Vec<String>,
     /// The preset recalled or saved last, which Save updates.
@@ -625,6 +632,7 @@ impl Default for Model {
             editor_window: false,
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
+            save_waiting: false,
             tab: Tab::Part,
             layer: 0,
             key: kit::FIRST_SHOWN,
@@ -639,7 +647,7 @@ impl Default for Model {
             waves: Waves::builtin(),
             wave_query: None,
             reads: layers::Reads::default(),
-            presets: Vec::new(),
+            presets: Arc::default(),
             added: Vec::new(),
             loaded: None,
             preset_edited: false,
@@ -884,7 +892,13 @@ impl Model {
 
     /// The preset with this id, to change.
     pub(crate) fn preset_mut(&mut self, id: u32) -> Option<&mut Preset> {
-        self.presets.iter_mut().find(|preset| preset.id == id)
+        self.presets_mut().iter_mut().find(|preset| preset.id == id)
+    }
+
+    /// The presets, to change: copied first if a step to undo holds them,
+    /// so it keeps them as they were.
+    pub(crate) fn presets_mut(&mut self) -> &mut Vec<Preset> {
+        Arc::make_mut(&mut self.presets)
     }
 
     /// Whether the loaded preset differs from `setup`, what's playing.
@@ -934,6 +948,7 @@ impl App for GoVoices {
             | Event::Loaded(_)
             | Event::Paced(_)
             | Event::SoundPaced
+            | Event::SaveNow
             | Event::Loop(_) => Command::done(),
             _ => end_compare(model),
         };
@@ -1123,6 +1138,7 @@ impl GoVoices {
             Event::Loop(event) => loops::handle(model, event),
             Event::SwitchLooper(on) => loops::switch(model, on),
             Event::SoundPaced => sound_paced(model),
+            Event::SaveNow => save_now(model),
             Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),
         }

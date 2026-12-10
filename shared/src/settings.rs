@@ -5,7 +5,7 @@
 //! | [`LoadSettings`] | request | [`StoredSettings`] |
 //! | [`SaveSettings`] | notify  |                    |
 
-use alloc::{collections::BTreeSet, format, string::String, vec::Vec};
+use alloc::{collections::BTreeSet, format, string::String, sync::Arc, vec::Vec};
 
 use crux_core::{
     Command, Request,
@@ -13,11 +13,12 @@ use crux_core::{
     macros::Operation,
 };
 use facet::Facet;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
-use serde_with::{DefaultOnError, VecSkipError, serde_as};
+use serde_with::{DefaultOnError, DeserializeAs, Same, SerializeAs, VecSkipError, serde_as};
 
 use catalogue::Patch;
+use looper::clip::{Note, Notes};
 
 use crate::{
     app::{CHANNELS, DEFAULT_SOUND, Model, RECENTS},
@@ -153,10 +154,10 @@ pub struct ClipSong {
     /// Its length, in bars.
     #[serde_as(as = "DefaultOnError")]
     pub bars: u8,
-    /// Its notes in the order played, as [tick from its start (24 a
-    /// beat), note, velocity (0 for a note off)].
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    pub notes: Vec<(u32, u8, u8)>,
+    /// Its notes in the order played, kept as [tick from its start (24 a
+    /// beat), note, velocity (0 for a note off)]: the clip's own, shared.
+    #[serde_as(as = "DefaultOnError<NoteTriples>")]
+    pub notes: Notes,
     /// Whether it's a one-shot: launched, it plays through once.
     #[serde_as(as = "DefaultOnError")]
     #[serde(skip_serializing_if = "core::ops::Not::not")]
@@ -168,9 +169,35 @@ impl Default for ClipSong {
         Self {
             name: String::new(),
             bars: 1,
-            notes: Vec::new(),
+            notes: Notes::default(),
             once: false,
         }
+    }
+}
+
+/// A clip's notes kept as [tick, note, velocity] each; any that can't be
+/// read are skipped.
+struct NoteTriples;
+
+impl SerializeAs<Notes> for NoteTriples {
+    fn serialize_as<S: Serializer>(notes: &Notes, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(notes.iter().map(|n| (n.tick, n.note, n.velocity)))
+    }
+}
+
+impl<'de> DeserializeAs<'de, Notes> for NoteTriples {
+    fn deserialize_as<D: Deserializer<'de>>(deserializer: D) -> Result<Notes, D::Error> {
+        let triples: Vec<(u32, u8, u8)> = VecSkipError::<Same>::deserialize_as(deserializer)?;
+        Ok(Arc::new(
+            triples
+                .into_iter()
+                .map(|(tick, note, velocity)| Note {
+                    tick,
+                    note,
+                    velocity,
+                })
+                .collect(),
+        ))
     }
 }
 
@@ -415,7 +442,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         recents: model.recents.iter().filter_map(key_of).collect(),
         channel: model.channel,
         setup: setup(model),
-        presets: model.presets.clone(),
+        presets: model.presets.to_vec(),
         loaded: model.loaded,
         added: model.added.clone(),
         keys_still: !model.kit_follow,
@@ -493,12 +520,12 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     if CHANNELS.contains(&settings.channel) {
         model.channel = settings.channel;
     }
-    let early = core::mem::take(&mut model.presets);
-    model.presets = kept_presets(model, &settings.presets);
+    let early = core::mem::take(model.presets_mut());
+    model.presets = Arc::new(kept_presets(model, &settings.presets));
     let saved_early = !early.is_empty();
     for preset in early {
         let id = next_id(&model.presets);
-        model.presets.push(Preset { id, ..preset });
+        model.presets_mut().push(Preset { id, ..preset });
     }
     model.added.clone_from(&settings.added);
     model.kit_follow = !settings.keys_still;
