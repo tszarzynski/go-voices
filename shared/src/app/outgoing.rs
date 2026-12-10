@@ -269,19 +269,12 @@ pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
 /// waiting its turn: for Stop Sound, which mustn't wait behind a backlog of
 /// settings. Channel messages, which the GO:KEYS takes back to back.
 pub(super) fn send_now(model: &Model, bytes: &[u8]) -> Command<Effect, Event> {
-    // As `start` sets it: Apple's CoreMIDI speaks Universal MIDI Packets.
-    let wire = if model.platform == Platform::Android {
-        Wire::Midi1
-    } else {
-        Wire::Ump
-    };
-    let messages = crux_midi::wire::split(bytes);
     // Not to a P-6, which the looper alone talks to.
-    Command::all(model.keyboards().flat_map(|device| {
-        messages.iter().map(move |message| {
-            crux_midi::effects::transmit(String::from(device), wire.encode(message)).build()
-        })
-    }))
+    Command::all(
+        model
+            .keyboards()
+            .map(|device| model.midi.send_now(device, bytes)),
+    )
 }
 
 /// How long a kit's read waits for a reply before taking those still out

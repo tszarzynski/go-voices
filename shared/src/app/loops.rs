@@ -7,7 +7,7 @@
 //! shell that doesn't leaves it idle. The P-6 connects by itself.
 
 use crux_core::macros::Operation;
-use crux_midi::wire::split;
+use crux_midi::wire::{Midi1Parser, split};
 use looper::{
     Dest, Kept, Looper, Out, SCENES, TRACKS,
     clip::{Clip, State},
@@ -607,7 +607,7 @@ fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
         };
         devices
             .iter()
-            .map(move |d| model.midi.send_at(d, [(o.at_us, o.bytes.to_vec())]))
+            .map(move |d| model.midi.send_at(d, [(o.at_us, o.bytes)]))
     }))
 }
 
@@ -647,11 +647,8 @@ pub(super) fn receive(
         // A clock tick, nearly everything the P-6 sends.
         model.looper.receive(bytes, at_us, &mut out);
     } else {
-        // `split` skips real-time bytes (clock, Start, Stop), which may
-        // come anywhere, even inside a message: they go first, the rest
-        // after.
-        let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= CLOCK);
-        for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
+        // Whole messages, as they came: clock, Start and Stop with the rest.
+        for message in Midi1Parser::default().feed(bytes) {
             model.looper.receive(&message, at_us, &mut out);
         }
     }
