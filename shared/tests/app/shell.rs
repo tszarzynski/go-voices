@@ -45,6 +45,8 @@ pub struct Shell {
     /// The settings are written only once `pass_time` lets their delay run
     /// out; otherwise at once.
     pub saves_late: bool,
+    /// How many 10 ms gaps the core waited between messages to a keyboard.
+    pub gaps: usize,
     /// How many times Undo took a step back, as a test counts them.
     pub undone: usize,
     /// Timed sends, apart from `sent`: device, time, bytes.
@@ -87,6 +89,7 @@ impl Shell {
             timers: Vec::new(),
             sounds_fast: false,
             saves_late: false,
+            gaps: 0,
             log: Vec::new(),
             undone: 0,
             timed: Vec::new(),
@@ -201,6 +204,7 @@ impl Shell {
                 // kit read's check) wait for `pass_time`.
                 Effect::NotifyAfter(mut request) => {
                     let gap = request.operation.duration == crux_time::Duration::from_millis(10);
+                    self.gaps += usize::from(gap);
                     // The core's SOUND_PACE.
                     let pace = request.operation.duration == crux_time::Duration::from_millis(100);
                     // The core's SAVE_DELAY: written at once, unless a test

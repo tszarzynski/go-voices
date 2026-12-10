@@ -6,7 +6,8 @@ in `mkdocs.yml`). `CLAUDE.md` at the repo root says when to read each.
 | File | Holds |
 |---|---|
 | [status.md](status.md) | **The only live list:** the next release, checks waiting for the keyboard or the P-6, work in progress, parked ideas, not doing |
-| [decisions.md](decisions.md) | What was decided and why, in the user's words; candidates for invariants |
+| [decisions.md](decisions.md) | What was decided and why, in the user's words |
+| [invariants.md](invariants.md) | The rules that must always hold, each with what enforces it |
 | [p6-midi.md](p6-midi.md) | What the P-6 sends and takes over USB MIDI |
 | [looper-backlog.md](looper-backlog.md) | History: how the Looper was built |
 | [visual-review.md](visual-review.md) | History: how the UI's rules were reached |

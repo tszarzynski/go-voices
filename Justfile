@@ -15,6 +15,8 @@ fix:
 # formatting, lints (pedantic/nursery clippy) and doc links; warnings are errors
 check:
     cargo fmt -- --check
+    @# The core writes every MIDI byte: the Swift shell builds no SysEx.
+    @! grep -rnE --include='*.swift' '0x[Ff][07]([^0-9A-Fa-f]|$)' apple/GoVoices || (echo "SysEx bytes in the Swift shell: the core writes MIDI" && false)
     cargo clippy --workspace --all-targets --features shared_ffi/codegen -- -D warnings
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
 

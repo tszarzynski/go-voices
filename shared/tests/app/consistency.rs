@@ -260,6 +260,7 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
         change(&mut shell, &mut dice, &sounds, undo);
     }
     shell.pass_time();
+    assert_one_form(&shell);
     shell
 }
 
@@ -316,6 +317,25 @@ fn kit_edits(shell: &Shell) -> usize {
     shell.saved.as_ref().map_or(0, |saved| {
         saved.setup.parts.iter().map(|p| p.kit.len()).sum()
     })
+}
+
+/// The one form of a setup: no part's change equals that part's own
+/// default (an effect's settings aside, kept as set), so two setups that
+/// play the same are equal. Panics naming the first that isn't.
+fn assert_one_form(shell: &Shell) {
+    let Some(saved) = &shell.saved else { return };
+    for (index, part) in saved.setup.parts.iter().enumerate() {
+        let scope = Scope::Part(u8::try_from(index + 1).unwrap());
+        for edit in &part.edits {
+            assert!(
+                matches!(edit.control, Control::EffectSetting(..))
+                    || edit.value != edit.control.default(scope),
+                "part {}: {:?} kept at its default",
+                index + 1,
+                edit.control
+            );
+        }
+    }
 }
 
 /// Layer changes kept.

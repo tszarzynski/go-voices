@@ -2,8 +2,8 @@
 
 What was decided, why, and when, in the user's words where they were
 recorded. Read before proposing features or changing behaviour. Items
-marked **(invariant?)** are candidates for an invariants list: rules that
-must always hold, each to be given a check (a test, a lint, or review).
+marked **(invariant n)** are rules that must always hold, each listed with
+what enforces it in `invariants.md`.
 Open work is in `status.md`; the UI's rules in full are in
 `../design-system.md` (Rules).
 
@@ -24,7 +24,7 @@ Open work is in `status.md`; the UI's rules in full are in
 - **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
   10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
   run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
-  keys, so MIDI on their channels plays nothing. **(invariant?)** Part 8 is
+  keys, so MIDI on their channels plays nothing. **(invariant 4)** Part 8 is
   only taken off the keys, never silenced: whether that's right is open
   (`status.md`).
 
@@ -32,18 +32,18 @@ Open work is in `status.md`; the UI's rules in full are in
 
 - **The core makes every decision; the shell only draws and passes things
   through.** MIDI framing, pacing and every SysEx byte are the core's
-  (crux-midi `wire`, `Outbox`). **(invariant?)**
+  (crux-midi `wire`, `Outbox`). **(invariant 5)**
 - **The core works in values; the shell words them** (`Wording.swift`).
   All text on screen that isn't chrome comes from the core.
 - **Drum kit and layers stay separate in code** (6 Dec 2026: "keep the clean
   separation between kit and layers views in code. they display in same
   window but do not merge them in any way"): their own view models, events
-  and resets, even in one window. **(invariant?)**
+  and resets, even in one window. **(invariant 10)**
 - **One home for each word, symbol and piece of UI**: core labels in
   `shared/src/words.rs`, app words in `Wording`, symbols in `Symbol`, text
   and icon sizes in `GoKeysText`/`GoKeysIcon`; UI written twice becomes a
   component. The user called a narrow fix lazy: sweep the whole app.
-  **(invariant?)**
+  **(invariant 11)**
 - **crux-midi is shared with other projects:** changes to it stay additive
   and tidy; it's used by tag.
 
@@ -56,15 +56,15 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   DT1 SysEx to the temporary performance.
 - **One message every 10 ms per keyboard:** faster bursts lose messages over
   Bluetooth. A newer write to the same place replaces one still waiting.
-  **(invariant?)**
+  **(invariant 2)**
 - **Values of several bytes are read and written whole:** the keyboard
-  ignores part of one. **(invariant?)**
+  ignores part of one. **(invariant 3)**
 - **Patch Remain** is switched on at connect: held notes keep their sound
   when a part's sound changes (replaced seamless switching, 5 Dec 2026).
 - A part's default effect and reverb send depend on its place (reverb send
   50, 60, 75 …), so **a part that moves or is copied keeps its own as a
   change**; a setup then has one form: no edit equals its part's default.
-  **(invariant?)**
+  **(invariant 7)**
 - The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
   P-6 the Looper runs its own clock at the keyboard's Tempo (probed 9 Dec
   2026).
@@ -91,7 +91,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   not actions: a step is what was kept before a change (what plays, the
   looper's clips, the presets), recorded where the settings are kept
   (`keep`). New features are undoable without registering anything.
-  **(invariant?)**
+  **(invariant 8)**
 - Out of Undo: playing live (launch, stop, arm, solo, compare), preferences,
   what's shown, favourites and recents.
 - The preset library is undoable, so Delete and Update need no
@@ -99,7 +99,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - Looper track mute is undoable, as in Ableton.
 - **Undo sends the keyboard only what differs,** compared byte by byte, as
   whole messages; a part whose sound changes is written whole. Looper clips
-  are put back slot by slot; the rest play on. **(invariant?)**
+  are put back slot by slot; the rest play on. **(invariant 9)**
 - Changes of the same kind in a row are one step (a knob turn, sounds picked
   one after another on a part, an overdub pass), for now with no time
   window. The user doesn't want two separate turns of the same knob merged
@@ -132,9 +132,9 @@ ones the user has had to repeat:
 
 - **Settings cards share one minimum height,** and cards side by side match
   ("i asked you like hundred times"). Check side-by-side cards in Effects and
-  the Edit panel after any layout change. **(invariant?)**
+  the Edit panel after any layout change. **(invariant 13)**
 - **Part and track numbers are always `[n]`,** never rings or badges
-  (9 Dec 2026: "strong no… square brackets always"). **(invariant?)**
+  (9 Dec 2026: "strong no… square brackets always"). **(invariant 14)**
 - **No borders or outlines; no amber in pictures** (the selected part's
   orange is too strong for diagrams; pick out with silver).
 - **A switch is a label plus one Off/On pad,** silver on On, only for a real

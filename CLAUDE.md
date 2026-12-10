@@ -11,6 +11,7 @@ at https://tszarzynski.github.io/go-voices/ (`docs/`, MkDocs).
 |---|---|
 | `docs/notes/status.md` | First, for any "what's next" or open work: the **only** live list of to-dos, checks and parked ideas |
 | `docs/notes/decisions.md` | Before proposing features or changing behaviour: what's in scope, what was decided and why, in the user's words |
+| `docs/notes/invariants.md` | Before any change: the rules that must always hold, and the test or check that enforces each. Don't break one without the user's word |
 | `docs/design-system.md` | Before any UI work: tokens, components and **Rules** |
 | `docs/go-keys-midi.md`, `docs/hardware.md` | Before touching MIDI: every address, value and what was checked on the keyboard |
 | `docs/notes/p6-midi.md` | The P-6 (Looper) |

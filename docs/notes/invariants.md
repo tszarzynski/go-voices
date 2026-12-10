@@ -1,0 +1,160 @@
+# Invariants
+
+Rules that must always hold. Each says why, and what enforces it: a test
+or a check that fails if it breaks, or review where no machine can tell.
+**Don't break one without the user's word;** if a change needs to, say so
+first. A new invariant comes with its enforcement, or says plainly that
+review is all there is. Tests are in `shared/tests/app/` unless named
+otherwise. Decisions behind them are in `decisions.md`.
+
+## The keyboard and MIDI
+
+### 1. The keyboard ends as the saved settings say
+
+Whatever the run of changes, Undo and Redo among them, the GO:KEYS ends
+exactly as a fresh launch with the same saved settings would leave it.
+
+- **Why:** the app's whole promise; a byte left behind is a sound that
+  plays wrong with no sign on screen.
+- **Enforced by:** `consistency.rs`, 100 random runs on the simulated
+  keyboard (`sim.rs`): sounds, parts, keys, presets, layer, drum kit and
+  effect edits; with Undo and Redo; and undone all the way back and redone
+  forward.
+
+### 2. One message every 10 ms per keyboard, a newer write replacing one waiting
+
+- **Why:** a GO:KEYS loses SysEx sent faster over Bluetooth (checked: a few
+  KB at once lost messages, one every 10 ms lost none of 15.5 KB). Replacing
+  a waiting write to the same place keeps a knob drag from lagging.
+- **Enforced by:** `keyboard::messages_to_a_keyboard_go_one_every_10_ms`;
+  crux-midi's outbox tests (`a_newer_value_replaces_a_waiting_one_in_its_place`,
+  `a_newer_value_after_a_message_without_a_key_goes_last`).
+
+### 3. A value of several bytes is read and written whole
+
+- **Why:** the keyboard ignores a write of part of one (wave numbers, LFO
+  rates, nibble values).
+- **Enforced by:** `reads::values_of_several_bytes_are_written_whole`,
+  `kit::a_wave_is_written_whole`, the unit test
+  `a_value_of_several_bytes_is_changed_whole` in `shared/src/kit.rs`, and the made-whole tests in
+  `persistence.rs` for older saved edits.
+
+### 4. Parts the app doesn't play are silent and off the keys
+
+Of parts 1–7, those not played get level 0 and their keys off; part 8
+(Loop Mix's) only loses its keys.
+
+- **Why:** a key range only filters the keyboard's own keys: without level
+  0, MIDI on that channel (Live, the looper) plays whatever the last preset
+  left there.
+- **Enforced by:** `parts::a_preset_of_fewer_parts_leaves_the_rest_silent_not_only_off_the_keys`.
+  Part 8's treatment is open (`status.md`).
+
+### 5. The core writes every MIDI byte; the shell only transmits
+
+- **Why:** one tested place for framing, pacing and every address; a shell
+  for another platform needs no MIDI knowledge.
+- **Enforced by:** `just check` fails if the Swift shell holds a SysEx
+  start or end byte; review for the rest (no message building, no pacing in
+  Swift).
+
+## Settings and presets
+
+### 6. Saved settings are never lost
+
+Read leniently (fields added, removed or of the wrong kind), never saved
+before they're read, never saved over settings this build can't read.
+
+- **Why:** the settings hold the user's presets and edits; an update must
+  not wipe them.
+- **Enforced by:** `settings::tests::older_or_newer_settings_still_load`,
+  `a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest`;
+  `persistence::a_field_of_the_wrong_kind_doesn_t_lose_the_rest`,
+  `settings_that_can_t_be_read_aren_t_saved_over`,
+  `nothing_is_saved_before_the_settings_have_loaded`,
+  `settings_survive_a_relaunch`.
+
+### 7. A setup has one form
+
+No part's change equals that part's own default (an effect's settings
+aside, kept as set). A part that moves or is copied keeps its
+place-dependent settings (its effect, its reverb send) as changes.
+
+- **Why:** two setups that play the same must compare equal (Undo, "edited"
+  marks); and a part must not quietly change when it moves (reverb send 60
+  on part 2 isn't part 1's 50).
+- **Enforced by:** `consistency.rs` checks every saved setup's form after
+  each run (`assert_one_form`), and compares undone and redone setups
+  directly; `parts::a_part_that_moves_keeps_its_reverb_send`.
+
+## Undo
+
+### 8. What a preset keeps is undoable; nothing else is
+
+Steps are recorded where the settings are kept, by outcome, so a new
+feature is undoable without registering anything. Never undone: playing
+live (launch, stop, arm, solo, compare), preferences, what's shown,
+favourites, recents, and changes the keyboard's replies make.
+
+- **Why:** complete by construction, without an undo routine per action to
+  forget; nothing surprising undone.
+- **Enforced by:** `undo::favourites_recents_and_solo_stay_as_they_are`,
+  `nothing_to_undo_at_launch_and_the_first_change_can_be`,
+  `the_app_s_own_presets_added_at_launch_aren_t_undone`,
+  `a_change_the_keyboard_s_reply_makes_is_no_step`, and the consistency
+  runs.
+
+### 9. Undo sends the keyboard only what differs
+
+Compared byte by byte and sent as whole messages; a part whose sound
+changes is written whole; Looper clips put back slot by slot while the rest
+play on.
+
+- **Why:** a full rewrite per ⌘Z would flood Bluetooth (rule 2) and
+  interrupt playing loops.
+- **Enforced by:** `undo::a_knob_turned_is_one_step_and_undoing_it_sends_that_setting_alone`,
+  `a_layer_change_undone_writes_its_bytes_back_without_reading_the_sound_again`,
+  `kit::a_key_s_setting_undone_goes_back_without_reading_the_kit_again`,
+  `loops::undo_puts_a_clip_back_as_it_plays_and_waits_while_one_records`,
+  and the consistency runs for correctness.
+
+## Code
+
+### 10. Drum kit and layers stay separate in code
+
+Their own view models, events and resets, even where one window shows
+either.
+
+- **Why:** the user's rule (6 Dec 2026); the two edit different memory and
+  reset differently.
+- **Enforced by:** review.
+
+### 11. One home for each word, symbol and piece of UI
+
+Core labels in `shared/src/words.rs`, app words in `Wording`, symbols in
+`Symbol`, sizes in `GoKeysText`/`GoKeysIcon`; UI written twice becomes a
+component. A change to one is swept app-wide.
+
+- **Why:** the user found the same word written ~60 times and inline
+  copies of the same UI.
+- **Enforced by:** review (grep the whole app for other copies before
+  calling a change done).
+
+### 12. The catalogue, the looper and the core build without `std`
+
+- **Why:** they're meant to run on embedded targets too.
+- **Enforced by:** `just check-nostd` (thumbv7em), run by CI.
+
+## UI
+
+### 13. Settings cards share one minimum height; cards side by side match
+
+- **Why:** the user's most repeated correction.
+- **Enforced by:** review: every settings card passes
+  `minHeight: GoKeys.settingsHeight`; look at side-by-side cards in Effects
+  and the Edit panel after any layout change.
+
+### 14. Part and track numbers are always `[n]`
+
+- **Why:** the user's rule (9 Dec 2026, "square brackets always").
+- **Enforced by:** review: numbers go through `PartHeading`, never restyled.

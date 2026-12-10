@@ -327,3 +327,19 @@ fn a_keyboard_that_connects_keeps_held_notes_across_picks() {
     assert!(bytes.starts_with(&go_keys::part_patch(2, &patch("JUNO Piano 1"))));
     assert!(!contains(bytes, &go_keys::zone(6, Zone::FULL)));
 }
+
+#[test]
+fn messages_to_a_keyboard_go_one_every_10_ms() {
+    // A GO:KEYS loses SysEx sent faster over Bluetooth (docs/go-keys-midi.md).
+    let mut shell = Shell::with_settings(None);
+    shell.sent.clear();
+    shell.gaps = 0;
+    shell.connect_keyboard();
+    let messages = go_keys::messages(&shell.sent[0].1).len();
+    assert!(messages > 20, "a connect sends the whole state: {messages}");
+    assert!(
+        shell.gaps >= messages - 1,
+        "{} gaps for {messages} messages",
+        shell.gaps
+    );
+}
