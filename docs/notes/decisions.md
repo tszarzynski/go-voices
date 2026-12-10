@@ -14,16 +14,19 @@ Open work is in `status.md`; the UI's rules in full are in
   existing functionality … not create completely new ones atm"). So no
   Local Off with the app playing notes, no arpeggiator, no stepped glide.
   Prefer exposing JUNO-DS/GO:KEYS parameters that exist; flag anything
-  where the app generates or processes MIDI. **(invariant?)**
+  where the app generates or processes MIDI. A default, not a hard rule:
+  the user can make exceptions (confirmed 10 Dec 2026), so not an invariant.
   - The Looper is the exception, built at the user's ask, and kept behind a
     feature switch (About › Experimental, off by default) until released.
 - **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
   kept but not built. Mobile comes back as a performance app, Android first
   (`status.md`, Parked).
-- **Up to 7 parts** (7 Dec 2026, released in 1.1.0): Loop Mix takes parts 8,
-  9 and 11–16, so 1–7 are the free run. Part 8 is only taken off the keys,
-  never silenced. Parts the app doesn't play are silenced (level 0) and off
-  the keys, so MIDI on their channels plays nothing. **(invariant?)**
+- **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
+  10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
+  run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
+  keys, so MIDI on their channels plays nothing. **(invariant?)** Part 8 is
+  only taken off the keys, never silenced: whether that's right is open
+  (`status.md`).
 
 ## How the code is split
 
@@ -72,7 +75,8 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   layer and drum edits** (the keyboard starts the new sound as made). The
   app says so when edits are replaced, with Undo.
 - **Add Part copies the selected part** (its sound and settings, effect and
-  reverb send included).
+  reverb send included). Broadly right, but the user wants to discuss what it
+  should copy (`status.md`).
 - **A preset keeps everything about an arrangement** but the keyboard's Keys
   settings (velocity, curve, master tune, transpose), which belong to the
   keyboard.
@@ -97,7 +101,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   whole messages; a part whose sound changes is written whole. Looper clips
   are put back slot by slot; the rest play on. **(invariant?)**
 - Changes of the same kind in a row are one step (a knob turn, sounds picked
-  one after another on a part, an overdub pass), with no time window.
+  one after another on a part, an overdub pass), for now with no time
+  window. The user doesn't want two separate turns of the same knob merged
+  (10 Dec 2026): a knob step should end where the drag ends (`status.md`).
 - Unavailable while the Looper records, counts in or overdubs.
 - A solo stays only while its part is clearly the same part; otherwise it
   ends.
@@ -156,5 +162,6 @@ With the reason; also listed in `status.md`.
   a kit's part.
 - Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
   seamless").
+- A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
 - Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
   more safely (10 Dec 2026).

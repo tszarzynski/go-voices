@@ -24,6 +24,21 @@ item in the commit that settles it. Last reviewed 10 December 2026.
       word. The first CI run after the dependency opt-level change rebuilds
       dependencies (a few minutes longer).
 
+## To decide with the user
+
+- [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
+      for Loop Mix. Should it be silenced too when the app doesn't play it?
+      Check first whether Loop Mix sets part 8's level itself when it
+      starts (it rewrites its parts' sounds).
+- [ ] **What Add Part copies:** now the selected part's sound and settings,
+      effect and reverb send included. The user wants to discuss it.
+
+## To build
+
+- [ ] **Undo: a knob turn ends where the drag ends.** Two separate turns of
+      the same knob are two steps (now merged). The shell tells the core
+      when a drag ends; the core merges only within one drag.
+
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
@@ -94,7 +109,6 @@ What's left before it's released; history in `looper-backlog.md`.
   would be built from parts; check it against the app's scope with the user.
   Warn about voices (copies × layers per key).
 - **A mute for each effect,** off without losing its settings.
-- **A drum-kit preset marked on its lane** in the presets' maps.
 - **Saving sounds and kits to the keyboard's user slots:** overwrites stored
   data; needs a backup and a check first.
 - **Not exposed yet:** the layers' release velocity, wave tempo sync.
@@ -116,3 +130,4 @@ Decided against; see `decisions.md` for why.
   knobs.
 - Seamless switching (replaced by Patch Remain); Back to One Sound and the
   One/Split/Layer starts (replaced by Add Part).
+- A drum-kit preset marked on its lane.
