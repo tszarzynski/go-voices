@@ -16,6 +16,8 @@ struct LooperWindow: View {
 
     static let id = "looper"
 
+    @Environment(\.dismissWindow) private var dismissWindow
+
     /// The scene of the clip cursor on the selected part: ← → move it,
     /// Return launches it.
     @State private var cursor = 0
@@ -76,9 +78,14 @@ struct LooperWindow: View {
         .focusEffectDisabled()
         .focused($focused)
         .onAppear {
+            // Switched off (in About): not shown, as when reopened at launch.
+            guard looper.on else { return dismissWindow(id: Self.id) }
             focused = true
             // An armed part to start on, as the P-6 plays it.
             selection = looper.tracks.firstIndex { $0.armed }.map(UInt8.init)
+        }
+        .onChange(of: looper.on) { _, on in
+            if !on { dismissWindow(id: Self.id) }
         }
         .nameAlert("Rename Clip", item: $renaming, name: $draft, message: "Shown in its slot. Empty for none.") { clip, name in
             send(.loop(.nameClip(track: clip.part, scene: clip.scene, name: name)))
@@ -255,10 +262,7 @@ private struct HeaderSwitch: View {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             CellLabel(text: label)
-            Button(on ? Wording.Item.on : Wording.off, action: action)
-                .buttonStyle(PadButtonStyle(on: on, size: .compact, choice: true))
-                .accessibilityLabel(label)
-                .accessibilityValue(on ? Wording.Item.on : Wording.off)
+            SwitchPad(name: label, on: on, size: .compact, action: action)
         }
     }
 }

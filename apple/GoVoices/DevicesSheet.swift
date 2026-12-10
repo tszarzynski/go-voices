@@ -31,7 +31,8 @@ struct DevicesSheet: View {
                     ControlGrid(groups: view.keyboard ?? [], icon: { group in
                         group.controls.contains { $0.setting == .part(.tempo) } ? Symbol.tempo : Symbol.keyboardEffect
                     }, send: send)
-                    p6
+                    // The Looper's, only while it's switched on.
+                    if view.looper.on { p6 }
                     #if os(iOS)
                     // The Mac has these in its menus.
                     Card(title: Wording.appName, icon: Symbol.about) {
@@ -57,8 +58,8 @@ struct DevicesSheet: View {
         #else
         .sheet(item: $showing) { page in
             switch page {
-            case .help: HelpView()
-            case .about: AboutView()
+            case .help: HelpView(looper: view.looper.on)
+            case .about: AboutView(view: view, send: send)
             }
         }
         #endif

@@ -9,7 +9,6 @@
 | ⌥⌘1 to ⌥⌘7 | Mute or unmute part 1 to 7 |
 | ⌘E | Show or hide the Edit panel |
 | ⌘L | Open the Layers Editor, or the Drum Kit Editor for a kit |
-| ⌘⇧L | Open the Looper |
 | ⌘N | New preset |
 | ⌘S | Save the preset |
 | ⌘⇧S | Save as a new preset |

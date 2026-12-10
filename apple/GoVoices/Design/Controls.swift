@@ -188,6 +188,24 @@ struct CellLabel: View {
     }
 }
 
+/// A switch's pad, as the settings cards' are: Off or On, silver while on,
+/// for a setting that's only on or off. Its name goes beside it, as a label
+/// or its row's title.
+struct SwitchPad: View {
+    /// The setting's name, for VoiceOver.
+    let name: String
+    let on: Bool
+    var size = PadButtonStyle.Size.regular
+    let action: () -> Void
+
+    var body: some View {
+        Button(on ? Wording.Item.on : Wording.off, action: action)
+            .buttonStyle(PadButtonStyle(on: on, size: size, choice: true))
+            .accessibilityLabel(name)
+            .accessibilityValue(on ? Wording.Item.on : Wording.off)
+    }
+}
+
 /// The one note: small print under settings, a row or a switch, wrapping
 /// as long as it needs.
 struct Note: View {

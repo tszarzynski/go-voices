@@ -1,3 +1,4 @@
+import App
 import SwiftUI
 
 /// The app's icon, drawn: the keyboard's round button with GO:V on it.
@@ -34,6 +35,9 @@ private struct DoneButton: View {
 /// About Go:Voices: what it is, its version, and (opened) whose work it
 /// builds on. As tall as what it shows: opening Credits grows it.
 struct AboutView: View {
+    let view: ViewModel
+    let send: (Event) -> Void
+
     private struct Credit: Identifiable {
         let name: String
         let author: String?
@@ -97,6 +101,7 @@ struct AboutView: View {
                 }
             }
             .fixedSize()
+            experimental
             if showingCredits {
                 Well {
                     Rows {
@@ -119,6 +124,34 @@ struct AboutView: View {
         .overlay(alignment: .topTrailing) { DoneButton().padding(GoKeys.page) }
         .goKeysWindow()
     }
+
+    /// What's still being tried, off until switched on: the Looper.
+    private var experimental: some View {
+        let on = view.looper.on
+        return VStack(alignment: .leading, spacing: GoKeys.tight) {
+            CellLabel(text: "Experimental")
+            Well {
+                Rows {
+                    CardRow(title: Wording.Window.looper, hint: Self.looperHint) {
+                        SwitchPad(name: Wording.Window.looper, on: on) { send(.switchLooper(!on)) }
+                    }
+                }
+            }
+        }
+        .help(tip(
+            "\(Wording.Window.looper): \(on ? "on" : "off"). Still being tried: it may change, or go.",
+            "\(Wording.tap) to switch it \(on ? "off" : "on")."
+        ))
+    }
+
+    private static let looperHint: String = {
+        let what = "Records loops of what you play, from the keys or a P-6 on USB."
+        #if os(macOS)
+        return what + " In the Window menu (⇧⌘L)."
+        #else
+        return what
+        #endif
+    }()
 
     @ViewBuilder
     private func row(_ credit: Credit) -> some View {
@@ -156,6 +189,9 @@ struct AboutView: View {
 /// the thing to do first, then how, with the detail as bullets under it;
 /// some topics open with a picture. An index at the top jumps to each.
 struct HelpView: View {
+    /// Whether the Looper's switched on: its topic and shortcut show.
+    var looper = false
+
     private struct Point: Hashable {
         let lead: String
         let text: String
@@ -167,6 +203,8 @@ struct HelpView: View {
         let title: String
         var diagram: HelpDiagram?
         let points: [Point]
+        /// The Looper's: shown only while it's switched on.
+        var looper = false
         var id: String { title }
     }
 
@@ -363,11 +401,10 @@ struct HelpView: View {
             point("Scenes", "launch a column of clips at once (or 1–8). Launch sets when clips start: the next half bar, bar or two bars."),
             point("\(Wording.menu.capitalized) a clip", "to double, quantise, rename or play it once (a fill)."),
             point("Mute", "silences a track, its clips running on in time. A part muted in the arrangement silences its track too."),
-            point("Loops lag or rush?", "Set Loops play early, and Keys record earlier, in Devices."),
-        ]),
+            point("In Devices,", "the P-6 card says whether it's connected, and sets its timing with the GO:KEYS: how early loops play, and how much earlier notes from the keys record. Loops lag or rush? Set them there."),
+        ], looper: true),
         Topic(icon: Symbol.keyboardSettings, title: "The Devices button", points: [
             point("The GO:KEYS:", "connecting it, the MIDI channel, Stop Sound, and the tempo that synced LFOs and delays follow."),
-            point("The P-6,", "whether it's connected, and its timing with the GO:KEYS: how early loops play, and how much earlier notes from the keys record."),
         ]),
         Topic(icon: Symbol.look, title: "The look", points: [
             point("Text Size,", "in the View menu: Compact or Comfortable (⌘− and ⌘=)."),
@@ -387,6 +424,8 @@ struct HelpView: View {
     private struct Shortcut: Hashable {
         let keys: [String]
         let action: String
+        /// The Looper's: shown only while it's switched on.
+        var looper = false
     }
 
     private static let shortcuts = [
@@ -398,7 +437,7 @@ struct HelpView: View {
         Shortcut(keys: ["⌥", "⌘", "1–7"], action: "Mute or unmute a part"),
         Shortcut(keys: ["⌘", "E"], action: "Open or close the Edit panel"),
         Shortcut(keys: ["⌘", "L"], action: "Open the Layers Editor, or the Drum Kit Editor"),
-        Shortcut(keys: ["⇧", "⌘", "L"], action: "Open the Looper"),
+        Shortcut(keys: ["⇧", "⌘", "L"], action: "Open the Looper", looper: true),
         Shortcut(keys: ["⌘", "N"], action: Wording.Item.new),
         Shortcut(keys: ["⌘", "S"], action: "Save the preset"),
         Shortcut(keys: ["⇧", "⌘", "S"], action: "Save as a new preset"),
@@ -409,11 +448,14 @@ struct HelpView: View {
 
     private static let shortcutsTitle = "Shortcuts"
 
+    /// The topics shown: the Looper's only while it's switched on.
+    private var topics: [Topic] { Self.topics.filter { looper || !$0.looper } }
+
     /// The topics to jump to, as the index lists them.
-    private static var index: [(title: String, icon: String)] {
+    private var index: [(title: String, icon: String)] {
         var all = topics.map { ($0.title, $0.icon) }
         #if os(macOS)
-        all.append((shortcutsTitle, Symbol.shortcuts))
+        all.append((Self.shortcutsTitle, Symbol.shortcuts))
         #endif
         return all
     }
@@ -424,7 +466,7 @@ struct HelpView: View {
                 VStack(alignment: .leading, spacing: GoKeys.section) {
                     header
                     topicIndex(scroller)
-                    ForEach(Self.topics) { topic in
+                    ForEach(topics) { topic in
                         Card(title: topic.title, icon: topic.icon) {
                             Rows {
                                 if let diagram = topic.diagram {
@@ -470,7 +512,7 @@ struct HelpView: View {
     /// cards.
     private func topicIndex(_ scroller: ScrollViewProxy) -> some View {
         FlowLayout(spacing: GoKeys.tight) {
-            ForEach(Self.index, id: \.title) { entry in
+            ForEach(index, id: \.title) { entry in
                 Button {
                     withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo(entry.title, anchor: .top) }
                 } label: {
@@ -509,7 +551,7 @@ struct HelpView: View {
     private var shortcutsCard: some View {
         Card(title: Self.shortcutsTitle, icon: Symbol.shortcuts) {
             Rows {
-                ForEach(Self.shortcuts, id: \.self) { shortcut in
+                ForEach(Self.shortcuts.filter { looper || !$0.looper }, id: \.self) { shortcut in
                     HStack(spacing: GoKeys.page) {
                         HStack(spacing: GoKeys.joined) {
                             ForEach(shortcut.keys, id: \.self) { Keycap(key: $0) }
@@ -528,7 +570,7 @@ struct HelpView: View {
 }
 
 /// Views in rows, each as wide as it needs, wrapping onto the next row.
-private struct FlowLayout: Layout {
+private struct FlowLayout: SwiftUI.Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {

@@ -63,8 +63,11 @@ struct GoVoicesApp: App {
                 OpenWindowButton(title: core.view.editingKit ? Wording.Window.kitEditor : Wording.Window.layersEditor, id: EditorWindow.id)
                     .keyboardShortcut("l", modifiers: .command)
                 OpenWindowButton(title: Wording.Window.effects, id: EffectsWindow.id)
-                OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                // Only while it's switched on, in About.
+                if core.view.looper.on {
+                    OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
+                        .keyboardShortcut("l", modifiers: [.command, .shift])
+                }
                 Divider()
             }
             CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
@@ -77,7 +80,7 @@ struct GoVoicesApp: App {
 
         #if os(macOS)
         Window("About Go:Voices", id: "about") {
-            AboutView()
+            AboutView(view: core.view, send: core.update)
                 .frame(width: WindowSize.about)
                 .fixedSize(horizontal: false, vertical: true)
                 .closeButtonOnly()
@@ -109,7 +112,7 @@ struct GoVoicesApp: App {
         .commandsRemoved()
 
         Window(Wording.Window.help, id: "help") {
-            HelpView()
+            HelpView(looper: core.view.looper.on)
                 // Opens as wide as its cards and their margins, at the text
                 // size in use.
                 .toolWindow(WindowSize.Tool(minWidth: WindowSize.helpMinWidth, width: HelpView.width))
