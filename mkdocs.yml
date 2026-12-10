@@ -15,6 +15,7 @@ exclude_docs: |
   guide/looper.md
   p6-midi.md
   looper-backlog.md
+  visual-review.md
 
 theme:
   name: material

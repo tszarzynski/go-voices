@@ -15,22 +15,22 @@ that component, with a line saying what it's for, never a bare number.
 
 | Token | Use |
 |---|---|
-| `background` | The list, the looper's stage |
+| `background` | The list |
 | `panel` | The strips above and below it, cards |
 | `control`, `controlPressed` | Wells: knob faces, fields, quiet buttons |
 | `inset` | A readout or graph set into a card |
 | `line` | 1-point borders between controls |
 | `text`, `selectedText`, `dim`, `faint` | Text, from loudest to least |
 | `accent` | The red: the body, recording, a destructive or warning state |
-| `wineRing` | A round button's ring on the page (the looper's tracks) |
+| `wineRing` | A round button's ring on the page |
 | `green`, `amber`, `red` | LEDs, the favourite star |
 
 Each colour has one meaning:
 
 - **Silver** picks out what's chosen or playing.
-- **Lit (orange)** is the one selected thing: the part, the layer, the track.
+- **Lit (orange)** is the one selected thing: the part, the layer.
 - **Wine** is the keyboard's own colour for its pads and buttons: effect
-  blocks, the looper's round buttons and names, Stop Clips.
+  blocks.
 - **Red** (`accent`) is recording, or something that warns.
 
 Colours are written only in `Theme.swift` and `Pads.swift`.
@@ -113,13 +113,11 @@ Every window's size is set in one place.
 |---|---|---|
 | Main | the tree, list and Edit panel (`GoKeys.windowMin`) × 600 | 1320 × 880 |
 | Effects, Editor (Layers and Kit) | 980 × 520 | 1100 × 780 |
-| Looper | 980 × 520 | 1100 × 620, short because its seven tracks are fixed |
 | Help | 480 × 520 | as wide as its cards × 780 |
 | About, Devices, a wave's picker | 400, 520 and 420 wide | |
 
 Tool windows share their sizes: at least 980 × 520, opening at 1100 wide
-and 780 tall. The least width is the Looper's (names, eight clips and
-buttons), so all three resize alike. A tool window takes
+and 780 tall, so they resize alike. A tool window takes
 `.toolWindow(WindowSize.x)` on its view and `.defaultSize(WindowSize.x)` on
 its scene.
 
@@ -127,9 +125,9 @@ its scene.
 
 | Component | Use |
 |---|---|
-| `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action (the scenes, Stop Clips), a choice or a switch (silver while on), as the keyboard's pads. Wine; `pad: .silver` where it heads silver clips (the Looper's scenes) |
+| `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action, a choice or a switch (silver while on), as the keyboard's pads. Wine; `pad: .silver` where it heads silver items |
 | `QuietButtonStyle` | Getting about, nothing more: tabs, opening a window, Help, About, Done, scanning |
-| `RoundButtonStyle` | A round icon button: the selected lane's switches; the looper's track buttons (`page`) |
+| `RoundButtonStyle` | A round icon button: the selected lane's switches; on the page (`page`) |
 | `IconButtonStyle`, `LaneButton` | A bare icon on a lane; round on the selected lane |
 | `StarButton`, `LedDot`, `StatusLine` | Favourite, a status LED, a device's state |
 | `FlatMenu`, `MenuChoice`, `MenuToggle` | Menus and right-click items |

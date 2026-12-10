@@ -290,7 +290,7 @@ A listen-only script logged everything it sent over Bluetooth for a minute of pl
 - **Notes go out on each sounding part's channel:** part n on channel n. A key in a layered range is sent once per part (a chord over four layered parts came out on channels 1 to 4, within about 15 ms); a key in only part 2's range, on channel 2 alone. So what's played can be told apart by part.
 - **No MIDI clock,** ever, not even while Loop Mix plays. Loop Mix sends **Start** when it begins and **Stop** when it ends.
 - **Loop Mix's parts are 8, 9 and 11–16:** choosing a set sends bank select (MSB 86–87, LSB 64–71) and a program change on each, and its patterns go out as notes (channels 11 and 12 heard). So Loop Mix rewrites those parts' sounds when it starts.
-- **Performance pads:** the two modulation pads send CC 1 and pitch bend (which pad sends which is below). The other performance pads send only a reset (CC 1 = 0, bend centred), the same whatever the pad, or nothing: their effects stay inside the keyboard. **Those can't be told apart from each other over MIDI,** so none can start and stop a looper.
+- **Performance pads:** the two modulation pads send CC 1 and pitch bend (which pad sends which is below). The other performance pads send only a reset (CC 1 = 0, bend centred), the same whatever the pad, or nothing: their effects stay inside the keyboard. **Those can't be told apart from each other over MIDI,** so none can serve as a start or stop button.
 - **More sound settings (listened to, 30 November 2026, on part 2, Pulstar Ld; everything restored after):**
   - **Work:**
     - random pitch (tone `03`, index 13 = ±40 cents): repeated notes each slightly out of tune;
