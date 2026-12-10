@@ -175,7 +175,7 @@ private struct LooperHeader: View, Equatable {
             Text(state).goKeys(.readout, color: GoKeys.dim)
             if looper.connected {
                 // The P-6 leads: its tempo, read only.
-                Text("· \(looper.bpm) BPM").goKeys(.readout, color: GoKeys.dim)
+                Text("· \(Wording.bpm(looper.bpm))").goKeys(.readout, color: GoKeys.dim)
                 BeatDots(clock: looper.clock)
             } else {
                 // The app's own clock: started and set here.
@@ -222,17 +222,14 @@ private struct LooperHeader: View, Equatable {
         let bpm = Int(looper.bpm)
         func set(_ value: Int) { send(.setControl(control: .tempo, value: Int16(value))) }
         return PadStepper(
-            text: "\(bpm) BPM",
+            text: Wording.bpm(looper.bpm),
             size: .compact,
-            down: bpm > Self.slowest ? { set(bpm - 1) } : nil,
-            up: bpm < Self.fastest ? { set(bpm + 1) } : nil
+            down: looper.bpm > looper.slowest ? { set(bpm - 1) } : nil,
+            up: looper.bpm < looper.fastest ? { set(bpm + 1) } : nil
         )
         .help(tip("Tempo: the keyboard's, as in Devices, for the loops and its effects.", "\(Wording.tap) − or + for a beat a minute slower or faster."))
     }
 
-    /// The keyboard's tempo range.
-    private static let slowest = 20
-    private static let fastest = 250
 
     /// The click, on the Mac: each beat while playing, louder on a bar's
     /// first. A switch.

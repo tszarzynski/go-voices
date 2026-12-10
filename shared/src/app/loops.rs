@@ -251,7 +251,8 @@ fn play(model: &mut Model, on: bool) -> Command<Effect, Event> {
             run: model.clock_runs,
             from_us: None,
             ticks: 0,
-            bpm: 120,
+            // Set as it starts.
+            bpm: 0,
             before: 0,
             click: None,
         });
@@ -299,7 +300,7 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
             let before = seen(model);
             let revision = model.looper.revision();
             let mut out = Vec::new();
-            let bpm = u64::try_from(model.value(Control::Tempo).max(1)).unwrap_or(120);
+            let bpm = u64::from(bpm(model.value(Control::Tempo)));
             let mut from_us = clock.from_us.unwrap_or_else(|| {
                 model.looper.clock_start(now_us, &mut out);
                 clock.bpm = bpm;
@@ -519,8 +520,12 @@ pub struct LooperView {
     pub connected: bool,
     /// Whether the P-6 is playing.
     pub playing: bool,
-    /// The P-6's tempo, in beats a minute.
+    /// The tempo, in beats a minute: the P-6's, or with none the
+    /// keyboard's, which the app's own clock runs at.
     pub bpm: u32,
+    /// The keyboard's slowest and fastest tempos, for setting it here.
+    pub slowest: u32,
+    pub fastest: u32,
     /// Where the P-6 is, while it plays.
     pub clock: Option<ClockView>,
     /// Launch quantise, in beats: one of `quantises`.
@@ -958,6 +963,11 @@ const fn clip_state(state: State) -> TrackState {
     }
 }
 
+/// A tempo, in beats a minute, as a count.
+fn bpm(tempo: i16) -> u32 {
+    u32::from(tempo.max(1).unsigned_abs())
+}
+
 /// The looper's screen.
 pub fn view(model: &Model) -> LooperView {
     let looper = &model.looper;
@@ -1000,9 +1010,9 @@ pub fn view(model: &Model) -> LooperView {
     LooperView {
         connected: model.p6.is_some(),
         playing: looper.playing(),
-        // The P-6's, or with none the keyboard's, which the app's own
-        // clock runs at.
-        bpm: u32::try_from(model.value(Control::Tempo)).unwrap_or(0),
+        bpm: bpm(model.value(Control::Tempo)),
+        slowest: bpm(Control::Tempo.range().0),
+        fastest: bpm(Control::Tempo.range().1),
         clock: looper.bar().map(|(position, at_us, tick_us)| ClockView {
             position,
             at_us,

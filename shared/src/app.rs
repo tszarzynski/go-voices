@@ -798,9 +798,7 @@ impl Model {
     /// A setting's value: of the part being edited, or of the keyboard.
     pub(crate) fn value(&self, control: Control) -> i16 {
         // The P-6 leads: the keyboard's tempo is its.
-        if control == Control::Tempo
-            && let Some(tempo) = self.p6_tempo
-        {
+        if let Some(tempo) = self.p6_tempo.filter(|_| self.led_by_p6(control)) {
             return self.clamp(control, tempo);
         }
         self.edits_for(control)

@@ -588,7 +588,11 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
         .iter()
         .map(|group| GroupView {
             title: group.title.into(),
-            note: if group.controls.contains(&Control::Tempo) && model.p6_tempo.is_some() {
+            note: if group
+                .controls
+                .iter()
+                .any(|&control| model.led_by_p6(control))
+            {
                 "The P-6 sets it while it's connected: the keyboard follows its tempo.".into()
             } else {
                 group.note.into()
