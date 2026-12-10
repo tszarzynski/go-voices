@@ -290,10 +290,20 @@ pub fn armed_for_keys(model: &Model) -> Vec<usize> {
 }
 
 /// Every part of [`USED`] that no part plays on, switched off: after parts
-/// move, or when a keyboard connects.
+/// move, or when a keyboard connects. The app's own are silenced too
+/// (level 0): a zone only keeps the keys from a part, and MIDI on its
+/// channel would still play the sound a preset left there. One played
+/// again is written whole, its level with it. Part 8 is Loop Mix's: only
+/// its keys go.
 pub fn others_off(model: &Model) -> Vec<u8> {
     let playing = model.parts.len();
     USED.filter(|&part| usize::from(part) > playing)
-        .flat_map(|part| go_keys::zone(part, Zone::OFF))
+        .flat_map(|part| {
+            let mut bytes = go_keys::zone(part, Zone::OFF);
+            if usize::from(part) <= MOST {
+                bytes.extend(go_keys::setting(Scope::Part(part), Control::Level, 0));
+            }
+            bytes
+        })
         .collect()
 }

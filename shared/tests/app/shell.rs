@@ -332,10 +332,16 @@ impl Shell {
 /// `JUNO Piano 1` is JUNO-DS 87·64·004.
 pub const JUNO_PIANO_ON_1: [u8; 8] = [0xB0, 0, 87, 0xB0, 32, 64, 0xC0, 3];
 
-/// Parts `from` to 8 switched off.
+/// Parts `from` to 8 switched off, the app's own (to 7) silenced.
 pub fn off_from(from: u8) -> Vec<u8> {
     (from..=8)
-        .flat_map(|part| go_keys::zone(part, Zone::OFF))
+        .flat_map(|part| {
+            let mut bytes = go_keys::zone(part, Zone::OFF);
+            if part <= 7 {
+                bytes.extend(go_keys::setting(Scope::Part(part), Control::Level, 0));
+            }
+            bytes
+        })
         .collect()
 }
 

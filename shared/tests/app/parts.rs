@@ -825,3 +825,54 @@ fn a_midi_only_part_s_copy_is_midi_only_too() {
     shell.send(Event::DuplicatePart(1));
     assert_eq!(keys_only(&shell), [false, true, true]);
 }
+
+#[test]
+fn a_preset_of_fewer_parts_leaves_the_rest_silent_not_only_off_the_keys() {
+    use crate::sim::{Keyboard, linear};
+    let level = |keyboard: &Keyboard, part: u8| {
+        keyboard
+            .memory
+            .get(&linear([0x10, 0x00, 0x20 + part - 1, 0x07]))
+            .copied()
+    };
+    let on = |keyboard: &Keyboard, part: u8| {
+        keyboard
+            .memory
+            .get(&linear([0x10, 0x00, 0x50 + part - 1, 0x01]))
+            .copied()
+    };
+    let mut shell = editing_piano();
+    split(&mut shell);
+    shell.send(Event::SavePreset { name: "Two".into() });
+    for _ in 0..3 {
+        shell.send(Event::AddPart);
+    }
+    shell.send(Event::SavePreset {
+        name: "Five".into(),
+    });
+    shell.send(Event::Open(Place::Presets));
+    let two = shell.view().presets.unwrap()[0].id;
+
+    shell.send(Event::RecallPreset(two));
+    shell.pass_time();
+    let keyboard = Keyboard::from_sent(&shell);
+    for part in 3..=5 {
+        assert_eq!(on(&keyboard, part), Some(0), "part {part} off the keys");
+        assert_eq!(
+            level(&keyboard, part),
+            Some(0),
+            "part {part} silent for MIDI"
+        );
+    }
+    assert_eq!(
+        level(&keyboard, 2),
+        Some(100),
+        "a part played keeps its level"
+    );
+
+    // Played again: its level back.
+    shell.send(Event::AddPart);
+    let keyboard = Keyboard::from_sent(&shell);
+    assert_eq!(level(&keyboard, 3), Some(100));
+    assert_eq!(on(&keyboard, 3), Some(1));
+}
