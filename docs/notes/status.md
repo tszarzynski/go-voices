@@ -15,14 +15,12 @@ item in the commit that settles it. Last reviewed 10 December 2026.
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
-- [ ] Release notes, `docs/releases/v1.2.0.md` (or the number the user
-      picks): Undo and Redo, the edits-replaced notice, unused parts
-      silenced, settings saved after a pause, a part's reverb send kept when
-      it moves, Back to One Sound removed. The Looper stays out while it's
-      behind its switch.
-- [ ] `just` and `just check-nostd`, then push `main` and tag, at the user's
-      word. The first CI run after the dependency opt-level change rebuilds
-      dependencies (a few minutes longer).
+- [ ] `/release` at the user's word: `CHANGELOG.md`'s Unreleased becomes
+      `docs/releases/v1.2.0.md` (or the number the user picks), checks,
+      push and tag. The first CI run after the dependency opt-level change
+      rebuilds dependencies (a few minutes longer).
+- [ ] The first retro (CLAUDE.md): five minutes, the four measures; and
+      confirm or change the "Who decides what" table, still a draft.
 
 ## To decide with the user
 

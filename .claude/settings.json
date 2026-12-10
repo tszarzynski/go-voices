@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git tag *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/tools/hooks/stop.sh\"",
+            "timeout": 120,
+            "statusMessage": "Checking invariants and notes"
+          }
+        ]
+      }
+    ]
+  }
+}

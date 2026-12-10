@@ -41,6 +41,8 @@ The app is a [Crux](https://github.com/redbadger/crux) app. A Rust core makes ev
 | `apple/` | The SwiftUI app for macOS 15 (XcodeGen). The iPhone and iPad code is kept but not built. |
 | `docs/` | These pages (MkDocs), the MIDI reference and the release notes. `docs/notes/` holds the working notes, for agents and developers, and isn't published. |
 | `tools/import-sounds/` | Rebuilds `patches.tsv` from GO:Plus's `GO-sounds.md`. |
+| `tools/ui/` | Helpers that drive the Mac app (click, type, screenshots), for checks and docs images; `just ui-tools` builds them. |
+| `tools/hooks/` | The Claude Code hook run when an agent finishes (`.claude/settings.json`): the invariants' source checks, and a reminder to update the notes. |
 | `tools/probes/sounds.py` | Reads every sound's layers and waves from a connected keyboard into `sound-index.json` (about 13 minutes). `tools/catalogue/sound_waves.py` then turns that into `sound-waves.tsv`. |
 
 What the app writes to the keyboard, and what we learned by trying it, is in [The GO:KEYS over MIDI](../go-keys-midi.md).

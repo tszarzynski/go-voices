@@ -10,7 +10,8 @@ at https://tszarzynski.github.io/go-voices/ (`docs/`, MkDocs).
 | Read | When |
 |---|---|
 | `docs/notes/status.md` | First, for any "what's next" or open work: the **only** live list of to-dos, checks and parked ideas |
-| `docs/notes/decisions.md` | Before proposing features or changing behaviour: what's in scope, what was decided and why, in the user's words |
+| `docs/notes/decisions.md` | Before proposing features or changing behaviour: what's in scope, what was decided and why, in the user's words. Numbered D-n: cite them in commits |
+| `CHANGELOG.md` | What changed for users since the last release (Unreleased); a line per change merged |
 | `docs/notes/invariants.md` | Before any change: the rules that must always hold, and the test or check that enforces each. Don't break one without the user's word |
 | `docs/design-system.md` | Before any UI work: tokens, components and **Rules** |
 | `docs/go-keys-midi.md`, `docs/hardware.md` | Before touching MIDI: every address, value and what was checked on the keyboard |
@@ -46,6 +47,48 @@ just apple run       # build the Mac app and (re)open it: the copy the user runs
 just apple build     # Mac build only (regenerates Swift types and the Xcode project)
 ```
 
+## Who decides what
+
+Reversible choices are made by whoever is closest; ones that are hard to
+undo, or that the user sees or hears, wait for the user. **Draft, to be
+confirmed by the user.**
+
+| The agent decides, and reports it | The agent proposes, then goes ahead unless the user objects | The user decides |
+|---|---|---|
+| Code structure and names inside the code; refactors that keep every invariant; tests and test tools; agent notes and their wording | UI changes within the design rules; Help and docs wording; Rust dependencies; how much the test suite costs to run | Scope and features; anything the user sees or hears changing; releases, pushes and tags; removing a feature; adding, changing or breaking an invariant; writing to the keyboard beyond invariant 16's list; non-Rust dependencies; crux-midi |
+
+**Autonomy grows with checks.** An area with strong automatic checks (the
+core: the simulated keyboard, the random runs, the invariants) earns more
+room; one checked only by review (the UI's look) gets less. The user widens
+the first column as the agent proves reliable in an area, at a retro.
+
+**Asking.** One question at a time that a decision really hangs on, with a
+recommendation, what each answer leads to, and a default the agent takes if
+the user doesn't say. Stop and ask, rather than guess, when: confidence is
+low; the request is ambiguous; the work falls outside the request; an
+invariant or a decision in `decisions.md` is in the way (say which, and why,
+and let the user decide; never work round it).
+
+## Definition of done
+
+A change isn't done until:
+
+1. a test fails without it and passes with it (run the test against the old
+   code), where behaviour changed;
+2. `just` and `just check-nostd` pass; the Mac build too if the change can
+   reach the app (below);
+3. `just apple run` if the user will look at it;
+4. `status.md`, `decisions.md` and `CHANGELOG.md` (Unreleased) say what
+   changed, in the same commit;
+5. before merging into `main`: a fresh-context review (`/code-review`), its
+   findings fixed or answered.
+
+Scale it to the change: a spec (`/feature`) only for work over about an
+hour; the review once per merge, not per commit.
+
+**Every report ends with:** *Verified* (and how), *Not verified*, *Decided
+without you* (anything from the first two columns above), *Needs you*.
+
 ## How to work here
 
 - **Before any commit that may be pushed, and always before a tag:** `just`
@@ -63,11 +106,32 @@ just apple build     # Mac build only (regenerates Swift types and the Xcode pro
 - **The core works in values; the shell words them.**
 - **Git:** features on branches, merged into `main` by fast-forward at the
   user's word, no pull requests. Commit messages are sentences saying what
-  changed. Never push or tag without being asked. Release notes are
-  `docs/releases/vX.Y.Z.md` (the release workflow reads them).
+  changed. Never push or tag without being asked (the settings make Claude
+  Code ask the user first). Release notes are `docs/releases/vX.Y.Z.md`,
+  written from `CHANGELOG.md` (`/release`).
 - **Keyboard tests with the user:** one ~20 s step per message, exact
   instructions, and wait for them to say go.
 - **The Looper is behind a feature switch** (About › Experimental, off by
   default): keep it and the P-6 out of the published docs and of Help shown
   while it's off.
 - Blume is gone: don't use it.
+- **Every correction the user gives twice becomes a check or an invariant.**
+- **Keep the notes small:** `CLAUDE.md` under ~150 lines, `status.md` under
+  ~200, `decisions.md` under ~300. Move finished items out (`status.md`
+  keeps only what's open) and archive old decisions rather than letting the
+  files grow.
+- **A retro after each release,** five minutes with the user: what slowed us,
+  what went wrong, what to change; and four measures: corrections repeated,
+  bugs found after merge, questions asked per feature (and how many were
+  real decisions), time to release. Each answer changes a rule, a check or a
+  skill, or removes one that isn't earning its cost.
+
+## Skills (`.claude/skills/`)
+
+- `/feature`: a one-page spec for work over about an hour, for the user's
+  approval before building.
+- `/device-check`: a check on the GO:KEYS or the P-6 with the user, step by
+  step, its result recorded in `status.md`.
+- `/ui-shot`: drive the running app and take screenshots (`tools/ui/`).
+- `/release`: changelog to release notes, checks, push and tag, at the
+  user's word.

@@ -1,7 +1,13 @@
 # Decisions
 
 What was decided, why, and when, in the user's words where they were
-recorded. Read before proposing features or changing behaviour. Items
+recorded. Read before proposing features or changing behaviour.
+
+Each decision has a number (D-n): cite it in commits that act on it. A
+decision is never edited away. When it changes, mark it *superseded by
+D-m* and add the new one at the end of its section with the next free
+number, so the reasoning stays. A decision is accepted unless it says
+otherwise. Items
 marked **(invariant n)** are rules that must always hold, each listed with
 what enforces it in `invariants.md`.
 Open work is in `status.md`; the UI's rules in full are in
@@ -9,7 +15,7 @@ Open work is in `status.md`; the UI's rules in full are in
 
 ## Scope
 
-- **The app exposes and edits what the GO:KEYS already does; it doesn't add
+- **D-1** · **The app exposes and edits what the GO:KEYS already does; it doesn't add
   instrument features** (4 Dec 2026: "the app is to modify and access
   existing functionality … not create completely new ones atm"). So no
   Local Off with the app playing notes, no arpeggiator, no stepped glide.
@@ -18,10 +24,10 @@ Open work is in `status.md`; the UI's rules in full are in
   the user can make exceptions (confirmed 10 Dec 2026), so not an invariant.
   - The Looper is the exception, built at the user's ask, and kept behind a
     feature switch (About › Experimental, off by default) until released.
-- **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
+- **D-2** · **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
   kept but not built. Mobile comes back as a performance app, Android first
   (`status.md`, Parked).
-- **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
+- **D-3** · **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
   10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
   run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
   keys, so MIDI on their channels plays nothing. **(invariant 4)** Part 8 is
@@ -30,21 +36,21 @@ Open work is in `status.md`; the UI's rules in full are in
 
 ## How the code is split
 
-- **The core makes every decision; the shell only draws and passes things
+- **D-4** · **The core makes every decision; the shell only draws and passes things
   through.** MIDI framing, pacing and every SysEx byte are the core's
   (crux-midi `wire`, `Outbox`). **(invariant 5)**
-- **The core works in values; the shell words them** (`Wording.swift`).
+- **D-5** · **The core works in values; the shell words them** (`Wording.swift`).
   All text on screen that isn't chrome comes from the core.
-- **Drum kit and layers stay separate in code** (6 Dec 2026: "keep the clean
+- **D-6** · **Drum kit and layers stay separate in code** (6 Dec 2026: "keep the clean
   separation between kit and layers views in code. they display in same
   window but do not merge them in any way"): their own view models, events
   and resets, even in one window. **(invariant 10)**
-- **One home for each word, symbol and piece of UI**: core labels in
+- **D-7** · **One home for each word, symbol and piece of UI**: core labels in
   `shared/src/words.rs`, app words in `Wording`, symbols in `Symbol`, text
   and icon sizes in `GoKeysText`/`GoKeysIcon`; UI written twice becomes a
   component. The user called a narrow fix lazy: sweep the whole app.
   **(invariant 11)**
-- **crux-midi is shared with other projects:** changes to it stay additive
+- **D-8** · **crux-midi is shared with other projects:** changes to it stay additive
   and tidy; it's used by tag.
 
 ## MIDI and the keyboard
@@ -52,77 +58,79 @@ Open work is in `status.md`; the UI's rules in full are in
 Facts, with how each was checked, are in `../go-keys-midi.md` and
 `../hardware.md`. The ones that shape the code:
 
-- Sounds go by bank select and program change; part settings and layers by
+- **D-9** · Sounds go by bank select and program change; part settings and layers by
   DT1 SysEx to the temporary performance.
-- **One message every 10 ms per keyboard:** faster bursts lose messages over
+- **D-10** · **One message every 10 ms per keyboard:** faster bursts lose messages over
   Bluetooth. A newer write to the same place replaces one still waiting.
   **(invariant 2)**
-- **Values of several bytes are read and written whole:** the keyboard
+- **D-11** · **Values of several bytes are read and written whole:** the keyboard
   ignores part of one. **(invariant 3)**
-- **Patch Remain** is switched on at connect: held notes keep their sound
+- **D-12** · **Patch Remain** is switched on at connect: held notes keep their sound
   when a part's sound changes (replaced seamless switching, 5 Dec 2026).
-- A part's default effect and reverb send depend on its place (reverb send
+- **D-13** · A part's default effect and reverb send depend on its place (reverb send
   50, 60, 75 …), so **a part that moves or is copied keeps its own as a
   change**; a setup then has one form: no edit equals its part's default.
   **(invariant 7)**
-- The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
+- **D-14** · The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
   P-6 the Looper runs its own clock at the keyboard's Tempo (probed 9 Dec
   2026).
 
 ## Sounds, parts and presets
 
-- **Picking a sound keeps the Part tab's settings, and resets the sound's
+- **D-15** · **Picking a sound keeps the Part tab's settings, and resets the sound's
   layer and drum edits** (the keyboard starts the new sound as made). The
   app says so when edits are replaced, with Undo.
-- **Add Part copies the selected part** (its sound and settings, effect and
+- **D-16** · **Add Part copies the selected part** (its sound and settings, effect and
   reverb send included). Broadly right, but the user wants to discuss what it
   should copy (`status.md`).
-- **A preset keeps everything about an arrangement** but the keyboard's Keys
+- **D-17** · **A preset keeps everything about an arrangement** but the keyboard's Keys
   settings (velocity, curve, master tune, transpose), which belong to the
   keyboard.
-- Labels are a synth player's words; each tooltip ends with Roland's name
+- **D-18** · Labels are a synth player's words; each tooltip ends with Roland's name
   for the setting (5 Dec 2026: "i like your idea with tooltips";
   `shared/src/roland.rs`).
-- Mute is kept in presets; solo isn't.
+- **D-19** · Mute is kept in presets; solo isn't.
 
 ## Undo (10 December 2026)
 
-- **What a preset keeps is undoable; nothing else is.** Undo tracks outcomes,
+- **D-20** · **What a preset keeps is undoable; nothing else is.** Undo tracks outcomes,
   not actions: a step is what was kept before a change (what plays, the
   looper's clips, the presets), recorded where the settings are kept
   (`keep`). New features are undoable without registering anything.
   **(invariant 8)**
-- Out of Undo: playing live (launch, stop, arm, solo, compare), preferences,
+- **D-21** · Out of Undo: playing live (launch, stop, arm, solo, compare), preferences,
   what's shown, favourites and recents.
-- The preset library is undoable, so Delete and Update need no
+- **D-22** · The preset library is undoable, so Delete and Update need no
   confirmation dialogs.
-- Looper track mute is undoable, as in Ableton.
-- **Undo sends the keyboard only what differs,** compared byte by byte, as
+- **D-23** · Looper track mute is undoable, as in Ableton.
+- **D-24** · **Undo sends the keyboard only what differs,** compared byte by byte, as
   whole messages; a part whose sound changes is written whole. Looper clips
   are put back slot by slot; the rest play on. **(invariant 9)**
-- Changes of the same kind in a row are one step (a knob turn, sounds picked
-  one after another on a part, an overdub pass), for now with no time
-  window. The user doesn't want two separate turns of the same knob merged
-  (10 Dec 2026): a knob step should end where the drag ends (`status.md`).
-- Unavailable while the Looper records, counts in or overdubs.
-- A solo stays only while its part is clearly the same part; otherwise it
+- **D-25** · Changes of the same kind in a row are one step (a knob turn, sounds picked
+  one after another on a part, an overdub pass), with no time window.
+  *Superseded for knobs by D-26.*
+- **D-26** · A knob's step ends where its drag ends: two separate turns of the same
+  knob are two steps (the user, 10 Dec 2026). *Accepted, not built yet*
+  (`status.md`).
+- **D-27** · Unavailable while the Looper records, counts in or overdubs.
+- **D-28** · A solo stays only while its part is clearly the same part; otherwise it
   ends.
-- ⌘Z is a text field's own while it has typing to undo, the app's otherwise
+- **D-29** · ⌘Z is a text field's own while it has typing to undo, the app's otherwise
   (read from AppKit's first responder, not from editing notifications).
 
 ## The Looper (behind its switch)
 
-- Familiar to Ableton users without copying everything (8 Dec 2026): clip
+- **D-30** · Familiar to Ableton users without copying everything (8 Dec 2026): clip
   names yes, clip colours no; Capture; arming separate from selecting.
-- Live effects dropped (8 Dec 2026): the GO:KEYS goes through the P-6's mix
+- **D-31** · Live effects dropped (8 Dec 2026): the GO:KEYS goes through the P-6's mix
   in, so its filter and effects already do this. The P-6's pads and CTRL
   knobs aren't used.
-- Generates MIDI, which goes against the scope above: that's why it stays
+- **D-32** · Generates MIDI, which goes against the scope above: that's why it stays
   experimental until the user says otherwise.
-- **The count-in rule is decided** (confirmed 10 Dec 2026) and stays as
+- **D-33** · **The count-in rule is decided** (confirmed 10 Dec 2026) and stays as
   built: Record pressed under half a launch interval before a launch point
   waits for the next one (Ableton always starts at the next).
-- Picking each part's sound from the Looper's own screen is for the mobile
+- **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
 
 ## UI
@@ -130,43 +138,43 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 The rules in full, with their components, are in `../design-system.md`. The
 ones the user has had to repeat:
 
-- **Settings cards share one minimum height,** and cards side by side match
+- **D-35** · **Settings cards share one minimum height,** and cards side by side match
   ("i asked you like hundred times"). Check side-by-side cards in Effects and
   the Edit panel after any layout change. **(invariant 13)**
-- **Part and track numbers are always `[n]`,** never rings or badges
+- **D-36** · **Part and track numbers are always `[n]`,** never rings or badges
   (9 Dec 2026: "strong no… square brackets always"). **(invariant 14)**
-- **No borders or outlines; no amber in pictures** (the selected part's
+- **D-37** · **No borders or outlines; no amber in pictures** (the selected part's
   orange is too strong for diagrams; pick out with silver).
-- **A switch is a label plus one Off/On pad,** silver on On, only for a real
+- **D-38** · **A switch is a label plus one Off/On pad,** silver on On, only for a real
   on/off. Two or three values are a choice row or menu; actions (Play) stay
   wine, their state in a readout.
-- **Diagram lines stay dotted;** a path is picked out by fading the rest,
+- **D-39** · **Diagram lines stay dotted;** a path is picked out by fading the rest,
   never by a solid or thicker line (8 Dec 2026).
-- **Repeated live information is fine** (a value on every row): don't
+- **D-40** · **Repeated live information is fine** (a value on every row): don't
   propose hiding it as noise.
-- Window names say what they are (Layers Editor, Drum Kit Editor), never
+- **D-41** · Window names say what they are (Layers Editor, Drum Kit Editor), never
   generic ("Sound window").
 
 ## Docs
 
-- The docs site borrows the app's colours and type, not its controls: plain
+- **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
-- Nothing about the Looper or the P-6 on the published site or in Help shown
+- **D-43** · Nothing about the Looper or the P-6 on the published site or in Help shown
   while the Looper is off (10 Dec 2026). Its text goes in
   `docs/guide/looper.md` and Help's Looper topic.
-- User-facing docs are plain and neutral; release notes are where changes
+- **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
 
 ## Not doing
 
 With the reason; also listed in `status.md`.
 
-- Master EQ: the JUNO-DS map gives it no address.
-- Different bend up and down: "sounds niche" (5 Dec 2026).
-- The kit's own effect in the Effects window: Effect 1 and 2 already work on
+- **D-45** · Master EQ: the JUNO-DS map gives it no address.
+- **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
+- **D-47** · The kit's own effect in the Effects window: Effect 1 and 2 already work on
   a kit's part.
-- Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
+- **D-48** · Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
   seamless").
-- A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
-- Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
+- **D-49** · A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
+- **D-50** · Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
   more safely (10 Dec 2026).

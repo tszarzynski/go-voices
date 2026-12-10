@@ -33,6 +33,11 @@ invariants:
     @# D2: no system button styles, popovers or system steppers
     @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 
+# the helpers that drive the Mac app (tools/ui/README.md), into target/ui-tools
+ui-tools:
+    mkdir -p target/ui-tools
+    for t in ax click drag scroll type wins; do swiftc -O tools/ui/$t.swift -o target/ui-tools/$t; done
+
 # Rust unit and Crux app tests
 test:
     cargo nextest run --workspace

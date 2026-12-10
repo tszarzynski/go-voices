@@ -1,0 +1,50 @@
+# Changelog
+
+What changed for people using Go:Voices, newest first, in their words.
+Every change merged into `main` adds a line under **Unreleased** in the
+same commit; at a release, `/release` turns that section into
+`docs/releases/vX.Y.Z.md` and starts a new one. Releases before 1.2 are
+described in `docs/releases/`.
+
+## Unreleased
+
+### Added
+- **Undo and Redo** (⌘Z, ⇧⌘Z) for every change a preset keeps: sounds,
+  settings, parts and keys, layer and drum edits, effects, and presets saved,
+  updated, renamed or deleted. The Edit menu says what each would do.
+- When a new sound replaces a part's layer or drum edits, a line above the
+  sound list says so, with an Undo button.
+- While you type in a field, ⌘Z undoes the typing first, then the app's
+  changes.
+
+### Changed
+- Parts the app no longer plays are silenced on the keyboard, not only taken
+  off the keys: MIDI on their channels plays nothing.
+- A part that moves or is copied keeps its reverb send, as it keeps its
+  effect (removing part 1 no longer changes the next part's send).
+- Settings are saved half a second after a change, and when the app quits or
+  goes to the background, instead of after every step of a knob.
+- The keyboard sheet is the **Devices** sheet; its GO:KEYS settings are one
+  card. The menu bar has one item per window.
+- Every tool window (Effects, the Layers and Drum Kit editors) has the same
+  layout: a header with the window's actions, what you pick from below it,
+  then the settings.
+- Settings cards are all the same least height, and cards side by side are
+  as tall as each other.
+- Clearer look: orange only for what's selected; buttons that get you about
+  are quiet; settings switched off show as inactive; right-click menus
+  follow one set of rules.
+- Names tidied: Stop Sound, Reset Effects, Reset Layers, the **Changes** tab,
+  From sound.
+- A layer following a modulation route is set Off, On or Reverse from a row
+  of choices.
+
+### Removed
+- **Back to One Sound,** in the preset's menu: Remove (on a lane) and New
+  with This Sound do it more safely, and Undo brings anything back.
+
+### Behind the Experimental switch (not in release notes)
+- **The Looper** (About › Experimental, off by default): clips per part and
+  scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
+  quantise and double, songs kept in presets, its own clock without a P-6,
+  and Undo for clips and tracks.
