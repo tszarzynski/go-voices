@@ -12,6 +12,7 @@ at https://tszarzynski.github.io/go-voices/ (`docs/`, MkDocs).
 | `docs/notes/status.md` | First, for any "what's next" or open work: the **only** live list of to-dos, checks and parked ideas |
 | `docs/notes/decisions.md` | Before proposing features or changing behaviour: what's in scope, what was decided and why, in the user's words. Numbered D-n: cite them in commits |
 | `CHANGELOG.md` | What changed for users since the last release (Unreleased); a line per change merged |
+| `docs/notes/retros.md` | When the user corrects you: log it there at once. At a retro: the measures |
 | `docs/notes/invariants.md` | Before any change: the rules that must always hold, and the test or check that enforces each. Don't break one without the user's word |
 | `docs/design-system.md` | Before any UI work: tokens, components and **Rules** |
 | `docs/go-keys-midi.md`, `docs/hardware.md` | Before touching MIDI: every address, value and what was checked on the keyboard |
@@ -82,7 +83,8 @@ A change isn't done until:
 4. `status.md`, `decisions.md` and `CHANGELOG.md` (Unreleased) say what
    changed, in the same commit;
 5. before merging into `main`: a fresh-context review (`/code-review`), its
-   findings fixed or answered.
+   findings fixed or answered. Ask it also to check that each new test fails
+   without the change, and that no test was written just to pass.
 
 Scale it to the change: a spec (`/feature`) only for work over about an
 hour; the review once per merge, not per commit.
@@ -116,7 +118,8 @@ without you* (anything from the first two columns above), *Needs you*.
   default): keep it and the P-6 out of the published docs and of Help shown
   while it's off.
 - Blume is gone: don't use it.
-- **Every correction the user gives twice becomes a check or an invariant.**
+- **Every correction the user gives goes in `retros.md`'s log at once;** one
+  given twice becomes a check or an invariant.
 - **Keep the notes small:** `CLAUDE.md` under ~150 lines, `status.md` under
   ~200, `decisions.md` under ~300. Move finished items out (`status.md`
   keeps only what's open) and archive old decisions rather than letting the

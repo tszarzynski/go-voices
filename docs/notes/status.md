@@ -19,7 +19,7 @@ item in the commit that settles it. Last reviewed 10 December 2026.
       `docs/releases/v1.2.0.md` (or the number the user picks), checks,
       push and tag. The first CI run after the dependency opt-level change
       rebuilds dependencies (a few minutes longer).
-- [ ] The first retro (CLAUDE.md): five minutes, the four measures; and
+- [ ] The first retro (CLAUDE.md, `retros.md`): five minutes, the four measures; and
       review the "Who decides what" table, in use since 10 Dec 2026.
 
 ## To decide with the user
