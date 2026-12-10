@@ -1,7 +1,8 @@
-//! Where the music is: the P-6's MIDI clock, counted from its Start.
+//! Where the music is: a MIDI clock, the P-6's or the app's own, counted
+//! from its Start.
 //!
-//! Adapted from p6-motion's `transport.rs`, without its own clock: here the
-//! P-6 always leads.
+//! Adapted from p6-motion's `transport.rs`, without its own clock: the
+//! ticks come from outside.
 
 /// MIDI clock ticks a beat.
 pub const TICKS_PER_BEAT: u32 = 24;
@@ -66,7 +67,7 @@ impl Transport {
         self.bar = None;
     }
 
-    /// Whether the P-6 is playing.
+    /// Whether the clock runs.
     #[must_use]
     pub const fn playing(&self) -> bool {
         self.playing

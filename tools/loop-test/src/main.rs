@@ -13,7 +13,7 @@
 //! as when Go:Voices starts. It saves nothing.
 //!
 //! Keys: 1–7 arm a track (its part on the GO:KEYS; again to disarm),
-//! r record the selected track from the next bar (again, before it
+//! r record the armed track from the next bar (again, before it
 //! starts, to cancel; once it records, to end it at the next bar line),
 //! m mute, c clear, `[` and `]` the
 //! Bluetooth delay, q quit.
@@ -307,7 +307,7 @@ fn status(looper: &LooperView) -> String {
 
 /// The looper control a key stands for, if any.
 fn control(code: KeyCode, looper: &LooperView) -> Option<LoopEvent> {
-    let selected = looper
+    let armed = looper
         .tracks
         .iter()
         .position(|t| t.armed)
@@ -321,9 +321,9 @@ fn control(code: KeyCode, looper: &LooperView) -> Option<LoopEvent> {
         KeyCode::Char(']') => Some(LoopEvent::SetDelay(
             (looper.delay_ms + 1).min(MOST_DELAY_MS),
         )),
-        KeyCode::Char('r') => selected.map(LoopEvent::Record),
-        KeyCode::Char('m') => selected.map(LoopEvent::Mute),
-        KeyCode::Char('c') => selected.map(|track| LoopEvent::Clear { track, scene: 0 }),
+        KeyCode::Char('r') => armed.map(LoopEvent::Record),
+        KeyCode::Char('m') => armed.map(LoopEvent::Mute),
+        KeyCode::Char('c') => armed.map(|track| LoopEvent::Clear { track, scene: 0 }),
         _ => None,
     }
 }

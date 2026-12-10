@@ -491,8 +491,8 @@ pub struct TrackView {
     pub clips: Vec<ClipView>,
 }
 
-/// Where the P-6 is, for a screen to count on from by itself: given once a
-/// bar, so the core redraws once a bar, not every tick.
+/// Where the clock is, the P-6's or the app's own, for a screen to count
+/// on from by itself: given once a bar, so the core redraws once a bar, not every tick.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ClockView {
     /// The bar's first tick, in ticks since Start.
@@ -518,7 +518,7 @@ pub struct ClockView {
 pub struct LooperView {
     /// Whether a P-6 is connected.
     pub connected: bool,
-    /// Whether the P-6 is playing.
+    /// Whether the clock runs: the P-6's, or the app's own.
     pub playing: bool,
     /// The tempo, in beats a minute: the P-6's, or with none the
     /// keyboard's, which the app's own clock runs at.
@@ -526,7 +526,7 @@ pub struct LooperView {
     /// The keyboard's slowest and fastest tempos, for setting it here.
     pub slowest: u32,
     pub fastest: u32,
-    /// Where the P-6 is, while it plays.
+    /// Where the clock is, while it runs.
     pub clock: Option<ClockView>,
     /// Launch quantise, in beats: one of `quantises`.
     pub quantise: u8,
@@ -542,10 +542,10 @@ pub struct LooperView {
     pub granular: bool,
     /// How early loop notes go, in milliseconds.
     pub delay_ms: u8,
-    /// How late the GO:KEYS' notes come, in milliseconds: they're
-    /// recorded that much earlier.
     /// Whether the click sounds each beat, with no P-6.
     pub click: bool,
+    /// How late the GO:KEYS' notes come, in milliseconds: they're
+    /// recorded that much earlier.
     pub input_delay_ms: u8,
     /// The most either delay goes up to: [`MOST_DELAY_MS`].
     pub most_delay_ms: u8,

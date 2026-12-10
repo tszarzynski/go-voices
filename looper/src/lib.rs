@@ -149,7 +149,6 @@ impl Default for Looper {
     }
 }
 
-/// A note on or off on GO:KEYS part `track + 1`.
 /// The notes in a set let go on a track's part at `at_us`.
 fn let_go(set: u128, at_us: u64, track: usize) -> impl Iterator<Item = Out> {
     offs(set).map(move |(n, v)| note(at_us, track, n, v))
@@ -186,6 +185,7 @@ fn phrase_start(heard: &[(u32, u8, u8)]) -> Option<u32> {
 /// The launch quantise there is, in ticks: half a bar, a bar or two.
 pub const QUANTA: [u32; 3] = [TICKS_PER_BAR / 2, TICKS_PER_BAR, TICKS_PER_BAR * 2];
 
+/// A note on or off on GO:KEYS part `track + 1`, at `at_us`.
 const fn note(at_us: u64, track: usize, note: u8, velocity: u8) -> Out {
     #[expect(clippy::cast_possible_truncation, reason = "a track is below 16")]
     let channel = track as u8;
@@ -198,7 +198,7 @@ const fn note(at_us: u64, track: usize, note: u8, velocity: u8) -> Out {
 }
 
 impl Looper {
-    /// Every track empty, none selected.
+    /// Every track empty, none armed.
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -248,7 +248,7 @@ impl Looper {
 
     /// Puts kept clips in place of every clip, each track's length, mute
     /// and MIDI only with them; what's playing is let go first. The
-    /// P-6's clock, the selection and the granular sound stay.
+    /// clock, what's armed and the granular sound stay.
     pub fn load(
         &mut self,
         tracks: impl IntoIterator<Item = Kept>,
@@ -453,7 +453,8 @@ impl Looper {
         track < TRACKS && self.armed & (1 << track) != 0
     }
 
-    /// The P-6's tempo, in beats a minute.
+    /// The clock's tempo, in beats a minute.
+    #[cfg(test)]
     #[must_use]
     pub fn bpm(&self) -> u32 {
         self.transport.bpm()
@@ -465,7 +466,7 @@ impl Looper {
         self.transport.bpm_tenths()
     }
 
-    /// Whether the P-6 is playing.
+    /// Whether the clock runs: the P-6's, or the app's own.
     #[must_use]
     pub const fn playing(&self) -> bool {
         self.transport.playing()
@@ -478,6 +479,7 @@ impl Looper {
 
     /// The granular level to go back to when it's switched on; the P-6
     /// sends its own as it's moved, and that's kept instead.
+    #[cfg(test)]
     pub const fn set_level(&mut self, level: u8) {
         self.level = level & 0x7F;
     }
@@ -485,6 +487,7 @@ impl Looper {
     /// Arms only this track, or none. Arming one the P-6 plays switches
     /// its granular sound off, so it isn't heard twice; none leaves it as
     /// it is.
+    #[cfg(test)]
     pub fn arm_only(&mut self, track: Option<usize>, now_us: u64, out: &mut Vec<Out>) {
         self.armed = 0;
         if let Some(track) = track {
@@ -609,12 +612,12 @@ impl Looper {
         }
     }
 
-    /// A clip slot clicked: its loop plays from the next bar; empty, it
-    /// records from the next bar if its track's armed, else stops it; armed, that's cancelled; recording, it
-    /// ends at the next bar line and plays.
-    /// Playing, it plays on.
-    /// A one-shot plays through once, then the track goes back to the clip
-    /// that played (or was about to), if any.
+    /// A clip slot clicked: its loop plays from the next bar, or playing,
+    /// plays on. Empty, it records from the next bar if its track's
+    /// armed, else stops the track; armed, that's cancelled; recording, it
+    /// ends at the next bar line and plays. A one-shot plays through once,
+    /// then the track goes back to the clip that played (or was about to),
+    /// if any.
     pub fn launch(&mut self, track: usize, scene: usize) {
         let back = self.clips.get(track).and_then(|clips| {
             let playing = || {
@@ -862,13 +865,13 @@ impl Looper {
         }
     }
 
-    /// A note from the P-6's granular track: recorded on any clip
-    /// recording, and played live on its track and on the selected one,
-    /// unless that plays a loop.
+    /// A note from the P-6's granular track, on the tracks it's the source
+    /// of: played live on those armed, and recorded on any recording or
+    /// overdubbing.
     fn live_note(&mut self, key: u8, velocity: u8, now_us: u64, out: &mut Vec<Out>) {
         let bit = bit(key);
         if velocity == 0 {
-            // Let go wherever it was played, selected or not now.
+            // Let go wherever it was played, armed or not now.
             for (track, held) in self.live.iter_mut().enumerate() {
                 if *held & bit != 0 {
                     *held &= !bit;
@@ -884,15 +887,18 @@ impl Looper {
                 }
             }
         }
-        let keys_only = self.keys_only;
+        let from_p6 = (0..TRACKS)
+            .filter(|&track| !self.records_keys(track))
+            .fold(0_u8, |tracks, track| tracks | 1 << track);
+        let armed = self.armed;
         for (track, clips) in self.clips.iter_mut().enumerate() {
-            if keys_only || self.from_keys[track] {
+            if from_p6 & (1 << track) == 0 {
                 continue;
             }
             let recording = clips
                 .iter()
                 .any(|c| matches!(c.state(), State::Recording { .. }) || c.overdub());
-            if self.armed & (1 << track) == 0 && !recording {
+            if armed & (1 << track) == 0 && !recording {
                 continue;
             }
             if let Some(position) = position {
@@ -1075,7 +1081,7 @@ mod tests {
         }
     }
 
-    /// Track 2 (part 2) selected and armed, the P-6 started.
+    /// Track 2 (part 2) armed, the P-6 started.
     fn recording() -> Rig {
         let mut rig = Rig::new();
         rig.looper.arm_only(Some(1), rig.now, &mut rig.out);
@@ -1089,7 +1095,7 @@ mod tests {
     }
 
     #[test]
-    fn selecting_a_track_switches_the_granular_sound_off_and_none_leaves_it() {
+    fn arming_a_track_switches_the_granular_sound_off_and_none_leaves_it() {
         let mut rig = Rig::new();
         rig.looper.set_level(90);
         rig.looper.arm_only(Some(0), 5, &mut rig.out);
@@ -1120,7 +1126,7 @@ mod tests {
     }
 
     #[test]
-    fn the_p6_plays_the_selected_part_live() {
+    fn the_p6_plays_the_armed_part_live() {
         let mut rig = Rig::new();
         rig.looper.arm_only(Some(2), rig.now, &mut rig.out);
         rig.send(&[0x93, 60, 100]);
@@ -1132,9 +1138,9 @@ mod tests {
     }
 
     #[test]
-    fn every_recording_track_takes_the_p6s_notes_not_only_the_selected() {
+    fn every_recording_track_takes_the_p6s_notes_not_only_the_first_armed() {
         let mut rig = recording();
-        // Track 4 armed too, not selected: recording from the next bar.
+        // Track 4 armed too: recording from the next bar.
         rig.looper.arm(3);
         rig.to(96);
         rig.out.clear();

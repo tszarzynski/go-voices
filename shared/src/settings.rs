@@ -64,11 +64,12 @@ pub struct Settings {
     /// off); by default it follows.
     #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,
-    /// The looper's delays, set by ear for the Bluetooth: how early its
-    /// loops play, and how late the keys' notes reach it, in ms. None,
-    /// the default.
+    /// How early the looper's loops play, in ms, set by ear for the
+    /// Bluetooth. None, the default.
     #[serde_as(as = "DefaultOnError")]
     pub loop_delay_ms: Option<u8>,
+    /// How late the keys' notes reach the looper, in ms, set by ear. None,
+    /// the default.
     #[serde_as(as = "DefaultOnError")]
     pub loop_input_delay_ms: Option<u8>,
     /// The looper's click, on or off; none, off.
