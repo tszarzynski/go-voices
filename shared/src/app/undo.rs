@@ -175,14 +175,18 @@ pub(super) fn undo(model: &mut Model, forward: bool) -> Command<Effect, Event> {
 /// Makes the model keep `kept`, sending the keyboard only what differs
 /// from what it was sent, and the looper only the clips that differ.
 fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
-    // A layer's solo ends on the sound it's on, before that sound goes:
-    // what's sent is compared from there.
-    let mut bytes = layers::end_solo(model);
+    // Parts move only as one's added or taken away: then a layer's solo
+    // ends on the sound it's on, before the parts move, and what's sent is
+    // compared from there.
+    let moving = settings::parts_in(&kept.setup) != model.parts.len();
+    let mut bytes = if moving {
+        layers::end_solo(model)
+    } else {
+        Vec::new()
+    };
     let before = Sent::of(model);
     let mut old = core::mem::take(&mut model.parts);
     settings::apply(model, &kept.setup);
-    // Parts move only as one's added or taken away.
-    let lined_up = old.len() == model.parts.len();
     for (part, old) in model.parts.iter_mut().zip(&mut old) {
         if part.sound == old.sound {
             // The same sound on the same part: what was read of it stays,
@@ -195,12 +199,21 @@ fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
             part.kit.restore(edits);
         }
     }
-    // Solo isn't kept: it stays on its part while the parts are where they
-    // were; moved, it ends, rather than land on another.
-    if lined_up {
-        for (part, old) in model.parts.iter_mut().zip(&old) {
-            part.soloed = old.soloed;
-        }
+    // Neither solo is kept: each stays while its part is clearly the same
+    // part (where it was, its sound as it was), and ends otherwise rather
+    // than land on another. A part's sound written again ends a layer's
+    // solo on the keyboard too.
+    let same: Vec<bool> = model
+        .parts
+        .iter()
+        .zip(&old)
+        .map(|(new, old)| !moving && new.sound == old.sound)
+        .collect();
+    for ((part, old), same) in model.parts.iter_mut().zip(&old).zip(&same) {
+        part.soloed = old.soloed && *same;
+    }
+    if !same.get(model.editing()).copied().unwrap_or_default() {
+        model.solo = None;
     }
     model.presets = Arc::clone(&kept.presets);
     model.loaded = kept

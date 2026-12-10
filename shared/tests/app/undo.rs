@@ -351,6 +351,51 @@ fn a_layer_solo_doesn_t_make_undo_write_the_part_again() {
         !contains(&bytes, &go_keys::part_patch(1, &patch("JUNO Piano 1"))),
         "{bytes:02X?}"
     );
+    // Its part as it was: the solo goes on. (Not kept, the keyboard plays
+    // it as a fresh launch wouldn't: no keyboard check here.)
+    assert!(layers(&shell).cards[1].soloed);
+}
+
+#[test]
+fn a_layer_solo_ends_when_undo_changes_its_part_s_sound() {
+    let mut shell = layers_read();
+    // Something between: the next pick's a step of its own.
+    shell.send(Event::MutePart(0));
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.pass_time();
+    shell.receive(sound_replies(1));
+    shell.send(Event::SoloLayer(Some(1)));
+    assert!(layers(&shell).cards[1].soloed);
+    shell.send(Event::Undo);
+    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert!(layers(&shell).cards.iter().all(|card| !card.soloed));
+}
+
+#[test]
+fn a_part_solo_ends_when_undo_gives_its_part_another_sound() {
+    // Two presets of two parts each, the first parts' sounds different.
+    let (mut shell, gig) = with_a_preset();
+    shell.send(Event::Open(Place::All));
+    shell.send(Event::EditPart(0));
+    shell.send(Event::Select(shell.id_of("88StgGrand 2")));
+    shell.send(Event::SavePreset {
+        name: "Other".into(),
+    });
+    shell.send(Event::RecallPreset(gig));
+    shell.send(Event::SoloPart(0));
+    // Back to Other: two parts still, but the soloed one isn't the same.
+    shell.send(Event::Undo);
+    let zones = shell.view().layout.zones;
+    assert_eq!(zones.len(), 2);
+    assert!(zones.iter().all(|zone| !zone.soloed), "{zones:?}");
+    assert_keyboard_as_kept(&shell);
+
+    // A sound picked on another part, undone: the solo stays.
+    shell.send(Event::SoloPart(0));
+    shell.send(Event::EditPart(1));
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::Undo);
+    assert!(shell.view().layout.zones[0].soloed);
 }
 
 #[test]

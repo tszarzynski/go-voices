@@ -601,6 +601,12 @@ fn normalized(model: &mut Model, setup: &Setup) -> Setup {
     normalized
 }
 
+/// How many parts [`apply`] makes of `setup`: those the app plays, one at
+/// least.
+pub(crate) fn parts_in(setup: &Setup) -> usize {
+    setup.parts.len().clamp(1, parts::MOST)
+}
+
 /// Makes the model play `setup`, leaving out what's no longer valid. Each
 /// part plays on its own part.
 pub(crate) fn apply(model: &mut Model, setup: &Setup) {
