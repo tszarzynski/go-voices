@@ -1,21 +1,31 @@
 //! A GO:KEYS as the tests see it: its memory, written by what the app
 //! sends. A part's sound newly set puts its temporary sound back to the
 //! sound's own: every sound here is the made-up one the tests answer reads
-//! with ([`sound_replies`]); a kit's bytes are forgotten, as unknown. The
-//! tests compare two of them: what a run of changes left, and what sending
-//! the same settings whole leaves.
+//! with ([`sound_replies`]), and every kit the made-up kit ([`KIT_NAME`],
+//! [`kit_replies`]). The tests compare two of them: what a run of changes
+//! left, and what sending the same settings whole leaves.
 
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::OnceLock,
+};
 
 use crate::shell::*;
 
 /// The keyboard's memory, by linear address, as written.
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Keyboard {
+    /// What's been written, since each part's sound was last set.
     pub memory: BTreeMap<u32, u8>,
+    /// The parts whose sound has been set: the rest of their sound area
+    /// is the sound's own ([`own`]).
+    set: BTreeSet<u8>,
     /// Bank select MSB and LSB, by channel, for the next program change.
     banks: [(u8, u8); 16],
 }
+
+/// The name of the made-up kit every kit read is answered with.
+pub const KIT_NAME: &[u8; 12] = b"Test Kit    ";
 
 /// A 7-bit address as one number.
 pub const fn linear([a, b, c, d]: [u8; 4]) -> u32 {
@@ -26,6 +36,30 @@ pub const fn linear([a, b, c, d]: [u8; 4]) -> u32 {
 const fn sound_area(part: u8) -> core::ops::Range<u32> {
     let start = linear([0x11 + (part - 1) / 4, ((part - 1) % 4) * 0x20, 0, 0]);
     start..start + (0x20 << 14)
+}
+
+/// Every part's sound and kit as the tests answer reads, by address: what a
+/// sound newly set has till it's written to. Made once.
+fn own() -> &'static BTreeMap<u32, u8> {
+    static OWN: OnceLock<BTreeMap<u32, u8>> = OnceLock::new();
+    OWN.get_or_init(|| {
+        (1..=16)
+            .flat_map(|part| {
+                let kit: Vec<u8> = kit_replies(part, KIT_NAME, |_, _| {})
+                    .into_values()
+                    .flatten()
+                    .collect();
+                [sound_replies(part), kit]
+            })
+            .flat_map(|bytes| go_keys::writes(&bytes))
+            .flat_map(|(address, data)| (linear(address)..).zip(data))
+            .collect()
+    })
+}
+
+/// The part whose sound area `n` is in, if any.
+fn area_of(n: u32) -> Option<u8> {
+    (1..=16).find(|&part| sound_area(part).contains(&n))
 }
 
 /// Where part `part`'s sound is picked: bank MSB, LSB and program.
@@ -75,13 +109,19 @@ impl Keyboard {
             if (at..).zip(data).any(|(n, _)| n == place) {
                 let area = sound_area(part);
                 self.memory.retain(|n, _| !area.contains(n));
-                for (address, data) in go_keys::writes(&sound_replies(part)) {
-                    for (n, &byte) in (linear(address)..).zip(&data) {
-                        self.memory.insert(n, byte);
-                    }
-                }
+                self.set.insert(part);
             }
         }
+    }
+
+    /// The byte at `n`: as written, or the sound's own in a sound area
+    /// whose sound has been set; none if neither.
+    pub fn get(&self, n: u32) -> Option<u8> {
+        self.memory.get(&n).copied().or_else(|| {
+            area_of(n)
+                .filter(|part| self.set.contains(part))
+                .and_then(|_| own().get(&n).copied())
+        })
     }
 
     /// Takes in everything `shell` sent, in order.
@@ -100,15 +140,18 @@ impl Keyboard {
     pub fn differences(&self, other: &Self, parts: u8) -> Vec<String> {
         let sounds: Vec<_> = (1..=parts).map(sound_area).collect();
         let in_sound = |n: &u32| sounds.iter().any(|area| area.contains(n));
-        let mut lines = Vec::new();
-        let keys: std::collections::BTreeSet<u32> = self
+        let mut lines: Vec<String> = (1..=parts)
+            .filter(|part| self.set.contains(part) != other.set.contains(part))
+            .map(|part| format!("part {part}: its sound set on one only"))
+            .collect();
+        let keys: BTreeSet<u32> = self
             .memory
             .keys()
             .chain(other.memory.keys())
             .copied()
             .collect();
         for n in keys {
-            match (self.memory.get(&n), other.memory.get(&n)) {
+            match (self.get(n), other.get(n)) {
                 (Some(a), Some(b)) if a != b => {
                     lines.push(format!("{:08X}: {a:02X} ≠ {b:02X}", seven(n)));
                 }

@@ -20,15 +20,17 @@ fn part(shell: &Shell, dice: &mut Dice) -> u8 {
 /// sometimes Undo or Redo.
 fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32], undo: bool) {
     let controls: Vec<Control> = Control::part_controls().collect();
-    match dice.below(if undo { 21 } else { 17 }) {
+    // 0–19 change something; with `undo`, 20–23 undo or redo.
+    match dice.below(if undo { 24 } else { 20 }) {
         15 | 16 => effect_change(shell, dice),
-        17 | 18 => {
+        17..=19 => kit_change(shell, dice),
+        20 | 21 => {
             if shell.view().undo.is_some() {
                 shell.undone += 1;
             }
             shell.send(Event::Undo);
         }
-        19 | 20 => shell.send(Event::Redo),
+        22 | 23 => shell.send(Event::Redo),
         0 | 1 => shell.send(Event::Select(dice.pick(sounds))),
         12..=14 => layer_change(shell, dice),
         2 => shell.send(Event::EditPart(part(shell, dice))),
@@ -123,6 +125,81 @@ fn effect_change(shell: &mut Shell, dice: &mut Dice) {
     }
 }
 
+/// A change to the kit of the part edited, a kit picked for it first if
+/// it plays none; its kit read (every read answered as [`KIT_NAME`]).
+fn kit_change(shell: &mut Shell, dice: &mut Dice) {
+    if shell.view().editor.is_none() {
+        shell.send(Event::ToggleEditor);
+    }
+    shell.send(Event::ShowTab(Tab::Layers));
+    if shell.view().editor.and_then(|e| e.drum_kit).is_none() {
+        shell.send(Event::Select(dice.pick(&kits())));
+        // As the pace allows: its read asked.
+        shell.pass_time();
+    }
+    let Some(tab) = shell.view().editor.and_then(|e| e.drum_kit) else {
+        return;
+    };
+    let part = shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .position(|z| z.editing)
+        .unwrap();
+    if tab.kit.is_none() {
+        answer_kit(shell, u8::try_from(part + 1).unwrap(), KIT_NAME);
+    }
+    let key = |dice: &mut Dice| 36 + u8::try_from(dice.below(24)).unwrap();
+    match dice.below(8) {
+        0 => shell.send(Event::SelectKey(key(dice))),
+        1 => shell.send(Event::ResetKey(key(dice))),
+        2 => shell.send(Event::ResetKit),
+        3 => {
+            shell.send(Event::CopyKey(key(dice)));
+            shell.send(Event::PasteKey(key(dice)));
+        }
+        _ => {
+            let Some(kit) = shell
+                .view()
+                .editor
+                .and_then(|e| e.drum_kit)
+                .and_then(|t| t.kit)
+            else {
+                return;
+            };
+            let controls: Vec<ControlView> = kit
+                .groups
+                .into_iter()
+                .flat_map(|group| group.controls)
+                .filter(|control| matches!(control.setting, Setting::Key { .. }))
+                .collect();
+            if controls.is_empty() {
+                return;
+            }
+            let view = &controls[dice.below(controls.len())];
+            let Setting::Key { wave, control } = view.setting else {
+                return;
+            };
+            let value = if view.choices.is_empty() {
+                let span = usize::try_from(view.max - view.min).unwrap() + 1;
+                view.min + i16::try_from(dice.below(span)).unwrap()
+            } else {
+                view.choices[dice.below(view.choices.len())].value
+            };
+            if dice.below(4) == 0 {
+                shell.send(Event::ResetKeyControl { wave, control });
+            } else {
+                shell.send(Event::SetKeyControl {
+                    wave,
+                    control,
+                    value,
+                });
+            }
+        }
+    }
+}
+
 /// A change to a layer of the part edited, its sound read first.
 fn layer_change(shell: &mut Shell, dice: &mut Dice) {
     if shell.view().editor.is_none() {
@@ -209,12 +286,36 @@ fn with_a_sound() -> Shell {
     shell
 }
 
-/// Some sounds to pick from, from every bank: listed once.
+/// Some sounds to pick from, from every bank (two drum kits among them):
+/// listed once.
 fn sounds() -> Vec<u32> {
     static SOUNDS: OnceLock<Vec<u32>> = OnceLock::new();
     SOUNDS
-        .get_or_init(|| Shell::start().listed().into_iter().step_by(97).collect())
+        .get_or_init(|| {
+            let mut sounds: Vec<u32> = Shell::start().listed().into_iter().step_by(97).collect();
+            sounds.extend(kits());
+            sounds
+        })
         .clone()
+}
+
+/// Two drum kits.
+fn kits() -> Vec<u32> {
+    static KITS: OnceLock<Vec<u32>> = OnceLock::new();
+    KITS.get_or_init(|| {
+        let shell = Shell::start();
+        ["Pop Kit 1", "Standard Kit"]
+            .map(|kit| shell.id_of(kit))
+            .to_vec()
+    })
+    .clone()
+}
+
+/// Drum kit changes kept.
+fn kit_edits(shell: &Shell) -> usize {
+    shell.saved.as_ref().map_or(0, |saved| {
+        saved.setup.parts.iter().map(|p| p.kit.len()).sum()
+    })
 }
 
 /// Layer changes kept.
@@ -226,14 +327,16 @@ fn layer_edits(shell: &Shell) -> usize {
 
 #[test]
 fn runs_of_changes_leave_the_keyboard_as_the_settings_kept_say() {
-    let mut layers = 0;
+    let (mut layers, mut kits) = (0, 0);
     for seed in 1..=40 {
         let shell = run(seed, 60, false);
         layers += layer_edits(&shell);
+        kits += kit_edits(&shell);
         let found = differences(&shell);
         assert!(found.is_empty(), "seed {seed}:\n{}", found.join("\n"));
     }
-    assert!(layers > 40, "layers changed in the runs: {layers}");
+    assert!(layers > 20, "layers changed in the runs: {layers}");
+    assert!(kits > 20, "drum kits changed in the runs: {kits}");
 }
 
 #[test]
