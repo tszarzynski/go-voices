@@ -23,5 +23,7 @@ Before unsaved changes are replaced, the app asks whether to save them.
 - Undo leaves alone what a preset doesn't keep: favourites, recents, solo and what's shown.
 - While you type in a field, ⌘Z first undoes your typing, then the app's changes.
 
+![Above the search field: Layer edits on Part 1 replaced, with an Undo button and a close button](../images/crops/undo-notice.png)
+
 !!! note
     The keyboard's Keys settings (velocity, its curve, master tune and transpose) belong to the keyboard, so presets don't keep them.
