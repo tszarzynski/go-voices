@@ -50,8 +50,8 @@ just apple build     # Mac build only (regenerates Swift types and the Xcode pro
 ## Who decides what
 
 Reversible choices are made by whoever is closest; ones that are hard to
-undo, or that the user sees or hears, wait for the user. **Draft, to be
-confirmed by the user.**
+undo, or that the user sees or hears, wait for the user. In use since
+10 December 2026 ("looks good for now"); reviewed at the first retro.
 
 | The agent decides, and reports it | The agent proposes, then goes ahead unless the user objects | The user decides |
 |---|---|---|

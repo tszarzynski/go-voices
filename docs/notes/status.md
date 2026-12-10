@@ -20,7 +20,7 @@ item in the commit that settles it. Last reviewed 10 December 2026.
       push and tag. The first CI run after the dependency opt-level change
       rebuilds dependencies (a few minutes longer).
 - [ ] The first retro (CLAUDE.md): five minutes, the four measures; and
-      confirm or change the "Who decides what" table, still a draft.
+      review the "Who decides what" table, in use since 10 Dec 2026.
 
 ## To decide with the user
 
