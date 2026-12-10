@@ -9,6 +9,10 @@ struct GoVoicesApp: App {
     @State private var appearance = Appearance.shared
     /// Whether the app is in front: leaving, what waits to be saved is.
     @Environment(\.scenePhase) private var phase
+    #if os(macOS)
+    /// A text field typed in: ⌘Z is its own while it has typing to undo.
+    @State private var field = FieldUndo()
+    #endif
 
     init() {
         let pairing = Pairing()
@@ -59,7 +63,7 @@ struct GoVoicesApp: App {
             // One window, one keyboard: ⌘N starts a new preset instead.
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .undoRedo) {
-                UndoButtons(view: core.view, send: core.update)
+                UndoButtons(view: core.view, field: field, send: core.update)
             }
             CommandGroup(after: .toolbar) {
                 Picker("Text Size", selection: $appearance.size) {

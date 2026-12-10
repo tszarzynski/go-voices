@@ -22,6 +22,7 @@ Before unsaved changes are replaced, the app asks whether to save them.
 - When a sound replaces a part's layer or drum edits, a note says so, with Undo beside it.
 - Undo leaves alone what a preset doesn't keep: favourites, recents, solo, what's shown, and the Looper's playing.
 - It waits while the Looper records.
+- While you type in a field, ⌘Z first undoes your typing, then the app's changes.
 
 !!! note
     The keyboard's Keys settings (velocity, its curve, master tune and transpose) belong to the keyboard, so presets don't keep them.
