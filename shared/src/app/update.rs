@@ -807,7 +807,7 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
     if platform != Platform::Android {
         model.midi.set_wire(Wire::Ump);
     }
-    model.midi.pace(GAP);
+    model.midi.pace(Some(GAP));
     Command::all([
         settings::load().then_send(Event::Loaded),
         model.midi.start(platform == Platform::Android),
@@ -995,6 +995,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 device_id,
                 bytes,
                 at_us,
+                ..
             } if loops::from_p6(model, device_id) => {
                 // The looper's, with when it came; untimed, it's idle.
                 if let Some(at_us) = *at_us {
@@ -1007,6 +1008,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 device_id,
                 bytes,
                 at_us,
+                ..
             } => {
                 // Played on a part a looper track records.
                 if let Some(at_us) = *at_us {

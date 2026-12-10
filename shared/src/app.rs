@@ -15,9 +15,9 @@ use crux_core::{
     render::{RenderOperation, render},
 };
 use crux_midi::{
-    Connections, MidiEvent, Notice, Paced, Update,
+    Connections, MidiEvent, MidiMessage, Notice, Paced, Update,
     effects::{
-        ConnectMidi, DisconnectMidi, ForgetDevice, MidiDevice, MidiMessage, OpenBluetoothSettings,
+        ConnectMidi, DisconnectMidi, ForgetDevice, MidiDevice, OpenBluetoothSettings,
         ScanBluetooth, StopBluetoothScan, TransmitMidi, WatchDevices,
     },
     wire::Wire,

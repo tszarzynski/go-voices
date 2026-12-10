@@ -180,7 +180,7 @@ impl Shell {
                             .wires
                             .entry(op.device_id.clone())
                             .or_default()
-                            .push(&words),
+                            .feed(&words),
                     };
                     match sent.iter_mut().find(|(device, _)| *device == op.device_id) {
                         Some((_, sent)) => sent.extend(bytes),
