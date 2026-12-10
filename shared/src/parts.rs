@@ -210,9 +210,9 @@ fn copy(model: &mut Model, index: usize) -> &mut Part {
     &mut model.parts[at]
 }
 
-/// Takes part `index` away. A neighbour it touched takes over its keys;
-/// the parts after it move down one and are written again. False if it's
-/// the only one.
+/// Takes part `index` away, with its Looper track. A neighbour it touched
+/// takes over its keys; the parts after it move down one, their tracks
+/// with them, and are written again. False if it's the only one.
 pub fn remove(model: &mut Model, index: usize) -> bool {
     if model.parts.len() <= 1 || index >= model.parts.len() {
         return false;
@@ -223,6 +223,9 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
         .collect();
     routes.remove(index);
     let gone = model.parts.remove(index);
+    // Its track and loops go too; the tracks after move down with their
+    // parts, what they let go sent as the change is.
+    model.looper.remove_track(index, 0, &mut model.loop_out);
     let below = model
         .parts
         .iter_mut()

@@ -469,6 +469,20 @@ fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
     );
 }
 
+#[test]
+fn a_part_removed_takes_its_track_and_the_tracks_after_move_down_with_their_parts() {
+    let mut shell = rig();
+    while shell.view().layout.zones.len() < 3 {
+        shell.send(Event::AddPart);
+    }
+    shell.send(Event::Loop(LoopEvent::Mute(2)));
+    shell.send(Event::RemovePart(1));
+    let tracks = &shell.view().looper.tracks;
+    assert!(tracks[1].muted && !tracks[2].muted);
+    let song = shell.saved.clone().unwrap().setup.song;
+    assert!(song.tracks[1].muted);
+}
+
 /// The keyboard's tempo set to `bpm`, as the app writes it.
 fn tempo_bytes(bpm: u8) -> Vec<u8> {
     go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[bpm >> 4, bpm & 0xF])

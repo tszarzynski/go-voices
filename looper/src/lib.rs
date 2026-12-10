@@ -734,6 +734,41 @@ impl Looper {
         }
     }
 
+    /// Takes a track away with its clips, as its part is: the tracks after
+    /// it move down one, as their parts do, and an empty one comes in at
+    /// the end. What they play is let go on their old channels and plays
+    /// on, on their new ones.
+    pub fn remove_track(&mut self, track: usize, now_us: u64, out: &mut Vec<Out>) {
+        if track >= TRACKS {
+            return;
+        }
+        let at = self.horizon_us.max(now_us);
+        for moved in track..TRACKS {
+            for clip in &mut self.clips[moved] {
+                out.extend(let_go(clip.silence(), at, moved));
+            }
+            out.extend(let_go(core::mem::take(&mut self.live[moved]), at, moved));
+        }
+        let last = TRACKS - 1;
+        self.clips[track..].rotate_left(1);
+        self.clips[last] = Default::default();
+        self.back_to[track..].rotate_left(1);
+        self.back_to[last] = None;
+        self.muted[track..].rotate_left(1);
+        self.muted[last] = false;
+        self.lengths[track..].rotate_left(1);
+        self.lengths[last] = 0;
+        self.from_keys[track..].rotate_left(1);
+        self.from_keys[last] = false;
+        self.early[track..].rotate_left(1);
+        self.early[last].clear();
+        self.heard[track..].rotate_left(1);
+        self.heard[last].clear();
+        let below = self.armed & ((1 << track) - 1);
+        self.armed = below | ((self.armed >> (track + 1)) << track);
+        self.changed();
+    }
+
     /// Quantises a clip's notes, or puts them back ([`Clip::quantise`]).
     pub fn quantise(&mut self, track: usize, scene: usize) {
         if self
@@ -1215,6 +1250,27 @@ mod tests {
             notes.contains(&(16, 64, 100)) && notes.contains(&(36, 64, 0)),
             "{notes:?}"
         );
+    }
+
+    #[test]
+    fn a_track_removed_takes_its_clips_and_the_tracks_after_it_move_down() {
+        let mut rig = two_clips();
+        rig.looper.arm_only(Some(3), rig.now, &mut rig.out);
+        rig.looper.set_muted(4, true, rig.now, &mut rig.out);
+        // Its loop's note sounding, from 384 to 396.
+        rig.to(390);
+        rig.out.clear();
+        rig.looper.remove_track(0, rig.now, &mut rig.out);
+        // Track 1's playing loop let go on its own channel, now track 0's.
+        assert!(rig.keys().iter().any(|&(_, bytes)| bytes == [0x81, 60, 0]));
+        assert_eq!(rig.looper.clips()[0][0].state(), State::Playing);
+        assert!(rig.looper.clips()[1].iter().all(|c| c.state() == State::Empty));
+        assert!(rig.looper.armed(2) && !rig.looper.armed(3));
+        assert!(rig.looper.muted(3) && !rig.looper.muted(4));
+        assert!(rig.looper.clips()[TRACKS - 1].iter().all(|c| c.state() == State::Empty));
+        // Its loop plays on, on track 0's channel.
+        rig.to(480);
+        assert!(rig.keys().iter().any(|&(_, bytes)| bytes == [0x90, 60, 100]));
     }
 
     #[test]
