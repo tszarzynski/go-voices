@@ -1,6 +1,6 @@
 //! The presets the app comes with: classic sounds of electronic music,
 //! remade from the GO:KEYS's own sounds (see
-//! `docs/plans/classic-sounds.md`).
+//! `docs/notes/plans/classic-sounds.md`).
 
 use alloc::vec::Vec;
 

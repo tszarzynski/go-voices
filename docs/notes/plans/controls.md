@@ -1,5 +1,7 @@
 # Controls: MFX controls and the sound's other modulation routes
 
+> **History.** Done and released (0.8.0, 4 Dec 2026).
+
 ## Outcome
 From Go:Voices, a person decides what moves what:
 - **Effect controls:** a picked effect type gets up to four controls. Each one is a source (the red pad, the silver pad, or a controller), the setting of the effect it moves, and by how much.
@@ -68,7 +70,7 @@ From Go:Voices, a person decides what moves what:
 - Effect controls are a Controls card per effect in the Effects window, all four slots (the person chose "A Controls card per effect", 4 Dec 2026).
 - Not now: driving the sound's own effect's controls from a route (targets MFX1–4), and the Func + red pads' own use of MFX3 (the keyboard does it unseen).
 - Built (4 Dec 2026):
-  - Effect control sources offered: Off, Red pad (CC 1), Silver pad (bend), Pedal (CC 64). CC 2, CC 4 and Expression (CC 11) were offered at first and taken out (the person: "trim the list for now, but take a note of that", 4 Dec 2026): on the GO:KEYS alone nothing sends them. Taken out of the routes' From as well (the person: "yes"); a sound's own route on one is still shown. Noted in `docs/plans/mfx.md`, Later.
+  - Effect control sources offered: Off, Red pad (CC 1), Silver pad (bend), Pedal (CC 64). CC 2, CC 4 and Expression (CC 11) were offered at first and taken out (the person: "trim the list for now, but take a note of that", 4 Dec 2026): on the GO:KEYS alone nothing sends them. Taken out of the routes' From as well (the person: "yes"); a sound's own route on one is still shown. Noted in `docs/notes/plans/mfx.md`, Later.
   - Muting a part only sets its level to 0, so the keyboard still sends the pads on its channel: the Keyboard effect's controls listen on part 1's channel (the spare's while it plays).
   - The control channel: an effect with a picked type, the part's; Sound's or Off, off (16), as the GO:KEYS has all three after switching on (read 4 Dec 2026), so factory sounds' own controls behave as before, whatever was picked earlier. (From the code review.)
   - Each type's controllable settings: the guide's `#` marks, checked against the INTEGRA-7 Editor's lists for the types the two share. The guide's text came out of the PDF in mixed-up columns, so a few were taken from the INTEGRA-7 where it has the same type: Step filter, Phaser, Super filter. Overdrive and Distortion have no Tone on the JUNO-DS. The step types end with Restart steps (Step Reset).

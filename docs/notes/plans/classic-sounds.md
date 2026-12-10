@@ -1,5 +1,7 @@
 # Classic electronic sounds, to remake as preloaded presets
 
+> **In progress** on branch `presets` (worktree `~/Sites/go-voices-presets`): see [status.md](../status.md). Each preset is heard and tuned with the user before it's kept.
+
 ## Outcome
 A set of presets that ship with the app, each a well-known sound from electronic music remade from a GO:KEYS sound and the app's settings (filter, envelopes, LFO, glide, bend, effects, chorus and reverb, layers). Names say what the sound is, not whose record it's from.
 

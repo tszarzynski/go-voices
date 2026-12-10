@@ -1,5 +1,7 @@
 # The looper: backlog
 
+> **History.** How the Looper was built, item by item. What's still open for it is in [status.md](status.md), "The Looper".
+
 What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable to play. The Android app is planned separately. Agreed 8 December 2026; the order is still to be decided.
 
 ## Playing
@@ -22,13 +24,7 @@ What's left for the P-6 looper (branch `p6-looper`), kept simple and enjoyable t
 
 ## To check with a P-6
 
-Undo (built 10 December 2026, checked in the tests and on the GO:KEYS without a P-6):
-
-1. **A clip edited while it plays, undone:** double, quantise or delete a playing clip on one track while another track plays, then ⌘Z. The clip should play on in time, with its notes as before; the other track shouldn't skip.
-2. **A recording undone:** record a clip from the P-6, then ⌘Z: the slot is empty again, and any notes it held are let go.
-3. **An overdub pass undone:** overdub a pass, stop it, then ⌘Z: the clip goes back to its notes before the pass, as one step called *Undo Overdub*.
-4. **Undo waits while recording:** while a track counts in, records or overdubs, Edit ▸ Undo is greyed out.
-5. **A track's mute undone:** mute a playing track, then ⌘Z: it plays again on the beat.
+Moved to [status.md](status.md), with everything else still open.
 
 ## Audio (later)
 
@@ -37,7 +33,7 @@ Undo (built 10 December 2026, checked in the tests and on the GO:KEYS without a 
 ## Housekeeping (ask first)
 
 - ~~Tag and push crux-midi 0.3.0, and point go-voices at the tag.~~ Done 10 December 2026.
-- Merge `p6-looper` into main; document the Looper window.
+- ~~Merge `p6-looper` into main; document the Looper window.~~ Merged 10 December 2026; its user guide page is `docs/guide/looper.md`, kept off the site until the Looper is released.
 
 ## Settled
 

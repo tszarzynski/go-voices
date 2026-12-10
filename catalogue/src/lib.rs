@@ -41,7 +41,7 @@ const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
 /// GM2 does), in its order: the JUNO-DS's and GM2's. The 808, 909, EDM Kit
 /// 1 and Drum&Bs kits have keys on waves the GO:KEYS lacks, made whole by
 /// presets; the nearly silent ones (`DanceMixKit`, `StudioKt` DS1 and 2,
-/// EEU-Oriental) are left out. See `docs/plans/drums.md`.
+/// EEU-Oriental) are left out. See `docs/notes/plans/drums.md`.
 const KITS_TSV: &str = include_str!("../data/kits.tsv");
 
 /// The waves each sound's playing layers use, by bank select and program:

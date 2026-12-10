@@ -39,7 +39,7 @@ targetTemplates:
       ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor # the GO:KEYS red, GoKeys.accent
 
 targets:
-  # GoVoices-iOS is parked (December 2026); see docs/plans/go-voices.md, "iOS parked".
+  # GoVoices-iOS is parked (December 2026); see docs/notes/plans/go-voices.md, "iOS parked".
   GoVoices-macOS:
     templates: [GoVoices]
     platform: macOS

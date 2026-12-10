@@ -1,5 +1,7 @@
 # Multi-effects (MFX)
 
+> **History.** Done and released (0.7.0, 4 Dec 2026). Its "Later" ideas that are still open are in [status.md](../status.md).
+
 ## Outcome
 From Go:Voices, a person picks the GO:KEYS's multi-effects and sets their settings:
 - two effects, Effect 1 and Effect 2, that each part chooses between;
@@ -91,7 +93,7 @@ See docs/go-keys-midi.md, "Multi-effects", and `tools/probes/mfx.py`.
 - [x] Correct the docs: "no MFX" was wrong `#mfx-docs`
 - [x] Choose how parts share units, and the first types `#mfx-decide`
 ### Build
-- [~] The first types' tables `#mfx-tables`
+- [x] The first types' tables `#mfx-tables`
   - [x] Each type's settings from the Parameter Guide, laid out by the rules the reads showed (defaults provisional until the scan) `#mfx-type-lists`
   - [x] `mfx` module: the table, encoding (rates, gains, nibbles), unit tests on the bytes `#mfx-module`
   - [x] Probe, waiting for the keyboard: read the MFX of every catalogue sound on a spare part, to confirm each type's slots and take real defaults `#mfx-scan`

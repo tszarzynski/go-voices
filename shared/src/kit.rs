@@ -5,7 +5,7 @@
 //! tone for each of 88 keys, A0 to C8 (MIDI 21–108), each with up to four
 //! waves (its wave mix table), a pitch envelope, a filter and an amp. The
 //! layout is the JUNO-DS MIDI Implementation's "Drum Common" and "Drum
-//! Tone"; what was checked on the GO:KEYS is in `docs/plans/drums.md`.
+//! Tone"; what was checked on the GO:KEYS is in `docs/notes/plans/drums.md`.
 
 use crate::words;
 use alloc::{

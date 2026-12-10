@@ -1,6 +1,8 @@
 # Visual language review
 
-The current system, as a reference, is in [Design system](design-system.md); this page is how it got there.
+> **History.** Seven review passes (8–9 Dec 2026), all carried out. The rules they settled are in [Design system](../design-system.md), Rules; the one item still open (quieter scroll bars) is in [status.md](status.md).
+
+The current system, as a reference, is in [Design system](../design-system.md); this page is how it got there.
 
 8 December 2026, on `p6-looper`. This compares the main window (parts, browser and Edit panel), Effects, the Layers and Drum Kit editors, and the Looper. Each finding proposes one rule. Nothing has been changed yet; the rules marked **Decide** need your choice first.
 

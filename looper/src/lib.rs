@@ -11,7 +11,7 @@
 //! so the shell can send them on time, and earlier by the Bluetooth delay
 //! ([`Looper::set_latency_us`]).
 //!
-//! See `docs/p6-midi.md` for what the P-6 sends.
+//! See `docs/notes/p6-midi.md` for what the P-6 sends.
 
 #![cfg_attr(not(test), no_std)]
 

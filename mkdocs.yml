@@ -7,15 +7,13 @@ edit_uri: edit/main/docs/
 copyright: Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland.
 
 docs_dir: docs
-# The plans are working notes, kept in the repo but not published; so is
+# docs/notes/ holds the working notes for agents and developers, kept in
+# the repo but not published; so is
 # the Looper, experimental, until it's released (then its pages go in the
 # nav).
 exclude_docs: |
-  plans/
+  notes/
   guide/looper.md
-  p6-midi.md
-  looper-backlog.md
-  visual-review.md
 
 theme:
   name: material

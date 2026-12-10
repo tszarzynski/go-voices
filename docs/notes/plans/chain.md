@@ -1,5 +1,7 @@
 # Effects in a chain: a Split / Chain switch
 
+> **History.** Done and released (0.9.0, 5 Dec 2026); both known issues resolved 5 Dec 2026.
+
 ## Outcome
 From the Effects window, a person picks how the keyboard's three effects are wired:
 - **Split** (as now, the GO:KEYS's own): each part goes into Effect 1 or Effect 2, side by side, then every part into the keyboard effect.

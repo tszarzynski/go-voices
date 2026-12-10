@@ -1,5 +1,7 @@
 # MFX: tests on the keyboard
 
+> **History.** The run sheet used for the effects' keyboard tests (3–4 Dec 2026); every step was done.
+
 The checks for the multi-effects that need a GO:KEYS, in the order to run them. The plan is [mfx.md](mfx.md); each step names the acceptance check or task it settles. Note what you hear against each step; the probe output goes in the files it saves.
 
 ## Before you start

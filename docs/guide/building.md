@@ -39,7 +39,7 @@ The app is a [Crux](https://github.com/redbadger/crux) app. A Rust core makes ev
 | `shared/` | The Crux core: the sidebar's places, search, selection, favourites and recents, the parts and their keys, every editor's settings and their SysEx, saved settings, and the view model. |
 | `shared_ffi/` | The BoltFFI bridge and the Swift type generator. |
 | `apple/` | The SwiftUI app for macOS 15 (XcodeGen). The iPhone and iPad code is kept but not built. |
-| `docs/` | These pages (MkDocs), the MIDI reference and the release notes. `docs/plans/` holds working notes and isn't published. |
+| `docs/` | These pages (MkDocs), the MIDI reference and the release notes. `docs/notes/` holds the working notes, for agents and developers, and isn't published. |
 | `tools/import-sounds/` | Rebuilds `patches.tsv` from GO:Plus's `GO-sounds.md`. |
 | `tools/probes/sounds.py` | Reads every sound's layers and waves from a connected keyboard into `sound-index.json` (about 13 minutes). `tools/catalogue/sound_waves.py` then turns that into `sound-waves.tsv`. |
 
@@ -53,6 +53,6 @@ What the app writes to the keyboard, and what we learned by trying it, is in [Th
 
 ## Other platforms
 
-The iPhone and iPad versions are on hold. The plan's [iOS parked](https://github.com/tszarzynski/go-voices/blob/main/docs/plans/go-voices.md#ios-parked-2026-12-02) section explains how to bring them back.
+The iPhone and iPad versions are on hold. The plan's [iOS parked](https://github.com/tszarzynski/go-voices/blob/main/docs/notes/plans/go-voices.md#ios-parked-2026-12-02) section explains how to bring them back.
 
 The core makes every decision, so another platform needs only a shell: one that opens MIDI devices, passes packets along, runs timers and draws the view model. A shell for Windows, Linux, Android or the web can be developed on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.

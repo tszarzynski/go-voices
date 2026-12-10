@@ -1,5 +1,7 @@
 # Browser: indexing and tags
 
+> **History.** Done and released (1.0, 6 Dec 2026). The idea noted for later is in [status.md](../status.md).
+
 The person, 6 Dec 2026: "i like the idea of indexing and tagging to help organise".
 
 ## Steps

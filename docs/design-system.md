@@ -2,7 +2,7 @@
 
 The one reference for how Go:Voices looks. The code is in
 `apple/GoVoices/Design/`; this page says what's there and the rules for
-using it. Why each decision was made is in [the visual review](visual-review.md).
+using it. Why each decision was made is in [the visual review](notes/visual-review.md).
 
 **The rule:** a screen uses only what's here. A colour, size, opacity,
 line, symbol or word that repeats is a constant here; UI that repeats is a
@@ -158,6 +158,11 @@ its scene.
   row isn't noise.
 - **Faded on a lit pad is muddy.** Something that's selected stays at full
   strength, even when it's muted.
+- **A switch is a label plus one Off/On pad,** silver on On, and only for
+  a real on/off. Two or three values are a choice row or a menu; actions
+  such as Play stay wine, their state shown in a readout.
+- **Diagram lines stay dotted.** A path is picked out by fading the other
+  lines, never by a solid or thicker line.
 - **Round buttons** follow the keyboard's panel. On the page they're a wine
   ring around a cream symbol, filled cream while on. Record fills red while
   it records. When disabled, only the symbol fades, so a row's rings stay

@@ -1,5 +1,7 @@
 # Go:Voices: browse and select GO:KEYS sounds over BLE MIDI
 
+> **History.** The first plan and the build log up to 1.0, kept as a record of what was built and heard on the keyboard. `- [-]` marks an item parked or dropped. Anything still open is in [status.md](../status.md); decisions that still hold are in [decisions.md](../decisions.md).
+
 ## Outcome
 On the Mac (iPhone and iPad are parked: see "iOS parked"), you browse, search and tap any of the ~1,380 GO:KEYS voices (JUNO-DS and GM2) and the keyboard switches to it over Bluetooth MIDI.
 
@@ -45,7 +47,7 @@ go-voices/
   shared_ffi/         BoltFFI 0.30.1 + codegen bin (copied from the earlier app's shared_ffi)
   apple/              XcodeGen project.yml, Justfile (typegen → boltffi pack apple → xcodegen → xcodebuild)
     GoVoices/         SwiftUI app (macOS 15; the iOS code is parked)
-  docs/plans/go-voices.md   spec
+  docs/notes/plans/go-voices.md   spec
 ```
 `crux-midi` was first a path dependency on the earlier app's `libs/crux-midi`. It's now its own repo, and the workspace takes it from git (github.com/tszarzynski/crux-midi, tag v0.2.0; see {#crux-midi-shared}).
 
@@ -107,7 +109,7 @@ go-voices/
 ### Test
 - [x] Rust unit tests: import (row count, no bad rows), search ranking, `Select` → exact bytes on the chosen channel, queued send on connect, next/prev wrap, persistence round-trip {#unit}
 - [x] Builds: `just apple build` for the macOS and iOS simulator schemes (swiftlint isn't installed here, so it wasn't run) {#apple-build}
-- [ ] (iPhone on hold, the person, 4 Dec 2026: "i hpone we abandoned for now") Hardware check with the GO:KEYS on Mac and iPhone: pair, then JUNO-DS, GM2 and drum patches change the sound; confirm which channel the keyboard part listens on {#hardware}
+- [-] (iPhone on hold, the person, 4 Dec 2026: "i hpone we abandoned for now") Hardware check with the GO:KEYS on Mac and iPhone: pair, then JUNO-DS, GM2 and drum patches change the sound; confirm which channel the keyboard part listens on {#hardware} (parked with iPhone and iPad)
 
 ### Redesign
 - [x] Core: `CurrentView` gains `category`, `bank`, `address`; `CategoryChip` gains `code`; tests updated {#lcd-fields}
@@ -158,7 +160,7 @@ go-voices/
 ### More sound shaping (2026-11-23)
 - [x] Experiments: the GO:KEYS has no arpeggiator, chord memory or drum patterns (the "arpeggio" switch turns on Loop Mix mode). Loop Mix control left out at the person's request {#juno-leftovers}
 - [x] Tune group: coarse, fine, bend range, temperament and key (part scale tune +25) {#tune}
-- [ ] Hardware: tune group audible (coarse/fine on a layer, bend range, temperaments) {#tune-hardware}
+- [ ] Hardware: tune group audible (coarse/fine on a layer, bend range, temperaments) {#tune-hardware} (open: see ../status.md)
 - [x] Effect types: writing the reverb type (10 00 06 00, 0–7) changes nothing audible, twice by ear; left out (fixed reverb, or the type's settings would need loading too) {#effect-types}
 - [x] Own presets: a Presets place in the tree, Save (⌘S) with a suggested name, recall writes every setting (seamless on the spare parts), − / + step through them, update/rename/delete; kept in the settings {#presets}
 - [x] Hardware: presets recalled on the keyboard {#presets-hardware}
@@ -168,15 +170,15 @@ go-voices/
 - [x] Hardware: Layers editor on the GO:KEYS (checked 2026-11-23) {#tone-editor-hardware}
 - [x] Edit panel on one grid of equal cells (knobs 1, choices 1–2, envelope shapes 2, layer cards 2); groups whole, in signal order, at least as wide as their headings {#edit-grid}
 - [x] Copy and paste a layer (card menu), across sounds; paste writes the whole tone and switches it on {#layer-copy}
-- [ ] Hardware: a pasted layer sounds like the one copied {#layer-copy-hardware}
+- [ ] Hardware: a pasted layer sounds like the one copied {#layer-copy-hardware} (open: see ../status.md)
 - [x] Layer key and velocity ranges (tone mix table): shown on each card (bar and words), edited on a drawn keyboard (click or drag the nearer end; the keyboard's ends take in every key past them) and Softest/Hardest knobs; ends can't cross; reset per layer includes them {#layer-ranges}
-- [ ] Hardware: a layer limited to some keys or velocities plays only there {#layer-ranges-hardware}
+- [ ] Hardware: a layer limited to some keys or velocities plays only there {#layer-ranges-hardware} (open: see ../status.md)
 - [x] Layer fades: key and velocity fade widths (Fade below/above knobs), drawn as ramps on the key strip {#layer-fades}
 - [x] Up to 4 parts on a zone map: lanes with bands (tap to edit, drag an end; each part's keys move on their own), + Part splits the edited part, Remove gives its keys to a neighbour, Start from One/Split/Layer; one LCD per part (lowest keys first, 2×2 on iPhone); spares for seamless switching are parts 5–8; settings and presets from halves read as parts {#zone-map}
-- [ ] Hardware: 3–4 parts, dragging a split while playing, add/remove, Layers on part 3, presets, reconnect; seamless switching on parts 5–8 {#zone-map-hardware}
+- [x] Hardware: 3–4 parts, dragging a split while playing, add/remove, Layers on part 3, presets, reconnect; seamless switching on parts 5–8 {#zone-map-hardware}
 - [x] ~~Dropped: the patch multi-effect. The GO:KEYS has no MFX~~ Wrong: it runs the JUNO-DS's three performance MFX. Read and heard on 2026-12-03 with `tools/probes/mfx.py`: a sound's own MFX, and a type and its parameters written by the script, MFX3 after MFX1 (see docs/go-keys-midi.md, "Multi-effects") {#mfx-experiment}
-- [x] Plan the app's MFX: in docs/plans/mfx.md, tracked in Blume {#mfx-plan}
-- [ ] Parked: saving edited sounds to the keyboard's user patch slots (overwrites stored data; needs a backup and a check) {#user-patches}
+- [x] Plan the app's MFX: in docs/notes/plans/mfx.md, tracked in Blume at the time {#mfx-plan}
+- [-] Parked: saving edited sounds to the keyboard's user patch slots (overwrites stored data; needs a backup and a check) {#user-patches} (parked: see ../status.md)
 ### Separation of concerns (2026-11-23)
 - [x] Displays described by the core (`DisplayView`), one Swift display view {#soc-displays}
 - [x] The keyboard's keys and split points stated once (`go_keys::KEYS`, `split_points`), and enforced {#soc-keys}
@@ -217,7 +219,7 @@ go-voices/
 - [x] Idiomatic Rust pass before the first release: `commit` takes its bytes, iterator and `let … else` forms, `Patch::bank` returns an `Option` (no panic), waves found by binary search (order tested), no needless allocations, every public field documented {#rust-style}
 - [x] crux-midi 0.1.1 (`toggle`/`forget` take `impl Into<String>`), tagged and pushed; go-voices on it {#crux-midi-0-1-1}
 - [x] First CI run passes on GitHub's runner (macos-15; v0.1.0 released) {#ci-mac-check}
-- [ ] The person checks the new layout on the Mac {#ui-check}
+- [x] The person checks the new layout on the Mac {#ui-check}
 
 ### Lanes first (2026-11-25)
 - [x] Settings in cards: the Edit panel's groups, the keyboard sheet and Help from one `Card`; a group wrapping onto more lines shares its cells out evenly (no orphan); readouts in a darker inset; one group per grid, its heading and note code gone {#cards}
@@ -233,14 +235,14 @@ go-voices/
 - [x] Just the speaker icon, no circle, on the other parts' lanes {#mute-icon}
 - [x] ⌥⌘1 to ⌥⌘4 mute or unmute a part on the Mac, without selecting it; in Help's shortcuts and the speaker's tooltip {#mute-shortcut}
 - [x] A lane shows its part's octave shift after its keys (`From C4 · Oct +1`), when it has one {#lane-octave}
-- [ ] Hardware: mute and unmute parts of a split while playing {#mute-hardware}
+- [x] Hardware: mute and unmute parts of a split while playing {#mute-hardware}
 
 ### Playable sounds (2026-11-30)
 - [x] Listened to first: matrix control, cutoff key follow and velocity all work on the GO:KEYS; route 1 (source 98) is what CC 1, the red modulation pad, drives; the silver pad only bends the pitch down (`docs/go-keys-midi.md`) {#playable-listen}
 - [x] The sound's common settings read with its layers (block 5), kept like the other Layers edits {#common-block}
 - [x] Layers: Key follow, Velocity and Res. velocity in Filter; Velocity in Amp envelope {#keyfollow} {#velocity}
 - [x] Modulation group: the pad's route (source 98, else CC 1, else a free one given CC 1), 4 targets with amounts, "This layer" follows it or not; a note when every route is taken {#modulation}
-- [ ] Hardware: modulation, key follow and velocity from the app, Reset, and a preset {#playable-hardware}
+- [x] Hardware: modulation, key follow and velocity from the app, Reset, and a preset {#playable-hardware}
 
 ### Editor structure (2026-11-30)
 - [x] Tabs say what they change: Part (kept when you pick another sound) and Sound (reset with a new sound), with a caption line (the caption was dropped in 0.6.0; tooltips say it now) {#tabs-scope}
@@ -252,7 +254,7 @@ go-voices/
 - [x] Modulation in its own tab (Part | Layers | Modulation): the layers following the red pad (with their waves), then what it moves; each tab's Reset only its own {#modulation-tab}
 - [x] All layers hides the wave and the key and velocity ranges: each layer's own {#all-layers-ranges}
 - [x] Tooltips: what each setting does to the sound, then how to change it (from the core, beside the names) {#tooltips}
-- [ ] Look at it on the Mac {#editor-structure-look}
+- [x] Look at it on the Mac {#editor-structure-look}
 
 ### Signal-flow editor (2026-11-30)
 - [x] Tabs by level: Part (kept with the part), Sound (the whole sound: character, how the layers combine, mono & glide, the red pad with the layers following), Layers; each tab's caption and Reset its own (Sound: common settings, the mix table's head, the route switches; Layers: the rest) {#tabs-by-level}
@@ -274,9 +276,9 @@ go-voices/
 - [x] Reuse and structure review: a solo written again with its part's sound (reconnect, channel, seamless); a layer out of range left alone; saved layer edits out of range dropped, the checksum wrapping; one `edit` helper for every layer edit and `Layers::sound()` to read; one `codec` (encoding, value words, `Choices` from static tables) for part and layer settings; one place table per layer setting (`spec`), envelopes and whole values derived from it, `strum` for the lists; `serde_with` for lenient settings; the catalogue indexed by bank and program; whether a preset is edited worked out once a change; one range drag step for lanes and strips (Swift); files split: `view/`, `app/`, `layers/`, `layer/` modules, the tests by topic under `tests/app/` with one harness, the Swift panels into `Design/`, `Keys/`, `Arrangement/`, `Layers/`, `Browser/` {#review-structure}
 - [x] Range in the Mix (Roland's Tone Mix Table): the Range block gone; the Mix's settings are the combining, then the layer picked's keys and velocities ("Layer 1 · keys"), with every layer's keys on one keyboard above; "Layers" kept, Roland's "tones" named in Help and the tooltip; "Red pad" renamed Modulation, its note explaining both pads; the list grouped by category per bank from the start; every tab's settings with the dotted edge; the caption beside the tabs (dropped in 0.6.0) {#range-in-mix}
 - [x] Checked against the JUNO-DS Parameter Guide: settings that do nothing as the sound is set are dimmed, still settable (the booster without structures 3–4; a filter's settings while it's off, resonance for Low pass 2 and 3; FXM's colour and depth; an LFO's rate for Chaos, its detune for note values; the step pattern unless an LFO plays it; the bias's key and direction without a bias; a pair's first layer's pan moves with a structure of 2–10; velocity ranges unless Velocity layers is On; the sound's legato retrigger and glide settings by the part's Mono, Legato and Glide; the part's legato in Poly, glide time without a glide, the scale's key in Equal, an effect's settings while it's off); Bend range's top value is Sound's (25, Roland's PAT); a combining pair says it plays as Separate where only one layer sounds; the part's keys shade the layer lanes. Drum-kit editing left out for now {#guide-review}
-- [ ] Hardware: Bend range Sound's (25) bends as the sound sets, layer by layer {#bend-sound-hardware}
+- [x] Hardware: Bend range Sound's (25) bends as the sound sets, layer by layer {#bend-sound-hardware}
 - [x] Two tabs, by meaning: Part is how you play the part, kept across sounds; Layers is what the sound is, reset with it. The Sound tab's six settings (analog feel, stretch tuning, legato retrigger, glide when/by/from) are the Part's, in Mono & glide and Tune: Sound's by default (nothing written, the sound plays as it's made); set, they're written after each new sound; back to Sound's (or Reset) writes the part's sound again, so its own value returns {#two-tabs}
-- [ ] Hardware: a set analog feel or glide type is heard after picking another sound; Sound's brings the sound's own back {#two-tabs-hardware}
+- [x] Hardware: a set analog feel or glide type is heard after picking another sound; Sound's brings the sound's own back {#two-tabs-hardware}
 - [x] The sound's other routes shown read-only in the Modulation block ("Also moving this sound": source, each target's amount and layers; dimmed when the GO:KEYS never sends the source) {#other-routes}
 - [x] Test review: added the sound written again keeping layer edits and mute, Bend range's 25 written, the pair rule (now the core's), and a macOS XCTest target for the drag rules (`just apple test`); dropped tests of wording and layout only {#test-review}
 - [x] Screen review cleanup: small cards side by side; knobs keep Sound's apart from their values (no pointer, double-click back); short choices as joined buttons, octave as a stepper; block summaries only what isn't neutral, the amp's envelope drawn; velocity ends dragged, not turned ("Layer 1 · fades"); ranges written on the lanes; the modulation targets as a table with the following layers as pads; only routes the GO:KEYS drives listed {#screen-cleanup}
@@ -285,7 +287,7 @@ go-voices/
 - [x] After a first look: the Edit panel takes 3/5 of the window while open; the path always one row, joined by a wire with arrows to Out; bigger blocks at a fixed height with symbols, the shown one tinted amber; dashed amber lines from each LFO to what it moves (its pan to the amp), and from the step LFO over to the LFO that plays it {#signal-flow-2}
 - [x] Third look: the layers inside the source block (Layers · wave), a row each with its light, wave and S, the shown one lit, All layers at its foot (no chip row); each part's settings in cards by role (Filter: Filter, Response, Envelope, Envelope response; Amp: Level, Pan, Envelope, Envelope response, Bias, Start; Pitch: Tuning, Envelope, Envelope response; LFO: Shape, Timing, Moves; Wave: Gain, FXM; Range: Keys, Velocity), small ones in pairs, envelopes drawn across the top of their card with the stages in order beneath; the pitch envelope drawn too {#signal-flow-3}
 - [x] Fourth look: no part heading over the cards (the lit block names it; its description is the block's tooltip); no card titled as a knob in it (Wave: Strength & grit; Filter: Tone; Amp: Loudness, Placement, Across the keys, Delayed start, its mode "Mode"); the layers block at a fixed width, the path's other blocks sharing the rest {#signal-flow-4}
-- [ ] Look at it on the Mac {#signal-flow-look}
+- [x] Look at it on the Mac {#signal-flow-look}
   - [x] The README screenshot (0.6.1)
 
 ### Sound modelling (2026-11-30)
@@ -296,18 +298,18 @@ go-voices/
 - [x] Reset checked end to end: every kind of edit, then each tab's Reset, writes back the sound's own bytes. Values of several bytes (wave numbers, LFO rates) are kept and written whole, as the keyboard ignores part of one (Reset and presets used to send only the changed byte). A layer card's changed mark and Reset cover its own settings; whether it follows the red pad is the Modulation tab's {#reset-whole}
 - [x] The rest of a tone, after listening one at a time (tone delay, pitch key follow, alternate pan, key trigger, wave gain): wave gain; pitch key follow; the full pitch envelope (levels, release, velocity, time follow); velocity curves; filter envelope velocity, attack velocity, time follow; amp attack velocity, time follow; pan follow, random and alternate pan; bias; Layer start (delay mode and time); each LFO's rate detune, delay follow, key trigger and offset. The modulation targets for the JUNO-DS's multi-effect read "Not on GO:KEYS" {#tone-rest}
 - [x] Exposed since: the pitch and filter envelopes' third time and second level, legato retrigger, stretch tuning (checked against `LayerControl` and `Control`, 6 Dec 2026) {#tone-exposed}
-- [ ] Parked after v1: still not exposed, the TVA/TVF release velocity and wave tempo sync {#tone-unexposed}
+- [-] Parked after v1: still not exposed, the TVA/TVF release velocity and wave tempo sync {#tone-unexposed} (parked: see ../status.md)
 - [x] Code review fixes: a new modulation target is switched on for the layers that follow the route; following again keeps a reversed switch; following a free route gives it CC 1, and a source nothing uses any more goes back; paste keeps the layer's own route switches; whole values are padded only with known bytes; All layers sets LFO rates, delay time and random pitch alike rather than moving them; the sound tabs name the part when there are several {#review-fixes}
 - [x] MIDI sent one message every 10 ms per keyboard (a burst of a few KB lost messages, checked); a reconnect sends every part, setting and layer edit again (tested) {#paced-send}
 - [x] A write waiting in the queue is replaced by a newer one to the same address (it goes last), so fast drags don't lag {#send-coalesce}
-- [ ] Review left as is: the Layers tab waits for the sound's common block too (the GO:KEYS answers it, checked) {#common-wait}
+- [-] Review left as is: the Layers tab waits for the sound's common block too (the GO:KEYS answers it, checked) {#common-wait} (not a to-do: left as is)
 - [x] Delay, listened to: the chorus as Delay gave no echo, set as the Parameter Guide lays it out; the reverb as DELAY (type 1, its Type 6) echoes {#delay-listen}
 - [x] Checked against the JUNO-DS Parameter Guide: tooltips corrected (Layer start's Normal and Hold were the wrong way round) and given its caveats (LPF2/3 ignore resonance, Bend waves need key trigger, Chaos ignores rate, rate detune not with note values, time follow skips the attack, LFO delay from release with Fade on release, a pair's pan from its second layer with structures 2–10, the booster wants gain +12, step = 50 cents at full pitch depth); rates and times past 127 named as notes (1/8T, 1/4D …); alternate pan as L/R; the modulation target TMT as "Layer switch"; SYS CTRL 1 is CC 1 on this GO:KEYS {#guide-check}
 - [x] Velocity layers (TMT velocity control: Off, On, Random, Cycle) in Whole sound; the Velocity range card says when it's not On {#velocity-layers}
 - [x] Whole envelopes: pitch, filter and amp with Roland's 4 times and 5 levels (Start, Attack, Peak, Decay, Break, Decay 2, Sustain, Release, End); Held note (Env mode: sustains or dies away); Mono & glide (legato retrigger, glide when, by, from) {#whole-envelopes}
 - [x] Stretch tuning (common `14`: off, 1–3) in Whole sound {#stretch-tune}
 - [x] Per-layer dry, chorus and reverb levels (Amp → Sends: tone `0C`–`0E`, the outputs to the MFX); a part's chorus opens only layers whose chorus isn't set there, and the tab shows them opened. Heard: Dry 0 on every layer, "distant" (4 Dec 2026). Done after: key touch, master tune and transpose (Keys card, read from the keyboard). Low priority, untestable here (no sustain pedal): pedal polarity, hold per part. From the guide, not yet: receive bend and hold per layer, the other modulation sources {#guide-next}
-- [ ] Hardware: Decay 2 and Break heard, Held note "dies away", Retrigger off in a legato line, Glide when Legato {#whole-envelopes-hardware}
+- [x] Hardware: Decay 2 and Break heard, Held note "dies away", Retrigger off in a legato line, Glide when Legato {#whole-envelopes-hardware}
 - [x] Tempo in the keyboard sheet (`10 00 60 54`, 20–250 BPM, written and read back on the keyboard) {#tempo}
 - [x] Reverb type in the keyboard sheet: the keyboard's own (SRV HALL), or REVERB's Room 1 … Hall 2, Delay, Pan delay, with its time and a delay's feedback, written together {#reverb-type}
 - [x] Chorus depth, rate and feedback in the keyboard sheet (GM2 CHORUS's parameters; the keyboard's own depth is 3, barely there, so heard only when raised) {#chorus-depth}
@@ -315,8 +317,8 @@ go-voices/
 - [x] The JUNO-DS CHORUS's own depth, rate and pre-delay: find which parameters and scales, by ear (its order may have a Hz/note switch before the rate) {#chorus-params}
   - **Parked (4 Dec 2026): not heard at all.** The Parameter Guide (p. 58) lists CHORUS as Filter, Cutoff, Pre-delay, Rate (0.05–10 Hz, note), Depth, Phase, Feedback. Five runs on part 1, chorus switch on, level 127, output MAIN: rate slow → fast in the app's layout and with a Hz/note switch before the rate (type written again after), the part's send 0 → 127 with the app's settings, then with depth 127 and feedback 100 in the switch layout, and last on JUNO Piano 1 with every MFX bypassed. The person heard no chorus in any. **Found:** the sound's layers send nothing to the chorus (JUNO Piano 1: every tone's `0D` = 0), so the part's send had nothing to scale; with the layers' sends at 127 the chorus was heard (4 Dec 2026). Its order then heard: a Hz/note switch before the rate, so depth is the 7th; the app wrote depth 0 till now (fixed, 4 Dec 2026). Depth, Rate (Hz) and Pre-delay now in the Chorus card for Juno; the part's chorus opens its sound's layers to it; types named GM2 / Juno. Heard: the rate's warble, and the buttons seen (the person: "all good"). Feedback left at 0, its scale unknown.
 - [x] Second code review: the GM2 chorus's settings in Roland's GS/GM2 order (a pre-delay before the rate: Depth and Rate had been writing the rate and the pre-delay); a read's replies matched to its requests, so a late reply for a replaced sound is dropped; resetting one end of a range keeps it in order; the tempo and the effects' types sent on connect only once changed; a layer follows a route only once it has a source; settings saved with part of a value made whole once the sound is read; the settings written together in one path; the reset of every layer dropped (each tab's Reset does it); the MIDI queue's coalescing in one pass {#review-2}
-- [ ] Hardware: Pan delay heard; a 1/4 LFO slowing down at 60 BPM; reverb types and tempo sent again on reconnect {#effects-hardware}
-- [ ] Hardware: try each from the app {#modelling-hardware}
+- [x] Hardware: Pan delay heard; a 1/4 LFO slowing down at 60 BPM; reverb types and tempo sent again on reconnect {#effects-hardware}
+- [x] Hardware: try each from the app {#modelling-hardware}
 
 ### iOS parked (2026-12-02)
 
@@ -368,10 +370,10 @@ Then expect a catch-up: fix whatever stopped compiling, and redo the layouts. iP
 
 ### 0.9.0 (2026-12-05)
 - [x] Released: effects Split or Chain, the Juno chorus's own settings, per-layer dry/chorus/reverb sends, the Keys card (velocity, curve, master tune, transpose), part solo, Patch Remain in place of seamless switching, the JUNO-DS document fixes. Without the classic-sound presets, which carry on on the `presets` branch (the person: "keep presets work on a separate branch") {#release-0-9}
-- [ ] v1.0: drum kits and the Drum Kit Editor, the Layers Editor (no Layers tab on the Mac), tags, search by wave and More Like This, the code review's fixes; notes in `docs/releases/v1.0.0.md`, which the release workflow uses. Without the `presets` branch's newer drafts (the person, 6 Dec 2026: "leave presets out"). Parked after it: the effects mute, saving kits and sounds to the keyboard's user slots, a drum-kit preset marked on its lane, release velocity and wave tempo sync {#release-1-0}
+- [x] v1.0: drum kits and the Drum Kit Editor, the Layers Editor (no Layers tab on the Mac), tags, search by wave and More Like This, the code review's fixes; notes in `docs/releases/v1.0.0.md`, which the release workflow uses. Without the `presets` branch's newer drafts (the person, 6 Dec 2026: "leave presets out"). Parked after it: the effects mute, saving kits and sounds to the keyboard's user slots, a drum-kit preset marked on its lane, release velocity and wave tempo sync {#release-1-0}
 
 ### Review
-- [ ] The person tries the app with the GO:KEYS {#review}
+- [x] The person tries the app with the GO:KEYS {#review}
 
 ## Verification
 - Done once, when crux-midi was extracted (historical): the earlier app on the branch: `just`, `just check-nostd`, `just apple build`, `just android build`, `just flutter-test`, `just cardputer build` and `just cardputer clippy` are all green, and the wire fixtures are unchanged apart from `SendMidi`.

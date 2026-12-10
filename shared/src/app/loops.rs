@@ -1,6 +1,6 @@
 //! The looper: a Roland P-6 on USB records its granular notes on its own
 //! clock, and the loops play GO:KEYS parts 1–7 (see the `looper` crate and
-//! `docs/p6-midi.md`).
+//! `docs/notes/p6-midi.md`).
 //!
 //! It needs the shell to stamp what the P-6 sends with when it arrived
 //! (`Connection::Stamped`) and to send timed messages at their time: a
@@ -20,7 +20,7 @@ use crate::settings::{ClipSong, Song, TrackSong};
 use super::*;
 
 /// How early loop notes go by default, for the Bluetooth delay: heard best
-/// against the P-6 from a Mac (`docs/p6-midi.md`).
+/// against the P-6 from a Mac (`docs/notes/p6-midi.md`).
 pub const LOOP_DELAY_MS: u8 = 10;
 
 /// The longest delay allowed, in milliseconds: the looper gives notes only

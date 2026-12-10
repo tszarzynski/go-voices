@@ -1,5 +1,7 @@
 # Drum kit editor
 
+> **History.** Done and released (1.0, 6 Dec 2026). The ideas "noted for later" at the end are in [status.md](../status.md).
+
 The person, 5 Dec 2026: "my main goal would be to be able to modify drums for sampling and making electronic music mostly"; the plan below: "i like it let's go".
 
 ## What a kit is (JUNO-DS MIDI Implementation, "Drum Common", "Drum Tone")

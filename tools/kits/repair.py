@@ -96,7 +96,7 @@ FILTERS = {"off": 0, "low": 1, "band": 2, "high": 3}
 # A wave's own: switch, coarse and fine (signed), pan, level.
 COARSE, FINE, PAN, LEVEL = 0x13, 0x14, 0x15, 0x18
 
-# Keys built afresh, as the 909 made its sounds (see docs/plans/drums.md):
+# Keys built afresh, as the 909 made its sounds (see docs/notes/plans/drums.md):
 # each its waves (name, coarse, level) and its own settings. A tom is two
 # triangles a fifth apart, the fifth quieter, with a breath of noise,
 # through a low cutoff, its pitch falling fast; a clap the 808's, band

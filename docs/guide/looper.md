@@ -3,7 +3,7 @@
 !!! note "Not published yet"
     The Looper is experimental, switched on in About. This page is kept out of the site (`exclude_docs` in `mkdocs.yml`) until it's released. Then:
 
-    - take it, `p6-midi.md`, `looper-backlog.md` and `visual-review.md` out of `exclude_docs`, and add the first three to the nav;
+    - take it out of `exclude_docs`; move `notes/p6-midi.md`, `notes/looper-backlog.md` and `notes/visual-review.md` back to `docs/` (fixing the paths that name them), and add this page and the first two to the nav;
     - put the lines below back where they came from;
     - revert the Looper's lines in `design-system.md` and `go-keys-midi.md` as commit `b2607d1` reworded them (`git show b2607d1`).
 
