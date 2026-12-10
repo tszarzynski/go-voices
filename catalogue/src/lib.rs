@@ -13,6 +13,9 @@
 //!
 //! Builds without `std` (`default-features = false`).
 
+// Nothing from outside (MIDI, saved settings) may crash the core: no
+// unwrap, expect or panic outside tests, except where an exemption says why.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;
@@ -75,6 +78,10 @@ impl Catalogue {
     /// If `data/patches.tsv` or `data/kits.tsv` has a bad row, which their
     /// tests rule out.
     #[must_use]
+    #[expect(
+        clippy::panic,
+        reason = "built-in data, checked by its tests: not input from outside"
+    )]
     pub fn builtin() -> Self {
         let mut catalogue =
             Self::parse(PATCHES_TSV).unwrap_or_else(|(line, e)| panic!("patches.tsv:{line}: {e}"));

@@ -46,6 +46,10 @@ impl Waves {
     ///
     /// If `data/waves.tsv` has a bad row, which its tests rule out.
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "built-in data, checked by its tests: not input from outside"
+    )]
     pub fn builtin() -> Self {
         Self(
             WAVES_TSV

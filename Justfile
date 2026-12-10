@@ -13,12 +13,25 @@ fix:
     cargo fmt
 
 # formatting, lints (pedantic/nursery clippy) and doc links; warnings are errors
-check:
+check: invariants
     cargo fmt -- --check
-    @# The core writes every MIDI byte: the Swift shell builds no SysEx.
-    @! grep -rnE --include='*.swift' '0x[Ff][07]([^0-9A-Fa-f]|$)' apple/GoVoices || (echo "SysEx bytes in the Swift shell: the core writes MIDI" && false)
     cargo clippy --workspace --all-targets --features shared_ffi/codegen -- -D warnings
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
+
+# the invariants a source check can hold (docs/notes/invariants.md)
+invariants:
+    @# 5: the core writes every MIDI byte, the Swift shell builds no SysEx
+    @! grep -rnE --include='*.swift' '0x[Ff][07]([^0-9A-Fa-f]|$)' apple/GoVoices || (echo "invariant 5: SysEx bytes in the Swift shell" && false)
+    @# S4: nothing leaves the Mac: no network code in the shell or the core
+    @! grep -rnE --include='*.swift' 'URLSession|URLRequest|NWConnection|import Network' apple/GoVoices || (echo "invariant S4: network code in the shell" && false)
+    @! grep -nE '^name = "(reqwest|hyper|ureq|surf|isahc|tokio|async-std)"' Cargo.lock || (echo "invariant S4: a network crate in Cargo.lock" && false)
+    @# A2: the core does no I/O but through Crux effects; catalogue and looper know nothing of it
+    @! grep -rnE --include='*.rs' 'std::(fs|net|thread|process)|SystemTime|Instant::now' shared/src catalogue/src looper/src || (echo "invariant A2: I/O in the core" && false)
+    @! grep -nE '^(shared|crux_core|crux_midi|crux_time)' catalogue/Cargo.toml looper/Cargo.toml || (echo "invariant A2: catalogue or looper depends on the core" && false)
+    @# D1: colours only from the theme's tokens
+    @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant D1: a colour outside the theme's tokens" && false)
+    @# D2: no system button styles, popovers or system steppers
+    @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 
 # Rust unit and Crux app tests
 test:

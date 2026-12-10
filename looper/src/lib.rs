@@ -13,6 +13,9 @@
 //!
 //! See `docs/notes/p6-midi.md` for what the P-6 sends.
 
+// Nothing from outside (MIDI, saved settings) may crash the core: no
+// unwrap, expect or panic outside tests, except where an exemption says why.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![cfg_attr(not(test), no_std)]
 
 extern crate alloc;

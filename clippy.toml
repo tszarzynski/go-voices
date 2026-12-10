@@ -1,0 +1,5 @@
+# Tests may unwrap and panic; the code they test may not (see
+# docs/notes/invariants.md, "Nothing from outside crashes the core").
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

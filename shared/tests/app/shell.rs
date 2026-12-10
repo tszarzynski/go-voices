@@ -120,12 +120,14 @@ impl Shell {
     }
 
     fn answered(stored: Option<Settings>) -> Self {
+        Self::with_json(stored.map(|s| s.to_json()))
+    }
+
+    /// Started with this text as the settings kept, whatever it holds.
+    pub fn with_json(json: Option<String>) -> Self {
         let mut shell = Self::start();
         let mut load = shell.load.take().unwrap();
-        let effects = shell
-            .core
-            .resolve(&mut load, StoredSettings(stored.map(|s| s.to_json())))
-            .unwrap();
+        let effects = shell.core.resolve(&mut load, StoredSettings(json)).unwrap();
         shell.handle(effects);
         shell
     }
@@ -195,6 +197,7 @@ impl Shell {
                             .or_default()
                             .feed(&words),
                     };
+                    assert_writes_allowed(&bytes);
                     match sent.iter_mut().find(|(device, _)| *device == op.device_id) {
                         Some((_, sent)) => sent.extend(bytes),
                         None => sent.push((op.device_id, bytes)),
@@ -824,4 +827,35 @@ pub fn kit_replies(
         );
     }
     replies
+}
+
+/// Where the app may write on a GO:KEYS: the temporary performance, each
+/// part's temporary sound and kit, the effect switches in Setup, and the
+/// System settings it sets (the Keys settings, Patch Remain). Never the
+/// keyboard's stored memory (its user patches, kits and performances).
+const WRITABLE: [([u8; 4], [u8; 4]); 5] = [
+    ([0x01, 0x00, 0x00, 0x0A], [0x01, 0x00, 0x00, 0x0E]),
+    ([0x02, 0x00, 0x00, 0x00], [0x02, 0x00, 0x00, 0x07]),
+    ([0x02, 0x00, 0x40, 0x02], [0x02, 0x00, 0x40, 0x03]),
+    ([0x10, 0x00, 0x00, 0x00], [0x10, 0x7F, 0x7F, 0x7F]),
+    ([0x11, 0x00, 0x00, 0x00], [0x14, 0x7F, 0x7F, 0x7F]),
+];
+
+/// Panics if any data set in `bytes` writes outside [`WRITABLE`]
+/// (invariant: the app never writes the keyboard's stored memory).
+pub fn assert_writes_allowed(bytes: &[u8]) {
+    let linear = |[a, b, c, d]: [u8; 4]| {
+        u32::from(a) << 21 | u32::from(b) << 14 | u32::from(c) << 7 | u32::from(d)
+    };
+    for (address, data) in go_keys::writes(bytes) {
+        let first = linear(address);
+        let last = first + u32::try_from(data.len()).unwrap() - 1;
+        assert!(
+            WRITABLE
+                .iter()
+                .any(|&(low, high)| linear(low) <= first && last <= linear(high)),
+            "a write outside the keyboard's temporary memory: {address:02X?}, {} bytes",
+            data.len()
+        );
+    }
 }

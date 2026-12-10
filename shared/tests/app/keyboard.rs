@@ -343,3 +343,10 @@ fn messages_to_a_keyboard_go_one_every_10_ms() {
         shell.gaps
     );
 }
+
+#[test]
+#[should_panic(expected = "outside the keyboard's temporary memory")]
+fn a_write_to_the_keyboard_s_stored_memory_is_caught() {
+    // A user patch (40 00 00 00): the tests' shell refuses it.
+    assert_writes_allowed(&go_keys::dt1([0x40, 0x00, 0x00, 0x00], &[0]));
+}

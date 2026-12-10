@@ -4,6 +4,9 @@
 //!
 //! Builds without `std` (`default-features = false`).
 
+// Nothing from outside (MIDI, saved settings) may crash the core: no
+// unwrap, expect or panic outside tests, except where an exemption says why.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![expect(
     clippy::unsafe_derive_deserialize,

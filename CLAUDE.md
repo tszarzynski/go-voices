@@ -40,7 +40,7 @@ the same commit. Don't start a new to-do list anywhere else.
 ## Commands
 
 ```sh
-just                 # fmt check, clippy (pedantic + nursery, warnings are errors), docs, tests
+just                 # source checks of the invariants, fmt, clippy (pedantic + nursery, warnings are errors), docs, tests
 just check-nostd     # catalogue, looper and core without std (thumbv7em): CI runs it, `just` doesn't
 just apple run       # build the Mac app and (re)open it: the copy the user runs
 just apple build     # Mac build only (regenerates Swift types and the Xcode project)

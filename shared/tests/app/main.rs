@@ -26,6 +26,7 @@ mod persistence;
 mod presets;
 mod reads;
 mod red_pad;
+mod robustness;
 mod routes;
 mod solo;
 mod sound_settings;

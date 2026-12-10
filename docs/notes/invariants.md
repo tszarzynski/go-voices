@@ -54,9 +54,9 @@ Of parts 1–7, those not played get level 0 and their keys off; part 8
 
 - **Why:** one tested place for framing, pacing and every address; a shell
   for another platform needs no MIDI knowledge.
-- **Enforced by:** `just check` fails if the Swift shell holds a SysEx
-  start or end byte; review for the rest (no message building, no pacing in
-  Swift).
+- **Enforced by:** `just invariants` (part of `just check`) fails if the
+  Swift shell holds a SysEx start or end byte; review for the rest (no
+  message building, no pacing in Swift).
 
 ## Settings and presets
 
@@ -129,14 +129,13 @@ either.
   reset differently.
 - **Enforced by:** review.
 
-### 11. One home for each word, symbol and piece of UI
+### 11. One home for each word and symbol
 
 Core labels in `shared/src/words.rs`, app words in `Wording`, symbols in
-`Symbol`, sizes in `GoKeysText`/`GoKeysIcon`; UI written twice becomes a
-component. A change to one is swept app-wide.
+`Symbol`, sizes in `GoKeysText`/`GoKeysIcon`. A change to one is swept
+app-wide. (UI pieces: invariant 29.)
 
-- **Why:** the user found the same word written ~60 times and inline
-  copies of the same UI.
+- **Why:** the user found the same word written ~60 times.
 - **Enforced by:** review (grep the whole app for other copies before
   calling a change done).
 
@@ -158,3 +157,143 @@ component. A change to one is swept app-wide.
 
 - **Why:** the user's rule (9 Dec 2026, "square brackets always").
 - **Enforced by:** review: numbers go through `PartHeading`, never restyled.
+
+## Security and trust boundaries
+
+What comes from outside the app's control: MIDI from any device (the
+GO:KEYS, the P-6, other gear), the saved settings file, and what the user
+does. What the app could harm: the keyboard's stored memory, and the
+Bluetooth link (invariant 2).
+
+### 15. Nothing from outside crashes the core
+
+No panic on any MIDI bytes, SysEx reply or settings file.
+
+- **Why:** a crash loses the session and leaves notes hanging; a damaged
+  settings file or a stray device must not stop the app.
+- **Enforced by:** clippy forbids `unwrap`, `expect` and `panic!` outside
+  tests in `shared`, `catalogue` and `looper` (`#![deny(…)]` in each
+  `lib.rs`, tests allowed by `clippy.toml`); the few exemptions say why with
+  `#[expect(…, reason = …)]` (built-in data checked by its tests; a
+  programming mistake documented under Panics).
+  `robustness::any_midi_from_a_keyboard_leaves_the_core_running` (6,000
+  noisy and half-valid messages while a sound is read) and
+  `any_settings_file_leaves_the_core_running` (200 damaged files).
+
+### 16. The app never writes the keyboard's stored memory
+
+Only the temporary performance (`10 …`), each part's temporary sound and
+kit (`11 …`–`14 …`), the effect switches in Setup (`01 00 00 0A–0E`) and the
+System settings it sets: the Keys settings and Patch Remain
+(`02 00 00 00–07`, `02 00 40 02–03`). Never the user patches, kits or
+performances.
+
+- **Why:** those hold the user's own work on the keyboard; the app has no
+  way to back them up. Saving to them is parked until it has.
+- **Enforced by:** the tests' shell checks every data set every test sends
+  against that list (`shell.rs`, `WRITABLE`), so all of the app tests hold
+  it; `keyboard::a_write_to_the_keyboard_s_stored_memory_is_caught`.
+
+### 17. Only the GO:KEYS and the P-6 connect by themselves
+
+Other MIDI gear connects only when the user picks it.
+
+- **Why:** the app sends SysEx meant for a GO:KEYS; another device mustn't
+  get it unasked.
+- **Enforced by:** `keyboard::only_the_go_keys_and_a_p6_connect_by_themselves`,
+  `loops::the_p6_connects_by_itself_and_gets_none_of_the_keyboards_bytes`.
+
+### 18. Nothing leaves the Mac
+
+No network access in the app; the only links open in the user's browser
+(the docs, the repository).
+
+- **Why:** nothing it does needs the network, and the user's settings stay
+  theirs.
+- **Enforced by:** `just invariants`: no network API in the Swift shell, no
+  network crate in `Cargo.lock`.
+
+### 19. No unsafe Rust
+
+- **Enforced by:** the workspace lint `unsafe_code = "forbid"`.
+
+## Code quality
+
+### 20. Clean by the tools
+
+Formatted, clippy clean at pedantic and nursery with warnings as errors,
+doc links whole.
+
+- **Enforced by:** `just check`, in CI on every push.
+
+### 21. Idiomatic Rust
+
+`?`, `if let`/`let … else`, iterator chains over hand loops, no needless
+allocation or cloning, small functions named for what they do, doc comments
+saying what and why.
+
+- **Why:** the code is read by agents and the user more than it's written.
+- **Enforced by:** clippy (invariant 20) catches much of it; review against
+  the house style (the `rust-programming` skill) for the rest.
+
+### 22. A change in behaviour comes with a test that fails without it
+
+- **Why:** a test that passes on the old code proves nothing about the new.
+- **Enforced by:** review: run the new test against the code without the
+  change (`git stash` the source) and see it fail.
+
+## Architecture
+
+### 23. Dependencies point one way
+
+`catalogue` and `looper` know nothing of the core or Crux; the core does no
+I/O except through Crux effects (no files, network, threads or clocks of
+its own).
+
+- **Why:** the core runs the same under any shell (Mac, a future Android),
+  in tests and on embedded targets (invariant 12).
+- **Enforced by:** `just invariants` (no I/O in the core's sources; neither
+  crate depends on the core), and `just check-nostd`.
+
+### 24. The core works in values; the shell words them
+
+- **Enforced by:** review.
+
+### 25. crux-midi changes stay additive
+
+- **Why:** other projects use it.
+- **Enforced by:** review; semver on its tags.
+
+## Design language
+
+The rules in full are in `../design-system.md`, Rules.
+
+### 26. Colours only from the theme's tokens
+
+- **Enforced by:** `just invariants`: no colour literal in Swift outside
+  `Theme.swift` and `Pads.swift`.
+
+### 27. No system button styles, popovers or system steppers
+
+Pads change things, quiet buttons get about; settings live in cards.
+
+- **Enforced by:** `just invariants`. (`.buttonStyle(.plain)` is allowed: it
+  strips the system look from a button the app draws itself.)
+
+### 28. One lit thing
+
+Only the selection is lit (orange); everything else that's on is silver.
+
+- **Enforced by:** review.
+
+### 29. Every UI element is a component with a clean API
+
+Nothing is drawn inline twice: a piece of UI used in two places is one
+component (`docs/notes/visual-review.md`, "The UI's shared pieces", lists
+them), with parameters saying what varies and nothing else, so the same
+element is never recreated.
+
+- **Why:** the user's rule (10 Dec 2026): copies drift apart, and the app
+  starts to look inconsistent.
+- **Enforced by:** review: before adding UI, look for the component that
+  does it; when a second copy would appear, make it a component.

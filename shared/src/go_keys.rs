@@ -496,6 +496,10 @@ pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
 /// # Panics
 ///
 /// As [`setting`].
+#[expect(
+    clippy::panic,
+    reason = "a programming mistake (a setting asked for the wrong scope), never input from outside: documented under Panics"
+)]
 fn address(scope: Scope, control: Control) -> [u8; 4] {
     if let Scope::Part(part) = scope {
         assert_part(part);
@@ -541,6 +545,10 @@ pub fn settings_apart(scope: Scope, edits: &Edits) -> Vec<u8> {
 }
 
 /// [`settings`], those side by side `joined` as one data set or not.
+#[expect(
+    clippy::panic,
+    reason = "a programming mistake (a setting asked for the wrong scope), never input from outside: documented under Panics"
+)]
 fn written_settings(scope: Scope, edits: &Edits, joined: bool) -> Vec<u8> {
     let value = |control: Control| {
         edits
