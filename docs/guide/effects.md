@@ -2,7 +2,7 @@
 
 The **Effects** button, beside the Devices button, opens a window that shows how each part's sound flows: through Effect 1, Effect 2 or neither, then through Effect 3, the chorus and the reverb.
 
-![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the third effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](../images/go-voices-effects.png)
+![The Effects window, wired Split: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then Effect 3 (off, set on the keyboard), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](../images/go-voices-effects.png)
 
 ## Split or Chain
 
