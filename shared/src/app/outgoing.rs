@@ -261,7 +261,7 @@ pub(super) const GAP: Duration = Duration::from_millis(10);
 /// Sends these bytes, if any, to every connected keyboard: not to a P-6,
 /// which the looper alone talks to.
 pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
-    let devices = loops::not_p6(model);
+    let devices = model.keyboard_links();
     send_to(model, &devices, bytes)
 }
 

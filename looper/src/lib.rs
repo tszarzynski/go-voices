@@ -34,6 +34,27 @@ pub const SCENES: usize = 8;
 /// How many ticks ahead loop notes are given.
 pub const LOOKAHEAD: u32 = 2;
 
+/// The MIDI status bytes the looper reads and writes: a channel message's
+/// with its channel (from 0) added.
+pub mod status {
+    /// A note off.
+    pub const NOTE_OFF: u8 = 0x80;
+    /// A note on; velocity 0 is a note off.
+    pub const NOTE_ON: u8 = 0x90;
+    /// A control change.
+    pub const CONTROL: u8 = 0xB0;
+    /// A clock tick, 24 a beat; and the first real-time byte.
+    pub const CLOCK: u8 = 0xF8;
+    /// Start.
+    pub const START: u8 = 0xFA;
+    /// Continue: the P-6 takes it as Start.
+    pub const CONTINUE: u8 = 0xFB;
+    /// Stop.
+    pub const STOP: u8 = 0xFC;
+}
+
+use status::{CLOCK, CONTINUE, CONTROL, NOTE_OFF, NOTE_ON, START, STOP};
+
 /// The P-6's granular channel (G.CH 4), counted from 0.
 const GRANULAR: u8 = 3;
 
@@ -168,7 +189,7 @@ pub const QUANTA: [u32; 3] = [TICKS_PER_BAR / 2, TICKS_PER_BAR, TICKS_PER_BAR * 
 const fn note(at_us: u64, track: usize, note: u8, velocity: u8) -> Out {
     #[expect(clippy::cast_possible_truncation, reason = "a track is below 16")]
     let channel = track as u8;
-    let status = if velocity == 0 { 0x80 } else { 0x90 };
+    let status = if velocity == 0 { NOTE_OFF } else { NOTE_ON };
     Out {
         at_us,
         dest: Dest::GoKeys,
@@ -323,8 +344,8 @@ impl Looper {
             return;
         };
         let velocity = match status & 0xF0 {
-            0x90 => velocity & 0x7F,
-            0x80 => 0,
+            NOTE_ON => velocity & 0x7F,
+            NOTE_OFF => 0,
             _ => return,
         };
         let track = usize::from(status & 0x0F);
@@ -515,7 +536,7 @@ impl Looper {
         out.push(Out {
             at_us: now_us,
             dest: Dest::P6,
-            bytes: [0xB0 | GRANULAR, LEVEL, if on { self.level } else { 0 }],
+            bytes: [CONTROL | GRANULAR, LEVEL, if on { self.level } else { 0 }],
         });
     }
 
@@ -817,21 +838,13 @@ impl Looper {
     /// A message from the P-6, arrived at `now_us`: gives what to send.
     pub fn receive(&mut self, bytes: &[u8], now_us: u64, out: &mut Vec<Out>) {
         match *bytes {
-            [0xF8, ..] => self.clock(now_us, out),
+            [CLOCK, ..] => self.clock_tick(now_us, out),
             // The P-6 takes Continue as Start.
-            [0xFA | 0xFB, ..] => {
-                self.restart(false, now_us, out);
-                self.transport.start();
-            }
-            // Stopped, or gone: a pad held now may never send its
-            // note-off, so what was played live is let go too.
-            [0xFC, ..] => {
-                self.restart(true, now_us, out);
-                self.transport.stop();
-            }
+            [START | CONTINUE, ..] => self.clock_start(now_us, out),
+            [STOP, ..] => self.clock_stop(now_us, out),
             // The granular level, moved on the P-6: on or off, and the
             // level to put back.
-            [status, LEVEL, level] if status == 0xB0 | GRANULAR => {
+            [status, LEVEL, level] if status == CONTROL | GRANULAR => {
                 self.granular = level > 0;
                 if level > 0 {
                     self.level = level & 0x7F;
@@ -839,8 +852,8 @@ impl Looper {
             }
             [status, key, velocity] if status & 0x0F == GRANULAR => {
                 let velocity = match status & 0xF0 {
-                    0x90 => velocity,
-                    0x80 => 0,
+                    NOTE_ON => velocity,
+                    NOTE_OFF => 0,
                     _ => return,
                 };
                 self.live_note(key & 0x7F, velocity, now_us, out);
@@ -898,9 +911,24 @@ impl Looper {
         }
     }
 
-    /// A tick of the P-6's clock: recordings that are done end, and the
-    /// loop notes up to [`LOOKAHEAD`] ticks ahead are given.
-    fn clock(&mut self, now_us: u64, out: &mut Vec<Out>) {
+    /// The clock started, the P-6's or the app's own: every clip from its
+    /// top.
+    pub fn clock_start(&mut self, now_us: u64, out: &mut Vec<Out>) {
+        self.restart(false, now_us, out);
+        self.transport.start();
+    }
+
+    /// The clock stopped, or the P-6 gone: a pad held now may never send
+    /// its note-off, so what was played live is let go too.
+    pub fn clock_stop(&mut self, now_us: u64, out: &mut Vec<Out>) {
+        self.restart(true, now_us, out);
+        self.transport.stop();
+    }
+
+    /// A tick of the clock, the P-6's or the app's own: recordings that are
+    /// done end, and the loop notes up to [`LOOKAHEAD`] ticks ahead are
+    /// given.
+    pub fn clock_tick(&mut self, now_us: u64, out: &mut Vec<Out>) {
         let Some(position) = self.transport.clock(now_us) else {
             return;
         };

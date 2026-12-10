@@ -11,6 +11,7 @@ use crux_midi::wire::split;
 use looper::{
     Dest, Kept, Looper, Out, SCENES, TRACKS,
     clip::{Clip, State},
+    status::CLOCK,
     transport::{TICKS_PER_BAR, TICKS_PER_BEAT},
 };
 
@@ -242,7 +243,7 @@ fn ask_now(run: u32) -> Command<Effect, Event> {
 /// Starts the app's own clock, or stops it; not while a P-6 leads.
 fn play(model: &mut Model, on: bool) -> Command<Effect, Event> {
     if on {
-        if model.own_clock.is_some() || !connected_where(model, is_p6).is_empty() {
+        if model.own_clock.is_some() || model.p6.is_some() {
             return Command::done();
         }
         model.clock_runs = model.clock_runs.wrapping_add(1);
@@ -269,7 +270,7 @@ fn stop_own_clock(model: &mut Model) -> Command<Effect, Event> {
     }
     model.clock_runs = model.clock_runs.wrapping_add(1);
     let mut out = Vec::new();
-    model.looper.receive(&[0xFC], 0, &mut out);
+    model.looper.clock_stop(0, &mut out);
     send_out(model, out)
         .and(drop_clicks(true))
         .and(Command::notify_shell(StayAwake(false)).build())
@@ -300,7 +301,7 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
             let mut out = Vec::new();
             let bpm = u64::try_from(model.value(Control::Tempo).max(1)).unwrap_or(120);
             let mut from_us = clock.from_us.unwrap_or_else(|| {
-                model.looper.receive(&[0xFA], now_us, &mut out);
+                model.looper.clock_start(now_us, &mut out);
                 clock.bpm = bpm;
                 now_us
             });
@@ -320,7 +321,7 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
                 if at_us > now_us {
                     break;
                 }
-                model.looper.receive(&[0xF8], at_us, &mut out);
+                model.looper.clock_tick(at_us, &mut out);
                 clock.ticks += 1;
             }
             clock.from_us = Some(from_us);
@@ -374,21 +375,31 @@ fn clicks(clock: &mut OwnClock, from_us: u64, now_us: u64, on: bool) -> Vec<Play
     clicks
 }
 
-/// A P-6 connected: it leads, so the app's own clock stops, and tracks
-/// record what each is set to.
-pub(super) fn p6_connected(model: &mut Model) -> Command<Effect, Event> {
+/// The P-6 connected, as `device_id`, or gone (`None`). Connected, it
+/// leads: the app's own clock stops, and tracks record what each is set
+/// to. Gone, it's as if it stopped, every loop let go; every track records
+/// the GO:KEYS, and the keyboard's tempo goes back to the app's own.
+pub(super) fn set_p6(model: &mut Model, device_id: Option<String>) -> Command<Effect, Event> {
     let zones = parts::zones(model);
-    model.looper.set_keys_only(false);
+    let gone = device_id.is_none();
+    model.p6 = device_id;
+    model.looper.set_keys_only(gone);
     let zones = changed_zones(model, &zones);
-    stop_own_clock(model).and(send(model, &zones))
-}
-
-/// The P-6 gone: every track records the GO:KEYS.
-pub(super) fn p6_gone(model: &mut Model) -> Command<Effect, Event> {
-    let zones = parts::zones(model);
-    model.looper.set_keys_only(true);
-    let zones = changed_zones(model, &zones);
-    send(model, &zones)
+    let led = if gone {
+        model.p6_tempo = None;
+        let revision = model.looper.revision();
+        let mut out = Vec::new();
+        model.looper.clock_stop(0, &mut out);
+        let kept = if model.looper.revision() == revision {
+            Command::done()
+        } else {
+            keep(model)
+        };
+        send_out(model, out).and(kept).and(follow_tempo(model))
+    } else {
+        stop_own_clock(model)
+    };
+    led.and(send(model, &zones))
 }
 
 /// The parts' zones, if they've changed from `before`: a track armed for
@@ -569,11 +580,6 @@ pub(super) fn from_p6(model: &Model, id: &str) -> bool {
     model.p6.as_deref() == Some(id) || model.midi.devices().iter().any(|d| d.id == id && is_p6(d))
 }
 
-/// The connected devices that aren't a P-6: where the GO:KEYS' bytes go.
-pub(super) fn not_p6(model: &Model) -> Vec<String> {
-    model.keyboard_links()
-}
-
 /// What a GO:KEYS sent, arrived at `at_us`: notes played on a part whose
 /// track records the keyboard.
 pub(super) fn from_keys(model: &mut Model, bytes: &[u8], at_us: u64) {
@@ -588,7 +594,7 @@ fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
         return Command::done();
     }
     let keys = connected_where(model, is_go_keys);
-    let p6 = connected_where(model, is_p6);
+    let p6: Vec<String> = model.p6.iter().cloned().collect();
     Command::all(out.into_iter().flat_map(|o| {
         let devices = match o.dest {
             Dest::GoKeys => &keys,
@@ -632,19 +638,19 @@ pub(super) fn receive(
     let before = seen(model);
     let (bar, revision) = (model.looper.bar(), model.looper.revision());
     let mut out = Vec::new();
-    if let [0xF8] = bytes {
+    if let [CLOCK] = bytes {
         // A clock tick, nearly everything the P-6 sends.
         model.looper.receive(bytes, at_us, &mut out);
     } else {
         // `split` skips real-time bytes (clock, Start, Stop), which may
         // come anywhere, even inside a message: they go first, the rest
         // after.
-        let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= 0xF8);
+        let (realtime, rest): (Vec<u8>, Vec<u8>) = bytes.iter().partition(|&&b| b >= CLOCK);
         for message in realtime.chunks(1).map(<[u8]>::to_vec).chain(split(&rest)) {
             model.looper.receive(&message, at_us, &mut out);
         }
     }
-    if bytes.contains(&0xF8) {
+    if bytes.contains(&CLOCK) {
         model.p6_tempo = Some(held_tempo(model.p6_tempo, model.looper.bpm_tenths()));
     }
     let mut command = send_out(model, out);
@@ -992,7 +998,7 @@ pub fn view(model: &Model) -> LooperView {
         })
         .collect();
     LooperView {
-        connected: !connected_where(model, is_p6).is_empty(),
+        connected: model.p6.is_some(),
         playing: looper.playing(),
         // The P-6's, or with none the keyboard's, which the app's own
         // clock runs at.
