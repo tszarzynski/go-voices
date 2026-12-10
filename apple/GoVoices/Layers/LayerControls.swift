@@ -623,23 +623,6 @@ struct RouteCard: View {
     }
 }
 
-/// Whether a layer follows a route's target: a click steps it Off, On,
-/// Reverse.
-private struct LayerSwitch: View {
-    let control: ControlView
-    let send: (Event) -> Void
-
-    var body: some View {
-        // A pad as the others: lit while it follows (On or Reverse).
-        // Faded, not disabled, so its tooltip still shows.
-        Button(control.text) { if control.active { send(control.set((control.value + 1) % 3)) } }
-            .buttonStyle(PadButtonStyle(on: control.value != 0, choice: true))
-            .frame(maxWidth: .infinity)
-            .inactive(!control.active)
-        .help(tip("\(control.label): \(control.text). Reverse moves it the other way.", "\(Wording.tap) for Off, On, Reverse in turn."))
-    }
-}
-
 /// What the red pad moves, as a table across the card: a column for each
 /// of its four targets, `Target` and `Amount` named once at the left; then
 /// the layers that follow it, by name and wave, as pads to switch. Its note
@@ -728,7 +711,11 @@ private struct TargetTable: View {
                 GridRow {
                     CellLabel(text: "Layer \(layer + 1)")
                     ForEach(columns) { column in
-                        LayerSwitch(control: column.layers[layer], send: send)
+                        // Off, On or Reverse: a choice, not one pad that
+                        // steps through them.
+                        let control = column.layers[layer]
+                        ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
+                            .inactive(!control.active)
                     }
                 }
             }
