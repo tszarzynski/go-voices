@@ -287,7 +287,7 @@ impl Looper {
     /// P-6 to record.
     #[must_use]
     pub fn records_keys(&self, track: usize) -> bool {
-        self.keys_only || self.from_keys(track)
+        track < TRACKS && (self.keys_only || self.from_keys(track))
     }
 
     /// No P-6 (or one again): every track records the GO:KEYS, or each
@@ -1395,6 +1395,18 @@ mod tests {
         );
         rig.looper.set_keys_only(false);
         assert!(!rig.looper.records_keys(1));
+    }
+
+    #[test]
+    fn with_no_p6_a_note_on_a_channel_with_no_track_is_ignored() {
+        let mut rig = Rig::new();
+        rig.looper.set_keys_only(true);
+        assert!(!rig.looper.records_keys(TRACKS));
+        rig.start();
+        rig.to(11);
+        // Drums on channel 10, past the last track.
+        rig.looper.receive_keys(&[0x99, 36, 100], rig.now);
+        rig.looper.receive_keys(&[0x8F, 36, 0], rig.now);
     }
 
     #[test]
