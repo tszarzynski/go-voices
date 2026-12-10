@@ -530,10 +530,11 @@ impl Clip {
         }
     }
 
-    /// Stops it now, not at a launch point, a recording under way thrown
-    /// away: lets go of what it plays.
-    pub fn stop_now(&mut self) -> u128 {
-        self.end_overdub(None);
+    /// Stops it now, at `position`, not at a launch point, a recording
+    /// under way thrown away: lets go of what it plays, and an overdub's
+    /// held notes there.
+    pub fn stop_now(&mut self, position: u32) -> u128 {
+        self.end_overdub(Some(position));
         self.state = match self.state {
             State::Recording { .. } => self.thrown_away(),
             State::Empty | State::Stopped => self.state,
@@ -673,7 +674,7 @@ impl Clip {
             State::Ending if bar => {
                 out.extend(offs(self.silence()));
                 self.state = State::Stopped;
-                self.overdub = false;
+                self.end_overdub(Some(position));
                 return Played::Notes;
             }
             // At its next top, not its first pass's end: made a one-shot
@@ -684,8 +685,8 @@ impl Clip {
                     && (position - self.from).is_multiple_of(self.length().max(1)) =>
             {
                 out.extend(offs(self.silence()));
+                self.end_overdub(Some(position));
                 self.state = State::Stopped;
-                self.overdub = false;
                 return Played::Done;
             }
             State::Armed { asked, bars, .. }

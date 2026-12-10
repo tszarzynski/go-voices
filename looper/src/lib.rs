@@ -400,7 +400,7 @@ impl Looper {
                     notes.iter().copied(),
                 );
             } else {
-                out.extend(let_go(clip.stop_now(), at, track));
+                out.extend(let_go(clip.stop_now(now), at, track));
             }
         }
         self.changed();
@@ -1209,6 +1209,40 @@ mod tests {
         rig.send(&[0x93, 64, 100]);
         rig.to(420);
         rig.looper.stop(1);
+        // Tick 420 is 36 into the loop.
+        let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
+        assert!(
+            notes.contains(&(16, 64, 100)) && notes.contains(&(36, 64, 0)),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_one_shot_overdubbed_lets_held_notes_go_as_it_stops() {
+        let mut rig = two_clips();
+        rig.to(400);
+        rig.looper.overdub(1, rig.now, &mut rig.out);
+        rig.looper.set_once(1, 0, true);
+        rig.send(&[0x93, 64, 100]);
+        // Held past its top at 480, where it stops.
+        rig.to(490);
+        let clip = &rig.looper.clips()[1][0];
+        assert_eq!(clip.state(), State::Stopped);
+        let notes: Vec<_> = clip.notes().collect();
+        assert!(
+            notes.contains(&(16, 64, 100)) && notes.contains(&(0, 64, 0)),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn capture_lets_an_overdubs_held_notes_go_where_they_were() {
+        let mut rig = two_clips();
+        rig.to(400);
+        rig.looper.overdub(1, rig.now, &mut rig.out);
+        rig.send(&[0x93, 64, 100]);
+        rig.to(420);
+        assert!(rig.looper.capture(1, 2, rig.now, &mut rig.out));
         // Tick 420 is 36 into the loop.
         let notes: Vec<_> = rig.looper.clips()[1][0].notes().collect();
         assert!(
