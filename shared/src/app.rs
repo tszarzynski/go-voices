@@ -365,6 +365,10 @@ pub enum Event {
     DismissStatus,
     /// A looper control (a P-6 on USB playing GO:KEYS parts).
     Loop(LoopEvent),
+    /// Switch the Looper on or off, in About: off, it's hidden, its
+    /// controls do nothing, and a P-6 is left alone. Off by default, while
+    /// it's experimental.
+    SwitchLooper(bool),
 
     // Internal
     /// The shell's answer to a MIDI request.
@@ -590,6 +594,8 @@ pub struct Model {
     pub(crate) loop_input_delay_ms: u8,
     /// Whether the click sounds each beat, with no P-6.
     pub(crate) loop_click: bool,
+    /// Whether the Looper is switched on ([`Event::SwitchLooper`]).
+    pub(crate) looper_on: bool,
     /// The app's own clock while it runs, with no P-6.
     pub(crate) own_clock: Option<OwnClock>,
     /// Counts the own clock's runs: a step from one stopped since is
@@ -656,6 +662,7 @@ impl Default for Model {
             loop_delay_ms: LOOP_DELAY_MS,
             loop_input_delay_ms: LOOP_DELAY_MS,
             loop_click: false,
+            looper_on: false,
             own_clock: None,
             clock_runs: 0,
         }
@@ -1117,6 +1124,7 @@ impl GoVoices {
             }
             Event::Paced(paced) => model.midi.paced(paced),
             Event::Loop(event) => loops::handle(model, event),
+            Event::SwitchLooper(on) => loops::switch(model, on),
             Event::SoundPaced => sound_paced(model),
             Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),

@@ -513,9 +513,11 @@ pub struct ClockView {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things the header shows: a P-6 connected, playing, its granular sound, the click"
+    reason = "independent things the header shows: switched on, a P-6 connected, playing, its granular sound, the click"
 )]
 pub struct LooperView {
+    /// Whether it's switched on (in About): off, it's hidden.
+    pub on: bool,
     /// Whether a P-6 is connected.
     pub connected: bool,
     /// Whether the clock runs: the P-6's, or the app's own.
@@ -734,8 +736,43 @@ fn seen(model: &Model) -> Seen {
     }
 }
 
-/// A looper control. What it sends goes now: a time of 0 is past.
+/// The Looper switched on or off. On, a P-6 plugged in leads. Off, it's put
+/// away: the app's clock stops, every clip stops now, no track's armed (the
+/// keys play every part as plugged), and a P-6 is let go, as if unplugged.
+pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
+    if model.looper_on == on {
+        return Command::done();
+    }
+    let zones = parts::zones(model);
+    model.looper_on = on;
+    let led = if on {
+        let p6 = model
+            .midi
+            .connected()
+            .find(|id| from_p6(model, id))
+            .map(String::from);
+        p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
+    } else {
+        let stopped = stop_own_clock(model);
+        let mut out = Vec::new();
+        model.looper.put_away(0, &mut out);
+        let gone = if model.p6.is_some() {
+            set_p6(model, None)
+        } else {
+            Command::done()
+        };
+        stopped.and(send_out(model, out)).and(gone)
+    };
+    let zones = changed_zones(model, &zones);
+    led.and(send(model, &zones)).and(keep(model)).and(render())
+}
+
+/// A looper control, while it's on. What it sends goes now: a time of 0 is
+/// past.
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
+    if !model.looper_on {
+        return Command::done();
+    }
     let revision = model.looper.revision();
     let zones = parts::zones(model);
     let looper = &mut model.looper;
@@ -1005,6 +1042,7 @@ pub fn view(model: &Model) -> LooperView {
         })
         .collect();
     LooperView {
+        on: model.looper_on,
         connected: model.p6.is_some(),
         playing: looper.playing(),
         bpm: bpm(model.value(Control::Tempo)),

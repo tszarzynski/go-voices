@@ -982,9 +982,12 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     for notice in &notices {
         match notice {
             // A P-6 is the looper's: it gets none of the keyboard's state.
+            // Left alone while the Looper's off.
             Notice::Connected(device_id) if loops::from_p6(model, device_id) => {
-                looped.push(loops::set_p6(model, Some(device_id.clone())));
-                changed = true;
+                if model.looper_on {
+                    looped.push(loops::set_p6(model, Some(device_id.clone())));
+                    changed = true;
+                }
             }
             Notice::Connected(device_id) => {
                 // Anything asked for before is asked again.
@@ -998,7 +1001,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 ..
             } if loops::from_p6(model, device_id) => {
                 // The looper's, with when it came; untimed, it's idle.
-                if let Some(at_us) = *at_us {
+                if model.looper_on
+                    && let Some(at_us) = *at_us
+                {
                     let (command, shown) = loops::receive(model, bytes, at_us);
                     looped.push(command);
                     changed |= shown;
@@ -1011,7 +1016,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 ..
             } => {
                 // Played on a part a looper track records.
-                if let Some(at_us) = *at_us {
+                if model.looper_on
+                    && let Some(at_us) = *at_us
+                {
                     loops::from_keys(model, bytes, at_us);
                 }
                 // Not one set here since it was asked: the answer is older.
@@ -1028,8 +1035,10 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 asks.extend(received.asks);
             }
             Notice::Released(device_id) if loops::from_p6(model, device_id) => {
-                looped.push(loops::set_p6(model, None));
-                changed = true;
+                if model.p6.is_some() {
+                    looped.push(loops::set_p6(model, None));
+                    changed = true;
+                }
             }
             Notice::Released(_) => layers::forget_reads(model),
         }

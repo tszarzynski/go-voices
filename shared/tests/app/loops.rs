@@ -31,10 +31,18 @@ fn listed(ids: &[&str]) -> Vec<MidiDevice> {
 /// An Android shell with these devices ([`listed`]), each connected by
 /// itself.
 fn rig_of(ids: &[&str]) -> Shell {
+    rig_with(ids, true)
+}
+
+/// These devices connected, the Looper switched on or left off.
+fn rig_with(ids: &[&str], looper: bool) -> Shell {
     let mut shell = Shell::start_on(Platform::Android);
     let mut load = shell.load.take().unwrap();
     let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
     shell.handle(effects);
+    if looper {
+        shell.send(Event::SwitchLooper(true));
+    }
     shell.list(ids);
     for &id in ids {
         let mut connect = shell.connects.remove(id).expect("connects by itself");
@@ -878,4 +886,46 @@ fn the_click_switched_on_while_playing_starts_on_the_next_beat() {
     // Kept on, from launch to launch.
     let relaunched = Shell::with_settings(shell.saved.clone());
     assert!(relaunched.view().looper.click);
+}
+
+#[test]
+fn the_looper_is_off_till_switched_on_and_a_p6_is_left_alone_till_then() {
+    let mut shell = rig_with(&["go", "p6"], false);
+    let looper = &shell.view().looper;
+    assert!(!looper.on && !looper.connected);
+    // Its clock leads nothing: the keyboard's tempo is the app's.
+    at_ninety(&mut shell);
+    assert!(
+        !shell
+            .sent
+            .iter()
+            .any(|(_, b)| contains(b, &tempo_bytes(90)))
+    );
+    assert_eq!(shell.view().looper.bpm, 120);
+    // Its controls do nothing.
+    shell.send(Event::Loop(LoopEvent::Mute(1)));
+    assert!(!shell.view().looper.tracks[1].muted);
+    // Switched on, the P-6 plugged in leads.
+    shell.send(Event::SwitchLooper(true));
+    assert!(shell.view().looper.on && shell.view().looper.connected);
+    assert_eq!(shell.saved.clone().unwrap().looper_on, Some(true));
+}
+
+#[test]
+fn switched_off_mid_play_the_looper_stops_and_lets_the_keys_go() {
+    let mut shell = with_a_midi_only_part(&["go"]);
+    arm(&mut shell, 1);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    shell.run_for(BEAT);
+    shell.sent.clear();
+    shell.send(Event::SwitchLooper(false));
+    let looper = &shell.view().looper;
+    assert!(!looper.on && !looper.playing);
+    assert!(looper.tracks.iter().all(|t| !t.armed));
+    assert!(!shell.awake, "its clock stopped");
+    // Part 2 back off the keys, as it's plugged.
+    assert!(zones_sent(&shell, &[Zone::FULL, OFF_THE_KEYS]));
+    // Kept off, from launch to launch.
+    let relaunched = Shell::with_settings(shell.saved.clone());
+    assert!(!relaunched.view().looper.on);
 }

@@ -917,6 +917,27 @@ impl Looper {
         }
     }
 
+    /// The looper put away (switched off): every clip stops now, keeping
+    /// its loop (a recording under way is thrown away); no track's armed;
+    /// the clock stops; and what plays, looped or live, is let go.
+    pub fn put_away(&mut self, now_us: u64, out: &mut Vec<Out>) {
+        let at = self.horizon_us.max(now_us);
+        let position = self.transport.position().unwrap_or(0);
+        for (track, clips) in self.clips.iter_mut().enumerate() {
+            let mut held = core::mem::take(&mut self.live[track]);
+            for clip in clips {
+                held |= clip.stop_now(position);
+            }
+            out.extend(let_go(held, at, track));
+        }
+        self.back_to = [None; TRACKS];
+        self.armed = 0;
+        self.early.iter_mut().for_each(Vec::clear);
+        self.given_to = None;
+        self.transport.stop();
+        self.changed();
+    }
+
     /// The clock started, the P-6's or the app's own: every clip from its
     /// top.
     pub fn clock_start(&mut self, now_us: u64, out: &mut Vec<Out>) {
@@ -1317,6 +1338,22 @@ mod tests {
                 .iter()
                 .any(|&(_, bytes)| bytes == [0x90, 60, 100])
         );
+    }
+
+    #[test]
+    fn put_away_every_clip_stops_now_nothing_armed_and_what_plays_is_let_go() {
+        let mut rig = two_clips();
+        rig.looper.arm_only(Some(3), rig.now, &mut rig.out);
+        // Its loop's note sounding, from 384 to 396.
+        rig.to(390);
+        rig.out.clear();
+        rig.looper.put_away(rig.now, &mut rig.out);
+        assert!(rig.keys().iter().any(|&(_, bytes)| bytes == [0x81, 60, 0]));
+        let clips = rig.looper.clips();
+        assert!(clips.iter().flatten().all(|c| !c.active()), "all stopped");
+        assert_eq!(clips[1][0].state(), State::Stopped, "its loop kept");
+        assert!((0..TRACKS).all(|track| !rig.looper.armed(track)));
+        assert!(!rig.looper.playing());
     }
 
     #[test]
