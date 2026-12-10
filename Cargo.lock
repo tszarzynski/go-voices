@@ -421,6 +421,7 @@ dependencies = [
 [[package]]
 name = "crux-midi"
 version = "0.3.0"
+source = "git+https://github.com/tszarzynski/crux-midi?tag=v0.3.0#184f8311cb566efca9fe1c3f2d1173d08b206b72"
 dependencies = [
  "crux_core",
  "crux_time",

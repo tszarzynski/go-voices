@@ -27,9 +27,8 @@ boltffi = "=0.30.1"
 crux_core = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false, features = ["crux_macros"] }
 # Its timers: crux-midi paces sending with them.
 crux_time = { git = "https://github.com/redbadger/crux", rev = "974d2a9fc093755929eefb6c030bfe318fdf770c", default-features = false }
-# MIDI devices and connections, its own crate. 0.3.0 (timed MIDI) from its
-# local branch `timed` until it's tagged; then git, tag v0.3.0.
-crux_midi = { package = "crux-midi", path = "../crux-midi", default-features = false }
+# MIDI devices and connections, its own crate: github.com/tszarzynski/crux-midi.
+crux_midi = { package = "crux-midi", git = "https://github.com/tszarzynski/crux-midi", tag = "v0.3.0", default-features = false }
 # The lists of every setting and part (`EnumIter`), no_std.
 strum = { version = "0.27", default-features = false, features = ["derive"] }
 facet = { version = "=0.46.5", default-features = false, features = ["alloc"] }
