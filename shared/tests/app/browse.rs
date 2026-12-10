@@ -367,7 +367,7 @@ fn flat(shell: &Shell) -> Vec<u8> {
 #[test]
 fn sounds_picked_fast_on_two_parts_both_go_once_the_pace_allows() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::EditPart(0));
     let names: Vec<String> = shell
         .view()

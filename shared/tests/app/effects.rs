@@ -240,7 +240,9 @@ fn a_preset_brings_its_effects_back() {
 fn the_effects_sheet_shows_where_each_part_goes() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
+    // The copy back on its own part's effect, as the keyboard has it.
+    shell.send(Event::ResetControl(Control::Effect));
     let effects = sheet(&mut shell);
 
     // As the keyboard has them: part 1 through Effect 1, part 2 Effect 2.
@@ -412,7 +414,7 @@ fn the_keyboard_effect_says_the_func_pads_share_it() {
 #[test]
 fn picking_a_part_in_the_sheet_edits_it() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::EditPart(0));
     let part = settings(&mut shell, EffectBlock::Part(1));
     assert!(part.title.starts_with("Part 2"), "{}", part.title);

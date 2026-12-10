@@ -14,7 +14,7 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
     assert_eq!((loaded.id, loaded.edited), (id, false));
 
     // Something else entirely, then the preset again.
-    shell.send(Event::StartLayout(Layout::One));
+    one_part(&mut shell);
     shell.send(Event::SetControl {
         control: Control::Level,
         value: 100,
@@ -71,10 +71,10 @@ fn presets_are_kept_renamed_updated_and_deleted() {
     assert_eq!(relaunched.view().presets.unwrap()[0].name, "Sunday");
 
     // Update: what's playing now replaces it.
-    shell.send(Event::StartLayout(Layout::Layer));
+    shell.send(Event::AddPart);
     shell.send(Event::UpdatePreset(id));
     let preset = &shell.view().presets.unwrap()[0];
-    assert!(preset.detail.starts_with("Layer"));
+    assert!(preset.detail.starts_with("3 parts"), "{}", preset.detail);
     assert!(preset.current);
 
     shell.send(Event::DeletePreset(id));
@@ -144,7 +144,7 @@ fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
 #[test]
 fn next_and_previous_step_through_the_presets() {
     let (mut shell, first) = with_a_preset();
-    shell.send(Event::StartLayout(Layout::One));
+    one_part(&mut shell);
     shell.send(Event::SavePreset {
         name: "Solo".into(),
     });
@@ -250,7 +250,7 @@ fn a_preset_recalled_ends_a_solo() {
 #[test]
 fn a_preset_lists_its_parts_keys() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.send(Event::Open(Place::Presets));
     let presets = shell.view().presets.unwrap();
@@ -545,7 +545,7 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
 #[test]
 fn recalling_another_preset_asks_first() {
     let (mut shell, id) = with_a_preset();
-    shell.send(Event::StartLayout(Layout::One));
+    one_part(&mut shell);
     shell.send(Event::SavePreset {
         name: "Solo".into(),
     });
@@ -574,7 +574,7 @@ fn recalling_another_preset_asks_first() {
 fn revert_goes_back_to_the_preset_as_saved() {
     let (mut shell, id) = with_a_preset();
     let saved = shell.saved.clone().unwrap();
-    shell.send(Event::StartLayout(Layout::One));
+    one_part(&mut shell);
     shell.sent.clear();
     shell.send(Event::Revert);
     let view = shell.view();
@@ -671,7 +671,7 @@ fn a_preset_kept_by_an_older_build_isn_t_changed_by_loading() {
     }
     let mut relaunched = Shell::with_settings(Some(saved));
     assert!(!relaunched.view().loaded.unwrap().edited, "at launch");
-    relaunched.send(Event::StartLayout(Layout::One));
+    one_part(&mut relaunched);
     relaunched.send(Event::Revert);
     let loaded = relaunched.view().loaded.unwrap();
     assert_eq!((loaded.id, loaded.edited), (id, false), "recalled");
@@ -755,7 +755,7 @@ fn a_split_from_a_soloed_part_gives_the_new_part_no_solo_or_mute() {
     let mut shell = Shell::connected();
     shell.send(Event::MutePart(0));
     shell.send(Event::SoloPart(0));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     let zones = shell.view().layout.zones;
     assert_eq!(zones.len(), 2);
     let flags: Vec<(bool, bool)> = zones.iter().map(|z| (z.muted, z.soloed)).collect();

@@ -9,9 +9,6 @@
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use facet::Facet;
-use serde::{Deserialize, Serialize};
-
 use crate::{
     app::Model,
     go_keys::{self, Zone},
@@ -107,19 +104,6 @@ impl Part {
     }
 }
 
-/// How the keyboard starts: one sound, two side by side, or two on every
-/// key. The zone map changes it from there.
-#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(C)]
-pub enum Layout {
-    /// One sound on every key.
-    One,
-    /// Two sounds, split at C4.
-    Split,
-    /// Two sounds on every key.
-    Layer,
-}
-
 /// The keyboard part that part `index` is: 1 for the first.
 pub fn number(index: usize) -> u8 {
     u8::try_from(index + 1).unwrap_or(1)
@@ -130,47 +114,12 @@ pub fn scope(index: usize) -> Scope {
     Scope::Part(number(index))
 }
 
-/// Where Split starts the upper part: C4.
+/// Where a split saved before parts started its upper half: C4.
 pub const SPLIT: u8 = 60;
 
 /// Whether `AddPart` can add one: there's room for another.
 pub const fn can_add(model: &Model) -> bool {
     model.parts.len() < MOST
-}
-
-/// Starts again from one of the layouts, keeping the part being edited's
-/// sound (and the others', where they're kept). Every part is written
-/// again: they may have moved.
-pub fn start(model: &mut Model, layout: Layout) {
-    let editing = model.editing();
-    let mut first = model.parts.swap_remove(editing);
-    let second = model.parts.drain(..).next();
-    first.play_every_key();
-    first.midi_only = false;
-    model.parts.push(first);
-    if layout != Layout::One {
-        // Another part kept, or the same sound with its own settings.
-        let mut other = second.unwrap_or_else(|| {
-            let mut copy = model.parts[0].clone();
-            copy.edits = Edits::new();
-            copy.layers = Layers::default();
-            copy.kit = Kit::default();
-            copy.muted = false;
-            copy.soloed = false;
-            copy
-        });
-        other.midi_only = false;
-        other.play_every_key();
-        if layout == Layout::Split {
-            // The kept part from C4 up, the other below.
-            model.parts[0].low = SPLIT;
-            other.high = SPLIT - 1;
-        }
-        model.parts.push(other);
-    }
-    // The next pick is the second part's: the one with no sound of its own
-    // yet.
-    model.editing = model.parts.len() - 1;
 }
 
 /// Adds a part on every key, layered over the others, which stay as they

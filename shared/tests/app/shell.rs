@@ -7,9 +7,8 @@ pub use strum::IntoEnumIterator;
 pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
-    EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Layout, Micros,
-    PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel,
-    ZoneView,
+    EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Micros, PasteView,
+    Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
@@ -387,7 +386,7 @@ pub fn with_a_preset() -> (Shell, u32) {
     let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     let grand = shell.id_of("88StageGrand");
     shell.send(Event::Select(grand));
     shell.send(Event::EditPart(0));
@@ -692,4 +691,35 @@ pub fn classic_names() -> Vec<String> {
     let classics: Vec<Preset> =
         serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
     classics.into_iter().map(|preset| preset.name).collect()
+}
+
+/// Two parts side by side: a copy of the part edited added, the first
+/// from C4 up and the copy below, edited next.
+pub fn split(shell: &mut Shell) {
+    shell.send(Event::AddPart);
+    let last = u8::try_from(shell.view().layout.zones.len() - 1).unwrap();
+    shell.send(Event::SetKeys {
+        part: 0,
+        low: 60,
+        high: Zone::FULL.high,
+    });
+    shell.send(Event::SetKeys {
+        part: last,
+        low: Zone::FULL.low,
+        high: 59,
+    });
+}
+
+/// Only the part edited left: every other removed.
+pub fn one_part(shell: &mut Shell) {
+    while let Some(other) = shell
+        .view()
+        .layout
+        .zones
+        .iter()
+        .rposition(|zone| !zone.editing)
+        .filter(|_| shell.view().layout.zones.len() > 1)
+    {
+        shell.send(Event::RemovePart(u8::try_from(other).unwrap()));
+    }
 }

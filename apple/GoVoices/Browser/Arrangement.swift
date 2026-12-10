@@ -52,12 +52,6 @@ struct ArrangementBar: View {
                         Button("Revert to Saved") { send(.revert) }
                     }
                 }
-                if view.layout.zones.count > 1 {
-                    Divider()
-                    // Every part but the selected one gone; it plays on
-                    // every key.
-                    Button("Back to One Sound") { send(.startLayout(.one)) }
-                }
             } label: {
                 HStack(spacing: GoKeys.tight) {
                     Image(systemName: Symbol.presets).icon(.inline)
@@ -76,7 +70,7 @@ struct ArrangementBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(tip("The preset playing.", "\(Wording.tap) to start a new one, save it as a new one, rename it, or go back to one sound."))
+            .help(tip("The preset playing.", "\(Wording.tap) to start a new one, save it as a new one, or rename it."))
             .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
             if let loaded = view.loaded, loaded.edited {
                 Button(Wording.Item.save) { send(.save) }

@@ -3,23 +3,12 @@
 use crate::shell::*;
 
 #[test]
-fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
+fn a_split_picks_for_the_lower_part_then_the_upper_one() {
     let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
+    split(&mut shell);
     shell.sent.clear();
-
-    shell.send(Event::StartLayout(Layout::Split));
-    let mut expected = go_keys::part_patch(1, &patch("JUNO Piano 1"));
-    expected.extend(part_defaults(1, 1));
-    expected.extend(go_keys::part_patch(2, &patch("JUNO Piano 1")));
-    expected.extend(part_defaults(2, 2));
-    // Effect 1 and 2 play the sounds' own: part 1's and part 2's.
-    expected.extend(go_keys::effect_source(Unit::One, 1));
-    expected.extend(go_keys::effect_source(Unit::Two, 2));
-    expected.extend(split_zones(60));
-    expected.extend(off_from(3));
-    shell.assert_sent(expected);
     let view = shell.view();
     let zones = &view.layout.zones;
     assert_eq!(
@@ -39,7 +28,13 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
     shell.send(Event::Open(Place::All));
     let bass = shell.id_of("88StageGrand");
     shell.send(Event::Select(bass));
-    shell.assert_sent(go_keys::part_patch(2, &patch("88StageGrand")));
+    // Its sound first; the copy's settings (its effect, Effect 1 as its
+    // original's) after.
+    assert!(
+        shell.sent[0]
+            .1
+            .starts_with(&go_keys::part_patch(2, &patch("88StageGrand")))
+    );
     let view = shell.view();
     let lower = editing(&view);
     assert_eq!(
@@ -60,30 +55,9 @@ fn splitting_sends_both_parts_and_the_keys_then_picks_the_lower_one() {
 }
 
 #[test]
-fn layering_and_going_back_to_one_sound() {
-    let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Layer));
-    let layered = shell.sent.pop().unwrap().1;
-    let mut keys = go_keys::zone(1, Zone::FULL);
-    keys.extend(go_keys::zone(2, Zone::FULL));
-    keys.extend(off_from(3));
-    assert!(layered.ends_with(&keys));
-    assert_eq!(editing(&shell.view()).keys, "All keys");
-
-    shell.sent.clear();
-    shell.send(Event::StartLayout(Layout::One));
-    let mut keys = go_keys::zone(1, Zone::FULL);
-    keys.extend(off_from(2));
-    assert!(shell.sent[0].1.ends_with(&keys));
-    let view = shell.view();
-    assert_eq!(view.layout.zones.len(), 1);
-    assert_eq!(editing(&view).part, 0);
-}
-
-#[test]
 fn each_part_s_keys_move_on_their_own_and_octave_resends_them() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.sent.clear();
 
     // The lower part up to F#3: only its zone is written.
@@ -150,7 +124,7 @@ fn a_keyboard_that_connects_gets_the_split() {
     let mut shell = Shell::with_settings(None);
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     assert_eq!(shell.sent, [], "nothing connected");
 
     shell.connect_keyboard();
@@ -166,7 +140,7 @@ fn the_split_survives_a_relaunch() {
     let mut shell = Shell::with_settings(None);
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     let grand = shell.id_of("88StageGrand");
     shell.send(Event::Select(grand));
     shell.send(Event::SetKeys {
@@ -203,7 +177,7 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
     assert_eq!(octave(&mut shell), "−1");
 
     // Splitting keeps it on the part.
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     let upper = Zone {
         low: 60,
         octave: -1,
@@ -212,7 +186,8 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
     let split = shell.sent.last().unwrap().1.clone();
     assert!(contains(&split, &go_keys::zone(1, upper)), "{split:02X?}");
     let zones = shell.view().layout.zones;
-    assert_eq!((zones[0].octave, zones[1].octave), (-1, 0));
+    // The copy takes it too.
+    assert_eq!((zones[0].octave, zones[1].octave), (-1, -1));
 }
 
 #[test]
@@ -243,7 +218,7 @@ fn a_setting_is_sent_to_the_part_being_edited_and_kept_with_new_sounds() {
 #[test]
 fn each_part_has_its_own_settings() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split)); // editing the lower part
+    split(&mut shell); // editing the lower part
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::Pan,
@@ -313,7 +288,7 @@ fn reset_puts_the_part_back() {
 #[test]
 fn each_part_resets_to_its_own_reverb() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split)); // editing part 2
+    split(&mut shell); // editing part 2
     shell.send(Event::ToggleEditor);
     let reverb = |shell: &mut Shell, part| {
         find_control(
@@ -499,7 +474,7 @@ fn removing_an_earlier_part_keeps_editing_the_same_one() {
 #[test]
 fn a_part_added_to_a_split_leaves_the_split_alone() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     let before: Vec<(u8, u8)> = shell
         .view()
         .layout
@@ -631,7 +606,7 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
     // read and a layer of it changed.
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::Select(shell.id_of("88StageGrand")));
     shell.send(Event::OpenEditor(1));
     shell.send(Event::ShowTab(Tab::Layers));
@@ -717,7 +692,7 @@ fn keys_only(shell: &Shell) -> Vec<bool> {
 #[test]
 fn a_part_played_only_from_midi_leaves_the_keys_and_comes_back_to_its_own() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.sent.clear();
 
     // Part 2 (below C4): its zone on over note 0 alone, so the keys never
@@ -772,7 +747,7 @@ fn a_part_added_or_a_layout_started_plays_from_the_keys() {
     shell.send(Event::AddPart);
     assert_eq!(keys_only(&shell), [false, true, false]);
     shell.send(Event::EditPart(1));
-    shell.send(Event::StartLayout(Layout::One));
+    one_part(&mut shell);
     assert_eq!(keys_only(&shell), [false]);
 }
 
@@ -790,7 +765,7 @@ fn a_part_duplicates_whole_on_its_own_keys() {
     // 88StageGrand below (part 2), its sound read, a layer changed.
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::Select(shell.id_of("88StageGrand")));
     shell.send(Event::OpenEditor(1));
     shell.send(Event::ShowTab(Tab::Layers));

@@ -16,16 +16,11 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
     commit(model, Vec::new())
 }
 
-/// Changes the parts on the zone map: starts again from a layout, or adds
-/// or takes away a part.
+/// Changes the parts on the zone map: adds, copies or takes away a part.
 pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
     // A solo ends on the part it's on, before parts move.
     let mut bytes = layers::end_solo(model);
     match *event {
-        Event::StartLayout(layout) => {
-            parts::start(model, layout);
-            bytes.extend(everything(model));
-        }
         Event::AddPart if parts::add(model) => {
             bytes.extend(whole_part(model, model.editing()));
             // The sound's own effect, if the new part is the first through

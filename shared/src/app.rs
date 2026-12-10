@@ -34,7 +34,7 @@ use crate::{
     layers::{self, Tab},
     mfx::{EffectType, Param},
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
-    parts::{self, Layout, Part},
+    parts::{self, Part},
     settings::{
         self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
     },
@@ -91,8 +91,6 @@ pub enum Event {
     ToggleFavourite(u32),
     /// The MIDI channel to send on, 1–16.
     SetChannel(u8),
-    /// Start again from one sound, a split or a layer.
-    StartLayout(Layout),
     /// Which part a pick (or Next, Previous) and the Edit panel change.
     EditPart(u8),
     /// Add a part on every key, layered over the others, which stay as
@@ -978,10 +976,9 @@ impl GoVoices {
                 model.channel = channel;
                 commit(model, sound(model, 0))
             }
-            Event::StartLayout(_)
-            | Event::AddPart
-            | Event::RemovePart(_)
-            | Event::DuplicatePart(_) => edit_parts(model, &event),
+            Event::AddPart | Event::RemovePart(_) | Event::DuplicatePart(_) => {
+                edit_parts(model, &event)
+            }
             Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
             Event::CopyPartSettings { from, to } => {
                 copy_part_settings(model, usize::from(from), usize::from(to))

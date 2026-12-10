@@ -258,7 +258,6 @@ struct HelpView: View {
                   "The keys always play at least one part."),
             point("Copy Settings to,", "in a lane's menu, gives another part this one's Part-tab settings (level, tuning, glide …).",
                   "Not its sound, layers or keys."),
-            point("Back to one sound,", "in the menu on the preset's name, keeps only the selected part, on every key."),
             point("\(Wording.doubleTap) a lane", "to edit its part."),
         ]),
         Topic(icon: Symbol.settings, title: "Editing a part", points: [

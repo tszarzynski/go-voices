@@ -94,7 +94,7 @@ fn keyboard_settings_are_shared_and_sent_when_it_connects() {
     assert_eq!(level, "80");
 
     // The same whichever part is being edited.
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::EditPart(1));
     let level = effect_text(&mut shell, EffectBlock::Reverb, Control::ReverbLevel);
     assert_eq!(level, "80");

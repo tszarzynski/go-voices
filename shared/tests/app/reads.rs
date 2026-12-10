@@ -5,7 +5,7 @@ use crate::shell::*;
 #[test]
 fn a_late_reply_for_a_removed_part_isn_t_taken_by_the_next_on_its_keyboard_part() {
     let mut shell = Shell::connected();
-    shell.send(Event::StartLayout(Layout::Split));
+    split(&mut shell);
     shell.send(Event::EditPart(1));
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
