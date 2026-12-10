@@ -332,6 +332,37 @@ struct StatusLine: View {
     }
 }
 
+/// What a change just did that's easy to miss, with Undo beside it: a
+/// sound picked over a part's edits. A grey well, not a warning; Undo a
+/// pad, as it changes the sound.
+struct NoticeLine: View {
+    let notice: String
+    let undo: () -> Void
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: GoKeys.gap) {
+            Text(notice).goKeys(.row, color: GoKeys.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: GoKeys.tight)
+            Button(Wording.Item.undo, action: undo)
+                .buttonStyle(PadButtonStyle(size: .compact))
+                .help("Brings back what was replaced (⌘Z).")
+            Button(action: dismiss) {
+                Image(systemName: Symbol.close)
+                    .icon(.mark)
+                    .foregroundStyle(GoKeys.dim)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, GoKeys.page)
+        .padding(.vertical, GoKeys.gap)
+        .frame(minHeight: GoKeys.row)
+        .background(GoKeys.control, in: RoundedRectangle(cornerRadius: GoKeys.radius))
+    }
+}
+
 /// Pads side by side, a little apart, as one control: as the keyboard's
 /// row of pads.
 struct ToggleGroup<Content: View>: View {

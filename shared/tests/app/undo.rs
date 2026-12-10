@@ -224,3 +224,67 @@ fn nothing_to_undo_at_launch_and_the_first_change_can_be() {
     shell.send(Event::Undo);
     assert_eq!(shell.view().layout.zones.len(), 1);
 }
+
+#[test]
+fn a_sound_picked_over_layer_changes_says_so_and_undo_brings_them_back() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Level,
+        value: 60,
+    });
+    shell.sent.clear();
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    assert_eq!(
+        shell.view().notice.as_deref(),
+        Some("Layer edits on Part 1 replaced")
+    );
+    // Picking on, it stays; Undo goes back past every pick.
+    shell.send(Event::Next);
+    shell.send(Event::Next);
+    assert!(shell.view().notice.is_some());
+    shell.send(Event::Undo);
+    assert_eq!(shell.view().notice, None);
+    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+
+    // Read again, as any sound picked: each read answered in turn, its
+    // edit on top.
+    shell.pass_time();
+    let read = go_keys::read_sound(1);
+    let reads = sent(&shell)
+        .windows(read.len())
+        .filter(|w| *w == read)
+        .count();
+    for _ in 0..reads {
+        shell.receive(sound_replies(1));
+    }
+    assert_eq!(layers(&shell).status, None);
+    assert_eq!(layer_control(&mut shell, LayerControl::Level).value, 60);
+}
+
+#[test]
+fn the_notice_goes_after_a_while_or_with_anything_else() {
+    let mut shell = layers_read();
+    let edit = |shell: &mut Shell| {
+        shell.send(Event::SetLayerControl {
+            control: LayerControl::Level,
+            value: 60,
+        });
+    };
+    edit(&mut shell);
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    assert!(shell.view().notice.is_some());
+    shell.send(Event::MutePart(0));
+    assert_eq!(shell.view().notice, None, "something else done");
+
+    // Untouched, a while.
+    let mut shell = layers_read();
+    edit(&mut shell);
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.pass_time();
+    assert_eq!(shell.view().notice, None);
+
+    // A sound with nothing changed replaced: nothing to say.
+    let mut shell = editing_piano();
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    assert_eq!(shell.view().notice, None);
+}

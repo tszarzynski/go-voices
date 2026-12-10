@@ -7,6 +7,10 @@ struct GoVoicesApp: App {
     @State private var pairing: Pairing
     /// The Mac's Text Size and Theme.
     @State private var appearance = Appearance.shared
+    #if os(macOS)
+    /// Whether text is being typed: ⌘Z is the field's, then.
+    @State private var typing = Typing()
+    #endif
 
     init() {
         let pairing = Pairing()
@@ -50,6 +54,9 @@ struct GoVoicesApp: App {
         .commands {
             // One window, one keyboard: ⌘N starts a new preset instead.
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .undoRedo) {
+                UndoButtons(view: core.view, typing: typing, send: core.update)
+            }
             CommandGroup(after: .toolbar) {
                 Picker("Text Size", selection: $appearance.size) {
                     ForEach(TextSize.allCases) { Text($0.label).tag($0) }

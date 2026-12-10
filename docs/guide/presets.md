@@ -14,5 +14,15 @@ Presets are in the sidebar, each with a small map of its parts, and you can step
 
 Before unsaved changes are replaced, the app asks whether to save them.
 
+## Undo
+
+**Undo** (⌘Z) takes back the last change, whatever it was: a sound picked, a setting, a part added or removed, a layer or drum edit, an effect, a Looper clip, or a preset saved, updated, renamed or deleted. **Redo** (⌘⇧Z) does it again. The Edit menu says what each would do, such as *Undo Pick Sound*.
+
+- Sounds picked one after another, a knob turned, or an overdub pass undo as one step.
+- When a sound replaces a part's layer or drum edits, a note says so, with Undo beside it.
+- Undo leaves alone what a preset doesn't keep: favourites, recents, solo, what's shown, and the Looper's playing.
+- It waits while the Looper records.
+- While you type in a field, ⌘Z undoes the typing.
+
 !!! note
     The keyboard's Keys settings (velocity, its curve, master tune and transpose) belong to the keyboard, so presets don't keep them.

@@ -59,6 +59,18 @@ enum Wording {
         static let done = "Done"
         static let save = "Save"
         static let cancel = "Cancel"
+        static let undo = "Undo"
+        static let redo = "Redo"
+
+        /// Undo, saying what it takes back: "Undo Pick Sound".
+        static func undo(_ step: String?) -> String {
+            step.map { "\(undo) \($0)" } ?? undo
+        }
+
+        /// Redo, saying what it does again.
+        static func redo(_ step: String?) -> String {
+            step.map { "\(redo) \($0)" } ?? redo
+        }
     }
 
     #if os(macOS)

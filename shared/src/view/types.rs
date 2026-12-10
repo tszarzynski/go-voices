@@ -38,6 +38,9 @@ pub struct ViewModel {
     /// recalled or a new one started: changes to [`Self::loaded`], or with
     /// none, a setup never saved. Answered with `Unsaved`.
     pub unsaved: bool,
+    /// A sound just picked replaced a part's edits ("Layer edits on Part 2
+    /// replaced"): shown with Undo, which brings them back.
+    pub notice: Option<String>,
     /// What Undo would take back ("Pick Sound"), if it can now.
     pub undo: Option<String>,
     /// What Redo would do again, if it can now.

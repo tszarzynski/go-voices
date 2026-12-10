@@ -475,6 +475,7 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
         return Command::done();
     }
     let index = model.editing();
+    let notice = replaced(model, index);
     model.edited_mut().sound = Some(id);
     // A new sound: its layers are the keyboard's again.
     model.solo = None;
@@ -484,10 +485,33 @@ pub(super) fn select(model: &mut Model, id: usize) -> Command<Effect, Event> {
     // A sound went a moment ago: this one waits for its turn, replacing
     // any held back before it, so a fast run sends only every few.
     if model.sound_pace.hold(Held::Part(index)) {
-        return commit(model, Vec::new());
+        return commit(model, Vec::new()).and(notice);
     }
     // Notes still sounding keep their sound: the keyboard's Patch Remain.
-    commit(model, sound(model, index)).and(pace_sounds())
+    commit(model, sound(model, index))
+        .and(pace_sounds())
+        .and(notice)
+}
+
+/// How long the notice that a sound replaced a part's edits shows.
+pub const NOTICE_TIME: Duration = Duration::from_secs(6);
+
+/// Part `index`'s layer or kit edits about to be replaced by a sound
+/// picked: says so, with Undo to bring them back, for [`NOTICE_TIME`].
+fn replaced(model: &mut Model, index: usize) -> Command<Effect, Event> {
+    let part = &model.parts[index];
+    let what = match (part.layers.edits.is_empty(), part.kit.edits.is_empty()) {
+        (true, true) => return Command::done(),
+        (false, true) => "Layer edits",
+        (true, false) => "Drum kit edits",
+        (false, false) => "Layer and drum kit edits",
+    };
+    // Each notice its own: an older one's timer leaves it.
+    let n = model.asked;
+    let text = alloc::format!("{what} on Part {} replaced", parts::number(index));
+    model.notice = Some((text, n));
+    let (timer, _) = crux_time::clock::Time::notify_after(NOTICE_TIME);
+    timer.then_send(move |_| Event::NoticeDue(n))
 }
 
 /// What waits for [`SOUND_PACE`] to pass.

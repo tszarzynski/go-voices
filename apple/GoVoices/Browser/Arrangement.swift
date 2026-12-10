@@ -180,6 +180,9 @@ struct TargetBar: View {
             if let status = view.status {
                 StatusLine(status: status.message) { send(.dismissStatus) }
             }
+            if let notice = view.notice {
+                NoticeLine(notice: notice, undo: { send(.undo) }, dismiss: { send(.dismissNotice) })
+            }
             bar
         }
         .padding(GoKeys.page)

@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     browse::{self, BankTree, Filters},
     classics, go_keys,
+    history::Merge,
     kit::{self, KeyControl},
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
@@ -210,6 +211,12 @@ pub enum Event {
     /// Take back the last change to what's kept (what plays, the looper's
     /// clips, the presets).
     Undo,
+    /// Close the notice that a sound replaced a part's edits.
+    DismissNotice,
+    /// The notice `n` has shown long enough.
+    #[serde(skip)]
+    #[facet(skip)]
+    NoticeDue(u32),
     /// Make the last change undone again.
     Redo,
     /// Show each key hit on the keyboard (or keep the key shown).
@@ -540,6 +547,10 @@ pub struct Model {
     /// Undo or Redo is putting a step back: what's kept after isn't a
     /// change to undo.
     pub(crate) undoing: bool,
+    /// A sound just picked replaced a part's layer or kit edits: what to
+    /// say, until something else is done or a while passes; and which
+    /// notice it is, for its timer.
+    pub(crate) notice: Option<(String, u32)>,
     /// Its tab.
     pub(crate) tab: Tab,
     /// The layer the Layers tab edits, 0–3.
@@ -654,6 +665,7 @@ impl Default for Model {
             cause: crate::history::Cause::new("Change"),
             asked: 0,
             undoing: false,
+            notice: None,
             tab: Tab::Part,
             layer: 0,
             key: kit::FIRST_SHOWN,
@@ -973,11 +985,18 @@ impl App for GoVoices {
             | Event::SoundPaced
             | Event::SaveNow
             | Event::CheckKitRead { .. }
-            | Event::Undo
-            | Event::Redo => {}
+            | Event::NoticeDue(_) => {}
+            // Undo is what the notice offers: done, it goes.
+            Event::Undo | Event::Redo => model.notice = None,
             _ => {
                 model.cause = undo::cause(&event, model);
                 model.asked = model.asked.wrapping_add(1);
+                // Picking on, the notice stays: Undo still brings the
+                // edits back. Anything else closes it.
+                let browsing = matches!(model.cause.merge, Some(Merge::Sound(_)));
+                if !browsing {
+                    model.notice = None;
+                }
             }
         }
         let end = match event {
@@ -987,6 +1006,7 @@ impl App for GoVoices {
             | Event::Paced(_)
             | Event::SoundPaced
             | Event::SaveNow
+            | Event::NoticeDue(_)
             | Event::Loop(_) => Command::done(),
             _ => end_compare(model),
         };
@@ -1163,6 +1183,16 @@ impl GoVoices {
             Event::StopBluetoothScan => {
                 let update = model.midi.stop_scan();
                 apply(model, update)
+            }
+            Event::DismissNotice => {
+                model.notice = None;
+                render()
+            }
+            Event::NoticeDue(n) => {
+                if model.notice.as_ref().is_some_and(|&(_, shown)| shown == n) {
+                    model.notice = None;
+                }
+                render()
             }
             Event::DismissStatus => {
                 model.midi.dismiss_status();
