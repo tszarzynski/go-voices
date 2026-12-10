@@ -222,8 +222,7 @@ fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
     loops::restore(model, &kept.setup.song);
     let after = Sent::of(model);
     let (difference, sound) = after.since(&before, model);
-    // What's kept now is the step put back, maybe tidied (an edit to a
-    // part's own default dropped): not a change of its own.
+    // What's kept now is the step put back: not a change of its own.
     model.undoing = true;
     let command = if sound && model.sound_pace.hold(Held::Everything) {
         // A sound went within the pace: everything goes once it allows.

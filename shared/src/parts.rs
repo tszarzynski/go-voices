@@ -149,12 +149,12 @@ pub fn duplicate(model: &mut Model, index: usize) -> bool {
 /// Part `index` copied after the others, heard, and edited next.
 fn copy(model: &mut Model, index: usize) -> &mut Part {
     let at = model.parts.len();
-    let route = model.part_value(index, Control::Effect);
+    let own = placed(model, index);
     let mut new = model.parts[index].clone();
     new.muted = false;
     new.soloed = false;
     model.parts.push(new);
-    keep_route(model, at, route);
+    keep_placed(model, at, own);
     model.editing = at;
     &mut model.parts[at]
 }
@@ -166,11 +166,11 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     if model.parts.len() <= 1 || index >= model.parts.len() {
         return false;
     }
-    // Each part's effect as it is, not its new place's default.
-    let mut routes: Vec<i16> = (0..model.parts.len())
-        .map(|part| model.part_value(part, Control::Effect))
+    // Each part's own as they are, not its new place's defaults.
+    let mut own: Vec<[i16; PLACED.len()]> = (0..model.parts.len())
+        .map(|part| placed(model, part))
         .collect();
-    routes.remove(index);
+    own.remove(index);
     let gone = model.parts.remove(index);
     // Its track and loops go too; the tracks after move down with their
     // parts, what they let go sent as the change is.
@@ -195,8 +195,8 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     } else {
         editing.min(model.parts.len() - 1)
     };
-    for (part, route) in routes.into_iter().enumerate() {
-        keep_route(model, part, route);
+    for (part, own) in own.into_iter().enumerate() {
+        keep_placed(model, part, own);
     }
     keep_keys(model);
     true
@@ -234,15 +234,29 @@ pub fn keep_keys(model: &mut Model) {
     }
 }
 
-/// Part `index` through the effect `route` picks, wherever it now is: the
-/// default effect depends on a part's place, so a part that moves or is
-/// copied keeps its own as a change, unless it's its new place's default.
-fn keep_route(model: &mut Model, index: usize, route: i16) {
+/// The settings whose default depends on a part's place: the effect it
+/// goes through, and its reverb send (as the keyboard's own parts have
+/// them).
+const PLACED: [Control; 2] = [Control::Effect, Control::ReverbSend];
+
+/// Part `index`'s [`PLACED`] settings as they are.
+fn placed(model: &Model, index: usize) -> [i16; PLACED.len()] {
+    PLACED.map(|control| model.part_value(index, control))
+}
+
+/// Part `index` with its [`PLACED`] settings as `own`, wherever it now is:
+/// a part that moves or is copied keeps them, each a change unless it's
+/// its new place's default. So a setup has one form: no change equals its
+/// part's default.
+fn keep_placed(model: &mut Model, index: usize, own: [i16; PLACED.len()]) {
+    let scope = scope(index);
     let edits = &mut model.parts[index].edits;
-    if route == Control::Effect.default(scope(index)) {
-        edits.remove(&Control::Effect);
-    } else {
-        edits.insert(Control::Effect, route);
+    for (control, value) in PLACED.into_iter().zip(own) {
+        if value == control.default(scope) {
+            edits.remove(&control);
+        } else {
+            edits.insert(control, value);
+        }
     }
 }
 

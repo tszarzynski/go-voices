@@ -217,18 +217,6 @@ fn sounds() -> Vec<u32> {
         .clone()
 }
 
-/// `setup` without settings at their part's own: the same, as the app
-/// plays it, as it is with them.
-fn tidy(setup: &Setup) -> Setup {
-    let mut setup = setup.clone();
-    for (index, part) in setup.parts.iter_mut().enumerate() {
-        let scope = Scope::Part(u8::try_from(index + 1).unwrap());
-        part.edits
-            .retain(|edit| edit.value != edit.control.default(scope));
-    }
-    setup
-}
-
 /// Layer changes kept.
 fn layer_edits(shell: &Shell) -> usize {
     shell.saved.as_ref().map_or(0, |saved| {
@@ -282,11 +270,7 @@ fn undoing_every_step_goes_back_to_the_start_and_redoing_them_to_the_end() {
             assert!(steps <= 100, "seed {seed}: undo runs on");
         }
         let undone = shell.saved.clone().unwrap();
-        assert_eq!(
-            tidy(&undone.setup),
-            tidy(&start.setup),
-            "seed {seed}: what plays"
-        );
+        assert_eq!(undone.setup, start.setup, "seed {seed}: what plays");
         assert_eq!(undone.presets, start.presets, "seed {seed}: the presets");
         let found = differences(&shell);
         assert!(
@@ -300,7 +284,7 @@ fn undoing_every_step_goes_back_to_the_start_and_redoing_them_to_the_end() {
             shell.pass_time();
         }
         let redone = shell.saved.clone().unwrap();
-        assert_eq!(tidy(&redone.setup), tidy(&end.setup), "seed {seed}: redone");
+        assert_eq!(redone.setup, end.setup, "seed {seed}: redone");
         assert_eq!(redone.presets, end.presets, "seed {seed}: presets redone");
         let found = differences(&shell);
         assert!(

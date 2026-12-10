@@ -296,8 +296,9 @@ fn each_part_resets_to_its_own_reverb() {
             Setting::Part(Control::ReverbSend),
         )
     };
-    assert_eq!(reverb(&mut shell, 1).value, 60, "part 2's own");
-    assert!(!reverb(&mut shell, 1).edited);
+    // Copied from part 1 (50): a change from part 2's own (60).
+    assert_eq!(reverb(&mut shell, 1).value, 50);
+    assert!(reverb(&mut shell, 1).edited);
     shell.send(Event::SetControl {
         control: Control::ReverbSend,
         value: 0,
@@ -348,9 +349,9 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     shell.sent.clear();
 
     // The new part 2 plays every key, over part 1, with the same sound and
-    // settings (its effect, Effect 1, too, though part 2's default is
-    // Effect 2), and is edited next; part 1 keeps its keys. Effect 1, left
-    // to the sound, still takes part 1's.
+    // settings (its effect, Effect 1, and reverb send, 50, too, though part
+    // 2's own are Effect 2 and 60), and is edited next; part 1 keeps its
+    // keys. Effect 1, left to the sound, still takes part 1's.
     shell.send(Event::AddPart);
     let mut expected = go_keys::part_patch(2, &patch("JUNO Piano 1"));
     let mut settings = Control::part_controls()
@@ -359,6 +360,7 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
         .collect::<Edits>();
     settings.insert(Control::Level, 90);
     settings.insert(Control::Effect, 0);
+    settings.insert(Control::ReverbSend, 50);
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
     expected.extend(go_keys::effect_source(Unit::One, 1));
     // Effect 2: no part through it.
@@ -875,4 +877,27 @@ fn a_preset_of_fewer_parts_leaves_the_rest_silent_not_only_off_the_keys() {
     let keyboard = Keyboard::from_sent(&shell);
     assert_eq!(level(&keyboard, 3), Some(100));
     assert_eq!(on(&keyboard, 3), Some(1));
+}
+
+#[test]
+fn a_part_that_moves_keeps_its_reverb_send() {
+    // Part 2's own is 60, part 1's 50: moved to part 1, it stays at 60.
+    let mut shell = editing_piano();
+    shell.send(Event::AddPart);
+    shell.send(Event::ResetControl(Control::ReverbSend));
+    shell.send(Event::RemovePart(0));
+    shell.send(Event::ToggleEditor);
+    let send = find_control(
+        effect_settings(&mut shell, EffectBlock::Part(0)),
+        Setting::Part(Control::ReverbSend),
+    );
+    assert_eq!(send.value, 60);
+    let saved = shell.saved.clone().unwrap();
+    let edits = &saved.setup.parts[0].edits;
+    assert!(
+        edits
+            .iter()
+            .any(|e| e.control == Control::ReverbSend && e.value == 60),
+        "kept as a change on part 1: {edits:?}"
+    );
 }
