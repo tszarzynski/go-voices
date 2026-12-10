@@ -511,6 +511,33 @@ fn the_p6_unplugged_gives_the_keyboard_its_own_tempo_back() {
 }
 
 #[test]
+fn a_p6_back_sets_its_tempo_though_the_last_it_set_was_the_same() {
+    let mut shell = rig();
+    let at_120 = |shell: &mut Shell| {
+        shell.p6_sends(1_000_000, &[0xFA]);
+        for i in 0..=192 {
+            shell.p6_sends(1_000_000 + i * 20_833, &[0xF8]);
+        }
+    };
+    at_120(&mut shell);
+    shell.list(&["go"]);
+    // Set here while it was gone.
+    shell.send(Event::SetControl {
+        control: Control::Tempo,
+        value: 100,
+    });
+    shell.list(&["go", "p6"]);
+    shell.sent.clear();
+    at_120(&mut shell);
+    assert!(
+        shell
+            .sent
+            .iter()
+            .any(|(d, b)| d == "go" && contains(b, &tempo_bytes(120)))
+    );
+}
+
+#[test]
 fn while_the_p6_leads_the_tempo_isnt_set_here() {
     let mut shell = rig();
     at_ninety(&mut shell);
