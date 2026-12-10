@@ -28,4 +28,4 @@ Click a lane, then pick sounds from the list for that part. Double-click a lane 
 - **Duplicate**, in the same menu, adds a copy of the part after the others: its sound, settings, layer and drum edits and keys, so it plays over the same keys. A copy of a MIDI-only part is MIDI only too, on its own channel. Change the copy's sound or settings to layer the part with a variation of itself.
 - **Copy Settings to**, in the same menu, copies this part's [Part tab](edit-panel.md#part) settings to another part. Its sound, layers and keys stay behind.
 
-A part the app no longer plays, after Remove or a preset with fewer parts, is silenced on the keyboard: MIDI on its channel plays nothing, rather than the sound last left there.
+A part the app no longer plays (after Remove, or when you recall a preset with fewer parts) is silenced on the keyboard, so MIDI on its channel plays nothing.
