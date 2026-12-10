@@ -2,6 +2,8 @@
 //! the settings kept say: sending them whole to a keyboard just connected
 //! leaves it the same. Checked on the simulated keyboard ([`Keyboard`]).
 
+use std::sync::OnceLock;
+
 use crate::{shell::*, sim::*};
 
 /// Parts playing.
@@ -61,7 +63,7 @@ fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32], undo: bool) {
         _ => {
             shell.send(Event::Open(Place::Presets));
             let presets = shell.view().presets.unwrap_or_default();
-            shell.send(Event::Open(Place::All));
+            shell.send(Event::Open(Place::Favourites));
             if presets.is_empty() {
                 return;
             }
@@ -175,7 +177,7 @@ fn layers_status(shell: &Shell) -> Option<LayersStatus> {
 /// (`undo`: Undo and Redo among them), every sound let through.
 fn run(seed: u64, changes: usize, undo: bool) -> Shell {
     let mut shell = with_a_sound();
-    let sounds = sounds(&shell);
+    let sounds = sounds();
     let mut dice = Dice::new(seed);
     for _ in 0..changes {
         change(&mut shell, &mut dice, &sounds, undo);
@@ -188,18 +190,31 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
 /// A sound's picked first as a part copied before any is has none, which
 /// leaves the keyboard's own on it.
 fn with_a_sound() -> Shell {
-    let mut first = Shell::connected();
-    first.send(Event::Select(sounds(&first)[0]));
-    let mut shell = Shell::with_settings(first.saved.clone());
+    // The same for every run: made once.
+    static START: OnceLock<Option<Settings>> = OnceLock::new();
+    let start = START.get_or_init(|| {
+        let mut first = Shell::connected();
+        first.send(Event::Select(sounds()[0]));
+        first.saved
+    });
+    let mut shell = Shell::with_settings(start.clone());
     shell.connect_keyboard();
     // As kept, till a change is.
-    shell.saved = first.saved;
+    shell.saved.clone_from(start);
+    // A short list: every change redraws it (sounds are picked by id).
+    shell.send(Event::Open(Place::Favourites));
+    // Saved once a run's done (`pass_time`), as the app would after a
+    // pause: not after every change.
+    shell.saves_late = true;
     shell
 }
 
-/// Some sounds to pick from, from every bank.
-fn sounds(shell: &Shell) -> Vec<u32> {
-    shell.listed().into_iter().step_by(97).collect()
+/// Some sounds to pick from, from every bank: listed once.
+fn sounds() -> Vec<u32> {
+    static SOUNDS: OnceLock<Vec<u32>> = OnceLock::new();
+    SOUNDS
+        .get_or_init(|| Shell::start().listed().into_iter().step_by(97).collect())
+        .clone()
 }
 
 /// `setup` without settings at their part's own: the same, as the app
@@ -252,7 +267,7 @@ fn undoing_every_step_goes_back_to_the_start_and_redoing_them_to_the_end() {
         assert_eq!(shell.view().undo, None);
         let start = shell.saved.clone().unwrap();
         let mut dice = Dice::new(seed);
-        let sounds = sounds(&shell);
+        let sounds = sounds();
         for _ in 0..40 {
             change(&mut shell, &mut dice, &sounds, false);
         }

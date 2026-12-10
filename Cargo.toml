@@ -39,3 +39,11 @@ serde_with = { version = "3", default-features = false, features = ["alloc", "ma
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 catalogue = { path = "catalogue", default-features = false }
 looper = { path = "looper" }
+
+# Debug builds with optimised dependencies and catalogue: the app and its
+# tests start several times faster; the core's own code stays debuggable.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.catalogue]
+opt-level = 2

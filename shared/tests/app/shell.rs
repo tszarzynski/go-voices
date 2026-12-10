@@ -707,11 +707,17 @@ pub fn octave(shell: &mut Shell) -> String {
     .text
 }
 
-/// The names of the app's own presets.
+/// The names of the app's own presets: read once, as nearly every shell
+/// launched asks.
 pub fn classic_names() -> Vec<String> {
-    let classics: Vec<Preset> =
-        serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
-    classics.into_iter().map(|preset| preset.name).collect()
+    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    NAMES
+        .get_or_init(|| {
+            let classics: Vec<Preset> =
+                serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
+            classics.into_iter().map(|preset| preset.name).collect()
+        })
+        .clone()
 }
 
 /// Two parts side by side: a copy of the part edited added, the first
