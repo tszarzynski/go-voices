@@ -21,7 +21,19 @@ final class ClickPlayer: @unchecked Sendable {
         player.scheduleBuffer(accent ? buffers.bar : buffers.beat, at: when)
     }
 
-    /// The engine running and the two ticks made, the first time.
+    /// Drops the clicks scheduled and still to come: the clock stopped, or
+    /// the click switched off.
+    func drop() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard buffers != nil else { return }
+        player.stop()
+        if engine.isRunning { player.play() }
+    }
+
+    /// The engine running and the two ticks made: the first time, and
+    /// again at the output's rate if it's stopped since (the output
+    /// changed, say).
     private func start() -> (beat: AVAudioPCMBuffer, bar: AVAudioPCMBuffer)? {
         if let buffers, engine.isRunning { return buffers }
         let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
@@ -29,10 +41,8 @@ final class ClickPlayer: @unchecked Sendable {
               let beat = Self.tick(hz: 1_000, level: 0.35, format: format),
               let bar = Self.tick(hz: 1_600, level: 0.5, format: format)
         else { return nil }
-        if buffers == nil {
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: format)
-        }
+        if player.engine == nil { engine.attach(player) }
+        engine.connect(player, to: engine.mainMixerNode, format: format)
         do {
             try engine.start()
         } catch {

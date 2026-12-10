@@ -141,7 +141,9 @@ impl Shell {
                 | Effect::OpenBluetoothSettings(_)
                 | Effect::ShowTexts(_)
                 // Heard on the Mac, not here.
-                | Effect::PlayClick(_) => {}
+                | Effect::PlayClick(_)
+                | Effect::DropClicks(_)
+                | Effect::StayAwake(_) => {}
             }
         }
     }

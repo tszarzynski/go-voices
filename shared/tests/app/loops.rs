@@ -620,8 +620,7 @@ fn with_no_p6_the_looper_runs_its_own_clock_at_the_keyboards_tempo() {
     shell.send(Event::Loop(LoopEvent::Play(true)));
     assert!(shell.view().looper.playing);
     // A bar on, at the keyboard's 120 bpm.
-    shell.now_us += tick_at_120(96);
-    shell.pass_time();
+    shell.run_for(tick_at_120(96));
     let clock = shell.view().looper.clock.expect("running");
     assert_eq!(clock.position, 96);
     assert_eq!(clock.at_us, 1_000_000 + tick_at_120(96));
@@ -648,8 +647,7 @@ fn with_no_p6_every_track_records_the_keys_and_its_own_choice_is_kept() {
     // Played on part 2 (channel 2) at tick 12, come 10 ms late.
     shell.device_sends("go", 1_000_000 + tick_at_120(12) + 10_000, &[0x91, 64, 90]);
     shell.device_sends("go", 1_000_000 + tick_at_120(24) + 10_000, &[0x81, 64, 0]);
-    shell.now_us += tick_at_120(100);
-    shell.pass_time();
+    shell.run_for(tick_at_120(100));
     assert_eq!(
         shell.view().looper.tracks[1].clips[0].state,
         TrackState::Playing
@@ -808,6 +806,37 @@ fn a_track_with_no_part_or_armed_for_the_p6_leaves_the_keys_as_they_are() {
 const BEAT: u64 = 500_000;
 
 #[test]
+fn with_no_p6_a_timer_come_late_skips_the_ticks_missed_not_plays_them_at_once() {
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    shell.run_for(100_000);
+    // Held up, as App Nap might, past a bar.
+    shell.now_us += tick_at_120(120);
+    shell.pass_time();
+    let clock = shell.view().looper.clock.expect("running");
+    assert_eq!(clock.position, 0, "the loops wait out the gap");
+    // And go on at its pace from there.
+    shell.run_for(tick_at_120(96));
+    assert_eq!(shell.view().looper.clock.expect("running").position, 96);
+}
+
+#[test]
+fn the_apps_clock_keeps_it_awake_and_stopping_drops_the_clicks_to_come() {
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::Loop(LoopEvent::Click(true)));
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert!(shell.awake);
+    shell.run_for(BEAT);
+    // Off while playing: those asked for ahead don't sound.
+    shell.send(Event::Loop(LoopEvent::Click(false)));
+    assert_eq!(shell.clicks_dropped, 1);
+    assert!(shell.awake);
+    shell.send(Event::Loop(LoopEvent::Play(false)));
+    assert!(!shell.awake);
+    assert_eq!(shell.clicks_dropped, 2);
+}
+
+#[test]
 fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
     let mut shell = rig_of(&["go"]);
     assert!(!shell.view().looper.click, "off till asked");
@@ -816,8 +845,7 @@ fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
     shell.send(Event::Loop(LoopEvent::Play(true)));
     assert_eq!(shell.clicks, [(1_000_000, true)], "the first, at once");
     // Each a little ahead of its time, for the Mac to play it on time.
-    shell.now_us += 4 * BEAT - 60_000;
-    shell.pass_time();
+    shell.run_for(4 * BEAT - 60_000);
     let at = |beat: u64| 1_000_000 + beat * BEAT;
     assert_eq!(
         shell.clicks,
@@ -831,8 +859,7 @@ fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
     );
     // Off: no more; kept.
     shell.send(Event::Loop(LoopEvent::Click(false)));
-    shell.now_us += 2 * BEAT;
-    shell.pass_time();
+    shell.run_for(2 * BEAT);
     assert_eq!(shell.clicks.len(), 5);
     assert_eq!(shell.saved.clone().unwrap().loop_click, Some(false));
 }
@@ -841,14 +868,12 @@ fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
 fn the_click_switched_on_while_playing_starts_on_the_next_beat() {
     let mut shell = rig_of(&["go"]);
     shell.send(Event::Loop(LoopEvent::Play(true)));
-    shell.now_us += BEAT + 200_000;
-    shell.pass_time();
+    shell.run_for(BEAT + 200_000);
     shell.send(Event::Loop(LoopEvent::Click(true)));
     // A step later: nothing due yet, then the next beat, a little ahead.
     shell.pass_time();
     assert_eq!(shell.clicks, []);
-    shell.now_us = 1_000_000 + 2 * BEAT - 50_000;
-    shell.pass_time();
+    shell.run_for(1_000_000 + 2 * BEAT - 50_000 - shell.now_us);
     assert_eq!(shell.clicks, [(1_000_000 + 2 * BEAT, false)]);
     // Kept on, from launch to launch.
     let relaunched = Shell::with_settings(shell.saved.clone());

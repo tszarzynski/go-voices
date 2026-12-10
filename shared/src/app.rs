@@ -48,8 +48,8 @@ mod update;
 
 pub use loops::set_delays;
 pub use loops::{
-    AskNow, ClipView, ClockStep, ClockView, LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS,
-    Micros, OwnClock, PlayClick, TrackState, TrackView,
+    AskNow, ClipView, ClockStep, ClockView, DropClicks, LOOP_DELAY_MS, LoopEvent, LooperView,
+    MOST_DELAY_MS, Micros, OwnClock, PlayClick, StayAwake, TrackState, TrackView,
 };
 pub use loops::{is_p6_name, view as looper_view};
 pub use loops::{load as load_song, song as loops_song};
@@ -457,6 +457,10 @@ pub enum Effect {
     AskNow(AskNow),
     /// See [`PlayClick`].
     PlayClick(PlayClick),
+    /// See [`DropClicks`].
+    DropClicks(DropClicks),
+    /// See [`StayAwake`].
+    StayAwake(StayAwake),
     /// See [`ShowTexts`].
     ShowTexts(ShowTexts),
 }

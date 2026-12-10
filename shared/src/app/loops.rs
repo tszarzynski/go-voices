@@ -166,6 +166,18 @@ pub struct PlayClick {
     pub accent: bool,
 }
 
+/// The clicks asked for and still to come dropped: the clock stopped, or
+/// the click switched off.
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(notify)]
+pub struct DropClicks;
+
+/// Whether the app's own clock runs: while it does, the shell keeps the
+/// app from napping, so its timers come on time with the window hidden.
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(notify)]
+pub struct StayAwake(pub bool);
+
 /// How far ahead clicks are asked for: past the clock's pace, so each is
 /// asked before it's due, for the shell to play it on time.
 const CLICK_AHEAD_US: u64 = 100_000;
@@ -210,6 +222,11 @@ pub struct OwnClock {
 /// looper gives notes ahead (20 ms at 240 bpm).
 const CLOCK_PACE: core::time::Duration = core::time::Duration::from_millis(5);
 
+/// How late the clock's timer can come before the ticks it missed are
+/// skipped, not given at once (every note in the gap together): the loops
+/// wait it out and go on from where they were.
+const MOST_BEHIND_US: u64 = 50_000;
+
 /// A tick's length, in microseconds, `ticks` of them at `bpm`: 24 to a
 /// beat, so 2.5 s over the tempo each.
 const fn ticks_us(ticks: u64, bpm: u64) -> u64 {
@@ -237,7 +254,9 @@ fn play(model: &mut Model, on: bool) -> Command<Effect, Event> {
             before: 0,
             click: None,
         });
-        return ask_now(model.clock_runs);
+        return Command::notify_shell(StayAwake(true))
+            .build()
+            .and(ask_now(model.clock_runs));
     }
     stop_own_clock(model)
 }
@@ -251,7 +270,19 @@ fn stop_own_clock(model: &mut Model) -> Command<Effect, Event> {
     model.clock_runs = model.clock_runs.wrapping_add(1);
     let mut out = Vec::new();
     model.looper.receive(&[0xFC], 0, &mut out);
-    send_out(model, out).and(render())
+    send_out(model, out)
+        .and(drop_clicks(true))
+        .and(Command::notify_shell(StayAwake(false)).build())
+        .and(render())
+}
+
+/// The clicks asked for ahead dropped, if `drop`.
+fn drop_clicks(drop: bool) -> Command<Effect, Event> {
+    if drop {
+        Command::notify_shell(DropClicks).build()
+    } else {
+        Command::done()
+    }
 }
 
 /// A step of the app's own clock: the time asked, the ticks due by then
@@ -279,6 +310,10 @@ pub(super) fn own_clock(model: &mut Model, step: ClockStep) -> Command<Effect, E
                 clock.before += clock.ticks - 1;
                 clock.ticks = 1;
                 clock.bpm = bpm;
+            }
+            let next_us = from_us + ticks_us(clock.ticks, clock.bpm);
+            if now_us > next_us + MOST_BEHIND_US {
+                from_us += now_us - next_us;
             }
             loop {
                 let at_us = from_us + ticks_us(clock.ticks, clock.bpm);
@@ -698,6 +733,8 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
     let looper = &mut model.looper;
     let mut out = Vec::new();
     let mut kept = false;
+    // Clicks asked for ahead, dropped as the click's switched off.
+    let mut dropped = false;
     match event {
         LoopEvent::SetGranular(on) => looper.set_granular(on, 0, &mut out),
         // Recording arms its track, if it isn't.
@@ -760,7 +797,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         }
         LoopEvent::SetDelay(ms) => {
             model.loop_delay_ms = ms.min(MOST_DELAY_MS);
-            looper.set_latency_us(u64::from(model.loop_delay_ms) * 1_000);
+            set_delays(model);
             kept = true;
         }
         LoopEvent::FromKeys(track) => {
@@ -770,13 +807,14 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::SetLength { track, bars } => looper.set_length(track.into(), bars),
         LoopEvent::SetInputDelay(ms) => {
             model.loop_input_delay_ms = ms.min(MOST_DELAY_MS);
-            looper.set_input_delay_us(u64::from(model.loop_input_delay_ms) * 1_000);
+            set_delays(model);
             kept = true;
         }
         LoopEvent::Play(on) => return play(model, on),
         LoopEvent::Click(on) => {
             model.loop_click = on;
             kept = true;
+            dropped = !on && model.own_clock.is_some();
         }
     }
     let zones = changed_zones(model, &zones);
@@ -787,6 +825,7 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
     };
     send_out(model, out)
         .and(send(model, &zones))
+        .and(drop_clicks(dropped))
         .and(keep)
         .and(render())
 }

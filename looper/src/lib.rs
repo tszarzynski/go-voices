@@ -1264,13 +1264,25 @@ mod tests {
         // Track 1's playing loop let go on its own channel, now track 0's.
         assert!(rig.keys().iter().any(|&(_, bytes)| bytes == [0x81, 60, 0]));
         assert_eq!(rig.looper.clips()[0][0].state(), State::Playing);
-        assert!(rig.looper.clips()[1].iter().all(|c| c.state() == State::Empty));
+        assert!(
+            rig.looper.clips()[1]
+                .iter()
+                .all(|c| c.state() == State::Empty)
+        );
         assert!(rig.looper.armed(2) && !rig.looper.armed(3));
         assert!(rig.looper.muted(3) && !rig.looper.muted(4));
-        assert!(rig.looper.clips()[TRACKS - 1].iter().all(|c| c.state() == State::Empty));
+        assert!(
+            rig.looper.clips()[TRACKS - 1]
+                .iter()
+                .all(|c| c.state() == State::Empty)
+        );
         // Its loop plays on, on track 0's channel.
         rig.to(480);
-        assert!(rig.keys().iter().any(|&(_, bytes)| bytes == [0x90, 60, 100]));
+        assert!(
+            rig.keys()
+                .iter()
+                .any(|&(_, bytes)| bytes == [0x90, 60, 100])
+        );
     }
 
     #[test]

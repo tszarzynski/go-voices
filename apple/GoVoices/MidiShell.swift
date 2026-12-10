@@ -208,6 +208,17 @@ final class MidiShell: EffectHandler {
         ClickPlayer.shared.play(atMicros: operation.atUs, accent: operation.accent)
     }
 
+    /// The clicks still to come, dropped.
+    nonisolated func dropClicks(_ operation: DropClicks) {
+        ClickPlayer.shared.drop()
+    }
+
+    /// Kept from napping while the looper's own clock runs, so its timers
+    /// come on time with the window hidden.
+    nonisolated func stayAwake(_ operation: StayAwake) {
+        Awake.shared.set(operation.value)
+    }
+
     // MARK: - EffectHandler: settings
 
     /// The settings, as the core wrote them (JSON).

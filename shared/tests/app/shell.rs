@@ -50,6 +50,10 @@ pub struct Shell {
     pub asked_now: usize,
     /// The clicks asked for: when, and whether it's a bar's first beat.
     pub clicks: Vec<(u64, bool)>,
+    /// Whether the app's asked to be kept awake, for its clock.
+    pub awake: bool,
+    /// How often the clicks asked for, still to come, were dropped.
+    pub clicks_dropped: usize,
 }
 
 impl Shell {
@@ -68,6 +72,8 @@ impl Shell {
             now_us: 1_000_000,
             asked_now: 0,
             clicks: Vec::new(),
+            awake: false,
+            clicks_dropped: 0,
             wires: BTreeMap::new(),
             saved: None,
             texts: None,
@@ -124,6 +130,16 @@ impl Shell {
     }
 
     /// Lets every timer waiting run out.
+    /// Time passing as the app's timers run: its timers come every few
+    /// milliseconds, as the app's clock's do, till `us` have passed.
+    pub fn run_for(&mut self, us: u64) {
+        let end = self.now_us + us;
+        while self.now_us < end {
+            self.now_us = (self.now_us + 5_000).min(end);
+            self.pass_time();
+        }
+    }
+
     pub fn pass_time(&mut self) {
         for mut request in core::mem::take(&mut self.timers) {
             let id = request.operation.id;
@@ -193,6 +209,8 @@ impl Shell {
                     let PlayClick { at_us, accent } = request.operation;
                     self.clicks.push((at_us, accent));
                 }
+                Effect::DropClicks(_) => self.clicks_dropped += 1,
+                Effect::StayAwake(request) => self.awake = request.operation.0,
                 Effect::AskNow(mut request) => {
                     self.asked_now += 1;
                     let now = Micros(self.now_us);

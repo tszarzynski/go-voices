@@ -88,7 +88,11 @@ pub enum Played {
 fn offs_before_next_ons(events: &mut [Event]) {
     let mut sounding = [0_u8; 128];
     for at in 0..events.len() {
-        let Event { tick, note, velocity } = events[at];
+        let Event {
+            tick,
+            note,
+            velocity,
+        } = events[at];
         let count = &mut sounding[usize::from(note)];
         if velocity == 0 {
             *count = count.saturating_sub(1);
