@@ -425,3 +425,38 @@ fn addresses(writes: &[([u8; 4], Vec<u8>)]) -> impl Iterator<Item = (u32, u8)> +
         (at..).zip(data.iter().copied())
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cutoff(value: i16) -> Vec<u8> {
+        go_keys::setting(Scope::Part(1), Control::Cutoff, value)
+    }
+
+    fn resonance(value: i16) -> Vec<u8> {
+        go_keys::setting(Scope::Part(1), Control::Resonance, value)
+    }
+
+    #[test]
+    fn only_what_changed_is_sent_again() {
+        let was = [cutoff(10), resonance(20)].concat();
+        assert_eq!(differing(&was, &was), (Vec::new(), false));
+        let now = [cutoff(30), resonance(20)].concat();
+        assert_eq!(differing(&was, &now), (cutoff(30), false));
+    }
+
+    #[test]
+    fn a_setting_no_longer_written_is_dropped() {
+        let was = [cutoff(10), resonance(20)].concat();
+        assert_eq!(differing(&was, &cutoff(10)), (Vec::new(), true));
+    }
+
+    #[test]
+    fn a_message_that_isnt_a_data_set_is_sent_when_new_and_dropped_when_gone() {
+        let other = go_keys::read_sound(1);
+        let with = [cutoff(10), other.clone()].concat();
+        assert_eq!(differing(&cutoff(10), &with), (other, false));
+        assert_eq!(differing(&with, &cutoff(10)), (Vec::new(), true));
+    }
+}

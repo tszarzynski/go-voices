@@ -455,3 +455,22 @@ fn a_layer_s_keys_and_its_velocities_are_steps_of_their_own() {
     shell.send(Event::Undo);
     assert_eq!(names(&shell).0, Some("Set Layer Keys".into()));
 }
+
+#[test]
+fn undoing_a_setting_back_to_from_sound_writes_the_part_whole() {
+    let mut shell = editing_piano();
+    shell.send(Event::SetControl {
+        control: Control::StretchTune,
+        value: 1,
+    });
+    let one_setting = go_keys::setting(Scope::Part(1), Control::StretchTune, 1).len();
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    // From sound isn't a value the keyboard takes: the sound is written
+    // again to bring back its own.
+    assert!(
+        sent(&shell).len() > one_setting * 4,
+        "the part written whole, not one setting"
+    );
+    assert_keyboard_as_kept(&shell);
+}

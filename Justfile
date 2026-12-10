@@ -33,6 +33,10 @@ invariants:
     @# D2: no system button styles, popovers or system steppers
     @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 
+# mutation testing of Undo, its history and what's sent (cargo install cargo-mutants): ~15 min; every miss caught or explained before a release
+mutants:
+    cargo mutants -p shared -f shared/src/app/undo.rs -f shared/src/history.rs -f shared/src/app/outgoing.rs --test-tool nextest -j 4 --output target/mutants
+
 # use the repo's git hooks (.githooks): the quick checks before every commit
 hooks:
     git config core.hooksPath .githooks

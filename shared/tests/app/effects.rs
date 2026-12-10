@@ -88,6 +88,14 @@ fn an_effect_is_left_to_the_sound_until_a_type_is_picked() {
         go_keys::Sends::default(),
         Some(1),
     ));
+    // The keyboard's effect: its controls on the first part's channel, as
+    // every part goes through it.
+    shell.sent.clear();
+    distortion(&mut shell, Unit::Keyboard);
+    assert!(
+        sent_contains(&shell, &go_keys::effect_channel(Unit::Keyboard, Some(1))),
+        "the keyboard effect's controls on part 1's channel"
+    );
     let effect = card(&mut shell, Unit::One);
     let labels: Vec<&str> = effect.controls.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(
