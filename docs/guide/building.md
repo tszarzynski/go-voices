@@ -12,7 +12,7 @@ A Mac with:
 - [`cargo-nextest`](https://nexte.st): `cargo install cargo-nextest`
 - the BoltFFI CLI, at exactly this version: `cargo install boltffi_cli@0.30.1`
 
-`just apple doctor` checks that the Apple tools are in place.
+`just apple doctor` checks that the Apple tools are in place, and `just hooks` (once per clone) has git run the quick checks before every commit.
 
 ## Commands
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Before every commit, the quick checks: the invariants' source checks and
+# formatting (a few seconds). The full `just` and `just check-nostd` run
+# before a push (CLAUDE.md). Skip once with `git commit --no-verify`.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+just invariants
+cargo fmt -- --check || { echo "Formatting: run \`cargo fmt\`."; exit 1; }

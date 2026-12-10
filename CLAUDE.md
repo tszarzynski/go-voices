@@ -45,6 +45,7 @@ just                 # source checks of the invariants, fmt, clippy (pedantic + 
 just check-nostd     # catalogue, looper and core without std (thumbv7em): CI runs it, `just` doesn't
 just apple run       # build the Mac app and (re)open it: the copy the user runs
 just apple build     # Mac build only (regenerates Swift types and the Xcode project)
+just hooks           # once per clone: git runs the quick checks (.githooks/pre-commit) before every commit
 ```
 
 ## Who decides what
