@@ -43,4 +43,4 @@ The reverb and chorus are shared by every part. Click their blocks to turn them 
 
 ## On the keyboard
 
-Effect 3 is the keyboard's own: its **Func + red pads** switch it on and off and change one of its settings, so the app can't see them do it. Its block says so.
+Effect 3 is the keyboard's own: its **Func + red pads** switch it on and off and change one of its settings. The app doesn't see those changes, and Effect 3's block says so.

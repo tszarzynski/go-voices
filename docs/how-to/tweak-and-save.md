@@ -10,6 +10,6 @@ Here we'll make a sound darker by closing its filter, then keep the result.
 6. **Save it.** Press ⌘S to save the arrangement as a preset, and give it a name.
 
 !!! warning
-    Edits in the Layers Editor belong to the sound you're editing. Pick another sound on that part and they're gone, unless they're saved in a preset.
+    Edits in the Layers Editor belong to the sound you're editing. Pick another sound on that part and they're gone: ⌘Z brings them back, and a saved preset keeps them.
 
-Changed your mind about one setting? The **Changed** tab in the Edit panel lists every change, each with a button to put it back.
+Changed your mind about one setting? The **Changes** tab in the Edit panel lists every change, each with a button to put it back.

@@ -3,7 +3,7 @@
 The Layers Editor edits the sound itself.
 
 !!! warning "Picking another sound resets layer edits"
-    When you pick another sound on a part, it starts as the keyboard has it, and your layer edits are gone. [Save a preset](presets.md) first to keep them.
+    When you pick another sound on a part, it starts as the keyboard has it, and your layer edits are gone. [Undo](presets.md#undo) (⌘Z) brings them back, and [saving a preset](presets.md) keeps them.
 
     The [Part tab](edit-panel.md#part)'s settings (level, pan, octave, tuning, the filter and envelope offsets, vibrato, mono and glide) stay, and so do the part's keys and its mute, solo and MIDI-only settings.
 
@@ -35,7 +35,7 @@ Click a block to show its settings underneath, grouped into cards. Right-click a
 ## Each layer
 
 - **Wave:** step through all 1,045 waves or search them by name, and set the wave's gain and FXM (the wave modulating itself, for grit).
-- **Pitch:** coarse and fine tuning, random pitch for a slightly-off feel, key follow, and the pitch envelope.
+- **Pitch:** coarse and fine tuning, random pitch for a slightly unsteady feel, key follow, and the pitch envelope.
 - **Filter:** type, cutoff, resonance, key follow, velocity and its curve (each curve is drawn in its menu), and the filter envelope.
 - **Amp:** level, pan, velocity and its curve, pan key follow, random and alternating pan, a bias that fades the layer across the keyboard, and the amp envelope, which decides whether a held note sustains or dies away.
 - **Sends:** how much of the layer is heard dry, and how much goes to the chorus and the reverb. The part's Chorus and Reverb sends scale them.

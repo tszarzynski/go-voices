@@ -2,7 +2,7 @@
 
 The Edit panel sits beside the sound list and edits the selected part. ⌘E shows or hides it.
 
-On the Mac it has two tabs, **Part** and **Changed**. The sound's layers and drum kits are edited in windows of their own: the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The Part tab has a button to open the right one, and so does ⌘L.
+On the Mac it has two tabs, **Part** and **Changes**. The sound's layers and drum kits are edited in windows of their own: the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The Part tab has a button to open the right one, and so does ⌘L.
 
 Hover over a tab or a knob to see what it does.
 
@@ -26,7 +26,7 @@ These settings are about how you play the part, so **they stay when you pick ano
 !!! warning "Picking another sound"
     **Kept:** everything on the Part tab, and the part's keys and its mute, solo and MIDI-only settings.
 
-    **Reset:** your edits in the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The new sound starts as the keyboard has it. [Save a preset](presets.md) first to keep them.
+    **Reset:** your edits in the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The new sound starts as the keyboard has it. [Undo](presets.md#undo) (⌘Z) brings the edits back, and [saving a preset](presets.md) keeps them.
 
 Below them, **Layers** says whether you've changed the sound and opens the Layers Editor, and **Effects** shows the part's effect and its reverb and chorus sends, with a button to open [Effects](effects.md), where they're set.
 
@@ -34,9 +34,9 @@ Below them, **Layers** says whether you've changed the sound and opens the Layer
 
 For a drum kit, the Part tab shows only what works on a kit, so mono, glide, vibrato and scale tunings are hidden.
 
-## Changed
+## Changes
 
-The Changed tab lists every setting you've changed: on the part, on each layer and on a kit's keys. Each one is named in full (Layer 2 · Filter · Cutoff, Mix · Combining 1 & 2) and shows its value, with a button to put it back.
+The Changes tab lists every setting you've changed: on the part, on each layer and on a kit's keys. Each one is named in full (Layer 2 · Filter · Cutoff, Mix · Combining 1 & 2) and shows its value, with a button to put it back.
 
 ## Reset and Compare
 

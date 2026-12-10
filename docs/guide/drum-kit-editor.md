@@ -3,7 +3,7 @@
 When the part plays a drum kit, **Open Drum Kit Editor** on the [Part tab](edit-panel.md#part) (or ⌘L) opens the Drum Kit Editor in its own window. Like the [Layers Editor](layers-editor.md), it follows the part you're editing and needs the keyboard connected.
 
 !!! warning "Picking another sound resets drum edits"
-    When you pick another sound on a part, it starts as the keyboard has it, and your drum edits are gone. [Save a preset](presets.md) first to keep them.
+    When you pick another sound on a part, it starts as the keyboard has it, and your drum edits are gone. [Undo](presets.md#undo) (⌘Z) brings them back, and [saving a preset](presets.md) keeps them.
 
     The [Part tab](edit-panel.md#part)'s settings (level, pan, octave, tuning, the filter and envelope offsets, vibrato, mono and glide) stay, and so do the part's keys and its mute, solo and MIDI-only settings.
 

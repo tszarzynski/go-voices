@@ -7,7 +7,7 @@ The sidebar lists every place to find sounds: all sounds, favourites, recent pic
 On the Mac, ↑ and ↓ (or ⌘← and ⌘→) step through the list, sending each sound to the keyboard as you go. ⌘F jumps to the search field.
 
 !!! warning "Picking a sound resets layer and drum edits"
-    A sound picked for a part replaces your edits in the [Layers Editor](layers-editor.md) or [Drum Kit Editor](drum-kit-editor.md) on that part. The [Part tab](edit-panel.md#part)'s settings stay. [Save a preset](presets.md) first to keep your edits.
+    A sound picked for a part replaces your edits in the [Layers Editor](layers-editor.md) or [Drum Kit Editor](drum-kit-editor.md) on that part. The [Part tab](edit-panel.md#part)'s settings stay. A line above the list says when edits are replaced, and [Undo](presets.md#undo) (⌘Z) brings them back. [Save a preset](presets.md) to keep them for good.
 
 ## Tags
 

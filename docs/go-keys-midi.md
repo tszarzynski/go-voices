@@ -4,7 +4,7 @@ What Go:Voices relies on, and what we tried that didn't work. Most addresses com
 
 ## Connecting
 
-- Over Bluetooth on the Mac, the port is called **`GO:KEYS MIDI Bluetooth`**. The app connects by itself only to ports whose name contains `GO:KEYS`; other MIDI gear is listed in the Keyboards sheet and connects only when tapped.
+- Over Bluetooth on the Mac, the port is called **`GO:KEYS MIDI Bluetooth`**. The app connects by itself only to ports whose name contains `GO:KEYS`; other MIDI gear is listed in the Devices sheet and connects only when tapped.
 - The keyboard sends what you play (note on/off on each active part's channel), and answers SysEx read requests (RQ1).
 - A program change on the MIDI channel (default 1) with bank select (CC 0 / CC 32) changes **part 1** only.
 
