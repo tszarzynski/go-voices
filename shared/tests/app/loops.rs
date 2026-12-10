@@ -929,3 +929,20 @@ fn switched_off_mid_play_the_looper_stops_and_lets_the_keys_go() {
     let relaunched = Shell::with_settings(shell.saved.clone());
     assert!(!relaunched.view().looper.on);
 }
+
+#[test]
+fn the_tempos_note_names_the_looper_only_while_its_on() {
+    let tempo_note = |shell: &mut Shell| {
+        shell.send(Event::ShowKeyboard(true));
+        let groups = shell.view().keyboard.unwrap();
+        groups
+            .into_iter()
+            .find(|group| group.title == "Tempo")
+            .map(|group| group.note)
+            .unwrap()
+    };
+    let mut shell = rig_with(&["go"], false);
+    assert!(!tempo_note(&mut shell).contains("Looper"));
+    shell.send(Event::SwitchLooper(true));
+    assert!(tempo_note(&mut shell).contains("Looper"));
+}

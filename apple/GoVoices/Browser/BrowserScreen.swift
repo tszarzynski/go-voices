@@ -156,6 +156,8 @@ struct BrowserScreen: View {
 /// Which keyboard sounds go to, with its LED; opens the Devices sheet.
 struct KeyboardButton: View {
     let connection: ConnectionView
+    /// Whether the Looper's switched on: the P-6's card is there too.
+    var looper = false
     let open: () -> Void
 
     var body: some View {
@@ -166,7 +168,11 @@ struct KeyboardButton: View {
             }
         }
         .buttonStyle(QuietButtonStyle(compact: true))
-        .help(tip("\(Wording.keyboard): \(connection.label). The GO:KEYS' connection, channel, tempo and keys; the P-6's connection and timing.", "\(Wording.tap) to open them."))
+        .help(tip(
+            "\(Wording.keyboard): \(connection.label). The GO:KEYS' connection, channel, tempo and keys"
+                + (looper ? "; the P-6's connection and timing." : "."),
+            "\(Wording.tap) to open them."
+        ))
         .accessibilityLabel(Wording.devices)
         .accessibilityValue(connection.label)
     }

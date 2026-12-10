@@ -594,6 +594,8 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
                 .any(|&control| model.led_by_p6(control))
             {
                 "The P-6 sets it while it's connected: the keyboard follows its tempo.".into()
+            } else if model.looper_on && group.controls.contains(&Control::Tempo) {
+                format!("The Looper's too, with no P-6. {}", group.note)
             } else {
                 group.note.into()
             },
