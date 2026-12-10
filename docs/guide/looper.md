@@ -14,6 +14,14 @@ Records what you play into clips: one track for each part, so track [2] plays pa
 - **MIDI only:** while a track is armed in the Looper, the keys play only its part, MIDI-only or not, so you hear and record it on its own; disarm it and every part plays as its plug says.
 - **Remove:** a part's Looper track and loops go with it, and the parts after it take their tracks down with them.
 
+## Timing with the P-6
+
+The Devices sheet's P-6 card shows whether the P-6 is connected, and sets its timing with the GO:KEYS over Bluetooth: how early loops play, and how much earlier notes from the keys record. Set each once by ear.
+
+## Undo
+
+[Undo](presets.md#undo) (⌘Z) takes back changes to clips (a recording, a capture, an overdub pass, quantise, double, rename, delete) and to tracks (mute, source, length). A clip put back while it plays keeps playing in time, and the other clips aren't touched. Undo leaves alone what the Looper is playing, and isn't available while a track is recording, counting in or overdubbing.
+
 ## Shortcut
 
 | Keys | Does |
