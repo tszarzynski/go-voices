@@ -202,15 +202,6 @@ fn sounds(shell: &Shell) -> Vec<u32> {
     shell.listed().into_iter().step_by(97).collect()
 }
 
-/// Where the keyboard `shell` has sent to differs from one sent its
-/// settings kept whole, a line each.
-fn differences(shell: &Shell) -> Vec<String> {
-    let mut whole = Shell::with_settings(shell.saved.clone());
-    whole.connect_keyboard();
-    let parts = u8::try_from(parts(shell)).unwrap();
-    Keyboard::from_sent(shell).differences(&Keyboard::from_sent(&whole), parts)
-}
-
 /// `setup` without settings at their part's own: the same, as the app
 /// plays it, as it is with them.
 fn tidy(setup: &Setup) -> Setup {

@@ -940,38 +940,49 @@ fn trim<T: Default + PartialEq>(list: &mut Vec<T>) {
 /// Puts a kept session in the looper in place of its own; what played is
 /// let go, sent with the change ([`flush`]).
 pub fn load(model: &mut Model, song: &Song) {
-    let mut out = core::mem::take(&mut model.loop_out);
-    model.looper.load(kept_tracks(song), 0, &mut out);
-    model.loop_out = out;
-    set_song_settings(model, song);
+    put(model, song, |looper, kept, out| {
+        looper.load(kept, 0, out);
+    });
 }
 
 /// Puts a kept session back as [`load`] does, but only the clips that
 /// differ: the rest play on (Undo).
 pub(super) fn restore(model: &mut Model, song: &Song) {
+    put(model, song, |looper, kept, out| {
+        looper.restore(kept, 0, out);
+    });
+}
+
+/// Puts a kept session in the looper with `put` ([`Looper::load`] or
+/// [`Looper::restore`]): what it lets go sent with the change ([`flush`]);
+/// its launch quantise and scene names with it.
+fn put(model: &mut Model, song: &Song, put: impl FnOnce(&mut Looper, Vec<Kept>, &mut Vec<Out>)) {
     let mut out = core::mem::take(&mut model.loop_out);
-    model.looper.restore(kept_tracks(song), 0, &mut out);
+    put(&mut model.looper, kept_tracks(song), &mut out);
     model.loop_out = out;
     set_song_settings(model, song);
 }
 
 /// A kept session's tracks, for the looper.
-fn kept_tracks(song: &Song) -> impl Iterator<Item = Kept> + '_ {
-    song.tracks.iter().map(|t| Kept {
-        muted: t.muted,
-        from_keys: t.from_keys,
-        length: t.length,
-        clips: t
-            .clips
-            .iter()
-            .map(|c| {
-                let mut clip = Clip::with_shared(c.bars, &c.notes);
-                clip.set_once(c.once);
-                clip.set_name(&c.name);
-                clip
-            })
-            .collect(),
-    })
+fn kept_tracks(song: &Song) -> Vec<Kept> {
+    song.tracks
+        .iter()
+        .map(|t| Kept {
+            muted: t.muted,
+            from_keys: t.from_keys,
+            length: t.length,
+            clips: t
+                .clips
+                .iter()
+                .map(|c| {
+                    let mut clip = Clip::with_shared(c.bars, &c.notes);
+                    clip.set_once(c.once);
+                    clip.set_name(&c.name);
+                    clip
+                })
+                .collect(),
+        })
+        .collect()
 }
 
 /// A kept session's launch quantise and scene names.

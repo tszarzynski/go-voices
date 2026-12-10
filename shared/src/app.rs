@@ -544,6 +544,9 @@ pub struct Model {
     /// How many things have been asked: what the looper takes in between
     /// two is one step.
     pub(crate) asked: u32,
+    /// What the looper's taking in is called as a step: as the control
+    /// that started it (Record, Overdub, Capture).
+    pub(crate) take: &'static str,
     /// Undo or Redo is putting a step back: what's kept after isn't a
     /// change to undo.
     pub(crate) undoing: bool,
@@ -664,6 +667,7 @@ impl Default for Model {
             history: crate::history::History::default(),
             cause: crate::history::Cause::new("Change"),
             asked: 0,
+            take: undo::RECORD,
             undoing: false,
             notice: None,
             tab: Tab::Part,
@@ -989,8 +993,18 @@ impl App for GoVoices {
             // Undo is what the notice offers: done, it goes.
             Event::Undo | Event::Redo => model.notice = None,
             _ => {
-                model.cause = undo::cause(&event, model);
                 model.asked = model.asked.wrapping_add(1);
+                model.cause = undo::cause(&event, model);
+                // What one thing asked changes is one step, however many
+                // times it's kept.
+                if model.cause.merge.is_none() {
+                    model.cause.merge = Some(Merge::Once(model.asked));
+                }
+                if let Event::Loop(asked) = &event
+                    && let Some(take) = undo::take_name(asked)
+                {
+                    model.take = take;
+                }
                 // Picking on, the notice stays: Undo still brings the
                 // edits back. Anything else closes it.
                 let browsing = matches!(model.cause.merge, Some(Merge::Sound(_)));

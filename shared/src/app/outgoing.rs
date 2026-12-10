@@ -340,11 +340,11 @@ pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     let setup = settings::setup(model);
     model.note_preset_edited(&setup);
     let kept = undo::kept(model, setup);
-    if model.undoing {
-        model.history.settle(kept);
-    } else {
+    if undo::is_step(model, &kept) {
         let cause = model.cause.clone();
         model.history.note(kept, cause);
+    } else {
+        model.history.settle(kept);
     }
     if model.stored != Stored::Read || model.save_waiting {
         return Command::done();

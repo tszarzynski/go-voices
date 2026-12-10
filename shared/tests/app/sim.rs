@@ -87,7 +87,7 @@ impl Keyboard {
     /// Takes in everything `shell` sent, in order.
     pub fn from_sent(shell: &Shell) -> Self {
         let mut keyboard = Self::default();
-        for (_, bytes) in &shell.sent {
+        for (_, bytes) in &shell.log {
             keyboard.feed(bytes);
         }
         keyboard
@@ -128,6 +128,15 @@ impl Keyboard {
 /// A linear address as its four 7-bit bytes, for reading.
 const fn seven(n: u32) -> u32 {
     (n >> 21 & 0x7F) << 24 | (n >> 14 & 0x7F) << 16 | (n >> 7 & 0x7F) << 8 | n & 0x7F
+}
+
+/// Where the keyboard `shell` has sent to differs from one sent its
+/// settings kept whole, a line each.
+pub fn differences(shell: &Shell) -> Vec<String> {
+    let mut whole = Shell::with_settings(shell.saved.clone());
+    whole.connect_keyboard();
+    let parts = u8::try_from(shell.view().layout.zones.len()).unwrap();
+    Keyboard::from_sent(shell).differences(&Keyboard::from_sent(&whole), parts)
 }
 
 /// A small, steady source of numbers for runs of changes that are the

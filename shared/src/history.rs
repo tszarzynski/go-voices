@@ -12,7 +12,7 @@ use crate::{
     kit::KeyControl,
     layer::LayerControl,
     part::Control,
-    settings::{Preset, Setup},
+    settings::{Preset, Setup, Song},
 };
 
 /// The most steps kept to undo: past these, the oldest goes.
@@ -77,12 +77,16 @@ pub enum Merge {
     Setting(Option<usize>, Control),
     /// A layer's setting.
     Layer(usize, u8, LayerControl),
-    /// A drum key's setting.
-    Key(usize, u8, KeyControl),
+    /// A drum key's setting, of one of its waves.
+    Key(usize, u8, u8, KeyControl),
+    /// A drum key's wave stepped through.
+    KeyWave(usize, u8, u8),
     /// A part's keys.
     Keys(usize),
-    /// A layer's keys or velocities.
+    /// A layer's keys.
     LayerKeys(usize, u8),
+    /// A layer's velocities.
+    Velocities(usize, u8),
     /// A modulation route.
     Route(usize, u8),
     /// A layer's wave stepped through.
@@ -90,6 +94,9 @@ pub enum Merge {
     /// What the looper took in between two things asked of it: an
     /// overdub's notes, a recording's.
     Take(u32),
+    /// What one thing asked changed, however many times it's kept: saving
+    /// a preset, then recalling another, from one answer.
+    Once(u32),
 }
 
 /// The steps to undo and redo.
@@ -145,6 +152,11 @@ impl History {
             self.undo.pop_back();
             self.merge = None;
         }
+    }
+
+    /// Whether `song` differs from the looper's as kept now.
+    pub fn song_changed(&self, song: &Song) -> bool {
+        self.now.as_ref().is_none_or(|now| now.setup.song != *song)
     }
 
     /// What's kept is now `kept`, as a step was put back: no step of its

@@ -587,6 +587,44 @@ fn written_settings(scope: Scope, edits: &Edits, joined: bool) -> Vec<u8> {
     bytes
 }
 
+/// These messages with each data set that writes on from where the one
+/// before it left off, in the same block, joined to it: fewer to pace. The
+/// rest as they are, in order.
+#[must_use]
+pub fn joined(bytes: &[u8]) -> Vec<u8> {
+    let mut joined = Vec::new();
+    let mut run: Option<([u8; 4], Vec<u8>)> = None;
+    for message in messages(bytes) {
+        let Some((address, data)) = writes(&message.bytes).into_iter().next() else {
+            joined.extend(
+                run.take()
+                    .map(|(at, data)| dt1(at, &data))
+                    .unwrap_or_default(),
+            );
+            joined.extend(message.bytes);
+            continue;
+        };
+        match &mut run {
+            Some((at, run_data))
+                if at[..3] == address[..3]
+                    && usize::from(at[3]) + run_data.len() == usize::from(address[3])
+                    && usize::from(address[3]) + data.len() <= 0x80 =>
+            {
+                run_data.extend(data);
+            }
+            _ => {
+                joined.extend(
+                    run.replace((address, data))
+                        .map(|(at, data)| dt1(at, &data))
+                        .unwrap_or_default(),
+                );
+            }
+        }
+    }
+    joined.extend(run.map(|(at, data)| dt1(at, &data)).unwrap_or_default());
+    joined
+}
+
 /// The address `offset` on from `start`.
 const fn at(start: [u8; 3], offset: u8) -> [u8; 4] {
     let [a, b, c] = start;
@@ -905,6 +943,22 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    #[test]
+    fn writes_on_from_one_another_are_joined_in_order() {
+        let mut bytes = dt1([0x10, 0x00, 0x20, 0x07], &[1]);
+        bytes.extend(dt1([0x10, 0x00, 0x20, 0x08], &[2, 3]));
+        // Over a byte already written, and a message that's no data set:
+        // each stays where it was.
+        bytes.extend(dt1([0x10, 0x00, 0x20, 0x07], &[4]));
+        bytes.extend([0xC0, 5]);
+        bytes.extend(dt1([0x10, 0x00, 0x21, 0x00], &[6]));
+        let mut expected = dt1([0x10, 0x00, 0x20, 0x07], &[1, 2, 3]);
+        expected.extend(dt1([0x10, 0x00, 0x20, 0x07], &[4]));
+        expected.extend([0xC0, 5]);
+        expected.extend(dt1([0x10, 0x00, 0x21, 0x00], &[6]));
+        assert_eq!(joined(&bytes), expected);
+    }
 
     #[test]
     fn a_kit_is_where_the_probe_found_it() {

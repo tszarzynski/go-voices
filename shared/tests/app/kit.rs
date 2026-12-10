@@ -859,3 +859,29 @@ fn a_read_whose_last_replies_are_all_lost_asks_again_a_while_on() {
     answer_kit(&mut shell, 1, b"Pop Kit 1   ");
     assert!(kit(&shell).whole, "asked again and finished");
 }
+
+#[test]
+fn a_key_s_setting_undone_goes_back_without_reading_the_kit_again() {
+    let mut shell = kit_read();
+    let pitch = |shell: &Shell| {
+        let setting = Setting::Key {
+            wave: 0,
+            control: KeyControl::Pitch,
+        };
+        find_control(kit(shell).groups, setting).value
+    };
+    let was = pitch(&shell);
+    set(&mut shell, KeyControl::Pitch, 67);
+    set(&mut shell, KeyControl::Pitch, 70);
+    assert_eq!(shell.view().undo.as_deref(), Some("Change Pitch"));
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(pitch(&shell), was, "the turn undone as one");
+    // Its byte as the kit has it, and nothing else: not a read.
+    shell.assert_sent(go_keys::dt1(
+        [0x11, 0x10, 0x2E, 0x0F],
+        &[u8::try_from(was).unwrap()],
+    ));
+    shell.send(Event::Redo);
+    assert_eq!(pitch(&shell), 70);
+}

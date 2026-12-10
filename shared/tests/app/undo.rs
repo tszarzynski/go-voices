@@ -1,7 +1,13 @@
 //! Undo and Redo: every change to what's kept, taken back and done again,
 //! the keyboard sent only what differs.
 
-use crate::shell::*;
+use crate::{shell::*, sim::differences};
+
+/// The keyboard `shell` sends to is as its settings kept say.
+fn assert_keyboard_as_kept(shell: &Shell) {
+    let found = differences(shell);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
 
 /// What `shell` sent, as one run.
 fn sent(shell: &Shell) -> Vec<u8> {
@@ -142,6 +148,7 @@ fn a_part_removed_comes_back() {
     let keys: Vec<(u8, u8)> = zones.iter().map(|z| (z.low, z.high)).collect();
     assert_eq!(keys, [(60, 127), (0, 59)]);
     assert_eq!(zone_for(&mut shell, "88StageGrand").keys, "Up to B3");
+    assert_keyboard_as_kept(&shell);
 }
 
 #[test]
@@ -181,6 +188,7 @@ fn a_preset_recalled_is_undone_back_to_what_played() {
     shell.send(Event::Undo);
     assert_eq!(shell.saved.clone().unwrap().setup, before);
     assert_eq!(shell.view().layout.zones.len(), 1);
+    assert_keyboard_as_kept(&shell);
 }
 
 #[test]
@@ -213,6 +221,8 @@ fn undo_ends_a_compare_first() {
     shell.send(Event::Undo);
     let editor = shell.view().editor.unwrap();
     assert!(!editor.compare.held);
+    // The keyboard has the edits again, the last undone.
+    assert_keyboard_as_kept(&shell);
 }
 
 #[test]
@@ -287,4 +297,116 @@ fn the_notice_goes_after_a_while_or_with_anything_else() {
     let mut shell = editing_piano();
     shell.send(Event::Select(shell.id_of("88StageGrand")));
     assert_eq!(shell.view().notice, None);
+}
+
+#[test]
+fn the_app_s_own_presets_added_at_launch_aren_t_undone() {
+    // Settings from before the app's own presets were added.
+    let mut first = Shell::with_settings(None);
+    first.send(Event::AddPart);
+    let mut saved = first.saved.clone().unwrap();
+    saved.presets.clear();
+    saved.added.clear();
+    let mut shell = Shell::with_settings(Some(saved));
+    let added = shell.saved.clone().unwrap().presets.len();
+    assert!(added > 0, "added at launch");
+    assert_eq!(names(&shell).0, None, "not a change to undo");
+    shell.send(Event::MutePart(0));
+    shell.send(Event::Undo);
+    assert_eq!(shell.saved.clone().unwrap().presets.len(), added);
+}
+
+#[test]
+fn a_solo_ends_rather_than_land_on_another_part_when_undo_moves_parts() {
+    let mut shell = editing_piano();
+    shell.send(Event::AddPart);
+    shell.send(Event::AddPart);
+    shell.send(Event::SoloPart(1));
+    shell.send(Event::RemovePart(0));
+    assert!(
+        shell.view().layout.zones[0].soloed,
+        "the soloed part, moved"
+    );
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    let zones = shell.view().layout.zones;
+    assert_eq!(zones.len(), 3);
+    assert!(zones.iter().all(|zone| !zone.soloed), "{zones:?}");
+    assert!(contains(&sent(&shell), &go_keys::solo(None)));
+    assert_keyboard_as_kept(&shell);
+}
+
+#[test]
+fn a_layer_solo_doesn_t_make_undo_write_the_part_again() {
+    let mut shell = layers_read();
+    shell.send(Event::SoloLayer(Some(1)));
+    shell.send(Event::SetControl {
+        control: Control::ReverbLevel,
+        value: 30,
+    });
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    let bytes = sent(&shell);
+    assert!(
+        !contains(&bytes, &go_keys::part_patch(1, &patch("JUNO Piano 1"))),
+        "{bytes:02X?}"
+    );
+}
+
+#[test]
+fn a_change_the_keyboard_s_reply_makes_is_no_step() {
+    // As saved before values were kept whole: part of a wave's number,
+    // made whole once the sound is read.
+    let mut shell = layers_read();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 292,
+    });
+    let mut saved = shell.saved.clone().unwrap();
+    saved.setup.parts[0]
+        .layers
+        .retain(|edit| (edit.block, edit.index) == (1, 0x2F));
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.connect_keyboard();
+    relaunched.receive(sound_replies(1));
+    assert_eq!(
+        relaunched.saved.clone().unwrap().setup.parts[0]
+            .layers
+            .len(),
+        4,
+        "made whole"
+    );
+    assert_eq!(names(&relaunched), (None, None));
+}
+
+#[test]
+fn saving_then_recalling_from_one_answer_is_one_step() {
+    let (mut shell, gig) = with_a_preset();
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::SavePreset {
+        name: "Solo".into(),
+    });
+    shell.send(Event::SetControl {
+        control: Control::Pan,
+        value: 30,
+    });
+    let before = shell.saved.clone().unwrap();
+    shell.send(Event::RecallPreset(gig));
+    assert!(shell.view().unsaved);
+    shell.send(Event::Unsaved(Answer::Save));
+    assert_eq!(names(&shell).0, Some("Recall Preset".into()));
+    shell.send(Event::Undo);
+    let undone = shell.saved.clone().unwrap();
+    assert_eq!(undone.presets, before.presets, "the save undone too");
+    assert_eq!(undone.setup, before.setup);
+}
+
+#[test]
+fn a_layer_s_keys_and_its_velocities_are_steps_of_their_own() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerKeys { low: 40, high: 80 });
+    shell.send(Event::SetLayerVelocities { low: 20, high: 100 });
+    assert_eq!(names(&shell).0, Some("Set Velocities".into()));
+    shell.send(Event::Undo);
+    assert_eq!(names(&shell).0, Some("Set Layer Keys".into()));
 }

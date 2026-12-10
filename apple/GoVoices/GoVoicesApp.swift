@@ -7,6 +7,8 @@ struct GoVoicesApp: App {
     @State private var pairing: Pairing
     /// The Mac's Text Size and Theme.
     @State private var appearance = Appearance.shared
+    /// Whether the app is in front: leaving, what waits to be saved is.
+    @Environment(\.scenePhase) private var phase
 
     init() {
         let pairing = Pairing()
@@ -33,6 +35,12 @@ struct GoVoicesApp: App {
     var body: some Scene {
         WindowGroup(Wording.appName) {
             BrowserScreen(view: core.view, send: core.update)
+                // Changes are written a moment after they're made: what
+                // waits is written now, as the app goes to the background
+                // (where iOS may end it without a word).
+                .onChange(of: phase) { _, phase in
+                    if phase != .active { core.update(.saveNow) }
+                }
                 #if os(iOS)
                 .sheet(isPresented: $pairing.isPresented) {
                     PairingSheet { pairing.isPresented = false }

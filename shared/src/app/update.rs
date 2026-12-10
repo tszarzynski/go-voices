@@ -842,9 +842,7 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     let Some(json) = json else {
         model.stored = Stored::Read;
         let classics = with_classics(model);
-        // The app's own presets added: nothing to undo yet.
-        let setup = settings::setup(model);
-        model.history.start(undo::kept(model, setup));
+        start_history(model);
         return classics.and(render());
     };
     let Some(settings) = Settings::from_json(json) else {
@@ -853,10 +851,8 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     };
     model.stored = Stored::Read;
     let saved_early = settings::restore(model, &settings);
-    let setup = settings::setup(model);
-    model.note_preset_edited(&setup);
-    model.history.start(undo::kept(model, setup));
     let classics = with_classics(model);
+    start_history(model);
     // Presets saved while they loaded, kept now they can be.
     let classics = if saved_early {
         classics.and(settings::save(&settings::snapshot(model)).build())
@@ -868,6 +864,14 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
     classics.and(send(model, &bytes)).and(render())
+}
+
+/// Undo starts from what's kept once the settings are read and the app's
+/// own presets added: neither is a change to undo.
+fn start_history(model: &mut Model) {
+    let setup = settings::setup(model);
+    model.note_preset_edited(&setup);
+    model.history.start(undo::kept(model, setup));
 }
 
 /// Adds the app's own presets not added yet, and keeps them if any were.

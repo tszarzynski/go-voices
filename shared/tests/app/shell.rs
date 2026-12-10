@@ -30,6 +30,9 @@ pub struct Shell {
     pub sent: Vec<(String, Vec<u8>)>,
     /// Each device's UMP turned back into bytes.
     pub wires: BTreeMap<String, Reassembler>,
+    /// Everything transmitted, as `sent`, which tests clear: never
+    /// cleared, for what a keyboard has been sent since it connected.
+    pub log: Vec<(String, Vec<u8>)>,
     /// The last `SaveSettings`.
     pub saved: Option<Settings>,
     /// The tooltips, from `ShowTexts`.
@@ -84,6 +87,7 @@ impl Shell {
             timers: Vec::new(),
             sounds_fast: false,
             saves_late: false,
+            log: Vec::new(),
             undone: 0,
             timed: Vec::new(),
             renders: 0,
@@ -232,6 +236,7 @@ impl Shell {
                 | Effect::OpenBluetoothSettings(_) => {}
             }
         }
+        self.log.extend(sent.iter().cloned());
         self.sent.extend(sent);
     }
 

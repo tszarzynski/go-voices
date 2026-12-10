@@ -28,7 +28,10 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::SavePreset { .. } | Event::Save => Cause::new("Save Preset"),
         Event::RecallPreset(_) => Cause::new("Recall Preset"),
         Event::NewPreset(_) => Cause::new("New Preset"),
-        Event::Unsaved(_) => Cause::new("Change Preset"),
+        Event::Unsaved(_) => Cause::new(match model.pending {
+            Some(Pending::New(_)) => "New Preset",
+            _ => "Recall Preset",
+        }),
         Event::Revert => Cause::new("Revert to Saved"),
         Event::UpdatePreset(_) => Cause::new("Update Preset"),
         Event::RenamePreset { .. } => Cause::new("Rename Preset"),
@@ -38,17 +41,17 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
             Merge::Setting(Some(part), *control),
         ),
         Event::ResetControl(control) => Cause::new(&format!("Reset {}", control.name())),
-        Event::SetKeyControl { control, .. } => Cause::merged(
+        Event::SetKeyControl { wave, control, .. } => Cause::merged(
             &format!("Change {}", control.label()),
-            Merge::Key(part, model.key, *control),
+            Merge::Key(part, model.key, *wave, *control),
         ),
         Event::ResetKeyControl { control, .. } => Cause::new(&format!("Reset {}", control.label())),
         Event::ResetKey(_) => Cause::new("Reset Key"),
         Event::ResetKit => Cause::new("Reset Kit"),
         Event::ResetLayers => Cause::new("Reset Layers"),
         Event::PasteKey(_) => Cause::new("Paste Key"),
-        Event::StepKeyWave { .. } | Event::ChooseKeyWave(_) => {
-            Cause::merged("Change Wave", Merge::Wave(part, model.key))
+        Event::StepKeyWave { wave, .. } => {
+            Cause::merged("Change Wave", Merge::KeyWave(part, model.key, *wave))
         }
         Event::SetLayerControl { control, .. } => Cause::merged(
             &format!("Change {}", control.label()),
@@ -63,7 +66,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
             Cause::merged("Set Layer Keys", Merge::LayerKeys(part, layer))
         }
         Event::SetLayerVelocities { .. } => {
-            Cause::merged("Set Velocities", Merge::LayerKeys(part, layer))
+            Cause::merged("Set Velocities", Merge::Velocities(part, layer))
         }
         Event::ResetLayerKeys => Cause::new("Reset Layer Keys"),
         Event::SetRoute { route, .. } => {
@@ -73,6 +76,11 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::AddRoute => Cause::new("Add Modulation"),
         Event::RemoveRoute(_) => Cause::new("Remove Modulation"),
         Event::PasteLayer(_) => Cause::new("Paste Layer"),
+        // The wave picker sets a kit key's wave while it's open for one.
+        Event::SetWave { .. } if model.key_wave.is_some() => Cause::merged(
+            "Change Wave",
+            Merge::KeyWave(part, model.key, model.key_wave.unwrap_or_default()),
+        ),
         Event::StepWave(_) | Event::SetWave { .. } => {
             Cause::merged("Change Wave", Merge::Wave(part, layer))
         }
@@ -88,10 +96,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
 
 /// What a looper control is called as a step.
 fn loop_cause(event: &LoopEvent) -> Cause {
-    Cause::new(match event {
-        LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => TAKE,
-        LoopEvent::Overdub(_) => "Overdub",
-        LoopEvent::Capture { .. } => "Capture",
+    Cause::new(take_name(event).unwrap_or(match event {
         LoopEvent::NameClip { .. } => "Rename Clip",
         LoopEvent::Mute(_) => "Mute Track",
         LoopEvent::PlayOnce { .. } => "Play Once",
@@ -103,22 +108,36 @@ fn loop_cause(event: &LoopEvent) -> Cause {
         LoopEvent::NameScene { .. } => "Rename Scene",
         LoopEvent::SetQuantise(_) => "Launch Quantise",
         _ => "Change",
-    })
+    }))
 }
 
-/// What a recording is called as a step, when no control names it.
-const TAKE: &str = "Record";
+/// What the notes a looper control starts taking in are called as a step:
+/// a recording's, an overdub's or a capture's. None for any other.
+pub(super) const fn take_name(event: &LoopEvent) -> Option<&'static str> {
+    match event {
+        LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => Some(RECORD),
+        LoopEvent::Overdub(_) => Some("Overdub"),
+        LoopEvent::Capture { .. } => Some("Capture"),
+        _ => None,
+    }
+}
+
+/// What a recording is called as a step, till a control names a take.
+pub(super) const RECORD: &str = "Record";
 
 /// What the looper takes in on the clock, between two things asked of it:
-/// a recording landing, an overdub's notes. Named as what was asked; one
-/// step however many notes come.
+/// a recording landing, an overdub's notes. Named as the control that
+/// started taking them; one step however many notes come.
 pub(super) fn take_cause(model: &Model) -> Cause {
-    let name = if model.cause.name == "Overdub" {
-        "Overdub"
-    } else {
-        TAKE
-    };
-    Cause::merged(name, Merge::Take(model.asked))
+    Cause::merged(model.take, Merge::Take(model.asked))
+}
+
+/// Whether what's kept now, by `cause`, is a step of its own: not while
+/// Undo puts one back, nor a change the keyboard's replies make (a
+/// sound's read making its changes whole) rather than the looper's take.
+pub(super) fn is_step(model: &Model, kept: &Kept) -> bool {
+    let take = matches!(model.cause.merge, Some(Merge::Take(_)));
+    !model.undoing && (!take || model.history.song_changed(&kept.setup.song))
 }
 
 /// What's kept now, to undo to.
@@ -156,27 +175,32 @@ pub(super) fn undo(model: &mut Model, forward: bool) -> Command<Effect, Event> {
 /// Makes the model keep `kept`, sending the keyboard only what differs
 /// from what it was sent, and the looper only the clips that differ.
 fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
-    let before = Sent::of(model);
-    let old = model.parts.clone();
-    let soloed = old.iter().position(|part| part.soloed);
-    // A layer's solo ends on the sound it's on, before that sound goes.
+    // A layer's solo ends on the sound it's on, before that sound goes:
+    // what's sent is compared from there.
     let mut bytes = layers::end_solo(model);
+    let before = Sent::of(model);
+    let mut old = core::mem::take(&mut model.parts);
     settings::apply(model, &kept.setup);
-    for (part, old) in model.parts.iter_mut().zip(&old) {
+    // Parts move only as one's added or taken away.
+    let lined_up = old.len() == model.parts.len();
+    for (part, old) in model.parts.iter_mut().zip(&mut old) {
         if part.sound == old.sound {
             // The same sound on the same part: what was read of it stays,
             // with the edits kept.
-            let mut layers = old.layers.clone();
-            layers.restore(core::mem::take(&mut part.layers.edits));
-            part.layers = layers;
-            let mut kit = old.kit.clone();
-            kit.restore(core::mem::take(&mut part.kit.edits));
-            part.kit = kit;
+            let edits = core::mem::take(&mut part.layers.edits);
+            part.layers = core::mem::take(&mut old.layers);
+            part.layers.restore(edits);
+            let edits = core::mem::take(&mut part.kit.edits);
+            part.kit = core::mem::take(&mut old.kit);
+            part.kit.restore(edits);
         }
     }
-    // Solo isn't kept: it stays where it was.
-    if let Some(part) = soloed.and_then(|index| model.parts.get_mut(index)) {
-        part.soloed = true;
+    // Solo isn't kept: it stays on its part while the parts are where they
+    // were; moved, it ends, rather than land on another.
+    if lined_up {
+        for (part, old) in model.parts.iter_mut().zip(&old) {
+            part.soloed = old.soloed;
+        }
     }
     model.presets = Arc::clone(&kept.presets);
     model.loaded = kept
@@ -253,6 +277,7 @@ impl Sent {
             })
             .collect();
         let mut shared = effect_sources(model);
+        shared.extend(solo(model));
         shared.extend(parts::zones(model));
         shared.extend(parts::others_off(model));
         shared.extend(shared_sources(model, true));
@@ -281,7 +306,7 @@ impl Sent {
                 sound = true;
             }
         }
-        bytes.extend(differing(&before.shared, &self.shared).0);
+        bytes.extend(go_keys::joined(&differing(&before.shared, &self.shared).0));
         (bytes, sound)
     }
 }
@@ -300,7 +325,8 @@ impl PartSent {
         if was.sound != self.sound || back_to_sound || dropped {
             return None;
         }
-        let (mut bytes, _) = differing(&was.settings, &self.settings);
+        let (settings, _) = differing(&was.settings, &self.settings);
+        let mut bytes = go_keys::joined(&settings);
         let part = parts::number(index);
         let layers = changed_bytes(&was.layers, &self.layers);
         let kit = changed_bytes(&was.kit, &self.kit);
