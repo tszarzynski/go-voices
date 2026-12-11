@@ -18,6 +18,10 @@ The user plays and listens; the agent does everything else.
    what to play, what to listen for, and the answer wanted (yes/no, or
    none / a little / strong). Don't say which setting is on when the ear
    could be led. **Wait for "go"** before starting anything timed.
+   **Before writing the steps, trace the sound path** from the key played
+   to what's heard: every switch, depth, level and layer it passes through
+   must be set in the steps (an LFO on Step does nothing without a depth;
+   a layer only sounds at its keys and velocities).
    Looper steps that work: ● only arms a track; recording needs the clock
    playing (Space), then a click on an empty slot of the armed track,
    played into, and a second click on it to end at the next bar.
