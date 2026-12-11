@@ -38,21 +38,13 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
-## In review
-
-- **Undo, one step per drag** (D-26), branch `undo-drag-end`: built,
-  tested, tried in the app with the GO:KEYS (11 Dec: the Reverb send knob,
-  layer 4's key range and the step bars, each dragged twice: two steps
-  each; undone, the sound unchanged). Review findings fixed (a cancelled
-  drag, a click on a band, bars skipped in a quick stroke). Heard on the
-  GO:KEYS with the user (11 Dec): a quick stroke across the 16 bars moved
-  every bar, sounded as drawn, one ⌘Z took it back. A part's keys
-  band not tried. Needs
-  `/code-review` and the user's word to merge.
-
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
+
+- [ ] Undo, one step per drag (D-26, merged 11 Dec): a part's keys band
+      and a layer's velocity range, each dragged twice, are two steps (the
+      knob, key range and step bars were tried).
 
 
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
