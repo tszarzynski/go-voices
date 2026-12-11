@@ -87,10 +87,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   `~/Sites/go-voices-effects`; the reviews of 11 Dec 2026, D-53, D-54):
   1. ~~The settings' own format~~: done (A1–A4, A7).
   2. ~~Keyboard writes~~: done (A5, A6; D-55, invariants 16 and 31).
-  3. ~~Structure~~: done (B1–B7, D-56), but for one: the sub-handlers in
-     `app/update.rs` still list their events twice (the dispatch and their
-     own match, which ends `_ => {}`). The fix, an event enum per area,
-     changes every event the Mac app sends: to decide with the user.
+  3. ~~Structure~~: done (B1–B7, D-56).
   4. ~~Second line~~: clippy's catch-all lint denied where data is
      decided (checked by `just invariants`); snapshots and fixtures frozen.
   5. A process proposal for the user.

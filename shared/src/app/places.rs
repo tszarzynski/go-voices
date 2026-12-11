@@ -62,6 +62,10 @@ impl Place {
 
     /// Its category, if it's one.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "a place's category, if it has one: none for the rest"
+    )]
     pub const fn category(self) -> Option<Category> {
         match self {
             Self::Category { category, .. } => Some(category),
@@ -78,6 +82,10 @@ impl Place {
 
     /// Its tag, if it's one.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "a place's tag, if it has one: none for the rest"
+    )]
     pub const fn tag(self) -> Option<Tag> {
         match self {
             Self::Tag(tag) => Some(tag),

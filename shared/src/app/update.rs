@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! What each event does to the model, and what it sends.
 
 use core::time::Duration;
@@ -17,27 +18,35 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
     commit(model, Vec::new())
 }
 
-/// Changes the parts on the zone map: adds, copies or takes away a part.
-pub(super) fn edit_parts(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    // A solo ends on the part it's on, before parts move.
+/// Adds a part on the zone map. A solo ends on the part it's on first.
+pub(super) fn add_part(model: &mut Model) -> Command<Effect, Event> {
     let mut bytes = layers::end_solo(model);
-    match *event {
-        Event::AddPart if parts::add(model) => {
-            bytes.extend(whole_part(model, model.editing()));
-            // The sound's own effect, if the new part is the first through
-            // one left to the sound: before its keys, for its first notes.
-            bytes.extend(effect_sources(model));
-            bytes.extend(parts::zones(model));
-        }
-        Event::DuplicatePart(part) if parts::duplicate(model, usize::from(part)) => {
-            bytes.extend(whole_part(model, model.editing()));
-            bytes.extend(effect_sources(model));
-            bytes.extend(parts::zones(model));
-        }
-        Event::RemovePart(part) if parts::remove(model, usize::from(part)) => {
-            bytes.extend(everything(model));
-        }
-        _ => {}
+    if parts::add(model) {
+        bytes.extend(whole_part(model, model.editing()));
+        // The sound's own effect, if the new part is the first through
+        // one left to the sound: before its keys, for its first notes.
+        bytes.extend(effect_sources(model));
+        bytes.extend(parts::zones(model));
+    }
+    commit(model, bytes)
+}
+
+/// Copies part `part` as a new one. A solo ends on the part it's on first.
+pub(super) fn duplicate_part(model: &mut Model, part: usize) -> Command<Effect, Event> {
+    let mut bytes = layers::end_solo(model);
+    if parts::duplicate(model, part) {
+        bytes.extend(whole_part(model, model.editing()));
+        bytes.extend(effect_sources(model));
+        bytes.extend(parts::zones(model));
+    }
+    commit(model, bytes)
+}
+
+/// Takes part `part` away. A solo ends on the part it's on first.
+pub(super) fn remove_part(model: &mut Model, part: usize) -> Command<Effect, Event> {
+    let mut bytes = layers::end_solo(model);
+    if parts::remove(model, part) {
+        bytes.extend(everything(model));
     }
     commit(model, bytes)
 }
@@ -611,46 +620,52 @@ fn played(model: &mut Model, id: usize) {
     }
 }
 
-/// Saves, updates, renames or deletes a preset.
-pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, Event> {
+/// Saves what's playing as a new preset, named `name` (or the name Save
+/// new suggests); then carries on with what naming it was for, if anything.
+pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Event> {
     let setup = settings::setup(model);
-    match event {
-        Event::SavePreset { name } => {
-            let id = settings::next_id(&model.presets);
-            // Without a name, the one Save new suggests.
-            let name = match name.trim() {
-                "" => view::preset_name(model),
-                name => name.into(),
-            };
-            model.presets_mut().push(Preset { id, name, setup });
-            model.loaded = Some(id);
-            model.naming = false;
-            // Named to save it before something else: kept, then that.
-            if let Some(pending) = model.pending.take() {
-                return commit(model, Vec::new()).and(carry_on(model, pending));
-            }
-        }
-        Event::UpdatePreset(id) => {
-            if let Some(preset) = model.preset_mut(*id) {
-                preset.setup = setup;
-                model.loaded = Some(*id);
-            }
-        }
-        Event::RenamePreset { id, name } => {
-            let name = name.trim();
-            if let Some(preset) = model.preset_mut(*id)
-                && !name.is_empty()
-            {
-                preset.name = name.into();
-            }
-        }
-        Event::DeletePreset(id) => {
-            model.presets_mut().retain(|p| p.id != *id);
-            if model.loaded == Some(*id) {
-                model.loaded = None;
-            }
-        }
-        _ => return Command::done(),
+    let id = settings::next_id(&model.presets);
+    let name = match name.trim() {
+        "" => view::preset_name(model),
+        name => name.into(),
+    };
+    model.presets_mut().push(Preset { id, name, setup });
+    model.loaded = Some(id);
+    model.naming = false;
+    let kept = commit(model, Vec::new());
+    // Named to save it before something else: kept, then that.
+    match model.pending.take() {
+        Some(pending) => kept.and(carry_on(model, pending)),
+        None => kept,
+    }
+}
+
+/// Keeps what's playing as preset `id`.
+pub(super) fn update_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
+    let setup = settings::setup(model);
+    if let Some(preset) = model.preset_mut(id) {
+        preset.setup = setup;
+        model.loaded = Some(id);
+    }
+    commit(model, Vec::new())
+}
+
+/// Renames preset `id`; an empty name leaves it as it was.
+pub(super) fn rename_preset(model: &mut Model, id: u32, name: &str) -> Command<Effect, Event> {
+    let name = name.trim();
+    if let Some(preset) = model.preset_mut(id)
+        && !name.is_empty()
+    {
+        preset.name = name.into();
+    }
+    commit(model, Vec::new())
+}
+
+/// Deletes preset `id`.
+pub(super) fn delete_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
+    model.presets_mut().retain(|p| p.id != id);
+    if model.loaded == Some(id) {
+        model.loaded = None;
     }
     commit(model, Vec::new())
 }
@@ -660,8 +675,8 @@ pub(super) fn edit_presets(model: &mut Model, event: &Event) -> Command<Effect, 
 pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
     match model.loaded() {
         Some((preset, true)) => {
-            let update = Event::UpdatePreset(preset.id);
-            edit_presets(model, &update)
+            let id = preset.id;
+            update_preset(model, id)
         }
         Some(_) => Command::done(),
         None => {
@@ -914,7 +929,7 @@ fn with_classics(model: &mut Model) -> Command<Effect, Event> {
 
 /// Asks the keyboard for its own playing preferences: its answer shows
 /// them, unless one is set here before it comes.
-fn ask_preferences(model: &mut Model) -> Vec<u8> {
+pub(super) fn ask_preferences(model: &mut Model) -> Vec<u8> {
     model.own_set.clear();
     go_keys::read_preferences()
 }
@@ -926,93 +941,64 @@ pub(super) fn open(model: &mut Model, place: Place) -> Command<Effect, Event> {
     render()
 }
 
-/// Changes what the Edit panel shows (and plays, for a solo). A solo
-/// ends when the panel shows something else.
-pub(super) fn show(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    let bytes = match *event {
-        Event::EditPart(_)
-        | Event::OpenEditor(_)
-        | Event::ToggleEditor
-        | Event::ShowTab(_)
-        | Event::ShowEffectBlock(EffectBlock::Part(_)) => layers::end_solo(model),
-        Event::SoloLayer(layer) => layers::solo(model, layer),
-        // The keyboard's menu may have changed them since.
-        Event::ShowKeyboard(true) => ask_preferences(model),
-        _ => Vec::new(),
-    };
-    match *event {
-        Event::EditPart(part) | Event::OpenEditor(part) => {
-            model.editing = usize::from(part).min(model.parts.len() - 1);
-            model.editor |= matches!(event, Event::OpenEditor(_));
-        }
-        Event::ToggleEditor => {
-            model.editor = !model.editor;
-            layers::ask_again(model);
-        }
-        Event::ShowTab(tab) => {
-            // On the Mac, layers and kits have their own windows.
-            model.tab = if tab == Tab::Layers && model.platform == Platform::Mac {
-                Tab::Part
-            } else {
-                tab
-            };
-            layers::ask_again(model);
-        }
-        Event::ShowKeyboard(open) => model.keyboard_sheet = open,
-        Event::ShowEffects(open) => model.effects_sheet = open,
-        Event::ShowEditorWindow(open) => {
-            model.editor_window = open;
-            layers::ask_again(model);
-        }
-        Event::ShowEffectBlock(block) => {
-            if let EffectBlock::Part(part) = block {
-                model.editing = usize::from(part).min(model.parts.len() - 1);
-            }
-            model.effect_block = block;
-        }
-        // Picking a layer edits it alone.
-        Event::SelectLayer(layer) => {
-            model.layer = layer.min(layer::LAYERS - 1);
-            model.all_layers = false;
-        }
-        Event::EditAllLayers(all) => model.all_layers = all,
-        Event::ShowSection(section) => model.section = section,
-        Event::CopyLayer(layer) => layers::copy(model, layer),
-        Event::SearchWaves(ref query) => {
-            // Closed, or opened from a layer's wave (an empty search while
-            // it was closed); not a search typed and cleared.
-            let opened = model.wave_query.is_none() && query.as_deref() == Some("");
-            if query.is_none() || opened {
-                model.key_wave = None;
-            }
-            model.wave_query.clone_from(query);
-        }
-        _ => {}
-    }
+/// Changes what the Edit panel shows (`change`), with what it plays
+/// first (`play`): a solo ends when the panel shows something else.
+pub(super) fn show(
+    model: &mut Model,
+    play: impl FnOnce(&mut Model) -> Vec<u8>,
+    change: impl FnOnce(&mut Model),
+) -> Command<Effect, Event> {
+    let bytes = play(model);
+    change(model);
     look(model, bytes)
 }
 
-/// Changes the selected layer, and keeps the change.
-pub(super) fn edit_layers(model: &mut Model, event: &Event) -> Command<Effect, Event> {
-    let bytes = match *event {
-        Event::SetLayerControl { control, value } => layers::set(model, control, value),
-        Event::ResetLayerControl(control) => layers::reset(model, control),
-        Event::ResetLayer(layer) => layers::reset_layer(model, layer),
-        Event::ResetSection(section) => layers::reset_section(model, section),
-        Event::PasteLayer(layer) => layers::paste(model, layer),
-        Event::ToggleLayer(layer) => layers::toggle(model, layer),
-        Event::ToggleFollowsModulation(layer) => layers::toggle_follows(model, layer),
-        Event::SetLayerKeys { low, high } => layers::set_keys(model, low, high),
-        Event::ResetLayerKeys => layers::reset_keys(model),
-        Event::SetLayerVelocities { low, high } => layers::set_velocities(model, low, high),
-        Event::StepWave(forward) => layers::step_wave(model, forward),
-        Event::SetWave { group, number } => layers::set_wave(model, group, number),
-        Event::SetRoute { route, part, value } => layers::set_route(model, route, part, value),
-        Event::ResetRoutePart { route, part } => layers::reset_route_part(model, route, part),
-        Event::AddRoute => layers::add_route(model),
-        Event::RemoveRoute(route) => layers::remove_route(model, route),
-        _ => return Command::done(),
+/// Plays nothing.
+pub(super) const fn nothing(_: &mut Model) -> Vec<u8> {
+    Vec::new()
+}
+
+/// Edits part `part`, opening the editor if `open`.
+pub(super) fn edit_part(model: &mut Model, part: usize, open: bool) {
+    model.editing = part.min(model.parts.len() - 1);
+    model.editor |= open;
+}
+
+/// Shows `tab`: on the Mac, layers and kits have their own windows.
+pub(super) fn show_tab(model: &mut Model, tab: Tab) {
+    model.tab = if tab == Tab::Layers && model.platform == Platform::Mac {
+        Tab::Part
+    } else {
+        tab
     };
+    layers::ask_again(model);
+}
+
+/// Shows an effect block; a part's is edited.
+pub(super) fn show_effect_block(model: &mut Model, block: EffectBlock) {
+    if let EffectBlock::Part(part) = block {
+        model.editing = usize::from(part).min(model.parts.len() - 1);
+    }
+    model.effect_block = block;
+}
+
+/// The wave search: closed, or opened from a layer's wave (an empty search
+/// while it was closed), forgets the key's wave; a search typed and
+/// cleared doesn't.
+pub(super) fn search_waves(model: &mut Model, query: Option<String>) {
+    let opened = model.wave_query.is_none() && query.as_deref() == Some("");
+    if query.is_none() || opened {
+        model.key_wave = None;
+    }
+    model.wave_query = query;
+}
+
+/// Plays `edit`'s bytes and keeps the change.
+pub(super) fn edited(
+    model: &mut Model,
+    edit: impl FnOnce(&mut Model) -> Vec<u8>,
+) -> Command<Effect, Event> {
+    let bytes = edit(model);
     commit(model, bytes)
 }
 

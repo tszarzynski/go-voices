@@ -9,6 +9,10 @@ use super::*;
 
 /// What `event` is called as a step, and what a run of it merges as. One
 /// not listed changes nothing kept, or is plainly a "Change".
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a step's name: \"Change\" for the rest"
+)]
 pub(super) fn cause(event: &Event, model: &Model) -> Cause {
     let part = model.editing();
     let layer = model.layer;
@@ -115,6 +119,10 @@ fn is_pattern(model: &Model, unit: Unit, n: u8) -> bool {
 }
 
 /// What a looper control is called as a step.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a step's name: \"Change\" for the rest"
+)]
 fn loop_cause(event: &LoopEvent) -> Cause {
     Cause::new(take_name(event).unwrap_or(match event {
         LoopEvent::NameClip { .. } => "Rename Clip",
@@ -133,6 +141,10 @@ fn loop_cause(event: &LoopEvent) -> Cause {
 
 /// What the notes a looper control starts taking in are called as a step:
 /// a recording's, an overdub's or a capture's. None for any other.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "only these take notes in: none for the rest"
+)]
 pub(super) const fn take_name(event: &LoopEvent) -> Option<&'static str> {
     match event {
         LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => Some(RECORD),

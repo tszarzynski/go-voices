@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! The Crux app: browse the sounds, send the one picked.
 
 #![allow(
@@ -785,6 +786,10 @@ impl Model {
 
     /// A setting's keyboard's own value, for the part being edited; an
     /// effect's setting's, its type's.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "an effect setting's default is its type's; every other is the setting's own, an exhaustive match"
+    )]
     pub(crate) fn default_value(&self, control: Control) -> i16 {
         match control {
             Control::EffectSetting(unit, n) => {
@@ -796,6 +801,10 @@ impl Model {
 
     /// `value`, kept within `control`'s range: an effect's setting's, its
     /// type's.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "an effect setting's range is its type's; every other is the setting's own, an exhaustive match"
+    )]
     pub(crate) fn clamp(&self, control: Control, value: i16) -> i16 {
         match control {
             Control::EffectSetting(unit, n) => self
@@ -1196,9 +1205,9 @@ impl GoVoices {
                 model.channel = channel;
                 commit(model, sound(model, 0))
             }
-            Event::AddPart | Event::RemovePart(_) | Event::DuplicatePart(_) => {
-                edit_parts(model, &event)
-            }
+            Event::AddPart => add_part(model),
+            Event::DuplicatePart(part) => duplicate_part(model, usize::from(part)),
+            Event::RemovePart(part) => remove_part(model, usize::from(part)),
             Event::SetKeys { part, low, high } => set_keys(model, usize::from(part), low, high),
             Event::CopyPartSettings { from, to } => {
                 copy_part_settings(model, usize::from(from), usize::from(to))
@@ -1214,45 +1223,87 @@ impl GoVoices {
             Event::Revert => revert(model),
             Event::Save => save(model),
             Event::NamePreset(naming) => name_preset(model, naming),
-            Event::SavePreset { .. }
-            | Event::UpdatePreset(_)
-            | Event::RenamePreset { .. }
-            | Event::DeletePreset(_) => edit_presets(model, &event),
-            Event::EditPart(_)
-            | Event::ToggleEditor
-            | Event::OpenEditor(_)
-            | Event::ShowKeyboard(_)
-            | Event::ShowEffects(_)
-            | Event::ShowEditorWindow(_)
-            | Event::ShowEffectBlock(_)
-            | Event::ShowTab(_)
-            | Event::SelectLayer(_)
-            | Event::SoloLayer(_)
-            | Event::EditAllLayers(_)
-            | Event::ShowSection(_)
-            | Event::CopyLayer(_)
-            | Event::SearchWaves(_) => show(model, &event),
+            Event::SavePreset { name } => save_preset(model, &name),
+            Event::UpdatePreset(id) => update_preset(model, id),
+            Event::RenamePreset { id, name } => rename_preset(model, id, &name),
+            Event::DeletePreset(id) => delete_preset(model, id),
+            Event::EditPart(part) => show(model, layers::end_solo, |model| {
+                edit_part(model, usize::from(part), false);
+            }),
+            Event::OpenEditor(part) => show(model, layers::end_solo, |model| {
+                edit_part(model, usize::from(part), true);
+            }),
+            Event::ToggleEditor => show(model, layers::end_solo, |model| {
+                model.editor = !model.editor;
+                layers::ask_again(model);
+            }),
+            Event::ShowTab(tab) => show(model, layers::end_solo, |model| show_tab(model, tab)),
+            Event::ShowEffectBlock(block) => {
+                let play = match block {
+                    EffectBlock::Part(_) => layers::end_solo,
+                    EffectBlock::Unit(_) | EffectBlock::Chorus | EffectBlock::Reverb => nothing,
+                };
+                show(model, play, |model| show_effect_block(model, block))
+            }
+            // The keyboard's menu may have changed them since.
+            Event::ShowKeyboard(open) => {
+                let play = if open { ask_preferences } else { nothing };
+                show(model, play, |model| model.keyboard_sheet = open)
+            }
+            Event::ShowEffects(open) => show(model, nothing, |model| model.effects_sheet = open),
+            Event::ShowEditorWindow(open) => show(model, nothing, |model| {
+                model.editor_window = open;
+                layers::ask_again(model);
+            }),
+            Event::SoloLayer(layer) => show(model, |model| layers::solo(model, layer), |_| {}),
+            // Picking a layer edits it alone.
+            Event::SelectLayer(layer) => show(model, nothing, |model| {
+                model.layer = layer.min(layer::LAYERS - 1);
+                model.all_layers = false;
+            }),
+            Event::EditAllLayers(all) => show(model, nothing, |model| model.all_layers = all),
+            Event::ShowSection(section) => show(model, nothing, |model| model.section = section),
+            Event::CopyLayer(layer) => show(model, nothing, |model| layers::copy(model, layer)),
+            Event::SearchWaves(query) => show(model, nothing, |model| search_waves(model, query)),
             Event::SetWave { group, number } if model.key_wave.is_some() => {
                 let wave = model.key_wave.unwrap_or_default();
                 let bytes = kit::set_wave(model, wave, group, number);
                 commit(model, bytes)
             }
-            Event::SetLayerControl { .. }
-            | Event::ResetLayerControl(_)
-            | Event::ResetLayer(_)
-            | Event::ResetSection(_)
-            | Event::PasteLayer(_)
-            | Event::ToggleLayer(_)
-            | Event::ToggleFollowsModulation(_)
-            | Event::SetLayerKeys { .. }
-            | Event::ResetLayerKeys
-            | Event::SetLayerVelocities { .. }
-            | Event::StepWave(_)
-            | Event::SetWave { .. }
-            | Event::SetRoute { .. }
-            | Event::ResetRoutePart { .. }
-            | Event::AddRoute
-            | Event::RemoveRoute(_) => edit_layers(model, &event),
+            Event::SetLayerControl { control, value } => {
+                edited(model, |model| layers::set(model, control, value))
+            }
+            Event::ResetLayerControl(control) => {
+                edited(model, |model| layers::reset(model, control))
+            }
+            Event::ResetLayer(layer) => edited(model, |model| layers::reset_layer(model, layer)),
+            Event::ResetSection(section) => {
+                edited(model, |model| layers::reset_section(model, section))
+            }
+            Event::PasteLayer(layer) => edited(model, |model| layers::paste(model, layer)),
+            Event::ToggleLayer(layer) => edited(model, |model| layers::toggle(model, layer)),
+            Event::ToggleFollowsModulation(layer) => {
+                edited(model, |model| layers::toggle_follows(model, layer))
+            }
+            Event::SetLayerKeys { low, high } => {
+                edited(model, |model| layers::set_keys(model, low, high))
+            }
+            Event::ResetLayerKeys => edited(model, layers::reset_keys),
+            Event::SetLayerVelocities { low, high } => {
+                edited(model, |model| layers::set_velocities(model, low, high))
+            }
+            Event::StepWave(forward) => edited(model, |model| layers::step_wave(model, forward)),
+            Event::SetWave { group, number } => {
+                edited(model, |model| layers::set_wave(model, group, number))
+            }
+            Event::SetRoute { route, part, value } => {
+                edited(model, |model| layers::set_route(model, route, part, value))
+            }
+            Event::ResetRoutePart { route, part } => {
+                edited(model, |model| layers::reset_route_part(model, route, part))
+            }
+            Event::AddRoute => edited(model, layers::add_route),
+            Event::RemoveRoute(route) => edited(model, |model| layers::remove_route(model, route)),
             Event::SelectKey(key) => {
                 kit::show(model, key);
                 render()
