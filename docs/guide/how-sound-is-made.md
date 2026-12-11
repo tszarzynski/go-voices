@@ -1,6 +1,6 @@
 # How the sound is made
 
-When you play a key, the GO:KEYS passes the note through several stages before you hear it. This page follows a note from the key to the speakers, in the app's words. At each stage it says what can keep a sound silent. The other pages say how to change each thing.
+When you play a key, the GO:KEYS passes the note through several stages before you hear it. This page follows a note from the key to the speakers and says, at each stage, what can keep it silent.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "sound-path.svg"
@@ -14,15 +14,13 @@ The [arrangement](arrangement.md) holds up to seven parts, each with its own sou
 --8<-- "which-parts.svg"
 </div>
 
-- **Keys:** a part plays only the keys of its lane. Parts side by side split the keyboard; parts that overlap play together.
-- **Mute and solo:** a muted part is silent. While a part is soloed, it's the only one heard, even if it's muted.
-- **MIDI only:** the plug on a lane takes the part off the keys. Only MIDI on its channel plays it. The keys always play at least one part: with none left on them, the keyboard plays part 1 anyway.
-- **Level:** each part's level, on the [Part tab](edit-panel.md#part), scales everything it plays.
-- **Voices:** each part uses its own share of the keyboard's voices, so many layered parts can run out of notes on big chords.
+A part plays only the keys of its lane, so parts side by side split the keyboard and parts that overlap play together. A muted part is silent. While a part is soloed, only that part is heard, even if it's muted. The plug on a lane (**MIDI only**) takes the part off the keys, and then only MIDI on its channel plays it. The keys always play at least one part: with none left on them, the keyboard plays part 1 anyway.
+
+Each part's **Level**, on the [Part tab](edit-panel.md#part), scales everything it plays. Each part also uses its own share of the keyboard's voices, so many layered parts can run out of notes on big chords.
 
 ## Layers
 
-A part plays one sound, and a sound has up to four layers (Roland calls them TONE 1–4). Each layer is a sound of its own: the sound you hear is the layers that play, together.
+A part plays one sound, and a sound has up to four layers (Roland calls them TONE 1–4). Each layer has its own wave and settings, and you hear the layers that play mixed together.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "layers.svg"
@@ -60,11 +58,10 @@ The LFOs, the red pad and the sound's other routes move a layer's settings while
 --8<-- "modulation.svg"
 </div>
 
-- **LFO 1 and LFO 2:** a repeating wave, at its **Rate**, moving the pitch, filter, amp or pan, as far as each depth in its **Moves** card.
-- **Step LFO:** 16 steps you draw. An LFO plays them when its **Wave** is **Step**, and moves as far as that LFO's depths.
-- **Red pad:** the sound's **Target 1–4**, each moved by its **Amount**. The pad builds up while you hold it, wherever you touch, and falls back within half a second.
-- **Other routes:** a source, such as velocity or a controller, moving up to four targets. Each layer follows a route **On**, the other way round (**Reverse**), or not at all (**Off**).
-- The GO:KEYS keys don't send aftertouch, so a route from it does nothing.
+- **LFO 1 and LFO 2** each repeat a wave at their **Rate**, and move the pitch, filter, amp or pan as far as the depths in their **Moves** card.
+- The **Step LFO** is 16 steps you draw. An LFO plays them when its **Wave** is **Step**, and they move as far as that LFO's depths.
+- The **red pad** moves the sound's **Target 1–4**, each by its **Amount**. It builds up while you hold it, wherever you touch, and falls back within half a second.
+- The sound's **other routes** each take a source, such as velocity or a controller, to up to four targets. Each layer follows a route **On**, the other way round (**Reverse**), or not at all (**Off**). The GO:KEYS keys don't send aftertouch, so a route from aftertouch does nothing.
 
 See [Modulation](layers-editor.md#modulation) in the Layers Editor.
 
@@ -96,15 +93,15 @@ See [Effects](effects.md).
 
 ## No sound?
 
-Follow the note, in order:
+Check these in order, following the note:
 
-1. **The part's keys:** is its lane over the key you play?
-2. **Mute, solo, MIDI only:** is the part muted, another part soloed, or the part's plug on?
-3. **The part's level:** above 0?
-4. **The layers:** is at least one on? With Velocity layers On, is your playing within a layer's Softest to Hardest, and the key within its Lowest to Highest?
-5. **Inside the layer:** its Level, the amp envelope's Sustain, Delayed start.
-6. **The wave:** is it one the GO:KEYS has? Missing ones are silent.
-7. **Something should move but doesn't:** is the depth or amount above 0? Is the layer's route On?
-8. **An effect isn't heard:** is it switched on? Effect 3 may have been switched off on the keyboard. A chorus needs the layers to send some.
+1. Is the part's lane over the key you play?
+2. Is the part muted, is another part soloed, or is the part's plug (MIDI only) on?
+3. Is the part's level above 0?
+4. Is at least one layer on? With Velocity layers On, is your playing within a layer's Softest to Hardest, and the key within its Lowest to Highest?
+5. In the layer, check its Level, the amp envelope's Sustain and Delayed start.
+6. Does the GO:KEYS have the layer's wave? Layers on missing waves are silent.
+7. If something should move but doesn't: is its depth or amount above 0, and is the layer's route On?
+8. If an effect isn't heard: is it switched on? Effect 3 can be switched off on the keyboard itself, and a chorus needs the layers to send some.
 
-More of what was found on the keyboard is in [What we found about the GO:KEYS](../hardware.md).
+[What we found about the GO:KEYS](../hardware.md) has more of how the keyboard behaves.
