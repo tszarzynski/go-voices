@@ -22,6 +22,10 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | Recording a loop needs the clock playing: my steps said only "click ●" (which arms) | | `/device-check`: steps for the Looper written there |
 | 2026-12-11 | Leave the preset (don't undo the test setup after a check) | | `/device-check`: ask before putting the setup back |
 | 2026-12-11 | A question needs the context to decide it, not only technical details (asked whether to remove `tools/loop-test` by explaining ALSA and midir, not what the tool was for) | | CLAUDE.md, "Asking": why it exists, what it's used for, what each answer leads to |
+| 2026-12-11 | Ask what behaviour the user wants before building a to-do: I took "go ahead" on the knob-drag Undo item as settling which drags end a step, though that's something the user sees | | Nothing yet |
+| 2026-12-11 | The question about drags was unclear: a human has limited memory and needs context; describe the current and the new flow, with pros and cons | yes (twice, with 10 Dec's "context to decide") | CLAUDE.md "Asking": the flow now and each option's, pros and cons, user's words |
+| 2026-12-11 | Always ask questions first: I started building option A while the user's own question (throttling) was still open | yes (twice, with "ask what behaviour" above) | CLAUDE.md "Asking": every open question answered before any code |
+| 2026-12-11 | Never take over the laptop (pointer, keys, the app in front) without warning the user and getting their yes; I dragged a knob unasked | | CLAUDE.md rule; `/ui-shot` step 4; `restart-app-myself` memory |
 
 ## Retros
 

@@ -14,7 +14,10 @@ description: Drive the running Go:Voices Mac app (click, type, drag, menus) and 
 3. `target/ui-tools/wins` gives each window's id and frame (screen points).
    `screencapture -x -o -l <id> out.png` captures one window at twice the
    points; scale coordinates back before clicking.
-4. **Leave the user their laptop.** The pointer is theirs: act with
+4. **Leave the user their laptop.** Never take it unasked: before
+   anything that moves the pointer, types, or brings the app to the front
+   (`click`, `drag`, `scroll`, `type`, `open`, `just apple run`), say what
+   and for how long, and wait for the user's yes, each time. The pointer is theirs: act with
    `ax press`, `ax set` and `ax menu` first, which don't touch it; `click`,
    `drag`, `scroll` and `type` only for what AX can't reach (they borrow the
    pointer or the keyboard focus, then put the pointer back). Read state

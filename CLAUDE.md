@@ -64,13 +64,13 @@ core: the simulated keyboard, the random runs, the invariants) earns more
 room; one checked only by review (the UI's look) gets less. The user widens
 the first column as the agent proves reliable in an area, at a retro.
 
-**Asking.** One question at a time that a decision really hangs on, with the
-context to decide it, not only the technical details: why the thing exists,
-what it's used for, what each answer costs or leads to; a recommendation, and
-a default taken if the user doesn't say. Stop and ask, rather than guess, when: confidence is
-low; the request is ambiguous; the work falls outside the request; an
-invariant or a decision in `decisions.md` is in the way (say which, and why,
-and let the user decide; never work round it).
+**Asking.** One question at a time, standing on its own (the user doesn't
+hold the context): what it's about; the flow now, step by step; each option's
+flow, its pros and cons; a recommendation and a default if the user doesn't
+say. Words the user sees, not code. **Questions first:** no code while one is
+open, the user's own included. Ask, rather than guess, when: confidence is low;
+the request is ambiguous; the work falls outside the request; an invariant
+or a decision in `decisions.md` is in the way (say which; never work round it).
 
 ## Definition of done
 
@@ -104,8 +104,10 @@ without you* (anything from the first two columns above), *Needs you*.
   shell sees (`Event`, `LoopEvent`, `ViewModel` and view types, effect
   operations). Say when you skipped it. Before the user looks at anything,
   `just apple run` (a plain `just apple build` doesn't update their copy).
-- **Quit and reopen the app yourself** (`osascript … quit`, then `pkill`,
-  then `open`/`just apple run`); never ask the user to.
+- **Quit and reopen the app yourself;** never ask the user to. **But never
+  take over the laptop unasked:** pointer, keys or focus (`click`, `drag`,
+  `scroll`, `type`, the app brought to the front): say what and for how long,
+  and wait for the user's yes, each time.
 - **Words, symbols and repeated UI have one home:** core labels in
   `shared/src/words.rs`; app words in `Wording.swift`; symbols in `Symbol`;
   UI written twice becomes a component. Sweep the whole app, not just the
@@ -116,12 +118,10 @@ without you* (anything from the first two columns above), *Needs you*.
   changed. Never push or tag without being asked (the settings make Claude
   Code ask the user first). Release notes are `docs/releases/vX.Y.Z.md`,
   written from `CHANGELOG.md` (`/release`).
-- **Keyboard tests with the user:** one ~20 s step per message, exact
-  instructions, and wait for them to say go.
+- **Keyboard tests with the user:** one exact ~20 s step a message; wait for go.
 - **The Looper is behind a feature switch** (About › Experimental, off by
   default): keep it and the P-6 out of the published docs and of Help shown
-  while it's off.
-- Blume is gone: don't use it.
+  while it's off. Blume is gone: don't use it.
 - **Every correction the user gives goes in `retros.md`'s log at once;** one
   given twice becomes a check or an invariant.
 - **Keep the context small:** a wide search across many files goes to a
