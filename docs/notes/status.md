@@ -41,7 +41,9 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 ## In review
 
 - **Undo, one step per drag** (D-26), branch `undo-drag-end`: built,
-  tested, tried in the app (two drags of the Reverb send, two steps). Needs
+  tested, tried in the app with the GO:KEYS (11 Dec: the Reverb send knob,
+  layer 4's key range and the step bars, each dragged twice: two steps
+  each; undone, the sound unchanged). A part's keys band not tried. Needs
   `/code-review` and the user's word to merge.
 
 ## To check on the GO:KEYS
