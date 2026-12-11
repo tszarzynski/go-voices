@@ -4,7 +4,7 @@ What Go:Voices relies on, and what we tried that didn't work. Most addresses com
 
 ## How the app talks to the keyboard
 
-Every message comes from the app's core, which decides what to send and when. crux-midi sends them one at a time, at most one every 10 ms per keyboard: faster bursts over Bluetooth lost messages, and one every 10 ms lost none, even across 15.5 KB. While a write waits its turn, a newer write to the same address takes its place, so a knob turned quickly sends only its latest value. Only Stop Sound skips the queue and goes at once. The shell passes the packets on; its one decision is how often a dragged control reports its value (below).
+Every message comes from the app's core, which decides what to send and when. crux-midi sends them one at a time, at most one every 10 ms per keyboard: faster bursts over Bluetooth lost messages, and one every 10 ms lost none, even across 15.5 KB. While a write waits its turn, a newer write to the same address takes its place, so a knob turned quickly sends only its latest value. Only Stop Sound skips the queue and goes at once. The shell passes the packets on.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "midi-path.svg"

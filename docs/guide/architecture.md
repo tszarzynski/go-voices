@@ -30,7 +30,7 @@ A shell for another platform attaches to the same core, through the same bridge,
 
 - find and open MIDI devices, and pass packets both ways;
 - run timers;
-- send a dragged control's value at most every 40 ms (the Mac shell's `Throttle`), so a drag doesn't flood Bluetooth;
+- limit how often a fast control, such as a knob, reports while it's dragged (the Mac shell's `Throttle`: every 40 ms);
 - load and save the settings;
 - draw the view the core hands it, and send the core what the user does.
 
