@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Writes the presets that make the JUNO-DS's gapped kits whole on the
 GO:KEYS: each silent key (on a wave past the 1,045 the GO:KEYS has) given
-the nearest wave it has. Into `shared/data/classics.json`, replacing any
-preset of the same name; the rest are left as they are.
+the nearest wave it has. Into `shared/data/classics.json` (format 2): each
+preset's kit bytes, and the settings below, in the preset of that name
+already there; the rest are left as they are. A new preset is added in the
+app first, so the file has its every value.
 
     python3 tools/kits/repair.py tools/probes/drum-dumps-20261205-221239.json
 
@@ -36,16 +38,17 @@ def lofi(tone):
             "amp_times": [times[0], round(times[1] * 0.7), round(times[2] * 0.7), times[3]]}
 
 
-# Settings of a preset's part, and the keyboard's (its effects), as the
-# app keeps them: Effect 1 as Lo-fi compress (Roland's MFX type 57).
+# Settings of the keyboard's (its effects), as format 2 keeps them: Effect 1
+# as Lo-fi compress (Roland's MFX type 57), its settings by Roland's slot.
+EFFECT_1 = {"unit": "effect-1"}
 SETTINGS = {
-    "Lo-fi Kit": ([], [
-        {"control": {"EffectType": "One"}, "value": 57},
-        {"control": {"EffectSetting": ["One", 0]}, "value": 3},   # pre-filter 4
-        {"control": {"EffectSetting": ["One", 1]}, "value": 3},   # Lo-fi 4
-        {"control": {"EffectSetting": ["One", 2]}, "value": 1},   # low pass after
-        {"control": {"EffectSetting": ["One", 3]}, "value": 11},  # its cutoff
-    ]),
+    "Lo-fi Kit": [
+        ({"effect-type": EFFECT_1}, 57),
+        ({"effect-setting": {**EFFECT_1, "slot": 0}}, 3),   # pre-filter 4
+        ({"effect-setting": {**EFFECT_1, "slot": 1}}, 3),   # Lo-fi 4
+        ({"effect-setting": {**EFFECT_1, "slot": 2}}, 1),   # low pass after
+        ({"effect-setting": {**EFFECT_1, "slot": 3}}, 11),  # its cutoff
+    ],
 }
 
 # Each kit's silent keys and the wave each is given (TR808, TR909 … by name).
@@ -220,10 +223,27 @@ def built(tone, key, recipe, named):
             for index in sorted(keep)]
 
 
+def layout(value, depth=0):
+    """As the file is laid out: indented by one, each kept value and kit
+    byte on a line of its own."""
+    pad, inner = " " * depth, " " * (depth + 1)
+    if isinstance(value, dict) and ("setting" in value or "block" in value):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, dict) and value:
+        items = [f"{inner}{json.dumps(k)}: {layout(v, depth + 1)}" for k, v in value.items()]
+        return "{\n" + ",\n".join(items) + "\n" + pad + "}"
+    if isinstance(value, list) and value:
+        items = [inner + layout(v, depth + 1) for v in value]
+        return "[\n" + ",\n".join(items) + "\n" + pad + "]"
+    return json.dumps(value, ensure_ascii=False)
+
+
 def main():
     dumps = json.loads(Path(sys.argv[1]).read_text())
     named = waves()
-    presets = json.loads(CLASSICS.read_text())
+    classics = json.loads(CLASSICS.read_text())
+    assert classics["format"] == "2", "classics.json isn't format 2"
+    by_name = {preset["name"]: preset for preset in classics["presets"]}
     for name, (address, repairs) in REPAIRS.items():
         keys = dumps[address]["keys"]
         kit = []
@@ -244,17 +264,21 @@ def main():
                     kit += [e for e in built(tone, key, {"waves": None, **lofi(tone)}, named)
                             if (e["block"], e["index"]) not in ours]
         kit.sort(key=lambda edit: (edit["block"], edit["index"]))  # as the app keeps them
-        part_edits, system_edits = SETTINGS.get(name, ([], []))
-        preset = {
-            "name": name,
-            "parts": [{"sound": address.replace("/", "."), "low": 0, "high": 127,
-                       "edits": part_edits, "layers": [], "kit": kit, "muted": False}],
-            "system_edits": system_edits,
-            "effect_types": "roland",  # effect types as Roland's numbers
-        }
-        presets = [p for p in presets if p["name"] != name] + [preset]
+        preset = by_name.get(name)
+        if preset is None:
+            sys.exit(f"{name}: not in classics.json; add it in the app first")
+        part = preset["setup"]["parts"][0]
+        if part["sound"] != address.replace("/", "."):
+            sys.exit(f"{name}: plays {part['sound']}, not {address}")
+        part["kit"] = [{**edit, "block": {"key": edit["block"]}} for edit in kit]
+        keyboard = preset["setup"]["keyboard"]
+        for setting, value in SETTINGS.get(name, []):
+            found = [kept for kept in keyboard if kept["setting"] == setting]
+            if not found:
+                sys.exit(f"{name}: no {setting} kept")
+            found[0]["value"] = value
         print(f"{name}: {len(repairs)} keys, {len(kit)} bytes")
-    CLASSICS.write_text(json.dumps(presets, indent=1, ensure_ascii=False) + "\n")
+    CLASSICS.write_text(layout(classics) + "\n")
 
 
 if __name__ == "__main__":
