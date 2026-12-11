@@ -29,6 +29,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | "The LFO is not connected to anything": my check step set an LFO to Step without a depth, so nothing could be heard | yes (twice, with the Looper's "click ●" steps) | `/device-check` step 3: trace the sound path before writing the steps |
 | 2026-12-11 | Text users read (docs, READMEs, Help) always goes through the humaniser; I ran it only when asked | | CLAUDE.md, Definition of done item 4; `/feature` and `/release` name it |
 | 2026-12-11 | Presets kept an effect's type by its place in the app's list, guarded only by a code comment: reorder the list and every saved preset plays another effect ("extremely bad programming") | | Presets keep Roland's type number (D-53); a review of the app for other saved positions |
+| 2026-12-11 | My fix plan's step 3 (serde renames on the app's own types) was "a workaround, not a solution": guards and pinned names are a second line; fix the design, look for how Rust does it and for crates first | yes (the same day: guards in place of design) | The saved format kept apart from the app's types (D-54); a type for 7-bit bytes and the core refusing writes (D-55); declared cases, not catch-alls (D-56); a process proposal to the user |
 
 ## Retros
 
