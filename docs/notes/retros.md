@@ -36,4 +36,25 @@ changelog and git:
 Then: what slowed us, what went wrong, what to change. Each change is a
 rule, a check or a skill added, or one removed that isn't earning its cost.
 
-*None yet: the first is after 1.2.0.*
+### 1.2.0 (11 December 2026)
+
+- **Corrections repeated:** 2 of 8 (drive the app yourself; skip the Mac
+  build when it can't matter), both already rules.
+- **Bugs found after merge:** about 3 in `main` (parts not silenced, ⌘Z
+  taken by fields, overlay scroll bars reverted); most fixes came from
+  reviews before merge. Not counted exactly: from now on, a fix to work
+  in `main` says so in its commit.
+- **Questions per feature:** not recorded; counted from now on.
+- **Time to release:** 3 days (8 to 11 Dec), 171 commits.
+
+What slowed us, in the user's words: "the ui driving slowed us the most,
+you move the cursor very slowly and it is blocking me from using my
+laptop"; also "unnecessary builds and slow pipeline", mostly addressed
+already (Mac build only when it can matter, faster tests, dependency
+opt-level). What went wrong: "nothing went wrong". "Who decides what":
+no change.
+
+Changed: `/ui-shot` acts through AX first (`ax press`, the new `ax set`,
+`ax menu`), which leaves the pointer alone; the pointer helpers put the
+user's pointer back; state is read with `ax tree`, screenshots only for
+what needs eyes.

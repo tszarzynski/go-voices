@@ -1,4 +1,4 @@
-// ax size <title-prefix> W H [X Y] | ax tree <title-prefix> [depth] | ax press <title-prefix> <label> [n]
+// ax set <title-prefix> <label> <value> | ax size <title-prefix> W H [X Y] | ax tree <title-prefix> [depth] | ax press <title-prefix> <label> [n]
 import AppKit
 import ApplicationServices
 let args = CommandLine.arguments
@@ -61,6 +61,15 @@ case "press":
     let e = found[nth]
     let r = AXUIElementPerformAction(e, kAXPressAction as CFString)
     print("pressed", str(e, kAXRoleAttribute), label(e), r.rawValue)
+case "set":
+    // set <win> <label> <value>: a field's text or a slider's number, without the pointer
+    var found: [AXUIElement] = []
+    func walk(_ e: AXUIElement) { if label(e).contains(args[3]) { found.append(e) }; kids(e).forEach(walk) }
+    walk(win)
+    guard let e = found.first else { print("not found: \(args[3])"); exit(1) }
+    let v: CFTypeRef = Double(args[4]).map { $0 as NSNumber } ?? args[4] as NSString
+    let r = AXUIElementSetAttributeValue(e, kAXValueAttribute as CFString, v)
+    print("set", str(e, kAXRoleAttribute), label(e), r.rawValue)
 case "act":
     // act <win> <label> <AXAction> [times]
     var found: [AXUIElement] = []

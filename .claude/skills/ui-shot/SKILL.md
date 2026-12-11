@@ -14,9 +14,13 @@ description: Drive the running Go:Voices Mac app (click, type, drag, menus) and 
 3. `target/ui-tools/wins` gives each window's id and frame (screen points).
    `screencapture -x -o -l <id> out.png` captures one window at twice the
    points; scale coordinates back before clicking.
-4. Act with `click`, `drag`, `scroll`, `type`, `ax press`/`ax menu`
-   (usage in `tools/ui/README.md`). Look at the screenshot after each step.
-   Prime a list with one click before the click that matters.
+4. **Leave the user their laptop.** The pointer is theirs: act with
+   `ax press`, `ax set` and `ax menu` first, which don't touch it; `click`,
+   `drag`, `scroll` and `type` only for what AX can't reach (they borrow the
+   pointer or the keyboard focus, then put the pointer back). Read state
+   with `ax tree` rather than a screenshot after every step; screenshot
+   only what needs eyes. Chain steps in one command. Prime a list with one
+   click before the click that matters. Usage: `tools/ui/README.md`.
 5. Docs images: crop with `sips` or `tools/ui/crops.py`. Images follow the
    docs rules: no Looper or P-6 on published pages while it's behind its
    switch; menus are see-through, so take them over a plain background.

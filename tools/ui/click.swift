@@ -7,6 +7,7 @@ let right = a.count > 3 && a[3] == "r"
 let n = a.count > 3 && !right ? Int(a[3])! : 1
 let (down, up, button): (CGEventType, CGEventType, CGMouseButton) =
     right ? (.rightMouseDown, .rightMouseUp, .right) : (.leftMouseDown, .leftMouseUp, .left)
+let home = CGEvent(source: nil)?.location // the user's cursor, put back after
 let src = CGEventSource(stateID: .hidSystemState)
 CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap)
 usleep(80_000)
@@ -18,3 +19,4 @@ for i in 1...n {
     u.setIntegerValueField(.mouseEventClickState, value: Int64(i)); u.post(tap: .cghidEventTap)
     usleep(60_000)
 }
+if let home { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: home, mouseButton: .left)?.post(tap: .cghidEventTap) }
