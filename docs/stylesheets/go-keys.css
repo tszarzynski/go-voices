@@ -232,7 +232,13 @@
    so the gap holds between rows too when they wrap on a phone. */
 .gv-hero__buttons > p { display: contents; }
 .gv-hero__shot { width: 100%; }
-.gv-hero__video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 1.6rem 0; border: 0; border-radius: 4px; background: #000; }
+/* The hero's picture plays the video when clicked (javascripts/video.js). */
+.gv-video { position: relative; display: block; }
+.gv-video .gv-hero__shot { display: block; }
+.gv-video__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.2rem 0.7rem 0.95rem; border-radius: 4px; background: var(--gv-red); color: #fff; font-weight: 600; font-size: 0.85rem; transition: transform 0.15s; }
+.gv-video__play svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+.gv-video:hover .gv-video__play, .gv-video:focus-visible .gv-video__play { transform: translate(-50%, -50%) scale(1.06); }
+.gv-video__frame { display: block; width: 100%; border: 0; border-radius: 4px; background: #000; }
 
 /* Feature tiles: a panel each, its picture set into it on the inset
    grey and held back a little, so the title reads first. Three across,

@@ -18,13 +18,12 @@ hide:
 [Source on GitHub](https://github.com/tszarzynski/go-voices){ .md-button }
 </div>
 
-![Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it](images/go-voices-mac.png){ .gv-hero__shot }
+<a class="gv-video" href="https://youtu.be/HaONUq2P1Rg" data-video="HaONUq2P1Rg" aria-label="Play the 30-second video: browsing sounds, seven parts, the Layers Editor, drum kits and effects"><img class="gv-hero__shot" src="images/go-voices-mac.png" alt="Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it"><span class="gv-video__play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch (0:30)</span></a>
 
 </div>
 
 The keyboard's panel reaches only a fraction of what's inside it: over MIDI it can play its JUNO-DS patches, the full GM2 set and 33 drum kits. Go:Voices lets you browse and search them all. Pick one and the keyboard switches to it over Bluetooth MIDI.
 
-<iframe class="gv-hero__video" src="https://www.youtube-nocookie.com/embed/HaONUq2P1Rg?rel=0" title="Go:Voices in 30 seconds: browsing sounds, seven parts, the Layers Editor, drum kits and effects" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
 
 ## What you can do
 

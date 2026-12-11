@@ -38,6 +38,7 @@ theme:
 
 extra_javascript:
   - javascripts/search-key.js
+  - javascripts/video.js
 extra_css:
   - stylesheets/go-keys.css
 
