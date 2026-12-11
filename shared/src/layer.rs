@@ -1022,7 +1022,7 @@ impl LayerControl {
         use Choices::Named;
         match self {
             Self::Switch | Self::FxmSwitch | Self::Lfo1KeyTrigger | Self::Lfo2KeyTrigger => {
-                Named(&[words::OFF, words::ON])
+                Choices::Switch(&[words::OFF, words::ON])
             }
             Self::FilterType => Named(&[
                 words::OFF,
@@ -1034,7 +1034,7 @@ impl LayerControl {
                 "Low pass 3",
             ]),
             Self::Lfo1Wave | Self::Lfo2Wave => Named(&LFO_WAVES),
-            Self::FollowsModulation => Named(&["Ignores", "Follows"]),
+            Self::FollowsModulation => Choices::Switch(&["Ignores", "Follows"]),
             Self::Lfo1FadeMode | Self::Lfo2FadeMode => Named(&[
                 "In on note",
                 "Out on note",
@@ -1046,7 +1046,7 @@ impl LayerControl {
             // Roland's depths, 1–3: no names that would add a meaning.
             Self::StretchTune => Named(&[words::OFF, "1", "2", "3"]),
             Self::EnvMode => Named(&["Dies away", "Sustains"]),
-            Self::LegatoRetrigger => Named(&[words::OFF, words::ON]),
+            Self::LegatoRetrigger => Choices::Switch(&[words::OFF, words::ON]),
             Self::PortamentoMode => Named(&["Always", words::LEGATO]),
             Self::PortamentoType => Named(&[words::RATE, words::TIME]),
             Self::PortamentoStart => Named(&[words::PITCH, "Note"]),

@@ -146,6 +146,8 @@ pub enum Choices {
     Named(&'static [&'static str]),
     /// Each value with its name.
     Valued(&'static [(i16, &'static str)]),
+    /// A switch: off (0) then on (1), so named; shown as a toggle.
+    Switch(&'static [&'static str; 2]),
     /// So many, the `n`th's value and name read from a table.
     Listed(usize, fn(usize) -> (i16, &'static str)),
 }
@@ -159,7 +161,14 @@ impl Choices {
             Self::Named(names) => names.len(),
             Self::Valued(pairs) => pairs.len(),
             Self::Listed(len, _) => len,
+            Self::Switch(names) => names.len(),
         }
+    }
+
+    /// A switch, off or on.
+    #[must_use]
+    pub const fn is_switch(self) -> bool {
+        matches!(self, Self::Switch(_))
     }
 
     /// None: a knob.
@@ -173,6 +182,7 @@ impl Choices {
         match self {
             Self::None => (0, ""),
             Self::Named(names) => (i16::try_from(n).unwrap_or_default(), names[n]),
+            Self::Switch(names) => (i16::try_from(n).unwrap_or_default(), names[n]),
             Self::Valued(pairs) => pairs[n],
             Self::Listed(_, at) => at(n),
         }

@@ -396,7 +396,11 @@ fn the_type_menu_lists_the_types_in_groups() {
             groups.push(&choice.group);
         }
     }
-    assert_eq!(groups, mfx::GROUPS, "each group in one run, in order");
+    assert_eq!(
+        groups,
+        mfx::TypeGroup::ALL.map(mfx::TypeGroup::title),
+        "each group in one run, in order"
+    );
     assert_eq!(choices.len(), mfx::TYPES.len() + 1);
     let distortion = choices.iter().find(|c| c.label == "Distortion").unwrap();
     assert_eq!(distortion.value, 36, "Roland's DISTORTION");

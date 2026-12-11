@@ -110,7 +110,7 @@ fn is_pattern(model: &Model, unit: Unit, n: u8) -> bool {
     model.effect(unit).is_some_and(|kind| {
         kind.settings
             .get(usize::from(n))
-            .is_some_and(|param| kind.section(param) == crate::words::PATTERN)
+            .is_some_and(|param| kind.section(param) == crate::mfx::Card::Pattern)
     })
 }
 

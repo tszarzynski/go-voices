@@ -547,7 +547,7 @@ impl KeyControl {
         use Choices::Named;
         match self {
             Self::AssignType => Named(&["Multi", "Single"]),
-            Self::OneShot | Self::WaveSwitch => Named(&[words::OFF, words::ON]),
+            Self::OneShot | Self::WaveSwitch => Choices::Switch(&[words::OFF, words::ON]),
             Self::EnvMode => Named(&["Dies away", "Sustains"]),
             Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM]),
             Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),

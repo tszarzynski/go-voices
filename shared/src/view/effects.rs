@@ -14,9 +14,6 @@ use crate::words;
 const ROUTE: Control = Control::Effect;
 const SENDS: [Control; 2] = [Control::ReverbSend, Control::ChorusSend];
 
-/// The card an effect's level, balance and sends are in.
-const OUTPUT: &str = words::OUTPUT;
-
 /// Effect 3's line on its block: the keyboard's own Func + red pads
 /// change it.
 const KEYS: &str = "Set on the keyboard";
@@ -331,8 +328,10 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         Vec::from([control_view(model, Control::EffectType(unit))]),
     );
     let sections = kind.map(EffectType::sections).unwrap_or_default();
-    let mut cards: Vec<GroupView> = iter::once(type_card)
-        .chain(sections.into_iter().map(|(title, members)| {
+    // Each card with its section, for where the controls and sends go.
+    let mut cards: Vec<(Option<Card>, GroupView)> = iter::once((None, type_card))
+        .chain(sections.into_iter().map(|(section, members)| {
+            let title = section.title();
             let controls = members
                 .into_iter()
                 .map(|n| {
@@ -345,7 +344,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
                 .collect();
             // A pattern's steps (the slicer's) as bars to draw, as the step
             // LFO's.
-            if title == words::PATTERN {
+            let card = if section == Card::Pattern {
                 let (note, from) = match kind.map(|kind| kind.name) {
                     Some(words::STEP_PAN) => (
                         "Where each step sits, in turn: above the line right, below it left.",
@@ -363,26 +362,30 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
                 }
             } else {
                 card(title, "", controls)
-            }
+            };
+            (Some(section), card)
         }))
         .collect();
     // What moves its settings while playing, before its EQ and output.
     if let Some(kind) = kind {
         let at = cards
             .iter()
-            .position(|card| matches!(card.title.as_str(), words::EQ | OUTPUT))
+            .position(|(section, _)| matches!(section, Some(Card::Eq | Card::Output)))
             .unwrap_or(cards.len());
-        cards.insert(at, controls_card(model, unit, kind));
+        cards.insert(at, (None, controls_card(model, unit, kind)));
     }
     // Where its sound goes on to, with its level: in its Output card, last.
     if kind.is_some() {
         let sends = effect_sends(unit).map(|(_, control)| control_view(model, control));
         match cards.last_mut() {
-            Some(output) if output.title == OUTPUT => output.controls.extend(sends),
-            _ => cards.push(card(OUTPUT, "", sends.into())),
+            Some((Some(Card::Output), output)) => output.controls.extend(sends),
+            _ => cards.push((
+                Some(Card::Output),
+                card(Card::Output.title(), "", sends.into()),
+            )),
         }
     }
-    cards
+    cards.into_iter().map(|(_, card)| card).collect()
 }
 
 /// The card of an effect's controls, a line each: what drives it, what
@@ -466,11 +469,14 @@ fn effect_setting_view(
 ) -> ControlView {
     let value = model.value(control);
     let (min, max) = param.range();
-    let named = Choices::Named(param.names());
-    // Two choices that aren't off and on (White, Pink): both shown, as
-    // one pad naming only the value picked doesn't say what else there is.
-    let kind = match param.names() {
-        [first, second] if (*first, *second) != (words::OFF, words::ON) => ControlKind::Choices,
+    let named = match param.scale {
+        Scale::Switch => Choices::Switch(&[words::OFF, words::ON]),
+        _ => Choices::Named(param.names()),
+    };
+    // Two choices that aren't a switch (White, Pink): both shown, as one
+    // pad naming only the value picked doesn't say what else there is.
+    let kind = match param.scale {
+        Scale::Named([_, _]) => ControlKind::Choices,
         _ => kind(named, value, false),
     };
     ControlView {

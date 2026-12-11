@@ -33,7 +33,7 @@ use crate::{
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
-    mfx::{EffectType, Param},
+    mfx::{Card, EffectType, Param, Scale, TypeGroup},
     part::{Control, EFFECT_CONTROLS, EffectBlock, Group, GroupName, SendControls, Unit},
     parts,
     settings::{self, PartSetup, Preset, Setup},

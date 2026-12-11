@@ -102,30 +102,23 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
 /// order and each alphabetical; From sound or Off first, on its own. Their values are
 /// Roland's type numbers, which presets keep.
 fn type_choices(all: Choices) -> Vec<ChoiceView> {
-    let mut listed: Vec<ChoiceView> = choices(all)
+    let mut listed: Vec<(Option<TypeGroup>, ChoiceView)> = choices(all)
         .into_iter()
-        .map(|choice| ChoiceView {
-            group: Unit::kind(choice.value)
-                .map(EffectType::group)
-                .unwrap_or_default()
-                .into(),
-            ..choice
+        .map(|choice| {
+            let group = Unit::kind(choice.value).map(|kind| kind.group);
+            let view = ChoiceView {
+                group: group.map(TypeGroup::title).unwrap_or_default().into(),
+                ..choice
+            };
+            (group, view)
         })
         .collect();
-    listed.sort_by_cached_key(|choice| {
-        let group = crate::mfx::GROUPS
-            .iter()
-            .position(|&group| group == choice.group)
-            .map_or(0, |at| at + 1);
-        // From sound and Off as they come, ahead of the rest.
-        let name = if group == 0 {
-            String::new()
-        } else {
-            choice.label.to_lowercase()
-        };
-        (group, name)
+    listed.sort_by_cached_key(|(group, choice)| {
+        // From sound and Off (no group) as they come, ahead of the rest.
+        let name = group.map_or_else(String::new, |_| choice.label.to_lowercase());
+        (*group, name)
     });
-    listed
+    listed.into_iter().map(|(_, choice)| choice).collect()
 }
 
 /// A setting's choices, for a picker; empty for a knob.
@@ -148,7 +141,7 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
         [] => ControlKind::Knob,
         _ if stepped => ControlKind::Steps,
         // A switch only for off and on; two of anything else, a menu.
-        [first, second] if is_switch(choices) => {
+        [first, second] if choices.is_switch() => {
             let on = value == second;
             ControlKind::Toggle {
                 on,
@@ -157,13 +150,6 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
         }
         _ => ControlKind::Choices,
     }
-}
-
-/// Whether two choices are off and on (a layer ignoring or following the
-/// modulation is too).
-fn is_switch(choices: Choices) -> bool {
-    let labels: Vec<&str> = choices.iter().map(|(_, label)| label).collect();
-    matches!(labels[..], [words::OFF, words::ON] | ["Ignores", "Follows"])
 }
 
 /// A setting of the selected layer.
@@ -618,7 +604,7 @@ mod tests {
     #[test]
     fn the_effect_types_are_alphabetical_in_each_group() {
         let listed = type_choices(Control::EffectType(Unit::One).choices());
-        for group in crate::mfx::GROUPS {
+        for group in TypeGroup::ALL.map(TypeGroup::title) {
             let names: Vec<String> = listed
                 .iter()
                 .filter(|choice| choice.group == group)

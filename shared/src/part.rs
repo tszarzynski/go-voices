@@ -1398,7 +1398,7 @@ impl Control {
                 Choices::Valued(&[(2, words::FROM_SOUND), (0, words::OFF), (1, words::ON)])
             }
             // Fixed by Roland: its switch, 0 off and 1 on.
-            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&[words::OFF, words::ON]),
+            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Switch(&[words::OFF, words::ON]),
             Self::ReverbType => Choices::Valued(&REVERB_TYPES),
             Self::ChorusType => Choices::Valued(&CHORUS_TYPES),
             Self::Octave => Choices::Valued(&[
