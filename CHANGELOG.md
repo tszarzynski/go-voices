@@ -8,6 +8,10 @@ described in `docs/releases/`.
 
 ## Unreleased
 
+## 1.2.0 (11 December 2026)
+
+Notes: `docs/releases/v1.2.0.md`.
+
 ### Added
 - **Undo and Redo** (⌘Z, ⇧⌘Z) for every change a preset keeps: sounds,
   settings, parts and keys, layer and drum edits, effects, and presets saved,

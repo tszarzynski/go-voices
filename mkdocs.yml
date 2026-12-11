@@ -78,7 +78,7 @@ nav:
   - Reference:
       - What we found about the GO:KEYS: hardware.md
       - The GO:KEYS over MIDI: go-keys-midi.md
-      - Release notes: releases/v1.1.0.md
+      - Release notes: releases/v1.2.0.md
   - Development:
       - Building: guide/building.md
       - Acknowledgements: guide/acknowledgements.md

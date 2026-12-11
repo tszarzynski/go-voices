@@ -29,12 +29,12 @@ item in the commit that settles it. Last reviewed 10 December 2026.
 
 ## Mutation testing
 
-`just mutants` (Undo, its history, what's sent), last run 10 Dec 2026:
-278 changes, 63 missed. Tests added for the Undo diff, a setting back to
+`just mutants` (Undo, its history, what's sent), last run 11 Dec 2026
+for 1.2.0: 278 changes, 57 missed, all below (10 Dec: 63). Tests added for the Undo diff, a setting back to
 From sound and the keyboard effect's channel. Known not to change
 behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 `effect_channel`'s `Unit::Keyboard` arm. Left untested:
-- [ ] The step names in `undo::cause`/`loop_cause` (48 misses): a removed
+- [ ] The step names in `undo::cause`/`loop_cause`/`take_name`: a removed
       name shows "Undo Change". Wording only; a table test would copy the
       match.
 - [ ] `History::settle` and `restore`'s filter of the loaded preset: no
