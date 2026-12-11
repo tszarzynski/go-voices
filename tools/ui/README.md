@@ -12,7 +12,7 @@ don't need Automation (AppleScript to System Events).
 |---|---|
 | `wins` | lists the app's windows: id, layer, title, x, y, width, height |
 | `ax list` · `ax tree <title> [depth]` · `ax press <title> <label>` · `ax menu <menu> <item>…` | reads and presses the app's controls; picks menu items |
-| `click X Y [2]` | clicks (or double-clicks) at screen points |
+| `click X Y [2|r]` | clicks, double-clicks (2) or right-clicks (r) at screen points |
 | `drag X1 Y1 X2 Y2` | drags (a knob, a lane's end) |
 | `scroll X Y DY` | scrolls by lines (negative is down) |
 | `type "text"` · `type --key N [cmd\|shiftcmd]` | types into the focused field, or presses a key code (37 L, 6 Z, 125 ↓, 53 Esc) |

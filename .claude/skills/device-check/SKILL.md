@@ -18,6 +18,16 @@ The user plays and listens; the agent does everything else.
    what to play, what to listen for, and the answer wanted (yes/no, or
    none / a little / strong). Don't say which setting is on when the ear
    could be led. **Wait for "go"** before starting anything timed.
-4. Record the result in `status.md` in the same commit: tick the item, with
+   Looper steps that work: ● only arms a track; recording needs the clock
+   playing (Space), then a click on an empty slot of the armed track,
+   played into, and a second click on it to end at the next bar.
+4. Driving the app during a check: Stage Manager moves the app's windows
+   aside when the user works elsewhere, and clicks then miss. Run `open`
+   on the app before each step and check `target/ui-tools/wins`; keys sent
+   with `type` don't reach it reliably, so press menu items and buttons
+   through `ax` instead. Mind windows overlapping what you click.
+5. Afterwards, leave the setup as it is unless the user asks for it put
+   back (they said so, 11 Dec 2026).
+6. Record the result in `status.md` in the same commit: tick the item, with
    the date and the user's words (e.g. "heard, 10 Dec 2026: 'works'"). A
    failure becomes a to-do with what was heard.

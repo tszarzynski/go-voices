@@ -19,6 +19,8 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-10 | Why a Mac build? Skip it when it can't matter | yes (twice) | Rule in CLAUDE.md, "Mac build only when it can matter" |
 | 2026-12-10 | Work on a separate branch, commit and continue | | Git rule in CLAUDE.md |
 | 2026-12-10 | Don't track typing as an Undo step (it left Undo on with nothing to undo) | | Field Undo done the macOS way (first responder) |
+| 2026-12-11 | Recording a loop needs the clock playing: my steps said only "click ●" (which arms) | | `/device-check`: steps for the Looper written there |
+| 2026-12-11 | Leave the preset (don't undo the test setup after a check) | | `/device-check`: ask before putting the setup back |
 
 ## Retros
 

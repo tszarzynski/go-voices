@@ -11,7 +11,12 @@ item in the commit that settles it. Last reviewed 10 December 2026.
 **not pushed**: the user wants the release complete before it goes out
 (pushing also redeploys the docs site). In order:
 
-- [ ] The keyboard checks below marked *(release)*.
+- [x] The release's keyboard checks, heard 11 Dec 2026 (route from the
+      silver pad to Level −15 on JUNO-106 Str; the Looper on its own clock):
+      the Layers Editor's follow row, On "louder on the left", Reverse
+      "quieter", Off "same"; the click stops when Space stops the clock
+      ("yes"); a part removed while a later track's loop plays, the loop
+      moving down with its part, "kept playing same sound".
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
@@ -54,12 +59,6 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] *(release)* The Layers Editor's follow row for a route: Off / On /
-      Reverse, each heard.
-- [ ] *(release)* The Looper's click (no P-6) stops when Space stops the
-      clock.
-- [ ] *(release)* Removing a part that has loops on later tracks: the later
-      tracks move down with their parts and play on.
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
