@@ -16,7 +16,7 @@ hide:
 [Source on GitHub](https://github.com/tszarzynski/go-voices){ .md-button }
 </div>
 
-<video class="gv-hero__video" src="https://github.com/user-attachments/assets/0cb2b208-aa92-4bf2-af2a-8288a72e2b9a" poster="images/promo-poster.jpg" controls playsinline preload="none" aria-label="Go:Voices in 30 seconds: browsing sounds, seven parts, the Layers Editor, drum kits and effects"></video>
+<iframe class="gv-hero__video" src="https://www.youtube-nocookie.com/embed/HaONUq2P1Rg?rel=0" title="Go:Voices in 30 seconds: browsing sounds, seven parts, the Layers Editor, drum kits and effects" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
 
 ![Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it](images/go-voices-mac.png){ .gv-hero__shot }
 

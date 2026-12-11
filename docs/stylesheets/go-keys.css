@@ -231,7 +231,7 @@
    so the gap holds between rows too when they wrap on a phone. */
 .gv-hero__buttons > p { display: contents; }
 .gv-hero__shot { width: 100%; }
-.gv-hero__video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 1.8rem; border-radius: 4px; background: #000; }
+.gv-hero__video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 1.8rem; border: 0; border-radius: 4px; background: #000; }
 
 /* Feature tiles: a panel each, its picture set into it on the inset
    grey and held back a little, so the title reads first. Three across,

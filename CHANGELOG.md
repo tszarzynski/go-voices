@@ -12,6 +12,7 @@ described in `docs/releases/`.
 - **How the sound is made,** a docs page that follows a note from the key
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.
+- The 30-second promo video, in the README and on the docs' home page.
 - For developers: **How the app is built** (the Rust core and its shells),
   and how the app talks to the keyboard, at the top of The GO:KEYS over
   MIDI, with diagrams.
