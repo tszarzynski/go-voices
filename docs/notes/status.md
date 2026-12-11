@@ -8,11 +8,8 @@ item in the commit that settles it. Last reviewed 10 December 2026.
 ## After 1.2.0
 
 1.2.0 released 11 Dec 2026 (`main` pushed, tag `v1.2.0`; its keyboard
-checks were recorded in commit `071621a`).
+checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
-- [ ] The first retro (CLAUDE.md, `retros.md`): five minutes, the four
-      measures; and review the "Who decides what" table, in use since
-      10 Dec 2026.
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
