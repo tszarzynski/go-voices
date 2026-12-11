@@ -33,10 +33,10 @@ fn chain_writes_the_effects_in_a_row_and_split_puts_them_back() {
     assert_eq!(labels(&wiring), ["Split", "Chain"]);
 
     set(&mut shell, Control::EffectChain, CHAIN);
-    assert!(sent_contains(&shell, &go_keys::dt1(STRUCTURE, &[10])));
+    assert!(sent_contains(&shell, &dt1(STRUCTURE, &[10])));
     shell.sent.clear();
     set(&mut shell, Control::EffectChain, SPLIT);
-    assert!(sent_contains(&shell, &go_keys::dt1(STRUCTURE, &[7])));
+    assert!(sent_contains(&shell, &dt1(STRUCTURE, &[7])));
 
     // Only the two: a value between is taken as the nearer.
     set(&mut shell, Control::EffectChain, 9);
@@ -50,7 +50,7 @@ fn a_chain_is_kept_and_written_again_on_connect() {
     set(&mut shell, Control::EffectChain, CHAIN);
     let mut relaunched = Shell::with_settings(shell.saved.clone());
     relaunched.connect_keyboard();
-    assert!(sent_contains(&relaunched, &go_keys::dt1(STRUCTURE, &[10])));
+    assert!(sent_contains(&relaunched, &dt1(STRUCTURE, &[10])));
     assert_eq!(sheet(&mut relaunched).chain.value, CHAIN);
 }
 

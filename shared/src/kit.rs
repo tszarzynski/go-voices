@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::Model,
-    codec::{self, Choices, Encoding},
+    codec::{self, Choices, Encoding, U7},
     go_keys,
     layers::RETRIES,
     parts,
@@ -507,7 +507,37 @@ impl KeyControl {
             | Self::PitchLevel4 => (-63, 63),
             Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
             Self::Wave | Self::WaveGroup | Self::WaveRight => (0, 16383),
-            _ => (0, 127),
+            Self::Level
+            | Self::Pitch
+            | Self::Pan
+            | Self::DryLevel
+            | Self::ChorusLevel
+            | Self::ReverbLevel
+            | Self::PitchAttack
+            | Self::PitchDecay
+            | Self::PitchTime3
+            | Self::PitchRelease
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::AmpAttack
+            | Self::AmpDecay
+            | Self::AmpTime3
+            | Self::AmpRelease
+            | Self::AmpLevel1
+            | Self::AmpLevel2
+            | Self::AmpSustain
+            | Self::WaveGroupType
+            | Self::WavePan
+            | Self::WaveLevel => (0, 127),
         }
     }
 
@@ -611,11 +641,13 @@ impl KeyControl {
     }
 
     /// The bytes that set it to `value` on key `key` (for wave `wave`),
-    /// held in its range.
+    /// held in its range; none if its encoding can't write it.
     fn bytes(self, key: u8, wave: u8, value: i16) -> Vec<(Place, u8)> {
         let (low, high) = self.range();
         let encoded = self.spec().1.encode(value.clamp(low, high));
-        self.places(key, wave).zip(encoded).collect()
+        self.places(key, wave)
+            .zip(encoded.into_iter().flatten().map(U7::get))
+            .collect()
     }
 }
 
@@ -1178,6 +1210,20 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_setting_s_range_is_one_its_encoding_can_write() {
+        // Else a value in range would be refused, or (before) written as a
+        // byte with its top bit set: a status byte, the message cut short.
+        for control in <KeyControl as strum::IntoEnumIterator>::iter() {
+            let (low, high) = control.range();
+            let (span_low, span_high) = control.spec().1.span();
+            assert!(
+                span_low <= low && high <= span_high,
+                "{control:?}: {low}–{high}, written {span_low}–{span_high}"
+            );
+        }
+    }
 
     /// A key's tone named `name`.
     fn tone(name: &[u8; 12]) -> [u8; KEY_SIZE] {

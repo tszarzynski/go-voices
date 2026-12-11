@@ -10,6 +10,7 @@ pub use shared::{
     EffectsView, Event, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView, Micros,
     PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel,
     ZoneView,
+    codec::U7,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
@@ -503,7 +504,7 @@ pub fn sound_replies_routed(
         mix[5 + 9 * layer..10 + 9 * layer].copy_from_slice(&[1, 0, 127, 0, 0]);
         mix[10 + 9 * layer..12 + 9 * layer].copy_from_slice(&[1, 127]);
     }
-    let mut bytes = go_keys::dt1([base[0], base[1], 0x10, 0], &mix);
+    let mut bytes = dt1([base[0], base[1], 0x10, 0], &mix);
     for layer in 0..4u8 {
         let mut tone = [64u8; 154];
         tone[0x00] = 100;
@@ -527,7 +528,7 @@ pub fn sound_replies_routed(
         tone[0x17..0x27].fill(0);
         tone[0x17] = 1;
         tweak(layer, &mut tone);
-        bytes.extend(go_keys::dt1([base[0], base[1], 0x20 + 2 * layer, 0], &tone));
+        bytes.extend(dt1([base[0], base[1], 0x20 + 2 * layer, 0], &tone));
     }
     let mut common = [0u8; 0x50];
     common[..12].copy_from_slice(b"Test Sound  ");
@@ -541,7 +542,7 @@ pub fn sound_replies_routed(
     }
     common[0x2C..0x2E].copy_from_slice(&[9, 74]);
     routes(&mut common);
-    bytes.extend(go_keys::dt1([base[0], base[1], 0x00, 0], &common));
+    bytes.extend(dt1([base[0], base[1], 0x00, 0], &common));
     bytes
 }
 
@@ -860,7 +861,7 @@ pub fn kit_replies(
     common[..12].copy_from_slice(name);
     let mut replies = BTreeMap::from([(
         go_keys::read_kit_block(part, 0),
-        go_keys::dt1(address(start), &common),
+        dt1(address(start), &common),
     )]);
     for key in 21..=108u32 {
         let mut tone = [0u8; 195];
@@ -868,8 +869,8 @@ pub fn kit_replies(
         tweak(key, &mut tone);
         let at = start + ((0x10 + 2 * (key - 21)) << 7);
         // In two replies, as a long block may come.
-        let mut bytes = go_keys::dt1(address(at), &tone[..128]);
-        bytes.extend(go_keys::dt1(address(at + 128), &tone[128..]));
+        let mut bytes = dt1(address(at), &tone[..128]);
+        bytes.extend(dt1(address(at + 128), &tone[128..]));
         replies.insert(
             go_keys::read_kit_block(part, u8::try_from(key).unwrap()),
             bytes,
@@ -889,6 +890,16 @@ const WRITABLE: [([u8; 4], [u8; 4]); 5] = [
     ([0x10, 0x00, 0x00, 0x00], [0x10, 0x7F, 0x7F, 0x7F]),
     ([0x11, 0x00, 0x00, 0x00], [0x14, 0x7F, 0x7F, 0x7F]),
 ];
+
+/// A DT1 of these bytes, each checked 7-bit: as the keyboard would send
+/// it, or the app should.
+pub fn dt1(address: [u8; 4], data: &[u8]) -> Vec<u8> {
+    let at = U7::all(&address).expect("a 7-bit address");
+    go_keys::dt1(
+        [at[0], at[1], at[2], at[3]],
+        &U7::all(data).expect("7-bit data"),
+    )
+}
 
 /// Panics if any data set in `bytes` writes outside [`WRITABLE`]
 /// (invariant: the app never writes the keyboard's stored memory).

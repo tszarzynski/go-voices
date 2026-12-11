@@ -106,6 +106,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   copy. Hand-rolled with serde's tagged formats rather than a crate: the
   versioning crates need `std`, are young, or put the history on the app's
   types. `insta` (tests only) fixes each format's look on disk.
+- **D-55** · **The core refuses what the keyboard mustn't get** (11 Dec 2026,
+  "go"): a data set is built only of 7-bit bytes (`codec::U7`, invariant
+  31), and one outside the writable list is never sent (invariant 16, the
+  list moved from the tests into `go_keys`). Every setting names its
+  encoding and range: no default for one left out. Own type rather than
+  wmidi's `U7`, which brings a MIDI model the app doesn't use.
 
 ## Undo (10 December 2026)
 

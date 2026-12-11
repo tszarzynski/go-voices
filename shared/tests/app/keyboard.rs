@@ -111,9 +111,9 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         let raw = v + 32768;
         [raw >> 12, raw >> 8 & 15, raw >> 4 & 15, raw & 15].map(|n| u8::try_from(n).unwrap())
     };
-    let mut expected = go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1]);
+    let mut expected = dt1([0x10, 0x00, 0x06, 0x00], &[1]);
     let data: Vec<u8> = [6, 64, 13, 40].into_iter().flat_map(param).collect();
-    expected.extend(go_keys::dt1([0x10, 0x00, 0x06, 0x03], &data));
+    expected.extend(dt1([0x10, 0x00, 0x06, 0x03], &data));
     // Its own, not a sound's.
     expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
@@ -126,7 +126,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     });
     assert!(contains(
         &shell.sent[0].1,
-        &go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1])
+        &dt1([0x10, 0x00, 0x06, 0x00], &[1])
     ));
 
     // The keyboard's own again: SRV HALL (3) and its settings.
@@ -137,7 +137,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     });
     assert!(contains(
         &shell.sent[0].1,
-        &go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[3])
+        &dt1([0x10, 0x00, 0x06, 0x00], &[3])
     ));
 
     // The tempo: two 4-bit bytes at 10 00 60 54.
@@ -146,7 +146,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         control: Control::Tempo,
         value: 90,
     });
-    shell.assert_sent(go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]));
+    shell.assert_sent(dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]));
 
     // The chorus's depth: GM2 CHORUS (3) and its 7 parameters in Roland's
     // GS/GM2 order (pre-LPF, level, feedback, pre-delay, rate, depth, send
@@ -156,12 +156,12 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         control: Control::ChorusDepth,
         value: 100,
     });
-    let mut expected = go_keys::dt1([0x10, 0x00, 0x04, 0x00], &[3]);
+    let mut expected = dt1([0x10, 0x00, 0x04, 0x00], &[3]);
     let data: Vec<u8> = [0, 64, 8, 80, 3, 100, 0]
         .into_iter()
         .flat_map(param)
         .collect();
-    expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
+    expected.extend(dt1([0x10, 0x00, 0x04, 0x04], &data));
     shell.assert_sent(expected);
 
     // The JUNO-DS's CHORUS, as heard: filter off, cutoff, pre-delay 2 ms,
@@ -172,12 +172,12 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         control: Control::ChorusType,
         value: 1,
     });
-    let mut expected = go_keys::dt1([0x10, 0x00, 0x04, 0x00], &[1]);
+    let mut expected = dt1([0x10, 0x00, 0x04, 0x00], &[1]);
     let data: Vec<u8> = [0, 8, 20, 0, 10, 0, 127, 90, 0]
         .into_iter()
         .flat_map(param)
         .collect();
-    expected.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
+    expected.extend(dt1([0x10, 0x00, 0x04, 0x04], &data));
     expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
 
@@ -189,14 +189,8 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     shell.sent.clear();
     shell.reconnect_keyboard();
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
-    assert!(contains(
-        &sent,
-        &go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[5, 10])
-    ));
-    assert!(contains(
-        &sent,
-        &go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1])
-    ));
+    assert!(contains(&sent, &dt1([0x10, 0x00, 0x60, 0x54], &[5, 10])));
+    assert!(contains(&sent, &dt1([0x10, 0x00, 0x06, 0x00], &[1])));
 }
 
 #[test]
@@ -348,5 +342,5 @@ fn messages_to_a_keyboard_go_one_every_10_ms() {
 #[should_panic(expected = "outside the keyboard's temporary memory")]
 fn a_write_to_the_keyboard_s_stored_memory_is_caught() {
     // A user patch (40 00 00 00): the tests' shell refuses it.
-    assert_writes_allowed(&go_keys::dt1([0x40, 0x00, 0x00, 0x00], &[0]));
+    assert_writes_allowed(&dt1([0x40, 0x00, 0x00, 0x00], &[0]));
 }

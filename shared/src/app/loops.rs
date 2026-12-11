@@ -604,6 +604,8 @@ fn send_out(model: &Model, out: Vec<Out>) -> Command<Effect, Event> {
     let p6: Vec<String> = model.p6.iter().cloned().collect();
     Command::all(out.into_iter().flat_map(|o| {
         let devices = match o.dest {
+            // Writes outside its temporary memory refused (invariant 16).
+            Dest::GoKeys if !go_keys::may_send(&o.bytes) => &[][..],
             Dest::GoKeys => &keys,
             Dest::P6 => &p6,
         };

@@ -166,7 +166,7 @@ fn a_part_picks_its_effect_and_the_sound_s_own_follows() {
     shell.assert_sent(expected);
     assert_eq!(
         go_keys::setting(Scope::Part(1), Control::Effect, 1),
-        go_keys::dt1([0x10, 0x00, 0x20, 0x20], &[1]),
+        dt1([0x10, 0x00, 0x20, 0x20], &[1]),
         "Output MFX Select"
     );
 
@@ -708,7 +708,7 @@ fn an_effect_s_control_moves_one_of_its_type_s_settings() {
     distortion(&mut shell, Unit::One);
     assert!(sent_contains(
         &shell,
-        &go_keys::dt1(
+        &dt1(
             [0x10, 0x00, 0x02, 0x05],
             &[0, 64, 0, 64, 0, 64, 0, 64, 0, 0, 0, 0]
         )

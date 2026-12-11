@@ -40,8 +40,8 @@ fn shown(shell: &mut Shell, label: &str) -> ControlView {
 /// The keyboard's answers: tune +12.5 cents, transpose −3, velocity real,
 /// curve heavy.
 fn answers() -> Vec<u8> {
-    let mut bytes = go_keys::dt1(TUNE, &[0, 4, 7, 13, 61]);
-    bytes.extend(go_keys::dt1(TOUCH, &[0, 3]));
+    let mut bytes = dt1(TUNE, &[0, 4, 7, 13, 61]);
+    bytes.extend(dt1(TOUCH, &[0, 3]));
     bytes
 }
 
@@ -68,19 +68,19 @@ fn a_change_is_written_alone_and_never_again() {
         control: Control::Transpose,
         value: 2,
     });
-    shell.assert_sent(go_keys::dt1(SHIFT, &[66]));
+    shell.assert_sent(dt1(SHIFT, &[66]));
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::MasterTune,
         value: -50,
     });
-    shell.assert_sent(go_keys::dt1(TUNE, &[0, 3, 12, 14]));
+    shell.assert_sent(dt1(TUNE, &[0, 3, 12, 14]));
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::KeyVelocity,
         value: 100,
     });
-    shell.assert_sent(go_keys::dt1(TOUCH, &[100]));
+    shell.assert_sent(dt1(TOUCH, &[100]));
     assert_eq!(shown(&mut shell, "Velocity").text, "Fixed 100");
 
     // Not kept: a relaunch asks the keyboard again, and writes none.
@@ -108,7 +108,7 @@ fn opening_the_sheet_asks_again_for_what_the_menu_may_have_changed() {
     assert!(sent_contains(&shell, &go_keys::rq1(TUNE, 5)));
     assert!(sent_contains(&shell, &go_keys::rq1(TOUCH, 2)));
     // The keyboard's transpose moved to +2 from its own buttons.
-    shell.receive(go_keys::dt1(TUNE, &[0, 4, 7, 13, 66]));
+    shell.receive(dt1(TUNE, &[0, 4, 7, 13, 66]));
     assert_eq!(shown(&mut shell, "Transpose").text, "+2");
 }
 
@@ -120,9 +120,9 @@ fn an_answer_older_than_a_change_here_is_ignored() {
         value: 3,
     });
     // The answer to the connect's ask, from before: Medium.
-    shell.receive(go_keys::dt1(TOUCH, &[0, 2]));
+    shell.receive(dt1(TOUCH, &[0, 2]));
     assert_eq!(shown(&mut shell, "Curve").text, "Heavy");
     // Out of range: kept within it.
-    shell.receive(go_keys::dt1(TUNE, &[0, 4, 7, 13, 120]));
+    shell.receive(dt1(TUNE, &[0, 4, 7, 13, 120]));
     assert_eq!(shown(&mut shell, "Transpose").text, "+24");
 }

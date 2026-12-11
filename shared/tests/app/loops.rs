@@ -152,7 +152,7 @@ fn a_loop_from_the_p6_plays_its_part_on_time() {
     );
     assert_eq!(shell.view().looper.tracks[1].state, TrackState::Playing);
     // Untimed, only the keyboard's tempo set to the P-6's, once.
-    let tempo = go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[0x7, 0x8]);
+    let tempo = dt1([0x10, 0x00, 0x60, 0x54], &[0x7, 0x8]);
     assert_eq!(shell.sent, [("go".into(), tempo)]);
     // A bar's loop, counted from Start.
     let clip = &shell.view().looper.tracks[1].clips[0];
@@ -205,7 +205,7 @@ fn the_keyboards_tempo_follows_the_p6s_at_each_bar() {
     for i in 0..=192 {
         shell.p6_sends(1_000_000 + i * 27_778, &[0xF8]);
     }
-    let tempo = go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[0x5, 0xA]);
+    let tempo = dt1([0x10, 0x00, 0x60, 0x54], &[0x5, 0xA]);
     assert!(
         shell
             .sent
@@ -413,7 +413,7 @@ fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
         now += if i < 192 { 27_778 } else { 27_655 };
         shell.p6_sends(now, &[0xF8]);
     }
-    let tempo = |n: u8| go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[n >> 4, n & 0xF]);
+    let tempo = |n: u8| dt1([0x10, 0x00, 0x60, 0x54], &[n >> 4, n & 0xF]);
     let sends = |n| {
         shell
             .sent
@@ -500,7 +500,7 @@ fn a_part_removed_takes_its_track_and_the_tracks_after_move_down_with_their_part
 
 /// The keyboard's tempo set to `bpm`, as the app writes it.
 fn tempo_bytes(bpm: u8) -> Vec<u8> {
-    go_keys::dt1([0x10, 0x00, 0x60, 0x54], &[bpm >> 4, bpm & 0xF])
+    dt1([0x10, 0x00, 0x60, 0x54], &[bpm >> 4, bpm & 0xF])
 }
 
 /// The P-6 started at 90 bpm and run two bars: the keyboard follows it.

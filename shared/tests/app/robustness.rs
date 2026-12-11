@@ -19,7 +19,7 @@ fn noise(dice: &mut Dice) -> Vec<u8> {
                 seven(dice),
             ];
             let data: Vec<u8> = (0..=dice.below(200)).map(|_| seven(dice)).collect();
-            let mut bytes = go_keys::dt1(address, &data);
+            let mut bytes = dt1(address, &data);
             if dice.below(3) == 0 {
                 let at = bytes.len() - 2;
                 bytes[at] = seven(dice); // a checksum likely wrong

@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
 use crate::{
-    codec::{self, Choices, Encoding},
+    codec::{self, Choices, Encoding, U7},
     go_keys,
 };
 
@@ -879,6 +879,10 @@ impl LayerControl {
 
     /// The lowest and highest values.
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per setting, none left to a default (invariant 31)"
+    )]
     pub const fn range(self) -> (i16, i16) {
         match self {
             Self::Switch
@@ -945,15 +949,70 @@ impl LayerControl {
             Self::Lfo1Offset | Self::Lfo2Offset => (0, 4),
             Self::FxmDepth => (0, 16),
             Self::Structure12 | Self::Structure34 => (0, 9),
-            step if step.is_step() => (-36, 36),
+            Self::Step1
+            | Self::Step2
+            | Self::Step3
+            | Self::Step4
+            | Self::Step5
+            | Self::Step6
+            | Self::Step7
+            | Self::Step8
+            | Self::Step9
+            | Self::Step10
+            | Self::Step11
+            | Self::Step12
+            | Self::Step13
+            | Self::Step14
+            | Self::Step15
+            | Self::Step16 => (-36, 36),
             Self::Coarse => (-48, 48),
             Self::Fine => (-50, 50),
             Self::PitchDepth => (-12, 12),
             Self::FilterType => (0, 6),
-            target if target.target().is_some() => (0, 33),
+            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => (0, 33),
             Self::Lfo1Wave | Self::Lfo2Wave => (0, 12),
             Self::VelocityLow | Self::VelocityHigh => (1, 127),
-            _ => (0, 127),
+            Self::Level
+            | Self::Pan
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::AmpAttack
+            | Self::AmpDecay
+            | Self::AmpSustain
+            | Self::AmpRelease
+            | Self::PitchAttack
+            | Self::PitchDecay
+            | Self::Lfo1Delay
+            | Self::Lfo2Delay
+            | Self::KeyLow
+            | Self::KeyHigh
+            | Self::KeyFadeLow
+            | Self::KeyFadeHigh
+            | Self::VelocityFadeLow
+            | Self::VelocityFadeHigh
+            | Self::Lfo1FadeTime
+            | Self::Lfo2FadeTime
+            | Self::AnalogFeel
+            | Self::PitchTime3
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::AmpTime3
+            | Self::AmpLevel1
+            | Self::AmpLevel2
+            | Self::PitchRelease
+            | Self::BiasPosition
+            | Self::Lfo1RateDetune
+            | Self::Lfo2RateDetune
+            | Self::DryLevel
+            | Self::ChorusLevel
+            | Self::ReverbLevel => (0, 127),
         }
     }
 
@@ -1200,17 +1259,18 @@ impl LayerControl {
         bytes
     }
 
-    /// The bytes that write `value` for layer `layer` at route `route`.
+    /// The bytes that write `value` for layer `layer` at route `route`;
+    /// none if its encoding can't write it.
     fn bytes_at(self, layer: u8, route: u8, value: i16) -> Vec<(Place, u8)> {
         let (low, high) = self.range();
         let value = value.clamp(low, high);
         let ((block, index), encoding) = self.place(layer, route);
-        let bytes = encoding.encode(value);
+        let Some(bytes) = encoding.encode(value) else {
+            return Vec::new();
+        };
+        let bytes = bytes.into_iter().map(U7::get);
         if self.is_switches() {
-            return self
-                .places(layer, route)
-                .map(|place| (place, bytes[0]))
-                .collect();
+            return self.places(layer, route).zip(bytes.cycle()).collect();
         }
         (index..)
             .zip(bytes)
@@ -1245,6 +1305,20 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_setting_s_range_is_one_its_encoding_can_write() {
+        // Else a value in range would be refused, or (before) written as a
+        // byte with its top bit set: a status byte, the message cut short.
+        for control in LayerControl::iter() {
+            let (low, high) = control.range();
+            let (span_low, span_high) = control.spec().1.span();
+            assert!(
+                span_low <= low && high <= span_high,
+                "{control:?}: {low}–{high}, written {span_low}–{span_high}"
+            );
+        }
+    }
 
     #[test]
     fn reads_and_writes_settings() {

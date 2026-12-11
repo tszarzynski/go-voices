@@ -58,6 +58,26 @@ Of parts 1–7, those not played get level 0 and their keys off; part 8
   Swift shell holds a SysEx start or end byte; review for the rest (no
   message building, no pacing in Swift).
 
+### 31. Every byte of a data set is 7-bit
+
+A data set for the keyboard is built only from 7-bit bytes (`codec::U7`):
+`go_keys::dt1` takes nothing else, an encoding gives none for a value it
+can't write, and bytes from elsewhere are checked as they're turned into
+one (`go_keys::write`), which sends nothing if one isn't. Every setting
+names its own encoding and range, and its range is one its encoding can
+write.
+
+- **Why:** a byte of 128 or more is a status byte: it ends the message
+  there and starts another, so the keyboard takes the rest as something
+  else. A setting's encoding and range fell to a default when none was
+  given (11 Dec 2026, D-55).
+- **Enforced by:** the type (`dt1(address: [U7; 4], data: &[U7])`);
+  `codec::tests::a_value_an_encoding_can_t_write_gives_no_bytes`;
+  `part::tests::each_setting_written_alone_has_a_range_its_encoding_can_write`,
+  `layer::tests::each_setting_s_range_is_one_its_encoding_can_write`,
+  `kit::tests::each_setting_s_range_is_one_its_encoding_can_write`; tests
+  stop at a byte `go_keys::write` refuses.
+
 ## Settings and presets
 
 ### 6. Saved settings are never lost
@@ -230,9 +250,14 @@ performances.
 
 - **Why:** those hold the user's own work on the keyboard; the app has no
   way to back them up. Saving to them is parked until it has.
-- **Enforced by:** the tests' shell checks every data set every test sends
-  against that list (`shell.rs`, `WRITABLE`), so all of the app tests hold
-  it; `keyboard::a_write_to_the_keyboard_s_stored_memory_is_caught`.
+- **Enforced by:** the core: every message for the GO:KEYS leaves through
+  `go_keys::outgoing` or `may_send`, which refuse a data set outside that
+  list (`go_keys::WRITABLE`), so a mistake in a write's address sends
+  nothing (D-55); `go_keys::tests::a_write_to_the_keyboard_s_stored_memory_is_never_sent`.
+  Second, the tests: the refusal stops a test where it happens, and the
+  tests' shell checks every data set against its own copy of the list
+  (`shell.rs`, `WRITABLE`), so all of the app tests hold it;
+  `keyboard::a_write_to_the_keyboard_s_stored_memory_is_caught`.
 
 ### 17. Only the GO:KEYS and the P-6 connect by themselves
 

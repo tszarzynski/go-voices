@@ -14,6 +14,7 @@ use core::ops::RangeInclusive;
 use catalogue::Patch;
 
 use crate::{
+    codec::U7,
     kit,
     layer::{self, Bytes},
     mfx,
@@ -29,17 +30,107 @@ const DT1: u8 = 0x12;
 /// Request data 1: read.
 const RQ1: u8 = 0x11;
 
-/// A DT1 message writing `data` from `address` on.
+/// A DT1 message writing `data` from `address` on. Only 7-bit bytes: one
+/// with its top bit set would end the message there. Whether the keyboard
+/// takes it is [`may_send`]'s to say.
 #[must_use]
-pub fn dt1(address: [u8; 4], data: &[u8]) -> Vec<u8> {
-    let checksum = checksum(address.into_iter().chain(data.iter().copied()));
+pub fn dt1(address: [U7; 4], data: &[U7]) -> Vec<u8> {
+    let address = address.map(U7::get);
+    let data = data.iter().map(|byte| byte.get());
+    let checksum = checksum(address.into_iter().chain(data.clone()));
     HEADER
         .into_iter()
         .chain(MODEL_ID)
         .chain([DT1])
         .chain(address)
-        .chain(data.iter().copied())
+        .chain(data)
         .chain([checksum, 0xF7])
+        .collect()
+}
+
+/// A DT1 writing `bytes` from `address` on, each worked out here: nothing,
+/// if one isn't 7-bit (a mistake, which tests stop at).
+fn write(address: [u8; 4], bytes: &[u8]) -> Vec<u8> {
+    let at = U7::all(&address);
+    let data = U7::all(bytes);
+    debug_assert!(
+        at.is_some() && data.is_some(),
+        "not 7-bit: {address:02X?} {bytes:02X?}"
+    );
+    match (at, data) {
+        (Some(at), Some(data)) => dt1([at[0], at[1], at[2], at[3]], &data),
+        _ => Vec::new(),
+    }
+}
+
+/// [`write`], of bytes already 7-bit.
+fn write_u7(address: [u8; 4], data: &[U7]) -> Vec<u8> {
+    write(
+        address,
+        &data.iter().map(|byte| byte.get()).collect::<Vec<_>>(),
+    )
+}
+
+/// Where the app may write: in the setup, the effect switches and their
+/// sources (`01 00 00 0A`–`0E`); System Common's master tune and key shift
+/// and Patch Remain (`02 00 00 00`–`07`); System Controller's velocity and
+/// curve; the temporary performance (`10 …`); each part's temporary sound
+/// and kit (`11 …`–`14 …`). Never the keyboard's stored memory: its user
+/// patches, kits and performances (invariant 16).
+const WRITABLE: [([u8; 4], [u8; 4]); 5] = [
+    ([0x01, 0x00, 0x00, 0x0A], [0x01, 0x00, 0x00, 0x0E]),
+    ([0x02, 0x00, 0x00, 0x00], [0x02, 0x00, 0x00, 0x07]),
+    ([0x02, 0x00, 0x40, 0x02], [0x02, 0x00, 0x40, 0x03]),
+    ([0x10, 0x00, 0x00, 0x00], [0x10, 0x7F, 0x7F, 0x7F]),
+    ([0x11, 0x00, 0x00, 0x00], [0x14, 0x7F, 0x7F, 0x7F]),
+];
+
+/// Whether every message in these bytes may go to the keyboard: anything
+/// but a data set for the GO:KEYS that writes outside the temporary memory
+/// (invariant 16).
+#[must_use]
+pub fn may_send(bytes: &[u8]) -> bool {
+    messages(bytes)
+        .iter()
+        .all(|message| allowed(&message.bytes))
+}
+
+/// Whether this one whole message may go to the keyboard: [`may_send`].
+fn allowed(message: &[u8]) -> bool {
+    let Some(body) = dt1_body(message) else {
+        return true;
+    };
+    let Some((address, rest)) = body.split_first_chunk::<4>() else {
+        return false;
+    };
+    // The data, without the checksum and the F7.
+    let size = rest.len().saturating_sub(2);
+    let Ok(size) = u32::try_from(size) else {
+        return false;
+    };
+    let first = linear(*address);
+    size > 0
+        && address.iter().all(|&byte| byte <= 0x7F)
+        && WRITABLE
+            .iter()
+            .any(|&(low, high)| linear(low) <= first && first + size - 1 <= linear(high))
+}
+
+/// These bytes as whole messages for the keyboard, each with what it sets:
+/// those [`may_send`] refuses left out (a mistake, which tests stop at).
+#[must_use]
+pub fn outgoing(bytes: &[u8]) -> Vec<Message> {
+    messages(bytes)
+        .into_iter()
+        .filter(|message| {
+            let allowed = allowed(&message.bytes);
+            debug_assert!(
+                allowed,
+                "a write outside the keyboard's temporary memory: {:02X?}",
+                message.bytes
+            );
+            allowed
+        })
         .collect()
 }
 
@@ -175,8 +266,8 @@ pub fn preferences(bytes: &[u8]) -> Vec<(Control, i16)> {
 
 /// A value as four 4-bit bytes, highest first, as the keyboard writes a
 /// wave number or an effect's parameter.
-pub(crate) fn nibbles4(value: u16) -> [u8; 4] {
-    [12, 8, 4, 0].map(|shift| u8::try_from(value >> shift & 0x0F).unwrap_or_default())
+pub(crate) fn nibbles4(value: u16) -> [U7; 4] {
+    [12, 8, 4, 0].map(|shift| U7::nibble(u32::from(value) >> shift))
 }
 
 /// A whole MIDI message, and what it sets.
@@ -311,7 +402,7 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
             .map(|(&(block, index), &byte)| (block, index, [byte])),
     )
     .into_iter()
-    .flat_map(|(block, index, data)| dt1(sound_byte(part, block, usize::from(index)), &data))
+    .flat_map(|(block, index, data)| write(sound_byte(part, block, usize::from(index)), &data))
     .collect()
 }
 
@@ -411,7 +502,7 @@ pub fn kit_bytes(part: u8, bytes: &kit::Bytes) -> Vec<u8> {
             .map(|(&(block, index), &byte)| (block, index, [byte])),
     )
     .into_iter()
-    .flat_map(|(block, index, data)| dt1(kit_byte(part, block, usize::from(index)), &data))
+    .flat_map(|(block, index, data)| write(kit_byte(part, block, usize::from(index)), &data))
     .collect()
 }
 
@@ -470,9 +561,10 @@ const fn zone_address(part: u8, offset: u8) -> [u8; 4] {
 #[must_use]
 pub fn part_patch(part: u8, patch: &Patch) -> Vec<u8> {
     assert_part(part);
-    dt1(
+    // Program change 1–128 as 0–127.
+    write(
         part_address(part, 0x04),
-        &[patch.msb, patch.lsb, patch.pc - 1],
+        &[patch.msb, patch.lsb, patch.pc.wrapping_sub(1)],
     )
 }
 
@@ -488,7 +580,10 @@ pub fn setting(scope: Scope, control: Control, value: i16) -> Vec<u8> {
     if !control.written(value) {
         return Vec::new();
     }
-    dt1(address(scope, control), &control.data(value))
+    control
+        .data(value)
+        .map(|data| write_u7(address(scope, control), &data))
+        .unwrap_or_default()
 }
 
 /// Where `control` is written for `scope`.
@@ -562,16 +657,20 @@ fn written_settings(scope: Scope, edits: &Edits, joined: bool) -> Vec<u8> {
         .iter()
         // "From sound" leaves a sound's own setting alone.
         .filter(|&(control, &value)| !control.written_together() && control.written(value))
-        .map(|(&control, &value)| {
+        .filter_map(|(&control, &value)| {
             let [a, b, c, d] = address(scope, control);
-            ([a, b, c], d, control.data(value))
+            Some((
+                [a, b, c],
+                d,
+                control.data(value)?.into_iter().map(U7::get).collect(),
+            ))
         })
         .collect();
     writes.sort_unstable_by_key(|&(group, start, _)| (group, start));
     let writes = if joined { runs(writes) } else { writes };
     let mut bytes: Vec<u8> = writes
         .into_iter()
-        .flat_map(|([a, b, c], d, data)| dt1([a, b, c, d], &data))
+        .flat_map(|([a, b, c], d, data)| write([a, b, c, d], &data))
         .collect();
     if any(Target::Scale) {
         let Scope::Part(part) = scope else {
@@ -606,7 +705,7 @@ pub fn joined(bytes: &[u8]) -> Vec<u8> {
         let Some((address, data)) = writes(&message.bytes).into_iter().next() else {
             joined.extend(
                 run.take()
-                    .map(|(at, data)| dt1(at, &data))
+                    .map(|(at, data)| write(at, &data))
                     .unwrap_or_default(),
             );
             joined.extend(message.bytes);
@@ -623,13 +722,13 @@ pub fn joined(bytes: &[u8]) -> Vec<u8> {
             _ => {
                 joined.extend(
                     run.replace((address, data))
-                        .map(|(at, data)| dt1(at, &data))
+                        .map(|(at, data)| write(at, &data))
                         .unwrap_or_default(),
                 );
             }
         }
     }
-    joined.extend(run.map(|(at, data)| dt1(at, &data)).unwrap_or_default());
+    joined.extend(run.map(|(at, data)| write(at, &data)).unwrap_or_default());
     joined
 }
 
@@ -683,15 +782,15 @@ fn chorus(kind: i16, value: impl Fn(Control) -> i16) -> Vec<u8> {
         )
     };
     [
-        dt1(at(CHORUS, 0x00), &[roland_type]),
-        dt1(at(CHORUS, 0x04), &effect_parameters(parameters)),
+        write(at(CHORUS, 0x00), &[roland_type]),
+        write_u7(at(CHORUS, 0x04), &effect_parameters(parameters)),
     ]
     .concat()
 }
 
 /// An effect's parameters as written: each 4 bytes of 4 bits, its value
 /// plus 32768 (the JUNO-DS MIDI Implementation).
-fn effect_parameters(values: &[i16]) -> Vec<u8> {
+fn effect_parameters(values: &[i16]) -> Vec<U7> {
     values
         .iter()
         // Plus 32768: the sign bit flipped.
@@ -736,7 +835,7 @@ impl Controls {
     /// The block's bytes from `05`: each source and its sens (±63 as
     /// 1–127), then each assign.
     fn data(&self) -> Vec<u8> {
-        let byte = |value: i16, high| u8::try_from(value.clamp(0, high)).unwrap_or_default();
+        let byte = |value: i16, high: i16| u8::try_from(value.clamp(0, high)).unwrap_or_default();
         self.sources
             .iter()
             .zip(self.amounts)
@@ -762,7 +861,7 @@ pub fn effect_channel(unit: Unit, channel: Option<u8>) -> Vec<u8> {
     let value = channel
         .filter(|channel| (1..=16).contains(channel))
         .map_or(16, |channel| channel - 1);
-    dt1(CONTROL_CHANNELS[usize::from(unit.index())], &[value])
+    write(CONTROL_CHANNELS[usize::from(unit.index())], &[value])
 }
 
 /// Writes effect `unit` as type `number` with these 32 parameters, its
@@ -780,17 +879,17 @@ pub fn effect(
     let index = unit.index();
     let switch = at(EFFECT_SWITCHES, FIRST_EFFECT_SWITCH + index);
     let Some((number, parameters, Sends { chorus, reverb }, controls)) = chosen else {
-        return dt1(switch, &[u8::from(unit != Unit::Keyboard)]);
+        return write(switch, &[u8::from(unit != Unit::Keyboard)]);
     };
     let block = EFFECTS[usize::from(index)];
     let send = |value: i16| u8::try_from(value.clamp(0, 127)).unwrap_or_default();
     [
-        dt1(switch, &[1]),
-        dt1(at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + index), &[0]),
-        dt1(at(block, 0x00), &[number]),
-        dt1(at(block, 0x11), &effect_parameters(parameters)),
-        dt1(at(block, 0x02), &[send(chorus), send(reverb)]),
-        dt1(at(block, 0x05), &controls.data()),
+        write(switch, &[1]),
+        write(at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + index), &[0]),
+        write(at(block, 0x00), &[number]),
+        write_u7(at(block, 0x11), &effect_parameters(parameters)),
+        write(at(block, 0x02), &[send(chorus), send(reverb)]),
+        write(at(block, 0x05), &controls.data()),
     ]
     .concat()
 }
@@ -798,7 +897,7 @@ pub fn effect(
 /// Makes effect `unit` play the effect of keyboard part `part`'s sound.
 #[must_use]
 pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {
-    dt1(
+    write(
         at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + unit.index()),
         &[part],
     )
@@ -814,7 +913,7 @@ pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {
 pub fn effect_thru(unit: Unit) -> Vec<u8> {
     [
         effect_source(unit, 0),
-        dt1(at(EFFECTS[usize::from(unit.index())], 0x00), &[0]),
+        write(at(EFFECTS[usize::from(unit.index())], 0x00), &[0]),
     ]
     .concat()
 }
@@ -824,7 +923,7 @@ pub fn effect_thru(unit: Unit) -> Vec<u8> {
 /// Common's Chorus and Reverb Source, `33` and `34`).
 #[must_use]
 pub fn shared_sources(chorus: Option<u8>, reverb: Option<u8>) -> Vec<u8> {
-    dt1(
+    write(
         at(EFFECT_SOURCES, 0x33),
         &[chorus.unwrap_or_default(), reverb.unwrap_or_default()],
     )
@@ -837,7 +936,7 @@ pub fn shared_sources(chorus: Option<u8>, reverb: Option<u8>) -> Vec<u8> {
 /// written.
 #[must_use]
 pub fn patch_remain() -> Vec<u8> {
-    dt1([0x02, 0x00, 0x00, 0x07], &[1])
+    write([0x02, 0x00, 0x00, 0x07], &[1])
 }
 
 /// Stops every sound on every channel, for when notes hang.
@@ -856,7 +955,7 @@ pub fn stop_all() -> Vec<u8> {
 /// heard (Performance Common's Solo Part Select, `0C`).
 #[must_use]
 pub fn solo(part: Option<u8>) -> Vec<u8> {
-    dt1(at(EFFECT_SOURCES, 0x0C), &[part.unwrap_or_default()])
+    write(at(EFFECT_SOURCES, 0x0C), &[part.unwrap_or_default()])
 }
 
 /// Where the keyboard's reverb is (the performance's).
@@ -880,8 +979,8 @@ fn reverb(kind: i16, time: i16, feedback: i16) -> Vec<u8> {
         character => (1, [character - 1, time, 13, feedback]),
     };
     [
-        dt1(at(REVERB, 0x00), &[roland_type]),
-        dt1(at(REVERB, 0x03), &effect_parameters(&parameters)),
+        write(at(REVERB, 0x00), &[roland_type]),
+        write_u7(at(REVERB, 0x03), &effect_parameters(&parameters)),
     ]
     .concat()
 }
@@ -890,7 +989,7 @@ fn reverb(kind: i16, time: i16, feedback: i16) -> Vec<u8> {
 fn scale(part: u8, offsets: [i16; 12]) -> Vec<u8> {
     assert_part(part);
     let data = offsets.map(|cents| u8::try_from(cents.clamp(-64, 63) + 64).unwrap_or(64));
-    dt1(part_address(part, 0x25), &data)
+    write(part_address(part, 0x25), &data)
 }
 
 /// A zone: whether the keyboard plays the part, on which keys and with
@@ -937,11 +1036,14 @@ pub fn zone(part: u8, zone: Zone) -> Vec<u8> {
     assert_eq!(Control::Octave.clamp(octave), octave, "octave {octave}");
     assert!(zone.low <= zone.high && zone.high <= 127, "keys {zone:?}");
     // The octave (`Control::Octave`, at +00) and the switch after it.
-    let mut data = Control::Octave.data(octave);
+    let Some(shift) = Control::Octave.data(octave) else {
+        return Vec::new();
+    };
+    let mut data: Vec<u8> = shift.into_iter().map(U7::get).collect();
     data.push(u8::from(zone.on));
     [
-        dt1(zone_address(part, 0x00), &data),
-        dt1(zone_address(part, 0x0C), &[zone.low, zone.high]),
+        write(zone_address(part, 0x00), &data),
+        write(zone_address(part, 0x0C), &[zone.low, zone.high]),
     ]
     .concat()
 }
@@ -951,6 +1053,38 @@ mod tests {
     use catalogue::Category;
 
     use super::*;
+
+    /// A DT1 of these bytes, each checked 7-bit.
+    fn dt1(address: [u8; 4], data: &[u8]) -> Vec<u8> {
+        let at = U7::all(&address).unwrap();
+        super::dt1([at[0], at[1], at[2], at[3]], &U7::all(data).unwrap())
+    }
+
+    #[test]
+    fn a_write_to_the_keyboard_s_stored_memory_is_never_sent() {
+        // Its user patches, kits and performances, and the system's own
+        // settings past what the app sets (invariant 16).
+        for address in [
+            [0x20, 0x00, 0x00, 0x00],
+            [0x30, 0x00, 0x00, 0x00],
+            [0x40, 0x00, 0x00, 0x00],
+            [0x01, 0x00, 0x00, 0x00],
+            [0x02, 0x00, 0x00, 0x08],
+        ] {
+            assert!(!may_send(&dt1(address, &[0])), "{address:02X?}");
+        }
+        // One that starts where it may and runs past.
+        assert!(!may_send(&dt1([0x02, 0x00, 0x00, 0x06], &[0, 0, 0])));
+        // One among others refuses them all.
+        let mut bytes = patch_remain();
+        bytes.extend(dt1([0x40, 0x00, 0x00, 0x00], &[0]));
+        assert!(!may_send(&bytes));
+        // What the app does write.
+        assert!(may_send(&patch_remain()));
+        assert!(may_send(&dt1([0x11, 0x00, 0x20, 0x49], &[90])));
+        assert!(may_send(&dt1([0x14, 0x7F, 0x7F, 0x7F], &[1])));
+        assert!(may_send(&stop_all()));
+    }
 
     #[test]
     fn writes_on_from_one_another_are_joined_in_order() {
@@ -1032,7 +1166,7 @@ mod tests {
         parameters[..6].copy_from_slice(&[110, 1, 15, 15, 64, 100]);
         let nibbles: Vec<u8> = parameters
             .iter()
-            .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000))
+            .flat_map(|&value| nibbles4(value.cast_unsigned() ^ 0x8000).map(U7::get))
             .collect();
         assert_eq!(
             effect(

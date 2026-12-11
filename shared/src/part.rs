@@ -15,7 +15,7 @@ use facet::Facet;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    codec::{self, Choices, Encoding},
+    codec::{self, Choices, Encoding, U7},
     go_keys::NOTE_NAMES,
     layer::{LayerControl, Place},
     mfx::{self, EffectType},
@@ -790,7 +790,46 @@ impl Control {
             | Self::CoarseTune
             | Self::FineTune
             | Self::EffectControlAmount(..) => Encoding::Signed,
-            _ => Encoding::Byte,
+            Self::Level
+            | Self::Pan
+            | Self::Mono
+            | Self::Legato
+            | Self::Glide
+            | Self::ReverbSend
+            | Self::ChorusSend
+            | Self::ReverbSwitch
+            | Self::ChorusSwitch
+            | Self::ReverbLevel
+            | Self::ChorusLevel
+            | Self::BendRange
+            | Self::Temperament
+            | Self::TuningKey
+            | Self::ReverbType
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::ChorusType
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::AnalogFeel
+            | Self::StretchTune
+            | Self::LegatoRetrigger
+            | Self::GlideMode
+            | Self::GlideType
+            | Self::GlideStart
+            | Self::Effect
+            | Self::EffectType(..)
+            | Self::EffectSetting(..)
+            | Self::EffectReverb(..)
+            | Self::EffectChorus(..)
+            | Self::EffectControlSource(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectChain
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay
+            | Self::KeyVelocity
+            | Self::KeyCurve => Encoding::Byte,
         }
     }
 
@@ -1339,9 +1378,10 @@ impl Control {
         }
     }
 
-    /// The bytes that write `value`.
+    /// The bytes that write `value`, held in its range; none if its
+    /// encoding can't write it.
     #[must_use]
-    pub fn data(self, value: i16) -> Vec<u8> {
+    pub fn data(self, value: i16) -> Option<Vec<U7>> {
         self.encoding().encode(self.clamp(value))
     }
 }
@@ -1387,6 +1427,37 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::u7;
+
+    #[test]
+    fn each_setting_written_alone_has_a_range_its_encoding_can_write() {
+        // Else a value in range would be refused, or (before) written as a
+        // byte with its top bit set: a status byte, the message cut short.
+        // A sound's, the effects', the chorus's and the reverb's are written
+        // their own way, and checked there.
+        let every = Control::part_controls()
+            .chain(Control::keyboard_controls())
+            .chain([
+                Control::KeyVelocity,
+                Control::KeyCurve,
+                Control::MasterTune,
+                Control::Transpose,
+            ]);
+        for control in every {
+            if !matches!(
+                control.target(),
+                Target::Part(_) | Target::Zone(_) | Target::Keyboard(_)
+            ) {
+                continue;
+            }
+            let (low, high) = control.range();
+            let (span_low, span_high) = control.encoding().span();
+            assert!(
+                span_low <= low && high <= span_high,
+                "{control:?}: {low}–{high}, written {span_low}–{span_high}"
+            );
+        }
+    }
 
     #[test]
     fn the_values_presets_keep_for_a_choice_never_change() {
@@ -1450,7 +1521,11 @@ mod tests {
         // Past 24, the sound's own bend, its layers' (Parameter Guide p. 21).
         assert_eq!(Control::BendRange.range(), (0, 25));
         assert_eq!(Control::BendRange.text(25), "From sound");
-        assert_eq!(Control::BendRange.data(25), [25], "Roland's PAT, written");
+        assert_eq!(
+            Control::BendRange.data(25),
+            Some(u7![25].into()),
+            "Roland's PAT, written"
+        );
         assert_eq!(Control::BendRange.text(12), "12");
     }
 
@@ -1477,12 +1552,12 @@ mod tests {
 
     #[test]
     fn encodes_and_clamps() {
-        assert_eq!(Control::GlideTime.data(100), [0x06, 0x04]);
-        assert_eq!(Control::GlideTime.data(128), [0x08, 0x00]);
-        assert_eq!(Control::Level.data(200), [127]);
+        assert_eq!(Control::GlideTime.data(100), Some(u7![0x06, 0x04].into()));
+        assert_eq!(Control::GlideTime.data(128), Some(u7![0x08, 0x00].into()));
+        assert_eq!(Control::Level.data(200), Some(u7![127].into()));
         assert_eq!(Control::ReverbSwitch.clamp(5), 1);
-        assert_eq!(Control::Cutoff.data(-64), [0]);
-        assert_eq!(Control::Cutoff.data(20), [84]);
+        assert_eq!(Control::Cutoff.data(-64), Some(u7![0].into()));
+        assert_eq!(Control::Cutoff.data(20), Some(u7![84].into()));
         assert_eq!(Control::VelocitySens.clamp(-64), -63);
     }
 

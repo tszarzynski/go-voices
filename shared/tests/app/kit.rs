@@ -243,19 +243,19 @@ fn set(shell: &mut Shell, control: KeyControl, value: i16) {
 fn a_key_s_setting_is_written_to_the_kit() {
     let mut shell = kit_read();
     set(&mut shell, KeyControl::Pitch, 67);
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x0F], &[67]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x0F], &[67]));
     shell.send(Event::SelectKey(38));
     shell.sent.clear();
     // 01 3B, the amp's decay, on the snare.
     set(&mut shell, KeyControl::AmpDecay, 20);
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x33, 0x3B], &[20]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x33, 0x3B], &[20]));
 }
 
 #[test]
 fn a_wave_is_written_whole() {
     let mut shell = kit_read();
     set(&mut shell, KeyControl::Wave, 761);
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x27], &[0, 2, 15, 9]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x27], &[0, 2, 15, 9]));
 }
 
 #[test]
@@ -277,10 +277,10 @@ fn a_key_s_setting_and_the_key_are_put_back() {
         wave: 0,
         control: KeyControl::Level,
     });
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[100]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x0E], &[100]));
     shell.sent.clear();
     shell.send(Event::ResetKey(36));
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x12], &[0]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x12], &[0]));
     assert_eq!(shell.saved.clone().unwrap().setup.parts[0].kit, []);
 }
 
@@ -304,7 +304,7 @@ fn a_kit_s_changes_are_kept_and_sent_with_it_again() {
     let kit = go_keys::part_patch(1, &patch("Pop Kit 1"));
     let sent = &relaunched.sent[0].1;
     let at = |part: &[u8]| sent.windows(part.len()).position(|w| w == part);
-    let change = at(&go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])).unwrap();
+    let change = at(&dt1([0x11, 0x10, 0x2E, 0x0E], &[90])).unwrap();
     assert!(at(&kit).unwrap() < change);
 }
 
@@ -322,7 +322,7 @@ fn reset_all_puts_the_kit_back() {
     set(&mut shell, KeyControl::Level, 90);
     shell.sent.clear();
     shell.send(Event::ResetEditor);
-    shell.assert_sent(go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[100]));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x0E], &[100]));
 }
 
 #[test]
@@ -363,7 +363,7 @@ fn a_key_s_wave_is_picked_from_the_list_and_written_whole() {
     // right wave.
     assert!(sent_contains(
         &shell,
-        &go_keys::dt1(
+        &dt1(
             [0x11, 0x10, 0x32, 0x3E],
             &[1, 0, 0, 0, 0, 1, 0, 2, 15, 9, 0, 0, 0, 0]
         )
@@ -422,7 +422,7 @@ fn a_stereo_wave_writes_its_right_wave_too() {
     // Key 36's wave 1, from 11 10 2E 21: on, group 1, left 1, right 2.
     assert!(sent_contains(
         &shell,
-        &go_keys::dt1(
+        &dt1(
             [0x11, 0x10, 0x2E, 0x21],
             &[1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2]
         )
@@ -590,14 +590,11 @@ fn compare_plays_the_kit_as_made_and_its_changes_again_after() {
     shell.send(Event::Compare(true));
     assert!(!sent_contains(
         &shell,
-        &go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
+        &dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
     ));
     shell.sent.clear();
     shell.send(Event::Compare(false));
-    assert!(sent_contains(
-        &shell,
-        &go_keys::dt1([0x11, 0x10, 0x2E, 0x0E], &[90])
-    ));
+    assert!(sent_contains(&shell, &dt1([0x11, 0x10, 0x2E, 0x0E], &[90])));
 }
 
 #[test]
@@ -807,10 +804,7 @@ fn a_key_s_setting_undone_goes_back_without_reading_the_kit_again() {
     shell.send(Event::Undo);
     assert_eq!(pitch(&shell), was, "the turn undone as one");
     // Its byte as the kit has it, and nothing else: not a read.
-    shell.assert_sent(go_keys::dt1(
-        [0x11, 0x10, 0x2E, 0x0F],
-        &[u8::try_from(was).unwrap()],
-    ));
+    shell.assert_sent(dt1([0x11, 0x10, 0x2E, 0x0F], &[u8::try_from(was).unwrap()]));
     shell.send(Event::Redo);
     assert_eq!(pitch(&shell), 70);
 }

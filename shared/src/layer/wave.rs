@@ -72,6 +72,7 @@ pub fn wave_bytes(layer: u8, group: u16, left: u16, right: u16) -> Vec<(Place, u
     let at = |start: u8, value: u16| {
         go_keys::nibbles4(value)
             .into_iter()
+            .map(crate::codec::U7::get)
             .zip(start..)
             .map(move |(byte, index)| ((tone, index), byte))
     };

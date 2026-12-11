@@ -95,8 +95,8 @@ fn juno(pre_delay: i16, rate: i16, depth: i16) -> Vec<u8> {
             [12, 8, 4, 0].map(|shift| u8::try_from((raw >> shift) & 0xF).unwrap())
         })
         .collect();
-    let mut bytes = go_keys::dt1([0x10, 0x00, 0x04, 0x00], &[1]);
-    bytes.extend(go_keys::dt1([0x10, 0x00, 0x04, 0x04], &data));
+    let mut bytes = dt1([0x10, 0x00, 0x04, 0x00], &[1]);
+    bytes.extend(dt1([0x10, 0x00, 0x04, 0x04], &data));
     bytes
 }
 
@@ -204,10 +204,7 @@ fn each_layer_shows_and_sets_its_dry_chorus_and_reverb() {
         control: LayerControl::ReverbLevel,
         value: 90,
     });
-    assert!(sent_contains(
-        &shell,
-        &go_keys::dt1([0x11, 0x00, 0x22, 0x0E], &[90])
-    ));
+    assert!(sent_contains(&shell, &dt1([0x11, 0x00, 0x22, 0x0E], &[90])));
 }
 
 #[test]
@@ -227,7 +224,7 @@ fn the_part_s_chorus_leaves_a_layer_s_own_chorus_as_set() {
     ));
     assert!(!sent_contains(
         &shell,
-        &go_keys::dt1([0x11, 0x00, 0x22, 0x0D], &[127])
+        &dt1([0x11, 0x00, 0x22, 0x0D], &[127])
     ));
     // And shown as the keyboard has them now.
     assert_eq!(layer_value(&mut shell, 0, LayerControl::ChorusLevel), 127);
@@ -276,10 +273,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
     shell.sent.clear();
     set_control(&mut shell, Control::ReverbType, 5);
     let bytes = &shell.sent[0].1;
-    assert!(contains(
-        bytes,
-        &go_keys::dt1([0x10, 0x00, 0x06, 0x00], &[1])
-    ));
+    assert!(contains(bytes, &dt1([0x10, 0x00, 0x06, 0x00], &[1])));
     assert!(contains(bytes, &go_keys::shared_sources(Some(1), None)));
 }
 

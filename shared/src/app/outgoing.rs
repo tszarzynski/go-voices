@@ -269,11 +269,15 @@ pub(super) fn send(model: &mut Model, bytes: &[u8]) -> Command<Effect, Event> {
 /// waiting its turn: for Stop Sound, which mustn't wait behind a backlog of
 /// settings. Channel messages, which the GO:KEYS takes back to back.
 pub(super) fn send_now(model: &Model, bytes: &[u8]) -> Command<Effect, Event> {
+    let bytes: Vec<u8> = go_keys::outgoing(bytes)
+        .into_iter()
+        .flat_map(|message| message.bytes)
+        .collect();
     // Not to a P-6, which the looper alone talks to.
     Command::all(
         model
             .keyboards()
-            .map(|device| model.midi.send_now(device, bytes)),
+            .map(|device| model.midi.send_now(device, &bytes)),
     )
 }
 
@@ -302,7 +306,8 @@ pub(super) fn send_to(
     if bytes.is_empty() {
         return check;
     }
-    let messages: Vec<MidiMessage> = go_keys::messages(bytes)
+    // Writes outside the keyboard's temporary memory refused (invariant 16).
+    let messages: Vec<MidiMessage> = go_keys::outgoing(bytes)
         .into_iter()
         .map(|message| MidiMessage {
             bytes: message.bytes,

@@ -84,7 +84,7 @@ fn a_reply_ahead_of_its_turn_has_the_sound_asked_again() {
     let tone3: Vec<u8> = go_keys::writes(&sound_replies(1))
         .into_iter()
         .filter(|(address, _)| address[2] == 0x24)
-        .flat_map(|(address, data)| go_keys::dt1(address, &data))
+        .flat_map(|(address, data)| dt1(address, &data))
         .collect();
     shell.sent.clear();
     shell.receive(tone3);
@@ -110,14 +110,11 @@ fn a_reply_in_two_messages_still_completes_the_read() {
             if address[2] == 0x20 {
                 let [a, b, c, _] = address;
                 let half = data.len() / 2;
-                let mut bytes = go_keys::dt1(address, &data[..half]);
-                bytes.extend(go_keys::dt1(
-                    [a, b, c, u8::try_from(half).unwrap()],
-                    &data[half..],
-                ));
+                let mut bytes = dt1(address, &data[..half]);
+                bytes.extend(dt1([a, b, c, u8::try_from(half).unwrap()], &data[half..]));
                 bytes
             } else {
-                go_keys::dt1(address, &data)
+                dt1(address, &data)
             }
         })
         .collect();
@@ -210,7 +207,7 @@ fn tone3_alone() -> Vec<u8> {
     go_keys::writes(&sound_replies(1))
         .into_iter()
         .filter(|(address, _)| address[2] == 0x24)
-        .flat_map(|(address, data)| go_keys::dt1(address, &data))
+        .flat_map(|(address, data)| dt1(address, &data))
         .collect()
 }
 

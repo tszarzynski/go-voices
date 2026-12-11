@@ -86,9 +86,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 - **Safe to change** (branch `effect-type-numbers`, worktree
   `~/Sites/go-voices-effects`; the reviews of 11 Dec 2026, D-53, D-54):
   1. ~~The settings' own format~~: done (A1–A4, A7).
-  2. Keyboard writes: a 7-bit byte type, each setting's range and encoding
-     in one place (A5); the writable addresses in the core, writes
-     outside refused (A6, invariant 16).
+  2. ~~Keyboard writes~~: done (A5, A6; D-55, invariants 16 and 31).
   3. Structure: settings listed and grouped by exhaustive matches (B1);
      named groups (B2); effect groups and card sections as data, not
      label matches (B3); switches as their own choice (B4); the core sends

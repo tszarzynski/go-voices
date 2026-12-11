@@ -8,6 +8,58 @@ use alloc::{
     vec::Vec,
 };
 
+/// A 7-bit byte, 0–127: all a data set for the keyboard carries. A byte
+/// with its top bit set is a status byte, which would cut the message
+/// short and start another; there's no making one of those here.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct U7(u8);
+
+impl U7 {
+    /// `byte`, if it's 0–127.
+    #[must_use]
+    pub const fn new(byte: u8) -> Option<Self> {
+        if byte <= 0x7F { Some(Self(byte)) } else { None }
+    }
+
+    /// `value`, if it's 0–127.
+    #[must_use]
+    pub fn of(value: impl TryInto<u8>) -> Option<Self> {
+        Self::new(value.try_into().ok()?)
+    }
+
+    /// The low 4 bits of `value`: one of the nibbles a wider value is
+    /// written as.
+    #[must_use]
+    pub const fn nibble(value: u32) -> Self {
+        Self((value & 0x0F) as u8)
+    }
+
+    /// Each of `bytes`, if every one is 0–127.
+    #[must_use]
+    pub fn all(bytes: &[u8]) -> Option<Vec<Self>> {
+        bytes.iter().map(|&byte| Self::new(byte)).collect()
+    }
+
+    /// The byte.
+    #[must_use]
+    pub const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+/// 7-bit bytes, each checked when the code is built: `u7![0x10, 1]`.
+#[macro_export]
+macro_rules! u7 {
+    ($($byte:expr),* $(,)?) => {
+        [$(const {
+            match $crate::codec::U7::new($byte) {
+                Some(byte) => byte,
+                None => panic!("not a 7-bit byte"),
+            }
+        }),*]
+    };
+}
+
 /// How a value is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Encoding {
@@ -35,23 +87,38 @@ impl Encoding {
         }
     }
 
-    /// The bytes that write `value`.
+    /// The values it can write, lowest and highest.
     #[must_use]
-    pub fn encode(self, value: i16) -> Vec<u8> {
-        let byte = |value: i16| u8::try_from(value).unwrap_or_default();
+    pub const fn span(self) -> (i16, i16) {
         match self {
-            Self::Byte => Vec::from([byte(value)]),
-            Self::Signed => Vec::from([byte(value + 64)]),
-            Self::Nibbles => Vec::from([byte(value >> 4 & 0x0F), byte(value & 0x0F)]),
-            Self::Tune => [12, 8, 4, 0]
-                .into_iter()
-                .map(|shift| byte((value + 1024) >> shift & 0x0F))
-                .collect(),
-            Self::Word => [12, 8, 4, 0]
-                .into_iter()
-                .map(|shift| byte(value >> shift & 0x0F))
-                .collect(),
+            Self::Byte => (0, 127),
+            Self::Signed => (-64, 63),
+            Self::Nibbles => (0, 255),
+            Self::Tune => (-1024, i16::MAX - 1024),
+            Self::Word => (0, i16::MAX),
         }
+    }
+
+    /// The bytes that write `value`; none if it can't be written this way.
+    #[must_use]
+    pub fn encode(self, value: i16) -> Option<Vec<U7>> {
+        let (low, high) = self.span();
+        if !(low..=high).contains(&value) {
+            return None;
+        }
+        let nibbles = |value: i32, count: u32| {
+            (0..count)
+                .rev()
+                .map(move |n| U7::nibble(value.cast_unsigned() >> (4 * n)))
+        };
+        let value = i32::from(value);
+        Some(match self {
+            Self::Byte => Vec::from([U7::of(value)?]),
+            Self::Signed => Vec::from([U7::of(value + 64)?]),
+            Self::Nibbles => nibbles(value, 2).collect(),
+            Self::Tune => nibbles(value + 1024, 4).collect(),
+            Self::Word => nibbles(value, 4).collect(),
+        })
     }
 
     /// The value these bytes write, the first at `byte(0)`.
@@ -167,13 +234,35 @@ mod tests {
             (Encoding::Nibbles, 140),
             (Encoding::Word, 2190),
         ] {
-            let bytes = encoding.encode(value);
+            let bytes = encoding.encode(value).unwrap();
             assert_eq!(bytes.len(), usize::from(encoding.size()));
-            assert_eq!(encoding.decode(|i| bytes[usize::from(i)]), value);
+            assert_eq!(encoding.decode(|i| bytes[usize::from(i)].get()), value);
         }
-        assert_eq!(Encoding::Nibbles.encode(140), [8, 12]);
+        assert_eq!(Encoding::Nibbles.encode(140), Some(u7![8, 12].into()));
         // The 808 Kit's snare, 2190, as the probe read it.
-        assert_eq!(Encoding::Word.encode(2190), [0, 8, 8, 14]);
+        assert_eq!(Encoding::Word.encode(2190), Some(u7![0, 8, 8, 14].into()));
+    }
+
+    #[test]
+    fn a_value_an_encoding_can_t_write_gives_no_bytes() {
+        // 128 as one byte would be a status byte: the message cut short.
+        assert_eq!(Encoding::Byte.encode(128), None);
+        assert_eq!(Encoding::Byte.encode(-1), None);
+        assert_eq!(Encoding::Signed.encode(64), None);
+        assert_eq!(Encoding::Nibbles.encode(256), None);
+        assert_eq!(Encoding::Word.encode(-1), None);
+        for encoding in [
+            Encoding::Byte,
+            Encoding::Signed,
+            Encoding::Nibbles,
+            Encoding::Tune,
+            Encoding::Word,
+        ] {
+            for value in <[i16; 2]>::from(encoding.span()) {
+                let bytes = encoding.encode(value).unwrap();
+                assert_eq!(encoding.decode(|i| bytes[usize::from(i)].get()), value);
+            }
+        }
     }
 
     #[test]
