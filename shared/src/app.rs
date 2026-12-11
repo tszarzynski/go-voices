@@ -826,9 +826,18 @@ impl Model {
                     .skip(1)
                     .collect()
             }),
-            // After the switch and the type.
-            EffectBlock::Chorus | EffectBlock::Reverb => Control::send_group(block)
-                .map_or_else(Vec::new, |group| group.controls[2..].to_vec()),
+            // Not the switch or the type.
+            EffectBlock::Chorus | EffectBlock::Reverb => {
+                match (Control::send_group(block), Control::send_controls(block)) {
+                    (Some(group), Some(send)) => group
+                        .controls
+                        .iter()
+                        .copied()
+                        .filter(|&control| control != send.switch && control != send.kind)
+                        .collect(),
+                    _ => Vec::new(),
+                }
+            }
             EffectBlock::Part(_) => Vec::new(),
         }
     }

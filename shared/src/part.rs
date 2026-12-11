@@ -23,7 +23,18 @@ use crate::{
 
 /// One setting the app can change.
 #[derive(
-    Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash,
+    Facet,
+    Serialize,
+    Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    strum::EnumIter,
 )]
 #[repr(C)]
 pub enum Control {
@@ -205,11 +216,13 @@ pub const CONTROL_SOURCES: [(i16, &str); 4] = [
 /// One of the keyboard's three multi-effects: two the parts choose
 /// between, and one after them for every part (MFX1–3).
 #[derive(
-    Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash,
+    Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash,
 )]
 #[repr(C)]
 pub enum Unit {
-    /// Effect 1 (MFX1).
+    /// Effect 1 (MFX1). The default only so every setting can be listed
+    /// ([`Control::every`]).
+    #[default]
     One,
     /// Effect 2 (MFX2).
     Two,
@@ -344,9 +357,40 @@ pub fn scale(temperament: i16, key: i16) -> [i16; 12] {
     core::array::from_fn(|note| offsets[(note + 12 - key) % 12])
 }
 
+/// The chorus's or the reverb's on or off, type and level: what its block
+/// in the Effects sheet shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SendControls {
+    pub switch: Control,
+    pub kind: Control,
+    pub level: Control,
+}
+
+/// The Edit panel's groups, each by its own name: code asks for one by
+/// name, never by its place among the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupName {
+    LevelPan,
+    Play,
+    Mono,
+    Glide,
+    Tune,
+    FilterOffset,
+    EnvelopeOffset,
+    Vibrato,
+    EffectSends,
+    Reverb,
+    Chorus,
+    Tempo,
+    Keys,
+    Effects,
+}
+
 /// A heading in the Edit panel and the settings under it.
 #[derive(Clone, Copy, Debug)]
 pub struct Group {
+    /// Which.
+    pub name: GroupName,
     /// `Mix`, `Effect sends`.
     pub title: &'static str,
     /// What the settings do, where the title alone doesn't say. May be
@@ -357,15 +401,6 @@ pub struct Group {
     /// Those that start a new line: a switch and its own setting first,
     /// then the finer ones under them.
     pub lines: &'static [Control],
-}
-
-const fn group(title: &'static str, controls: &'static [Control]) -> Group {
-    Group {
-        title,
-        note: "",
-        controls,
-        lines: &[],
-    }
 }
 
 /// Whose settings: one part's (1–16), or the whole keyboard's.
@@ -431,27 +466,42 @@ impl Control {
 
     /// The Edit panel's groups for the part being edited, in order.
     pub const GROUPS: [Group; 9] = [
-        // Not "Mix": that's how a sound's layers combine.
-        group("Level & pan", &[Self::Level, Self::Pan]),
-        group("Play", &[Self::VelocitySens, Self::Octave]),
-        group("Mono", &[Self::Mono, Self::Legato, Self::LegatoRetrigger]),
-        Group {
-            // On or off and how long; then when, by what, from where.
-            lines: &[Self::GlideMode],
-            ..group(
-                "Glide",
-                &[
-                    Self::Glide,
-                    Self::GlideTime,
-                    Self::GlideMode,
-                    Self::GlideType,
-                    Self::GlideStart,
-                ],
-            )
-        },
-        group(
-            "Tune",
-            &[
+        Self::group(GroupName::LevelPan),
+        Self::group(GroupName::Play),
+        Self::group(GroupName::Mono),
+        Self::group(GroupName::Glide),
+        Self::group(GroupName::Tune),
+        Self::group(GroupName::FilterOffset),
+        Self::group(GroupName::EnvelopeOffset),
+        Self::group(GroupName::Vibrato),
+        Self::group(GroupName::EffectSends),
+    ];
+
+    /// The Edit panel's groups for the whole keyboard: every part.
+    pub const KEYBOARD_GROUPS: [Group; 5] = [
+        Self::group(GroupName::Reverb),
+        Self::group(GroupName::Chorus),
+        Self::group(GroupName::Tempo),
+        Self::group(GroupName::Keys),
+        Self::group(GroupName::Effects),
+    ];
+
+    /// The group `name`: its title, note and settings in order.
+    #[must_use]
+    pub const fn group(name: GroupName) -> Group {
+        let controls: &'static [Self] = match name {
+            // Not "Mix": that's how a sound's layers combine.
+            GroupName::LevelPan => &[Self::Level, Self::Pan],
+            GroupName::Play => &[Self::VelocitySens, Self::Octave],
+            GroupName::Mono => &[Self::Mono, Self::Legato, Self::LegatoRetrigger],
+            GroupName::Glide => &[
+                Self::Glide,
+                Self::GlideTime,
+                Self::GlideMode,
+                Self::GlideType,
+                Self::GlideStart,
+            ],
+            GroupName::Tune => &[
                 Self::Temperament,
                 Self::TuningKey,
                 Self::CoarseTune,
@@ -460,76 +510,82 @@ impl Control {
                 Self::StretchTune,
                 Self::AnalogFeel,
             ],
-        ),
-        // Offsets on the sound's own (Roland's "part modify").
-        group("Filter offset", &[Self::Cutoff, Self::Resonance]),
-        group(
-            "Envelope offset",
-            &[Self::Attack, Self::Decay, Self::Release],
-        ),
-        group(
-            "Vibrato",
-            &[Self::VibratoRate, Self::VibratoDepth, Self::VibratoDelay],
-        ),
-        group(
-            "Effect sends",
-            &[Self::ReverbSend, Self::ChorusSend, Self::Effect],
-        ),
-    ];
-
-    /// The Edit panel's groups for the whole keyboard: every part.
-    pub const KEYBOARD_GROUPS: [Group; 5] = [
-        // Each effect as an effect unit reads: on, what kind, how much,
-        // then its kind's own settings.
-        Group {
-            note: "Shared by every part. For echoes, set its Type to Delay or Pan delay: then Feedback sets how many.",
-            ..group(
+            // Offsets on the sound's own (Roland's "part modify").
+            GroupName::FilterOffset => &[Self::Cutoff, Self::Resonance],
+            GroupName::EnvelopeOffset => &[Self::Attack, Self::Decay, Self::Release],
+            GroupName::Vibrato => &[Self::VibratoRate, Self::VibratoDepth, Self::VibratoDelay],
+            GroupName::EffectSends => &[Self::ReverbSend, Self::ChorusSend, Self::Effect],
+            // Each effect as an effect unit reads: on, what kind, how much,
+            // then its kind's own settings.
+            GroupName::Reverb => &[
+                Self::ReverbSwitch,
+                Self::ReverbType,
+                Self::ReverbLevel,
+                Self::ReverbTime,
+                Self::ReverbFeedback,
+            ],
+            GroupName::Chorus => &[
+                Self::ChorusSwitch,
+                Self::ChorusType,
+                Self::ChorusLevel,
+                Self::ChorusDepth,
+                Self::ChorusRate,
+                Self::ChorusFeedback,
+                Self::JunoDepth,
+                Self::JunoRate,
+                Self::JunoPreDelay,
+            ],
+            GroupName::Tempo => &[Self::Tempo],
+            GroupName::Keys => &[
+                Self::KeyVelocity,
+                Self::KeyCurve,
+                Self::MasterTune,
+                Self::Transpose,
+            ],
+            // In the Effects window, above the flow it draws.
+            GroupName::Effects => &[Self::EffectChain],
+        };
+        let (title, note, lines): (&'static str, &'static str, &'static [Self]) = match name {
+            GroupName::LevelPan => ("Level & pan", "", &[]),
+            GroupName::Play => ("Play", "", &[]),
+            GroupName::Mono => ("Mono", "", &[]),
+            // On or off and how long; then when, by what, from where.
+            GroupName::Glide => ("Glide", "", &[Self::GlideMode]),
+            GroupName::Tune => ("Tune", "", &[]),
+            GroupName::FilterOffset => ("Filter offset", "", &[]),
+            GroupName::EnvelopeOffset => ("Envelope offset", "", &[]),
+            GroupName::Vibrato => ("Vibrato", "", &[]),
+            GroupName::EffectSends => ("Effect sends", "", &[]),
+            GroupName::Reverb => (
                 words::REVERB,
-                &[
-                    Self::ReverbSwitch,
-                    Self::ReverbType,
-                    Self::ReverbLevel,
-                    Self::ReverbTime,
-                    Self::ReverbFeedback,
-                ],
-            )
-        },
-        Group {
-            note: "Shared by every part. GM2 and Juno each have their own depth and rate.",
-            ..group(
+                "Shared by every part. For echoes, set its Type to Delay or Pan delay: then Feedback sets how many.",
+                &[],
+            ),
+            GroupName::Chorus => (
                 words::CHORUS,
-                &[
-                    Self::ChorusSwitch,
-                    Self::ChorusType,
-                    Self::ChorusLevel,
-                    Self::ChorusDepth,
-                    Self::ChorusRate,
-                    Self::ChorusFeedback,
-                    Self::JunoDepth,
-                    Self::JunoRate,
-                    Self::JunoPreDelay,
-                ],
-            )
-        },
-        Group {
-            note: "For LFO rates and layer delays set to note values.",
-            ..group("Tempo", &[Self::Tempo])
-        },
-        Group {
-            note: "The keyboard's own, as its menu sets them: read from it, and not kept in presets.",
-            ..group(
+                "Shared by every part. GM2 and Juno each have their own depth and rate.",
+                &[],
+            ),
+            GroupName::Tempo => (
+                "Tempo",
+                "For LFO rates and layer delays set to note values.",
+                &[],
+            ),
+            GroupName::Keys => (
                 "Keys",
-                &[
-                    Self::KeyVelocity,
-                    Self::KeyCurve,
-                    Self::MasterTune,
-                    Self::Transpose,
-                ],
-            )
-        },
-        // In the Effects window, above the flow it draws.
-        group("Effects", &[Self::EffectChain]),
-    ];
+                "The keyboard's own, as its menu sets them: read from it, and not kept in presets.",
+                &[],
+            ),
+            GroupName::Effects => ("Effects", "", &[]),
+        };
+        Group {
+            name,
+            title,
+            note,
+            controls,
+            lines,
+        }
+    }
 
     /// Whether it changes anything with the settings as they are
     /// (`value`), so it's shown dimmed when not: legato only in Mono (or
@@ -606,45 +662,86 @@ impl Control {
         )
     }
 
-    /// The settings written together with those of `target`.
-    pub fn together_with(target: Target) -> impl Iterator<Item = Self> {
+    /// Every setting, each effect's for each effect and each of its
+    /// controls; not an effect's type's own settings, which depend on its
+    /// type. From the settings themselves, not the Edit panel's groups:
+    /// what's kept and sent never depends on what's shown.
+    pub fn every() -> impl Iterator<Item = Self> {
+        <Self as strum::IntoEnumIterator>::iter().flat_map(|control| -> Vec<Self> {
+            let units = Unit::ALL.into_iter();
+            let controls = || {
+                units
+                    .clone()
+                    .flat_map(|unit| (0..EFFECT_CONTROLS).map(move |n| (unit, n)))
+            };
+            match control {
+                Self::EffectType(_) => units.map(Self::EffectType).collect(),
+                Self::EffectReverb(_) => units.map(Self::EffectReverb).collect(),
+                Self::EffectChorus(_) => units.map(Self::EffectChorus).collect(),
+                Self::EffectControlSource(..) => controls()
+                    .map(|(unit, n)| Self::EffectControlSource(unit, n))
+                    .collect(),
+                Self::EffectControlTarget(..) => controls()
+                    .map(|(unit, n)| Self::EffectControlTarget(unit, n))
+                    .collect(),
+                Self::EffectControlAmount(..) => controls()
+                    .map(|(unit, n)| Self::EffectControlAmount(unit, n))
+                    .collect(),
+                Self::EffectSetting(..) => Vec::new(),
+                single => Vec::from([single]),
+            }
+        })
+    }
+
+    /// Where it's shown in the Edit panel: its group, and its place there.
+    fn panel_place(self) -> Option<(GroupName, usize)> {
         Self::GROUPS
             .iter()
             .chain(&Self::KEYBOARD_GROUPS)
-            .flat_map(|group| group.controls.iter().copied())
-            .filter(move |control| control.target() == target)
+            .find_map(|group| {
+                let at = group.controls.iter().position(|&control| control == self)?;
+                Some((group.name, at))
+            })
     }
 
-    /// The part settings, in the Edit panel's order.
+    /// These settings in the Edit panel's order, any it doesn't show after.
+    pub fn in_panel_order(controls: impl Iterator<Item = Self>) -> impl Iterator<Item = Self> {
+        let order = |control: &Self| {
+            control.panel_place().map_or((usize::MAX, 0), |(name, at)| {
+                let group = Self::GROUPS
+                    .iter()
+                    .chain(&Self::KEYBOARD_GROUPS)
+                    .position(|group| group.name == name)
+                    .unwrap_or(usize::MAX);
+                (group, at)
+            })
+        };
+        let mut controls: Vec<Self> = controls.collect();
+        controls.sort_by_key(order);
+        controls.into_iter()
+    }
+
+    /// The settings written together with those of `target`.
+    pub fn together_with(target: Target) -> impl Iterator<Item = Self> {
+        Self::every().filter(move |control| control.target() == target)
+    }
+
+    /// Every part setting, in the Edit panel's order.
     pub fn part_controls() -> impl Iterator<Item = Self> {
-        Self::GROUPS
-            .into_iter()
-            .flat_map(|group| group.controls.iter().copied())
+        Self::in_panel_order(
+            Self::every().filter(|control| matches!(control.scope(1), Scope::Part(_))),
+        )
     }
 
-    /// Every setting of the whole keyboard's the settings keep: its groups'
-    /// (not the keyboard's own playing preferences), and each effect's
-    /// type, sends and controls. An effect's settings depend on its type.
+    /// Every setting of the whole keyboard's the settings keep: not the
+    /// keyboard's own playing preferences; each effect's type, sends and
+    /// controls (an effect's own settings depend on its type). The Edit
+    /// panel's first, in its order.
     pub fn keyboard_controls() -> impl Iterator<Item = Self> {
-        Self::KEYBOARD_GROUPS
-            .into_iter()
-            .flat_map(|group| group.controls.iter().copied())
-            .filter(|control| !control.is_preference())
-            .chain(Unit::ALL.into_iter().flat_map(|unit| {
-                [
-                    Self::EffectType(unit),
-                    Self::EffectReverb(unit),
-                    Self::EffectChorus(unit),
-                ]
-                .into_iter()
-                .chain((0..4).flat_map(move |n| {
-                    [
-                        Self::EffectControlSource(unit, n),
-                        Self::EffectControlTarget(unit, n),
-                        Self::EffectControlAmount(unit, n),
-                    ]
-                }))
-            }))
+        Self::in_panel_order(
+            Self::every()
+                .filter(|control| control.scope(1) == Scope::Keyboard && !control.is_preference()),
+        )
     }
 
     /// Whose setting it is: the whole keyboard's, or part `part`'s.
@@ -852,17 +949,33 @@ impl Control {
             .chain([Self::EffectReverb(unit), Self::EffectChorus(unit)])
     }
 
+    /// The chorus's or reverb's on or off, type and level, for its block;
+    /// none for another.
+    #[must_use]
+    pub const fn send_controls(block: EffectBlock) -> Option<SendControls> {
+        match block {
+            EffectBlock::Chorus => Some(SendControls {
+                switch: Self::ChorusSwitch,
+                kind: Self::ChorusType,
+                level: Self::ChorusLevel,
+            }),
+            EffectBlock::Reverb => Some(SendControls {
+                switch: Self::ReverbSwitch,
+                kind: Self::ReverbType,
+                level: Self::ReverbLevel,
+            }),
+            EffectBlock::Part(_) | EffectBlock::Unit(_) => None,
+        }
+    }
+
     /// The chorus's or reverb's settings, for its block; none for another.
     #[must_use]
-    pub fn send_group(block: EffectBlock) -> Option<&'static Group> {
-        let title = match block {
-            EffectBlock::Chorus => words::CHORUS,
-            EffectBlock::Reverb => words::REVERB,
-            _ => return None,
-        };
-        Self::KEYBOARD_GROUPS
-            .iter()
-            .find(|group| group.title == title)
+    pub const fn send_group(block: EffectBlock) -> Option<Group> {
+        match block {
+            EffectBlock::Chorus => Some(Self::group(GroupName::Chorus)),
+            EffectBlock::Reverb => Some(Self::group(GroupName::Reverb)),
+            EffectBlock::Part(_) | EffectBlock::Unit(_) => None,
+        }
     }
 
     /// Whether it's one of effect `unit`'s settings that mean something
@@ -1428,6 +1541,21 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
 mod tests {
     use super::*;
     use crate::u7;
+
+    #[test]
+    fn every_setting_is_shown_once() {
+        // Kept and sent whether shown or not (`Control::every`); shown in
+        // one Edit panel group, or (an effect's) on its card.
+        for control in Control::every() {
+            let shown = Control::GROUPS
+                .iter()
+                .chain(&Control::KEYBOARD_GROUPS)
+                .filter(|group| group.controls.contains(&control))
+                .count();
+            let on_a_card = usize::from(matches!(control.target(), Target::Effect(_)));
+            assert_eq!(shown + on_a_card, 1, "{control:?}");
+        }
+    }
 
     #[test]
     fn each_setting_written_alone_has_a_range_its_encoding_can_write() {

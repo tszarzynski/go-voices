@@ -34,7 +34,7 @@ use crate::{
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
     mfx::{EffectType, Param},
-    part::{Control, EFFECT_CONTROLS, EffectBlock, Group, Unit},
+    part::{Control, EFFECT_CONTROLS, EffectBlock, Group, GroupName, SendControls, Unit},
     parts,
     settings::{self, PartSetup, Preset, Setup},
 };

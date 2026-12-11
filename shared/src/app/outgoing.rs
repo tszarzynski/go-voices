@@ -18,11 +18,10 @@ pub(super) fn every_setting(model: &Model, index: usize) -> Edits {
 /// tempo and the reverb's and chorus's types and settings only if changed
 /// or written since launch (the keyboard keeps its own otherwise).
 pub(super) fn keyboard_settings(model: &Model, all: bool) -> Edits {
-    Control::KEYBOARD_GROUPS
-        .iter()
-        .flat_map(|group| group.controls.iter().copied())
-        // Not the keyboard's own preferences: its menu sets them too.
-        .filter(|control| !control.is_preference())
+    // Not the keyboard's own preferences (its menu sets them too), nor the
+    // effects', written with each effect.
+    Control::keyboard_controls()
+        .filter(|control| !matches!(control.target(), Target::Effect(_)))
         .filter(|&control| {
             all || matches!(control.target(), Target::Keyboard(_)) && control != Control::Tempo
                 || model.value(control) != model.default_value(control)

@@ -75,12 +75,20 @@ expression: pretty
             "value": 1
           },
           {
-            "setting": "reverb-type",
-            "value": 5
+            "setting": "chorus-switch",
+            "value": 1
           },
           {
             "setting": "reverb-level",
             "value": 24
+          },
+          {
+            "setting": "chorus-level",
+            "value": 127
+          },
+          {
+            "setting": "reverb-type",
+            "value": 5
           },
           {
             "setting": "reverb-time",
@@ -91,16 +99,12 @@ expression: pretty
             "value": 40
           },
           {
-            "setting": "chorus-switch",
-            "value": 1
+            "setting": "tempo",
+            "value": 120
           },
           {
             "setting": "chorus-type",
             "value": 0
-          },
-          {
-            "setting": "chorus-level",
-            "value": 127
           },
           {
             "setting": "chorus-depth",
@@ -115,156 +119,12 @@ expression: pretty
             "value": 8
           },
           {
-            "setting": "juno-depth",
-            "value": 127
-          },
-          {
-            "setting": "juno-rate",
-            "value": 10
-          },
-          {
-            "setting": "juno-pre-delay",
-            "value": 20
-          },
-          {
-            "setting": "tempo",
-            "value": 120
-          },
-          {
-            "setting": "effect-chain",
-            "value": 7
-          },
-          {
             "setting": {
               "effect-type": {
                 "unit": "effect-1"
               }
             },
             "value": 57
-          },
-          {
-            "setting": {
-              "effect-reverb": {
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-chorus": {
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 0,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 0,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 0,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 1,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 1,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 1,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 2,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 2,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 2,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 3,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 3,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 3,
-                "unit": "effect-1"
-              }
-            },
-            "value": 0
           },
           {
             "setting": {
@@ -276,255 +136,7 @@ expression: pretty
           },
           {
             "setting": {
-              "effect-reverb": {
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-chorus": {
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 0,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 0,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 0,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 1,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 1,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 1,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 2,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 2,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 2,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 3,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 3,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 3,
-                "unit": "effect-2"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
               "effect-type": {
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-reverb": {
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-chorus": {
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 0,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 0,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 0,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 1,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 1,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 1,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 2,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 2,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 2,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-source": {
-                "control": 3,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-target": {
-                "control": 3,
-                "unit": "keyboard-effect"
-              }
-            },
-            "value": 0
-          },
-          {
-            "setting": {
-              "effect-control-amount": {
-                "control": 3,
                 "unit": "keyboard-effect"
               }
             },
@@ -655,6 +267,394 @@ expression: pretty
               }
             },
             "value": 48
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": "effect-chain",
+            "value": 7
+          },
+          {
+            "setting": "juno-depth",
+            "value": 127
+          },
+          {
+            "setting": "juno-pre-delay",
+            "value": 20
+          },
+          {
+            "setting": "juno-rate",
+            "value": 10
           }
         ],
         "parts": [
@@ -683,23 +683,11 @@ expression: pretty
                 "value": 64
               },
               {
-                "setting": "velocity-sensitivity",
-                "value": 0
-              },
-              {
-                "setting": "octave",
-                "value": 0
-              },
-              {
                 "setting": "mono",
                 "value": 2
               },
               {
                 "setting": "legato",
-                "value": 2
-              },
-              {
-                "setting": "legato-retrigger",
                 "value": 2
               },
               {
@@ -711,44 +699,8 @@ expression: pretty
                 "value": 0
               },
               {
-                "setting": "glide-mode",
-                "value": 2
-              },
-              {
-                "setting": "glide-type",
-                "value": 2
-              },
-              {
-                "setting": "glide-start",
-                "value": 2
-              },
-              {
-                "setting": "temperament",
+                "setting": "velocity-sensitivity",
                 "value": 0
-              },
-              {
-                "setting": "tuning-key",
-                "value": 0
-              },
-              {
-                "setting": "coarse-tune",
-                "value": 0
-              },
-              {
-                "setting": "fine-tune",
-                "value": 0
-              },
-              {
-                "setting": "bend-range",
-                "value": 2
-              },
-              {
-                "setting": "stretch-tune",
-                "value": 4
-              },
-              {
-                "setting": "analog-feel",
-                "value": 128
               },
               {
                 "setting": "cutoff",
@@ -791,6 +743,54 @@ expression: pretty
                 "value": 0
               },
               {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
                 "setting": "effect",
                 "value": 0
               }
@@ -814,23 +814,11 @@ expression: pretty
                 "value": 64
               },
               {
-                "setting": "velocity-sensitivity",
-                "value": 0
-              },
-              {
-                "setting": "octave",
-                "value": 0
-              },
-              {
                 "setting": "mono",
                 "value": 2
               },
               {
                 "setting": "legato",
-                "value": 2
-              },
-              {
-                "setting": "legato-retrigger",
                 "value": 2
               },
               {
@@ -842,44 +830,8 @@ expression: pretty
                 "value": 0
               },
               {
-                "setting": "glide-mode",
-                "value": 2
-              },
-              {
-                "setting": "glide-type",
-                "value": 2
-              },
-              {
-                "setting": "glide-start",
-                "value": 2
-              },
-              {
-                "setting": "temperament",
-                "value": 2
-              },
-              {
-                "setting": "tuning-key",
+                "setting": "velocity-sensitivity",
                 "value": 0
-              },
-              {
-                "setting": "coarse-tune",
-                "value": 0
-              },
-              {
-                "setting": "fine-tune",
-                "value": 0
-              },
-              {
-                "setting": "bend-range",
-                "value": 2
-              },
-              {
-                "setting": "stretch-tune",
-                "value": 4
-              },
-              {
-                "setting": "analog-feel",
-                "value": 128
               },
               {
                 "setting": "cutoff",
@@ -922,6 +874,54 @@ expression: pretty
                 "value": 0
               },
               {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 2
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
                 "setting": "effect",
                 "value": 0
               }
@@ -942,12 +942,20 @@ expression: pretty
         "value": 1
       },
       {
-        "setting": "reverb-type",
-        "value": 5
+        "setting": "chorus-switch",
+        "value": 1
       },
       {
         "setting": "reverb-level",
         "value": 24
+      },
+      {
+        "setting": "chorus-level",
+        "value": 127
+      },
+      {
+        "setting": "reverb-type",
+        "value": 5
       },
       {
         "setting": "reverb-time",
@@ -958,16 +966,12 @@ expression: pretty
         "value": 40
       },
       {
-        "setting": "chorus-switch",
-        "value": 1
+        "setting": "tempo",
+        "value": 120
       },
       {
         "setting": "chorus-type",
         "value": 1
-      },
-      {
-        "setting": "chorus-level",
-        "value": 127
       },
       {
         "setting": "chorus-depth",
@@ -982,156 +986,12 @@ expression: pretty
         "value": 8
       },
       {
-        "setting": "juno-depth",
-        "value": 127
-      },
-      {
-        "setting": "juno-rate",
-        "value": 10
-      },
-      {
-        "setting": "juno-pre-delay",
-        "value": 20
-      },
-      {
-        "setting": "tempo",
-        "value": 120
-      },
-      {
-        "setting": "effect-chain",
-        "value": 7
-      },
-      {
         "setting": {
           "effect-type": {
             "unit": "effect-1"
           }
         },
         "value": 57
-      },
-      {
-        "setting": {
-          "effect-reverb": {
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-chorus": {
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 0,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 0,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 0,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 1,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 1,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 1,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 2,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 2,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 2,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 3,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 3,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 3,
-            "unit": "effect-1"
-          }
-        },
-        "value": 0
       },
       {
         "setting": {
@@ -1143,255 +1003,7 @@ expression: pretty
       },
       {
         "setting": {
-          "effect-reverb": {
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-chorus": {
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 0,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 0,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 0,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 1,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 1,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 1,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 2,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 2,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 2,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 3,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 3,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 3,
-            "unit": "effect-2"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
           "effect-type": {
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-reverb": {
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-chorus": {
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 0,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 0,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 0,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 1,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 1,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 1,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 2,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 2,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 2,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-source": {
-            "control": 3,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-target": {
-            "control": 3,
-            "unit": "keyboard-effect"
-          }
-        },
-        "value": 0
-      },
-      {
-        "setting": {
-          "effect-control-amount": {
-            "control": 3,
             "unit": "keyboard-effect"
           }
         },
@@ -1522,6 +1134,394 @@ expression: pretty
           }
         },
         "value": 48
+      },
+      {
+        "setting": {
+          "effect-reverb": {
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-reverb": {
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-reverb": {
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-chorus": {
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-chorus": {
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-chorus": {
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 0,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 1,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 2,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 3,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 0,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 1,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 2,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 3,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 0,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 1,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 2,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-source": {
+            "control": 3,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 0,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 1,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 2,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 3,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 0,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 1,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 2,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 3,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 0,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 1,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 2,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-target": {
+            "control": 3,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 0,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 1,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 2,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 3,
+            "unit": "effect-1"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 0,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 1,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 2,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 3,
+            "unit": "effect-2"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 0,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 1,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 2,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": {
+          "effect-control-amount": {
+            "control": 3,
+            "unit": "keyboard-effect"
+          }
+        },
+        "value": 0
+      },
+      {
+        "setting": "effect-chain",
+        "value": 7
+      },
+      {
+        "setting": "juno-depth",
+        "value": 127
+      },
+      {
+        "setting": "juno-pre-delay",
+        "value": 20
+      },
+      {
+        "setting": "juno-rate",
+        "value": 10
       }
     ],
     "parts": [
@@ -1550,23 +1550,11 @@ expression: pretty
             "value": 64
           },
           {
-            "setting": "velocity-sensitivity",
-            "value": 0
-          },
-          {
-            "setting": "octave",
-            "value": 0
-          },
-          {
             "setting": "mono",
             "value": 2
           },
           {
             "setting": "legato",
-            "value": 2
-          },
-          {
-            "setting": "legato-retrigger",
             "value": 2
           },
           {
@@ -1578,44 +1566,8 @@ expression: pretty
             "value": 0
           },
           {
-            "setting": "glide-mode",
-            "value": 2
-          },
-          {
-            "setting": "glide-type",
-            "value": 2
-          },
-          {
-            "setting": "glide-start",
-            "value": 2
-          },
-          {
-            "setting": "temperament",
+            "setting": "velocity-sensitivity",
             "value": 0
-          },
-          {
-            "setting": "tuning-key",
-            "value": 0
-          },
-          {
-            "setting": "coarse-tune",
-            "value": 0
-          },
-          {
-            "setting": "fine-tune",
-            "value": 0
-          },
-          {
-            "setting": "bend-range",
-            "value": 2
-          },
-          {
-            "setting": "stretch-tune",
-            "value": 4
-          },
-          {
-            "setting": "analog-feel",
-            "value": 128
           },
           {
             "setting": "cutoff",
@@ -1658,6 +1610,54 @@ expression: pretty
             "value": 0
           },
           {
+            "setting": "octave",
+            "value": 0
+          },
+          {
+            "setting": "coarse-tune",
+            "value": 0
+          },
+          {
+            "setting": "fine-tune",
+            "value": 0
+          },
+          {
+            "setting": "bend-range",
+            "value": 2
+          },
+          {
+            "setting": "temperament",
+            "value": 0
+          },
+          {
+            "setting": "tuning-key",
+            "value": 0
+          },
+          {
+            "setting": "analog-feel",
+            "value": 128
+          },
+          {
+            "setting": "stretch-tune",
+            "value": 4
+          },
+          {
+            "setting": "legato-retrigger",
+            "value": 2
+          },
+          {
+            "setting": "glide-mode",
+            "value": 2
+          },
+          {
+            "setting": "glide-type",
+            "value": 2
+          },
+          {
+            "setting": "glide-start",
+            "value": 2
+          },
+          {
             "setting": "effect",
             "value": 0
           }
@@ -1681,23 +1681,11 @@ expression: pretty
             "value": 64
           },
           {
-            "setting": "velocity-sensitivity",
-            "value": 0
-          },
-          {
-            "setting": "octave",
-            "value": 0
-          },
-          {
             "setting": "mono",
             "value": 2
           },
           {
             "setting": "legato",
-            "value": 2
-          },
-          {
-            "setting": "legato-retrigger",
             "value": 2
           },
           {
@@ -1709,44 +1697,8 @@ expression: pretty
             "value": 0
           },
           {
-            "setting": "glide-mode",
-            "value": 2
-          },
-          {
-            "setting": "glide-type",
-            "value": 2
-          },
-          {
-            "setting": "glide-start",
-            "value": 2
-          },
-          {
-            "setting": "temperament",
-            "value": 2
-          },
-          {
-            "setting": "tuning-key",
+            "setting": "velocity-sensitivity",
             "value": 0
-          },
-          {
-            "setting": "coarse-tune",
-            "value": 0
-          },
-          {
-            "setting": "fine-tune",
-            "value": 0
-          },
-          {
-            "setting": "bend-range",
-            "value": 2
-          },
-          {
-            "setting": "stretch-tune",
-            "value": 4
-          },
-          {
-            "setting": "analog-feel",
-            "value": 128
           },
           {
             "setting": "cutoff",
@@ -1787,6 +1739,54 @@ expression: pretty
           {
             "setting": "chorus-send",
             "value": 0
+          },
+          {
+            "setting": "octave",
+            "value": 0
+          },
+          {
+            "setting": "coarse-tune",
+            "value": 0
+          },
+          {
+            "setting": "fine-tune",
+            "value": 0
+          },
+          {
+            "setting": "bend-range",
+            "value": 2
+          },
+          {
+            "setting": "temperament",
+            "value": 2
+          },
+          {
+            "setting": "tuning-key",
+            "value": 0
+          },
+          {
+            "setting": "analog-feel",
+            "value": 128
+          },
+          {
+            "setting": "stretch-tune",
+            "value": 4
+          },
+          {
+            "setting": "legato-retrigger",
+            "value": 2
+          },
+          {
+            "setting": "glide-mode",
+            "value": 2
+          },
+          {
+            "setting": "glide-type",
+            "value": 2
+          },
+          {
+            "setting": "glide-start",
+            "value": 2
           },
           {
             "setting": "effect",

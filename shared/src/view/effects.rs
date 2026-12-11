@@ -9,8 +9,10 @@ use super::*;
 )]
 use crate::words;
 
-/// The part's settings the sheet shows: its effect, then its sends.
-const PART_CONTROLS: [Control; 3] = [Control::Effect, Control::ReverbSend, Control::ChorusSend];
+/// The part's settings the sheet shows: which effect it goes through, then
+/// its sends.
+const ROUTE: Control = Control::Effect;
+const SENDS: [Control; 2] = [Control::ReverbSend, Control::ChorusSend];
 
 /// The card an effect's level, balance and sends are in.
 const OUTPUT: &str = words::OUTPUT;
@@ -44,8 +46,9 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
         .into();
     let keyboard = unit_view(model, Unit::Keyboard);
     let sends: Vec<EffectBlockView> = [EffectBlock::Chorus, EffectBlock::Reverb]
-        .map(|block| send_view(model, block))
-        .into();
+        .into_iter()
+        .filter_map(|block| send_view(model, block))
+        .collect();
     let chain = Control::EffectChain;
     let edited = units
         .iter()
@@ -123,7 +126,7 @@ fn part_view(model: &Model, index: usize) -> EffectPartView {
         route: route(model, index),
         sends: sends(model, index),
         selected: matches!(model.effect_block, EffectBlock::Part(_)) && index == model.editing(),
-        edited: PART_CONTROLS.iter().any(|&control| {
+        edited: SENDS.iter().chain([&ROUTE]).any(|&control| {
             model.part_value(index, control) != control.default(parts::scope(index))
         }),
         muted: model.parts[index].silent(),
@@ -217,11 +220,15 @@ fn setting(unit: Unit, n: usize) -> Control {
 }
 
 /// The chorus's or reverb's block.
-fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
-    let group = send_group(block);
-    let (switch, kind, level) = (group.controls[0], group.controls[1], group.controls[2]);
+fn send_view(model: &Model, block: EffectBlock) -> Option<EffectBlockView> {
+    let group = Control::send_group(block)?;
+    let SendControls {
+        switch,
+        kind,
+        level,
+    } = Control::send_controls(block)?;
     let on = model.value(switch) == 1;
-    EffectBlockView {
+    Some(EffectBlockView {
         block,
         name: group.title.into(),
         summary: if on {
@@ -243,12 +250,7 @@ fn send_view(model: &Model, block: EffectBlock) -> EffectBlockView {
         copyable: false,
         resettable: model.resettable(block),
         feeds: Vec::new(),
-    }
-}
-
-/// The chorus's or reverb's settings.
-fn send_group(block: EffectBlock) -> &'static Group {
-    Control::send_group(block).unwrap_or(&Control::KEYBOARD_GROUPS[0])
+    })
 }
 
 /// The settings of the block picked.
@@ -256,7 +258,9 @@ fn picked_groups(model: &Model) -> Vec<GroupView> {
     match model.effect_block {
         EffectBlock::Part(_) => part_groups(model),
         EffectBlock::Unit(unit) => effect_groups(model, unit),
-        block => groups(model, core::slice::from_ref(send_group(block))),
+        block @ (EffectBlock::Chorus | EffectBlock::Reverb) => {
+            groups(model, &Vec::from_iter(Control::send_group(block)))
+        }
     }
 }
 
@@ -282,12 +286,12 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
         card(
             format!("{} · {sound}", part_label(index)),
             "Effect 1 or 2: through that effect, then Effect 3. None: through Effect 3 alone.",
-            &PART_CONTROLS[..1],
+            &[ROUTE],
         ),
         card(
             words::SENDS.into(),
             "How much of the part reaches the reverb and chorus.",
-            &PART_CONTROLS[1..],
+            &SENDS,
         ),
     ])
 }

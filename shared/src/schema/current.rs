@@ -150,7 +150,8 @@ fn every_value(
         .filter(|control| !all.contains(control))
         .collect();
     all.extend(others);
-    all.into_iter()
+    let values = all
+        .into_iter()
         .filter_map(|control| {
             let value = edits
                 .iter()
@@ -161,7 +162,15 @@ fn every_value(
                 value,
             })
         })
-        .collect()
+        .collect::<Vec<_>>();
+    in_format_order(values)
+}
+
+/// Values in the format's own order (its settings' as `v2` lists them),
+/// never the app's: a change to the Edit panel changes no file.
+fn in_format_order(mut values: Vec<v2::Value>) -> Vec<v2::Value> {
+    values.sort_by_key(|value| value.setting);
+    values
 }
 
 /// The keyboard's every value; each effect's settings, with a type, by
@@ -190,7 +199,7 @@ fn keyboard_to_v2(edits: &[Edit]) -> Vec<v2::Value> {
             });
         }
     }
-    values
+    in_format_order(values)
 }
 
 /// The values that differ from their default in `scope`: an effect's

@@ -11,32 +11,10 @@ use crate::{kit, roland};
 /// Every one of the editor's settings and blocks, explained.
 #[must_use]
 pub fn texts() -> ShowTexts {
-    // The Effects window's own, in no group.
-    let effects = Unit::ALL.into_iter().flat_map(|unit| {
-        [
-            Control::EffectType(unit),
-            Control::EffectReverb(unit),
-            Control::EffectChorus(unit),
-        ]
-        .into_iter()
-        .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
-            [
-                Control::EffectControlSource(unit, n),
-                Control::EffectControlTarget(unit, n),
-                Control::EffectControlAmount(unit, n),
-            ]
-        }))
+    let part = Control::in_panel_order(Control::every()).map(|control| SettingText {
+        setting: Setting::Part(control),
+        help: roland::with_name(control.help(), roland::part(control)),
     });
-    let part = Control::GROUPS
-        .iter()
-        .chain(&Control::KEYBOARD_GROUPS)
-        .flat_map(|group| group.controls)
-        .copied()
-        .chain(effects)
-        .map(|control| SettingText {
-            setting: Setting::Part(control),
-            help: roland::with_name(control.help(), roland::part(control)),
-        });
     let layer = Section::iter()
         .flat_map(Section::groups)
         .flat_map(|&(_, controls)| controls)
@@ -360,7 +338,13 @@ pub(super) fn editor_view(model: &Model) -> EditorView {
         title,
         // The effect and sends are in the Effects sheet, a line opening it.
         groups: if model.tab == Tab::Part {
-            groups(model, &Control::GROUPS[..Control::GROUPS.len() - 1])
+            groups(
+                model,
+                &Control::GROUPS
+                    .into_iter()
+                    .filter(|group| group.name != GroupName::EffectSends)
+                    .collect::<Vec<_>>(),
+            )
         } else {
             Vec::new()
         },
@@ -577,7 +561,13 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
 /// The keyboard sheet's cards: the tempo and the keys (the effects have
 /// their own sheet).
 pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
-    groups(model, &Control::KEYBOARD_GROUPS[2..4])
+    groups(
+        model,
+        &[
+            Control::group(GroupName::Tempo),
+            Control::group(GroupName::Keys),
+        ],
+    )
 }
 
 /// Settings in their groups.
