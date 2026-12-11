@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! What goes to the keyboards: a part's sound and settings, the whole state, and sending it, paced.
 
 use core::time::Duration;
@@ -216,7 +217,7 @@ fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
     }
     let first = match unit {
         Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
-        _ => (0..model.parts.len()).find(|&index| model.reaches(index, unit)),
+        Unit::One | Unit::Two => (0..model.parts.len()).find(|&index| model.reaches(index, unit)),
     };
     go_keys::effect_channel(unit, first.map(parts::number))
 }

@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! The settings the Edit panel changes.
 //!
 //! Each is described once (where it lives on the keyboard, how it's
@@ -687,6 +688,10 @@ impl Control {
     /// the sound's), the glide's time with a glide, the scale's key for a
     /// scale other than equal, an effect's settings with it on.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "dimmed only where another setting turns it off: every other counts"
+    )]
     pub fn active(self, value: impl Fn(Self) -> i16) -> bool {
         match self {
             Self::Legato => value(Self::Mono) != 1,
@@ -724,6 +729,10 @@ impl Control {
     /// chorus's depth, rate and feedback only for the keyboard's own chorus
     /// (Roland's Chorus is written with its own).
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "shown only where the type picked has it: every other always"
+    )]
     pub fn applies(self, value: impl Fn(Self) -> i16) -> bool {
         match self {
             Self::ReverbFeedback => {
@@ -765,6 +774,10 @@ impl Control {
     /// controls; not an effect's type's own settings, which depend on its
     /// type. From the settings themselves, not the Edit panel's groups:
     /// what's kept and sent never depends on what's shown.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "each setting without fields, as strum lists it: once each"
+    )]
     pub fn every() -> impl Iterator<Item = Self> {
         <Self as strum::IntoEnumIterator>::iter().flat_map(|control| -> Vec<Self> {
             let units = Unit::ALL.into_iter();
@@ -935,7 +948,57 @@ impl Control {
             Self::AnalogFeel => Some(128),
             Self::StretchTune => Some(4),
             Self::LegatoRetrigger | Self::GlideMode | Self::GlideType | Self::GlideStart => Some(2),
-            _ => None,
+            Self::Level
+            | Self::Pan
+            | Self::Mono
+            | Self::Legato
+            | Self::Glide
+            | Self::GlideTime
+            | Self::VelocitySens
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::Attack
+            | Self::Decay
+            | Self::Release
+            | Self::VibratoRate
+            | Self::VibratoDepth
+            | Self::VibratoDelay
+            | Self::ReverbSend
+            | Self::ChorusSend
+            | Self::ReverbSwitch
+            | Self::ChorusSwitch
+            | Self::ReverbLevel
+            | Self::ChorusLevel
+            | Self::Octave
+            | Self::CoarseTune
+            | Self::FineTune
+            | Self::BendRange
+            | Self::Temperament
+            | Self::TuningKey
+            | Self::ReverbType
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::Tempo
+            | Self::ChorusType
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::Effect
+            | Self::EffectType(..)
+            | Self::EffectSetting(..)
+            | Self::EffectReverb(..)
+            | Self::EffectChorus(..)
+            | Self::EffectControlSource(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectControlAmount(..)
+            | Self::EffectChain
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay
+            | Self::KeyVelocity
+            | Self::KeyCurve
+            | Self::MasterTune
+            | Self::Transpose => None,
         }
     }
 
@@ -947,7 +1010,58 @@ impl Control {
             Self::Mono | Self::Legato | Self::Glide => Some(2),
             Self::GlideTime => Some(128),
             Self::BendRange => Some(25),
-            _ => self.sound_s(),
+            Self::Level
+            | Self::Pan
+            | Self::VelocitySens
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::Attack
+            | Self::Decay
+            | Self::Release
+            | Self::VibratoRate
+            | Self::VibratoDepth
+            | Self::VibratoDelay
+            | Self::ReverbSend
+            | Self::ChorusSend
+            | Self::ReverbSwitch
+            | Self::ChorusSwitch
+            | Self::ReverbLevel
+            | Self::ChorusLevel
+            | Self::Octave
+            | Self::CoarseTune
+            | Self::FineTune
+            | Self::Temperament
+            | Self::TuningKey
+            | Self::ReverbType
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::Tempo
+            | Self::ChorusType
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::AnalogFeel
+            | Self::StretchTune
+            | Self::LegatoRetrigger
+            | Self::GlideMode
+            | Self::GlideType
+            | Self::GlideStart
+            | Self::Effect
+            | Self::EffectType(..)
+            | Self::EffectSetting(..)
+            | Self::EffectReverb(..)
+            | Self::EffectChorus(..)
+            | Self::EffectControlSource(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectControlAmount(..)
+            | Self::EffectChain
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay
+            | Self::KeyVelocity
+            | Self::KeyCurve
+            | Self::MasterTune
+            | Self::Transpose => self.sound_s(),
         }
     }
 
@@ -955,7 +1069,13 @@ impl Control {
     pub fn sound_places() -> impl Iterator<Item = Place> {
         Self::part_controls().filter_map(|control| match control.target() {
             Target::Sound(setting) => Some(setting.common_place()),
-            _ => None,
+            Target::Part(_)
+            | Target::Zone(_)
+            | Target::Scale
+            | Target::Keyboard(_)
+            | Target::Reverb
+            | Target::Chorus
+            | Target::Effect(_) => None,
         })
     }
 
@@ -1201,7 +1321,7 @@ impl Control {
             Self::ReverbSend => match scope {
                 Scope::Part(1) => 50,
                 Scope::Part(2) => 60,
-                _ => 75,
+                Scope::Part(_) | Scope::Keyboard => 75,
             },
             // Glide off; no offset from the sound's own; no chorus.
             Self::Glide
@@ -1242,7 +1362,7 @@ impl Control {
             Self::Effect => match scope {
                 Scope::Part(1) => 0,
                 Scope::Part(2) => 1,
-                _ => 2,
+                Scope::Part(_) | Scope::Keyboard => 2,
             },
         }
     }
@@ -1467,6 +1587,10 @@ impl Control {
     /// Changed list): its label, with the group where the label alone
     /// doesn't say.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "its own name, where it differs from its label"
+    )]
     pub const fn name(self) -> &'static str {
         match self {
             Self::VibratoRate => "Vibrato rate",
@@ -1537,7 +1661,43 @@ impl Control {
             }
             Self::EffectType(_) => Choices::Listed(mfx::TYPES.len() + 1, type_with_sound_s),
             Self::EffectControlSource(..) => Choices::Valued(&CONTROL_SOURCES),
-            _ => Choices::None,
+            Self::Level
+            | Self::Pan
+            | Self::GlideTime
+            | Self::VelocitySens
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::Attack
+            | Self::Decay
+            | Self::Release
+            | Self::VibratoRate
+            | Self::VibratoDepth
+            | Self::VibratoDelay
+            | Self::ReverbSend
+            | Self::ChorusSend
+            | Self::ReverbLevel
+            | Self::ChorusLevel
+            | Self::CoarseTune
+            | Self::FineTune
+            | Self::BendRange
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::Tempo
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::AnalogFeel
+            | Self::EffectSetting(..)
+            | Self::EffectReverb(..)
+            | Self::EffectChorus(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectControlAmount(..)
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay
+            | Self::KeyVelocity
+            | Self::MasterTune
+            | Self::Transpose => Choices::None,
         }
     }
 
@@ -1586,7 +1746,62 @@ impl Control {
             Self::EffectChain => SPLIT,
             // A type the app doesn't offer: the sound's own, or off.
             Self::EffectType(_) if Unit::kind(value).is_none() => 0,
-            _ => value.clamp(low, high),
+            Self::Level
+            | Self::Pan
+            | Self::Mono
+            | Self::Legato
+            | Self::Glide
+            | Self::GlideTime
+            | Self::VelocitySens
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::Attack
+            | Self::Decay
+            | Self::Release
+            | Self::VibratoRate
+            | Self::VibratoDepth
+            | Self::VibratoDelay
+            | Self::ReverbSend
+            | Self::ChorusSend
+            | Self::ReverbSwitch
+            | Self::ChorusSwitch
+            | Self::ReverbLevel
+            | Self::ChorusLevel
+            | Self::Octave
+            | Self::CoarseTune
+            | Self::FineTune
+            | Self::BendRange
+            | Self::Temperament
+            | Self::TuningKey
+            | Self::ReverbType
+            | Self::ReverbTime
+            | Self::ReverbFeedback
+            | Self::Tempo
+            | Self::ChorusType
+            | Self::ChorusDepth
+            | Self::ChorusRate
+            | Self::ChorusFeedback
+            | Self::AnalogFeel
+            | Self::StretchTune
+            | Self::LegatoRetrigger
+            | Self::GlideMode
+            | Self::GlideType
+            | Self::GlideStart
+            | Self::Effect
+            | Self::EffectType(_)
+            | Self::EffectSetting(..)
+            | Self::EffectReverb(_)
+            | Self::EffectChorus(_)
+            | Self::EffectControlSource(..)
+            | Self::EffectControlTarget(..)
+            | Self::EffectControlAmount(..)
+            | Self::JunoDepth
+            | Self::JunoRate
+            | Self::JunoPreDelay
+            | Self::KeyVelocity
+            | Self::KeyCurve
+            | Self::MasterTune
+            | Self::Transpose => value.clamp(low, high),
         }
     }
 
@@ -1637,6 +1852,10 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a test picks out the cases it checks"
+)]
 mod tests {
     use super::*;
     use crate::u7;

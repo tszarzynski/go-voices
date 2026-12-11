@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! The GO:KEYS' Roland SysEx: writes (DT1) to its temporary performance,
 //! which is how a split or a layer is set up.
 //!

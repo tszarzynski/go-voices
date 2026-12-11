@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! The multi-effects (MFX) the app offers.
 //!
 //! Each type's settings, where each sits among the effect's 32
@@ -1736,7 +1737,23 @@ impl Param {
         match self.scale {
             Scale::Named(names) => names,
             Scale::Switch => OFF_ON,
-            _ => &[],
+            Scale::Plain(..)
+            | Scale::Gain
+            | Scale::Pan
+            | Scale::Hz
+            | Scale::Rate
+            | Scale::Time
+            | Scale::LongTime
+            | Scale::Decibels(_)
+            | Scale::Cut
+            | Scale::Offset(..)
+            | Scale::Cents
+            | Scale::Frequency
+            | Scale::Damping
+            | Scale::PreDelay
+            | Scale::Phase
+            | Scale::Feedback
+            | Scale::Balance => &[],
         }
     }
 
@@ -1817,7 +1834,22 @@ impl Scale {
             Self::Rate => Some((LAST_HZ, RATE_WHILE_NOTE)),
             Self::Time => Some((LAST_MS, TIME_WHILE_NOTE)),
             Self::LongTime => Some((LAST_LONG_MS, TIME_WHILE_NOTE)),
-            _ => None,
+            Self::Plain(..)
+            | Self::Named(_)
+            | Self::Switch
+            | Self::Gain
+            | Self::Pan
+            | Self::Hz
+            | Self::Decibels(_)
+            | Self::Cut
+            | Self::Offset(..)
+            | Self::Cents
+            | Self::Frequency
+            | Self::Damping
+            | Self::PreDelay
+            | Self::Phase
+            | Self::Feedback
+            | Self::Balance => None,
         }
     }
 }

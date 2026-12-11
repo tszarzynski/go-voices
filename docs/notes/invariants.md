@@ -71,7 +71,9 @@ write.
   there and starts another, so the keyboard takes the rest as something
   else. A setting's encoding and range fell to a default when none was
   given (11 Dec 2026, D-55).
-- **Enforced by:** the type (`dt1(address: [U7; 4], data: &[U7])`);
+- **Enforced by:** the type (`dt1(address: [U7; 4], data: &[U7])`); the
+  build (clippy's `wildcard_enum_match_arm` denied where encodings,
+  ranges and defaults are decided);
   `codec::tests::a_value_an_encoding_can_t_write_gives_no_bytes`;
   `part::tests::each_setting_written_alone_has_a_range_its_encoding_can_write`,
   `layer::tests::each_setting_s_range_is_one_its_encoding_can_write`,
@@ -121,7 +123,11 @@ conversion.
 - **Why:** effect types were kept as their place in the app's list, held
   only by a comment: reordering it would have made every saved preset
   play another effect (11 Dec 2026, D-53, D-54).
-- **Enforced by:** the build (`schema/current.rs`'s matches);
+- **Enforced by:** the build (`schema/current.rs`'s matches; what's kept
+  comes from every setting, `Control::every`, never from the Edit panel's
+  groups; no catch-all match where data is decided: clippy's
+  `wildcard_enum_match_arm` denied in the modules that decide it, which
+  `just invariants` checks);
   `formats::every_setting_is_kept_with_its_value_defaults_too`,
   `a_value_kept_wins_over_a_default_changed_since`,
   `the_newest_format_on_disk_is_as_snapshotted` (insta);

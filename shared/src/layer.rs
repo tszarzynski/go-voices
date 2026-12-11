@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! A sound's layers (Roland's tones): what the Layers editor changes.
 //!
 //! A part's sound on the keyboard is a JUNO-DS patch: a tone mix table that
@@ -624,13 +625,150 @@ impl LayerControl {
 
     /// Which of the route's targets it is (from 0), for a target.
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per setting, none left to a default"
+    )]
     pub const fn target(self) -> Option<u8> {
         match self {
             Self::ModTarget1 => Some(0),
             Self::ModTarget2 => Some(1),
             Self::ModTarget3 => Some(2),
             Self::ModTarget4 => Some(3),
-            _ => None,
+            Self::Switch
+            | Self::Level
+            | Self::Pan
+            | Self::Coarse
+            | Self::Fine
+            | Self::FilterType
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::FilterDepth
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::AmpAttack
+            | Self::AmpDecay
+            | Self::AmpSustain
+            | Self::AmpRelease
+            | Self::PitchDepth
+            | Self::PitchAttack
+            | Self::PitchDecay
+            | Self::Lfo1Wave
+            | Self::Lfo1Rate
+            | Self::Lfo1Delay
+            | Self::Lfo1Pitch
+            | Self::Lfo1Filter
+            | Self::Lfo1Amp
+            | Self::Lfo1Pan
+            | Self::Lfo2Wave
+            | Self::Lfo2Rate
+            | Self::Lfo2Delay
+            | Self::Lfo2Pitch
+            | Self::Lfo2Filter
+            | Self::Lfo2Amp
+            | Self::Lfo2Pan
+            | Self::KeyLow
+            | Self::KeyHigh
+            | Self::VelocityLow
+            | Self::VelocityHigh
+            | Self::KeyFadeLow
+            | Self::KeyFadeHigh
+            | Self::VelocityFadeLow
+            | Self::VelocityFadeHigh
+            | Self::CutoffKeyfollow
+            | Self::CutoffVelocity
+            | Self::ResonanceVelocity
+            | Self::AmpVelocity
+            | Self::FollowsModulation
+            | Self::ModAmount1
+            | Self::ModAmount2
+            | Self::ModAmount3
+            | Self::ModAmount4
+            | Self::RandomPitch
+            | Self::FxmSwitch
+            | Self::FxmColor
+            | Self::FxmDepth
+            | Self::Lfo1FadeMode
+            | Self::Lfo1FadeTime
+            | Self::Lfo2FadeMode
+            | Self::Lfo2FadeTime
+            | Self::StepType
+            | Self::Step1
+            | Self::Step2
+            | Self::Step3
+            | Self::Step4
+            | Self::Step5
+            | Self::Step6
+            | Self::Step7
+            | Self::Step8
+            | Self::Step9
+            | Self::Step10
+            | Self::Step11
+            | Self::Step12
+            | Self::Step13
+            | Self::Step14
+            | Self::Step15
+            | Self::Step16
+            | Self::AnalogFeel
+            | Self::Structure12
+            | Self::Booster12
+            | Self::Structure34
+            | Self::Booster34
+            | Self::VelocityControl
+            | Self::StretchTune
+            | Self::PitchTime3
+            | Self::PitchLevel2
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::AmpTime3
+            | Self::AmpLevel1
+            | Self::AmpLevel2
+            | Self::EnvMode
+            | Self::LegatoRetrigger
+            | Self::PortamentoMode
+            | Self::PortamentoType
+            | Self::PortamentoStart
+            | Self::WaveGain
+            | Self::PitchKeyfollow
+            | Self::PitchLevel0
+            | Self::PitchLevel1
+            | Self::PitchLevel3
+            | Self::PitchLevel4
+            | Self::PitchRelease
+            | Self::PitchVelocity
+            | Self::PitchTimeKeyfollow
+            | Self::CutoffVelocityCurve
+            | Self::FilterEnvVelocity
+            | Self::FilterEnvVelocityCurve
+            | Self::FilterAttackVelocity
+            | Self::FilterTimeKeyfollow
+            | Self::AmpVelocityCurve
+            | Self::AmpAttackVelocity
+            | Self::AmpTimeKeyfollow
+            | Self::PanKeyfollow
+            | Self::RandomPan
+            | Self::AlternatePan
+            | Self::BiasLevel
+            | Self::BiasPosition
+            | Self::BiasDirection
+            | Self::DelayMode
+            | Self::DelayTime
+            | Self::Lfo1RateDetune
+            | Self::Lfo1DelayKeyfollow
+            | Self::Lfo1KeyTrigger
+            | Self::Lfo1Offset
+            | Self::Lfo2RateDetune
+            | Self::Lfo2DelayKeyfollow
+            | Self::Lfo2KeyTrigger
+            | Self::Lfo2Offset
+            | Self::DryLevel
+            | Self::ChorusLevel
+            | Self::ReverbLevel => None,
         }
     }
 
@@ -1027,6 +1165,10 @@ impl LayerControl {
 
     /// The choices, for a setting that's a choice rather than a knob.
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per setting, none left to a default"
+    )]
     pub const fn choices(self) -> Choices {
         use Choices::Named;
         match self {
@@ -1074,7 +1216,114 @@ impl LayerControl {
                 let target = OFFERED_TARGETS[n];
                 (target, MOD_TARGETS[target.unsigned_abs() as usize])
             }),
-            _ => Choices::None,
+            Self::Level
+            | Self::Pan
+            | Self::Coarse
+            | Self::Fine
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::FilterDepth
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::AmpAttack
+            | Self::AmpDecay
+            | Self::AmpSustain
+            | Self::AmpRelease
+            | Self::PitchDepth
+            | Self::PitchAttack
+            | Self::PitchDecay
+            | Self::Lfo1Rate
+            | Self::Lfo1Delay
+            | Self::Lfo1Pitch
+            | Self::Lfo1Filter
+            | Self::Lfo1Amp
+            | Self::Lfo1Pan
+            | Self::Lfo2Rate
+            | Self::Lfo2Delay
+            | Self::Lfo2Pitch
+            | Self::Lfo2Filter
+            | Self::Lfo2Amp
+            | Self::Lfo2Pan
+            | Self::KeyLow
+            | Self::KeyHigh
+            | Self::VelocityLow
+            | Self::VelocityHigh
+            | Self::KeyFadeLow
+            | Self::KeyFadeHigh
+            | Self::VelocityFadeLow
+            | Self::VelocityFadeHigh
+            | Self::CutoffKeyfollow
+            | Self::CutoffVelocity
+            | Self::ResonanceVelocity
+            | Self::AmpVelocity
+            | Self::ModTarget1
+            | Self::ModAmount1
+            | Self::ModTarget2
+            | Self::ModAmount2
+            | Self::ModTarget3
+            | Self::ModAmount3
+            | Self::ModTarget4
+            | Self::ModAmount4
+            | Self::RandomPitch
+            | Self::FxmColor
+            | Self::FxmDepth
+            | Self::Lfo1FadeTime
+            | Self::Lfo2FadeTime
+            | Self::Step1
+            | Self::Step2
+            | Self::Step3
+            | Self::Step4
+            | Self::Step5
+            | Self::Step6
+            | Self::Step7
+            | Self::Step8
+            | Self::Step9
+            | Self::Step10
+            | Self::Step11
+            | Self::Step12
+            | Self::Step13
+            | Self::Step14
+            | Self::Step15
+            | Self::Step16
+            | Self::AnalogFeel
+            | Self::PitchTime3
+            | Self::PitchLevel2
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::AmpTime3
+            | Self::AmpLevel1
+            | Self::AmpLevel2
+            | Self::PitchKeyfollow
+            | Self::PitchLevel0
+            | Self::PitchLevel1
+            | Self::PitchLevel3
+            | Self::PitchLevel4
+            | Self::PitchRelease
+            | Self::PitchVelocity
+            | Self::PitchTimeKeyfollow
+            | Self::FilterEnvVelocity
+            | Self::FilterAttackVelocity
+            | Self::FilterTimeKeyfollow
+            | Self::AmpAttackVelocity
+            | Self::AmpTimeKeyfollow
+            | Self::PanKeyfollow
+            | Self::RandomPan
+            | Self::AlternatePan
+            | Self::BiasLevel
+            | Self::BiasPosition
+            | Self::DelayTime
+            | Self::Lfo1RateDetune
+            | Self::Lfo1DelayKeyfollow
+            | Self::Lfo2RateDetune
+            | Self::Lfo2DelayKeyfollow
+            | Self::DryLevel
+            | Self::ChorusLevel
+            | Self::ReverbLevel => Choices::None,
         }
     }
 
@@ -1082,6 +1331,10 @@ impl LayerControl {
     /// number (`Ring + dry, stacked`), an LFO target without its LFO
     /// (`Vibrato`); anything else as [`Self::text`].
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "a short form, where one is needed: none for the rest"
+    )]
     pub fn short_text(self, value: i16) -> String {
         let structure = || entry(&STRUCTURES, value).map(|&(_, short)| short);
         let target = || match value {
@@ -1162,6 +1415,10 @@ impl LayerControl {
     /// pan and pan moves only while the pair is apart (else the second's count);
     /// velocity ranges with Velocity layers On.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "shown for the settings as they are: every other always"
+    )]
     pub fn applies(self, layer: u8, byte: impl Fn(Place) -> u8) -> bool {
         let value = |control: Self| control.value(layer, &byte);
         let boosts = |structure: Self| matches!(value(structure), 2 | 3);
@@ -1312,6 +1569,10 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a test picks out the cases it checks"
+)]
 mod tests {
     use super::*;
 

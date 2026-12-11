@@ -87,14 +87,13 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   `~/Sites/go-voices-effects`; the reviews of 11 Dec 2026, D-53, D-54):
   1. ~~The settings' own format~~: done (A1–A4, A7).
   2. ~~Keyboard writes~~: done (A5, A6; D-55, invariants 16 and 31).
-  3. Structure: settings listed and grouped by exhaustive matches (B1);
-     named groups (B2); effect groups and card sections as data, not
-     label matches (B3); switches as their own choice (B4); the core sends
-     the effect menu, routing and card icons (B5); one exhaustive list of
-     user events (B6); chorus types as an enum, ranges from choice tables
-     (B7); no catch-all matches where something is saved, written or sent
-     (clippy `wildcard_enum_match_arm`).
-  4. A process proposal for the user.
+  3. ~~Structure~~: done (B1–B7, D-56), but for one: the sub-handlers in
+     `app/update.rs` still list their events twice (the dispatch and their
+     own match, which ends `_ => {}`). The fix, an event enum per area,
+     changes every event the Mac app sends: to decide with the user.
+  4. ~~Second line~~: clippy's catch-all lint denied where data is
+     decided (checked by `just invariants`); snapshots and fixtures frozen.
+  5. A process proposal for the user.
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
 

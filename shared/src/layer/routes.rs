@@ -202,7 +202,7 @@ pub fn route_value(route: u8, part: RoutePart, byte: impl Fn(Place) -> u8) -> i1
     let value = i16::from(byte(route_place(route, part)));
     match part {
         RoutePart::Amount(_) => value - 64,
-        _ => value,
+        RoutePart::Source | RoutePart::Target(_) | RoutePart::Switch { .. } => value,
     }
 }
 

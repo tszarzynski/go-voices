@@ -27,6 +27,9 @@ described in `docs/releases/`.
   opens, and 1.2.0's copy is left as it was.
 - Settings saved by a newer version of the app open without being saved
   over, and the app says so.
+- In the Effects sheet, a part's menu names its choices as its Effect
+  picker does: "No effect", or "Effect 3 only" when the effects are
+  chained.
 
 ### Fixed
 - A quick stroke across step bars sets every bar it crosses; some kept

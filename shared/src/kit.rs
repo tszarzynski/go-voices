@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! A part's drum kit: a sound on each key (Roland's drum tones), read from
 //! the keyboard and changed there.
 //!
@@ -400,6 +401,10 @@ impl KeyControl {
 
     /// Roland's name for it, as in the JUNO-DS's manuals.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "Roland's name, where it has one: none for the rest"
+    )]
     pub const fn roland(self) -> Option<&'static str> {
         match self {
             Self::Level => Some("Tone Level"),
@@ -560,7 +565,58 @@ impl KeyControl {
                 "Low pass 2",
                 "Low pass 3",
             ]),
-            _ => Choices::None,
+            Self::Level
+            | Self::Pitch
+            | Self::Fine
+            | Self::RandomPitch
+            | Self::Pan
+            | Self::RandomPan
+            | Self::AlternatePan
+            | Self::MuteGroup
+            | Self::DryLevel
+            | Self::ChorusLevel
+            | Self::ReverbLevel
+            | Self::PitchDepth
+            | Self::PitchAttack
+            | Self::PitchDecay
+            | Self::PitchTime3
+            | Self::PitchRelease
+            | Self::PitchLevel0
+            | Self::PitchLevel1
+            | Self::PitchLevel2
+            | Self::PitchLevel3
+            | Self::PitchLevel4
+            | Self::Cutoff
+            | Self::Resonance
+            | Self::CutoffVelocity
+            | Self::FilterDepth
+            | Self::FilterAttack
+            | Self::FilterDecay
+            | Self::FilterTime3
+            | Self::FilterLevel0
+            | Self::FilterLevel1
+            | Self::FilterLevel2
+            | Self::FilterLevel4
+            | Self::FilterSustain
+            | Self::FilterRelease
+            | Self::AmpVelocity
+            | Self::AmpAttack
+            | Self::AmpDecay
+            | Self::AmpTime3
+            | Self::AmpRelease
+            | Self::AmpLevel1
+            | Self::AmpLevel2
+            | Self::AmpSustain
+            | Self::Wave
+            | Self::WaveGroup
+            | Self::WaveRight
+            | Self::WaveGroupType
+            | Self::WaveCoarse
+            | Self::WaveFine
+            | Self::WavePan
+            | Self::WaveLevel
+            | Self::WaveVelocityLow
+            | Self::WaveVelocityHigh => Choices::None,
         }
     }
 
@@ -612,6 +668,10 @@ impl KeyControl {
     /// A value in words: a choice's name, the pitch as a note, a pan as
     /// L/R, a signed amount with its sign.
     #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "words for a value: the plain number for the rest"
+    )]
     pub fn text(self, value: i16) -> String {
         if let Some(name) = self.choices().name(value) {
             return name.into();
@@ -1182,7 +1242,62 @@ pub fn reset_of(model: &mut Model, key: u8, wave: u8, control: KeyControl) -> Ve
             KeyControl::Wave,
             KeyControl::WaveRight,
         ],
-        _ => &[control],
+        KeyControl::Level
+        | KeyControl::Pitch
+        | KeyControl::Fine
+        | KeyControl::RandomPitch
+        | KeyControl::Pan
+        | KeyControl::RandomPan
+        | KeyControl::AlternatePan
+        | KeyControl::MuteGroup
+        | KeyControl::AssignType
+        | KeyControl::OneShot
+        | KeyControl::EnvMode
+        | KeyControl::VelocityControl
+        | KeyControl::DryLevel
+        | KeyControl::ChorusLevel
+        | KeyControl::ReverbLevel
+        | KeyControl::PitchDepth
+        | KeyControl::PitchAttack
+        | KeyControl::PitchDecay
+        | KeyControl::PitchTime3
+        | KeyControl::PitchRelease
+        | KeyControl::PitchLevel0
+        | KeyControl::PitchLevel1
+        | KeyControl::PitchLevel2
+        | KeyControl::PitchLevel3
+        | KeyControl::PitchLevel4
+        | KeyControl::FilterType
+        | KeyControl::Cutoff
+        | KeyControl::Resonance
+        | KeyControl::CutoffVelocity
+        | KeyControl::FilterDepth
+        | KeyControl::FilterAttack
+        | KeyControl::FilterDecay
+        | KeyControl::FilterTime3
+        | KeyControl::FilterLevel0
+        | KeyControl::FilterLevel1
+        | KeyControl::FilterLevel2
+        | KeyControl::FilterLevel4
+        | KeyControl::FilterSustain
+        | KeyControl::FilterRelease
+        | KeyControl::AmpVelocity
+        | KeyControl::AmpAttack
+        | KeyControl::AmpDecay
+        | KeyControl::AmpTime3
+        | KeyControl::AmpRelease
+        | KeyControl::AmpLevel1
+        | KeyControl::AmpLevel2
+        | KeyControl::AmpSustain
+        | KeyControl::WaveSwitch
+        | KeyControl::WaveGroupType
+        | KeyControl::WaveGain
+        | KeyControl::WaveCoarse
+        | KeyControl::WaveFine
+        | KeyControl::WavePan
+        | KeyControl::WaveLevel
+        | KeyControl::WaveVelocityLow
+        | KeyControl::WaveVelocityHigh => &[control],
     };
     let places: BTreeSet<Place> = controls
         .iter()

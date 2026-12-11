@@ -204,6 +204,10 @@ fn keyboard_to_v2(edits: &[Edit]) -> Vec<v2::Value> {
 
 /// The values that differ from their default in `scope`: an effect's
 /// setting from its type's, the type found among `keyboard`.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other setting through `control`, itself exhaustive"
+)]
 fn changed(values: &[v2::Value], keyboard: &[v2::Value], scope: Scope) -> Vec<Edit> {
     values
         .iter()

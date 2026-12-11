@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! How a setting's value is written to the keyboard and said: the one
 //! encoding a part's settings ([`crate::part`]) and a sound's
 //! ([`crate::layer`]) share, and their words for values.

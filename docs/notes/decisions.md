@@ -112,6 +112,15 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   list moved from the tests into `go_keys`). Every setting names its
   encoding and range: no default for one left out. Own type rather than
   wmidi's `U7`, which brings a MIDI model the app doesn't use.
+- **D-56** · **What's decided is declared, case by case** (11 Dec 2026, "go";
+  the reviews' B1–B7). Settings kept and sent come from the settings
+  themselves (`Control::every`), not the panels showing them; groups,
+  cards, menu groups, switches and each event's origin are named values
+  in matches without a catch-all, never words compared or places in a
+  list; the core sends the Mac app what it had worked out itself (the
+  effect menu's values, each part's way through the effects). A catch-all
+  stays only where it's the right meaning (display text), with its reason;
+  clippy refuses one anywhere else data is decided.
 
 ## Undo (10 December 2026)
 

@@ -1,3 +1,4 @@
+#![deny(clippy::wildcard_enum_match_arm)]
 //! The settings as they're kept: a format of their own, apart from the
 //! app's types, so the app can change without changing what's kept
 //! (D-54, invariant 30).
