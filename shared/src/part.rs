@@ -282,18 +282,25 @@ fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
 /// The reverb's types: the keyboard's own, then Roland's REVERB's
 /// characters in its order (the JUNO-DS Parameter Guide, p. 58), then the
 /// first part's sound's own.
-pub const REVERB_TYPES: [&str; 10] = [
-    "Keyboard's",
-    "Room 1",
-    "Room 2",
-    "Stage 1",
-    "Stage 2",
-    "Hall 1",
-    "Hall 2",
-    words::DELAY,
-    "Pan delay",
-    words::FROM_SOUND,
+///
+/// Presets keep the values: never change one.
+pub const REVERB_TYPES: [(i16, &str); 10] = [
+    (0, "Keyboard's"),
+    // Roland's REVERB character + 1.
+    (1, "Room 1"),
+    (2, "Room 2"),
+    (3, "Stage 1"),
+    (4, "Stage 2"),
+    (5, "Hall 1"),
+    (6, "Hall 2"),
+    (7, words::DELAY),
+    (8, "Pan delay"),
+    (SOUND_S_REVERB, words::FROM_SOUND),
 ];
+
+/// The chorus's types. Presets keep the values: never change one.
+pub const CHORUS_TYPES: [(i16, &str); 3] =
+    [(0, "GM2"), (1, "Juno"), (SOUND_S_CHORUS, words::FROM_SOUND)];
 
 /// The reverb type that's the first part's sound's own reverb.
 pub const SOUND_S_REVERB: i16 = 9;
@@ -304,27 +311,33 @@ pub const SOUND_S_CHORUS: i16 = 2;
 /// The reverb types that are delays, whose feedback sets how many echoes.
 const REVERB_DELAYS: [i16; 2] = [7, 8];
 
-/// The temperaments: name, and each note's offset in cents, C first.
+/// The temperaments: value, name, and each note's offset in cents, C first.
 ///
+/// Presets keep the values: never change one.
 /// Offsets are from equal temperament. Just and Pythagorean come from their
 /// ratios (the tests check them); Werckmeister III from its published cents.
-pub const TEMPERAMENTS: [(&str, [i16; 12]); 4] = [
-    ("Equal", [0; 12]),
-    ("Just", [0, 12, 4, 16, -14, -2, -10, 2, 14, -16, -4, -12]),
-    ("Pythagorean", [0, -10, 4, -6, 8, -2, 12, 2, -8, 6, -4, 10]),
+pub const TEMPERAMENTS: [(i16, &str, [i16; 12]); 4] = [
+    (0, "Equal", [0; 12]),
+    (1, "Just", [0, 12, 4, 16, -14, -2, -10, 2, 14, -16, -4, -12]),
     (
+        2,
+        "Pythagorean",
+        [0, -10, 4, -6, 8, -2, 12, 2, -8, 6, -4, 10],
+    ),
+    (
+        3,
         "Werckmeister",
         [0, -10, -8, -6, -10, -2, -12, -4, -8, -12, -4, -8],
     ),
 ];
 
-/// Each note's offset in cents, C first, for temperament `temperament` (an
-/// index into [`TEMPERAMENTS`]) in key `key` (0 is C).
+/// Each note's offset in cents, C first, for temperament `temperament` (one
+/// of [`TEMPERAMENTS`]' values) in key `key` (0 is C).
 #[must_use]
 pub fn scale(temperament: i16, key: i16) -> [i16; 12] {
-    let (_, offsets) = usize::try_from(temperament)
-        .ok()
-        .and_then(|index| TEMPERAMENTS.get(index))
+    let (_, _, offsets) = TEMPERAMENTS
+        .iter()
+        .find(|(value, ..)| *value == temperament)
         .copied()
         .unwrap_or(TEMPERAMENTS[0]);
     let key = usize::try_from(key.rem_euclid(12)).unwrap_or_default();
@@ -836,7 +849,7 @@ impl Control {
             Self::FineTune => (-50, 50),
             // 25: the sound's own, each layer's bend range.
             Self::BendRange => (0, 25),
-            Self::Temperament => (0, 3), // TEMPERAMENTS' indices
+            Self::Temperament => (0, 3), // TEMPERAMENTS' values
 
             Self::TuningKey => (0, 11),
             Self::VelocitySens | Self::EffectControlAmount(..) => (-63, 63),
@@ -1207,9 +1220,10 @@ impl Control {
             Self::Legato | Self::Glide | Self::LegatoRetrigger => {
                 Choices::Valued(&[(2, words::FROM_SOUND), (0, words::OFF), (1, words::ON)])
             }
+            // Fixed by Roland: its switch, 0 off and 1 on.
             Self::ReverbSwitch | Self::ChorusSwitch => Choices::Named(&[words::OFF, words::ON]),
-            Self::ReverbType => Choices::Named(&REVERB_TYPES),
-            Self::ChorusType => Choices::Named(&["GM2", "Juno", words::FROM_SOUND]),
+            Self::ReverbType => Choices::Valued(&REVERB_TYPES),
+            Self::ChorusType => Choices::Valued(&CHORUS_TYPES),
             Self::Octave => Choices::Valued(&[
                 (-3, "−3"),
                 (-2, "−2"),
@@ -1220,8 +1234,9 @@ impl Control {
                 (3, "+3"),
             ]),
             Self::Temperament => Choices::Listed(TEMPERAMENTS.len(), |n| {
-                (i16::try_from(n).unwrap_or_default(), TEMPERAMENTS[n].0)
+                (TEMPERAMENTS[n].0, TEMPERAMENTS[n].1)
             }),
+            // Fixed by music: C is 0, B 11.
             Self::TuningKey => Choices::Named(&NOTE_NAMES),
             Self::StretchTune => Choices::Valued(&[
                 (4, words::FROM_SOUND),
@@ -1239,6 +1254,7 @@ impl Control {
             Self::GlideStart => {
                 Choices::Valued(&[(2, words::FROM_SOUND), (0, words::PITCH), (1, "Note")])
             }
+            // Fixed by Roland: Output MFX Select, MFX1–3.
             Self::Effect => Choices::Named(&["Effect 1", "Effect 2", "None"]),
             Self::EffectType(Unit::Keyboard) => {
                 Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
@@ -1346,6 +1362,58 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_values_presets_keep_for_a_choice_never_change() {
+        // Invariant 30: presets keep these values, so they're pinned; the
+        // menus' order is free.
+        let value = |control: Control, name: &str| {
+            control
+                .choices()
+                .iter()
+                .find(|&(_, label)| label == name)
+                .map(|(value, _)| value)
+        };
+        for (control, pinned) in [
+            (
+                Control::ReverbType,
+                &[
+                    ("Keyboard's", 0),
+                    ("Room 1", 1),
+                    ("Room 2", 2),
+                    ("Stage 1", 3),
+                    ("Stage 2", 4),
+                    ("Hall 1", 5),
+                    ("Hall 2", 6),
+                    ("Delay", 7),
+                    ("Pan delay", 8),
+                    ("From sound", 9),
+                ][..],
+            ),
+            (
+                Control::ChorusType,
+                &[("GM2", 0), ("Juno", 1), ("From sound", 2)],
+            ),
+            (
+                Control::Temperament,
+                &[
+                    ("Equal", 0),
+                    ("Just", 1),
+                    ("Pythagorean", 2),
+                    ("Werckmeister", 3),
+                ],
+            ),
+        ] {
+            assert_eq!(
+                control.choices().len(),
+                pinned.len(),
+                "{control:?}: one pinned each"
+            );
+            for &(name, pinned) in pinned {
+                assert_eq!(value(control, name), Some(pinned), "{control:?} {name}");
+            }
+        }
+    }
 
     #[test]
     fn words_for_values() {

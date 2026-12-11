@@ -74,6 +74,23 @@ before they're read, never saved over settings this build can't read.
   `nothing_is_saved_before_the_settings_have_loaded`,
   `settings_survive_a_relaunch`.
 
+### 30. Saved settings never depend on an order the app chose
+
+What a preset or the settings keep names things by what the keyboard or
+music defines (Roland's numbers and byte values, patch addresses, notes)
+or by a value written beside its name, never by a place in a list the app
+ordered. Reordering a menu or adding to it changes no saved preset.
+
+- **Why:** effect types were kept as their place in the app's list, held
+  only by a comment: reordering it would have made every saved preset
+  play another effect (11 Dec 2026, D-53).
+- **Enforced by:** `just invariants` (a part setting's `Choices::Named`,
+  whose values are places, only under a `Fixed by Roland` or `Fixed by
+  music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;
+  `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`,
+  `each_type_s_settings_are_in_the_keyboard_s_order_which_presets_keep`;
+  `effects::the_settings_keep_an_effect_type_as_roland_s_number`.
+
 ### 7. A setup has one form
 
 No part's change equals that part's own default (an effect's settings

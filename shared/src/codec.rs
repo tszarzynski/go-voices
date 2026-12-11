@@ -74,7 +74,8 @@ impl Encoding {
 pub enum Choices {
     /// A knob, not a choice.
     None,
-    /// Values 0, 1, 2 … named in order.
+    /// Values 0, 1, 2 … named in order. For a setting presets keep, only
+    /// where Roland or music fixes the order (invariant 30).
     Named(&'static [&'static str]),
     /// Each value with its name.
     Valued(&'static [(i16, &'static str)]),

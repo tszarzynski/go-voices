@@ -2029,6 +2029,20 @@ mod tests {
     }
 
     #[test]
+    fn each_type_s_settings_are_in_the_keyboard_s_order_which_presets_keep() {
+        // Invariant 30: a preset keeps a setting as its place in the
+        // type's list, so the list is the keyboard's slot order, never
+        // the app's own.
+        for kind in &super::TYPES {
+            assert!(
+                kind.settings.is_sorted_by(|a, b| a.slot < b.slot),
+                "{}: settings out of the keyboard's order",
+                kind.name
+            );
+        }
+    }
+
+    #[test]
     fn every_type_fits_and_its_settings_don_t_overlap() {
         for kind in &TYPES {
             let mut used = [false; PARAMETERS];

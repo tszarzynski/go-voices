@@ -30,6 +30,8 @@ invariants:
     @! grep -nE '^(shared|crux_core|crux_midi|crux_time)' catalogue/Cargo.toml looper/Cargo.toml || (echo "invariant A2: catalogue or looper depends on the core" && false)
     @# D1: colours only from the theme's tokens
     @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant D1: a colour outside the theme's tokens" && false)
+    @# 30: a saved part setting's choices are their place only where Roland or music fixes the order (said on the line before)
+    @! awk '/Choices::Named/ && prev !~ /Fixed by (Roland|music)/ {print FILENAME ":" FNR ": " $0; bad=1} {prev=$0} END {exit !bad}' shared/src/part.rs || (echo "invariant 30: a saved choice kept as its place in the app's own list" && false)
     @# D2: no system button styles, popovers or system steppers
     @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 

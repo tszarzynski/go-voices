@@ -94,6 +94,8 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   place in the app's list (11 Dec 2026: the place made the list's order
   part of every preset, "extremely bad programming"). Settings from before
   are converted once when read (`mfx::number_at_old_place`, a frozen table).
+  Made invariant 30 at the user's word (11 Dec 2026, "yes"), with the
+  reverb, chorus and temperament choices given fixed values.
 
 ## Undo (10 December 2026)
 
