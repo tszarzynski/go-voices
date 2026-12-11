@@ -191,10 +191,3 @@ pub fn classics(json: &str) -> alloc::vec::Vec<(String, crate::settings::Preset)
         })
         .unwrap_or_default()
 }
-
-/// The app's own presets as `data/classics.json` keeps them, for the tools
-/// that write it.
-#[must_use]
-pub fn classics_json(classics: &v2::Classics) -> String {
-    tagged(classics)
-}

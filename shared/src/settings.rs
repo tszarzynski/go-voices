@@ -88,14 +88,6 @@ pub struct Song {
     pub tracks: Vec<TrackSong>,
 }
 
-impl Song {
-    /// Whether it has nothing: no loops, as a setup without them.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        *self == Self::default()
-    }
-}
-
 /// A track of the looper, as kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrackSong {
@@ -611,6 +603,57 @@ where
 mod tests {
     use super::*;
     use crate::part::Control;
+
+    #[test]
+    fn a_layer_byte_kept_outside_its_block_or_of_8_bits_is_dropped() {
+        let edit = |block, index, value, was| LayerEdit {
+            block,
+            index,
+            value,
+            was,
+        };
+        let last = |block| u8::try_from(layer::block_size(block) - 1).unwrap();
+        for block in 0..=layer::COMMON {
+            assert!(edit(block, last(block), 0x7F, 0x7F).is_valid());
+            assert!(
+                !edit(block, last(block) + 1, 0, 0).is_valid(),
+                "past its block"
+            );
+        }
+        assert!(!edit(0, 0, 0x80, 0).is_valid(), "a value of 8 bits");
+        assert!(!edit(0, 0, 0, 0x80).is_valid(), "a byte as was of 8 bits");
+        assert!(
+            !edit(layer::COMMON + 1, 0, 0, 0).is_valid(),
+            "no such block"
+        );
+    }
+
+    #[test]
+    fn a_kit_byte_kept_outside_its_block_or_of_8_bits_is_dropped() {
+        let edit = |block, index, value, was| KitEdit {
+            block,
+            index,
+            value,
+            was,
+        };
+        let last = |block| u8::try_from(kit::block_size(block) - 1).unwrap();
+        // In its block and of 7 bits, at each edge.
+        for block in [kit::COMMON, *kit::KEYS.start(), *kit::KEYS.end()] {
+            assert!(edit(block, 0, 0, 0).is_valid());
+            assert!(edit(block, last(block), 0x7F, 0x7F).is_valid());
+            assert!(
+                !edit(block, last(block) + 1, 0, 0).is_valid(),
+                "past its block"
+            );
+        }
+        let key = *kit::KEYS.start();
+        assert!(!edit(key, 0, 0x80, 0).is_valid(), "a value of 8 bits");
+        assert!(!edit(key, 0, 0, 0x80).is_valid(), "a byte as was of 8 bits");
+        // No block between the common one and the first key's, nor past the last.
+        assert!(!edit(kit::COMMON + 1, 0, 0, 0).is_valid());
+        assert!(!edit(*kit::KEYS.start() - 1, 0, 0, 0).is_valid());
+        assert!(!edit(*kit::KEYS.end() + 1, 0, 0, 0).is_valid());
+    }
 
     #[test]
     fn older_or_newer_settings_still_load() {

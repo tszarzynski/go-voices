@@ -89,7 +89,8 @@ fn settings_of_an_older_format_where_the_newest_is_kept_are_backed_up_first() {
     // As a later format's conversion will find a format-2 file: here, a
     // format-1 one under the newest's key.
     let shell = Shell::with_json(Some(SETTINGS_1_2_0.into()));
-    assert_eq!(shell.kept[&schema::backup_key("1")], SETTINGS_1_2_0);
+    // The backup's key is itself kept data: named here, not worked out.
+    assert_eq!(shell.kept["go-voices.settings.format-1"], SETTINGS_1_2_0);
     assert_eq!(kept(&shell, schema::KEY)["format"], "2");
 }
 
@@ -147,4 +148,99 @@ fn the_newest_format_on_disk_is_as_snapshotted() {
     let shell = Shell::with_legacy_json(SETTINGS_1_2_0);
     let pretty = serde_json::to_string_pretty(&kept(&shell, schema::KEY)).unwrap();
     insta::assert_snapshot!(pretty);
+}
+
+/// 1.2.0's settings as this build keeps them, changed by `change`, then
+/// loaded.
+fn loaded_with(change: impl FnOnce(&mut serde_json::Value)) -> Shell {
+    let mut now = kept(&Shell::with_legacy_json(SETTINGS_1_2_0), schema::KEY);
+    change(&mut now);
+    Shell::with_json(Some(now.to_string()))
+}
+
+#[test]
+fn a_preset_keeps_its_own_looper_song_when_the_settings_load() {
+    let mut shell = loaded_with(|now| {
+        now["presets"][0]["setup"]["song"] = serde_json::json!({"scenes": ["Verse"]});
+        now["setup"]["song"] = serde_json::json!({"scenes": ["Playing now"]});
+    });
+    // Something kept, so the settings are saved again.
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 70,
+    });
+    shell.pass_time();
+    let now = kept(&shell, schema::KEY);
+    assert_eq!(now["presets"][0]["setup"]["song"]["scenes"][0], "Verse");
+    assert_eq!(now["setup"]["song"]["scenes"][0], "Playing now");
+}
+
+#[test]
+fn a_preset_kept_with_a_byte_the_app_drops_is_unchanged_once_recalled() {
+    let mut shell = loaded_with(|now| {
+        let kit = &mut now["presets"][0]["setup"]["parts"][0]["kit"];
+        let corrupt = serde_json::json!({"block": {"key": 36}, "index": 250, "value": 1, "was": 0});
+        kit.as_array_mut().unwrap().push(corrupt);
+    });
+    shell.send(Event::Open(Place::Presets));
+    let id = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::RecallPreset(id));
+    // What's playing at launch isn't a preset: asked, it's let go.
+    shell.send(Event::Unsaved(Answer::Discard));
+    shell.pass_time();
+    let loaded = shell.view().loaded.unwrap();
+    assert!(
+        !loaded.edited,
+        "nothing to save: the byte was never playable"
+    );
+}
+
+/// Kept again after a change, as JSON.
+fn kept_again(mut shell: Shell) -> serde_json::Value {
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 70,
+    });
+    shell.pass_time();
+    kept(&shell, schema::KEY)
+}
+
+#[test]
+fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
+    let now = kept_again(loaded_with(|now| {
+        let preset = now["presets"][0].clone();
+        let presets = now["presets"].as_array_mut().unwrap();
+        presets.push(preset.clone()); // the same id twice
+        let mut unnamed = preset;
+        unnamed["id"] = 0.into();
+        presets.push(unnamed);
+    }));
+    let ids: Vec<_> = now["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_i64().unwrap())
+        .collect();
+    assert_eq!(ids.len(), 3);
+    assert!(!ids.contains(&0), "{ids:?}");
+    let mut unique = ids.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), 3, "each its own: {ids:?}");
+}
+
+#[test]
+fn a_part_kept_with_keys_that_cant_be_plays_the_whole_keyboard() {
+    for (low, high) in [(80, 40), (0, 200)] {
+        let now = kept_again(loaded_with(|now| {
+            now["presets"][0]["setup"]["parts"][0]["low"] = low.into();
+            now["presets"][0]["setup"]["parts"][0]["high"] = high.into();
+        }));
+        let part = &now["presets"][0]["setup"]["parts"][0];
+        assert_eq!(
+            (part["low"].as_i64(), part["high"].as_i64()),
+            (Some(0), Some(127)),
+            "{low}..{high}"
+        );
+    }
 }

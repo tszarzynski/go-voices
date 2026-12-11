@@ -90,7 +90,14 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   3. ~~Structure~~: done (B1–B7, D-56).
   4. ~~Second line~~: clippy's catch-all lint denied where data is
      decided (checked by `just invariants`); snapshots and fixtures frozen.
-  5. A process proposal for the user.
+  5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
+     the says-why hook and CI step; the review and spec questions.
+     Waiting on the user: CI required for `main` on GitHub, and
+     `--no-verify` denied in Claude Code's settings.
+  6. The user's own settings (backed up in
+     `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
+     preset by preset on 1.2.0's code and this branch's: all 68 and the
+     launch send the same bytes.
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
 

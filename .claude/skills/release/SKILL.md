@@ -22,7 +22,7 @@ Claude Code ask before `git push` and `git tag`.
    follows), `MARKETING_VERSION` in `apple/project.yml`, and the "Release
    notes" link in `mkdocs.yml`'s nav to the new file.
 4. **Checks:** `just`, `just check-nostd`, `just apple build`. All must pass.
-   Then `just mutants` (about 15 minutes): each change it lists in
+   Then `just mutants` (about 40 minutes): each change it lists in
    `target/mutants/mutants.out/missed.txt` gets a test, or is one known not
    to change behaviour (`docs/notes/status.md`, "Mutation testing").
 5. **Show the user** the notes and the commits since the last tag; wait for

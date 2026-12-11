@@ -11,8 +11,8 @@ set -e
 
 # The trailer a commit changing these files needs, if any.
 needs() {
-    saved=$(echo "$1" | grep -E '^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__formats__)' || true)
-    sent=$(echo "$1" | grep -E '^shared/tests/app/snapshots/app__sent__' || true)
+    saved=$(echo "$1" | grep -E '^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__formats__.*\.snap$)' || true)
+    sent=$(echo "$1" | grep -E '^shared/tests/app/snapshots/app__sent__.*\.snap$' || true)
     [ -n "$saved" ] && echo "Saved-data"
     [ -n "$sent" ] && echo "Sounds-changed"
     return 0
@@ -32,7 +32,7 @@ check() { # files message name
         echo "$3 changes what's saved or sent, without saying why. Add to its message:"
         for trailer in $missing; do echo "  $trailer: <why, and what it does to settings already kept>"; done
         echo "Because of:"
-        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__(formats|sent)__)" | sed 's/^/  /'
+        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__(formats|sent)__.*\.snap$)" | sed 's/^/  /'
         return 1
     fi
 }

@@ -15,3 +15,6 @@ mfx-scan-*.json
 mfx-table.tsv
 site/
 __pycache__/
+
+# insta: a snapshot not yet accepted (cargo insta review)
+*.snap.new
