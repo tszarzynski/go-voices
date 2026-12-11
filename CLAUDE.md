@@ -129,10 +129,9 @@ without you* (anything from the first two columns above), *Needs you*.
 - **Parallel work in a second worktree** (as `~/Sites/go-voices-presets`)
   only when it doesn't depend on the other work: its own branch, merged
   into `main` one at a time, `just` passing on each before it goes in.
-- **Keep the notes small:** `CLAUDE.md` under ~150 lines, `status.md` under
-  ~200, `decisions.md` under ~300. Move finished items out (`status.md`
-  keeps only what's open) and archive old decisions rather than letting the
-  files grow.
+- **Keep the notes small** (the Stop hook checks): `CLAUDE.md` 150 lines,
+  `status.md` 200, `decisions.md` 300. Move finished items out (`status.md`
+  keeps only what's open); archive old decisions rather than grow the files.
 - **A retro after each release,** five minutes with the user: what slowed us,
   what went wrong, what to change; and four measures: corrections repeated,
   bugs found after merge, questions asked per feature (and how many were

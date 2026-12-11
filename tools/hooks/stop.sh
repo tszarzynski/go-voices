@@ -14,6 +14,17 @@ if ! out=$(just invariants 2>&1); then
 $out"
 fi
 
+# The notes' size budgets (CLAUDE.md, "Keep the notes small").
+over=""
+for budget in CLAUDE.md:150 docs/notes/status.md:200 docs/notes/decisions.md:300; do
+  file=${budget%:*}; most=${budget#*:}
+  lines=$(wc -l < "$file" | tr -d ' ')
+  [ "$lines" -gt "$most" ] && over="$over $file ($lines lines, budget $most)"
+done
+if [ -n "$over" ]; then
+  block "Over the notes' size budget:$over. Move finished items out, archive old decisions or tighten the wording (CLAUDE.md, \"Keep the notes small\")."
+fi
+
 changed=$(git status --porcelain | cut -c4-)
 code=$(printf '%s\n' "$changed" | grep -E '^(shared|catalogue|looper|apple/GoVoices)/' | head -3)
 notes=$(printf '%s\n' "$changed" | grep -E '^(docs/notes/(status|decisions)\.md|CHANGELOG\.md)$')
