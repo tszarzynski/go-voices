@@ -26,7 +26,7 @@ Picking a sound and turning a knob are writes, and the keyboard answers neither.
 --8<-- "writing.svg"
 </div>
 
-Undo works the same way. It compares what was sent before and after the step and sends only the messages that differ.
+Undo writes too. It compares what was sent before and after the step and sends only the messages that differ.
 
 ### Reads
 
@@ -38,7 +38,7 @@ The app reads only what it shows: a sound's layers, a drum kit's keys, and the k
 
 ### What the app can't see
 
-The keyboard reports nothing by itself. It doesn't say which parts are sounding, and changes made on its own panel and menus don't reach the app. Func with the red pads switches Effect 3 on and off without a message, and the app asks for the preferences again when the Devices sheet opens. What the keyboard does send is the notes you play, on each sounding part's channel, and the red pad as CC 1.
+Apart from the notes you play, on each sounding part's channel, and the red pad as CC 1, the keyboard sends nothing by itself. It doesn't say which parts are sounding, and changes made on its own panel and menus don't reach the app: Func with the red pads switches Effect 3 on and off without a message. The app asks for the preferences again when the Devices sheet opens, in case the keyboard's menu changed them.
 
 ## Connecting
 

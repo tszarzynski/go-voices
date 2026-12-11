@@ -15,7 +15,8 @@ Claude Code ask before `git push` and `git tag`.
    summary, New / Changed / Fixed, plain words, a link to the previous
    release). Leave out what's behind the Experimental switch. Move those
    lines under a new `## X.Y.Z (date)` heading in `CHANGELOG.md` and start
-   an empty Unreleased.
+   an empty Unreleased. Run the humaniser (`humanizer:humanizer`) on the
+   notes before showing them.
 3. **Version,** as 1.1.0 did (`git show --stat f0368ed`): `version` in
    `shared`, `catalogue` and `shared_ffi`'s `Cargo.toml` (then `Cargo.lock`
    follows), `MARKETING_VERSION` in `apple/project.yml`, and the "Release

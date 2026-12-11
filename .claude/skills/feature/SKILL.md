@@ -25,4 +25,6 @@ done).
    - **Risks** and **size** (rough).
 3. Wait for approval. Once approved, build without coming back unless
    something from the user's column comes up. Record new decisions in
-   `decisions.md` (next free D-n) as they're made.
+   `decisions.md` (next free D-n) as they're made. Any text users read
+   (docs, READMEs, Help) goes through the humaniser (`humanizer:humanizer`)
+   before it's shown or committed.

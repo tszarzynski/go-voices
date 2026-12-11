@@ -85,13 +85,13 @@ A change isn't done until:
    GO:KEYS"), done with them before the release: passing tests show the
    simulated keyboard behaves, not that the real one sounds right;
 4. `status.md`, `decisions.md` and `CHANGELOG.md` (Unreleased) say what
-   changed, in the same commit;
+   changed, in the same commit; text users read (docs, READMEs, Help) has
+   been through the humaniser (`humanizer:humanizer`), every time;
 5. before merging into `main`: a fresh-context review (`/code-review`), its
    findings fixed or answered. Ask it also to check that each new test fails
    without the change, and that no test was written just to pass.
 
-Scale it to the change: a spec (`/feature`) only for work over about an
-hour; the review once per merge, not per commit.
+Scale it: a spec (`/feature`) for work over an hour; a review per merge.
 
 **Every report ends with:** *Verified* (and how), *Not verified*, *Decided
 without you* (anything from the first two columns above), *Needs you*.

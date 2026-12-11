@@ -27,6 +27,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | Always ask questions first: I started building option A while the user's own question (throttling) was still open | yes (twice, with "ask what behaviour" above) | CLAUDE.md "Asking": every open question answered before any code. A rule, not a check: no hook can tell a question was due; the next retro looks at the count of questions per feature instead |
 | 2026-12-11 | Never take over the laptop (pointer, keys, the app in front) without warning the user and getting their yes; I dragged a knob unasked | | CLAUDE.md rule; `/ui-shot` step 4; `restart-app-myself` memory |
 | 2026-12-11 | "The LFO is not connected to anything": my check step set an LFO to Step without a depth, so nothing could be heard | yes (twice, with the Looper's "click ●" steps) | `/device-check` step 3: trace the sound path before writing the steps |
+| 2026-12-11 | Text users read (docs, READMEs, Help) always goes through the humaniser; I ran it only when asked | | CLAUDE.md, Definition of done item 4; `/feature` and `/release` name it |
 
 ## Retros
 
