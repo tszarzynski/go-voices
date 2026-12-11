@@ -31,7 +31,8 @@ check() { # files message name
     if [ -n "$missing" ]; then
         echo "$3 changes what's saved or sent, without saying why. Add to its message:"
         for trailer in $missing; do echo "  $trailer: <why, and what it does to settings already kept>"; done
-        echo "Files:"; echo "$1" | sed 's/^/  /'
+        echo "Because of:"
+        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__(formats|sent)__)" | sed 's/^/  /'
         return 1
     fi
 }
