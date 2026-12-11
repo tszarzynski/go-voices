@@ -40,6 +40,21 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); if printf '%s' \"$cmd\" | grep -qE -- 'git[^;&|]*--no-verify|git[^;&|]*[[:space:]]commit[^;&|]*[[:space:]]-[a-zA-Z]*n[a-zA-Z]*([[:space:]]|$)|core\\.hooksPath(=|[[:space:]]+[^[:space:];&|])'; then printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"The git hooks are not skipped here (--no-verify, commit -n, a changed core.hooksPath; D-57): fix what the hook found, or ask the user.\"}}'; fi",
+            "timeout": 10
+          }
+        ]
+      }
     ]
+  },
+  "enabledPlugins": {
+    "diagram-design@diagram-design": true
   }
 }
