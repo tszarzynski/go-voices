@@ -84,8 +84,9 @@ pub struct Settings {
 /// What the keyboard plays: its parts, and every changed setting.
 ///
 /// Settings from before parts (one sound, a split or a layer of an upper
-/// and a lower half) are read as the parts they were.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+/// and a lower half) are read as the parts they were; those from before
+/// [`EFFECT_TYPES`], with each effect type as Roland's number.
+#[derive(Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(from = "RawSetup")]
 pub struct Setup {
     /// The parts, 1 to 4.
@@ -264,6 +265,45 @@ impl Default for PartSetup {
     }
 }
 
+/// How a kept setup gives an effect's type: by Roland's number. Setups
+/// without it gave the type's place in the app's list (`mfx::number_at_old_place`).
+pub const EFFECT_TYPES: &str = "roland";
+
+/// A setup as kept: its fields, and how it gives effect types.
+#[derive(Serialize)]
+struct KeptSetup<'a> {
+    parts: &'a [PartSetup],
+    system_edits: &'a [Edit],
+    #[serde(skip_serializing_if = "Song::is_empty")]
+    song: &'a Song,
+    effect_types: &'static str,
+}
+
+impl Serialize for Setup {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        KeptSetup {
+            parts: &self.parts,
+            system_edits: &self.system_edits,
+            song: &self.song,
+            effect_types: EFFECT_TYPES,
+        }
+        .serialize(serializer)
+    }
+}
+
+/// Each effect type in `edits`, kept as its place in the app's first list,
+/// as Roland's number; one that names no type is dropped.
+fn effect_types_by_number(edits: &mut Vec<Edit>) {
+    edits.retain_mut(|edit| {
+        if !matches!(edit.control, part::Control::EffectType(_)) {
+            return true;
+        }
+        crate::mfx::number_at_old_place(edit.value)
+            .map(|number| edit.value = number)
+            .is_some()
+    });
+}
+
 /// A setup as read: parts, or the halves of older settings.
 #[serde_as]
 #[derive(Deserialize, Default)]
@@ -292,10 +332,22 @@ struct RawSetup {
     lower_layers: Vec<LayerEdit>,
     #[serde_as(as = "DefaultOnError")]
     song: Song,
+    /// [`EFFECT_TYPES`], or empty in settings from before it.
+    #[serde_as(as = "DefaultOnError")]
+    effect_types: String,
 }
 
 impl From<RawSetup> for Setup {
-    fn from(raw: RawSetup) -> Self {
+    fn from(mut raw: RawSetup) -> Self {
+        if raw.effect_types != EFFECT_TYPES {
+            for edits in raw.parts.iter_mut().map(|part| &mut part.edits).chain([
+                &mut raw.system_edits,
+                &mut raw.upper_edits,
+                &mut raw.lower_edits,
+            ]) {
+                effect_types_by_number(edits);
+            }
+        }
         let halves = !raw.mode.is_empty() || raw.upper.is_some();
         let parts = if raw.parts.is_empty() && halves {
             // The upper half was part 1, the lower part 2.

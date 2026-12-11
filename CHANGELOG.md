@@ -23,6 +23,9 @@ described in `docs/releases/`.
   LFO's or an effect pattern's bars is one.
 
 ### Fixed
+- Presets keep each effect by the keyboard's own number for its type, so
+  new effect types can never change the effect a saved preset plays.
+  Presets saved before are converted the first time they're read.
 - A quick stroke across step bars sets every bar it crosses; some kept
   their old value.
 

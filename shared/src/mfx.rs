@@ -260,7 +260,8 @@ const fn time_note(index: usize, long: bool) -> i16 {
 const EQ_Q: &[&str] = &["0.5", "1.0", "2.0", "4.0", "8.0"];
 const NORMAL_CROSS: &[&str] = &[words::NORMAL, "Cross"];
 
-/// The effects the app offers, in the order it lists them.
+/// The effects the app offers. Their order is free: settings keep a type
+/// by Roland's number, and the menu sorts them by group and name.
 pub const TYPES: [EffectType; 47] = [
     EffectType {
         number: 5,
@@ -476,8 +477,7 @@ pub const TYPES: [EffectType; 47] = [
             level(13),
         ],
     },
-    // Added after the first twelve, the factory sounds' most used: a
-    // preset keeps a type by its place in this list, so new ones go last.
+    // Added after the first twelve, the factory sounds' most used.
     EffectType {
         number: 1,
         name: words::EQUALIZER,
@@ -1199,6 +1199,30 @@ pub fn find(number: u8) -> Option<&'static EffectType> {
     TYPES.iter().find(|kind| kind.number == number)
 }
 
+/// Roland's highest MFX type number (BIT CRUSHER).
+pub const LAST_NUMBER: i16 = 80;
+
+/// Roland's numbers for the types in the order the app first listed them.
+/// Settings kept before 12 December 2026 give a type by its place here
+/// (from 1); [`number_at_old_place`] reads them. Frozen: never edit it.
+const OLD_PLACES: [u8; 47] = [
+    5, 11, 24, 23, 17, 18, 20, 21, 35, 36, 43, 55, 1, 4, 7, 40, 26, 46, 47, 52, 8, 28, 39, 57, 62,
+    64, 2, 3, 6, 9, 10, 29, 78, 41, 22, 38, 61, 37, 50, 53, 14, 44, 54, 51, 19, 75, 56,
+];
+
+/// Roland's number for the type older settings kept as `place` (from 1),
+/// if it's one; 0 (the sound's own, or off) stays 0.
+#[must_use]
+pub fn number_at_old_place(place: i16) -> Option<i16> {
+    if place == 0 {
+        return Some(0);
+    }
+    usize::try_from(place - 1)
+        .ok()
+        .and_then(|index| OLD_PLACES.get(index))
+        .map(|&number| i16::from(number))
+}
+
 impl EffectType {
     /// The 32 parameters that write this type with these settings (`value`
     /// of each, by its index in [`Self::settings`]), the rest 0: every one
@@ -1704,6 +1728,34 @@ const fn pre_delay_tenths(value: i16) -> i16 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn each_type_has_its_own_roland_number_which_settings_keep() {
+        let mut numbers: alloc::vec::Vec<u8> =
+            super::TYPES.iter().map(|kind| kind.number).collect();
+        numbers.sort_unstable();
+        numbers.dedup();
+        assert_eq!(numbers.len(), super::TYPES.len());
+        assert!(
+            numbers
+                .iter()
+                .all(|&n| (1..=super::LAST_NUMBER).contains(&i16::from(n)))
+        );
+    }
+
+    #[test]
+    fn every_place_older_settings_kept_is_a_type_the_app_offers() {
+        for place in 1..=47 {
+            let number = super::number_at_old_place(place).unwrap();
+            assert!(
+                super::find(u8::try_from(number).unwrap()).is_some(),
+                "{place}"
+            );
+        }
+        assert_eq!(super::number_at_old_place(0), Some(0));
+        assert_eq!(super::number_at_old_place(48), None);
+        assert_eq!(super::number_at_old_place(-1), None);
+    }
+
     #[test]
     fn every_setting_has_a_card_and_eq_and_output_come_last() {
         for kind in &super::TYPES {

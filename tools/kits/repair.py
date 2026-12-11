@@ -37,10 +37,10 @@ def lofi(tone):
 
 
 # Settings of a preset's part, and the keyboard's (its effects), as the
-# app keeps them: Effect 1 as Lo-fi compress (type 24 in the app's list).
+# app keeps them: Effect 1 as Lo-fi compress (Roland's MFX type 57).
 SETTINGS = {
     "Lo-fi Kit": ([], [
-        {"control": {"EffectType": "One"}, "value": 24},
+        {"control": {"EffectType": "One"}, "value": 57},
         {"control": {"EffectSetting": ["One", 0]}, "value": 3},   # pre-filter 4
         {"control": {"EffectSetting": ["One", 1]}, "value": 3},   # Lo-fi 4
         {"control": {"EffectSetting": ["One", 2]}, "value": 1},   # low pass after
@@ -250,6 +250,7 @@ def main():
             "parts": [{"sound": address.replace("/", "."), "low": 0, "high": 127,
                        "edits": part_edits, "layers": [], "kit": kit, "muted": False}],
             "system_edits": system_edits,
+            "effect_types": "roland",  # effect types as Roland's numbers
         }
         presets = [p for p in presets if p["name"] != name] + [preset]
         print(f"{name}: {len(repairs)} keys, {len(kit)} bytes")

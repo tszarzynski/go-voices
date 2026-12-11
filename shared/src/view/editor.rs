@@ -121,8 +121,8 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
 }
 
 /// An effect's types, each under its group, the groups in the menu's
-/// order and each alphabetical; From sound or Off first, on its own. Their values stay their
-/// places in [`crate::mfx::TYPES`], which presets keep.
+/// order and each alphabetical; From sound or Off first, on its own. Their values are
+/// Roland's type numbers, which presets keep.
 fn type_choices(all: Choices) -> Vec<ChoiceView> {
     let mut listed: Vec<ChoiceView> = choices(all)
         .into_iter()

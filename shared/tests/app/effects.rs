@@ -383,7 +383,7 @@ fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
 #[test]
 fn the_type_menu_lists_the_types_in_groups() {
     // From sound first, on its own; then each group's types together, in the
-    // groups' order. Each keeps its value: presets hold it.
+    // groups' order. Each one's value is Roland's number: presets hold it.
     let mut shell = Shell::connected();
     let choices = card(&mut shell, Unit::One).controls[0].choices.clone();
     assert_eq!(
@@ -399,7 +399,7 @@ fn the_type_menu_lists_the_types_in_groups() {
     assert_eq!(groups, mfx::GROUPS, "each group in one run, in order");
     assert_eq!(choices.len(), mfx::TYPES.len() + 1);
     let distortion = choices.iter().find(|c| c.label == "Distortion").unwrap();
-    assert_eq!(distortion.value, 10, "its place in the list, as before");
+    assert_eq!(distortion.value, 36, "Roland's DISTORTION");
     assert_eq!(distortion.group, "Drive & amp");
 }
 
@@ -1081,4 +1081,66 @@ fn a_stroke_across_a_pattern_s_bars_is_one_step() {
         Some("Change Type".into()),
         "the first, whole"
     );
+}
+
+/// Effect 1's type as the settings keep it.
+fn kept_type(settings: &Setup) -> Option<i16> {
+    settings
+        .system_edits
+        .iter()
+        .find(|edit| edit.control == Control::EffectType(Unit::One))
+        .map(|edit| edit.value)
+}
+
+#[test]
+fn the_settings_keep_an_effect_type_as_roland_s_number() {
+    let mut shell = Shell::with_settings(None);
+    let value = type_value(&mut shell, Unit::One, "Lo-fi compress");
+    set(&mut shell, Control::EffectType(Unit::One), value);
+    let saved = shell.saved.clone().unwrap();
+    // LOFI-COMPRESS, whatever its place in the app's menu or list.
+    assert_eq!(kept_type(&saved.setup), Some(57));
+    assert!(saved.to_json().contains(r#""effect_types":"roland""#));
+    let mut relaunched = Shell::with_settings(Some(saved));
+    assert_eq!(
+        card(&mut relaunched, Unit::One).controls[0].text,
+        "Lo-fi compress"
+    );
+}
+
+#[test]
+fn settings_kept_with_an_effect_type_s_place_load_the_same_effect() {
+    // As kept before Roland's numbers: Lo-fi compress was the 24th type,
+    // Overdrive the 9th; 99 was never one.
+    let json = r#"{
+        "parts": [{"sound": "87.64.1"}],
+        "system_edits": [{"control": {"EffectType": "One"}, "value": 24}],
+        "presets": [
+            {"id": 1, "name": "Old",
+             "system_edits": [{"control": {"EffectType": "One"}, "value": 9}]},
+            {"id": 2, "name": "Odd",
+             "system_edits": [{"control": {"EffectType": "One"}, "value": 99}]}
+        ]
+    }"#;
+    let settings = Settings::from_json(json).unwrap();
+    assert_eq!(kept_type(&settings.setup), Some(57), "Lo-fi compress");
+    assert_eq!(kept_type(&settings.presets[0].setup), Some(35), "Overdrive");
+    assert_eq!(
+        kept_type(&settings.presets[1].setup),
+        None,
+        "no type: dropped"
+    );
+    let mut shell = Shell::with_json(Some(json.into()));
+    assert_eq!(
+        card(&mut shell, Unit::One).controls[0].text,
+        "Lo-fi compress"
+    );
+}
+
+#[test]
+fn a_type_the_app_doesn_t_offer_is_the_sound_s_own() {
+    let mut shell = Shell::with_settings(None);
+    // TELEPHONE (59): Roland's, not yet the app's.
+    set(&mut shell, Control::EffectType(Unit::One), 59);
+    assert_eq!(card(&mut shell, Unit::One).controls[0].value, 0);
 }

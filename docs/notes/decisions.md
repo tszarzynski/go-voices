@@ -90,6 +90,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   for the setting (5 Dec 2026: "i like your idea with tooltips";
   `shared/src/roland.rs`).
 - **D-19** · Mute is kept in presets; solo isn't.
+- **D-53** · **Presets keep an effect's type by Roland's MFX number,** never by its
+  place in the app's list (11 Dec 2026: the place made the list's order
+  part of every preset, "extremely bad programming"). Settings from before
+  are converted once when read (`mfx::number_at_old_place`, a frozen table).
 
 ## Undo (10 December 2026)
 

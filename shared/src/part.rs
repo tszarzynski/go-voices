@@ -120,8 +120,8 @@ pub enum Control {
     /// none (2), the keyboard effect only (Roland's Output MFX Select).
     Effect,
     /// An effect's type: 0 From sound (for Effect 1 and 2, the sound's own
-    /// effect) or Off (the keyboard effect), else one of [`mfx::TYPES`]
-    /// from 1.
+    /// effect) or Off (the keyboard effect), else Roland's number for one
+    /// of [`mfx::TYPES`].
     EffectType(Unit),
     /// An effect's setting, the `n`th of its type's: what it is depends on
     /// the type.
@@ -241,12 +241,10 @@ impl Unit {
         }
     }
 
-    /// The type the app offers at choice `value` (from 1), if it's one.
+    /// The type with Roland's number `value`, if the app offers it.
     #[must_use]
     pub fn kind(value: i16) -> Option<&'static EffectType> {
-        usize::try_from(value - 1)
-            .ok()
-            .and_then(|index| mfx::TYPES.get(index))
+        u8::try_from(value).ok().and_then(mfx::find)
     }
 }
 
@@ -276,12 +274,9 @@ fn type_with_off(n: usize) -> (i16, &'static str) {
 }
 
 fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
-    let value = i16::try_from(n).unwrap_or_default();
-    let name = n
-        .checked_sub(1)
+    n.checked_sub(1)
         .and_then(|index| mfx::TYPES.get(index))
-        .map_or(first, |kind| kind.name);
-    (value, name)
+        .map_or((0, first), |kind| (i16::from(kind.number), kind.name))
 }
 
 /// The reverb's types: the keyboard's own, then Roland's REVERB's
@@ -865,12 +860,8 @@ impl Control {
             | Self::Effect => (0, 2),
             Self::GlideTime | Self::AnalogFeel => (0, 128),
             Self::StretchTune => (0, 4),
-            #[expect(
-                clippy::cast_possible_wrap,
-                clippy::cast_possible_truncation,
-                reason = "a dozen types"
-            )]
-            Self::EffectType(_) => (0, mfx::TYPES.len() as i16),
+            // Roland's numbers; only those the app offers are kept.
+            Self::EffectType(_) => (0, mfx::LAST_NUMBER),
             // Its type's own range, which the model knows.
             Self::EffectSetting(..) | Self::EffectControlTarget(..) => (0, i16::MAX),
             // Off, CC 1–95, bend, aftertouch, SYS CTRL 1–4.
@@ -1301,6 +1292,8 @@ impl Control {
             // Only the two: the nearer.
             Self::EffectChain if i32::from(value) * 2 >= i32::from(SPLIT + CHAIN) => CHAIN,
             Self::EffectChain => SPLIT,
+            // A type the app doesn't offer: the sound's own, or off.
+            Self::EffectType(_) if Unit::kind(value).is_none() => 0,
             _ => value.clamp(low, high),
         }
     }

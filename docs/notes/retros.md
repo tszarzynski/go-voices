@@ -28,6 +28,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | Never take over the laptop (pointer, keys, the app in front) without warning the user and getting their yes; I dragged a knob unasked | | CLAUDE.md rule; `/ui-shot` step 4; `restart-app-myself` memory |
 | 2026-12-11 | "The LFO is not connected to anything": my check step set an LFO to Step without a depth, so nothing could be heard | yes (twice, with the Looper's "click ●" steps) | `/device-check` step 3: trace the sound path before writing the steps |
 | 2026-12-11 | Text users read (docs, READMEs, Help) always goes through the humaniser; I ran it only when asked | | CLAUDE.md, Definition of done item 4; `/feature` and `/release` name it |
+| 2026-12-11 | Presets kept an effect's type by its place in the app's list, guarded only by a code comment: reorder the list and every saved preset plays another effect ("extremely bad programming") | | Presets keep Roland's type number (D-53); a review of the app for other saved positions |
 
 ## Retros
 

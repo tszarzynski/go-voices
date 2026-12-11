@@ -50,13 +50,14 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 4
+    "value": 23
    },
    {
     "control": "ReverbType",
     "value": 5
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Hide Lead",
@@ -103,7 +104,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Rip Groove Bass",
@@ -138,7 +140,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Rip Groove A",
@@ -181,7 +184,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Rip Groove B",
@@ -225,9 +229,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Rip Groove C",
@@ -275,7 +280,8 @@
     "control": "ChorusType",
     "value": 1
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme Rhodes",
@@ -311,13 +317,13 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 5
+    "value": 17
    },
    {
     "control": {
      "EffectType": "Two"
     },
-    "value": 2
+    "value": 11
    },
    {
     "control": "ChorusType",
@@ -327,7 +333,8 @@
     "control": "ReverbType",
     "value": 3
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme Bass",
@@ -359,9 +366,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 23
+    "value": 39
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme Strings",
@@ -401,7 +409,8 @@
     "control": "ChorusType",
     "value": 1
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme Organ",
@@ -425,9 +434,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme MS-20 Lead",
@@ -467,9 +477,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 3
+    "value": 24
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Femme Split",
@@ -530,13 +541,13 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 5
+    "value": 17
    },
    {
     "control": {
      "EffectType": "Two"
     },
-    "value": 2
+    "value": 11
    },
    {
     "control": "ChorusType",
@@ -546,7 +557,8 @@
     "control": "ReverbType",
     "value": 3
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "All I Need Wurly",
@@ -574,9 +586,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 5
+    "value": 17
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "All I Need Strings",
@@ -620,7 +633,8 @@
     "control": "ReverbType",
     "value": 5
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "All I Need Moog",
@@ -659,7 +673,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "All I Need Guitar",
@@ -678,7 +693,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "All I Need Layer",
@@ -743,7 +759,7 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 5
+    "value": 17
    },
    {
     "control": "ChorusType",
@@ -753,7 +769,8 @@
     "control": "ReverbType",
     "value": 5
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "House Organ Bass",
@@ -789,9 +806,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "House Piano",
@@ -822,7 +840,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "FM Deep Bass",
@@ -853,7 +872,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Deep House Chord",
@@ -881,9 +901,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 11
+    "value": 43
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Acid Line",
@@ -931,9 +952,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Reese Bass",
@@ -964,7 +986,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Detroit Strings",
@@ -1000,7 +1023,8 @@
     "control": "ChorusType",
     "value": 1
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Hoover",
@@ -1031,7 +1055,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Rave Stab",
@@ -1058,7 +1083,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Supersaw Lead",
@@ -1082,9 +1108,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 11
+    "value": 43
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Gated Trance Pad",
@@ -1103,7 +1130,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Filter House Chords",
@@ -1135,9 +1163,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 2
+    "value": 11
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Funk Acid Lead",
@@ -1173,9 +1202,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Flanged MS Lead",
@@ -1215,9 +1245,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 3
+    "value": 24
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Solina Strings",
@@ -1253,13 +1284,14 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 2
+    "value": 11
    },
    {
     "control": "ChorusType",
     "value": 1
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Dreamy Rhodes",
@@ -1287,9 +1319,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 5
+    "value": 17
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Moog Bass",
@@ -1320,7 +1353,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Robot Voice",
@@ -1339,7 +1373,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Growl Lead",
@@ -1379,9 +1414,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Wobbly Keys",
@@ -1412,7 +1448,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "CS-80 Brass",
@@ -1447,7 +1484,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Model Lead",
@@ -1470,7 +1508,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Warbly Tape Pad",
@@ -1501,7 +1540,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Wobble Bass",
@@ -1529,9 +1569,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 1
+    "value": 5
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "Garage Organ Bass",
@@ -1555,9 +1596,10 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 9
+    "value": 35
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "808 Kit Whole",
@@ -2119,7 +2161,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "909 Kit Rebuilt",
@@ -4349,7 +4392,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "808 Kit Long",
@@ -10251,7 +10295,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Lo-fi Kit",
@@ -11514,7 +11559,7 @@
     "control": {
      "EffectType": "One"
     },
-    "value": 24
+    "value": 57
    },
    {
     "control": {
@@ -11552,7 +11597,8 @@
     },
     "value": 11
    }
-  ]
+  ],
+  "effect_types": "roland"
  },
  {
   "name": "EDM Kit 1 Whole",
@@ -11880,7 +11926,8 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  },
  {
   "name": "Drum&Bs Kit Whole",
@@ -12052,6 +12099,7 @@
     "muted": false
    }
   ],
-  "system_edits": []
+  "system_edits": [],
+  "effect_types": "roland"
  }
 ]
