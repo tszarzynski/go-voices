@@ -224,15 +224,15 @@
 /* The home page: the icon, the pitch, the two buttons, the window. */
 .gv-hero { text-align: center; padding: 0 0 0.5rem; }
 .md-typeset .gv-hero h1 { font-size: 2.6rem; margin: 0.6rem 0 0.4rem; }
-.gv-hero__tagline { margin: 0 0 1.4rem !important; font-size: 1.25rem; font-weight: 600; color: var(--gv-text); }
-.gv-hero__lead { max-width: 34rem; margin: 0 auto 1.8rem !important; color: var(--gv-dim); font-size: 0.95rem; }
+.gv-hero__tagline { margin: 0 0 0.8rem !important; font-size: 1.25rem; font-weight: 600; color: var(--gv-text); }
+.gv-hero__lead { max-width: 34rem; margin: 0 auto 1.4rem !important; color: var(--gv-dim); font-size: 0.95rem; }
 .gv-hero__buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.8rem; }
 .gv-hero__buttons .md-button { margin: 0 !important; }
 /* Markdown wraps the buttons in a paragraph; let them be the flex items,
    so the gap holds between rows too when they wrap on a phone. */
 .gv-hero__buttons > p { display: contents; }
 .gv-hero__shot { width: 100%; }
-.gv-hero__video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 1.8rem; border: 0; border-radius: 4px; background: #000; }
+.gv-hero__video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 1.6rem 0; border: 0; border-radius: 4px; background: #000; }
 
 /* Feature tiles: a panel each, its picture set into it on the inset
    grey and held back a little, so the title reads first. Three across,

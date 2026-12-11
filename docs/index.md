@@ -10,21 +10,21 @@ hide:
 
 <p class="gv-hero__tagline">The synth hidden inside GO:KEYS</p>
 
+<p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,408 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>
+
 <div class="gv-hero__buttons" markdown>
 [Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest){ .md-button .md-button--primary }
 [Getting started](guide/getting-started.md){ .md-button }
 [Source on GitHub](https://github.com/tszarzynski/go-voices){ .md-button }
 </div>
 
-<iframe class="gv-hero__video" src="https://www.youtube-nocookie.com/embed/HaONUq2P1Rg?rel=0" title="Go:Voices in 30 seconds: browsing sounds, seven parts, the Layers Editor, drum kits and effects" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
-
-<p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,408 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>
-
 ![Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it](images/go-voices-mac.png){ .gv-hero__shot }
 
 </div>
 
 The keyboard's panel reaches only a fraction of what's inside it: over MIDI it can play its JUNO-DS patches, the full GM2 set and 33 drum kits. Go:Voices lets you browse and search them all. Pick one and the keyboard switches to it over Bluetooth MIDI.
+
+<iframe class="gv-hero__video" src="https://www.youtube-nocookie.com/embed/HaONUq2P1Rg?rel=0" title="Go:Voices in 30 seconds: browsing sounds, seven parts, the Layers Editor, drum kits and effects" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
 
 ## What you can do
 
