@@ -121,6 +121,18 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   effect menu's values, each part's way through the effects). A catch-all
   stays only where it's the right meaning (display text), with its reason;
   clippy refuses one anywhere else data is decided.
+- **D-57** · **Safe by checks, not by memory** (11 Dec 2026: the process
+  "feels a little bit weak as it depends on you following the rules").
+  First the design makes the mistake impossible (D-54 to D-56). Where it
+  can't, a check that runs without the agent catches it: the pre-commit
+  and commit-msg hooks, CI on every push. What's kept and what's sent for
+  kept settings are snapshotted (from the released code); changing either
+  fails until accepted, and the commit says why (`Saved-data:`,
+  `Sounds-changed:`), which the hook and CI refuse without. Mutation tests
+  over the code that reads and writes the settings (`just mutants`) run
+  before each release: a change no test notices is a missing check, added
+  before the tag. The agent's habits (the review's change-safety
+  questions, a spec's "Saved data" line) are the third line, not the first.
 
 ## Undo (10 December 2026)
 

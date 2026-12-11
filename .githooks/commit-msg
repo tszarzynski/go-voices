@@ -1,0 +1,3 @@
+#!/bin/sh
+# A commit changing saved data or what's sent says why (tools/checks/says-why.sh).
+exec "$(git rev-parse --show-toplevel)/tools/checks/says-why.sh" "$1"

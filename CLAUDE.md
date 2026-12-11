@@ -88,8 +88,9 @@ A change isn't done until:
    changed, in the same commit; text users read (docs, READMEs, Help) has
    been through the humaniser (`humanizer:humanizer`), every time;
 5. before merging into `main`: a fresh-context review (`/code-review`), its
-   findings fixed or answered. Ask it also to check that each new test fails
-   without the change, and that no test was written just to pass.
+   findings fixed or answered. Ask it also: does each new test fail without
+   the change; for what's saved or sent, what do a rename, a reorder, a new
+   case, a changed default, an older or a newer build do to data kept?
 
 Scale it: a spec (`/feature`) for work over an hour; a review per merge.
 

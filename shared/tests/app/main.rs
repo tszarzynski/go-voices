@@ -29,6 +29,7 @@ mod reads;
 mod red_pad;
 mod robustness;
 mod routes;
+mod sent;
 mod solo;
 mod sound_settings;
 mod undo;

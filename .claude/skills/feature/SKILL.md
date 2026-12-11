@@ -18,8 +18,11 @@ done).
      on the keyboard.
    - **Out of scope:** what this won't do.
    - **Approach:** the shape of it, the files it touches, what's reused.
-   - **Invariants and decisions it touches:** by number (invariants 1–29,
+   - **Invariants and decisions it touches:** by number (invariants 1–31,
      D-n); say if any would have to change.
+   - **Saved data:** what it changes in what's kept or sent, and what it
+     does to settings and presets kept before it (none, or how they're
+     converted, once); the snapshots it changes (D-57).
    - **Needs you:** each decision the user has to make (CLAUDE.md, "Who
      decides what"), with a recommendation and a default.
    - **Risks** and **size** (rough).

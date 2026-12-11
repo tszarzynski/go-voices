@@ -30,6 +30,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | Text users read (docs, READMEs, Help) always goes through the humaniser; I ran it only when asked | | CLAUDE.md, Definition of done item 4; `/feature` and `/release` name it |
 | 2026-12-11 | Presets kept an effect's type by its place in the app's list, guarded only by a code comment: reorder the list and every saved preset plays another effect ("extremely bad programming") | | Presets keep Roland's type number (D-53); a review of the app for other saved positions |
 | 2026-12-11 | My fix plan's step 3 (serde renames on the app's own types) was "a workaround, not a solution": guards and pinned names are a second line; fix the design, look for how Rust does it and for crates first | yes (the same day: guards in place of design) | The saved format kept apart from the app's types (D-54); a type for 7-bit bytes and the core refusing writes (D-55); declared cases, not catch-alls (D-56); a process proposal to the user |
+| 2026-12-11 | The process proposal "feels a little bit weak as it depends on you following the rules": habits and checklists offered where a check that runs without me was possible | yes (third that day: guards, workarounds, now habits, in place of mechanisms) | D-57: snapshots of what's kept and sent, a commit-msg hook and CI step refusing changes to either without a reason, mutation tests over the settings code; habits only as a third line |
 
 ## Retros
 
