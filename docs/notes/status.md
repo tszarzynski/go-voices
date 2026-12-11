@@ -20,7 +20,9 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 for 1.2.0: 278 changes, 57 missed, all below (10 Dec: 63). Tests added for the Undo diff, a setting back to
 From sound and the keyboard effect's channel. Known not to change
 behaviour: `addresses`' `|`/`^` and the first byte's shift, and
-`effect_channel`'s `Unit::Keyboard` arm. Left untested:
+`effect_channel`'s `Unit::Keyboard` arm. The settings' format and
+loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
+29 missed, all now caught by tests or gone as unused code. Left untested:
 - [ ] The step names in `undo::cause`/`loop_cause`/`take_name`: a removed
       name shows "Undo Change". Wording only; a table test would copy the
       match.

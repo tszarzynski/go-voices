@@ -8,6 +8,8 @@ use std::fmt::Write as _;
 use crate::shell::*;
 
 const SETTINGS_1_2_0: &str = include_str!("../fixtures/settings-format-1-from-1.2.0.json");
+const LAYERS_AND_KITS_1_2_0: &str =
+    include_str!("../fixtures/settings-format-1-from-1.2.0-layers-and-kits.json");
 
 /// Each message on a line of its own, in hex.
 fn messages(sent: &[(String, Vec<u8>)]) -> String {
@@ -53,4 +55,9 @@ fn settings_1_2_0_send_as_snapshotted() {
 #[test]
 fn the_classic_presets_send_as_snapshotted() {
     insta::assert_snapshot!(recalled(Shell::first_launch()));
+}
+
+#[test]
+fn layer_and_kit_bytes_kept_by_1_2_0_send_as_snapshotted() {
+    insta::assert_snapshot!(recalled(Shell::with_legacy_json(LAYERS_AND_KITS_1_2_0)));
 }

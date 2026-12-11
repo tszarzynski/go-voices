@@ -8,6 +8,12 @@ use crate::shell::*;
 /// code. **Never edit a fixture:** add a new one.
 const SETTINGS_1_2_0: &str = include_str!("../fixtures/settings-format-1-from-1.2.0.json");
 
+/// As [`SETTINGS_1_2_0`], with layer bytes in each block and kit bytes in
+/// the common block and a key's, in part 1 and the first preset's part 1:
+/// written by 1.2.0's own code. **Never edit a fixture.**
+const LAYERS_AND_KITS_1_2_0: &str =
+    include_str!("../fixtures/settings-format-1-from-1.2.0-layers-and-kits.json");
+
 /// Effect `unit`'s type, as its card names it.
 fn effect_type(shell: &mut Shell, unit: Unit) -> String {
     shell.send(Event::ShowEffects(true));
@@ -243,4 +249,71 @@ fn a_part_kept_with_keys_that_cant_be_plays_the_whole_keyboard() {
             "{low}..{high}"
         );
     }
+}
+
+#[test]
+fn layer_and_kit_bytes_kept_by_1_2_0_are_converted_each_to_its_block() {
+    let now = kept(&Shell::with_legacy_json(LAYERS_AND_KITS_1_2_0), schema::KEY);
+    let byte = |block: serde_json::Value, value: i64, was: i64| serde_json::json!({"block": block, "index": 2, "value": value, "was": was});
+    let layers = serde_json::json!([
+        byte("mix".into(), 10, 0),
+        byte("tone-1".into(), 11, 0),
+        byte("tone-2".into(), 12, 0),
+        byte("tone-3".into(), 13, 0),
+        byte("tone-4".into(), 14, 0),
+        byte("common".into(), 15, 0),
+    ]);
+    let kit = serde_json::json!([
+        byte("common".into(), 90, 100),
+        {"block": {"key": 36}, "index": 14, "value": 100, "was": 127},
+    ]);
+    for setup in [&now["setup"], &now["presets"][0]["setup"]] {
+        assert_eq!(setup["parts"][0]["layers"], layers);
+        assert_eq!(setup["parts"][0]["kit"], kit);
+    }
+}
+
+#[test]
+fn a_kit_byte_kept_for_key_0_is_dropped_not_read_as_the_common_settings() {
+    let now = kept_again(loaded_with(|now| {
+        let kit = &mut now["presets"][0]["setup"]["parts"][0]["kit"];
+        let key_0 = serde_json::json!({"block": {"key": 0}, "index": 2, "value": 1, "was": 0});
+        kit.as_array_mut().unwrap().push(key_0);
+    }));
+    assert_eq!(
+        now["presets"][0]["setup"]["parts"][0]["kit"],
+        serde_json::json!([])
+    );
+}
+
+/// Halves (an upper and a lower sound), as builds before parts kept them:
+/// none was released (v0.1.0 kept parts), so this is by hand, as 1.2.0
+/// reads them.
+const HALVES: &str = r#"{"mode":"Split","upper":"87.64.1","lower":"87.64.2",
+    "upper_layers":[{"block":1,"index":2,"value":11,"was":0}],
+    "lower_layers":[{"block":5,"index":2,"value":15,"was":0}]}"#;
+
+#[test]
+fn halves_kept_before_parts_are_read_as_the_parts_they_were() {
+    let now = kept(&Shell::with_legacy_json(HALVES), schema::KEY);
+    let parts = now["setup"]["parts"].as_array().unwrap();
+    assert_eq!(parts.len(), 2, "upper and lower");
+    assert_eq!(parts[0]["layers"][0]["block"], "tone-1", "the upper's");
+    assert_eq!(parts[1]["layers"][0]["block"], "common", "the lower's");
+}
+
+#[test]
+fn settings_kept_with_neither_parts_nor_halves_play_one_sound() {
+    let now = kept(&Shell::with_legacy_json(r#"{"channel":1}"#), schema::KEY);
+    assert_eq!(now["setup"]["parts"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn parts_kept_win_over_halves_left_in_the_same_file() {
+    let json = r#"{"parts":[{"sound":"87.64.3","low":0,"high":127}],
+        "mode":"Split","upper":"87.64.1","lower":"87.64.2"}"#;
+    let now = kept(&Shell::with_legacy_json(json), schema::KEY);
+    let parts = now["setup"]["parts"].as_array().unwrap();
+    assert_eq!(parts.len(), 1, "{parts:?}");
+    assert_eq!(parts[0]["sound"], "87.64.3");
 }
