@@ -80,10 +80,9 @@ A change isn't done until:
    code), where behaviour changed;
 2. `just` and `just check-nostd` pass; the Mac build too if the change can
    reach the app (below);
-3. `just apple run` if the user will look at it; a change the user would
-   hear on the keyboard gets a check in `status.md` ("To check on the
-   GO:KEYS"), done with them before the release: passing tests show the
-   simulated keyboard behaves, not that the real one sounds right;
+3. `just apple run` if the user will look at it; a change they'd hear gets
+   a check in `status.md` ("To check on the GO:KEYS"), done with them before
+   the release: tests show the simulated keyboard behaves, not the real one;
 4. `status.md`, `decisions.md` and `CHANGELOG.md` (Unreleased) say what
    changed, in the same commit; text users read (docs, READMEs, Help) has
    been through the humaniser (`humanizer:humanizer`), every time;
