@@ -24,12 +24,21 @@ jobs:
         with:
           fetch-depth: 0 # every commit, for the next step
 
-      # Not skipped by `git commit --no-verify`: each commit since the check
-      # came in that changes saved data or what's sent says why.
+      # Not skipped by a commit made without the hooks: each commit this
+      # push brings that changes saved data or what's sent says why. Only
+      # the new ones: a later change to the rule never fails old commits.
       - name: Commits changing saved data say why
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
+          if [ "$GITHUB_REF" = refs/heads/main ] && git cat-file -e "$BEFORE" 2>/dev/null; then
+            range="$BEFORE..HEAD"
+          else
+            range="origin/main..HEAD"
+          fi
+          # Commits from before the rule came in aren't held to it.
           since=$(git log --diff-filter=A --format=%H -- tools/checks/says-why.sh | tail -1)
-          tools/checks/says-why.sh "$since^..HEAD"
+          tools/checks/says-why.sh "$range" "^$since^"
 
       - name: Rust (from rust-toolchain.toml)
         run: rustup toolchain install

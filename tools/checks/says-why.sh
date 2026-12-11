@@ -6,7 +6,8 @@
 #   Sounds-changed: <why>  the snapshot of what's sent for kept settings
 #
 #   says-why.sh MESSAGE_FILE        the commit being made (commit-msg hook)
-#   says-why.sh REV_RANGE           each commit in it (CI)
+#   says-why.sh REVISION...         each commit they name, as git rev-list
+#                                   takes them (CI)
 set -e
 
 # The trailer a commit changing these files needs, if any.
@@ -41,7 +42,7 @@ if [ -f "$1" ]; then
     check "$(git diff --cached --name-only)" "$(cat "$1")" "This commit"
 else
     failed=0
-    for commit in $(git rev-list --no-merges "$1"); do
+    for commit in $(git rev-list --no-merges "$@"); do
         check "$(git diff-tree --no-commit-id --name-only -r "$commit")" \
             "$(git log -1 --format=%B "$commit")" "Commit $(git log -1 --format='%h (%s)' "$commit" | cut -c1-70)" || failed=1
     done
