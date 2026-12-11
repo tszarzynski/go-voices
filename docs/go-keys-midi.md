@@ -2,6 +2,44 @@
 
 What Go:Voices relies on, and what we tried that didn't work. Most addresses come from [GO:Plus](https://github.com/waldt/goplus) (`goplus.py`). Everything marked *checked* was tried on a GO:KEYS (GO-61K, firmware 1.21) over Bluetooth MIDI from a Mac in November 2026. The code that writes these is in `shared/src/go_keys.rs` and `shared/src/part.rs`, and its tests compare the bytes with GO:Plus's own functions.
 
+## How the app talks to the keyboard
+
+Every message comes from the app's core, which decides what to send and when. crux-midi sends them one at a time, at most one every 10 ms per keyboard: faster bursts over Bluetooth lost messages, and one every 10 ms lost none, even across 15.5 KB. While a write waits its turn, a newer write to the same address takes its place, so a knob turned quickly sends only its latest value. The shell only passes the packets on.
+
+<div class="gv-diagram-scroll" markdown="0">
+--8<-- "midi-path.svg"
+</div>
+
+### When the keyboard connects
+
+There is no handshake: the app recognises the keyboard by its port's name. It writes everything it plays from its own settings: each part's sound and settings, then the effects, the keys and solo. Then it reads only the keyboard's own preferences. With four parts, that's about 1.6 KB in 105 messages.
+
+<div class="gv-diagram-scroll" markdown="0">
+--8<-- "connecting.svg"
+</div>
+
+### Writes
+
+Picking a sound and turning a knob are writes, and the keyboard answers neither. Part 1's sound goes by bank select and program change, and the other parts' by a DT1 to their patch (`10 00 2n 04`). The part's own settings follow the sound, because the keyboard may reset them. Sounds picked less than 100 ms apart send only the newest. While you drag a knob, the app sends its value at most every 40 ms, then the final one. A value that takes several bytes is always written whole: the keyboard ignores half of one.
+
+<div class="gv-diagram-scroll" markdown="0">
+--8<-- "writing.svg"
+</div>
+
+Undo works the same way. It compares what was sent before and after the step and sends only the messages that differ.
+
+### Reads
+
+The app reads only what it shows: a sound's layers, a drum kit's keys, and the keyboard's preferences. A sound is six blocks, asked for in order and answered in order. If an answer is skipped, the whole read is asked again, up to twice more. A kit is 89 blocks, asked for at most four at a time; a block that gets no answer within 1.5 s is asked again. A whole kit takes about 11 s over Bluetooth.
+
+<div class="gv-diagram-scroll" markdown="0">
+--8<-- "reading.svg"
+</div>
+
+### What the app can't see
+
+The keyboard reports nothing by itself. It doesn't say which parts are sounding, and changes made on its own panel and menus don't reach the app. Func with the red pads switches Effect 3 on and off without a message, and the app asks for the preferences again when the Devices sheet opens. What the keyboard does send is the notes you play, on each sounding part's channel, and the red pad as CC 1.
+
 ## Connecting
 
 - Over Bluetooth on the Mac, the port is called **`GO:KEYS MIDI Bluetooth`**. The app connects by itself only to ports whose name contains `GO:KEYS`; other MIDI gear is listed in the Devices sheet and connects only when tapped.

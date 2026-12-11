@@ -171,6 +171,10 @@ ones the user has had to repeat:
   level of detail" (11 Dec 2026). Its diagrams are SVG in the page, drawn
   by `tools/diagrams/build.py` in the docs' colours and type; only the
   keyboard's oddities that explain a silence, the rest linked.
+- **D-52** · How the app is built is a docs page under Development; how the app talks
+  to the keyboard opens The GO:KEYS over MIDI (11 Dec 2026). Other platforms
+  appear as one dashed "another platform" box, not named with their status:
+  public docs show what exists, not the roadmap.
 
 ## Not doing
 

@@ -41,6 +41,7 @@ FILLS = {
     "focal": ACCENT_FILL,
     "input": INSET,
     "quiet": PANEL,
+    "optional": PANEL,
 }
 
 
@@ -72,12 +73,13 @@ class Box:
         return self.y + self.h / 2
 
     def svg(self) -> str:
-        quiet = self.kind == "quiet"
+        quiet = self.kind in ("quiet", "optional")
         name_color = MUTED if quiet else INK
         sub_color = SOFT if quiet else MUTED
+        dash = f' stroke="{SOFT}" stroke-dasharray="4,3"' if self.kind == "optional" else ""
         parts = [
             f'<rect x="{self.x}" y="{self.y}" width="{self.w}" height="{self.h}" '
-            f'rx="{RADIUS}" fill="{FILLS[self.kind]}"/>'
+            f'rx="{RADIUS}" fill="{FILLS[self.kind]}"{dash}/>'
         ]
         lines = 1 + bool(self.sub) + bool(self.tag)
         top = self.cy - (lines - 1) * 9.5
@@ -147,6 +149,10 @@ class Diagram:
             f'<marker id="{self.slug}-{name}" markerWidth="8" markerHeight="6" refX="7" refY="3" '
             f'orient="auto"><polygon points="0 0, 8 3, 0 6" fill="{color}"/></marker>'
             for name, color in (("arrow", MUTED), ("arrow-accent", ACCENT))
+        ) + (
+            f'\n<marker id="{self.slug}-arrow-open" markerWidth="8" markerHeight="6" refX="7" '
+            f'refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" '
+            f'stroke="{MUTED}" stroke-width="1.2"/></marker>'
         )
         body = "\n".join(self.body).replace("{slug}", self.slug)
         return (
@@ -392,10 +398,190 @@ def effects_chain() -> Diagram:
     )
 
 
+def note(x, y, value, *, anchor="middle", size=13, color=MUTED):
+    return text(x, y, value, size=size, color=color, anchor=anchor)
+
+
+def architecture() -> Diagram:
+    keys = Box(12, 40, 200, 64, "GO:KEYS", "Bluetooth MIDI", "input")
+    mac = Box(268, 40, 220, 64, "The Mac app", "SwiftUI, CoreMIDI", "stage")
+    other = Box(520, 40, 220, 64, "Another platform", "iPhone, Android…", "optional")
+    bridge = Box(268, 152, 472, 56, "Bridge", "BoltFFI: events in, effects and the view out", "stage")
+    core = Box(268, 256, 472, 144, "", "", "quiet")
+    decisions = Box(284, 304, 152, 80, "Decisions", "update, Undo", "focal")
+    catalogue = Box(452, 304, 136, 80, "Catalogue", "1,408 sounds", "stage")
+    midi = Box(604, 304, 120, 80, "crux-midi", "pacing, SysEx", "stage")
+    body = [
+        path([(mac.x, 62), (keys.right, 62)]),
+        path([(keys.right, 82), (mac.x, 82)]),
+        path([(340, mac.bottom), (340, bridge.y)]),
+        path([(416, bridge.y), (416, mac.bottom)]),
+        path([(592, other.bottom), (592, bridge.y)], dashed=True),
+        path([(668, bridge.y), (668, other.bottom)], dashed=True),
+        path([(340, bridge.bottom), (340, core.y)]),
+        path([(416, core.y), (416, bridge.bottom)]),
+        note(12, 180, "The core decides", anchor="start", size=15),
+        note(12, 202, "everything.", anchor="start", size=15),
+        note(12, 244, "A shell opens devices,", anchor="start", size=15),
+        note(12, 266, "passes MIDI through,", anchor="start", size=15),
+        note(12, 288, "runs timers and draws.", anchor="start", size=15),
+    ]
+    body += [b.svg() for b in (keys, mac, other, bridge, core)]
+    body.append(text(284, 284, "the core: Rust, Crux", size=11, weight=600, color=SOFT, anchor="start", spacing=0.12))
+    body += [b.svg() for b in (decisions, catalogue, midi)]
+    return Diagram(
+        "architecture",
+        "How the app is built",
+        "A Rust core makes every decision; the Mac app's shell talks to it through a generated "
+        "bridge, and another platform's shell would attach the same way.",
+        420,
+        body,
+    )
+
+
+def crux_loop() -> Diagram:
+    shell = Box(12, 40, 200, 192, "The shell", "does what it's told", "stage")
+    core = Box(540, 40, 200, 192, "The core", "decides, keeps the state", "focal")
+    body = [
+        path([(shell.right, 96), (core.x, 96)]),
+        label(376, 80, "event"),
+        note(376, 120, "a knob turned, a reply came, a timer fired"),
+        path([(core.x, 176), (shell.right, 176)]),
+        label(376, 160, "effects"),
+        note(376, 200, "send MIDI, start a timer, save, draw"),
+    ]
+    body += [b.svg() for b in (shell, core)]
+    return Diagram(
+        "crux-loop",
+        "The shell and the core",
+        "The shell tells the core what happened; the core answers with what to do: send MIDI, "
+        "start a timer, save the settings, draw the screen.",
+        256,
+        body,
+    )
+
+
+def midi_path() -> Diagram:
+    row = [
+        Box(12, 56, 160, 72, "The core", "decides what to send", "focal"),
+        Box(208, 56, 176, 72, "crux-midi", "one every 10 ms", "stage"),
+        Box(420, 56, 140, 72, "The shell", "passes packets", "stage"),
+        Box(596, 56, 144, 72, "GO:KEYS", "", "input"),
+    ]
+    body = []
+    for a, b in zip(row, row[1:]):
+        body.append(path([(a.right, 80), (b.x, 80)]))
+        body.append(path([(b.x, 104), (a.right, 104)]))
+    body.append(note(12, 32, "Out: writes and requests", anchor="start"))
+    body.append(note(12, 160, "Back: replies, and the notes you play", anchor="start"))
+    body += [b.svg() for b in row]
+    return Diagram(
+        "midi-path",
+        "The path of a message",
+        "The core decides what to send; crux-midi sends one message every 10 ms; the shell passes "
+        "the packets to the GO:KEYS, and replies come back the same way.",
+        176,
+        body,
+    )
+
+
+APP_X, KEYS_X = 112, 640
+
+
+def sequence(slug, title, desc, messages, *, frame=None, footer=""):
+    """Two lifelines, the app and the GO:KEYS, and messages down the page.
+    `messages` are (kind, text, detail): `write` one-way, `request` asks,
+    `reply` answers. `frame` is (first message index, tag) for a closing run."""
+    top = 112
+    step = 72
+    gap = 16 if frame else 0
+    last = top + (len(messages) - 1) * step + gap
+    height = last + (64 if footer else 32)
+    app = Box(12, 24, 200, 48, "Go:Voices", "", "focal")
+    keys = Box(540, 24, 200, 48, "GO:KEYS", "", "input")
+    body = []
+    if frame:
+        first, tag = frame
+        fy = top + first * step + gap - 64
+        body.append(f'<rect x="40" y="{fy}" width="672" height="{last - fy + 20}" rx="{RADIUS}" fill="{PANEL}"/>')
+    for x in (APP_X, KEYS_X):
+        body.append(f'<line x1="{x}" y1="72" x2="{x}" y2="{height - 12}" stroke="{SOFT}" stroke-width="1" stroke-dasharray="3,4"/>')
+    if frame:
+        # Over the lifeline, on the frame's own fill.
+        body.append(f'<rect x="48" y="{fy + 4}" width="{len(tag) * 8 + 8}" height="16" fill="{PANEL}"/>')
+        body.append(text(52, fy + 16, tag, size=11, weight=600, color=SOFT, anchor="start", spacing=0.12))
+    for i, (kind, words, detail) in enumerate(messages):
+        y = top + i * step + (gap if frame and i >= frame[0] else 0)
+        if kind == "reply":
+            body.append(path([(KEYS_X, y), (APP_X, y)], dashed=True))
+        elif kind == "write":
+            body.append(path([(APP_X, y), (KEYS_X, y)], dashed=True, marker="arrow-open"))
+        else:
+            body.append(path([(APP_X, y), (KEYS_X, y)]))
+        mid = (APP_X + KEYS_X) / 2
+        half = max(len(words) * 5.0, len(detail) * 4.2) + 12
+        behind = PANEL if frame and i >= frame[0] else PAPER
+        body.append(f'<rect x="{mid - half:g}" y="{y - 46}" width="{2 * half:g}" height="40" fill="{behind}"/>')
+        body.append(text(mid, y - 30, words, size=16, weight=600, color=INK))
+        body.append(text(mid, y - 11, detail, size=12.5, color=MUTED, mono=True))
+    if footer:
+        body.append(note((APP_X + KEYS_X) / 2, height - 20, footer, size=15))
+    body += [b.svg() for b in (app, keys)]
+    return Diagram(slug, title, desc, height, body)
+
+
+def connecting() -> Diagram:
+    return sequence(
+        "connecting",
+        "Connecting",
+        "On connecting, the app writes the keyboard everything it plays, then reads only the "
+        "keyboard's preferences.",
+        [
+            ("write", "Patch Remain on", "DT1 02 00 00 07"),
+            ("write", "Each part: its sound, then its settings", "DT1 10 00 2n 04, …"),
+            ("write", "Effects, keys and solo", "DT1, what the app has set"),
+            ("request", "Read the keyboard's preferences", "RQ1 02 00 00 00, 02 00 40 02"),
+            ("reply", "The preferences", "DT1"),
+        ],
+    )
+
+
+def writing() -> Diagram:
+    return sequence(
+        "writing",
+        "Picking a sound, turning a knob",
+        "A sound is picked with bank select and program change, then the part's own settings "
+        "again; a knob sends its setting; the keyboard answers none of them.",
+        [
+            ("write", "A sound for part 1", "CC 0, CC 32, program change"),
+            ("write", "The part's own settings again", "DT1, after the sound"),
+            ("write", "A knob turned", "DT1, at most every 40 ms while dragging"),
+        ],
+        footer="Nothing comes back: the keyboard doesn't confirm a write.",
+    )
+
+
+def reading() -> Diagram:
+    return sequence(
+        "reading",
+        "Reading a sound's layers",
+        "The app asks for a sound's six blocks and the keyboard answers in order; if an answer "
+        "goes missing, the whole read is asked again, up to twice.",
+        [
+            ("request", "Ask for the sound's mix", "RQ1, block 1 of 6"),
+            ("request", "Ask for layers 1–4 and the common block", "RQ1, blocks 2–6"),
+            ("reply", "The blocks, in the order asked", "DT1, a block may come in parts"),
+            ("request", "Ask for all six again", "up to 2 more times"),
+        ],
+        frame=(3, "if an answer goes missing"),
+    )
+
+
 def main() -> None:
     SVG_DIR.mkdir(parents=True, exist_ok=True)
     for diagram in (overview(), parts(), layers(), inside_layer(), modulation(),
-                    effects_split(), effects_chain()):
+                    effects_split(), effects_chain(), architecture(), crux_loop(),
+                    midi_path(), connecting(), writing(), reading()):
         (HTML_DIR / f"{diagram.slug}.html").write_text(diagram.html())
         (SVG_DIR / f"{diagram.slug}.svg").write_text(diagram.svg())
         print(diagram.slug)

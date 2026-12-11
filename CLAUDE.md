@@ -23,7 +23,7 @@ at https://tszarzynski.github.io/go-voices/ (`docs/`, MkDocs).
 When something is decided or done, update `status.md` / `decisions.md` in
 the same commit. Don't start a new to-do list anywhere else.
 
-## Layout
+## Layout (drawn in `docs/guide/architecture.md`)
 
 - `shared/`: the Crux core. **It makes every decision**, MIDI framing and
   pacing included (`app/outgoing.rs`), and hands the shell a view model.
