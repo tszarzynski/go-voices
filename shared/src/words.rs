@@ -171,6 +171,8 @@ pub const OUTPUT: &str = "Output";
 pub const OUTPUT_MODE: &str = "Output mode";
 /// "Pan".
 pub const PAN: &str = "Pan";
+/// "Change Steps": Undo's name for a stroke across steps' bars.
+pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Pattern": an effect's steps, drawn as bars.
 pub const PATTERN: &str = "Pattern";
 /// "Peak".

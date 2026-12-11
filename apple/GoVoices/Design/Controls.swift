@@ -39,6 +39,13 @@ struct Knob: View {
                 .contentShape(Circle())
                 // Before the editor's scrolling, which would take the drag.
                 .highPriorityGesture(drag)
+                // Ended or cancelled by the system: the drag is a step.
+                .onChange(of: turn == nil) { _, ended in
+                    if ended {
+                        throttle.flush()
+                        dragEnded()
+                    }
+                }
                 .onTapGesture(count: 2, perform: reset)
                 .simultaneousGesture(TapGesture().onEnded { focused = true })
                 .focusable()
@@ -147,20 +154,23 @@ struct Knob: View {
             }
             .onEnded { _ in
                 throttle.flush()
-                dragEnded()
                 focused = true
             }
     }
 }
 
 /// Sends at most every 40 ms while a drag goes on, so a Bluetooth keyboard
-/// isn't flooded; `flush` sends the last one held back, when it ends.
+/// isn't flooded; `flush` sends the last one held back, when it ends. One
+/// held back for another `key` (a bar left for the next) is sent first.
 @MainActor
 final class Throttle {
     private var last = Date.distantPast
     private var held: (() -> Void)?
+    private var heldKey = 0
 
-    func callAsFunction(_ send: @escaping () -> Void) {
+    func callAsFunction(key: Int = 0, _ send: @escaping () -> Void) {
+        if key != heldKey { flush() }
+        heldKey = key
         let now = Date()
         guard now.timeIntervalSince(last) >= 0.04 else {
             held = send
@@ -720,10 +730,19 @@ extension Double {
     func clamped(_ low: Double, _ high: Double) -> Double { Swift.min(Swift.max(self, low), high) }
 }
 
+/// Tells the core a drag on a control ended, after its last change: Undo
+/// takes back each drag on its own. Always the same, so the views reading
+/// it aren't redrawn when the app's body runs again.
+struct DragEnded: Equatable {
+    let send: () -> Void
+
+    func callAsFunction() { send() }
+
+    static func == (_: Self, _: Self) -> Bool { true }
+}
+
 extension EnvironmentValues {
-    /// Tells the core a drag on a control ended, after its last change:
-    /// Undo takes back each drag on its own.
-    @Entry var dragEnded: () -> Void = {}
+    @Entry var dragEnded = DragEnded {}
 }
 
 extension FocusedValues {

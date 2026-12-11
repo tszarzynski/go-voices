@@ -43,12 +43,18 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 - **Undo, one step per drag** (D-26), branch `undo-drag-end`: built,
   tested, tried in the app with the GO:KEYS (11 Dec: the Reverb send knob,
   layer 4's key range and the step bars, each dragged twice: two steps
-  each; undone, the sound unchanged). A part's keys band not tried. Needs
+  each; undone, the sound unchanged). Review findings fixed (a cancelled
+  drag, a click on a band, bars skipped in a quick stroke). A part's keys
+  band not tried. Needs
   `/code-review` and the user's word to merge.
 
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
+
+- [ ] A quick stroke across the step LFO's 16 bars (Step wave on an LFO):
+      every bar crossed moves, and the pattern heard is the one drawn.
+      (branch `undo-drag-end`)
 
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it

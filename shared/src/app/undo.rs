@@ -40,9 +40,11 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::SetControl {
             control: Control::EffectSetting(unit, n),
             ..
-        } if is_pattern(model, *unit, *n) => Cause::merged(STEPS, Merge::Pattern(*unit)),
+        } if is_pattern(model, *unit, *n) => {
+            Cause::merged(crate::words::CHANGE_STEPS, Merge::Pattern(*unit))
+        }
         Event::SetLayerControl { control, .. } if control.is_step() => {
-            Cause::merged(STEPS, Merge::Steps(part, layer))
+            Cause::merged(crate::words::CHANGE_STEPS, Merge::Steps(part, layer))
         }
         Event::SetControl { control, .. } => Cause::merged(
             &format!("Change {}", control.name()),
@@ -101,9 +103,6 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         _ => Cause::new("Change"),
     }
 }
-
-/// What a stroke across steps' bars is called as a step.
-const STEPS: &str = "Change Steps";
 
 /// Whether `unit`'s setting `n` is one of its pattern's steps, drawn as
 /// bars.

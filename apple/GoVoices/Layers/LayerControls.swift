@@ -14,6 +14,8 @@ struct StepBars: View {
 
     @State private var throttle = Throttle()
     @Environment(\.dragEnded) private var dragEnded
+    /// Pressed on the bars: drawing.
+    @GestureState private var drawing = false
 
     /// From the bottom: higher is more.
     private var rising: Bool { steps.allSatisfy { $0.min >= from } }
@@ -80,6 +82,7 @@ struct StepBars: View {
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
+                .updating($drawing) { _, drawing, _ in drawing = true }
                 .onChanged { drag in
                     // Floored: a drag just left of the bars is no step.
                     let index = Int((drag.location.x / width).rounded(.down))
@@ -88,12 +91,17 @@ struct StepBars: View {
                     let share = (bottom - drag.location.y) / (bottom - top)
                     let value = Int16((CGFloat(low) + share * CGFloat(high - low)).rounded())
                     let clamped = min(max(value, step.min), step.max)
-                    if clamped != step.value { throttle { send(step.set(clamped)) } }
+                    // Each bar crossed keeps its last value.
+                    if clamped != step.value { throttle(key: index) { send(step.set(clamped)) } }
                 }
-                .onEnded { _ in
+                .onEnded { _ in throttle.flush() })
+            // Ended or cancelled by the system: the stroke is a step.
+            .onChange(of: drawing) { _, drawing in
+                if !drawing {
                     throttle.flush()
                     dragEnded()
-                })
+                }
+            }
         }
         .padding(GoKeys.gap)
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
@@ -529,6 +537,11 @@ private struct RangeBand: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(grip: grip, width: width))
+            // Moved, then ended or cancelled by the system: a step. A click
+            // moves nothing.
+            .onChange(of: dragging == nil) { _, ended in
+                if ended { dragEnded() }
+            }
             .simultaneousGesture(TapGesture(count: 2).onEnded { reset?() })
             .rangeCursor { grip.grab(at: $0, width: width) }
         }
@@ -591,10 +604,7 @@ private struct RangeBand: View {
                 let ends = grip.ends(step.grip, at: step.at, low: grip.low, high: grip.high)
                 change(ends.low, ends.high)
             }
-            .onEnded { _ in
-                dragEnded()
-                tap()
-            }
+            .onEnded { _ in tap() }
     }
 }
 

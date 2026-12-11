@@ -119,6 +119,8 @@ struct ZoneLane: View {
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
     @Environment(\.dragEnded) private var dragEnded
+    /// Pressed on the lane, a drag or a tap.
+    @GestureState private var pressed = false
     /// When the band was last tapped, for a double tap.
     @State private var tapped: Date?
 
@@ -135,6 +137,16 @@ struct ZoneLane: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(in: size))
+            // Cancelled by the system mid-drag, the drag never ends: once
+            // the end would have run, let go of it and make it a step.
+            .onChange(of: pressed) { _, pressed in
+                guard !pressed else { return }
+                DispatchQueue.main.async {
+                    guard dragging != nil else { return }
+                    dragging = nil
+                    dragEnded()
+                }
+            }
             .rangeCursor { range.grab(at: $0, width: size.width) }
         }
         // The selected part twice as tall: its sound on two lines, and Edit.
@@ -344,6 +356,7 @@ struct ZoneLane: View {
 
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($pressed) { _, pressed, _ in pressed = true }
             .onChanged { gesture in
                 guard let step = range.step(from: gesture.startLocation.x, to: gesture.location.x, width: size.width, held: dragging) else { return }
                 dragging = step

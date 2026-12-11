@@ -256,8 +256,13 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
     let mut shell = with_a_sound();
     let sounds = sounds();
     let mut dice = Dice::new(seed);
-    for _ in 0..changes {
+    for n in 0..changes {
         change(&mut shell, &mut dice, &sounds, undo);
+        // A drag ending now and then, among them: off the dice, so a seed
+        // makes the same changes as before.
+        if undo && n % 3 == 2 {
+            shell.send(Event::DragEnded);
+        }
     }
     shell.pass_time();
     assert_one_form(&shell);

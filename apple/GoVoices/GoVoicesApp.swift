@@ -37,7 +37,7 @@ struct GoVoicesApp: App {
     }
 
     /// A drag on a control ended: Undo takes back each drag on its own.
-    private func dragEnded() { core.update(.dragEnded) }
+    private var dragEnded: DragEnded { DragEnded { [core] in core.update(.dragEnded) } }
 
     var body: some Scene {
         WindowGroup(Wording.appName) {

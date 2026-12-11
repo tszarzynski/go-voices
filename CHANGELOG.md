@@ -13,6 +13,10 @@ described in `docs/releases/`.
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.
 
+### Fixed
+- A quick stroke across step bars sets every bar it crosses; some kept
+  their old value.
+
 ## 1.2.0 (11 December 2026)
 
 Notes: `docs/releases/v1.2.0.md`.
