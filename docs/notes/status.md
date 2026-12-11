@@ -73,6 +73,13 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
+- **Docs: How the sound is made** (D-51), branch `docs-sound-path`: page
+  and seven diagrams built. Needs: the user's read; three "No sound?"
+  items tried on the GO:KEYS with the user (a chorus send with layers
+  sending none, a layer outside its velocities, an LFO at depth 0); the
+  names checked in the running app; `/code-review`; the user's word to
+  merge.
+
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged
   (Inner City's Big Fun and Good Life, as heard). Each preset is heard and

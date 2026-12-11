@@ -166,6 +166,11 @@ ones the user has had to repeat:
   `docs/guide/looper.md` and Help's Looper topic.
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
+- **D-51** · How the sound is made (a note from key to output, with diagrams) is a docs
+  page, first under Using the app; not in Help, which "does not need this
+  level of detail" (11 Dec 2026). Its diagrams are SVG in the page, drawn
+  by `tools/diagrams/build.py` in the docs' colours and type; only the
+  keyboard's oddities that explain a silence, the rest linked.
 
 ## Not doing
 

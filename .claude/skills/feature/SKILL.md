@@ -10,7 +10,8 @@ done).
 
 1. Read `docs/notes/status.md`, `docs/notes/decisions.md` and
    `docs/notes/invariants.md` for what bears on the work; read the code it
-   touches. Don't build anything yet.
+   touches. For anything the user hears, follow the note through
+   `docs/guide/how-sound-is-made.md` first. Don't build anything yet.
 2. Write the spec in the reply (not a file), at most a page:
    - **Outcome:** what the user will be able to do, in their words.
    - **Acceptance checks:** how we'll know, each a test, a check, or a step

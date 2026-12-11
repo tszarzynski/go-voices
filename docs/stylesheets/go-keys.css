@@ -539,3 +539,16 @@
 
 /* No edit pencil on the front page: it pushed the centred title aside. */
 .md-content:has(.gv-hero) .md-content__button { display: none; }
+
+/* Diagrams (docs/assets/diagrams), in the page: as wide as the text, and on
+   a narrow screen they scroll rather than shrink past reading. */
+.gv-diagram-scroll {
+  overflow-x: auto;
+  margin: 1.2em 0;
+}
+.gv-diagram {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+}

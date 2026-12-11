@@ -51,11 +51,17 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  # The diagrams (docs/assets/diagrams, drawn by tools/diagrams/build.py),
+  # put in the page itself so they use the site's fonts.
+  - pymdownx.snippets:
+      base_path: [docs/assets/diagrams]
+      check_paths: true
 
 nav:
   - Home: index.md
   - Getting started: guide/getting-started.md
   - Using the app:
+      - How the sound is made: guide/how-sound-is-made.md
       - Browse and search: guide/browse.md
       - Arrangement: guide/arrangement.md
       - Edit panel: guide/edit-panel.md

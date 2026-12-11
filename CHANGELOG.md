@@ -8,6 +8,11 @@ described in `docs/releases/`.
 
 ## Unreleased
 
+### Added
+- **How the sound is made,** a docs page that follows a note from the key
+  to the speakers (parts, layers, what moves them, effects), with diagrams
+  and a "No sound?" checklist.
+
 ### Changed
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
