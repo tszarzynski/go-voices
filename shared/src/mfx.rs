@@ -1462,7 +1462,7 @@ impl EffectType {
                 "Tap levels"
             }
             (words::N3D_DELAY, words::OUTPUT_MODE) => words::OUTPUT,
-            (_, label) if label.starts_with("Step") => "Pattern",
+            (_, label) if label.starts_with("Step") => words::PATTERN,
             (_, label) if label.starts_with("Woofer") => "Woofer",
             (_, label) if label.starts_with("Tweeter") => "Tweeter",
             (_, label)

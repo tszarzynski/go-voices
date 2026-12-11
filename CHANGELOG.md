@@ -8,6 +8,11 @@ described in `docs/releases/`.
 
 ## Unreleased
 
+### Changed
+- **Undo takes back one drag at a time:** turning a knob twice, or dragging
+  a range or a part's keys twice, is two steps. A stroke across the step
+  LFO's or an effect pattern's bars is one.
+
 ## 1.2.0 (11 December 2026)
 
 Notes: `docs/releases/v1.2.0.md`.

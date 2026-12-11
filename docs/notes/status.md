@@ -33,14 +33,16 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it
       starts (it rewrites its parts' sounds).
+- [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step,
+      however long apart. Keep, or a step per pause (time window)?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
-## To build
+## In review
 
-- [ ] **Undo: a knob turn ends where the drag ends.** Two separate turns of
-      the same knob are two steps (now merged). The shell tells the core
-      when a drag ends; the core merges only within one drag.
+- **Undo, one step per drag** (D-26), branch `undo-drag-end`: built,
+  tested, tried in the app (two drags of the Reverb send, two steps). Needs
+  `/code-review` and the user's word to merge.
 
 ## To check on the GO:KEYS
 

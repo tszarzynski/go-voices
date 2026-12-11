@@ -118,6 +118,7 @@ struct ZoneLane: View {
 
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
+    @Environment(\.dragEnded) private var dragEnded
     /// When the band was last tapped, for a double tap.
     @State private var tapped: Date?
 
@@ -351,7 +352,10 @@ struct ZoneLane: View {
             }
             .onEnded { _ in
                 defer { dragging = nil }
-                guard dragging == nil else { return }
+                guard dragging == nil else {
+                    dragEnded()
+                    return
+                }
                 if let tapped, Date().timeIntervalSince(tapped) < Self.doubleTap {
                     self.tapped = nil
                     send(.openEditor(zone.part))

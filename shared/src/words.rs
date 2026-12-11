@@ -171,6 +171,8 @@ pub const OUTPUT: &str = "Output";
 pub const OUTPUT_MODE: &str = "Output mode";
 /// "Pan".
 pub const PAN: &str = "Pan";
+/// "Pattern": an effect's steps, drawn as bars.
+pub const PATTERN: &str = "Pattern";
 /// "Peak".
 pub const PEAK: &str = "Peak";
 /// "Phase".

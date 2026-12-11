@@ -1038,3 +1038,47 @@ fn a_setting_its_switch_has_off_is_shown_inactive() {
     set(&mut shell, Control::EffectSetting(Unit::One, 0), 1);
     assert!(cutoff(&mut shell).active);
 }
+
+#[test]
+fn a_stroke_across_a_pattern_s_bars_is_one_step() {
+    let mut shell = Shell::connected();
+    let slicer = type_value(&mut shell, Unit::One, "Slicer");
+    set(&mut shell, Control::EffectType(Unit::One), slicer);
+    shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
+    let pattern = |shell: &mut Shell| {
+        sheet(shell)
+            .groups
+            .into_iter()
+            .find(|group| group.title == "Pattern")
+            .unwrap()
+            .steps
+    };
+    let bars: Vec<Control> = pattern(&mut shell)
+        .iter()
+        .take(3)
+        .map(|step| match step.setting {
+            Setting::Part(control) => control,
+            _ => unreachable!(),
+        })
+        .collect();
+    for value in [10, 20] {
+        for &control in &bars {
+            set(&mut shell, control, value);
+        }
+        shell.send(Event::DragEnded);
+    }
+    assert_eq!(shell.view().undo, Some("Change Steps".into()));
+    shell.send(Event::Undo);
+    let values: Vec<i16> = pattern(&mut shell)
+        .iter()
+        .take(3)
+        .map(|step| step.value)
+        .collect();
+    assert_eq!(values, [10, 10, 10], "the second stroke alone");
+    shell.send(Event::Undo);
+    assert_eq!(
+        shell.view().undo,
+        Some("Change Type".into()),
+        "the first, whole"
+    );
+}

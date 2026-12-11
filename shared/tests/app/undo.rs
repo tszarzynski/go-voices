@@ -54,6 +54,74 @@ fn a_knob_turned_is_one_step_and_undoing_it_sends_that_setting_alone() {
 }
 
 #[test]
+fn two_drags_of_one_knob_are_two_steps() {
+    let mut shell = editing_piano();
+    let turn = |shell: &mut Shell, values: [i16; 2]| {
+        for value in values {
+            shell.send(Event::SetControl {
+                control: Control::Cutoff,
+                value,
+            });
+        }
+        shell.send(Event::DragEnded);
+    };
+    turn(&mut shell, [5, 10]);
+    turn(&mut shell, [20, 30]);
+
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(
+        sent(&shell),
+        go_keys::setting(Scope::Part(1), Control::Cutoff, 10),
+        "the second drag alone"
+    );
+    assert_eq!(
+        names(&shell),
+        (Some("Change Cutoff".into()), Some("Change Cutoff".into()))
+    );
+    shell.send(Event::Undo);
+    assert_eq!(names(&shell).0, Some("Pick Sound".into()));
+}
+
+#[test]
+fn a_stroke_across_the_step_lfo_s_bars_is_one_step() {
+    let mut shell = layers_read();
+    let stroke = |shell: &mut Shell, value: i16| {
+        for control in [
+            LayerControl::Step1,
+            LayerControl::Step2,
+            LayerControl::Step3,
+        ] {
+            shell.send(Event::SetLayerControl { control, value });
+        }
+        shell.send(Event::DragEnded);
+    };
+    stroke(&mut shell, 10);
+    stroke(&mut shell, 20);
+    assert_eq!(names(&shell).0, Some("Change Steps".into()));
+
+    shell.send(Event::Undo);
+    shell.send(Event::ShowSection(Section::Step));
+    let steps = |shell: &Shell| -> Vec<i16> {
+        let layers = shell.view().editor.unwrap().layers.unwrap();
+        layers
+            .groups
+            .into_iter()
+            .flat_map(|group| group.steps)
+            .take(3)
+            .map(|step| step.value)
+            .collect()
+    };
+    assert_eq!(steps(&shell), [10, 10, 10], "the second stroke alone");
+    shell.send(Event::Undo);
+    assert_eq!(
+        names(&shell).0,
+        Some("Pick Sound".into()),
+        "the first, whole"
+    );
+}
+
+#[test]
 fn a_new_change_clears_redo() {
     let mut shell = editing_piano();
     shell.send(Event::MutePart(0));

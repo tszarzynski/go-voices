@@ -36,9 +36,13 @@ struct GoVoicesApp: App {
         GoKeys.registerFonts()
     }
 
+    /// A drag on a control ended: Undo takes back each drag on its own.
+    private func dragEnded() { core.update(.dragEnded) }
+
     var body: some Scene {
         WindowGroup(Wording.appName) {
             BrowserScreen(view: core.view, send: core.update)
+                .environment(\.dragEnded, dragEnded)
                 // Changes are written a moment after they're made: what
                 // waits is written now, as the app goes to the background
                 // (where iOS may end it without a word).
@@ -116,6 +120,7 @@ struct GoVoicesApp: App {
 
         Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsWindow(view: core.view, send: core.update)
+                .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.effects)
         // Opened from its own menu item only, not a second one SwiftUI adds.
@@ -123,6 +128,7 @@ struct GoVoicesApp: App {
 
         Window("Editor", id: EditorWindow.id) {
             EditorWindow(view: core.view, send: core.update)
+                .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.editor)
         // Opened from its own menu item only, not a second one SwiftUI adds.
@@ -130,6 +136,7 @@ struct GoVoicesApp: App {
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperWindow(view: core.view, send: core.update)
+                .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.looper)
         // Opened from its own menu item only, not a second one SwiftUI adds.

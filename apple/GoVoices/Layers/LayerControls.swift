@@ -13,6 +13,7 @@ struct StepBars: View {
     let send: (Event) -> Void
 
     @State private var throttle = Throttle()
+    @Environment(\.dragEnded) private var dragEnded
 
     /// From the bottom: higher is more.
     private var rising: Bool { steps.allSatisfy { $0.min >= from } }
@@ -89,7 +90,10 @@ struct StepBars: View {
                     let clamped = min(max(value, step.min), step.max)
                     if clamped != step.value { throttle { send(step.set(clamped)) } }
                 }
-                .onEnded { _ in throttle.flush() })
+                .onEnded { _ in
+                    throttle.flush()
+                    dragEnded()
+                })
         }
         .padding(GoKeys.gap)
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
@@ -512,6 +516,7 @@ private struct RangeBand: View {
     /// What's held and where it's got to, while dragging; put back when
     /// the drag ends or the system cancels it.
     @GestureState private var dragging: (grip: RangeGrip.Grip, at: Int)?
+    @Environment(\.dragEnded) private var dragEnded
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
 
     var body: some View {
@@ -586,7 +591,10 @@ private struct RangeBand: View {
                 let ends = grip.ends(step.grip, at: step.at, low: grip.low, high: grip.high)
                 change(ends.low, ends.high)
             }
-            .onEnded { _ in tap() }
+            .onEnded { _ in
+                dragEnded()
+                tap()
+            }
     }
 }
 

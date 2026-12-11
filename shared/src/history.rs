@@ -11,7 +11,7 @@ use alloc::{collections::VecDeque, string::String, sync::Arc, vec::Vec};
 use crate::{
     kit::KeyControl,
     layer::LayerControl,
-    part::Control,
+    part::{Control, Unit},
     settings::{Preset, Setup, Song},
 };
 
@@ -77,6 +77,10 @@ pub enum Merge {
     Setting(Option<usize>, Control),
     /// A layer's setting.
     Layer(usize, u8, LayerControl),
+    /// A layer's step LFO steps, one bar or another: a stroke across them.
+    Steps(usize, u8),
+    /// An effect's pattern steps, one bar or another: a stroke across them.
+    Pattern(Unit),
     /// A drum key's setting, of one of its waves.
     Key(usize, u8, u8, KeyControl),
     /// A drum key's wave stepped through.
@@ -152,6 +156,12 @@ impl History {
             self.undo.pop_back();
             self.merge = None;
         }
+    }
+
+    /// Ends the run of changes merging into the last step: the next is a
+    /// step of its own, even if it's more of the same.
+    pub const fn end_run(&mut self) {
+        self.merge = None;
     }
 
     /// Whether `song` differs from the looper's as kept now.
@@ -264,6 +274,19 @@ mod tests {
         history.note(kept(5), turn());
         assert_eq!(history.undo(), Some(&kept(2)));
         assert_eq!(history.undo(), Some(&kept(1)));
+    }
+
+    #[test]
+    fn a_run_ended_is_a_step_of_its_own_after() {
+        let mut history = started();
+        let turn = || Cause::merged("Change Cutoff", Merge::Setting(Some(0), Control::Cutoff));
+        history.note(kept(1), turn());
+        history.note(kept(2), turn());
+        history.end_run();
+        history.note(kept(3), turn());
+        history.note(kept(4), turn());
+        assert_eq!(history.undo(), Some(&kept(2)), "the second run");
+        assert_eq!(history.undo(), Some(&kept(0)), "the first");
     }
 
     #[test]

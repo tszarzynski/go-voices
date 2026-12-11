@@ -219,6 +219,9 @@ pub enum Event {
     NoticeDue(u32),
     /// Make the last change undone again.
     Redo,
+    /// A drag on a control (a knob, a range) ended: whatever changes
+    /// next is a step of its own, even the same knob turned again.
+    DragEnded,
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
@@ -989,7 +992,8 @@ impl App for GoVoices {
             | Event::SoundPaced
             | Event::SaveNow
             | Event::CheckKitRead { .. }
-            | Event::NoticeDue(_) => {}
+            | Event::NoticeDue(_)
+            | Event::DragEnded => {}
             // Undo is what the notice offers: done, it goes.
             Event::Undo | Event::Redo => model.notice = None,
             _ => {
@@ -1021,6 +1025,7 @@ impl App for GoVoices {
             | Event::SoundPaced
             | Event::SaveNow
             | Event::NoticeDue(_)
+            | Event::DragEnded
             | Event::Loop(_) => Command::done(),
             _ => end_compare(model),
         };
@@ -1223,6 +1228,10 @@ impl GoVoices {
             Event::SaveNow => save_now(model),
             Event::Undo => undo::undo(model, false),
             Event::Redo => undo::undo(model, true),
+            Event::DragEnded => {
+                model.history.end_run();
+                Command::done()
+            }
             Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),
         }

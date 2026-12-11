@@ -21,6 +21,7 @@ struct Knob: View {
     /// when the drag ends or the system cancels it.
     @GestureState private var turn: (at: Double, dragged: CGFloat)?
     @State private var throttle = Throttle()
+    @Environment(\.dragEnded) private var dragEnded
     /// Clicked or turned: ↑ and ↓ step it.
     @FocusState private var focused: Bool
 
@@ -146,6 +147,7 @@ struct Knob: View {
             }
             .onEnded { _ in
                 throttle.flush()
+                dragEnded()
                 focused = true
             }
     }
@@ -716,6 +718,12 @@ struct GridLayout: SwiftUI.Layout {
 
 extension Double {
     func clamped(_ low: Double, _ high: Double) -> Double { Swift.min(Swift.max(self, low), high) }
+}
+
+extension EnvironmentValues {
+    /// Tells the core a drag on a control ended, after its last change:
+    /// Undo takes back each drag on its own.
+    @Entry var dragEnded: () -> Void = {}
 }
 
 extension FocusedValues {

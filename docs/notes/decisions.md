@@ -108,10 +108,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   are put back slot by slot; the rest play on. **(invariant 9)**
 - **D-25** · Changes of the same kind in a row are one step (a knob turn, sounds picked
   one after another on a part, an overdub pass), with no time window.
-  *Superseded for knobs by D-26.*
-- **D-26** · A knob's step ends where its drag ends: two separate turns of the same
-  knob are two steps (the user, 10 Dec 2026). *Accepted, not built yet*
-  (`status.md`).
+  *Superseded for drags by D-26.*
+- **D-26** · A step ends where its drag ends: two separate turns of the same
+  knob are two steps (the user, 10 Dec 2026); so are two drags of any
+  control (ranges, a part's keys, step bars: option A, 11 Dec 2026). A
+  stroke across the step LFO's or an effect pattern's bars is one step
+  (11 Dec 2026). ↑/↓ on a knob still merge (`status.md`).
 - **D-27** · Unavailable while the Looper records, counts in or overdubs.
 - **D-28** · A solo stays only while its part is clearly the same part; otherwise it
   ends.

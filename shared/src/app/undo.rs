@@ -36,6 +36,14 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::UpdatePreset(_) => Cause::new("Update Preset"),
         Event::RenamePreset { .. } => Cause::new("Rename Preset"),
         Event::DeletePreset(_) => Cause::new("Delete Preset"),
+        // A stroke across the bars is one step, till the drag ends.
+        Event::SetControl {
+            control: Control::EffectSetting(unit, n),
+            ..
+        } if is_pattern(model, *unit, *n) => Cause::merged(STEPS, Merge::Pattern(*unit)),
+        Event::SetLayerControl { control, .. } if control.is_step() => {
+            Cause::merged(STEPS, Merge::Steps(part, layer))
+        }
         Event::SetControl { control, .. } => Cause::merged(
             &format!("Change {}", control.name()),
             Merge::Setting(Some(part), *control),
@@ -92,6 +100,19 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::Loop(event) => loop_cause(event),
         _ => Cause::new("Change"),
     }
+}
+
+/// What a stroke across steps' bars is called as a step.
+const STEPS: &str = "Change Steps";
+
+/// Whether `unit`'s setting `n` is one of its pattern's steps, drawn as
+/// bars.
+fn is_pattern(model: &Model, unit: Unit, n: u8) -> bool {
+    model.effect(unit).is_some_and(|kind| {
+        kind.settings
+            .get(usize::from(n))
+            .is_some_and(|param| kind.section(param) == crate::words::PATTERN)
+    })
 }
 
 /// What a looper control is called as a step.
