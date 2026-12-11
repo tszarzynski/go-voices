@@ -5,27 +5,17 @@ or the P-6, work in progress and parked ideas. Plans in `plans/` are
 finished history; anything still open from them is here. Tick or remove an
 item in the commit that settles it. Last reviewed 10 December 2026.
 
-## Next release
+## After 1.2.0
 
-`main` holds the Looper (behind its switch) and Undo, merged locally and
-**not pushed**: the user wants the release complete before it goes out
-(pushing also redeploys the docs site). In order:
+1.2.0 released 11 Dec 2026 (`main` pushed, tag `v1.2.0`; its keyboard
+checks were recorded in commit `071621a`).
 
-- [x] The release's keyboard checks, heard 11 Dec 2026 (route from the
-      silver pad to Level −15 on JUNO-106 Str; the Looper on its own clock):
-      the Layers Editor's follow row, On "louder on the left", Reverse
-      "quieter", Off "same"; the click stops when Space stops the clock
-      ("yes"); a part removed while a later track's loop plays, the loop
-      moving down with its part, "kept playing same sound".
+- [ ] The first retro (CLAUDE.md, `retros.md`): five minutes, the four
+      measures; and review the "Who decides what" table, in use since
+      10 Dec 2026.
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
-- [ ] `/release` at the user's word: `CHANGELOG.md`'s Unreleased becomes
-      `docs/releases/v1.2.0.md` (or the number the user picks), checks,
-      push and tag. The first CI run after the dependency opt-level change
-      rebuilds dependencies (a few minutes longer).
-- [ ] The first retro (CLAUDE.md, `retros.md`): five minutes, the four measures; and
-      review the "Who decides what" table, in use since 10 Dec 2026.
 
 ## Mutation testing
 
