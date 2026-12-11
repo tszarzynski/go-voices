@@ -1152,3 +1152,43 @@ fn a_type_the_app_doesn_t_offer_is_the_sound_s_own() {
     set(&mut shell, Control::EffectType(Unit::One), 59);
     assert_eq!(card(&mut shell, Unit::One).controls[0].value, 0);
 }
+
+#[test]
+fn the_effects_a_part_can_take_are_offered_with_the_values_that_set_them() {
+    let mut shell = Shell::connected();
+    shell.send(Event::ShowEffects(true));
+    let routes = shell.view().effects_sheet.unwrap().routes;
+    let labels: Vec<&str> = routes.iter().map(|route| route.label.as_str()).collect();
+    assert_eq!(labels, ["Effect 1", "Effect 2", "No effect"]);
+    for (route, unit) in routes.iter().zip(Unit::ALL) {
+        set(&mut shell, Control::Effect, route.value);
+        let part = shell.view().effects_sheet.unwrap().parts[0].clone();
+        assert_eq!((part.effect, part.route), (route.value, unit));
+    }
+}
+
+#[test]
+fn each_part_s_way_through_the_effects_is_the_core_s() {
+    let mut shell = Shell::connected();
+    shell.send(Event::ShowEffects(true));
+    let through = |shell: &mut Shell, value| {
+        set(shell, Control::Effect, value);
+        shell.view().effects_sheet.unwrap().parts[0].through.clone()
+    };
+    assert_eq!(through(&mut shell, 0), [FlowStop::Unit(Unit::One)]);
+    assert_eq!(through(&mut shell, 2), [FlowStop::Straight]);
+    // Chained: Effect 1 into 2; a part on 2 passes beside 1.
+    set(&mut shell, Control::EffectChain, 10);
+    assert_eq!(
+        through(&mut shell, 0),
+        [FlowStop::Unit(Unit::One), FlowStop::Unit(Unit::Two)]
+    );
+    assert_eq!(
+        through(&mut shell, 1),
+        [FlowStop::PastEffect1, FlowStop::Unit(Unit::Two)]
+    );
+    assert_eq!(
+        through(&mut shell, 2),
+        [FlowStop::PastEffect1, FlowStop::PastEffect2]
+    );
+}

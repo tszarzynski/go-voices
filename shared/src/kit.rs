@@ -394,7 +394,7 @@ impl KeyControl {
             Self::WaveLevel => "This wave's volume, in the drum.",
             Self::WaveVelocityLow => "The softest hit it plays at, with Waves by velocity on.",
             Self::WaveVelocityHigh => "The hardest.",
-            _ => "",
+            Self::Wave | Self::WaveGroup | Self::WaveRight | Self::WaveGroupType => "",
         }
     }
 

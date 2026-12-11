@@ -231,6 +231,28 @@ pub enum Unit {
 }
 
 impl Unit {
+    /// The effect a part's Effect value sends it through (Roland's Output
+    /// MFX Select): 0 Effect 1, 1 Effect 2, 2 none, straight on to the
+    /// keyboard effect.
+    #[must_use]
+    pub const fn routed(value: i16) -> Self {
+        match value {
+            0 => Self::One,
+            1 => Self::Two,
+            _ => Self::Keyboard,
+        }
+    }
+
+    /// The Effect value that sends a part through it: [`Self::routed`].
+    #[must_use]
+    pub const fn route_value(self) -> i16 {
+        match self {
+            Self::One => 0,
+            Self::Two => 1,
+            Self::Keyboard => 2,
+        }
+    }
+
     /// Every one, in order.
     pub const ALL: [Self; 3] = [Self::One, Self::Two, Self::Keyboard];
 
@@ -306,23 +328,96 @@ pub const REVERB_TYPES: [(i16, &str); 10] = [
     (4, "Stage 2"),
     (5, "Hall 1"),
     (6, "Hall 2"),
-    (7, words::DELAY),
-    (8, "Pan delay"),
+    (REVERB_DELAY, words::DELAY),
+    (REVERB_PAN_DELAY, "Pan delay"),
     (SOUND_S_REVERB, words::FROM_SOUND),
 ];
 
+/// The reverb's Delay and Pan delay types: their feedback sets how many
+/// echoes.
+const REVERB_DELAY: i16 = 7;
+const REVERB_PAN_DELAY: i16 = 8;
+
 /// The chorus's types. Presets keep the values: never change one.
-pub const CHORUS_TYPES: [(i16, &str); 3] =
-    [(0, "GM2"), (1, "Juno"), (SOUND_S_CHORUS, words::FROM_SOUND)];
+pub const CHORUS_TYPES: [(i16, &str); 3] = [
+    (ChorusKind::Gm2.value(), "GM2"),
+    (ChorusKind::Juno.value(), "Juno"),
+    (ChorusKind::FromSound.value(), words::FROM_SOUND),
+];
+
+/// The chorus's kinds, each by its type's value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChorusKind {
+    /// The keyboard's own GM2 chorus.
+    Gm2,
+    /// The JUNO-DS's chorus.
+    Juno,
+    /// The first part's sound's own.
+    FromSound,
+}
+
+impl ChorusKind {
+    /// The Chorus Type value presets keep for it.
+    #[must_use]
+    pub const fn value(self) -> i16 {
+        match self {
+            Self::Gm2 => 0,
+            Self::Juno => 1,
+            Self::FromSound => 2,
+        }
+    }
+
+    /// The kind a Chorus Type value is; none for a value no kind has.
+    #[must_use]
+    pub const fn of(value: i16) -> Option<Self> {
+        match value {
+            0 => Some(Self::Gm2),
+            1 => Some(Self::Juno),
+            2 => Some(Self::FromSound),
+            _ => None,
+        }
+    }
+}
 
 /// The reverb type that's the first part's sound's own reverb.
 pub const SOUND_S_REVERB: i16 = 9;
 
 /// The chorus type that's the first part's sound's own chorus.
-pub const SOUND_S_CHORUS: i16 = 2;
+pub const SOUND_S_CHORUS: i16 = ChorusKind::FromSound.value();
 
-/// The reverb types that are delays, whose feedback sets how many echoes.
-const REVERB_DELAYS: [i16; 2] = [7, 8];
+/// The lowest and highest of these choices' values.
+const fn span(choices: &[(i16, &str)]) -> (i16, i16) {
+    let (mut low, mut high) = (i16::MAX, i16::MIN);
+    let mut n = 0;
+    while n < choices.len() {
+        let value = choices[n].0;
+        if value < low {
+            low = value;
+        }
+        if value > high {
+            high = value;
+        }
+        n += 1;
+    }
+    (low, high)
+}
+
+/// The temperaments' lowest and highest values.
+const TEMPERAMENT_SPAN: (i16, i16) = {
+    let (mut low, mut high) = (i16::MAX, i16::MIN);
+    let mut n = 0;
+    while n < TEMPERAMENTS.len() {
+        let value = TEMPERAMENTS[n].0;
+        if value < low {
+            low = value;
+        }
+        if value > high {
+            high = value;
+        }
+        n += 1;
+    }
+    (low, high)
+};
 
 /// The temperaments: value, name, and each note's offset in cents, C first.
 ///
@@ -631,13 +726,17 @@ impl Control {
     #[must_use]
     pub fn applies(self, value: impl Fn(Self) -> i16) -> bool {
         match self {
-            Self::ReverbFeedback => REVERB_DELAYS.contains(&value(Self::ReverbType)),
+            Self::ReverbFeedback => {
+                matches!(value(Self::ReverbType), REVERB_DELAY | REVERB_PAN_DELAY)
+            }
             // The sound's own reverb comes with its own time.
             Self::ReverbTime => value(Self::ReverbType) != SOUND_S_REVERB,
             Self::ChorusDepth | Self::ChorusRate | Self::ChorusFeedback => {
-                value(Self::ChorusType) == 0
+                ChorusKind::of(value(Self::ChorusType)) == Some(ChorusKind::Gm2)
             }
-            Self::JunoDepth | Self::JunoRate | Self::JunoPreDelay => value(Self::ChorusType) == 1,
+            Self::JunoDepth | Self::JunoRate | Self::JunoPreDelay => {
+                ChorusKind::of(value(Self::ChorusType)) == Some(ChorusKind::Juno)
+            }
             _ => true,
         }
     }
@@ -1017,8 +1116,8 @@ impl Control {
             Self::Transpose => (-24, 24),
             Self::JunoPreDelay => JUNO_PRE_DELAY.range(),
             Self::ReverbSwitch | Self::ChorusSwitch => (0, 1),
-            Self::ChorusType => (0, SOUND_S_CHORUS),
-            Self::ReverbType => (0, SOUND_S_REVERB),
+            Self::ChorusType => span(&CHORUS_TYPES),
+            Self::ReverbType => span(&REVERB_TYPES),
             Self::Tempo => (20, 250),
             Self::EffectChain => (SPLIT, CHAIN),
             Self::Octave => (-3, 3),
@@ -1026,7 +1125,7 @@ impl Control {
             Self::FineTune => (-50, 50),
             // 25: the sound's own, each layer's bend range.
             Self::BendRange => (0, 25),
-            Self::Temperament => (0, 3), // TEMPERAMENTS' values
+            Self::Temperament => TEMPERAMENT_SPAN,
 
             Self::TuningKey => (0, 11),
             Self::VelocitySens | Self::EffectControlAmount(..) => (-63, 63),

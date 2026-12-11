@@ -981,6 +981,125 @@ impl Model {
     }
 }
 
+/// Where an event comes from, which says what it counts as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// Asked for by the user: a step to undo, and it ends a compare.
+    User,
+    /// From outside: the keyboard, or the looper's own clock. What it
+    /// brings in is a step of its own.
+    Outside,
+    /// The app's own: launch, the settings read, timers, pacing.
+    App,
+}
+
+impl Event {
+    /// Where it comes from. Each named: a new event is placed here, never
+    /// taken for the user's by default.
+    #[must_use]
+    pub const fn origin(&self) -> Origin {
+        match self {
+            // The keyboard, or the looper's own clock.
+            Self::Midi(..) | Self::OwnClock(..) => Origin::Outside,
+            // The app's own: launch, loads, timers, pacing.
+            Self::Start { .. }
+            | Self::CheckKitRead { .. }
+            | Self::SaveNow
+            | Self::NoticeDue(..)
+            | Self::DragEnded
+            | Self::Loaded(..)
+            | Self::LoadedLegacy(..)
+            | Self::Paced(..)
+            | Self::SoundPaced => Origin::App,
+            // Asked for by the user.
+            Self::Search(..)
+            | Self::Open(..)
+            | Self::Select(..)
+            | Self::Next
+            | Self::Previous
+            | Self::ToggleFavourite(..)
+            | Self::SetChannel(..)
+            | Self::EditPart(..)
+            | Self::AddPart
+            | Self::RemovePart(..)
+            | Self::DuplicatePart(..)
+            | Self::MutePart(..)
+            | Self::SoloPart(..)
+            | Self::MidiOnlyPart(..)
+            | Self::StopAll
+            | Self::SetKeys { .. }
+            | Self::CopyPartSettings { .. }
+            | Self::SavePreset { .. }
+            | Self::Save
+            | Self::NamePreset(..)
+            | Self::RecallPreset(..)
+            | Self::NewPreset(..)
+            | Self::Unsaved(..)
+            | Self::Revert
+            | Self::UpdatePreset(..)
+            | Self::RenamePreset { .. }
+            | Self::DeletePreset(..)
+            | Self::ShowTab(..)
+            | Self::SelectLayer(..)
+            | Self::SelectKey(..)
+            | Self::SetKeyControl { .. }
+            | Self::ResetKeyControl { .. }
+            | Self::ResetKey(..)
+            | Self::ResetKit
+            | Self::ResetLayers
+            | Self::Undo
+            | Self::DismissNotice
+            | Self::Redo
+            | Self::FollowKeys(..)
+            | Self::CopyKey(..)
+            | Self::PasteKey(..)
+            | Self::StepKeyWave { .. }
+            | Self::ChooseKeyWave(..)
+            | Self::SetLayerControl { .. }
+            | Self::ResetLayerControl(..)
+            | Self::ResetLayer(..)
+            | Self::ResetSection(..)
+            | Self::SoloLayer(..)
+            | Self::ShowSection(..)
+            | Self::EditAllLayers(..)
+            | Self::ToggleFollowsModulation(..)
+            | Self::ToggleLayer(..)
+            | Self::SetLayerKeys { .. }
+            | Self::ResetLayerKeys
+            | Self::SetLayerVelocities { .. }
+            | Self::SetRoute { .. }
+            | Self::ResetRoutePart { .. }
+            | Self::AddRoute
+            | Self::RemoveRoute(..)
+            | Self::CopyLayer(..)
+            | Self::PasteLayer(..)
+            | Self::StepWave(..)
+            | Self::SetWave { .. }
+            | Self::SearchWaves(..)
+            | Self::ToggleEditor
+            | Self::OpenEditor(..)
+            | Self::ShowKeyboard(..)
+            | Self::ShowEffects(..)
+            | Self::ShowEditorWindow(..)
+            | Self::ShowEffectBlock(..)
+            | Self::SetControl { .. }
+            | Self::ResetControl(..)
+            | Self::ResetEffect(..)
+            | Self::ResetEffects
+            | Self::CopyEffect { .. }
+            | Self::ResetChange(..)
+            | Self::ResetEditor
+            | Self::Compare(..)
+            | Self::ToggleDevice { .. }
+            | Self::StartBluetoothScan
+            | Self::StopBluetoothScan
+            | Self::DismissStatus
+            | Self::Loop(..)
+            | Self::SwitchLooper(..) => Origin::User,
+        }
+    }
+}
+
 /// Go:Voices: the GO:KEYS sounds, browsed and sent over MIDI.
 #[derive(Default)]
 pub struct GoVoices;
@@ -996,20 +1115,12 @@ impl App for GoVoices {
         // keyboard has the edits again before they change.
         // What this is as a step to undo: something asked, or what the
         // looper takes in on the clock.
-        match event {
-            Event::Midi(_) | Event::OwnClock(_) => model.cause = undo::take_cause(model),
-            Event::Start { .. }
-            | Event::Loaded(_)
-            | Event::LoadedLegacy(_)
-            | Event::Paced(_)
-            | Event::SoundPaced
-            | Event::SaveNow
-            | Event::CheckKitRead { .. }
-            | Event::NoticeDue(_)
-            | Event::DragEnded => {}
+        match event.origin() {
+            Origin::Outside => model.cause = undo::take_cause(model),
+            Origin::App => {}
             // Undo is what the notice offers: done, it goes.
-            Event::Undo | Event::Redo => model.notice = None,
-            _ => {
+            Origin::User if matches!(event, Event::Undo | Event::Redo) => model.notice = None,
+            Origin::User => {
                 model.asked = model.asked.wrapping_add(1);
                 model.cause = undo::cause(&event, model);
                 // What one thing asked changes is one step, however many
@@ -1030,18 +1141,20 @@ impl App for GoVoices {
                 }
             }
         }
-        let end = match event {
-            Event::Compare(on) => return compare(model, on),
-            Event::Midi(_)
-            | Event::Loaded(_)
-            | Event::LoadedLegacy(_)
-            | Event::Paced(_)
-            | Event::SoundPaced
-            | Event::SaveNow
-            | Event::NoticeDue(_)
-            | Event::DragEnded
-            | Event::Loop(_) => Command::done(),
-            _ => end_compare(model),
+        if let Event::Compare(on) = event {
+            return compare(model, on);
+        }
+        let end = match event.origin() {
+            // The looper's controls play on without ending it.
+            Origin::User if matches!(event, Event::Loop(_)) => Command::done(),
+            Origin::User => end_compare(model),
+            // As they always have: launch, a kit read's check and the
+            // looper's own clock end one too.
+            Origin::App if matches!(event, Event::Start { .. } | Event::CheckKitRead { .. }) => {
+                end_compare(model)
+            }
+            Origin::Outside if matches!(event, Event::OwnClock(_)) => end_compare(model),
+            Origin::App | Origin::Outside => Command::done(),
         };
         end.and(Self::handle(event, model))
     }
@@ -1250,5 +1363,45 @@ impl GoVoices {
             Event::OwnClock(step) => loops::own_clock(model, step),
             Event::Compare(_) => Command::done(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// This file, to read what it declares.
+    const SOURCE: &str = include_str!("app.rs");
+
+    #[test]
+    fn an_event_the_shell_never_sends_is_never_the_user_s() {
+        // Those kept out of what the shell sends (`serde(skip)`): the app's
+        // own, or from outside. Taken for the user's, one would be a step
+        // to undo and would end a compare.
+        let events = &SOURCE[SOURCE.find("pub enum Event {").unwrap()..];
+        let events = &events[..events.find("\n}\n").unwrap()];
+        let origin = &SOURCE[SOURCE.find("pub const fn origin").unwrap()..];
+        let not_user = &origin[..origin.find("=> Origin::User").unwrap()];
+        let not_user = &not_user[..not_user.rfind("=> Origin::App").unwrap()];
+        let lines: alloc::vec::Vec<&str> = events.lines().collect();
+        let mut skipped = 0;
+        for (n, line) in lines.iter().enumerate() {
+            if !line.contains("serde(skip)") {
+                continue;
+            }
+            let variant = lines[n + 1..]
+                .iter()
+                .map(|line| line.trim())
+                .find(|line| line.starts_with(|c: char| c.is_ascii_uppercase()))
+                .unwrap();
+            let name: alloc::string::String = variant
+                .chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect();
+            assert!(
+                not_user.contains(&alloc::format!("Self::{name}")),
+                "{name} is the shell's never, but counts as the user's"
+            );
+            skipped += 1;
+        }
+        assert!(skipped >= 8, "found {skipped}");
     }
 }

@@ -61,13 +61,9 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
         setting: Setting::Part(control),
         label: control.label().into(),
         text: match control {
-            Control::Effect if model.chained() => usize::try_from(value)
-                .ok()
-                .and_then(|n| Unit::ALL.get(n))
-                .map_or_else(
-                    || control.text(value),
-                    |&unit| effects::route_name(unit, true).into(),
-                ),
+            Control::Effect if model.chained() => {
+                effects::route_name(Unit::routed(value), true).into()
+            }
             _ => control.text(value),
         },
         value,
@@ -167,7 +163,11 @@ pub(super) fn layer_control_view(model: &Model, control: LayerControl) -> Contro
         active: layer_active(model, control),
         sound_value: None,
         choices: choices(control.choices()),
-        kind: kind(control.choices(), value, false),
+        kind: if control.is_velocity_curve() {
+            ControlKind::Curves
+        } else {
+            kind(control.choices(), value, false)
+        },
     }
 }
 
@@ -195,6 +195,7 @@ pub(super) fn groups_of(model: &Model, groups: &[(&str, &[LayerControl])]) -> Ve
     groups
         .iter()
         .map(|&(title, controls)| GroupView {
+            icon: CardIcon::None,
             lines: Vec::new(),
             title: title.into(),
             note: group_note(
@@ -547,13 +548,17 @@ fn place_name(section: Section, group: &str, control: LayerControl) -> String {
 /// The keyboard sheet's cards: the tempo and the keys (the effects have
 /// their own sheet).
 pub(super) fn keyboard_groups(model: &Model) -> Vec<GroupView> {
-    groups(
-        model,
-        &[
-            Control::group(GroupName::Tempo),
-            Control::group(GroupName::Keys),
-        ],
-    )
+    [
+        (GroupName::Tempo, CardIcon::Tempo),
+        (GroupName::Keys, CardIcon::Keys),
+    ]
+    .into_iter()
+    .flat_map(|(name, icon)| {
+        groups(model, &[Control::group(name)])
+            .into_iter()
+            .map(move |group| GroupView { icon, ..group })
+    })
+    .collect()
 }
 
 /// Settings in their groups.
@@ -563,6 +568,7 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
     groups
         .iter()
         .map(|group| GroupView {
+            icon: CardIcon::None,
             title: group.title.into(),
             note: if group
                 .controls

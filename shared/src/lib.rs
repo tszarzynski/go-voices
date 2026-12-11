@@ -53,10 +53,10 @@ pub use layers::Tab;
 pub use view::{
     BankNode, BlockText, BlockView, BluetoothView, Change, ChangedView, ChangesView, ChoiceView,
     CompareView, ConnectionView, ControlKind, ControlView, CurrentView, DeviceState, DeviceView,
-    EditorView, EditorWindowView, EffectBlockView, EffectPartView, EffectsView, FollowView,
-    GroupView, Kept, KeyPadView, KeyWaveView, KeysView, KitView, KitWindowView, LayerCardView,
-    LayersStatus, LayersView, LayersWindowView, LayoutView, LoadedView, NoteTick, PartName,
-    PasteView, PlaceView, PointView, PresetView, RouteTargetView, RouteView, RowView, SectionView,
-    Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView, WaveRowView, WaveView,
-    ZoneView,
+    EditorView, EditorWindowView, EffectBlockView, EffectPartView, EffectsView, FlowStop,
+    FollowView, GroupView, Kept, KeyPadView, KeyWaveView, KeysView, KitView, KitWindowView,
+    LayerCardView, LayersStatus, LayersView, LayersWindowView, LayoutView, LoadedView, NoteTick,
+    PartName, PasteView, PlaceView, PointView, PresetView, RouteTargetView, RouteView, RowView,
+    SectionView, Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView, WaveRowView,
+    WaveView, ZoneView,
 };

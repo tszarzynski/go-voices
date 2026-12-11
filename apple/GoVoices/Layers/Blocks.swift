@@ -289,10 +289,7 @@ struct BlockButton: View {
     /// What its reset puts back: the whole sound's blocks whole, a layer's
     /// on the layers selected.
     private var resetScope: String {
-        switch block.section {
-        case .mix, .modulation: "it for the whole sound"
-        default: "it on the layer selected, or every one with All"
-        }
+        block.resetsWholeSound ? "it for the whole sound" : "it on the layer selected, or every one with All"
     }
 
     var body: some View {

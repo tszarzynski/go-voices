@@ -751,8 +751,14 @@ const CHORUS: [u8; 3] = [0x10, 0x00, 0x04];
 /// later was a clear chorus, the guide's order none. No filter, phase 90,
 /// no feedback; its pre-delay, rate and depth as set.
 fn chorus(kind: i16, value: impl Fn(Control) -> i16) -> Vec<u8> {
-    // Roland's chorus type: 1 CHORUS, 3 GM2 CHORUS.
-    let (roland_type, parameters): (u8, &[i16]) = if kind == 1 {
+    // Roland's chorus type: 1 CHORUS, 3 GM2 CHORUS. The sound's own isn't
+    // written here.
+    let juno = match part::ChorusKind::of(kind) {
+        Some(part::ChorusKind::Juno) => true,
+        Some(part::ChorusKind::Gm2) => false,
+        Some(part::ChorusKind::FromSound) | None => return Vec::new(),
+    };
+    let (roland_type, parameters): (u8, &[i16]) = if juno {
         (
             1,
             &[
@@ -972,11 +978,12 @@ const OWN_REVERB: (u8, [i16; 4]) = (3, [10, 64, 7, 19]);
 /// character, time, HF damp and delay feedback (the Parameter Guide, p. 58).
 fn reverb(kind: i16, time: i16, feedback: i16) -> Vec<u8> {
     let (own_type, [pre_delay, _, size, high_cut]) = OWN_REVERB;
-    let (roland_type, parameters) = match kind.clamp(0, 8) {
-        0 => (own_type, [pre_delay, time, size, high_cut]),
-        // Roland's REVERB, its character from 0; HF damp 13: damping above
-        // about 4 kHz.
-        character => (1, [character - 1, time, 13, feedback]),
+    let (roland_type, parameters) = match kind {
+        // Roland's REVERB, its character from 0 (types 1 to 8, Room 1 to
+        // Pan delay); HF damp 13: damping above about 4 kHz.
+        1..part::SOUND_S_REVERB => (1, [kind - 1, time, 13, feedback]),
+        // The keyboard's own.
+        _ => (own_type, [pre_delay, time, size, high_cut]),
     };
     [
         write(at(REVERB, 0x00), &[roland_type]),

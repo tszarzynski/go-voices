@@ -208,6 +208,7 @@ fn choked_with(model: &Model) -> String {
 
 fn key_group(model: &Model, title: &str, controls: &[KeyControl]) -> GroupView {
     GroupView {
+        icon: CardIcon::None,
         lines: Vec::new(),
         title: title.into(),
         note: String::new(),
@@ -294,6 +295,7 @@ fn key_waves(model: &Model) -> Vec<KeyWaveView> {
                 on: kit.value(model.key, wave, WaveSwitch) == Some(1),
                 edited: kit::wave_changed(model, wave),
                 group: GroupView {
+                    icon: CardIcon::None,
                     lines: Vec::new(),
                     title: format!("Wave {} sound", wave + 1),
                     note: String::new(),

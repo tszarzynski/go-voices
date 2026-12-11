@@ -92,7 +92,18 @@ pub fn part(control: Control) -> Option<&'static str> {
         C::KeyCurve => "Keyboard Velocity Curve",
         C::MasterTune => "Master Tune",
         C::Transpose => "Master Key Shift",
-        _ => return None,
+        C::ReverbSwitch
+        | C::ChorusSwitch
+        | C::TuningKey
+        | C::ReverbTime
+        | C::ReverbFeedback
+        | C::ChorusDepth
+        | C::ChorusRate
+        | C::ChorusFeedback
+        | C::EffectSetting(..)
+        | C::JunoDepth
+        | C::JunoRate
+        | C::JunoPreDelay => return None,
     })
 }
 

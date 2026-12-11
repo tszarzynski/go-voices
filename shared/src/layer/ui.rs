@@ -54,6 +54,22 @@ pub enum Section {
 }
 
 impl Section {
+    /// Whether its Reset puts back the whole sound's: the Mix every
+    /// layer's, Modulation its routes whole; the rest the layers selected.
+    #[must_use]
+    pub const fn resets_whole_sound(self) -> bool {
+        match self {
+            Self::Mix | Self::Modulation => true,
+            Self::Wave
+            | Self::Pitch
+            | Self::Filter
+            | Self::Amp
+            | Self::Lfo1
+            | Self::Lfo2
+            | Self::Step => false,
+        }
+    }
+
     /// Its name, as the Layers tab shows it.
     #[must_use]
     pub const fn title(self) -> &'static str {

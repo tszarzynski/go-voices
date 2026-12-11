@@ -326,6 +326,9 @@ pub struct EditorView {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct EffectsView {
     /// The parts, in order: each joined to its effect.
+    /// The effects a part can go through, for its menu: each its Effect
+    /// value and name.
+    pub routes: Vec<ChoiceView>,
     pub parts: Vec<EffectPartView>,
     /// Effect 1 and Effect 2, which parts pick between.
     pub units: Vec<EffectBlockView>,
@@ -360,6 +363,11 @@ pub struct EffectPartView {
     /// The effect it goes through: Effect 1 or 2, or straight to the
     /// keyboard effect (None).
     pub route: Unit,
+    /// Its Effect setting's value: which of [`EffectsView::routes`] it is.
+    pub effect: i16,
+    /// What it passes on its way to the keyboard effect, as the diagram
+    /// draws it.
+    pub through: Vec<FlowStop>,
     /// Its sends: `Reverb 75 · Chorus 0`.
     pub sends: String,
     /// The part being edited, while it's the block picked.
@@ -368,6 +376,34 @@ pub struct EffectPartView {
     pub edited: bool,
     /// It's muted, and not soloed.
     pub muted: bool,
+}
+
+/// A card's own icon.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum CardIcon {
+    /// None of its own.
+    #[default]
+    None,
+    /// The tempo's.
+    Tempo,
+    /// The keyboard's own keys settings'.
+    Keys,
+}
+
+/// A stop on a part's way to the keyboard effect, in the Effects sheet's
+/// diagram.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub enum FlowStop {
+    /// Through Effect 1 or 2.
+    Unit(Unit),
+    /// Beside Effect 1, in a chain.
+    PastEffect1,
+    /// Beside Effect 2, in a chain.
+    PastEffect2,
+    /// Straight on, no effect.
+    Straight,
 }
 
 /// An effect in the Effects sheet, drawn as a block.
@@ -650,6 +686,8 @@ pub struct BlockView {
     /// it). Empty otherwise.
     pub shape: Vec<PointView>,
     /// The part shown.
+    /// Its Reset puts back the whole sound's, not one layer's.
+    pub resets_whole_sound: bool,
     pub selected: bool,
     /// Changed from the sound's.
     pub edited: bool,
@@ -843,6 +881,8 @@ pub struct GroupView {
     /// The settings that start a new line in its card.
     pub lines: Vec<Setting>,
     /// `Mix`, `Play`.
+    /// The icon its card shows, if it has its own.
+    pub icon: CardIcon,
     pub title: String,
     /// What the settings do, where the title doesn't say. May be empty.
     pub note: String,
@@ -963,6 +1003,8 @@ pub enum ControlKind {
     Steps,
     /// Picked from its choices.
     Choices,
+    /// Picked from its choices, each drawn: a velocity curve.
+    Curves,
 }
 
 /// The editor's words that don't change: what each setting does to the

@@ -211,7 +211,7 @@ private struct EffectFlow: View {
         HStack(alignment: .center, spacing: join) {
             column {
                 ForEach(effects.parts, id: \.part) { part in
-                    PartBlock(part: part, send: send)
+                    PartBlock(part: part, routes: effects.routes, send: send)
                 }
             }
             // Room for a bus to each place the parts go, apart.
@@ -411,27 +411,23 @@ private struct EffectFlow: View {
 
     /// Every block `part`'s sound passes, from it to out.
     private func path(_ part: EffectPartView) -> Set<String> {
-        let one = EffectBlockButton.key(.unit(.one))
-        let two = EffectBlockButton.key(.unit(.two))
-        let through: [String] = switch (part.route, chained) {
-        case (.one, true): [one, two]
-        case (.two, true): [Self.past1, two]
-        case (_, true): [Self.past1, Self.past2]
-        default: [key(route: part)]
-        }
         let after = effects.sends.map { EffectBlockButton.key($0.block) }
             + [EffectBlockButton.key(.unit(.keyboard)), Self.dry, Out.key]
-        return Set([PartBlock.key(part.part)] + through + after)
+        return Set([PartBlock.key(part.part)] + part.through.map(Self.key) + after)
     }
 
-    /// Where `part` goes: its effect's block, or straight on. (Swift's
-    /// `App` hides the core's `Unit` by name, so it isn't named.)
+    /// Where `part` goes first: its effect's block, or past or straight on.
     private func key(route part: EffectPartView) -> String {
-        switch (part.route, chained) {
-        case (.one, true): EffectBlockButton.key(.unit(.one))
-        case (_, true): Self.past1
-        case (.keyboard, false): Self.straight
-        default: EffectBlockButton.key(.unit(part.route))
+        part.through.first.map(Self.key) ?? Self.straight
+    }
+
+    /// A stop's place in the diagram.
+    private static func key(_ stop: FlowStop) -> String {
+        switch stop {
+        case .unit(let unit): EffectBlockButton.key(.unit(unit))
+        case .pastEffect1: past1
+        case .pastEffect2: past2
+        case .straight: straight
         }
     }
 }
@@ -754,6 +750,8 @@ private struct SendWiring: View {
 /// and sends below; right-click to pick its effect.
 private struct PartBlock: View {
     let part: EffectPartView
+    /// The effects it can go through, for its menu.
+    let routes: [ChoiceView]
     let send: (Event) -> Void
 
     static func key(_ part: UInt8) -> String { "part-\(part)" }
@@ -772,10 +770,10 @@ private struct PartBlock: View {
         // Its effect: one of three, ticked.
         .contextMenu {
             Section("Effect") {
-                ForEach(Array([(Unit.one, "Effect 1"), (.two, "Effect 2"), (.keyboard, "No Effect")].enumerated()), id: \.offset) { value, choice in
-                    MenuChoice(title: choice.1, selected: part.route == choice.0) {
+                ForEach(routes, id: \.value) { choice in
+                    MenuChoice(title: choice.label, selected: part.effect == choice.value) {
                         send(.showEffectBlock(.part(part.part)))
-                        send(.setControl(control: .effect, value: Int16(value)))
+                        send(.setControl(control: .effect, value: choice.value))
                     }
                 }
             }

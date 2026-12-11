@@ -466,6 +466,7 @@ impl<'a> Diagram<'a> {
             link,
             targets,
             shape: Vec::new(),
+            resets_whole_sound: section.resets_whole_sound(),
             selected: self.model.section == section,
             edited: self.edited(section),
         }

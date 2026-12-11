@@ -877,6 +877,15 @@ impl LayerControl {
         (place, encoding)
     }
 
+    /// A velocity curve: Fixed, then Roland's seven curves, drawn.
+    #[must_use]
+    pub const fn is_velocity_curve(self) -> bool {
+        matches!(
+            self,
+            Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve
+        )
+    }
+
     /// The lowest and highest values.
     #[must_use]
     #[expect(

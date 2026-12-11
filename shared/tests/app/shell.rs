@@ -7,9 +7,9 @@ pub use strum::IntoEnumIterator;
 pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
-    EffectsView, Event, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView, Micros,
-    PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel,
-    ZoneView,
+    EffectsView, Event, FlowStop, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView,
+    Micros, PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab,
+    ViewModel, ZoneView,
     codec::U7,
     go_keys::{self, Zone},
     kit::KeyControl,

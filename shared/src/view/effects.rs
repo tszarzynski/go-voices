@@ -58,6 +58,7 @@ pub(super) fn effects_view(model: &Model) -> EffectsView {
         keyboard,
         chain: control_view(model, chain),
         chained: model.chained(),
+        routes: routes(model.chained()),
         sends,
         groups: picked_groups(model),
         edited,
@@ -78,10 +79,32 @@ pub(super) fn effects_line(model: &Model) -> String {
 
 /// The effect part `index` goes through.
 fn route(model: &Model, index: usize) -> Unit {
-    usize::try_from(model.part_value(index, Control::Effect))
-        .ok()
-        .and_then(|n| Unit::ALL.get(n).copied())
-        .unwrap_or(Unit::Keyboard)
+    Unit::routed(model.part_value(index, Control::Effect))
+}
+
+/// What a part going through `route` passes on its way to the keyboard
+/// effect: in a chain, Effect 1 then 2, or beside those it skips.
+fn through(route: Unit, chained: bool) -> Vec<FlowStop> {
+    Vec::from(match (route, chained) {
+        (Unit::One, true) => &[FlowStop::Unit(Unit::One), FlowStop::Unit(Unit::Two)][..],
+        (Unit::Two, true) => &[FlowStop::PastEffect1, FlowStop::Unit(Unit::Two)],
+        (Unit::Keyboard, true) => &[FlowStop::PastEffect1, FlowStop::PastEffect2],
+        (Unit::Keyboard, false) => &[FlowStop::Straight],
+        (Unit::One, false) => &[FlowStop::Unit(Unit::One)],
+        (Unit::Two, false) => &[FlowStop::Unit(Unit::Two)],
+    })
+}
+
+/// The effects a part can go through, for its menu.
+fn routes(chained: bool) -> Vec<ChoiceView> {
+    Unit::ALL
+        .into_iter()
+        .map(|unit| ChoiceView {
+            value: unit.route_value(),
+            label: route_name(unit, chained).into(),
+            group: String::new(),
+        })
+        .collect()
 }
 
 /// A route as the part's Effect choice names it, with the effects wired
@@ -121,6 +144,8 @@ fn part_view(model: &Model, index: usize) -> EffectPartView {
             .sound(index)
             .map_or_else(|| "—".into(), |patch| patch.name.clone()),
         route: route(model, index),
+        effect: model.part_value(index, Control::Effect),
+        through: through(route(model, index), model.chained()),
         sends: sends(model, index),
         selected: matches!(model.effect_block, EffectBlock::Part(_)) && index == model.editing(),
         edited: SENDS.iter().chain([&ROUTE]).any(|&control| {
@@ -268,6 +293,7 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
         .sound(index)
         .map_or("the keyboard's sound", |patch| patch.name.as_str());
     let card = |title: String, note: &str, controls: &[Control]| GroupView {
+        icon: CardIcon::None,
         lines: Vec::new(),
         title,
         note: note.into(),
@@ -299,6 +325,7 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     let kind = model.effect(unit);
     let settings = kind.map_or(&[][..], |kind| kind.settings);
     let card = |title: &str, note: &str, controls: Vec<ControlView>| GroupView {
+        icon: CardIcon::None,
         lines: Vec::new(),
         title: title.into(),
         note: note.into(),
@@ -420,6 +447,7 @@ fn controls_card(model: &Model, unit: Unit, kind: &EffectType) -> GroupView {
         })
         .collect();
     GroupView {
+        icon: CardIcon::None,
         lines: rows.iter().map(|[source, ..]| source.setting).collect(),
         title: CONTROLS.into(),
         note: "The pads, a pedal or a controller moving its settings while you play.".into(),

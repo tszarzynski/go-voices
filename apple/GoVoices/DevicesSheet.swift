@@ -29,7 +29,10 @@ struct DevicesSheet: View {
                     }
                     goKeys
                     ControlGrid(groups: view.keyboard ?? [], icon: { group in
-                        group.controls.contains { $0.setting == .part(.tempo) } ? Symbol.tempo : Symbol.keyboardEffect
+                        switch group.icon {
+                        case .tempo: Symbol.tempo
+                        case .keys, .none: Symbol.keyboardEffect
+                        }
                     }, send: send)
                     // The Looper's, only while it's switched on.
                     if view.looper.on { p6 }
