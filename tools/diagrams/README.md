@@ -1,6 +1,7 @@
 # Diagrams for the docs
 
-The docs' diagrams (`docs/guide/how-sound-is-made.md`), drawn by
+The docs' diagrams (`docs/guide/how-sound-is-made.md`,
+`docs/guide/architecture.md` and `docs/go-keys-midi.md`), drawn by
 `build.py` with the diagram-design plugin's rules (Claude Code). Change a
 diagram in `build.py`, then `python3 tools/diagrams/build.py`: it writes
 `docs/assets/diagrams/<name>.svg`, which the page includes inline (so it

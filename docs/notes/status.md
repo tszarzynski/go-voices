@@ -42,10 +42,15 @@ behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] A drum kit picked on part 2 (two or more parts): does it play the
-      kit? The app sends parts 2–7 their patch as a DT1 (`10 00 2n 04`),
-      and `plans/drums.md` says that write loads the kit's data while the
-      part plays its old sound. If so, kits need bank select + PC there.
+- [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
+      after a reconnect or a preset recalled: does it play the kit? The app
+      sends those as a DT1 to the part's patch (`10 00 2n 04`) alone, and
+      `plans/drums.md` says that write loads the kit's data while the part
+      plays its old sound. If so, kits need bank select + PC there.
+- [ ] How the sound is made, "No sound?" (D-51): a chorus send with every
+      layer sending none; a layer played outside its velocities; an LFO
+      at depth 0. Each silent or unchanged as the page says? Also the
+      page's names checked against the running app.
 
 - [ ] Undo, one step per drag (D-26, merged 11 Dec): a part's keys band
       and a layer's velocity range, each dragged twice, are two steps (the
@@ -77,17 +82,6 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 - [ ] A playing track muted, then ⌘Z: it plays again on the beat.
 
 ## In progress
-
-- **Docs: How the app is built, and how it talks to the keyboard** (D-52),
-  branch `docs-architecture` (on `docs-sound-path`): a Development page and
-  a section opening The GO:KEYS over MIDI, six diagrams. Needs: the user's
-  read; `/code-review`; the user's word to merge (after `docs-sound-path`).
-- **Docs: How the sound is made** (D-51), branch `docs-sound-path`: page
-  and seven diagrams built. Needs: the user's read; three "No sound?"
-  items tried on the GO:KEYS with the user (a chorus send with layers
-  sending none, a layer outside its velocities, an LFO at depth 0); the
-  names checked in the running app; `/code-review`; the user's word to
-  merge.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged

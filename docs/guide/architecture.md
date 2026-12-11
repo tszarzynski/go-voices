@@ -22,7 +22,7 @@ The shell tells the core what happened: a knob turned, a reply came from the key
 --8<-- "crux-loop.svg"
 </div>
 
-Because the shell makes no decisions, the core's tests can drive the whole app through a fake shell, against a simulated GO:KEYS (`shared/tests/app/`).
+Because the decisions are in the core, tests can drive the whole app through a fake shell, against a simulated GO:KEYS (`shared/tests/app/`).
 
 ## Another platform
 
@@ -30,6 +30,7 @@ A shell for another platform attaches to the same core, through the same bridge,
 
 - find and open MIDI devices, and pass packets both ways;
 - run timers;
+- send a dragged control's value at most every 40 ms (the Mac shell's `Throttle`), so a drag doesn't flood Bluetooth;
 - load and save the settings;
 - draw the view the core hands it, and send the core what the user does.
 

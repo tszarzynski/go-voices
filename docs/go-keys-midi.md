@@ -4,7 +4,7 @@ What Go:Voices relies on, and what we tried that didn't work. Most addresses com
 
 ## How the app talks to the keyboard
 
-Every message comes from the app's core, which decides what to send and when. crux-midi sends them one at a time, at most one every 10 ms per keyboard: faster bursts over Bluetooth lost messages, and one every 10 ms lost none, even across 15.5 KB. While a write waits its turn, a newer write to the same address takes its place, so a knob turned quickly sends only its latest value. The shell only passes the packets on.
+Every message comes from the app's core, which decides what to send and when. crux-midi sends them one at a time, at most one every 10 ms per keyboard: faster bursts over Bluetooth lost messages, and one every 10 ms lost none, even across 15.5 KB. While a write waits its turn, a newer write to the same address takes its place, so a knob turned quickly sends only its latest value. Only Stop Sound skips the queue and goes at once. The shell passes the packets on; its one decision is how often a dragged control reports its value (below).
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "midi-path.svg"
@@ -12,7 +12,7 @@ Every message comes from the app's core, which decides what to send and when. cr
 
 ### When the keyboard connects
 
-There is no handshake: the app recognises the keyboard by its port's name. It writes everything it plays from its own settings: each part's sound and settings, then the effects, the keys and solo. Then it reads only the keyboard's own preferences. With four parts, that's about 1.6 KB in 105 messages.
+There is no handshake: the app recognises the keyboard by its port's name. It turns Patch Remain on, then writes each part's sound and settings from its own state and switches the unused parts off. The effects, the tempo, reverb and chorus settings, and solo go only if the app has set them since launch; otherwise the keyboard keeps its own. Then it reads the keyboard's preferences, and the layers of the sound the Edit panel shows, if it's open, and of any part whose sound has a change the app holds only part of. With four parts, the writes come to about 1.6 KB in 105 messages.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "connecting.svg"
@@ -20,7 +20,7 @@ There is no handshake: the app recognises the keyboard by its port's name. It wr
 
 ### Writes
 
-Picking a sound and turning a knob are writes, and the keyboard answers neither. Part 1's sound goes by bank select and program change, and the other parts' by a DT1 to their patch (`10 00 2n 04`). The part's own settings follow the sound, because the keyboard may reset them. Sounds picked less than 100 ms apart send only the newest. While you drag a knob, the app sends its value at most every 40 ms, then the final one. A value that takes several bytes is always written whole: the keyboard ignores half of one.
+Picking a sound and turning a knob are writes, and the keyboard answers neither. Part 1's sound goes by bank select and program change, and with more than one part also by a DT1 to its patch; the other parts' go by the DT1 alone (`10 00 2n 04`). On connecting or recalling a preset, every part gets the DT1 alone. The part's own settings follow the sound, because the keyboard may reset them. The first sound picked goes at once; after it, at most one sound goes every 100 ms, the newest picked. While you drag a knob, the Mac shell reports its value at most every 40 ms, then the final one. A value that takes several bytes is always written whole: the keyboard ignores half of one.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "writing.svg"
@@ -30,7 +30,7 @@ Undo writes too. It compares what was sent before and after the step and sends o
 
 ### Reads
 
-The app reads only what it shows: a sound's layers, a drum kit's keys, and the keyboard's preferences. A sound is six blocks, asked for in order and answered in order. If an answer is skipped, the whole read is asked again, up to twice more. A kit is 89 blocks, asked for at most four at a time; a block that gets no answer within 1.5 s is asked again. A whole kit takes about 11 s over Bluetooth.
+The app reads a sound's layers, a drum kit's keys, and the keyboard's preferences. A sound is six blocks, asked for in order and answered in order. If an answer is skipped, the whole read is asked again, up to twice more. A kit is 89 blocks, asked for at most four at a time; a block that gets no answer within 1.5 s is asked again. A whole kit takes about 11 s over Bluetooth.
 
 <div class="gv-diagram-scroll" markdown="0">
 --8<-- "reading.svg"
@@ -38,7 +38,7 @@ The app reads only what it shows: a sound's layers, a drum kit's keys, and the k
 
 ### What the app can't see
 
-Apart from the notes you play, on each sounding part's channel, and the red pad as CC 1, the keyboard sends nothing by itself. It doesn't say which parts are sounding, and changes made on its own panel and menus don't reach the app: Func with the red pads switches Effect 3 on and off without a message. The app asks for the preferences again when the Devices sheet opens, in case the keyboard's menu changed them.
+Apart from the notes you play, on each sounding part's channel, the red pad's CC 1 and pitch bend, the silver pad's pitch bend, and a reset from the other performance pads (CC 1 at 0, bend centred), the keyboard sends nothing by itself. It doesn't say which parts are sounding, and changes made on its own panel and menus don't reach the app: Func with the red pads switches Effect 3 on and off without a message. The app asks for the preferences again when the Devices sheet opens, in case the keyboard's menu changed them.
 
 ## Connecting
 

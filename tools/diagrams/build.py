@@ -1,4 +1,5 @@
-"""The docs' diagrams of how a note travels through the GO:KEYS.
+"""The docs' diagrams: how a note travels through the GO:KEYS, how the app is
+built, and how it talks to the keyboard.
 
 Each diagram is drawn here from boxes and arrows, in the docs' own colours
 and type (`style-guide.md`, D-42). Running it writes, for each:
@@ -221,7 +222,7 @@ def overview() -> Diagram:
 def parts() -> Diagram:
     key = Box(12, 52, 96, 56, "Key", "you play", "input")
     keys = Box(148, 52, 168, 56, "On its keys?", "its range of keys", "stage")
-    heard = Box(356, 52, 184, 56, "Heard?", "not muted", "stage")
+    heard = Box(356, 52, 184, 56, "Heard?", "not muted, or soloed", "stage")
     plays = Box(580, 52, 160, 56, "Plays", "at its level", "focal")
     silent = Box(148, 172, 392, 52, "Silent", "this part only", "quiet")
     body = [
@@ -240,8 +241,8 @@ def parts() -> Diagram:
     return Diagram(
         "which-parts",
         "Which parts a key plays",
-        "Each part plays a key only if the key is within its keys, it isn't muted, and no "
-        "other part is soloed.",
+        "Each part plays a key only if the key is within its keys and the part is heard: "
+        "not muted, or soloed; while a part is soloed, only that part is heard.",
         236,
         body,
     )
@@ -405,7 +406,7 @@ def note(x, y, value, *, anchor="middle", size=13, color=MUTED):
 def architecture() -> Diagram:
     keys = Box(12, 40, 200, 64, "GO:KEYS", "Bluetooth MIDI", "input")
     mac = Box(268, 40, 220, 64, "The Mac app", "SwiftUI, CoreMIDI", "stage")
-    other = Box(520, 40, 220, 64, "Another platform", "iPhone, Android…", "optional")
+    other = Box(520, 40, 220, 64, "Another platform", "same core, same bridge", "optional")
     bridge = Box(268, 152, 472, 56, "Bridge", "BoltFFI: events in, effects and the view out", "stage")
     core = Box(268, 256, 472, 144, "", "", "quiet")
     decisions = Box(284, 304, 152, 80, "Decisions", "update, Undo", "focal")
