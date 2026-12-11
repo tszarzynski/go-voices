@@ -21,6 +21,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-10 | Don't track typing as an Undo step (it left Undo on with nothing to undo) | | Field Undo done the macOS way (first responder) |
 | 2026-12-11 | Recording a loop needs the clock playing: my steps said only "click ●" (which arms) | | `/device-check`: steps for the Looper written there |
 | 2026-12-11 | Leave the preset (don't undo the test setup after a check) | | `/device-check`: ask before putting the setup back |
+| 2026-12-11 | A question needs the context to decide it, not only technical details (asked whether to remove `tools/loop-test` by explaining ALSA and midir, not what the tool was for) | | CLAUDE.md, "Asking": why it exists, what it's used for, what each answer leads to |
 
 ## Retros
 

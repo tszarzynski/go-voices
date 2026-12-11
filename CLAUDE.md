@@ -64,9 +64,10 @@ core: the simulated keyboard, the random runs, the invariants) earns more
 room; one checked only by review (the UI's look) gets less. The user widens
 the first column as the agent proves reliable in an area, at a retro.
 
-**Asking.** One question at a time that a decision really hangs on, with a
-recommendation, what each answer leads to, and a default the agent takes if
-the user doesn't say. Stop and ask, rather than guess, when: confidence is
+**Asking.** One question at a time that a decision really hangs on, with the
+context to decide it, not only the technical details: why the thing exists,
+what it's used for, what each answer costs or leads to; a recommendation, and
+a default taken if the user doesn't say. Stop and ask, rather than guess, when: confidence is
 low; the request is ambiguous; the work falls outside the request; an
 invariant or a decision in `decisions.md` is in the way (say which, and why,
 and let the user decide; never work round it).

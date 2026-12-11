@@ -31,7 +31,7 @@ What a looper that plays the GO:KEYS from a Roland P-6 relies on. Everything her
 
 ## The looper on the Mac (heard)
 
-The `looper` crate, driven by `tools/loop-test` on the Mac (P-6 on USB in, GO:KEYS on Bluetooth out), on 8 December 2026:
+The `looper` crate, driven by `tools/loop-test` on the Mac (P-6 on USB in, GO:KEYS on Bluetooth out), on 8 December 2026 (`loop-test` removed 11 Dec 2026, once the Mac app's Looper covered it; it's in git at `e70f62c`, its last state before removal at `7eb2471`):
 
 - A 1-bar loop recorded from the granular track and played on part 1 sounded good, "maybe a tiny bit behind" the P-6's pads; **sending loop notes 10 ms early** improved it. That's the starting Bluetooth delay.
 - Two and more parts looped together, in time; a 2-bar loop played both bars and stayed lined up.
