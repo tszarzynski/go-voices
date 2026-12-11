@@ -94,8 +94,10 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
      decided (checked by `just invariants`); snapshots and fixtures frozen.
   5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
      the says-why hook and CI step; the review and spec questions.
-     Waiting on the user: CI required for `main` on GitHub, and
-     `--no-verify` denied in Claude Code's settings.
+     Claude Code refuses to skip the git hooks (a `PreToolUse` hook in
+     `.claude/settings.json`, uncommitted in the main checkout with the
+     user's own edits there). CI required for `main` on GitHub: the user's
+     call, skipped for now.
   6. The user's own settings (backed up in
      `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
      preset by preset on 1.2.0's code and this branch's: all 68 and the
