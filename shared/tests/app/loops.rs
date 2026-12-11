@@ -40,9 +40,7 @@ fn rig_of(ids: &[&str]) -> Shell {
 /// These devices connected, the Looper switched on or left off.
 fn rig_with(ids: &[&str], looper: bool) -> Shell {
     let mut shell = Shell::start_on(Platform::Android);
-    let mut load = shell.load.take().unwrap();
-    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
-    shell.handle(effects);
+    shell.answer_loads();
     if looper {
         shell.send(Event::SwitchLooper(true));
     }

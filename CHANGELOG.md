@@ -21,11 +21,14 @@ described in `docs/releases/`.
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.
+- Settings and presets are kept in a new format that later versions of
+  the app can't misread: every value is kept, effects by the keyboard's own
+  numbers. Settings from 1.2.0 are converted the first time this version
+  opens, and 1.2.0's copy is left as it was.
+- Settings saved by a newer version of the app open without being saved
+  over, and the app says so.
 
 ### Fixed
-- Presets keep each effect by the keyboard's own number for its type, so
-  new effect types can never change the effect a saved preset plays.
-  Presets saved before are converted the first time they're read.
 - A quick stroke across step bars sets every bar it crosses; some kept
   their old value.
 

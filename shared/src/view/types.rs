@@ -38,6 +38,8 @@ pub struct ViewModel {
     /// recalled or a new one started: changes to [`Self::loaded`], or with
     /// none, a setup never saved. Answered with `Unsaved`.
     pub unsaved: bool,
+    /// Whether changes are kept.
+    pub kept: Kept,
     /// A sound just picked replaced a part's edits ("Layer edits on Part 2
     /// replaced"): shown with Undo, which brings them back.
     pub notice: Option<String>,
@@ -81,6 +83,18 @@ pub struct ViewModel {
     pub status: Option<MidiError>,
     /// The looper: a P-6's loops on parts 1–7.
     pub looper: LooperView,
+}
+
+/// Whether changes are kept.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum Kept {
+    /// They are, or will be once the settings are read.
+    #[default]
+    Saved,
+    /// The settings kept are a newer build's, in a format this one doesn't
+    /// read: nothing changed is kept, so they aren't saved over.
+    ByNewerBuild,
 }
 
 /// Where a device's connection is.

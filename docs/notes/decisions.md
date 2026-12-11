@@ -93,9 +93,19 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-53** · **Presets keep an effect's type by Roland's MFX number,** never by its
   place in the app's list (11 Dec 2026: the place made the list's order
   part of every preset, "extremely bad programming"). Settings from before
-  are converted once when read (`mfx::number_at_old_place`, a frozen table).
-  Made invariant 30 at the user's word (11 Dec 2026, "yes"), with the
-  reverb, chorus and temperament choices given fixed values.
+  are converted once when read (now `schema/v1.rs`, D-54). Made invariant
+  30 at the user's word (11 Dec 2026, "yes"), with the reverb, chorus and
+  temperament choices given fixed values.
+- **D-54** · **The settings are kept in a format of their own,** apart from the
+  app's types (11 Dec 2026, "go"; the user: long-term solutions, not
+  workarounds, guards second). Versioned (`"format": "2"`), each older
+  format converted once and its copy kept, a newer build's never saved
+  over (a notice says so). Format 2 keeps every value, defaults included,
+  each setting by a name of its own, effect settings by Roland's slot, the
+  app's own presets by id. Stored under a new key so 1.2.0 keeps its own
+  copy. Hand-rolled with serde's tagged formats rather than a crate: the
+  versioning crates need `std`, are young, or put the history on the app's
+  types. `insta` (tests only) fixes each format's look on disk.
 
 ## Undo (10 December 2026)
 

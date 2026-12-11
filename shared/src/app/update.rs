@@ -3,6 +3,7 @@
 use core::time::Duration;
 
 use super::*;
+use crate::schema;
 
 /// Stars a patch, or unstars it.
 pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, Event> {
@@ -828,7 +829,7 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
     }
     model.midi.pace(Some(GAP));
     Command::all([
-        settings::load().then_send(Event::Loaded),
+        settings::load(schema::KEY).then_send(Event::Loaded),
         model.midi.start(platform == Platform::Android),
         // The editor's tooltips, once.
         Command::notify_shell(view::texts()).build(),
@@ -836,23 +837,51 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
     ])
 }
 
-/// The settings kept, read at launch: none the first time. Unreadable,
-/// they're left as they are, for a later build to read.
-pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
+/// The settings kept, read at launch: under `schema::KEY`, else (`legacy`)
+/// those 1.2.0 and earlier kept; none the first time.
+///
+/// Settings of an older format are converted once: saved at once in the
+/// newest, their older copy kept (format 1's where it was, a later one's
+/// under `schema::backup_key`). Unreadable ones are left as they are, and
+/// a newer build's are never saved over: a later build reads them.
+pub(super) fn loaded(
+    model: &mut Model,
+    json: Option<&str>,
+    legacy: bool,
+) -> Command<Effect, Event> {
     let Some(json) = json else {
+        if !legacy {
+            return settings::load(schema::LEGACY_KEY).then_send(Event::LoadedLegacy);
+        }
         model.stored = Stored::Read;
         let classics = with_classics(model);
         start_history(model);
         return classics.and(render());
     };
-    let Some(settings) = Settings::from_json(json) else {
-        model.stored = Stored::Unreadable;
-        return render();
+    let (settings, from) = match schema::read(json) {
+        schema::Read::Settings { settings, from } => (*settings, from),
+        schema::Read::Newer => {
+            model.stored = Stored::Newer;
+            return render();
+        }
+        schema::Read::Unreadable => {
+            model.stored = Stored::Unreadable;
+            return render();
+        }
     };
     model.stored = Stored::Read;
     let saved_early = settings::restore(model, &settings);
     let classics = with_classics(model);
     start_history(model);
+    // Converted from an older format: kept in the newest now, the older
+    // copy first kept too (format 1's stays where it is).
+    let classics = match from {
+        Some(format) if !legacy => classics
+            .and(settings::keep(&schema::backup_key(&format), json.into()).build())
+            .and(settings::save(&settings::snapshot(model)).build()),
+        Some(_) => classics.and(settings::save(&settings::snapshot(model)).build()),
+        None => classics,
+    };
     // Presets saved while they loaded, kept now they can be.
     let classics = if saved_early {
         classics.and(settings::save(&settings::snapshot(model)).build())

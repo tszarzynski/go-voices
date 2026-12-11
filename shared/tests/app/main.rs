@@ -16,6 +16,7 @@ mod classics;
 mod compare;
 mod consistency;
 mod effects;
+mod formats;
 mod keyboard;
 mod keys;
 mod kit;

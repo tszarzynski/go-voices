@@ -2,65 +2,55 @@
 //! remade from the GO:KEYS's own sounds (see
 //! `docs/notes/plans/classic-sounds.md`).
 
-use alloc::vec::Vec;
+use alloc::{string::String, vec::Vec};
 
-use crate::{app::Model, part::Scope, settings::Preset};
+use crate::{app::Model, schema, settings::Preset};
 
-/// Each one's name and setup, in the order they're added.
+/// Each one's id, name and setup, in the order they're added (format 2,
+/// `schema::v2::Classics`).
 const CLASSICS: &str = include_str!("../data/classics.json");
 
-/// The app's own presets, in order, without ids; each one's settings as
-/// the app keeps them (in its order, none at the default), so it isn't
-/// edited as soon as recalled.
-fn all() -> Vec<Preset> {
-    let mut classics: Vec<Preset> = serde_json::from_str(CLASSICS).unwrap_or_default();
-    for classic in &mut classics {
-        for (part, setup) in (1..).zip(&mut classic.setup.parts) {
-            setup
-                .edits
-                .retain(|edit| edit.value != edit.control.default(Scope::Part(part)));
-            setup.edits.sort_by_key(|edit| edit.control);
+/// The app's own presets, in order, without ids of the person's: each one's
+/// own id, and its settings as the app holds them (in its order, none at
+/// the default), so it isn't edited as soon as recalled.
+fn all() -> Vec<(String, Preset)> {
+    let mut classics = schema::classics(CLASSICS);
+    for (_, classic) in &mut classics {
+        for part in &mut classic.setup.parts {
+            part.edits.sort_by_key(|edit| edit.control);
         }
         classic.setup.system_edits.sort_by_key(|edit| edit.control);
     }
     classics
 }
 
-/// Adds those not added before, after the person's own: each once, so one
-/// deleted stays deleted. Nor one by a name already there: an older build
-/// keeps no record of those added (recorded now). Whether any was, or
-/// recorded.
+/// Adds those not added before, after the person's own: each once (by its
+/// id, so renaming one doesn't add it again), so one deleted stays deleted.
+/// Nor one by a name already there: recorded instead. Whether any was
+/// added, or recorded.
 pub fn add(model: &mut Model) -> bool {
-    let new: Vec<Preset> = all()
-        .into_iter()
-        .filter(|classic| {
-            !model.added.contains(&classic.name)
-                && !model
-                    .presets
-                    .iter()
-                    .any(|preset| preset.name == classic.name)
-        })
-        .collect();
-    // Those skipped for a name already there are recorded too: deleted,
-    // they stay deleted.
     let recorded = model.added.len();
-    for classic in all() {
-        if !model.added.contains(&classic.name)
-            && model
-                .presets
-                .iter()
-                .any(|preset| preset.name == classic.name)
+    let mut new = Vec::new();
+    for (id, classic) in all() {
+        if model.added.contains(&id) {
+            continue;
+        }
+        model.added.push(id);
+        // One by a name already there is recorded, not added: deleted, it
+        // stays deleted.
+        if !model
+            .presets
+            .iter()
+            .any(|preset| preset.name == classic.name)
         {
-            model.added.push(classic.name);
+            new.push(classic);
         }
     }
-    let any = !new.is_empty() || model.added.len() != recorded;
     for mut classic in new {
         classic.id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
-        model.added.push(classic.name.clone());
         model.presets_mut().push(classic);
     }
-    any
+    model.added.len() != recorded
 }
 
 #[cfg(test)]
@@ -72,15 +62,20 @@ mod tests {
         assert!(
             all()
                 .iter()
-                .any(|classic| classic.name == "Gypsy House Organ")
+                .any(|(_, classic)| classic.name == "Gypsy House Organ")
         );
-        assert!(all().iter().all(|classic| !classic.setup.parts.is_empty()));
+        assert!(
+            all()
+                .iter()
+                .all(|(_, classic)| !classic.setup.parts.is_empty())
+        );
     }
 
     #[test]
     fn the_whole_kits_come_with_their_silent_keys_given_waves() {
         let kits: Vec<(String, usize)> = all()
             .into_iter()
+            .map(|(_, classic)| classic)
             .filter(|classic| {
                 classic.name.ends_with(" Whole")
                     || classic.name.ends_with(" Rebuilt")
@@ -105,12 +100,14 @@ mod tests {
 
     #[test]
     fn the_lo_fi_kit_plays_through_lo_fi_compress() {
-        let classic = all()
+        let (_, classic) = all()
             .into_iter()
-            .find(|classic| classic.name == "Lo-fi Kit")
+            .find(|(_, classic)| classic.name == "Lo-fi Kit")
             .unwrap();
         let edits = &classic.setup.system_edits;
-        assert_eq!(edits.len(), 5, "every setting read: none dropped");
+        // Its type and three settings: the fourth it was given, the post
+        // filter's 1 (low pass), is the type's own default.
+        assert_eq!(edits.len(), 4, "every setting read: none dropped");
         let kind = edits
             .iter()
             .find(|edit| edit.control == crate::part::Control::EffectType(crate::part::Unit::One))

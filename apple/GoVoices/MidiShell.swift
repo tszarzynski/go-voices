@@ -221,15 +221,15 @@ final class MidiShell: EffectHandler {
 
     // MARK: - EffectHandler: settings
 
-    /// The settings, as the core wrote them (JSON).
-    private nonisolated static let settingsKey = "settings.json"
+    // Kept in UserDefaults under the key the core names: it decides where
+    // settings live, which format they're in and when an older copy is kept.
 
     nonisolated func loadSettings(_ operation: LoadSettings) async -> StoredSettings {
-        StoredSettings(value: UserDefaults.standard.string(forKey: Self.settingsKey))
+        StoredSettings(value: UserDefaults.standard.string(forKey: operation.key))
     }
 
     nonisolated func saveSettings(_ operation: SaveSettings) {
-        UserDefaults.standard.set(operation.value, forKey: Self.settingsKey)
+        UserDefaults.standard.set(operation.value, forKey: operation.key)
     }
 
     // MARK: - EffectHandler: texts

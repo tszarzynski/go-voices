@@ -114,9 +114,6 @@ pub fn scope(index: usize) -> Scope {
     Scope::Part(number(index))
 }
 
-/// Where a split saved before parts started its upper half: C4.
-pub const SPLIT: u8 = 60;
-
 /// Whether `AddPart` can add one: there's room for another.
 pub const fn can_add(model: &Model) -> bool {
     model.parts.len() < MOST

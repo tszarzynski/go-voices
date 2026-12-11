@@ -116,6 +116,11 @@ pub fn view_model(model: &Model) -> ViewModel {
         }),
         naming: model.naming,
         unsaved: model.pending.is_some() && !model.naming,
+        kept: if model.stored == crate::app::Stored::Newer {
+            Kept::ByNewerBuild
+        } else {
+            Kept::Saved
+        },
         notice: model.notice.as_ref().map(|(text, _)| text.clone()),
         undo: crate::app::can_undo(model)
             .then(|| model.history.undo_name().map(String::from))

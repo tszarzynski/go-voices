@@ -622,6 +622,31 @@ impl Control {
             .flat_map(|group| group.controls.iter().copied())
     }
 
+    /// Every setting of the whole keyboard's the settings keep: its groups'
+    /// (not the keyboard's own playing preferences), and each effect's
+    /// type, sends and controls. An effect's settings depend on its type.
+    pub fn keyboard_controls() -> impl Iterator<Item = Self> {
+        Self::KEYBOARD_GROUPS
+            .into_iter()
+            .flat_map(|group| group.controls.iter().copied())
+            .filter(|control| !control.is_preference())
+            .chain(Unit::ALL.into_iter().flat_map(|unit| {
+                [
+                    Self::EffectType(unit),
+                    Self::EffectReverb(unit),
+                    Self::EffectChorus(unit),
+                ]
+                .into_iter()
+                .chain((0..4).flat_map(move |n| {
+                    [
+                        Self::EffectControlSource(unit, n),
+                        Self::EffectControlTarget(unit, n),
+                        Self::EffectControlAmount(unit, n),
+                    ]
+                }))
+            }))
+    }
+
     /// Whose setting it is: the whole keyboard's, or part `part`'s.
     #[must_use]
     pub const fn scope(self, part: u8) -> Scope {

@@ -63,11 +63,20 @@ Of parts 1–7, those not played get level 0 and their keys off; part 8
 ### 6. Saved settings are never lost
 
 Read leniently (fields added, removed or of the wrong kind), never saved
-before they're read, never saved over settings this build can't read.
+before they're read, never saved over settings this build can't read. Kept
+in a format of their own (`shared/src/schema`), apart from the app's types
+and recording its own number: settings of an older format are converted
+once, as they're read, and kept in the newest at once, their older copy
+kept (1.2.0's under its own key, a later one's under a backup key). A newer
+build's settings are opened without saving, and the app says so.
 
 - **Why:** the settings hold the user's presets and edits; an update must
-  not wipe them.
-- **Enforced by:** `settings::tests::older_or_newer_settings_still_load`,
+  not wipe them, nor an older build opened after a newer one (D-54).
+- **Enforced by:** `formats::settings_1_2_0_kept_are_converted_once_and_their_copy_left_alone`,
+  `settings_1_2_0_kept_play_the_same` (a file 1.2.0's own code wrote,
+  `shared/tests/fixtures`), `settings_of_an_older_format_where_the_newest_is_kept_are_backed_up_first`,
+  `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`;
+  `settings::tests::older_or_newer_settings_still_load`,
   `a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest`;
   `persistence::a_field_of_the_wrong_kind_doesn_t_lose_the_rest`,
   `settings_that_can_t_be_read_aren_t_saved_over`,
@@ -77,14 +86,28 @@ before they're read, never saved over settings this build can't read.
 ### 30. Saved settings never depend on an order the app chose
 
 What a preset or the settings keep names things by what the keyboard or
-music defines (Roland's numbers and byte values, patch addresses, notes)
-or by a value written beside its name, never by a place in a list the app
-ordered. Reordering a menu or adding to it changes no saved preset.
+music defines (Roland's numbers, parameter slots and byte values, patch
+addresses, notes) or by a name of its own, never by a place in a list the
+app ordered, nor by the app's own names for its types. Every value is
+kept, defaults included. So reordering a menu, renaming a type in the
+code or retuning a default changes no saved preset.
+
+By design: the kept format (`schema/v2.rs`) is its own set of types, and
+`schema/current.rs` maps the app's to it in matches without a catch-all,
+so a setting added or renamed in the app stops the build there. A released
+format and the fixtures are never edited: a change is a new format with a
+conversion.
 
 - **Why:** effect types were kept as their place in the app's list, held
   only by a comment: reordering it would have made every saved preset
-  play another effect (11 Dec 2026, D-53).
-- **Enforced by:** `just invariants` (a part setting's `Choices::Named`,
+  play another effect (11 Dec 2026, D-53, D-54).
+- **Enforced by:** the build (`schema/current.rs`'s matches);
+  `formats::every_setting_is_kept_with_its_value_defaults_too`,
+  `a_value_kept_wins_over_a_default_changed_since`,
+  `the_newest_format_on_disk_is_as_snapshotted` (insta);
+  `just invariants`: the fixtures and format 1's tables unchanged since
+  `main`, a released format's snapshot unchanged since its tag; a
+  part setting's `Choices::Named`,
   whose values are places, only under a `Fixed by Roland` or `Fixed by
   music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;
   `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`,

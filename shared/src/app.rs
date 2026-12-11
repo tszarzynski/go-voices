@@ -36,9 +36,7 @@ use crate::{
     mfx::{EffectType, Param},
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Part},
-    settings::{
-        self, LoadSettings, PartSetup, Preset, SaveSettings, Settings, Setup, StoredSettings,
-    },
+    settings::{self, LoadSettings, PartSetup, Preset, SaveSettings, Setup, StoredSettings},
     view::{self, Change, ShowTexts, ViewModel},
 };
 
@@ -394,10 +392,15 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     Midi(#[facet(opaque)] MidiEvent),
-    /// The settings kept at the last launch.
+    /// The settings kept at the last launch, under `schema::KEY`.
     #[serde(skip)]
     #[facet(skip)]
     Loaded(#[facet(opaque)] StoredSettings),
+    /// The settings 1.2.0 and earlier kept, asked for when there were none
+    /// under `schema::KEY`.
+    #[serde(skip)]
+    #[facet(skip)]
+    LoadedLegacy(#[facet(opaque)] StoredSettings),
     /// A keyboard's gap after a message has passed: its next one.
     #[serde(skip)]
     #[facet(skip)]
@@ -988,6 +991,7 @@ impl App for GoVoices {
             Event::Midi(_) | Event::OwnClock(_) => model.cause = undo::take_cause(model),
             Event::Start { .. }
             | Event::Loaded(_)
+            | Event::LoadedLegacy(_)
             | Event::Paced(_)
             | Event::SoundPaced
             | Event::SaveNow
@@ -1021,6 +1025,7 @@ impl App for GoVoices {
             Event::Compare(on) => return compare(model, on),
             Event::Midi(_)
             | Event::Loaded(_)
+            | Event::LoadedLegacy(_)
             | Event::Paced(_)
             | Event::SoundPaced
             | Event::SaveNow
@@ -1043,7 +1048,8 @@ impl GoVoices {
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform } => start(model, platform),
-            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref()),
+            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), false),
+            Event::LoadedLegacy(StoredSettings(json)) => loaded(model, json.as_deref(), true),
             Event::Search(query) => {
                 model.filters.query = query;
                 model.refresh();

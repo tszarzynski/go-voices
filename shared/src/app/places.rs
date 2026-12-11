@@ -93,6 +93,9 @@ pub enum Stored {
     Loading,
     /// Read, or there were none: changes are saved.
     Read,
-    /// Kept, but not in a form this build reads.
+    /// Kept, but not in a form this build reads: kept as they are.
     Unreadable,
+    /// Kept by a newer build, in a format this one doesn't know: never
+    /// saved over (invariant 6), and the app says so.
+    Newer,
 }

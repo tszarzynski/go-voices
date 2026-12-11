@@ -32,6 +32,9 @@ invariants:
     @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant D1: a colour outside the theme's tokens" && false)
     @# 30: a saved part setting's choices are their place only where Roland or music fixes the order (said on the line before)
     @! awk '/Choices::Named/ && prev !~ /Fixed by (Roland|music)/ {print FILENAME ":" FNR ": " $0; bad=1} {prev=$0} END {exit !bad}' shared/src/part.rs || (echo "invariant 30: a saved choice kept as its place in the app's own list" && false)
+    @# 30: kept data is frozen: the fixtures and format 1's tables never change once on main, nor a released format's snapshot (add a new one)
+    @test -z "$(git diff --name-only --diff-filter=MDR main -- shared/tests/fixtures shared/src/schema/v1_tables.json)" || (echo "invariant 30: frozen settings data changed (add a new fixture or format instead):" && git diff --name-only --diff-filter=MDR main -- shared/tests/fixtures shared/src/schema/v1_tables.json && false)
+    @test -z "$(git diff --name-only --diff-filter=MDR "$(git describe --tags --abbrev=0)" -- shared/tests/app/snapshots/app__formats__*)" || (echo "invariant 30: a released format's snapshot changed (add a format instead)" && false)
     @# D2: no system button styles, popovers or system steppers
     @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 

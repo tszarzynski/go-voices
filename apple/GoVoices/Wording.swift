@@ -12,6 +12,9 @@ enum Wording {
     static let guide = "https://tszarzynski.github.io/go-voices/"
     /// The app's name.
     static let appName = "Go:Voices"
+
+    /// The settings kept are a newer Go:Voices's: nothing changed is kept.
+    static let keptByNewer = "These settings were saved by a newer Go:Voices. Changes won't be kept."
     /// The keyboard: its button, its sheet, its menu.
     static let keyboard = "Keyboard"
     /// The sheet for both: the GO:KEYS and the P-6.

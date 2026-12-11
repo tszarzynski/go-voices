@@ -7,8 +7,9 @@ pub use strum::IntoEnumIterator;
 pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
-    EffectsView, Event, GoVoices, GroupView, KitView, LayersStatus, LayersView, Micros, PasteView,
-    Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    EffectsView, Event, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView, Micros,
+    PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab, ViewModel,
+    ZoneView,
     go_keys::{self, Zone},
     kit::KeyControl,
     layer::{self, LayerControl, RoutePart, Section},
@@ -16,7 +17,8 @@ pub use shared::{
     midi::{ConnectMidi, Connection, MidiDevice, MidiDevices, Transport, WatchDevices},
     midi_wire::{Reassembler, WireData},
     part::{Control, Edits, EffectBlock, Scope, Unit},
-    settings::{KitEdit, LoadSettings, PartSetup, Preset, Settings, Setup, StoredSettings},
+    schema,
+    settings::{KitEdit, LoadSettings, PartSetup, SaveSettings, Settings, Setup, StoredSettings},
 };
 
 /// A shell that keeps every open request and records what was sent.
@@ -33,8 +35,10 @@ pub struct Shell {
     /// Everything transmitted, as `sent`, which tests clear: never
     /// cleared, for what a keyboard has been sent since it connected.
     pub log: Vec<(String, Vec<u8>)>,
-    /// The last `SaveSettings`.
+    /// The last `SaveSettings` under `schema::KEY`, read back.
     pub saved: Option<Settings>,
+    /// Everything `SaveSettings` kept, by key, as the shell stores it.
+    pub kept: BTreeMap<String, String>,
     /// The tooltips, from `ShowTexts`.
     pub texts: Option<ShowTexts>,
     /// Timers longer than a pacing gap, waiting for `pass_time`.
@@ -75,6 +79,7 @@ impl Shell {
         let mut shell = Self {
             core: Core::new(),
             load: None,
+            kept: BTreeMap::new(),
             watch: None,
             connects: BTreeMap::new(),
             sent: Vec::new(),
@@ -108,7 +113,7 @@ impl Shell {
     pub fn with_settings(stored: Option<Settings>) -> Self {
         Self::answered(stored.or_else(|| {
             Some(Settings {
-                added: classic_names(),
+                added: classic_ids(),
                 ..Settings::default()
             })
         }))
@@ -123,13 +128,38 @@ impl Shell {
         Self::with_json(stored.map(|s| s.to_json()))
     }
 
-    /// Started with this text as the settings kept, whatever it holds.
+    /// Started with this text as the settings kept, whatever it holds;
+    /// nothing kept by 1.2.0 or earlier.
     pub fn with_json(json: Option<String>) -> Self {
+        Self::with_stored([(schema::KEY, json)])
+    }
+
+    /// Started with 1.2.0's settings, kept where it kept them, and nothing
+    /// kept since.
+    pub fn with_legacy_json(json: &str) -> Self {
+        Self::with_stored([(schema::LEGACY_KEY, Some(json.into()))])
+    }
+
+    /// Started with these texts kept under these keys: each load the core
+    /// asks for answered from them, nothing under any other key.
+    pub fn with_stored<const N: usize>(stored: [(&str, Option<String>); N]) -> Self {
         let mut shell = Self::start();
-        let mut load = shell.load.take().unwrap();
-        let effects = shell.core.resolve(&mut load, StoredSettings(json)).unwrap();
-        shell.handle(effects);
+        for (key, json) in stored {
+            if let Some(json) = json {
+                shell.kept.insert(key.into(), json);
+            }
+        }
+        shell.answer_loads();
         shell
+    }
+
+    /// Answers each settings load the core asks for from what's kept.
+    pub fn answer_loads(&mut self) {
+        while let Some(mut load) = self.load.take() {
+            let json = self.kept.get(&load.operation.key).cloned();
+            let effects = self.core.resolve(&mut load, StoredSettings(json)).unwrap();
+            self.handle(effects);
+        }
     }
 
     /// Starts with no settings kept, and has the GO:KEYS connect.
@@ -172,7 +202,11 @@ impl Shell {
             match effect {
                 Effect::LoadSettings(request) => self.load = Some(request),
                 Effect::SaveSettings(request) => {
-                    self.saved = Settings::from_json(&request.operation.0);
+                    let SaveSettings { key, value } = request.operation;
+                    if key == schema::KEY {
+                        self.saved = Settings::from_json(&value);
+                    }
+                    self.kept.insert(key, value);
                 }
                 Effect::WatchDevices(request) => self.watch = Some(request),
                 Effect::ShowTexts(request) => self.texts = Some(request.operation),
@@ -714,17 +748,32 @@ pub fn octave(shell: &mut Shell) -> String {
     .text
 }
 
-/// The names of the app's own presets: read once, as nearly every shell
+/// The ids of the app's own presets: read once, as nearly every shell
 /// launched asks.
+pub fn classic_ids() -> Vec<String> {
+    classics().iter().map(|(id, _)| id.clone()).collect()
+}
+
+/// The names of the app's own presets.
 pub fn classic_names() -> Vec<String> {
-    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    NAMES
-        .get_or_init(|| {
-            let classics: Vec<Preset> =
+    classics().iter().map(|(_, name)| name.clone()).collect()
+}
+
+fn classics() -> &'static [(String, String)] {
+    static CLASSICS: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    CLASSICS.get_or_init(|| {
+        let file: schema::v2::Classics = serde_json::from_value({
+            let mut value: serde_json::Value =
                 serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
-            classics.into_iter().map(|preset| preset.name).collect()
+            value.as_object_mut().unwrap().remove("format");
+            value
         })
-        .clone()
+        .unwrap();
+        file.presets
+            .into_iter()
+            .map(|classic| (classic.id, classic.name))
+            .collect()
+    })
 }
 
 /// Two parts side by side: a copy of the part edited added, the first

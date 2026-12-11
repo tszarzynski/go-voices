@@ -13,12 +13,10 @@ use crux_core::{
     macros::Operation,
 };
 use facet::Facet;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::Value;
-use serde_with::{DefaultOnError, DeserializeAs, Same, SerializeAs, VecSkipError, serde_as};
+use serde::{Deserialize, Serialize};
 
 use catalogue::Patch;
-use looper::clip::{Note, Notes};
+use looper::clip::Notes;
 
 use crate::{
     app::{CHANNELS, DEFAULT_SOUND, Model, RECENTS},
@@ -30,89 +28,63 @@ use crate::{
     parts::{self, Part},
 };
 
-/// The user's choices. Patches are kept by address (`87.64.4`), which
-/// stays the same when the catalogue changes order.
+/// The user's choices, as the app holds them. Patches by address
+/// (`87.64.4`), which stays the same when the catalogue changes order.
 ///
-/// Kept as JSON ([`Settings::to_json`]) so that they survive the app
-/// changing: a field added later takes its default when older settings
-/// lack it, and a setting the app no longer has is skipped.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(default)]
+/// Not the file: [`crate::schema`] keeps them in a format of its own, so
+/// this type changes freely ([`Settings::to_json`], [`Settings::from_json`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     /// Starred patches.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub favourites: Vec<String>,
     /// Patches picked, most recent first.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub recents: Vec<String>,
     /// The MIDI channel to send on, 1–16.
-    #[serde_as(as = "DefaultOnError")]
     pub channel: u8,
     /// What's playing.
-    #[serde(flatten)]
     pub setup: Setup,
     /// The presets, in the order they were saved.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub presets: Vec<Preset>,
     /// The preset recalled or saved last.
-    #[serde_as(as = "DefaultOnError")]
     pub loaded: Option<u32>,
     /// The app's own presets added so far, by name: each added once.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub added: Vec<String>,
     /// The Drum Kit window keeps the key shown while playing (Follow Keys
     /// off); by default it follows.
-    #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,
     /// How early the looper's loops play, in ms, set by ear for the
     /// Bluetooth. None, the default.
-    #[serde_as(as = "DefaultOnError")]
     pub loop_delay_ms: Option<u8>,
     /// How late the keys' notes reach the looper, in ms, set by ear. None,
     /// the default.
-    #[serde_as(as = "DefaultOnError")]
     pub loop_input_delay_ms: Option<u8>,
     /// The looper's click, on or off; none, off.
-    #[serde_as(as = "DefaultOnError")]
     pub loop_click: Option<bool>,
     /// Whether the Looper is switched on; none, off.
-    #[serde_as(as = "DefaultOnError")]
     pub looper_on: Option<bool>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
-///
-/// Settings from before parts (one sound, a split or a layer of an upper
-/// and a lower half) are read as the parts they were; those from before
-/// [`EFFECT_TYPES`], with each effect type as Roland's number.
-#[derive(Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(from = "RawSetup")]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Setup {
     /// The parts, 1 to 4.
     pub parts: Vec<PartSetup>,
     /// The whole keyboard's changed settings.
     pub system_edits: Vec<Edit>,
     /// The looper's clips and scenes, if any: a preset with them is a song.
-    #[serde(skip_serializing_if = "Song::is_empty")]
     pub song: Song,
 }
 
 /// The looper's session, as kept: what's recorded and how it's laid out,
 /// not what's playing. Empty for a setup without loops.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Song {
     /// Launch quantise in beats (2, 4 or 8); 0 for the usual, a bar.
-    #[serde_as(as = "DefaultOnError")]
     pub quantise: u8,
     /// The scenes' names, scene 1's first; "" for none. Trailing ones
     /// without a name are left out.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub scenes: Vec<String>,
     /// The tracks, part 1's first. Trailing ones as new are left out.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub tracks: Vec<TrackSong>,
 }
 
@@ -125,43 +97,29 @@ impl Song {
 }
 
 /// A track of the looper, as kept.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrackSong {
     /// Whether it's muted.
-    #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
     /// Whether it records its part of the GO:KEYS, not the P-6.
-    #[serde_as(as = "DefaultOnError")]
     pub from_keys: bool,
     /// The length it records, in bars; 0 until Record is pressed again.
-    #[serde_as(as = "DefaultOnError")]
     pub length: u8,
     /// Its clips, scene 1's first. Trailing empty ones are left out.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub clips: Vec<ClipSong>,
 }
 
 /// A clip, as kept: its length and notes; with none, an empty slot.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[serde(default)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClipSong {
     /// Its name, "" for none.
-    #[serde_as(as = "DefaultOnError")]
-    #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
     /// Its length, in bars.
-    #[serde_as(as = "DefaultOnError")]
     pub bars: u8,
     /// Its notes in the order played, kept as [tick from its start (24 a
     /// beat), note, velocity (0 for a note off)]: the clip's own, shared.
-    #[serde_as(as = "DefaultOnError<NoteTriples>")]
     pub notes: Notes,
     /// Whether it's a one-shot: launched, it plays through once.
-    #[serde_as(as = "DefaultOnError")]
-    #[serde(skip_serializing_if = "core::ops::Not::not")]
     pub once: bool,
 }
 
@@ -173,32 +131,6 @@ impl Default for ClipSong {
             notes: Notes::default(),
             once: false,
         }
-    }
-}
-
-/// A clip's notes kept as [tick, note, velocity] each; any that can't be
-/// read are skipped.
-struct NoteTriples;
-
-impl SerializeAs<Notes> for NoteTriples {
-    fn serialize_as<S: Serializer>(notes: &Notes, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(notes.iter().map(|n| (n.tick, n.note, n.velocity)))
-    }
-}
-
-impl<'de> DeserializeAs<'de, Notes> for NoteTriples {
-    fn deserialize_as<D: Deserializer<'de>>(deserializer: D) -> Result<Notes, D::Error> {
-        let triples: Vec<(u32, u8, u8)> = VecSkipError::<Same>::deserialize_as(deserializer)?;
-        Ok(Arc::new(
-            triples
-                .into_iter()
-                .map(|(tick, note, velocity)| Note {
-                    tick,
-                    note,
-                    velocity,
-                })
-                .collect(),
-        ))
     }
 }
 
@@ -220,33 +152,23 @@ impl Setup {
 }
 
 /// One part: its sound, keys, and changes.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[serde(default)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartSetup {
     /// Its sound.
-    #[serde_as(as = "DefaultOnError")]
     pub sound: Option<String>,
     /// Its lowest key (0: every key down).
-    #[serde_as(as = "DefaultOnError")]
     pub low: u8,
     /// Its highest key (127: every key up).
-    #[serde(deserialize_with = "or_high")]
     pub high: u8,
     /// Its changed settings.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub edits: Vec<Edit>,
     /// Its sound's changed layers.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub layers: Vec<LayerEdit>,
     /// Its kit's changed keys, when its sound is a kit.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub kit: Vec<KitEdit>,
     /// It's muted: silent on the keyboard, its level kept.
-    #[serde_as(as = "DefaultOnError")]
     pub muted: bool,
     /// It's played only from MIDI, not the keys.
-    #[serde_as(as = "DefaultOnError")]
     pub midi_only: bool,
 }
 
@@ -265,133 +187,8 @@ impl Default for PartSetup {
     }
 }
 
-/// How a kept setup gives an effect's type: by Roland's number. Setups
-/// without it gave the type's place in the app's list (`mfx::number_at_old_place`).
-pub const EFFECT_TYPES: &str = "roland";
-
-/// A setup as kept: its fields, and how it gives effect types.
-#[derive(Serialize)]
-struct KeptSetup<'a> {
-    parts: &'a [PartSetup],
-    system_edits: &'a [Edit],
-    #[serde(skip_serializing_if = "Song::is_empty")]
-    song: &'a Song,
-    effect_types: &'static str,
-}
-
-impl Serialize for Setup {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        KeptSetup {
-            parts: &self.parts,
-            system_edits: &self.system_edits,
-            song: &self.song,
-            effect_types: EFFECT_TYPES,
-        }
-        .serialize(serializer)
-    }
-}
-
-/// Each effect type in `edits`, kept as its place in the app's first list,
-/// as Roland's number; one that names no type is dropped.
-fn effect_types_by_number(edits: &mut Vec<Edit>) {
-    edits.retain_mut(|edit| {
-        if !matches!(edit.control, part::Control::EffectType(_)) {
-            return true;
-        }
-        crate::mfx::number_at_old_place(edit.value)
-            .map(|number| edit.value = number)
-            .is_some()
-    });
-}
-
-/// A setup as read: parts, or the halves of older settings.
-#[serde_as]
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawSetup {
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    parts: Vec<PartSetup>,
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    system_edits: Vec<Edit>,
-    /// Before parts: `Single`, `Split` or `Layer`.
-    #[serde_as(as = "DefaultOnError")]
-    mode: String,
-    #[serde_as(as = "DefaultOnError")]
-    upper: Option<String>,
-    #[serde_as(as = "DefaultOnError")]
-    lower: Option<String>,
-    #[serde_as(as = "DefaultOnError")]
-    split: Option<u8>,
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    upper_edits: Vec<Edit>,
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    lower_edits: Vec<Edit>,
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    upper_layers: Vec<LayerEdit>,
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    lower_layers: Vec<LayerEdit>,
-    #[serde_as(as = "DefaultOnError")]
-    song: Song,
-    /// [`EFFECT_TYPES`], or empty in settings from before it.
-    #[serde_as(as = "DefaultOnError")]
-    effect_types: String,
-}
-
-impl From<RawSetup> for Setup {
-    fn from(mut raw: RawSetup) -> Self {
-        if raw.effect_types != EFFECT_TYPES {
-            for edits in raw.parts.iter_mut().map(|part| &mut part.edits).chain([
-                &mut raw.system_edits,
-                &mut raw.upper_edits,
-                &mut raw.lower_edits,
-            ]) {
-                effect_types_by_number(edits);
-            }
-        }
-        let halves = !raw.mode.is_empty() || raw.upper.is_some();
-        let parts = if raw.parts.is_empty() && halves {
-            // The upper half was part 1, the lower part 2.
-            let mut upper = PartSetup {
-                sound: raw.upper,
-                edits: raw.upper_edits,
-                layers: raw.upper_layers,
-                ..PartSetup::default()
-            };
-            let mut lower = PartSetup {
-                sound: raw.lower,
-                edits: raw.lower_edits,
-                layers: raw.lower_layers,
-                ..PartSetup::default()
-            };
-            match raw.mode.as_str() {
-                "Split" => {
-                    // The upper half's lowest key: any but the keyboard's
-                    // lowest.
-                    let split = raw
-                        .split
-                        .filter(|split| (go_keys::FIRST + 1..=go_keys::LAST).contains(split))
-                        .unwrap_or(parts::SPLIT);
-                    upper.low = split;
-                    lower.high = split - 1;
-                    Vec::from([upper, lower])
-                }
-                "Layer" => Vec::from([upper, lower]),
-                _ => Vec::from([upper]),
-            }
-        } else {
-            // Parts, or nothing kept yet: one part, every key.
-            raw.parts
-        };
-        Self {
-            parts,
-            system_edits: raw.system_edits,
-            song: raw.song,
-        }
-    }
-}
-
 /// One changed byte of a kit.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KitEdit {
     /// The common settings (0) or a key's (its MIDI note, 21–108).
     pub block: u8,
@@ -414,7 +211,7 @@ impl KitEdit {
 }
 
 /// One changed byte of a sound's layers.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayerEdit {
     /// The tone mix table (0), a tone (1–4) or the common settings (5).
     pub block: u8,
@@ -457,32 +254,31 @@ impl From<LayerEdit> for (Place, (u8, u8)) {
 }
 
 /// A setup kept under a name, to bring back with one tap.
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Preset {
     /// For the preset events. Never reused while it's kept.
-    #[serde_as(as = "DefaultOnError")]
     pub id: u32,
     /// What the user called it.
-    #[serde_as(as = "DefaultOnError")]
     pub name: String,
     /// What it plays.
-    #[serde(flatten)]
     pub setup: Setup,
 }
 
 impl Settings {
-    /// As kept.
+    /// As kept, in the newest format ([`crate::schema`]).
     #[must_use]
     pub fn to_json(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
+        crate::schema::save(self)
     }
 
-    /// Read from what was kept, or `None` if it isn't settings at all.
+    /// Read from what was kept, in any format this build knows; `None` if
+    /// it isn't settings, or is a newer build's.
     #[must_use]
     pub fn from_json(json: &str) -> Option<Self> {
-        serde_json::from_str(json).ok()
+        match crate::schema::read(json) {
+            crate::schema::Read::Settings { settings, .. } => Some(*settings),
+            crate::schema::Read::Newer | crate::schema::Read::Unreadable => None,
+        }
     }
 }
 
@@ -746,38 +542,44 @@ fn key(patch: &Patch) -> String {
     format!("{}.{}.{}", patch.msb, patch.lsb, patch.pc)
 }
 
-/// A part's highest key, or every key up if it can't be read.
-fn or_high<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u8, D::Error> {
-    let value = Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(value).unwrap_or(127))
-}
-
-/// The answer to [`LoadSettings`]: what [`SaveSettings`] kept, nothing on
-/// the first launch.
+/// The answer to [`LoadSettings`]: what [`SaveSettings`] kept under its
+/// key, nothing if nothing was.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct StoredSettings(pub Option<String>);
 
-/// Read what [`SaveSettings`] kept last.
+/// Read what [`SaveSettings`] kept last under `key`.
 #[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[operation(request, output = StoredSettings)]
-pub struct LoadSettings;
+pub struct LoadSettings {
+    /// Where they're kept: the core names it ([`crate::schema::KEY`]).
+    pub key: String,
+}
 
-/// Keep these settings (JSON, see [`Settings`]), replacing the last ones.
+/// Keep `value` (settings as JSON, see [`crate::schema`]) under `key`,
+/// replacing what was there.
 #[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[operation(notify)]
-pub struct SaveSettings(pub String);
+pub struct SaveSettings {
+    /// Where.
+    pub key: String,
+    /// What.
+    pub value: String,
+}
 
-/// Asks for [`LoadSettings`].
+/// Asks for [`LoadSettings`] under `key`.
 #[must_use]
-pub fn load<Effect, Event>() -> RequestBuilder<Effect, Event, impl Future<Output = StoredSettings>>
+pub fn load<Effect, Event>(
+    key: &str,
+) -> RequestBuilder<Effect, Event, impl Future<Output = StoredSettings>>
 where
     Effect: From<Request<LoadSettings>> + Send + 'static,
     Event: Send + 'static,
 {
-    Command::request_from_shell(LoadSettings)
+    Command::request_from_shell(LoadSettings { key: key.into() })
 }
 
-/// Sends [`SaveSettings`].
+/// Sends [`SaveSettings`]: the settings, in the newest format, under
+/// [`crate::schema::KEY`].
 #[must_use]
 pub fn save<Effect, Event>(
     settings: &Settings,
@@ -786,7 +588,23 @@ where
     Effect: From<Request<SaveSettings>> + Send + 'static,
     Event: Send + 'static,
 {
-    Command::notify_shell(SaveSettings(settings.to_json()))
+    keep(crate::schema::KEY, settings.to_json())
+}
+
+/// Sends [`SaveSettings`]: `value` under `key`.
+#[must_use]
+pub fn keep<Effect, Event>(
+    key: &str,
+    value: String,
+) -> NotificationBuilder<Effect, Event, impl Future<Output = ()> + use<Effect, Event>>
+where
+    Effect: From<Request<SaveSettings>> + Send + 'static,
+    Event: Send + 'static,
+{
+    Command::notify_shell(SaveSettings {
+        key: key.into(),
+        value,
+    })
 }
 
 #[cfg(test)]

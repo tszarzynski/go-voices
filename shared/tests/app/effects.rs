@@ -1100,7 +1100,11 @@ fn the_settings_keep_an_effect_type_as_roland_s_number() {
     let saved = shell.saved.clone().unwrap();
     // LOFI-COMPRESS, whatever its place in the app's menu or list.
     assert_eq!(kept_type(&saved.setup), Some(57));
-    assert!(saved.to_json().contains(r#""effect_types":"roland""#));
+    assert!(
+        shell.kept[schema::KEY]
+            .contains(r#"{"setting":{"effect-type":{"unit":"effect-1"}},"value":57}"#),
+        "kept by Roland's number"
+    );
     let mut relaunched = Shell::with_settings(Some(saved));
     assert_eq!(
         card(&mut relaunched, Unit::One).controls[0].text,

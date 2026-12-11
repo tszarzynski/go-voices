@@ -307,7 +307,8 @@ struct StarButton: View {
 /// An error, on a wine pad, with a button to dismiss it.
 struct StatusLine: View {
     let status: String
-    let dismiss: () -> Void
+    /// None for one that stays while it's true.
+    var dismiss: (() -> Void)?
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
@@ -317,13 +318,15 @@ struct StatusLine: View {
             Text(status).goKeys(.row, color: Pad.wine.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: GoKeys.tight)
-            Button(action: dismiss) {
-                Image(systemName: Symbol.close)
-                    .icon(.mark)
-                    .foregroundStyle(Pad.wine.dim)
+            if let dismiss {
+                Button(action: dismiss) {
+                    Image(systemName: Symbol.close)
+                        .icon(.mark)
+                        .foregroundStyle(Pad.wine.dim)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
         }
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.gap)

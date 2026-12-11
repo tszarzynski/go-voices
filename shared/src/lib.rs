@@ -32,6 +32,7 @@ pub mod mfx;
 pub mod part;
 mod parts;
 mod roland;
+pub mod schema;
 pub mod settings;
 mod view;
 pub mod words;
@@ -53,7 +54,7 @@ pub use view::{
     BankNode, BlockText, BlockView, BluetoothView, Change, ChangedView, ChangesView, ChoiceView,
     CompareView, ConnectionView, ControlKind, ControlView, CurrentView, DeviceState, DeviceView,
     EditorView, EditorWindowView, EffectBlockView, EffectPartView, EffectsView, FollowView,
-    GroupView, KeyPadView, KeyWaveView, KeysView, KitView, KitWindowView, LayerCardView,
+    GroupView, Kept, KeyPadView, KeyWaveView, KeysView, KitView, KitWindowView, LayerCardView,
     LayersStatus, LayersView, LayersWindowView, LayoutView, LoadedView, NoteTick, PartName,
     PasteView, PlaceView, PointView, PresetView, RouteTargetView, RouteView, RowView, SectionView,
     Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView, WaveRowView, WaveView,

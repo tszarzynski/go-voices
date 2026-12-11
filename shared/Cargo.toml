@@ -29,3 +29,4 @@ serde_json.workspace = true
 
 [dev-dependencies]
 crux_core = { workspace = true, features = ["testing"] }
+insta.workspace = true
