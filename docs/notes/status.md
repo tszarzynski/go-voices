@@ -95,8 +95,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
      the says-why hook and CI step; the review and spec questions.
      Claude Code refuses to skip the git hooks (a `PreToolUse` hook in
-     `.claude/settings.json`, on `main`); GitHub takes nothing into `main`
-     before CI passes (ruleset "main: checks pass first"). The checks'
+     `.claude/settings.json`, on `main`). GitHub's rule that CI pass
+     before `main` was removed (12 Dec 2026, "a bit of a pain"). The checks'
      cost reviewed 12 Dec 2026 (D-57): the classics' sent snapshot gone,
      a released format's snapshot no longer frozen; each release keeps a
      file it wrote as a fixture instead.
