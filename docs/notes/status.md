@@ -95,15 +95,21 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
      the says-why hook and CI step; the review and spec questions.
      Claude Code refuses to skip the git hooks (a `PreToolUse` hook in
-     `.claude/settings.json`, uncommitted in the main checkout with the
-     user's own edits there). CI required for `main` on GitHub: the user's
-     call, skipped for now.
+     `.claude/settings.json`, on `main`); GitHub takes nothing into `main`
+     before CI passes (ruleset "main: checks pass first"). The checks'
+     cost reviewed 12 Dec 2026 (D-57): the classics' sent snapshot gone,
+     a released format's snapshot no longer frozen; each release keeps a
+     file it wrote as a fixture instead.
   6. The user's own settings (backed up in
      `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
      preset by preset on 1.2.0's code and this branch's: all 68 and the
      launch send the same bytes.
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
+  - Next, after this merges: the nine effect types not yet offered (Bit
+    crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
+    mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
+    an older build opens such settings read-only, not dropping them.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged

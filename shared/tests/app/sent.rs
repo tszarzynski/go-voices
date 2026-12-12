@@ -53,11 +53,6 @@ fn settings_1_2_0_send_as_snapshotted() {
 }
 
 #[test]
-fn the_classic_presets_send_as_snapshotted() {
-    insta::assert_snapshot!(recalled(Shell::first_launch()));
-}
-
-#[test]
 fn layer_and_kit_bytes_kept_by_1_2_0_send_as_snapshotted() {
     insta::assert_snapshot!(recalled(Shell::with_legacy_json(LAYERS_AND_KITS_1_2_0)));
 }

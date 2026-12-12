@@ -25,6 +25,10 @@ Claude Code ask before `git push` and `git tag`.
    Then `just mutants` (about 40 minutes): each change it lists in
    `target/mutants/mutants.out/missed.txt` gets a test, or is one known not
    to change behaviour (`docs/notes/status.md`, "Mutation testing").
+   Keep a file this release writes: the formats snapshot's JSON as
+   `shared/tests/fixtures/settings-format-N-from-X.Y.Z.json`, with a test
+   in `formats.rs` that loads it and finds every value (as the 1.2.0 ones
+   do). `just invariants` refuses a tag without one.
 5. **Show the user** the notes and the commits since the last tag; wait for
    their word.
 6. **Push and tag:** `git push origin main`, then `git tag vX.Y.Z` and

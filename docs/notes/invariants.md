@@ -131,13 +131,13 @@ conversion.
   `formats::every_setting_is_kept_with_its_value_defaults_too`,
   `a_value_kept_wins_over_a_default_changed_since`,
   `the_newest_format_on_disk_is_as_snapshotted` (insta); what the keyboard
-  is sent for 1.2.0's settings and the classics, at launch and each preset
+  is sent for 1.2.0's settings, at launch and each preset
   recalled: `sent::*_send_as_snapshotted` (insta, made from 1.2.0's code);
-  a commit changing the format, fixtures, classics or either snapshot says
+  a commit changing the format, fixtures or either snapshot says
   why (`Saved-data:`, `Sounds-changed:`: the commit-msg hook and CI,
   `tools/checks/says-why.sh`);
   `just invariants`: the fixtures and format 1's tables unchanged since
-  `main`, a released format's snapshot unchanged since its tag; a
+  `main`, a file from each release since format 2 kept as a fixture; a
   part setting's `Choices::Named`,
   whose values are places, only under a `Fixed by Roland` or `Fixed by
   music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;

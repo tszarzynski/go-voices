@@ -1,8 +1,8 @@
 #!/bin/sh
 # A commit that changes saved data, or what the keyboard is sent for it,
 # says why in its message (invariant 30, D-57):
-#   Saved-data: <why>      the settings' format, its fixtures, the built-in
-#                          presets, or the snapshot of what's kept
+#   Saved-data: <why>      the settings' format, its fixtures, or the
+#                          snapshot of what's kept
 #   Sounds-changed: <why>  the snapshot of what's sent for kept settings
 #
 #   says-why.sh MESSAGE_FILE        the commit being made (commit-msg hook)
@@ -12,7 +12,7 @@ set -e
 
 # The trailer a commit changing these files needs, if any.
 needs() {
-    saved=$(echo "$1" | grep -E '^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__formats__.*\.snap$)' || true)
+    saved=$(echo "$1" | grep -E '^(shared/src/schema/|shared/tests/fixtures/|shared/tests/app/snapshots/app__formats__.*\.snap$)' || true)
     sent=$(echo "$1" | grep -E '^shared/tests/app/snapshots/app__sent__.*\.snap$' || true)
     [ -n "$saved" ] && echo "Saved-data"
     [ -n "$sent" ] && echo "Sounds-changed"
@@ -33,7 +33,7 @@ check() { # files message name
         echo "$3 changes what's saved or sent, without saying why. Add to its message:"
         for trailer in $missing; do echo "  $trailer: <why, and what it does to settings already kept>"; done
         echo "Because of:"
-        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/data/classics\.json$|shared/tests/app/snapshots/app__(formats|sent)__.*\.snap$)" | sed 's/^/  /'
+        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/tests/app/snapshots/app__(formats|sent)__.*\.snap$)" | sed 's/^/  /'
         return 1
     fi
 }

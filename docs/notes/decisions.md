@@ -133,6 +133,11 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   before each release: a change no test notices is a missing check, added
   before the tag. The agent's habits (the review's change-safety
   questions, a spec's "Saved data" line) are the third line, not the first.
+  Each check earns its cost (review of 12 Dec 2026): no snapshot of the
+  classics (editing one never changes copies already kept; each is
+  checked to play as written); a released format's snapshot isn't frozen
+  (a new setting changes it), each release keeps a file it wrote as a
+  fixture instead, which `just invariants` asks for.
 
 ## Undo (10 December 2026)
 
