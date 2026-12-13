@@ -79,3 +79,7 @@ Notes: `docs/releases/v1.2.0.md`.
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
   and Undo for clips and tracks.
+- **Song presets** for the Looper, added the first time it's switched on:
+  a Detroit techno groove, a 90s house groove and a drum and bass roller,
+  each with its sounds and clips set out in scenes from intro to
+  breakdown.

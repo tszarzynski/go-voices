@@ -224,14 +224,16 @@ def built(tone, key, recipe, named):
 
 
 def layout(value, depth=0):
-    """As the file is laid out: indented by one, each kept value and kit
-    byte on a line of its own."""
+    """As the file is laid out: indented by one, each kept value, kit byte
+    and looper note on a line of its own."""
     pad, inner = " " * depth, " " * (depth + 1)
     if isinstance(value, dict) and ("setting" in value or "block" in value):
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, dict) and value:
         items = [f"{inner}{json.dumps(k)}: {layout(v, depth + 1)}" for k, v in value.items()]
         return "{\n" + ",\n".join(items) + "\n" + pad + "}"
+    if isinstance(value, list) and value and all(isinstance(v, int) for v in value):
+        return json.dumps(value)  # a looper note: [tick, note, velocity]
     if isinstance(value, list) and value:
         items = [inner + layout(v, depth + 1) for v in value]
         return "[\n" + ",\n".join(items) + "\n" + pad + "]"

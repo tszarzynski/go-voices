@@ -738,9 +738,10 @@ fn seen(model: &Model) -> Seen {
     }
 }
 
-/// The Looper switched on or off. On, a P-6 plugged in leads. Off, it's put
-/// away: the app's clock stops, every clip stops now, no track's armed (the
-/// keys play every part as plugged), and a P-6 is let go, as if unplugged.
+/// The Looper switched on or off. On, a P-6 plugged in leads, and the app's
+/// own songs not added yet are (D-58). Off, it's put away: the app's clock
+/// stops, every clip stops now, no track's armed (the keys play every part
+/// as plugged), and a P-6 is let go, as if unplugged.
 pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
     if model.looper_on == on {
         return Command::done();
@@ -748,6 +749,10 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
     let zones = parts::zones(model);
     model.looper_on = on;
     let led = if on {
+        let before = model.presets.len();
+        crate::classics::add(model);
+        let songs = model.presets[before..].to_vec();
+        model.history.add_presets(&songs);
         let p6 = model
             .midi
             .connected()

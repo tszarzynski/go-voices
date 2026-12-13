@@ -28,7 +28,10 @@ fn a_first_launch_comes_with_them_the_person_s_picks_first() {
 #[test]
 fn each_plays_as_written_nothing_dropped() {
     let mut shell = Shell::first_launch();
+    // The songs too, added once the Looper's on: their clips as written.
+    shell.send(Event::SwitchLooper(true));
     let presets = shell.saved.clone().unwrap().presets;
+    assert_eq!(presets.len(), classic_names().len() + song_names().len());
     for preset in presets {
         shell.send(Event::RecallPreset(preset.id));
         let playing = shell.saved.clone().unwrap().setup;
@@ -114,4 +117,100 @@ fn one_from_an_older_build_deleted_stays_deleted() {
         .as_ref()
         .map_or_else(|| names(&relaunched), |_| names(&again));
     assert!(!names.contains(&"Hoover".into()));
+}
+
+#[test]
+fn the_songs_come_once_the_looper_is_on_after_the_rest_once() {
+    let mut shell = Shell::first_launch();
+    assert_eq!(song_names().len(), 3);
+    assert_eq!(names(&shell), classic_names(), "none while it's off");
+    shell.send(Event::SwitchLooper(true));
+    let all: Vec<String> = classic_names().into_iter().chain(song_names()).collect();
+    assert_eq!(names(&shell), all);
+    let saved = shell.saved.clone().unwrap();
+    assert!(
+        saved
+            .presets
+            .iter()
+            .filter(|preset| song_names().contains(&preset.name))
+            .all(|song| !song.setup.song.tracks.is_empty()),
+        "each with its clips"
+    );
+    // Off and on again, or relaunched with it on: no second copies.
+    shell.send(Event::SwitchLooper(false));
+    shell.send(Event::SwitchLooper(true));
+    assert_eq!(names(&shell), all);
+    let relaunched = Shell::with_settings(shell.saved.clone());
+    assert_eq!(
+        relaunched
+            .saved
+            .as_ref()
+            .map_or_else(|| names(&shell), |_| names(&relaunched)),
+        all
+    );
+}
+
+#[test]
+fn a_song_deleted_stays_deleted() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    let song = song_names()[0].clone();
+    let id = shell
+        .saved
+        .as_ref()
+        .unwrap()
+        .presets
+        .iter()
+        .find(|p| p.name == song)
+        .unwrap()
+        .id;
+    shell.send(Event::DeletePreset(id));
+    shell.send(Event::SwitchLooper(false));
+    shell.send(Event::SwitchLooper(true));
+    assert!(!names(&shell).contains(&song));
+}
+
+#[test]
+fn a_launch_with_the_looper_already_on_adds_the_songs() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    // As a build before the songs kept it: the Looper on, the rest added.
+    let mut before = shell.saved.clone().unwrap();
+    before
+        .presets
+        .retain(|preset| !song_names().contains(&preset.name));
+    before
+        .added
+        .retain(|id| !id.ends_with("-song") && id != "amen-roller");
+    let relaunched = Shell::with_settings(Some(before));
+    let names = names(&relaunched);
+    assert!(
+        song_names().iter().all(|song| names.contains(song)),
+        "{names:?}"
+    );
+}
+
+#[test]
+fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 70,
+    });
+    shell.send(Event::SwitchLooper(true));
+    assert_eq!(
+        shell.view().undo.as_deref(),
+        Some("Change Level"),
+        "the level still the last step"
+    );
+    shell.send(Event::Undo);
+    let names = names(&shell);
+    assert!(
+        song_names().iter().all(|song| names.contains(song)),
+        "{names:?}"
+    );
+    let mut ids: Vec<u32> = shell.saved.unwrap().presets.iter().map(|p| p.id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), names.len(), "each its own id");
 }

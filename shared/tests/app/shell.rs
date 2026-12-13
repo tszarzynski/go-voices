@@ -752,16 +752,32 @@ pub fn octave(shell: &mut Shell) -> String {
 /// The ids of the app's own presets: read once, as nearly every shell
 /// launched asks.
 pub fn classic_ids() -> Vec<String> {
-    classics().iter().map(|(id, _)| id.clone()).collect()
+    classics().iter().map(|(id, ..)| id.clone()).collect()
 }
 
-/// The names of the app's own presets.
+/// The names of the app's own presets without loops: those every launch
+/// adds.
 pub fn classic_names() -> Vec<String> {
-    classics().iter().map(|(_, name)| name.clone()).collect()
+    classics()
+        .iter()
+        .filter(|(.., song)| !song)
+        .map(|(_, name, _)| name.clone())
+        .collect()
 }
 
-fn classics() -> &'static [(String, String)] {
-    static CLASSICS: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+/// The names of the app's own presets with loops (songs): added once the
+/// Looper is on.
+pub fn song_names() -> Vec<String> {
+    classics()
+        .iter()
+        .filter(|(.., song)| *song)
+        .map(|(_, name, _)| name.clone())
+        .collect()
+}
+
+/// Each one's id, name and whether it's a song.
+fn classics() -> &'static [(String, String, bool)] {
+    static CLASSICS: std::sync::OnceLock<Vec<(String, String, bool)>> = std::sync::OnceLock::new();
     CLASSICS.get_or_init(|| {
         let file: schema::v2::Classics = serde_json::from_value({
             let mut value: serde_json::Value =
@@ -772,7 +788,10 @@ fn classics() -> &'static [(String, String)] {
         .unwrap();
         file.presets
             .into_iter()
-            .map(|classic| (classic.id, classic.name))
+            .map(|classic| {
+                let song = !classic.setup.song.is_empty();
+                (classic.id, classic.name, song)
+            })
             .collect()
     })
 }

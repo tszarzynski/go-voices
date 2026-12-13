@@ -37,12 +37,22 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
       starts (it rewrites its parts' sounds).
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step,
       however long apart. Keep, or a step per pause (time window)?
+- [ ] **Song presets before `main` (D-58):** their hook lines (Good Life's
+      bass, Gypsy Woman's organ) are as the sources give them. Ship them
+      so, or rewrite them in the same style, and their names with them?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
+
+- [ ] Song presets (D-58), the Looper on, no P-6: each recalled, Play,
+      scenes launched one by one. The drums play the kit on part 1 (see the
+      next item); the bass, chords and pad sound where written; tempo as
+      set (121, 120, 172); dense hats at 172 keep time. Then tuned by ear:
+      levels, the Good Life bass's octave and pitches (read from Ableton's
+      lanes), swing.
 
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app

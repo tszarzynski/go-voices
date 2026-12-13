@@ -355,7 +355,9 @@ fn a_setup_without_loops_keeps_no_song() {
     let mut shell = rig();
     shell.send(Event::Loop(LoopEvent::SetQuantise(4)));
     let json = shell.saved.clone().unwrap().to_json();
-    assert!(!json.contains("\"song\""), "{json}");
+    // What plays; the app's own songs among the presets keep theirs.
+    let setup = &serde_json::from_str::<serde_json::Value>(&json).unwrap()["setup"];
+    assert!(setup.get("song").is_none(), "{setup}");
 }
 
 #[test]

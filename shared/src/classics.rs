@@ -26,13 +26,15 @@ fn all() -> Vec<(String, Preset)> {
 
 /// Adds those not added before, after the person's own: each once (by its
 /// id, so renaming one doesn't add it again), so one deleted stays deleted.
-/// Nor one by a name already there: recorded instead. Whether any was
-/// added, or recorded.
+/// Nor one by a name already there: recorded instead. A song (one with
+/// loops) only while the Looper's on: until then it's neither added nor
+/// recorded (D-58). Whether any was added, or recorded.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let mut new = Vec::new();
     for (id, classic) in all() {
-        if model.added.contains(&id) {
+        let song = !classic.setup.song.tracks.is_empty();
+        if model.added.contains(&id) || song && !model.looper_on {
             continue;
         }
         model.added.push(id);
@@ -47,7 +49,11 @@ pub fn add(model: &mut Model) -> bool {
         }
     }
     for mut classic in new {
-        classic.id = model.presets.iter().map(|p| p.id + 1).max().unwrap_or(1);
+        // Above any a step to undo keeps too.
+        let most = model.presets.iter().map(|p| p.id).max();
+        classic.id = most
+            .max(model.history.most_preset_id())
+            .map_or(1, |id| id + 1);
         model.presets_mut().push(classic);
     }
     model.added.len() != recorded
@@ -69,6 +75,29 @@ mod tests {
                 .iter()
                 .all(|(_, classic)| !classic.setup.parts.is_empty())
         );
+    }
+
+    #[test]
+    fn each_song_s_tracks_have_parts_and_notes() {
+        let songs: Vec<Preset> = all()
+            .into_iter()
+            .map(|(_, classic)| classic)
+            .filter(|classic| !classic.setup.song.tracks.is_empty())
+            .collect();
+        assert_eq!(songs.len(), 3);
+        for song in songs {
+            let tracks = &song.setup.song.tracks;
+            // A clip on a part the app doesn't play is silent (invariant 4).
+            assert!(tracks.len() <= song.setup.parts.len(), "{}", song.name);
+            assert!(
+                tracks
+                    .iter()
+                    .flat_map(|track| &track.clips)
+                    .all(|clip| clip.notes.is_empty() || clip.notes.len() % 2 == 0),
+                "{}: every note let go",
+                song.name
+            );
+        }
     }
 
     #[test]

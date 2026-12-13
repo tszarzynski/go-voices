@@ -124,6 +124,27 @@ impl History {
         };
     }
 
+    /// Presets added to what's kept now and at every step, as the app's own
+    /// songs are once the Looper's on (D-58): a step of their own, they'd
+    /// be undone, and lost, as already added.
+    pub fn add_presets(&mut self, added: &[Preset]) {
+        let steps = self.undo.iter_mut().chain(self.redo.iter_mut());
+        for kept in self.now.iter_mut().chain(steps.map(|step| &mut step.kept)) {
+            Arc::make_mut(&mut kept.presets).extend_from_slice(added);
+        }
+    }
+
+    /// The highest preset id kept at any step: a new one goes above it, so
+    /// none put back shares its id.
+    pub fn most_preset_id(&self) -> Option<u32> {
+        let steps = self.undo.iter().chain(self.redo.iter());
+        self.now
+            .iter()
+            .chain(steps.map(|step| &step.kept))
+            .flat_map(|kept| kept.presets.iter().map(|preset| preset.id))
+            .max()
+    }
+
     /// What's kept is now `kept`, by `cause`: a step to undo, if anything
     /// changed. Merged into the last if it's more of the same; a run that
     /// comes back to where it started leaves no step.
