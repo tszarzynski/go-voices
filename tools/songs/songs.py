@@ -142,9 +142,19 @@ def good_life(presets):
             (17, [G]), (19, [G]), (22, [Cs]), (25, [Cs]), (27, [Cs]), (28, [Fs]), (30, [Fs])]
     minor = lambda root: [root, root + 3, root + 7]  # noqa: E731
     roots = [59, 54, 57, 52]  # B3, F#3, A3, E3
-    stab_rhythm = [(0, 2, 110), (3, 1, 95), (6, 2, 100), (10, 1, 95), (12, 2, 105)]
-    stab = [(bar, step, minor(root), length, velocity)
-            for bar, root in enumerate(roots) for step, length, velocity in stab_rhythm]
+    # The stab's rhythm isn't written down anywhere found: three to pick
+    # between by ear, each in a scene of its own ("Full" plays A).
+    # (step, which chord: 0 this bar's, 1 the next's, length, velocity)
+    rhythms = {
+        "A": [(0, 0, 2, 110), (3, 0, 1, 95), (6, 0, 2, 100), (10, 0, 1, 95), (12, 0, 2, 105)],
+        "B": [(2, 0, 1, 105), (6, 0, 1, 95), (10, 0, 1, 105), (14, 0, 1, 95)],
+        "C": [(0, 0, 3, 110), (6, 0, 1, 95), (8, 0, 2, 100), (14, 1, 2, 110)],
+    }
+    stabs = {
+        name: [(bar, step, minor(roots[(bar + which) % 4]), length, velocity)
+               for bar in range(4) for step, which, length, velocity in rhythm]
+        for name, rhythm in rhythms.items()
+    }
     pads = [[62, 66, 71], [61, 66, 69], [60, 64, 69], [59, 64, 67]]  # Bm, F#m, Am, Em
     strings = [(bar, 0, notes, 16, 70) for bar, notes in enumerate(pads)]
     kick, clap, snare, closed, opened = 36, 39, 38, 42, 46
@@ -171,17 +181,21 @@ def good_life(presets):
             "keyboard": keyboard(presets, "good-life-stab-a", 121),
             "song": {
                 "quantise": 0,
-                "scenes": ["Intro", "Bass", "Stab", "Full", "Breakdown", "Back in"],
+                "scenes": ["Intro", "Bass", "Stab", "Full", "Breakdown", "Back in",
+                           "Full, stab B", "Full, stab C"],
                 "tracks": [
                     {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [intro, beat, beat, beat, EMPTY, lift]},
+                     "clips": [intro, beat, beat, beat, EMPTY, lift, beat, beat]},
                     {"muted": False, "from_keys": False, "length": 0,
                      "clips": [EMPTY, clip("Bass", 2, [(s, n, 1, 105) for s, n in bass], length_ticks=5),
-                               "same", "same", EMPTY, "same"]},
+                               "same", "same", EMPTY, "same", "same", "same"]},
                     {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [EMPTY, EMPTY, clip("Stab", 4, chords(stab)), "same", "same", "same"]},
+                     "clips": [EMPTY, EMPTY, clip("Stab A", 4, chords(stabs["A"])), "same", "same", "same",
+                               clip("Stab B", 4, chords(stabs["B"])),
+                               clip("Stab C", 4, chords(stabs["C"]))]},
                     {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [EMPTY, EMPTY, EMPTY, clip("Strings", 4, chords(strings)), "same", "same"]},
+                     "clips": [EMPTY, EMPTY, EMPTY, clip("Strings", 4, chords(strings)), "same", "same",
+                               "same", "same"]},
                 ],
             },
         },
