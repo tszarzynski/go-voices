@@ -81,7 +81,10 @@ fn settings_1_2_0_kept_play_the_same() {
     let effect_2 = serde_json::json!({"effect-type": {"unit": "effect-2"}});
     assert_eq!(value_of(gig, &effect_2), Some(36), "DISTORTION");
     // The app's own presets recorded added by id, not name.
-    assert_eq!(now["added"].as_array().unwrap().len(), 48);
+    assert_eq!(
+        now["added"].as_array().unwrap().len(),
+        classic_names().len()
+    );
     assert!(
         now["added"]
             .as_array()
@@ -221,10 +224,13 @@ fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
         unnamed["id"] = 0.into();
         presets.push(unnamed);
     }));
+    // The app's own presets added since the fixture was kept aside.
+    let classics = classic_names();
     let ids: Vec<_> = now["presets"]
         .as_array()
         .unwrap()
         .iter()
+        .filter(|p| !classics.iter().any(|name| p["name"] == name.as_str()))
         .map(|p| p["id"].as_i64().unwrap())
         .collect();
     assert_eq!(ids.len(), 3);
