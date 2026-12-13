@@ -48,7 +48,8 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
 One ~20 s step per message; see CLAUDE.md.
 
 - [ ] Song presets (D-58), the Looper on, no P-6: each recalled, Play,
-      scenes launched one by one. The drums play the kit on part 1 (see the
+      scenes launched one by one. Played by the user (13 Dec 2026): "sounds
+      pretty good, not ideal"; to tune by ear. The drums play the kit on part 1 (see the
       next item); the bass, chords and pad sound where written; tempo as
       set (121, 120, 172); dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
