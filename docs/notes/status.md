@@ -59,15 +59,13 @@ One ~20 s step per message; see CLAUDE.md.
       knob, key range and step bars were tried).
 
 
-- [ ] The nine new effect types (D-59), one step each on Effect 1 with a
-      sound through it: Ring mod, Step ring mod, Gate, Lo-fi radio,
-      Telephone, Phonograph, Step pitch shifter, Gated reverb, Bit crusher.
-      Each sounds like its name, and its first setting at its top changes
-      it. Also: Bit crusher's Level at 0 silences it (if not, Level is slot
-      5, behind two hidden gains as on the INTEGRA-7); Gated reverb's gate
-      time at 5 ms against 500 ms (is it 0–99 in 5 ms steps?); the step
-      pitch shifter's bars land on the semitones shown; and whether the
-      app's starting values sound good.
+- [x] The nine new effect types (D-59), heard 14 Dec 2026, one step each
+      on Effect 1, all "y": each sounds as named and its settings move it;
+      Bit crusher's Level at 0 silences it (slot 3, as the guide); Gated
+      reverb's gate time from barely there to about half a second; the
+      step pitch shifter's bars all at the top an octave up. Gate:
+      "cannot judge. all sounds muffled if i turn threshold right", its
+      Mode (Gate/Duck) clearly heard. Starting values not asked about.
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
