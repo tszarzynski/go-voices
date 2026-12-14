@@ -86,6 +86,9 @@ Notes: `docs/releases/v1.2.0.md`.
 - **Backing tracks** for the Looper, added with the song presets: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, deep house, techno, trance,
   synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
-  8-bar blues shuffle, Motown and rock, each named with its tempo. They're mostly drums and bass, with quiet chords in some
+  8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
+  great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
+  rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
+  bebop), each named with its tempo. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.

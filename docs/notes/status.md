@@ -58,7 +58,9 @@ One ~20 s step per message; see CLAUDE.md.
       bass and stabs now on straight offbeats: "nice"). Then boom bap, trap,
       funk and disco funk ("nice, boom bap seems a bit off": its kick and
       bass now on the beat's halves, to hear again); then reggae,
-      reggaeton, blues shuffle, Motown and rock; the bass under the soloist, the chords
+      reggaeton, blues shuffle, Motown and rock; then eight jazz ones (hard
+      bop, Coltrane pedal in triplets, Poinciana, brush ballad, boogaloo,
+      Afro-Cuban, organ soul jazz, bebop); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
       lanes), swing.

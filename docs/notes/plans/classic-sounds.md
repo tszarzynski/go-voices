@@ -190,4 +190,14 @@ The person: "recreate a few famous electronic music tracks using our app. one te
   - Blues Shuffle in A (100): the 8-bar blues (A7 E7 D7 D7 A7 E7 A7 E7, "Key to the Highway"'s form, fitting the Looper's 8 bars), a boogie bass (root 3 5 6 ♭7 6 5 3) in triplet-swung eighths, Room Kit; Blues harp on the keys.
   - Motown (110): C Am F G, tambourine on every beat, a busy bass in the Funk Brothers' manner, piano chops on 2 and 4; Brass Sect 2 on the keys.
   - Rock (120): E G A A, Rock Kit with a crash and a fill, eighth-note bass, Crunch Twin power chords; LP Dist on the keys.
+- "can you think about a few more jazz patters. make it varied and inspired by best jazz musicians" (14 Dec 2026), then "go". Eight, each after a band's or a drummer's feel, no tune's melody or bass line:
+  - Hard Bop Shuffle in F minor (130, Art Blakey): an 8-bar minor blues, hi-hat hard on 2 and 4, a press roll in thirty-seconds into bar 1 with a crash; Dark Trumpet on the keys.
+  - Coltrane Pedal (112, Elvin Jones and McCoy Tyner): drums in triplet eighths (8 ticks), the bass on a low F pedal then A♭, the piano's fourths (G C F, B♭ E♭ A♭, C F B♭) above; Solo Sop Sax.
+  - Poinciana Groove (120, Ahmad Jamal and Vernel Fournier): toms and rim click under a straight cymbal, a bass of three notes a bar, piano every other bar; Vibraphone.
+  - Brush Ballad in E♭ (64, the Bill Evans trio): Brush kit swirls, the bass in two, rootless chords held; XP TnrBrethy.
+  - Jazz Boogaloo (120, Lee Morgan and Horace Silver's Blue Note records): straight eighths and a backbeat, F7 B♭7, offbeat piano stabs; Fat TenorSax.
+  - Afro-Cuban Jazz (180, Dizzy Gillespie and Machito): the 2-3 clave on claves, a cascara on the side stick, congas, a tumbao with nothing on the one, a montuno; a swung bridge with a walking bass; Trumpet.
+  - Organ Soul Jazz in B♭ (110, Jimmy Smith): FullDraw Org walking the bass, StakDraw Org comping, a shuffle; Jazz Guitar1.
+  - Bebop Rhythm Changes (220, Max Roach with Charlie Parker): the first eight bars of rhythm changes, two chords a bar, bombs on the bass drum; AltoLead Sax.
+  Left out: Brubeck's 5/4 and the jazz waltz (the Looper is 4/4 only).
 - Good Life Song first ("the stab", "both" its rhythm and sound; rhythm first). Its rhythm isn't written down anywhere found (DJ Mag's 60-second video refuses fetching), so three by ear, each in a scene: Full (A, as built: steps 1, 4, 7, 11, 13), Full, stab B (the offbeats), Full, stab C (longer hits on 1, 7, 9, and 15 jumping early to the next chord). The person's copy refreshed by hand (settings backed up first).

@@ -514,6 +514,7 @@ def piano_house(presets):
 QUALITY = {  # third, fifth, sixth, seventh above the root
     "m7": (3, 7, 9, 10), "7": (4, 7, 9, 10), "maj7": (4, 7, 9, 11),
     "m7b5": (3, 6, 8, 10), "m6": (3, 7, 9, 9), "": (4, 7, 9, 10), "m": (3, 7, 9, 10),
+    "6": (4, 7, 9, 9),
 }
 PITCH = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7,
          "Ab": 8, "A": 9, "Bb": 10, "B": 11}
@@ -1061,10 +1062,252 @@ def backing_rock(presets):
          [EMPTY, EMPTY, guitar, "same"]])
 
 
+# Jazz, after the players ----------------------------------------------------
+# Each takes a band's or a drummer's feel, never a tune's melody or bass line.
+
+TRIPLET = BEAT // 3  # a triplet eighth: 8 ticks
+
+
+def cell(index):
+    """(step, ticks late) of the triplet eighth `index`, 12 a bar."""
+    ticks = index * TRIPLET
+    return ticks // STEP, ticks % STEP
+
+
+def triplets(**lines):
+    """Drum lines in triplet eighths, 12 cells a bar: name=(key, grid)."""
+    notes = []
+    for key, pattern in lines.values():
+        for index, velocity in steps(pattern):
+            step, late = cell(index)
+            notes.append((step, [key], 1, velocity, late))
+    return notes
+
+
+def jazz_parts(presets, sound, keys_sound, bass="87.66.29", chords=None):
+    """A kit, an acoustic bass, a piano (or `chords`) and a solo sound on the keys."""
+    return [kit(presets, sound, reverb_send=20),
+            voice(presets, "house-piano", bass, effect=NONE, chorus_send=0, reverb_send=10),
+            chords or part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+            voice(presets, "house-piano", keys_sound, keys=True, chorus_send=0, reverb_send=30)]
+
+
+def backing_hard_bop(presets):
+    """Hard bop, 130, after Art Blakey's Jazz Messengers: an 8-bar minor
+    blues in F, the hi-hat hard on two and four, the ride swung, the snare
+    comping, and Blakey's press roll into the top of each eight bars, where
+    a crash and the bass drum land. Walking bass, a piano's shells on the
+    Charleston in one scene; a trumpet on the keys."""
+    changes = ["Fm7", "Bbm7", "Fm7", "Fm7", "Db7", "C7", "Fm7", "C7"]
+    silent = "." * 16
+    comping = ["................", "..........g.....", "......g.........", "................",
+               "..........g...q.", "......g.........", "..g.............", silent]
+    drums_ = clip("Messengers", 8, drums(
+        ride=(51, "x...x...x...x..." * 8), skip=(51, "......g.......g." * 8, SWING),
+        hat=(44, "....X.......X..." * 8), kick=(36, "q...q...q...q..." * 7 + "q...q..........."),
+        comp=(38, "".join(comping), SWING),
+        roll=(38, silent * 7 + "........qqggooxX"), roll32=(38, silent * 7 + "........qqggoox.", 3),
+        crash=(49, "X" + "." * 127), bomb=(36, "x" + "." * 127)))
+    piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 5), (6, 2)], 62), swing8=SWING)
+    return backing(
+        "backing-hard-bop", "Backing: Hard Bop Shuffle in F minor",
+        jazz_parts(presets, "120.0.33", "121.1.57"),
+        keyboard(presets, "house-piano", 130),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[drums_] * 4, [EMPTY, bass_clip("Minor blues", changes, WALK), "same", EMPTY],
+         [EMPTY, EMPTY, piano, "same"]])
+
+
+def backing_coltrane_pedal(presets):
+    """A pedal point, 112, after the Coltrane quartet: the bass holds the
+    low F (then A♭) while a piano's fourths (as McCoy Tyner's) move above
+    it, the drums in triplets, as Elvin Jones's 6/8 over four; a soprano
+    sax on the keys."""
+    kit_ = clip("Elvin", 2, triplets(
+        ride=(51, "x.gx.gx.gx.g x.gxggx.gx.g"),
+        hat=(44, "...o.....o.. ...o.....o.."),
+        snare=(38, "..q..g.q...g q..g..q.gg.q"),
+        kick=(36, "q.....q..... q........q..")))
+
+    def at(index, notes, length, velocity):
+        step, late = cell(index)
+        return (step, notes, length, velocity, late)
+
+    def pedal(shift, label):
+        root = low(5 + shift)
+        return clip(f"Pedal: {label}", 2, [
+            at(0, [root], 10, 105), at(9, [root], 2, 85), at(11, [root + 7], 1, 80),
+            at(12, [root], 8, 105), at(18, [root + 12], 2, 80), at(21, [root + 7], 2, 85),
+            at(23, [root], 1, 80)])
+
+    fourths = [[55, 60, 65], [58, 63, 68], [60, 65, 70], [58, 63, 68]]  # G C F, B♭ E♭ A♭, C F B♭
+
+    def piano(shift, label):
+        hits = []
+        for bar, chord_ in enumerate(fourths):
+            notes = [n + shift for n in chord_]
+            hits += [at(bar * 12, notes, 4, 70), at(bar * 12 + 5, notes, 2, 60)]
+        return clip(f"Piano: fourths over {label}", 4, hits)
+
+    return backing(
+        "backing-coltrane-pedal", "Backing: Coltrane Pedal",
+        jazz_parts(presets, "120.0.33", "87.68.27"),
+        keyboard(presets, "house-piano", 112),
+        ["Intro", "Pedal on F", "With piano", "Pedal on A♭", "Back to F"],
+        [[kit_] * 5,
+         [EMPTY, pedal(0, "F"), "same", pedal(3, "A♭"), pedal(0, "F")],
+         [EMPTY, EMPTY, piano(0, "F"), piano(3, "A♭"), piano(0, "F")]])
+
+
+def backing_poinciana(presets):
+    """A rolling groove, 120, after Ahmad Jamal's trio with Vernel Fournier:
+    toms and a rim click turning under a straight cymbal, a bass of a few
+    notes and a lot of space, the piano's chords sparse; a vibraphone on the
+    keys."""
+    changes = ["Fmaj7", "Fmaj7", "Gm7", "C7"]
+    groove = clip("Rolling toms", 2, drums(
+        cymbal=(51, "x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o."),
+        rim=(37, "....o.......o... ....o.......o..."),
+        kick=(36, "x.........x..... x.....x........."),
+        floor=(43, "......o.o......g ......o...o.o..."),
+        tom=(47, "..g.......g...g. ..g...........g."),
+        hat=(44, "....g.......g... ....g.......g...")))
+    figure = [[(0, "r", 8), (10, "5d", 2), (14, "r", 2)]]
+    piano = clip(f"Piano: {names(changes)}", 4,
+                 [hit for hit in comp(changes, [(0, 3), (14, 2)], 58) if hit[0] // 16 % 2 == 0])
+    return backing(
+        "backing-poinciana", "Backing: Poinciana Groove",
+        jazz_parts(presets, "120.0.33", "121.0.12"),
+        keyboard(presets, "house-piano", 120),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[groove] * 4, [EMPTY, bass_clip("Jamal", changes, figure), "same", EMPTY],
+         [EMPTY, EMPTY, piano, "same"]])
+
+
+def backing_brush_ballad(presets):
+    """A ballad, 64, after the Bill Evans trio: brushes swirling, the bass
+    in two (half notes), the piano's rootless chords held a bar; a breathy
+    tenor on the keys."""
+    changes = ["Fm7", "Bb7", "Ebmaj7", "Cm7", "Fm7", "Bb7", "Ebmaj7", "Ebmaj7"]
+    brushes = clip("Brushes", 1, drums(
+        swirl=(40, "g...g...g...g..."), tap=(38, "....o.......o.g."),
+        pedal=(44, "....o.......o..."), kick=(36, "q...............")), swing8=SWING)
+    two = [[(0, "r", 8), (8, "5", 8)], [(0, "r", 8), (8, "5", 4), (12, "approach", 4)]]
+    piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 10), (12, 4)], 52), swing8=SWING)
+    return backing(
+        "backing-brush-ballad", "Backing: Brush Ballad in E♭",
+        jazz_parts(presets, "120.0.41", "87.68.31"),
+        keyboard(presets, "house-piano", 64),
+        ["Intro", "In two", "With piano", "Piano and brushes"],
+        [[brushes] * 4, [EMPTY, bass_clip("Ballad", changes, two, swing8=SWING), "same", EMPTY],
+         [EMPTY, EMPTY, piano, "same"]])
+
+
+def backing_jazz_boogaloo(presets):
+    """Jazz boogaloo, 120, after the Blue Note records of Lee Morgan and
+    Horace Silver: straight eighths and a backbeat, a bass that repeats a
+    bar, the piano's stabs off the beat; a tenor sax on the keys."""
+    changes = ["F7", "F7", "Bb7", "F7"]
+    groove = clip("Boogaloo", 1, drums(
+        hat=(42, "x.o.x.o.x.o.x..."), open=(46, "..............o."),
+        snare=(38, "....X.......X..."), kick=(36, "x.....x...x.....")))
+    figure = [[(0, "r", 3), (3, "r", 1), (6, "5", 2), (8, "7", 2), (10, "8", 2), (14, "approach", 2)]]
+    stabs = clip(f"Piano: {names(changes)}", 4, comp(changes, [(3, 1), (6, 2), (14, 2)], 70))
+    return backing(
+        "backing-jazz-boogaloo", "Backing: Jazz Boogaloo",
+        jazz_parts(presets, "120.0.9", "87.68.33"),
+        keyboard(presets, "house-piano", 120),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[groove] * 4, [EMPTY, bass_clip("Boogaloo", changes, figure), "same", EMPTY],
+         [EMPTY, EMPTY, stabs, "same"]])
+
+
+def eighths(pattern):
+    """A grid of eighths as sixteenths: "x.x" is "x...x."."""
+    return "".join(c + ("." if c not in "| " else "") for c in pattern)
+
+
+def backing_afro_cuban(presets):
+    """Afro-Cuban jazz, 180, after Dizzy Gillespie and Machito: the 2-3
+    clave, a cascara on the side stick, congas, the bass's tumbao (nothing
+    on the one), a piano's montuno; a bridge that swings, with a walking
+    bass. A trumpet on the keys."""
+    latin, bridge = ["Cm7", "Cm7", "F7", "F7"], ["Fm7", "Bb7", "Ebmaj7", "Ebmaj7", "Dm7b5", "G7", "Cm7", "Cm7"]
+    clave = (75, "....x...x....... x.....x.....x...")
+    congas = dict(slap=(62, "....x.......g... ....x.......g..."), open=(63, "............o.o. ............o.o."))
+    percussion = clip("Clave and congas", 2, drums(clave=clave, **congas))
+    groove = clip("Cascara", 2, drums(
+        clave=clave, cascara=(37, eighths("x.x.xx.x x.xx.x.x")),
+        kick=(36, "............g... ......o.....g..."), **congas))
+    swing = clip("Swing", 2, drums(
+        ride=(51, "x...x.g.x...x.g. x...x.g.x...x.g."), pedal=(44, "....o.......o... ....o.......o..."),
+        kick=(36, "q...q...q...q... q...q...q...q...")), swing8=SWING)
+    tumbao = [[(6, "5", 6), (12, "8", 4)]]
+    montuno = clip(f"Montuno: {names(latin)}", 4,
+                   comp(latin, [(2, 1), (4, 1), (6, 2), (10, 1), (12, 1), (14, 2)], 66, voicing=triad))
+    charleston = clip(f"Piano: {names(bridge)}", 8, comp(bridge, [(0, 5), (6, 2)], 62), swing8=SWING)
+    return backing(
+        "backing-afro-cuban", "Backing: Afro-Cuban Jazz",
+        jazz_parts(presets, "120.0.9", "121.0.57"),
+        keyboard(presets, "house-piano", 180),
+        ["Intro", "Latin", "With montuno", "Swing bridge", "Latin out"],
+        [[percussion, groove, groove, swing, groove],
+         [EMPTY, bass_clip("Tumbao", latin, tumbao), "same", bass_clip("Bridge", bridge, WALK),
+          bass_clip("Tumbao", latin, tumbao)],
+         [EMPTY, EMPTY, montuno, charleston, copy.deepcopy(montuno)]])
+
+
+def backing_organ_soul_jazz(presets):
+    """Organ soul jazz, 110, after Jimmy Smith: an 8-bar blues in B♭, a
+    drawbar organ walking the bass and another comping, the drums shuffling;
+    a jazz guitar on the keys (as Grant Green's, Wes Montgomery's)."""
+    changes = ["Bb7", "Eb7", "Bb7", "G7", "C7", "F7", "Bb7", "F7"]
+    shuffle = clip("Shuffle", 2, drums(
+        hat=(42, "x.g.x.g.x.g.x.g. x.g.x.g.x.g.x.g."),
+        snare=(38, "....x.......x... ....x.....q.x.g."),
+        kick=(36, "x.......x....... x.......x.....g.")), swing8=SWING)
+    organ = voice(presets, "house-piano", "87.64.119", effect=NONE, chorus_send=0, reverb_send=15, level=60)
+    comping = clip(f"Organ: {names(changes)}", 8, comp(changes, [(4, 2), (10, 1), (14, 2)], 66), swing8=SWING)
+    return backing(
+        "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
+        jazz_parts(presets, "120.0.9", "87.65.121", bass="87.64.118", chords=organ),
+        keyboard(presets, "house-piano", 110),
+        ["Intro", "Groove", "With organ chords", "Break"],
+        [[shuffle] * 4, [EMPTY, bass_clip("Organ blues", changes, WALK), "same", EMPTY],
+         [EMPTY, EMPTY, comping, "same"]])
+
+
+def backing_bebop(presets):
+    """Bebop, 220, after Max Roach with Charlie Parker: the first eight bars
+    of rhythm changes in B♭, two chords a bar, the ride swung, the snare
+    comping and "bombs" on the bass drum, a fast walking bass; an alto sax
+    on the keys."""
+    changes = ["Bb6", "G7", "Cm7", "F7", "Dm7", "G7", "Cm7", "F7",
+               "Fm7", "Bb7", "Eb7", "Ab7", "Dm7", "G7", "Cm7", "F7"]
+    kit_ = clip("Max", 2, drums(
+        ride=(51, "x...x.g.x...x.g. x...x.g.x...x.g."), hat=(44, "....o.......o... ....o.......o..."),
+        snare=(38, "......q.......g. ..g.......q....."),
+        kick=(36, "q.........o..... q.....x.........")), swing8=SWING)
+    walk = []
+    for index, name in enumerate(changes):
+        root, target = low(chord(name)[0]), low(chord(changes[(index + 1) % len(changes)])[0])
+        walk += [(index * 8, [root], 4, 100), (index * 8 + 4, [target + 1 if root > target else target - 1], 4, 88)]
+    stabs = [(index * 8 + 2, shell(name), 2, 58) for index, name in enumerate(changes)]
+    return backing(
+        "backing-bebop", "Backing: Bebop Rhythm Changes",
+        jazz_parts(presets, "120.0.33", "87.68.29"),
+        keyboard(presets, "house-piano", 220),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[kit_] * 4, [EMPTY, clip(f"Rhythm changes: {names(changes)}", 8, walk), "same", EMPTY],
+         [EMPTY, EMPTY, clip(f"Piano: {names(changes)}", 8, stabs, swing8=SWING), "same"]])
+
+
 BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_soul,
            backing_deep_house, backing_techno, backing_trance, backing_synthwave,
            backing_boom_bap, backing_trap, backing_funk, backing_disco_funk,
-           backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock]
+           backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock,
+           backing_hard_bop, backing_coltrane_pedal, backing_poinciana, backing_brush_ballad,
+           backing_jazz_boogaloo, backing_afro_cuban, backing_organ_soul_jazz, backing_bebop]
 
 
 SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]
