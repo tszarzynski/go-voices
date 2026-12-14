@@ -15,6 +15,7 @@ mod chorus;
 mod classics;
 mod compare;
 mod consistency;
+mod effect_types;
 mod effects;
 mod formats;
 mod keyboard;
