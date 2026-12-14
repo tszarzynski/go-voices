@@ -48,34 +48,15 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Song presets (D-58), the Looper on, no P-6: each recalled, Play,
-      scenes launched one by one. Played by the user (13 Dec 2026): "sounds
-      pretty good, not ideal"; to tune by ear. The drums play the kit on part 1 (see the
-      next item); the bass, chords and pad sound where written; tempo as
-      set (121, 120, 172). Then the three easier ones (14 Dec 2026): Ride
-      Song, Can You Feel It Song, Piano House Groove (139, 116, 124). Then
-      the eight backing tracks, liked ("deep house is a bit wonky": its
-      bass and stabs now on straight offbeats: "nice"). Then boom bap, trap,
-      funk and disco funk ("nice, boom bap seems a bit off": its kick and
-      bass now on the beat's halves, to hear again); then reggae,
-      reggaeton, blues shuffle, Motown and rock; then eight jazz ones (hard
-      bop, Coltrane pedal in triplets, Poinciana, brush ballad, boogaloo,
-      Afro-Cuban, organ soul jazz, bebop: Coltrane "sounds good"; hard
-      bop's bar-8 roll "robotic", now a quiet triplet pickup, to hear again; organ soul jazz "robotic", now
-      varied, then "off the rhythm": time no longer nudged; its comping
-      organ then "robotic": FullDraw Slow, smears and shouts; then neo-soul
-      and blues "a bit off" (swing was twice a triplet's, now fixed in every
-      jazz track and song; blues "sounds better now"), deep house "rough" (now softer sounds): to hear again; then the
-      sound trial: Organ Soul Jazz, Reggae, Deep House with their sounds' own
-      effects, a delay or compressor, a room each and panning ("much more
-      like real music"), then the other 22 ("sounds good") and the six songs
-      mixed the same way, the songs to hear; the red pad held in
-      Organ Soul Jazz (rotary to fast), Reggae (a dub throw), Deep House,
-      Techno, Trance and Synthwave (the whole mix filtered down), D-59; Afro-Cuban's clave
-      quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
-      quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
-      levels, the Good Life bass's octave and pitches (read from Ableton's
-      lanes), swing.
+- [ ] Song presets and backing tracks (D-58), the Looper on, no P-6:
+      each recalled, Play, scenes one by one; what was heard and changed is
+      in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
+      C) and the songs' mix; Gypsy Woman and Piano House's lighter swing;
+      Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
+      comping and Afro-Cuban's clave and vibes after their fixes; the 22
+      backing tracks' mix (Rock heard: "sounds good"). The red pad held
+      (D-59): Organ Soul Jazz's rotary to fast, Reggae's dub throw, the
+      filter down on Deep House, Techno, Trance and Synthwave.
 
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app
