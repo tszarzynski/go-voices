@@ -54,7 +54,8 @@ One ~20 s step per message; see CLAUDE.md.
       next item); the bass, chords and pad sound where written; tempo as
       set (121, 120, 172). Then the three easier ones (14 Dec 2026): Ride
       Song, Can You Feel It Song, Piano House Groove (139, 116, 124). Then
-      the eight backing tracks: the bass under the soloist, the chords
+      the eight backing tracks, liked ("deep house is a bit wonky": its
+      bass and stabs now on straight offbeats, to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
       lanes), swing.

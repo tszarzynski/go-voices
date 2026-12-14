@@ -85,6 +85,6 @@ Notes: `docs/releases/v1.2.0.md`.
   out in scenes from intro to breakdown.
 - **Backing tracks** for the Looper, added with the song presets: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, deep house, techno, trance and
-  synthwave. They're mostly drums and bass, with quiet chords in some
+  synthwave, each named with its tempo. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.

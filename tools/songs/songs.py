@@ -595,7 +595,9 @@ def kit(presets, sound, **settings):
 
 
 def backing(id_, name, parts, keys, scenes, tracks):
-    return {"id": id_, "name": name, "setup": {
+    """A backing track, named with its tempo ("Backing: Techno, 130 bpm")."""
+    [tempo] = [v["value"] for v in keys if v["setting"] == "tempo"]
+    return {"id": id_, "name": f"{name}, {tempo} bpm", "setup": {
         "parts": parts, "keyboard": keys,
         "song": {"quantise": 0, "scenes": scenes, "tracks": [
             {"muted": False, "from_keys": False, "length": 0, "clips": clips} for clips in tracks]}}}
@@ -714,16 +716,17 @@ def backing_neo_soul(presets):
 
 
 def backing_deep_house(presets):
-    """Deep house, 122: Am9 and Dm9, two bars each, the bass off the beat,
-    a chord stab twice a bar in one scene, the 909 with a shaker."""
+    """Deep house, 122: Am9 and Dm9, two bars each, the bass and the chord
+    stabs on the offbeat eighths, straight (only the shaker swings: notes
+    on swung sixteenths limped, "a bit wonky"), the 909 with a shaker."""
     changes = ["Am7", "Am7", "Dm7", "Dm7"]
     groove = clip("Beat", 1, drums(
         kick=(36, "x...x...x...x..."), clap=(39, "....x.......x..."),
-        opened=(46, "..o...o...o...o."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=3)
+        opened=(46, "..o...o...o...o."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
     intro = clip("Kick and shaker", 1, drums(
-        kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=3)
-    figure = [[(2, "r", 2), (5, "r", 1), (7, "8", 1), (10, "r", 2), (14, "5", 2)]]
-    stabs = clip(f"Stabs: {names(changes)}", 4, comp(changes, [(3, 2), (10, 2)], 80), swing=3)
+        kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
+    figure = [[(2, "r", 3), (6, "r", 2), (10, "r", 3), (14, "8", 2)]]
+    stabs = clip(f"Stabs: {names(changes)}", 4, comp(changes, [(6, 2), (14, 2)], 80))
     return backing(
         "backing-deep-house", "Backing: Deep House",
         [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
@@ -733,7 +736,7 @@ def backing_deep_house(presets):
         keyboard(presets, "dreamy-rhodes", 122),
         ["Intro", "Groove", "With stabs", "Break"],
         [[intro, groove, groove, intro],
-         [EMPTY, bass_clip("Deep", changes, figure, swing=3), "same", "same"],
+         [EMPTY, bass_clip("Deep", changes, figure), "same", "same"],
          [EMPTY, EMPTY, stabs, "same"]])
 
 
