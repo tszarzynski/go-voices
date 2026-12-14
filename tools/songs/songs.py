@@ -25,6 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSICS = ROOT / "shared/data/classics.json"
+# Presets taken out of the app whose parts a song still borrows.
+INGREDIENTS = ROOT / "tools/songs/ingredients.json"
 SCAN = ROOT / "tools/probes/drum-scan-20261205-193340.json"
 
 BEAT = 24
@@ -1846,7 +1848,7 @@ def main():
     classics = json.loads(text)
     assert classics["format"] == "2", "classics.json isn't format 2"
     assert layout(classics) + "\n" == text, "classics.json isn't in the tool's layout"
-    presets = {p["id"]: p for p in classics["presets"]}
+    presets = json.loads(INGREDIENTS.read_text()) | {p["id"]: p for p in classics["presets"]}
     for make in SONGS:
         preset = make(presets)
         if preset["id"] in MIX:

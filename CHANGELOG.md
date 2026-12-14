@@ -74,6 +74,10 @@ Notes: `docs/releases/v1.2.0.md`.
 ### Removed
 - **Back to One Sound,** in the preset's menu: Remove (on a lane) and New
   with This Sound do it more safely, and Undo brings anything back.
+- Four presets the app came with: Rip Groove Bass, Rip Groove A and B
+  (Rip Groove C stays), and Flanged MS Lead, which was Femme MS-20 Lead
+  with less reverb. Anyone who has them keeps them; they're no longer
+  added to a new library.
 
 ### Behind the Experimental switch (not in release notes)
 - **The Looper** (About › Experimental, off by default): clips per part and

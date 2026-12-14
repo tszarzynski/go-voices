@@ -4,9 +4,6 @@ expression: "published.join(\"\\n\")"
 ---
 1.0.1 gypsy-house-organ Gypsy House Organ
 1.0.1 hide-lead Hide Lead
-1.0.1 rip-groove-bass Rip Groove Bass
-1.0.1 rip-groove-a Rip Groove A
-1.0.1 rip-groove-b Rip Groove B
 1.0.1 rip-groove-c Rip Groove C
 1.0.1 femme-rhodes Femme Rhodes
 1.0.1 femme-bass Femme Bass
@@ -32,7 +29,6 @@ expression: "published.join(\"\\n\")"
 1.0.1 gated-trance-pad Gated Trance Pad
 1.0.1 filter-house-chords Filter House Chords
 1.0.1 funk-acid-lead Funk Acid Lead
-1.0.1 flanged-ms-lead Flanged MS Lead
 1.0.1 solina-strings Solina Strings
 1.0.1 dreamy-rhodes Dreamy Rhodes
 1.0.1 moog-bass Moog Bass

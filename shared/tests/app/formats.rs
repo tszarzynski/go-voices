@@ -80,10 +80,17 @@ fn settings_1_2_0_kept_play_the_same() {
     let gig = &now["presets"][0]["setup"]["keyboard"];
     let effect_2 = serde_json::json!({"effect-type": {"unit": "effect-2"}});
     assert_eq!(value_of(gig, &effect_2), Some(36), "DISTORTION");
-    // The app's own presets recorded added by id, not name.
+    // The app's own presets recorded added by id, not name; the four
+    // since removed (D-62) stay recorded, so they never come back.
     assert_eq!(
         now["added"].as_array().unwrap().len(),
-        classic_names().len()
+        classic_names().len() + 4
+    );
+    assert!(
+        now["added"]
+            .as_array()
+            .unwrap()
+            .contains(&"flanged-ms-lead".into())
     );
     assert!(
         now["added"]

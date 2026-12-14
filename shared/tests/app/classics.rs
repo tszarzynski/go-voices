@@ -21,7 +21,7 @@ fn a_first_launch_comes_with_them_the_person_s_picks_first() {
     assert_eq!(names, classic_names());
     assert_eq!(
         names[..3],
-        ["Gypsy House Organ", "Hide Lead", "Rip Groove Bass"]
+        ["Gypsy House Organ", "Hide Lead", "Rip Groove C"]
     );
 }
 

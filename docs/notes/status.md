@@ -127,15 +127,14 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
     mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
     an older build opens such settings read-only, not dropping them.
 
-- **Built-in classic presets** (`plans/classic-sounds.md`), reviewed
-  14 Dec 2026. Drafts to pick one of, the rest removed: Rip Groove A, B,
-  C (released since 1.0.1, "temporary"); Big Fun Stab A, B, C, Saw Stab,
-  Brutal Chord; Good Life Stab A, A1, A2, A3, B (branch `presets`). No
-  record of being heard: the released genre sounds (House Organ Bass to
-  Warbly Tape Pad, about 25), All I Need's Strings, Moog, Guitar and
-  Layer, Hide Lead. The song presets and backing tracks: the Looper item
-  above. Branch `presets` is in format 2 already. Everything new on it
-  is a draft (D-61): only marked published, at the user's word, does it ship.
+- **Built-in classic presets** (`plans/classic-sounds.md`): first
+  cleanup done (D-62). Next, the plan proposed 14 Dec 2026, waiting on
+  the user: one naming rule, sounds / backing tracks / demo songs, the
+  Air presets made into fewer, better ones, then the gaps. To work on:
+  Rip Groove C. No record of being heard: the released genre sounds
+  (House Organ Bass to Warbly Tape Pad, about 25), All I Need's Strings,
+  Moog, Guitar and Layer, Hide Lead. Everything new is a draft (D-61):
+  only marked published, at the user's word, does it ship.
 
 ## The Looper (behind its switch)
 
