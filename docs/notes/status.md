@@ -56,12 +56,11 @@ One ~20 s step per message; see CLAUDE.md.
       comping and Afro-Cuban's clave and vibes after their fixes; the 22
       backing tracks' mix (Rock heard: "sounds good"). The red pad held
       (D-59): Organ Soul Jazz's rotary to fast, Reggae's dub throw, the
-      filter down on Deep House, Techno, Trance and Synthwave. Each backing
-      track's 4-bar phrases (a crash, a turnaround) and its Fill scene. Then
-      tone (mono and glide basses, swelling pads), touch and voice-led chords. Then
-      eight tracks' kit keys tuned (Bebop, Boom Bap, Funk, Synthwave …). Then
-      each Ending scene: the last hit rings, every part stops; Then Stop in a
-      clip's menu (D-60).
+      filter down on Deep House, Techno, Trance and Synthwave. Tone (mono
+      and glide basses, swelling pads), touch and voice-led chords; eight
+      tracks' kit keys tuned (Bebop, Boom Bap, Funk, Synthwave …). Heard
+      14 Dec 2026, "yeah all works": Fill over the band, then all back,
+      and Ending stopping every part (Deep House).
 
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app
