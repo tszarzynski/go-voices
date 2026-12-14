@@ -182,16 +182,24 @@ def mix(preset, fx1, fx2, reverb, pans=None, chorus=None):
     part's sound's own effect), every other part on None (a sound's own
     effect left out had made them sound "a basic keyboard demo"); the
     reverb `(type, time, level)`; parts panned `{index: pan}` (64 the
-    middle); the chorus Juno's, `{index: send}`."""
+    middle); the chorus Juno's, `{index: send}`. An effect or the reverb
+    given as None is kept as the preset has it (a song's, chosen with it),
+    with the parts on that effect."""
     parts, keys = preset["setup"]["parts"], preset["setup"]["keyboard"]
+    kept = {EFFECT_1 for _ in [fx1] if fx1 is None} | {EFFECT_2 for _ in [fx2] if fx2 is None}
     for each in parts:
         [found] = [v for v in each["values"] if v["setting"] == "effect"]
-        found["value"] = NONE
-    for unit, (index, number, slots, send) in (("effect-1", fx1), ("effect-2", fx2)):
+        if found["value"] not in kept:
+            found["value"] = NONE
+    for unit, fx in (("effect-1", fx1), ("effect-2", fx2)):
+        if fx is None:
+            continue
+        index, number, slots, send = fx
         effect(keys, unit, number, slots, reverb=send)
         [found] = [v for v in parts[index]["values"] if v["setting"] == "effect"]
         found["value"] = EFFECT_1 if unit == "effect-1" else EFFECT_2
-    room(keys, *reverb)
+    if reverb:
+        room(keys, *reverb)
     for index, pan in (pans or {}).items():
         [found] = [v for v in parts[index]["values"] if v["setting"] == "pan"]
         found["value"] = pan
@@ -204,8 +212,16 @@ def mix(preset, fx1, fx2, reverb, pans=None, chorus=None):
 
 
 SOUND = lambda index, send=40: (index, FROM_SOUND, None, send)  # noqa: E731
+DRUMS_GLUED = (0, COMPRESSOR, GLUE, 10)
 # Parts: 0 drums, 1 bass, 2 chords, 3 the keys (4 in the five-part ones).
 MIX = {
+    # The songs: their own effects kept where they had some.
+    "good-life-song": (None, DRUMS_GLUED, None, {2: 46, 3: 84}),
+    "gypsy-woman-song": (None, None, None, {2: 46, 3: 80, 4: 88}),
+    "amen-roller": (None, DRUMS_GLUED, (HALL_1, 80, 45), {2: 46, 3: 84}),
+    "ride-song": (SOUND(1, 50), DRUMS_GLUED, (HALL_1, 85, 45)),
+    "can-you-feel-it-song": (SOUND(2, 50), DRUMS_GLUED, (HALL_1, 80, 45)),
+    "piano-house-groove": (SOUND(2), DRUMS_GLUED, (STAGE_2, 70, 45), {2: 46, 3: 84}),
     "backing-modal-jazz": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 44, 3: 82}),
     "backing-two-five-one": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
     "backing-bossa-nova": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 42, 3: 82}),
