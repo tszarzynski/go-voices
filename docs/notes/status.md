@@ -69,7 +69,9 @@ One ~20 s step per message; see CLAUDE.md.
       sound trial: Organ Soul Jazz, Reggae, Deep House with their sounds' own
       effects, a delay or compressor, a room each and panning ("much more
       like real music"), then the other 22 ("sounds good") and the six songs
-      mixed the same way, the songs to hear; Afro-Cuban's clave
+      mixed the same way, the songs to hear; the red pad held in
+      Organ Soul Jazz (rotary to fast), Reggae (a dub throw), Deep House,
+      Techno, Trance and Synthwave (the whole mix filtered down), D-59; Afro-Cuban's clave
       quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's

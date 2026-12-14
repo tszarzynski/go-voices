@@ -374,7 +374,7 @@ struct HelpView: View {
                   "A setting set to a note value (1/8 …) doesn't move",
                   "A switch, such as a rotary's Slow/Fast, flips each time the pad passes halfway",
                   "Bend: right as the amount says, left the other way; with Bend range at 0 it moves only the effect",
-                  "They listen on the first part through the effect"),
+                  "The pads reach them through a part the keys play, even when the effect's own parts are MIDI only"),
             point("Func + red pads,", "on the keyboard, switch Effect 3 and change one of its settings.",
                   "The type you picked stays, but the app doesn't see the change."),
             point("Two sends to the reverb and chorus", "add up.",

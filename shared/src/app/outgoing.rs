@@ -206,20 +206,42 @@ pub(super) fn shared_sources(model: &Model, all: bool) -> Vec<u8> {
 }
 
 /// The channel effect `unit`'s controls listen on, if it's a type the app
-/// sets: that of the part playing the first part through it (the
-/// keyboard effect: the first part; in a chain, the first that joins at
-/// it or before), as the pads send on every playing
-/// part's, a muted one's too; none with no part through it. Left alone for
-/// a sound's own effect, its channel off since [`effect_unit`] wrote it.
+/// sets: that of a part the keys play, as the pads send only on those
+/// (a muted one's too). The first part through it the keys play (the
+/// keyboard effect: every part is; in a chain, those that join at it or
+/// before); with none, as when its parts are Looper tracks played only
+/// from MIDI, the first part the keys play, so the red pad still reaches
+/// it; none with no part through it. Left alone for a sound's own effect,
+/// its channel off since [`effect_unit`] wrote it.
 fn effect_channel(model: &Model, unit: Unit) -> Vec<u8> {
     if model.effect(unit).is_none() {
         return Vec::new();
     }
-    let first = match unit {
-        Unit::Keyboard => (!model.parts.is_empty()).then_some(0),
-        Unit::One | Unit::Two => (0..model.parts.len()).find(|&index| model.reaches(index, unit)),
+    let through = |index: usize| match unit {
+        Unit::Keyboard => true,
+        Unit::One | Unit::Two => model.reaches(index, unit),
     };
+    let keys = parts::on_keys(model);
+    let all = 0..model.parts.len();
+    let first = all.clone().find(|&index| through(index)).map(|first| {
+        all.clone()
+            .find(|&index| through(index) && keys[index])
+            .or_else(|| all.clone().find(|&index| keys[index]))
+            .unwrap_or(first)
+    });
     go_keys::effect_channel(unit, first.map(parts::number))
+}
+
+/// The parts' zones, then each effect's control channel, which follows
+/// the parts the keys play.
+pub(super) fn keys(model: &Model) -> Vec<u8> {
+    let mut bytes = parts::zones(model);
+    bytes.extend(
+        Unit::ALL
+            .into_iter()
+            .flat_map(|unit| effect_channel(model, unit)),
+    );
+    bytes
 }
 
 /// Where effect `unit` takes the sound's own from, if it's left to the

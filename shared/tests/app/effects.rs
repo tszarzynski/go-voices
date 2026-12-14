@@ -1192,3 +1192,27 @@ fn each_part_s_way_through_the_effects_is_the_core_s() {
         [FlowStop::PastEffect1, FlowStop::PastEffect2]
     );
 }
+
+#[test]
+fn an_effect_s_controls_listen_on_a_part_the_keys_play() {
+    // The pads send only on the channels of parts the keys play. Part 1 on
+    // Distortion, part 2 on no effect: with part 1 played only from MIDI
+    // (a Looper track's), the effect's controls listen on part 2's channel,
+    // so the red pad still reaches them; back on the keys, on part 1's.
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::One);
+    shell.send(Event::AddPart);
+    set(&mut shell, Control::Effect, 2);
+    shell.sent.clear();
+    shell.send(Event::MidiOnlyPart(0));
+    assert!(
+        sent_contains(&shell, &go_keys::effect_channel(Unit::One, Some(2))),
+        "Effect 1's controls on part 2's channel"
+    );
+    shell.sent.clear();
+    shell.send(Event::MidiOnlyPart(0));
+    assert!(sent_contains(
+        &shell,
+        &go_keys::effect_channel(Unit::One, Some(1))
+    ));
+}

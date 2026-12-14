@@ -439,7 +439,7 @@ pub(super) fn midi_only_part(model: &mut Model, index: usize) -> Command<Effect,
     if !parts::toggle_midi_only(model, index) {
         return Command::done();
     }
-    commit(model, parts::zones(model))
+    commit(model, outgoing::keys(model))
 }
 
 /// Solos part `index`, the only part heard, or unsolos it; another part

@@ -74,6 +74,13 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-14** · The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
   P-6 the Looper runs its own clock at the keyboard's Tempo (probed 9 Dec
   2026).
+- **D-59** · **An effect's controls listen on a part the keys play** (14 Dec
+  2026, "let's try A"): the pads send only on those parts' channels, so an
+  effect whose parts are all MIDI only (a backing track's, played by the
+  Looper) listens on the first part the keys play, and the red pad still
+  moves it; with a part through it on the keys, on the first such. Written
+  again whenever which parts the keys play changes (MIDI only, a track
+  armed for the keys).
 
 ## Sounds, parts and presets
 

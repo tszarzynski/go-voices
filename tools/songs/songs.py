@@ -142,11 +142,17 @@ def setting(keys, name, value):
         keys.append({"setting": name, "value": value})
 
 
-def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0):
-    """Effect 1 or 2 ("effect-1", "effect-2") of a preset: its type (Roland's
-    MFX number, `shared/src/mfx.rs`; FROM_SOUND for the sound's own), each
-    setting by slot (the rest 0, as the app writes a type), and how much
-    of it goes on to the reverb and the chorus."""
+RED_PAD = 1  # an effect control's source
+
+
+def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0, pad=()):
+    """Effect 1, 2 or 3 ("effect-1", "effect-2", "keyboard-effect") of a
+    preset: its type (Roland's MFX number, `shared/src/mfx.rs`; FROM_SOUND
+    for the sound's own, Effect 3's 0 is Off), each setting by slot (the
+    rest 0, as the app writes a type), how much of it goes on to the reverb
+    and the chorus, and what the red pad moves: `(setting, amount)`, the
+    setting as the type's n-th control from 1 (`EffectType::controls`),
+    the amount −63 to 63. The pad reaches it through the keys' part (D-59)."""
     for kept in keys:
         if isinstance(kept["setting"], dict) and kept["setting"].get("effect-setting", {}).get("unit") == unit:
             kept["value"] = 0
@@ -155,6 +161,11 @@ def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0):
     setting(keys, {"effect-chorus": {"unit": unit}}, chorus)
     for slot, value in (slots or {}).items():
         setting(keys, {"effect-setting": {"slot": slot, "unit": unit}}, value)
+    for control in range(4):
+        target, amount = pad[control] if control < len(pad) else (0, 0)
+        for name, value in (("effect-control-source", RED_PAD if target else 0),
+                            ("effect-control-target", target), ("effect-control-amount", amount)):
+            setting(keys, {name: {"control": control, "unit": unit}}, value)
 
 
 def room(keys, kind, time, level):
@@ -169,6 +180,11 @@ def room(keys, kind, time, level):
 COMPRESSOR = 40  # attack, threshold, post gain (dB), low and high gain (15 flat), level
 DELAY = 43  # left and right times (switch 1: a note, `mfx::NOTES`), feedback, damping, balance
 NOTE = {"1/8": 9, "1/8.": 11, "1/4": 12}
+ROTARY = 21  # speed (0 slow, 1 fast), woofer and tweeter rates, accel, levels, separation, level
+SPIN = {0: 0, 1: 8, 2: 120, 3: 3, 4: 127, 5: 10, 6: 140, 7: 11, 8: 127, 9: 96, 10: 127}
+SUPER_FILTER = 5  # filter, slope, cutoff, resonance, gain, sweep (an LFO), wave, rate, depth, attack, level
+DJ_FILTER = {0: 0, 1: 1, 2: 127, 3: 30, 4: 0, 5: 0, 6: 0, 7: 1, 8: 20, 9: 15, 10: 0, 11: 50, 12: 127}
+SWEEP_DOWN = [(1, -45)]  # the red pad closes the filter (Cutoff, its first control)
 LO_FI = 57  # pre-filter, lo-fi, post filter, cutoff, low and high gain, balance, level
 GLUE = {0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127}  # a compressor on drums: +6 dB, threshold 50
 DUSTY = {0: 3, 1: 2, 2: 1, 3: 13, 4: 15, 5: 15, 6: 60, 7: 100}  # lo-fi compress, 60 % wet
@@ -176,13 +192,15 @@ ROOM_1, ROOM_2, STAGE_1, STAGE_2, HALL_1, HALL_2 = 1, 2, 3, 4, 5, 6
 JUNO_CHORUS = 1
 
 
-def mix(preset, fx1, fx2, reverb, pans=None, chorus=None):
+def mix(preset, fx1, fx2, reverb, pans=None, chorus=None, dj=False):
     """A backing track mixed: Effect 1 and 2 each on a part, `(part index,
     type, settings by slot, send on to the reverb)` (type FROM_SOUND: that
     part's sound's own effect), every other part on None (a sound's own
     effect left out had made them sound "a basic keyboard demo"); the
     reverb `(type, time, level)`; parts panned `{index: pan}` (64 the
-    middle); the chorus Juno's, `{index: send}`. An effect or the reverb
+    middle); the chorus Juno's, `{index: send}`; with `dj`, Effect 3 (every
+    part's) a low-pass filter left open that the red pad sweeps down, as a
+    DJ's (D-59). An effect or the reverb
     given as None is kept as the preset has it (a song's, chosen with it),
     with the parts on that effect."""
     parts, keys = preset["setup"]["parts"], preset["setup"]["keyboard"]
@@ -200,6 +218,8 @@ def mix(preset, fx1, fx2, reverb, pans=None, chorus=None):
         found["value"] = EFFECT_1 if unit == "effect-1" else EFFECT_2
     if reverb:
         room(keys, *reverb)
+    if dj:
+        effect(keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER, pad=SWEEP_DOWN)
     for index, pan in (pans or {}).items():
         [found] = [v for v in parts[index]["values"] if v["setting"] == "pan"]
         found["value"] = pan
@@ -226,9 +246,9 @@ MIX = {
     "backing-two-five-one": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
     "backing-bossa-nova": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 42, 3: 82}),
     "backing-neo-soul": (SOUND(2), SOUND(3), (STAGE_1, 70, 45), {2: 46, 3: 82}),
-    "backing-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(1, 20), (STAGE_2, 80, 45), {2: 48, 3: 80}),
-    "backing-trance": (SOUND(2, 50), SOUND(3, 50), (HALL_2, 90, 50), {2: 50, 3: 78}),
-    "backing-synthwave": (SOUND(2, 50), SOUND(3, 50), (HALL_1, 90, 50), {2: 50, 3: 78}, {2: 50}),
+    "backing-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(1, 20), (STAGE_2, 80, 45), {2: 48, 3: 80}, None, True),
+    "backing-trance": (SOUND(2, 50), SOUND(3, 50), (HALL_2, 90, 50), {2: 50, 3: 78}, None, True),
+    "backing-synthwave": (SOUND(2, 50), SOUND(3, 50), (HALL_1, 90, 50), {2: 50, 3: 78}, {2: 50}, True),
     "backing-boom-bap": ((0, LO_FI, DUSTY, 10), SOUND(2), (ROOM_1, 50, 35), {2: 46, 3: 82}),
     "backing-trap": ((0, COMPRESSOR, GLUE, 10), SOUND(3, 50), (HALL_1, 80, 45), {2: 50, 3: 78}),
     "backing-funk": (SOUND(2, 30), SOUND(3), (ROOM_2, 60, 40), {2: 40, 3: 84}),
@@ -854,6 +874,7 @@ def backing_deep_house(presets):
     effect(keys, "effect-1", COMPRESSOR, reverb=10, slots={0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127})  # the drums glued
     effect(keys, "effect-2", reverb=50)  # the Rhodes's own effect
     room(keys, 5, 72, 40)  # a hall
+    effect(keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER, pad=SWEEP_DOWN)
     return backing(
         "backing-deep-house", "Backing: Deep House",
         [part(presets, "909-kit-rebuilt", effect=EFFECT_1, reverb_send=20),
@@ -1079,7 +1100,7 @@ def backing_reggae(presets):
     keys = keyboard(presets, "femme-organ", 75)
     effect(keys, "effect-1", DELAY, reverb=60, slots={  # dub echoes on the skank: a dotted eighth, a quarter
         0: 1, 1: 500, 2: NOTE["1/8."], 3: 1, 4: 500, 5: NOTE["1/4"], 9: 69, 10: 17, 11: 15, 12: 15,
-        13: 30, 14: 127})
+        13: 30, 14: 127}, pad=[(1, 30), (2, 40)])  # the red pad: more feedback and echo, a dub throw
     effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
     room(keys, 3, 70, 50)  # a stage
     return backing(
@@ -1461,7 +1482,7 @@ def backing_organ_soul_jazz(presets):
                 swing8=SWING)
     comping = clip(f"Organ: {names(changes)}", 8, humanise(organ_comp(changes), 3), swing8=SWING)
     keys = keyboard(presets, "house-piano", 110)
-    effect(keys, "effect-1", reverb=40)  # FullDraw Slow's own rotary speaker
+    effect(keys, "effect-1", ROTARY, SPIN, reverb=40, pad=[(1, 63)])  # a rotary, the red pad to fast
     effect(keys, "effect-2", reverb=50)  # the jazz guitar's own effect
     room(keys, 1, 60, 40)  # a small club
     return backing(

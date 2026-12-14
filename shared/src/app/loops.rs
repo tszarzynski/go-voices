@@ -403,11 +403,16 @@ pub(super) fn set_p6(model: &mut Model, device_id: Option<String>) -> Command<Ef
     led.and(send(model, &zones))
 }
 
-/// The parts' zones, if they've changed from `before`: a track armed for
+/// The parts' zones and the effects' control channels, if the zones have
+/// changed from `before`: a track armed for
 /// the keys, or no longer, takes them or gives them back.
 fn changed_zones(model: &Model, before: &[u8]) -> Vec<u8> {
     let zones = parts::zones(model);
-    if zones == before { Vec::new() } else { zones }
+    if zones == before {
+        Vec::new()
+    } else {
+        outgoing::keys(model)
+    }
 }
 
 /// What a clip, or a track, is doing.

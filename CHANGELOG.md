@@ -18,6 +18,7 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **Effect controls follow the keys.** An effect's controls now hear the red pad even when every part through it is MIDI only, as in a backing track the Looper plays. Before, the pad couldn't reach them.
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.
