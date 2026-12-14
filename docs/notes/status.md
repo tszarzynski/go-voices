@@ -67,7 +67,8 @@ One ~20 s step per message; see CLAUDE.md.
       and blues "a bit off" (swing was twice a triplet's, now fixed in every
       jazz track and song; blues "sounds better now"), deep house "rough" (now softer sounds): to hear again; then the
       sound trial: Organ Soul Jazz, Reggae, Deep House with their sounds' own
-      effects, a delay or compressor, a room each and panning; Afro-Cuban's clave
+      effects, a delay or compressor, a room each and panning ("much more
+      like real music"), then the other 22 mixed the same way, to hear; Afro-Cuban's clave
       quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's

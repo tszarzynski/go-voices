@@ -169,6 +169,66 @@ def room(keys, kind, time, level):
 COMPRESSOR = 40  # attack, threshold, post gain (dB), low and high gain (15 flat), level
 DELAY = 43  # left and right times (switch 1: a note, `mfx::NOTES`), feedback, damping, balance
 NOTE = {"1/8": 9, "1/8.": 11, "1/4": 12}
+LO_FI = 57  # pre-filter, lo-fi, post filter, cutoff, low and high gain, balance, level
+GLUE = {0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127}  # a compressor on drums: +6 dB, threshold 50
+DUSTY = {0: 3, 1: 2, 2: 1, 3: 13, 4: 15, 5: 15, 6: 60, 7: 100}  # lo-fi compress, 60 % wet
+ROOM_1, ROOM_2, STAGE_1, STAGE_2, HALL_1, HALL_2 = 1, 2, 3, 4, 5, 6
+JUNO_CHORUS = 1
+
+
+def mix(preset, fx1, fx2, reverb, pans=None, chorus=None):
+    """A backing track mixed: Effect 1 and 2 each on a part, `(part index,
+    type, settings by slot, send on to the reverb)` (type FROM_SOUND: that
+    part's sound's own effect), every other part on None (a sound's own
+    effect left out had made them sound "a basic keyboard demo"); the
+    reverb `(type, time, level)`; parts panned `{index: pan}` (64 the
+    middle); the chorus Juno's, `{index: send}`."""
+    parts, keys = preset["setup"]["parts"], preset["setup"]["keyboard"]
+    for each in parts:
+        [found] = [v for v in each["values"] if v["setting"] == "effect"]
+        found["value"] = NONE
+    for unit, (index, number, slots, send) in (("effect-1", fx1), ("effect-2", fx2)):
+        effect(keys, unit, number, slots, reverb=send)
+        [found] = [v for v in parts[index]["values"] if v["setting"] == "effect"]
+        found["value"] = EFFECT_1 if unit == "effect-1" else EFFECT_2
+    room(keys, *reverb)
+    for index, pan in (pans or {}).items():
+        [found] = [v for v in parts[index]["values"] if v["setting"] == "pan"]
+        found["value"] = pan
+    if chorus:
+        setting(keys, "chorus-type", JUNO_CHORUS)
+        setting(keys, "chorus-switch", 1)
+        for index, send in chorus.items():
+            [found] = [v for v in parts[index]["values"] if v["setting"] == "chorus-send"]
+            found["value"] = send
+
+
+SOUND = lambda index, send=40: (index, FROM_SOUND, None, send)  # noqa: E731
+# Parts: 0 drums, 1 bass, 2 chords, 3 the keys (4 in the five-part ones).
+MIX = {
+    "backing-modal-jazz": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 44, 3: 82}),
+    "backing-two-five-one": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
+    "backing-bossa-nova": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 42, 3: 82}),
+    "backing-neo-soul": (SOUND(2), SOUND(3), (STAGE_1, 70, 45), {2: 46, 3: 82}),
+    "backing-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(1, 20), (STAGE_2, 80, 45), {2: 48, 3: 80}),
+    "backing-trance": (SOUND(2, 50), SOUND(3, 50), (HALL_2, 90, 50), {2: 50, 3: 78}),
+    "backing-synthwave": (SOUND(2, 50), SOUND(3, 50), (HALL_1, 90, 50), {2: 50, 3: 78}, {2: 50}),
+    "backing-boom-bap": ((0, LO_FI, DUSTY, 10), SOUND(2), (ROOM_1, 50, 35), {2: 46, 3: 82}),
+    "backing-trap": ((0, COMPRESSOR, GLUE, 10), SOUND(3, 50), (HALL_1, 80, 45), {2: 50, 3: 78}),
+    "backing-funk": (SOUND(2, 30), SOUND(3), (ROOM_2, 60, 40), {2: 40, 3: 84}),
+    "backing-disco-funk": (SOUND(2, 30), SOUND(4), (HALL_1, 70, 45), {2: 40, 3: 88, 4: 70}),
+    "backing-reggaeton": ((0, COMPRESSOR, GLUE, 10), SOUND(3), (ROOM_2, 64, 40), {2: 50, 3: 80}),
+    "backing-blues-shuffle": (SOUND(2), SOUND(3), (ROOM_2, 60, 40), {2: 44, 3: 82}),
+    "backing-motown": (SOUND(2), SOUND(3), (STAGE_1, 64, 45), {2: 44, 3: 82}),
+    "backing-rock": (SOUND(2, 30), SOUND(3, 30), (STAGE_2, 64, 40), {2: 40, 3: 84}),
+    "backing-hard-bop": (SOUND(2), SOUND(3), (ROOM_2, 60, 40), {2: 44, 3: 82}),
+    "backing-coltrane-pedal": (SOUND(2), SOUND(3), (STAGE_1, 70, 40), {2: 44, 3: 82}),
+    "backing-poinciana": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
+    "backing-brush-ballad": (SOUND(2), SOUND(3, 50), (HALL_1, 80, 45), {2: 44, 3: 82}),
+    "backing-jazz-boogaloo": (SOUND(2), SOUND(3), (ROOM_2, 60, 40), {2: 44, 3: 82}),
+    "backing-afro-cuban": (SOUND(2), SOUND(3), (STAGE_1, 64, 40), {2: 44, 3: 82}),
+    "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
+}
 
 
 # The songs -----------------------------------------------------------------
@@ -1477,6 +1537,8 @@ def main():
     presets = {p["id"]: p for p in classics["presets"]}
     for make in SONGS:
         preset = make(presets)
+        if preset["id"] in MIX:
+            mix(preset, *MIX[preset["id"]])
         settle(preset["setup"]["song"])
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
