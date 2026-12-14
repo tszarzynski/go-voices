@@ -542,3 +542,31 @@ fn undoing_a_setting_back_to_from_sound_writes_the_part_whole() {
     );
     assert_keyboard_as_kept(&shell);
 }
+
+#[test]
+fn stepping_through_the_presets_is_recalling_one_not_picking_a_sound() {
+    let (mut shell, first) = with_a_preset();
+    shell.send(Event::SavePreset {
+        name: "Second".into(),
+    });
+    shell.send(Event::Open(Place::Presets));
+    let loaded = |shell: &Shell| shell.view().loaded.map(|l| l.id);
+    let second = loaded(&shell);
+    // To the other of the two, whichever way it lies.
+    shell.send(Event::Next);
+    if loaded(&shell) == second {
+        shell.send(Event::Previous);
+    }
+    assert_eq!(loaded(&shell), Some(first));
+    assert_eq!(names(&shell).0, Some("Recall Preset".into()));
+}
+
+#[test]
+fn new_after_the_unsaved_question_is_named_new_preset() {
+    let mut shell = editing_piano();
+    shell.send(Event::AddPart);
+    shell.send(Event::NewPreset(None));
+    assert!(shell.view().unsaved, "asked first");
+    shell.send(Event::Unsaved(Answer::Discard));
+    assert_eq!(names(&shell).0, Some("New Preset".into()));
+}

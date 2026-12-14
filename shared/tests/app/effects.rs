@@ -1192,3 +1192,14 @@ fn each_part_s_way_through_the_effects_is_the_core_s() {
         [FlowStop::PastEffect1, FlowStop::PastEffect2]
     );
 }
+
+#[test]
+fn two_settings_of_an_effect_are_two_steps_unlike_its_pattern_s_bars() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::Two);
+    set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
+    set(&mut shell, Control::EffectSetting(Unit::Two, 1), 9);
+    shell.send(Event::Undo);
+    let drive = &card(&mut shell, Unit::Two).controls[1];
+    assert!(drive.edited, "the first setting is a step of its own");
+}

@@ -22,12 +22,12 @@ From sound and the keyboard effect's channel. Known not to change
 behaviour: `addresses`' `|`/`^` and the first byte's shift, and
 `effect_channel`'s `Unit::Keyboard` arm. The settings' format and
 loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
-29 missed, all now caught by tests or gone as unused code. Left untested:
-- [ ] The step names in `undo::cause`/`loop_cause`/`take_name`: a removed
-      name shows "Undo Change". Wording only; a table test would copy the
-      match.
-- [ ] `History::settle` and `restore`'s filter of the loaded preset: no
-      case found where what's kept differs after a step is put back.
+29 missed, all now caught by tests or gone as unused code. Undo's step
+names and `History::settle` (14 Dec 2026): every event is named in full,
+no catch-all, so a name dropped doesn't build; the guarded names, a
+settle and restore's preset loaded each have a test, or the code went.
+Run again over `undo.rs` and `history.rs`: 138 changes, only the four
+known in `addresses` missed.
 
 ## To decide with the user
 

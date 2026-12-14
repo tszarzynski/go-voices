@@ -246,6 +246,16 @@ mod tests {
     }
 
     #[test]
+    fn what_s_settled_is_kept_with_no_step_and_the_next_step_undoes_to_it() {
+        let mut history = started();
+        history.note(kept(1), Cause::new("Add Part"));
+        history.settle(kept(2));
+        assert_eq!(history.undo_name(), Some("Add Part"), "no step of its own");
+        history.note(kept(3), Cause::new("Mute"));
+        assert_eq!(history.undo(), Some(&kept(2)));
+    }
+
+    #[test]
     fn nothing_changed_is_no_step() {
         let mut history = started();
         history.note(kept(0), Cause::new("Mute"));

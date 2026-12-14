@@ -1247,3 +1247,24 @@ fn a_layer_soloed_is_heard_even_switched_off_and_the_others_aren_t_until_it_ends
     shell.send(Event::SoloLayer(None));
     assert_eq!(heard(&shell), [true, true, true, false]);
 }
+
+#[test]
+fn waves_picked_on_two_layers_are_two_steps() {
+    let mut shell = layers_read();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 1,
+    });
+    shell.send(Event::SelectLayer(1));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 3,
+    });
+    shell.send(Event::Undo);
+    shell.send(Event::SelectLayer(0));
+    assert_eq!(
+        layers(&shell).wave.unwrap().detail,
+        "Group 1 · 1–2 stereo",
+        "a step of its own"
+    );
+}

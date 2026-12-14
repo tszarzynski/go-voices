@@ -808,3 +808,20 @@ fn a_key_s_setting_undone_goes_back_without_reading_the_kit_again() {
     shell.send(Event::Redo);
     assert_eq!(pitch(&shell), 70);
 }
+
+#[test]
+fn waves_picked_on_two_keys_are_two_steps() {
+    let mut shell = kit_read();
+    for (key, number) in [(38, 761), (36, 762)] {
+        shell.send(Event::SelectKey(key));
+        shell.send(Event::ChooseKeyWave(1));
+        shell.send(Event::SetWave { group: 1, number });
+    }
+    shell.send(Event::Undo);
+    shell.send(Event::SelectKey(38));
+    assert_eq!(
+        kit(&shell).waves[1].name,
+        "TR808 Snr 1",
+        "a step of its own"
+    );
+}

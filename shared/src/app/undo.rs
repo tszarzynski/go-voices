@@ -7,11 +7,12 @@ use crate::history::{Cause, Kept, Merge};
 
 use super::*;
 
-/// What `event` is called as a step, and what a run of it merges as. One
-/// not listed changes nothing kept, or is plainly a "Change".
+/// What `event` is called as a step, and what a run of it merges as.
+/// Every event is listed, so a new one is named or put with the plain
+/// "Change"s on purpose.
 #[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "a step's name: \"Change\" for the rest"
+    clippy::too_many_lines,
+    reason = "one arm per event, none left to a default"
 )]
 pub(super) fn cause(event: &Event, model: &Model) -> Cause {
     let part = model.editing();
@@ -104,7 +105,52 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::ResetChange(_) => Cause::new("Reset Change"),
         Event::ResetEditor => Cause::new("Reset Changes"),
         Event::Loop(event) => loop_cause(event),
-        _ => Cause::new("Change"),
+        // Nothing kept, or nothing named yet: a plain "Change".
+        Event::Start { .. }
+        | Event::Search { .. }
+        | Event::Open { .. }
+        | Event::ToggleFavourite { .. }
+        | Event::SetChannel { .. }
+        | Event::EditPart { .. }
+        | Event::SoloPart { .. }
+        | Event::StopAll
+        | Event::NamePreset { .. }
+        | Event::ShowTab { .. }
+        | Event::SelectLayer { .. }
+        | Event::SelectKey { .. }
+        | Event::CheckKitRead { .. }
+        | Event::SaveNow
+        | Event::Undo
+        | Event::DismissNotice
+        | Event::NoticeDue { .. }
+        | Event::Redo
+        | Event::DragEnded
+        | Event::FollowKeys { .. }
+        | Event::CopyKey { .. }
+        | Event::ChooseKeyWave { .. }
+        | Event::SoloLayer { .. }
+        | Event::ShowSection { .. }
+        | Event::EditAllLayers { .. }
+        | Event::CopyLayer { .. }
+        | Event::SearchWaves { .. }
+        | Event::ToggleEditor
+        | Event::OpenEditor { .. }
+        | Event::ShowKeyboard { .. }
+        | Event::ShowEffects { .. }
+        | Event::ShowEditorWindow { .. }
+        | Event::ShowEffectBlock { .. }
+        | Event::Compare { .. }
+        | Event::ToggleDevice { .. }
+        | Event::StartBluetoothScan
+        | Event::StopBluetoothScan
+        | Event::DismissStatus
+        | Event::SwitchLooper { .. }
+        | Event::Midi { .. }
+        | Event::Loaded { .. }
+        | Event::LoadedLegacy { .. }
+        | Event::Paced { .. }
+        | Event::SoundPaced
+        | Event::OwnClock { .. } => Cause::new("Change"),
     }
 }
 
@@ -118,13 +164,13 @@ fn is_pattern(model: &Model, unit: Unit, n: u8) -> bool {
     })
 }
 
-/// What a looper control is called as a step.
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "a step's name: \"Change\" for the rest"
-)]
+/// What a looper control is called as a step; every one listed.
 fn loop_cause(event: &LoopEvent) -> Cause {
-    Cause::new(take_name(event).unwrap_or(match event {
+    Cause::new(match event {
+        LoopEvent::Record(_)
+        | LoopEvent::RecordClip { .. }
+        | LoopEvent::Overdub(_)
+        | LoopEvent::Capture { .. } => take_name(event).unwrap_or(RECORD),
         LoopEvent::NameClip { .. } => "Rename Clip",
         LoopEvent::Mute(_) => "Mute Track",
         LoopEvent::PlayOnce { .. } => "Play Once",
@@ -135,22 +181,47 @@ fn loop_cause(event: &LoopEvent) -> Cause {
         LoopEvent::SetLength { .. } => "Set Length",
         LoopEvent::NameScene { .. } => "Rename Scene",
         LoopEvent::SetQuantise(_) => "Launch Quantise",
-        _ => "Change",
-    }))
+        // Nothing kept with the song, or nothing named yet.
+        LoopEvent::Arm { .. }
+        | LoopEvent::SetGranular(_)
+        | LoopEvent::Launch { .. }
+        | LoopEvent::LaunchScene(_)
+        | LoopEvent::Stop(_)
+        | LoopEvent::StopAll
+        | LoopEvent::SetDelay(_)
+        | LoopEvent::SetInputDelay(_)
+        | LoopEvent::Play(_)
+        | LoopEvent::Click(_) => "Change",
+    })
 }
 
 /// What the notes a looper control starts taking in are called as a step:
 /// a recording's, an overdub's or a capture's. None for any other.
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "only these take notes in: none for the rest"
-)]
 pub(super) const fn take_name(event: &LoopEvent) -> Option<&'static str> {
     match event {
         LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => Some(RECORD),
         LoopEvent::Overdub(_) => Some("Overdub"),
         LoopEvent::Capture { .. } => Some("Capture"),
-        _ => None,
+        LoopEvent::Arm { .. }
+        | LoopEvent::NameClip { .. }
+        | LoopEvent::SetGranular(_)
+        | LoopEvent::Launch { .. }
+        | LoopEvent::LaunchScene(_)
+        | LoopEvent::Stop(_)
+        | LoopEvent::StopAll
+        | LoopEvent::NameScene { .. }
+        | LoopEvent::SetQuantise(_)
+        | LoopEvent::Mute(_)
+        | LoopEvent::PlayOnce { .. }
+        | LoopEvent::Quantise { .. }
+        | LoopEvent::Double { .. }
+        | LoopEvent::Clear { .. }
+        | LoopEvent::SetDelay(_)
+        | LoopEvent::FromKeys(_)
+        | LoopEvent::SetLength { .. }
+        | LoopEvent::SetInputDelay(_)
+        | LoopEvent::Play(_)
+        | LoopEvent::Click(_) => None,
     }
 }
 
@@ -248,9 +319,8 @@ fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
         model.solo = None;
     }
     model.presets = Arc::clone(&kept.presets);
-    model.loaded = kept
-        .loaded
-        .filter(|&id| model.presets.iter().any(|preset| preset.id == id));
+    // Kept with its presets, so the one loaded is among them.
+    model.loaded = kept.loaded;
     loops::restore(model, &kept.setup.song);
     let after = Sent::of(model);
     let (difference, sound) = after.since(&before, model);
