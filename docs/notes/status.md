@@ -65,7 +65,9 @@ One ~20 s step per message; see CLAUDE.md.
       varied, then "off the rhythm": time no longer nudged; its comping
       organ then "robotic": FullDraw Slow, smears and shouts; then neo-soul
       and blues "a bit off" (swing was twice a triplet's, now fixed in every
-      jazz track and song; blues "sounds better now"), deep house "rough" (now softer sounds): to hear again; Afro-Cuban's clave
+      jazz track and song; blues "sounds better now"), deep house "rough" (now softer sounds): to hear again; then the
+      sound trial: Organ Soul Jazz, Reggae, Deep House with their sounds' own
+      effects, a delay or compressor, a room each and panning; Afro-Cuban's clave
       quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's

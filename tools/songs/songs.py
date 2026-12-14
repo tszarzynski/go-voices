@@ -129,6 +129,46 @@ def keyboard(presets, preset, tempo):
 
 
 NONE = 2  # a part's Effect: 0 Effect 1, 1 Effect 2, 2 None
+EFFECT_1, EFFECT_2 = 0, 1
+FROM_SOUND = 0  # an effect unit's type: the effect of the first part on it
+
+
+def setting(keys, name, value):
+    """A keyboard setting of a preset's, changed or added."""
+    found = [kept for kept in keys if kept["setting"] == name]
+    if found:
+        found[0]["value"] = value
+    else:
+        keys.append({"setting": name, "value": value})
+
+
+def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0):
+    """Effect 1 or 2 ("effect-1", "effect-2") of a preset: its type (Roland's
+    MFX number, `shared/src/mfx.rs`; FROM_SOUND for the sound's own), each
+    setting by slot (the rest 0, as the app writes a type), and how much
+    of it goes on to the reverb and the chorus."""
+    for kept in keys:
+        if isinstance(kept["setting"], dict) and kept["setting"].get("effect-setting", {}).get("unit") == unit:
+            kept["value"] = 0
+    setting(keys, {"effect-type": {"unit": unit}}, number)
+    setting(keys, {"effect-reverb": {"unit": unit}}, reverb)
+    setting(keys, {"effect-chorus": {"unit": unit}}, chorus)
+    for slot, value in (slots or {}).items():
+        setting(keys, {"effect-setting": {"slot": slot, "unit": unit}}, value)
+
+
+def room(keys, kind, time, level):
+    """The keyboard's reverb: its type (`part::REVERB_TYPES`: 1–2 Room,
+    3–4 Stage, 5–6 Hall), time and level; effects side by side."""
+    for name, value in [("reverb-switch", 1), ("reverb-type", kind), ("reverb-time", time),
+                        ("reverb-level", level), ("effect-chain", 7)]:
+        setting(keys, name, value)
+
+
+# MFX types and their settings by slot (`shared/src/mfx.rs`).
+COMPRESSOR = 40  # attack, threshold, post gain (dB), low and high gain (15 flat), level
+DELAY = 43  # left and right times (switch 1: a note, `mfx::NOTES`), feedback, damping, balance
+NOTE = {"1/8": 9, "1/8.": 11, "1/4": 12}
 
 
 # The songs -----------------------------------------------------------------
@@ -734,13 +774,17 @@ def backing_deep_house(presets):
         kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
     figure = [[(2, "r", 3), (6, "r", 2), (10, "r", 3), (14, "8", 2)]]
     chords_ = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(2, 3), (6, 4), (14, 2)], 62))
+    keys = keyboard(presets, "dreamy-rhodes", 122)
+    effect(keys, "effect-1", COMPRESSOR, reverb=10, slots={0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127})  # the drums glued
+    effect(keys, "effect-2", reverb=50)  # the Rhodes's own effect
+    room(keys, 5, 72, 40)  # a hall
     return backing(
         "backing-deep-house", "Backing: Deep House",
-        [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
-         voice(presets, "house-piano", "87.66.95", effect=NONE, chorus_send=0, reverb_send=0),
-         part(presets, "dreamy-rhodes", effect=NONE, level=70),
-         part(presets, "deep-house-chord", keys=True)],
-        keyboard(presets, "dreamy-rhodes", 122),
+        [part(presets, "909-kit-rebuilt", effect=EFFECT_1, reverb_send=20),
+         voice(presets, "house-piano", "87.66.95", effect=NONE, chorus_send=0, reverb_send=0, cutoff=-12),
+         part(presets, "dreamy-rhodes", effect=EFFECT_2, level=70, pan=52),
+         part(presets, "deep-house-chord", keys=True, effect=NONE, pan=76)],
+        keys,
         ["Intro", "Groove", "With Rhodes", "Break"],
         [[intro, groove, groove, intro],
          [EMPTY, bass_clip("Deep", changes, figure), "same", "same"],
@@ -956,14 +1000,20 @@ def backing_reggae(presets):
     skank = clip(f"Skank: {names(changes)}", 2, comp(changes, [(4, 1), (12, 1)], 80, voicing=triad), swing8=4)
     bubble = clip(f"Organ: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 55, voicing=triad),
                   swing8=4)
+    keys = keyboard(presets, "femme-organ", 75)
+    effect(keys, "effect-1", DELAY, reverb=60, slots={  # dub echoes on the skank: a dotted eighth, a quarter
+        0: 1, 1: 500, 2: NOTE["1/8."], 3: 1, 4: 500, 5: NOTE["1/4"], 9: 69, 10: 17, 11: 15, 12: 15,
+        13: 30, 14: 127})
+    effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
+    room(keys, 3, 70, 50)  # a stage
     return backing(
         "backing-reggae", "Backing: Reggae",
         [kit(presets, "86.64.1", reverb_send=20),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=0),
-         voice(presets, "house-piano", "121.0.29", effect=NONE, chorus_send=0, reverb_send=20, level=65),
-         voice(presets, "house-piano", "87.65.14", effect=NONE, chorus_send=0, reverb_send=20, level=50),
-         part(presets, "femme-organ", keys=True)],
-        keyboard(presets, "femme-organ", 75),
+         voice(presets, "house-piano", "121.0.29", effect=EFFECT_1, chorus_send=0, reverb_send=20, level=65, pan=44),
+         voice(presets, "house-piano", "87.65.14", effect=EFFECT_2, chorus_send=0, reverb_send=20, level=50, pan=84),
+         part(presets, "femme-organ", keys=True, effect=NONE)],
+        keys,
         ["Intro", "Groove", "With organ", "Dub (drums and bass)"],
         [[drop, drop, drop, drop],
          [EMPTY, bass_clip("One drop", changes, figure, swing8=4), "same", "same"],
@@ -1328,15 +1378,24 @@ def backing_organ_soul_jazz(presets):
         snare=(38, "....g.......g..." "....g.....q.g..." "....g.......g.q." "....g...q...g.g."),
         kick=(36, "q.......q......." "q.......q.....g." "q.......q......." "q.....g.q.......")), 1), swing8=SWING)
     # FullDraw Slow: a rotary speaker's slow turn (StakDraw stood still, "robotic").
-    organ = voice(presets, "house-piano", "87.73.19", effect=NONE, chorus_send=0, reverb_send=15, level=60)
+    organ = voice(presets, "house-piano", "87.73.19", effect=EFFECT_1, chorus_send=0, reverb_send=15, level=60,
+                  pan=44)
     walk = [[(step, degree, 3) for step, degree, _ in figure] for figure in WALK]
     bass = clip(f"Organ blues: {names(changes)}", 8, humanise(bass_line(changes, walk), 2, spread=6),
                 swing8=SWING)
     comping = clip(f"Organ: {names(changes)}", 8, humanise(organ_comp(changes), 3), swing8=SWING)
+    keys = keyboard(presets, "house-piano", 110)
+    effect(keys, "effect-1", reverb=40)  # FullDraw Slow's own rotary speaker
+    effect(keys, "effect-2", reverb=50)  # the jazz guitar's own effect
+    room(keys, 1, 60, 40)  # a small club
     return backing(
         "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
-        jazz_parts(presets, "120.0.9", "87.65.121", bass="87.64.118", chords=organ),
-        keyboard(presets, "house-piano", 110),
+        [kit(presets, "120.0.9", reverb_send=20),
+         voice(presets, "house-piano", "87.64.118", effect=NONE, chorus_send=0, reverb_send=10),
+         organ,
+         voice(presets, "house-piano", "87.65.121", keys=True, effect=EFFECT_2, chorus_send=0, reverb_send=30,
+               pan=84)],
+        keys,
         ["Intro", "Groove", "With organ chords", "Break"],
         [[groove] * 4, [EMPTY, bass, "same", EMPTY], [EMPTY, EMPTY, comping, "same"]])
 
