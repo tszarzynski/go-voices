@@ -362,6 +362,11 @@ pub struct Clip {
     #[serde_as(as = "DefaultOnError")]
     #[serde(skip_serializing_if = "core::ops::Not::not")]
     pub once: bool,
+    /// A one-shot that stops its track when it's played, instead of going
+    /// back: an ending.
+    #[serde_as(as = "DefaultOnError")]
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub stops: bool,
 }
 
 impl Default for Clip {
@@ -371,6 +376,7 @@ impl Default for Clip {
             bars: 1,
             notes: Vec::new(),
             once: false,
+            stops: false,
         }
     }
 }

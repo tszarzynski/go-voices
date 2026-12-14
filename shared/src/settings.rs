@@ -113,6 +113,9 @@ pub struct ClipSong {
     pub notes: Notes,
     /// Whether it's a one-shot: launched, it plays through once.
     pub once: bool,
+    /// Whether, a one-shot, its track stops when it's played instead of
+    /// going back: an ending.
+    pub stops: bool,
 }
 
 impl Default for ClipSong {
@@ -122,6 +125,7 @@ impl Default for ClipSong {
             bars: 1,
             notes: Notes::default(),
             once: false,
+            stops: false,
         }
     }
 }

@@ -493,6 +493,7 @@ fn song_to_v2(song: &Song) -> v2::Song {
                             .map(|note| (note.tick, note.note, note.velocity))
                             .collect(),
                         once: clip.once,
+                        stops: clip.stops,
                     })
                     .collect(),
             })
@@ -528,6 +529,7 @@ fn song_from_v2(song: v2::Song) -> Song {
                                 .collect(),
                         ),
                         once: clip.once,
+                        stops: clip.stops,
                     })
                     .collect(),
             })

@@ -49,6 +49,9 @@ enum Symbol {
     static let capture = "arrow.down.to.line"
     /// A clip that plays once.
     static let once = "1.circle"
+    /// A clip that plays once, then stops its part: an ending (a stop's
+    /// square).
+    static let onceThenStop = "1.square"
     /// Add: a part.
     static let add = "plus"
     /// Settings: Help's topic on editing a part.

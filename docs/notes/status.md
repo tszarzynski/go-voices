@@ -59,7 +59,9 @@ One ~20 s step per message; see CLAUDE.md.
       filter down on Deep House, Techno, Trance and Synthwave. Each backing
       track's 4-bar phrases (a crash, a turnaround) and its Fill scene. Then
       tone (mono and glide basses, swelling pads), touch and voice-led chords. Then
-      eight tracks' kit keys tuned (Bebop, Boom Bap, Funk, Synthwave …).
+      eight tracks' kit keys tuned (Bebop, Boom Bap, Funk, Synthwave …). Then
+      each Ending scene: the last hit rings, every part stops; Then Stop in a
+      clip's menu (D-60).
 
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app

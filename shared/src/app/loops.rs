@@ -101,6 +101,14 @@ pub enum LoopEvent {
         /// The scene, from 0.
         scene: u8,
     },
+    /// Make a one-shot stop its track when it's played (an ending), or go
+    /// back to what it played.
+    ThenStop {
+        /// The track, from 0.
+        track: u8,
+        /// The scene, from 0.
+        scene: u8,
+    },
     /// Snap a clip's notes to sixteenths, or, quantised, put them back as
     /// played.
     Quantise {
@@ -462,6 +470,8 @@ pub struct ClipView {
     pub can_double: bool,
     /// Whether it's a one-shot: launched, it plays through once.
     pub once: bool,
+    /// Whether, a one-shot, its track stops when it's played.
+    pub stops: bool,
     /// Whether it's a loop that can be changed: not empty, armed or
     /// recording.
     pub editable: bool,
@@ -781,6 +791,23 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
 
 /// A looper control, while it's on. What it sends goes now: a time of 0 is
 /// past.
+/// Turns a clip's setting (`is`, set by `set`) the other way.
+fn flip(
+    looper: &mut Looper,
+    track: u8,
+    scene: u8,
+    is: fn(&Clip) -> bool,
+    set: fn(&mut Looper, usize, usize, bool),
+) {
+    let (track, scene) = (usize::from(track), usize::from(scene));
+    let on = looper
+        .clips()
+        .get(track)
+        .and_then(|clips| clips.get(scene))
+        .is_some_and(is);
+    set(looper, track, scene, !on);
+}
+
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
     if !model.looper_on {
         return Command::done();
@@ -838,13 +865,10 @@ pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Eve
         LoopEvent::Double { track, scene } => looper.double(track.into(), scene.into()),
         LoopEvent::Quantise { track, scene } => looper.quantise(track.into(), scene.into()),
         LoopEvent::PlayOnce { track, scene } => {
-            let (track, scene) = (usize::from(track), usize::from(scene));
-            let once = looper
-                .clips()
-                .get(track)
-                .and_then(|clips| clips.get(scene))
-                .is_some_and(Clip::once);
-            looper.set_once(track, scene, !once);
+            flip(looper, track, scene, Clip::once, Looper::set_once);
+        }
+        LoopEvent::ThenStop { track, scene } => {
+            flip(looper, track, scene, Clip::stops, Looper::set_stops);
         }
         LoopEvent::Capture { track, scene } => {
             looper.capture(track.into(), scene.into(), 0, &mut out);
@@ -901,6 +925,7 @@ pub fn song(model: &Model) -> Song {
                 .map(|c| ClipSong {
                     name: c.name().into(),
                     once: c.once(),
+                    stops: c.stops(),
                     bars: c.bars(),
                     notes: c.shared_notes(),
                 })
@@ -989,6 +1014,7 @@ fn kept_tracks(song: &Song) -> Vec<Kept> {
                 .map(|c| {
                     let mut clip = Clip::with_shared(c.bars, &c.notes);
                     clip.set_once(c.once);
+                    clip.set_stops(c.stops);
                     clip.set_name(&c.name);
                     clip
                 })
@@ -1061,6 +1087,7 @@ pub fn view(model: &Model) -> LooperView {
                         .map(|(from, to)| CountIn { from, to }),
                     can_double: c.can_double(),
                     once: c.once(),
+                    stops: c.stops(),
                     editable: c.can_quantise(),
                     quantised: c.quantised(),
                 })

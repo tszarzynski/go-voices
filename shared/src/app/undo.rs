@@ -128,6 +128,7 @@ fn loop_cause(event: &LoopEvent) -> Cause {
         LoopEvent::NameClip { .. } => "Rename Clip",
         LoopEvent::Mute(_) => "Mute Track",
         LoopEvent::PlayOnce { .. } => "Play Once",
+        LoopEvent::ThenStop { .. } => "Then Stop",
         LoopEvent::Quantise { .. } => "Quantise",
         LoopEvent::Double { .. } => "Double",
         LoopEvent::Clear { .. } => "Delete Clip",

@@ -705,6 +705,9 @@ private struct ClipSlot: View {
             }
             if clip.editable {
                 MenuToggle(Wording.Item.playOnce, on: clip.once) { send(.loop(.playOnce(track: part, scene: scene))) }
+                if clip.once {
+                    MenuToggle(Wording.Item.thenStop, on: clip.stops) { send(.loop(.thenStop(track: part, scene: scene))) }
+                }
             }
             if clip.state == .playing {
                 MenuToggle(Wording.Item.overdub, on: clip.overdub) { send(.loop(.overdub(part))) }
@@ -790,8 +793,8 @@ private struct ClipSlot: View {
                     }
                     Spacer(minLength: 0)
                     if clip.once {
-                        // A one-shot: plays once.
-                        Image(systemName: Symbol.once).icon(.mark).foregroundStyle(ink)
+                        // A one-shot: plays once, then goes back or stops.
+                        Image(systemName: clip.stops ? Symbol.onceThenStop : Symbol.once).icon(.mark).foregroundStyle(ink)
                     }
                 }
                 Spacer(minLength: 0)
@@ -825,6 +828,7 @@ private struct ClipSlot: View {
         switch clip.state {
         case .empty where armed: tip("An empty slot, on an armed part.", "\(Wording.tap) to record here from the next bar.")
         case .empty: tip("An empty slot: its part isn't armed.", "\(Wording.tap) to stop the part, at the next bar; arm it to record here.")
+        case .stopped where clip.stops: tip("A \(clip.bars)-bar ending: it plays once, then its part stops.", "\(Wording.tap) to play it from the next bar; \(Wording.menu) to make it go back to what played instead.")
         case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it loop.")
         case .stopped: tip((clip.name.isEmpty ? "" : "\(clip.name): ") + "a \(clip.bars)-bar loop.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it play once; \(Wording.menu) to double or delete it.")
         case .queued: tip("Plays from the next launch point, as its line fills.", "\(Wording.menuFirst) to delete it.")
@@ -832,6 +836,7 @@ private struct ClipSlot: View {
         case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "\(Wording.tap), or press R, to end it at the next bar line and play it; S to end it and stop.")
         case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
         case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
+        case .playing where clip.stops: tip("Playing once, then its part stops.", "\(Wording.menuFirst) to make it go back to what played instead.")
         case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or \(Wording.menu), to keep it looping.")
         case .playing: tip("Playing \(clip.bars) bars.", "Press O, or \(Wording.menu), to overdub; D, or \(Wording.menu), to double it; \(Wording.menu) to record again or delete it.")
         case .ending: tip("Stops at the next bar.", "\(Wording.tap) to keep it playing.")

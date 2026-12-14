@@ -667,7 +667,7 @@ impl Looper {
     /// armed, else stops the track; armed, that's cancelled; recording, it
     /// ends at the next bar line and plays. A one-shot plays through once,
     /// then the track goes back to the clip that played (or was about to),
-    /// if any.
+    /// if any, unless it stops.
     pub fn launch(&mut self, track: usize, scene: usize) {
         let back = self.clips.get(track).and_then(|clips| {
             let playing = || {
@@ -677,7 +677,7 @@ impl Looper {
             };
             clips
                 .get(scene)
-                .filter(|c| c.once())
+                .filter(|c| c.once() && !c.stops())
                 .and_then(|_| self.back_to[track].or_else(playing))
                 .filter(|&back| back != scene)
         });
@@ -702,6 +702,18 @@ impl Looper {
         });
         if let Some(b) = self.back_to.get_mut(track) {
             *b = back;
+        }
+    }
+
+    /// Makes a one-shot stop its track when it's played, or go back.
+    pub fn set_stops(&mut self, track: usize, scene: usize, stops: bool) {
+        if self
+            .clips
+            .get_mut(track)
+            .and_then(|c| c.get_mut(scene))
+            .is_some_and(|c| c.set_stops(stops))
+        {
+            self.changed();
         }
     }
 
@@ -1494,6 +1506,47 @@ mod tests {
         assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
         assert_eq!(rig.looper.clips()[1][0].loop_from(), Some(480));
         assert!(rig.looper.clips()[1][1].once(), "still a one-shot");
+    }
+
+    #[test]
+    fn a_one_shot_that_stops_plays_once_then_leaves_its_track_silent() {
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.set_stops(1, 1, true);
+        assert!(rig.looper.clips()[1][1].stops());
+        rig.looper.launch(1, 1);
+        rig.to(382);
+        rig.keys();
+        assert_eq!(rig.looper.clips()[1][1].state(), State::Playing);
+        // Its bar ends at 480: nothing after it.
+        rig.to(700);
+        assert!(
+            rig.keys()
+                .iter()
+                .all(|(_, m)| m[2] == 0 || m[0] & 0xF0 == 0x80),
+            "only lets go"
+        );
+        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()));
+        assert!(
+            rig.looper.clips()[1][1].once() && rig.looper.clips()[1][1].stops(),
+            "kept as it was"
+        );
+    }
+
+    #[test]
+    fn only_a_one_shot_stops_and_a_loop_again_no_longer_does() {
+        let mut rig = two_clips();
+        rig.looper.set_stops(1, 1, true);
+        assert!(!rig.looper.clips()[1][1].stops(), "a loop doesn't");
+        rig.looper.set_once(1, 1, true);
+        rig.looper.set_stops(1, 1, true);
+        rig.looper.set_once(1, 1, false);
+        assert!(!rig.looper.clips()[1][1].stops());
+        rig.looper.set_once(1, 1, true);
+        assert!(
+            !rig.looper.clips()[1][1].stops(),
+            "made a one-shot again, it goes back"
+        );
     }
 
     #[test]

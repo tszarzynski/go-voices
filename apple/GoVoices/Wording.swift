@@ -52,6 +52,7 @@ enum Wording {
         static let arm = "Arm"
         static let overdub = "Overdub"
         static let playOnce = "Play Once"
+        static let thenStop = "Then Stop"
         static let fromSound = "From Sound"
         /// Every note on every part, now.
         static let stopSound = "Stop Sound"

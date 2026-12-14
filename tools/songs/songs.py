@@ -1640,12 +1640,14 @@ def held(each):
     return notes
 
 
-def as_clip(name, bars, notes, once=False):
+def as_clip(name, bars, notes, once=False, stops=False):
     events = [e for on, off, note, velocity in notes for e in ((on, note, velocity), (off, note, 0))]
     events.sort(key=lambda e: (e[0], e[2] > 0))
     made = {"name": name, "bars": bars, "notes": [list(e) for e in events]}
     if once:
         made["once"] = True
+    if stops:
+        made["stops"] = True
     return made
 
 
@@ -1693,6 +1695,41 @@ def with_fills(preset, style, swing, swing8):
         drums_["clips"].append(copy.deepcopy(EMPTY))
     drums_["clips"].append(as_clip("Fill", 1, fill, once=True))
     song["scenes"].append("Fill")
+
+
+def home(track, groove):
+    """The notes a track strikes first in its groove (scene `groove`, or
+    the first clip it has notes in): its home chord, or its home note."""
+    clips = track["clips"]
+    order = [groove] + [n for n in range(len(clips)) if n != groove]
+    for n in order:
+        if n < len(clips) and (ons := [e for e in clips[n]["notes"] if e[2]]):
+            first = min(e[0] for e in ons)
+            return sorted({e[1] for e in ons if e[0] == first})
+    return []
+
+
+def with_ending(preset, style, groove=1):
+    """A last scene, Ending: each track a bar played once, then stopped
+    (`stops`): the drums' kick and crash on the one, the bass its home
+    note, every other part its home chord, each let ring the bar. Where
+    there's room: eight scenes at most."""
+    song = preset["setup"]["song"]
+    if len(song["scenes"]) >= 8:
+        return
+    at = len(song["scenes"])
+    crash = FILL_STYLES[style][3] if style in FILL_STYLES else 80
+    ring = BAR - 4
+    for index, track in enumerate(song["tracks"]):
+        if index == 0:
+            notes = [(0, ring, KICK, min(127, crash + 20)), (0, ring, CRASH, crash)]
+        else:
+            struck = home(track, groove)
+            notes = [(0, ring, n, 96 if index == 1 else 80) for n in (struck[:1] if index == 1 else struck)]
+        while len(track["clips"]) < at:
+            track["clips"].append(copy.deepcopy(EMPTY))
+        track["clips"].append(as_clip("Ending", 1, notes, once=True, stops=True) if notes else copy.deepcopy(EMPTY))
+    song["scenes"].append("Ending")
 
 
 # Tone and touch -------------------------------------------------------------
@@ -1817,6 +1854,7 @@ def main():
         settle(preset["setup"]["song"])
         if preset["id"] in FILLS:
             with_fills(preset, *FILLS[preset["id"]])
+            with_ending(preset, FILLS[preset["id"]][0])
         if preset["id"] in TONE:
             toned(preset, TONE[preset["id"]])
         if preset["id"] in KITS:

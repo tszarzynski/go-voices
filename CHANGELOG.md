@@ -79,7 +79,8 @@ Notes: `docs/releases/v1.2.0.md`.
 - **The Looper** (About › Experimental, off by default): clips per part and
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
-  and Undo for clips and tracks.
+  and Undo for clips and tracks. A one-shot can stop its part when it ends
+  (Then Stop, in the clip's menu), for endings.
 - **Song presets** for the Looper, added the first time it's switched on:
   two Detroit techno grooves, two classic house grooves, a piano house
   groove and a drum and bass roller, each with its sounds and clips set
@@ -92,6 +93,6 @@ Notes: `docs/releases/v1.2.0.md`.
   rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
   bebop), each named with its tempo. Their drums play 4-bar phrases with a crash
   and a fill at the end, and a last scene, Fill, plays a fill once and goes
-  back to the groove. They're mostly drums and bass, with quiet chords in some
+  back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.

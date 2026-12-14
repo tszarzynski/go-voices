@@ -465,6 +465,45 @@ fn a_one_shot_is_kept_with_the_song() {
 }
 
 #[test]
+fn a_one_shot_that_stops_is_kept_with_the_song_read_back_and_undone() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    let stops = |shell: &Shell| {
+        shell
+            .saved
+            .clone()
+            .unwrap()
+            .to_json()
+            .matches("\"stops\"")
+            .count()
+    };
+    let before = stops(&shell);
+    shell.send(Event::Loop(LoopEvent::ThenStop { track: 1, scene: 0 }));
+    assert!(
+        !shell.view().looper.tracks[1].clips[0].stops,
+        "only a one-shot"
+    );
+    shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
+    shell.send(Event::Loop(LoopEvent::ThenStop { track: 1, scene: 0 }));
+    assert!(shell.view().looper.tracks[1].clips[0].stops);
+    assert_eq!(shell.view().undo.as_deref(), Some("Then Stop"));
+    let saved = shell.saved.clone().unwrap();
+    assert!(saved.setup.song.tracks[1].clips[0].stops);
+    assert_eq!(stops(&shell), before + 1);
+    let read = Settings::from_json(&saved.to_json()).unwrap();
+    assert!(read.setup.song.tracks[1].clips[0].stops, "read back");
+    shell.send(Event::Undo);
+    assert!(!shell.view().looper.tracks[1].clips[0].stops);
+    assert!(shell.view().looper.tracks[1].clips[0].once);
+    shell.send(Event::Redo);
+    assert!(shell.view().looper.tracks[1].clips[0].stops);
+    // A loop again: no longer stops, and left out.
+    shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
+    assert!(!shell.view().looper.tracks[1].clips[0].stops);
+    assert_eq!(stops(&shell), before, "left out unless set");
+}
+
+#[test]
 fn a_track_from_the_keys_records_its_part_and_keeps_that_with_the_song() {
     let mut shell = rig();
     shell.send(Event::Loop(LoopEvent::FromKeys(1)));
