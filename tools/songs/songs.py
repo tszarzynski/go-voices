@@ -824,8 +824,114 @@ def backing_synthwave(presets):
           "same", "same"]])
 
 
+def backing_boom_bap(presets):
+    """Boom bap hip hop, 90: Cm9 and A♭maj7, two bars each, a dusty
+    HipHop Kit swung like an MPC (4 ticks), a finger bass, a Rhodes held
+    in one scene."""
+    changes = ["Cm7", "Cm7", "Abmaj7", "Abmaj7"]
+    groove = clip("Boom bap", 2, drums(
+        kick=(36, "x......x..x..... x.x.......x..x.."),
+        snare=(38, "....X.......X... ....X.......X..."),
+        hat=(42, "o.g.o.g.o.g.o.gq o.g.o.g.o.g.o.g.")), swing=4)
+    figure = [[(0, "r", 6), (7, "r", 2), (10, "5", 3), (14, "approach", 2)],
+              [(0, "r", 4), (6, "8", 2), (10, "7", 2), (14, "approach", 2)]]
+    rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 15)], 60))
+    return backing(
+        "backing-boom-bap", "Backing: Boom Bap",
+        [kit(presets, "86.64.4", reverb_send=10),
+         voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
+         part(presets, "dreamy-rhodes", effect=NONE, level=55),
+         voice(presets, "house-piano", "87.67.117", keys=True, chorus_send=0, reverb_send=30)],
+        keyboard(presets, "house-piano", 90),
+        ["Intro", "Groove", "With Rhodes", "Break"],
+        [[groove, groove, groove],
+         [EMPTY, bass_clip("Boom bap", changes, figure, swing=4), "same", "same"],
+         [EMPTY, EMPTY, rhodes, "same"]])
+
+
+def backing_trap(presets):
+    """Trap, 140 in half time: Fm Fm D♭ C, the 808 Kit's kick, a clap on
+    the third beat, hats in sixteenths with rolls in thirty-seconds, a sub
+    bass on the kicks, a pad in one scene."""
+    changes = ["Fm7", "Fm7", "Dbmaj7", "C7"]
+    hats = [(step, [42], 1, 80 if step % 4 == 0 else 55) for step in range(32)]
+    rolls = [(step, [42], 1, 50, 3) for step in (14, 15, 30, 31)]  # a 32nd after each
+    beat = drums(kick=(36, "x......x..x..... x.......x.x...x."), clap=(39, "........x....... ........x......."))
+    groove = clip("Half time", 2, beat + hats + rolls, length_ticks=2)
+    intro = clip("Hats", 2, hats + rolls, length_ticks=2)
+    figure = [[(0, "r", 6), (7, "r", 3), (10, "8", 4)],
+              [(0, "r", 8), (8, "5d", 2), (10, "r", 2), (14, "8", 2)]]
+    pad = clip(f"Pad: {names(changes)}", 4, comp(changes, [(0, 16)], 55, voicing=triad))
+    return backing(
+        "backing-trap", "Backing: Trap",
+        [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
+         voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
+         voice(presets, "house-piano", "121.0.90", effect=NONE, chorus_send=0, reverb_send=40, level=50),
+         voice(presets, "house-piano", "87.65.75", keys=True, chorus_send=0, reverb_send=40)],
+        keyboard(presets, "house-piano", 140),
+        ["Intro", "Groove", "With pad", "Break"],
+        [[intro, groove, groove, intro],
+         [EMPTY, bass_clip("808", changes, figure), "same", EMPTY],
+         [pad, EMPTY, pad, "same"]])
+
+
+def backing_funk(presets):
+    """Funk, 105: one chord, E9, and a bridge on A9, as James Brown's band
+    did; ghost notes on the snare, a slap bass, a funk guitar's sixteenth
+    scratches, a break with drums alone."""
+    vamp, bridge = ["E7"] * 2, ["A7"] * 2
+    groove = clip("Groove", 2, drums(
+        kick=(36, "x.x.......x..x.. x.x.......x....."),
+        snare=(38, "....X..g.g..X..g ....X..g.g..X.g."),
+        hat=(42, "xgxgxgxgxgogxgxg xgxgxgxgxgxgxgog")))
+    figure = [[(0, "r", 2), (3, "r", 1), (6, "8", 1), (7, "7", 1), (10, "r", 2), (13, "5", 1), (14, "8", 1)],
+              [(0, "r", 2), (3, "r", 1), (6, "8", 1), (8, "5", 2), (11, "7", 1), (14, "8", 1), (15, "5", 1)]]
+    scratch = [(2, 1), (6, 1), (7, 1), (10, 1), (14, 1)]
+    guitar = lambda changes: clip(f"Guitar: {names(changes)}", 2, comp(changes, scratch, 75))  # noqa: E731
+    return backing(
+        "backing-funk", "Backing: Funk",
+        [kit(presets, "86.64.1", reverb_send=10),
+         voice(presets, "house-piano", "87.66.53", effect=NONE, chorus_send=0, reverb_send=0),
+         voice(presets, "house-piano", "87.66.1", effect=NONE, chorus_send=0, reverb_send=10, level=65),
+         voice(presets, "house-piano", "87.68.25", keys=True, chorus_send=0, reverb_send=25)],
+        keyboard(presets, "house-piano", 105),
+        ["Intro", "Groove: E9", "With guitar", "Bridge: A9", "Break", "Back in"],
+        [[groove, groove, groove, groove, groove, groove],
+         [EMPTY, bass_clip("Vamp", vamp, figure), "same", bass_clip("Bridge", bridge, figure), EMPTY,
+          bass_clip("Vamp", vamp, figure)],
+         [EMPTY, EMPTY, guitar(vamp), guitar(bridge), EMPTY, guitar(vamp)]])
+
+
+def backing_disco_funk(presets):
+    """Disco funk, 118: Am7 and D7, a bar each, four on the floor with open
+    hats off the beat, a finger bass jumping octaves, a muted guitar's
+    offbeats, strings held in one scene."""
+    changes = ["Am7", "D7"]
+    groove = clip("Disco", 1, drums(
+        kick=(36, "x...x...x...x..."), snare=(38, "....x.......x..."),
+        opened=(46, "..o...o...o...o."), hat=(42, "g.g.g.g.g.g.g.g."), tambourine=(54, "....g.......g...")))
+    intro = clip("Kick and hats", 1, drums(kick=(36, "x...x...x...x..."), opened=(46, "..o...o...o...o.")))
+    octaves = [[(step, "r" if step % 4 == 0 else "8", 2) for step in range(0, 16, 2)]]
+    guitar = clip(f"Guitar: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 70))
+    strings = clip(f"Strings: {names(changes)}", 2, comp(changes, [(0, 16)], 55, voicing=triad))
+    return backing(
+        "backing-disco-funk", "Backing: Disco Funk",
+        [kit(presets, "86.64.1", reverb_send=15),
+         voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
+         voice(presets, "house-piano", "121.0.29", effect=NONE, chorus_send=0, reverb_send=10, level=60),
+         part(presets, "solina-strings", effect=NONE, level=45),
+         voice(presets, "house-piano", "87.67.100", keys=True, chorus_send=0, reverb_send=25)],
+        keyboard(presets, "house-piano", 118),
+        ["Intro", "Groove", "With guitar", "Full", "Break"],
+        [[intro, groove, groove, groove, intro],
+         [EMPTY, bass_clip("Disco", changes, octaves), "same", "same", EMPTY],
+         [EMPTY, EMPTY, guitar, "same", "same"],
+         [EMPTY, EMPTY, EMPTY, strings, "same"]])
+
+
 BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_soul,
-           backing_deep_house, backing_techno, backing_trance, backing_synthwave]
+           backing_deep_house, backing_techno, backing_trance, backing_synthwave,
+           backing_boom_bap, backing_trap, backing_funk, backing_disco_funk]
 
 
 SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]

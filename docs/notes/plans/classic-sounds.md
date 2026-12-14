@@ -179,4 +179,9 @@ The person: "recreate a few famous electronic music tracks using our app. one te
   - Trance (138): Am F C G, JUNO-106 bass rolling off the kick, Gated Trance Pad, a build without the kick; Supersaw Lead on the keys.
   - Synthwave (100): Am F C G two bars each, Moog Bass eighths jumping the octave, Dance Kit 1, Warbly Tape Pad; Model Lead on the keys.
 - Backing tracks heard (14 Dec 2026): "i like the backing tracks but deep house is a bit wonky. also include target bpm in names". Deep House's bass and stabs were on swung odd sixteenths, so they limped; now on the offbeat eighths, straight, only the shaker swung (2 ticks). Each backing track is named with its tempo ("Backing: Techno, 130 bpm"), read from its own tempo setting.
+- "nice. now add some hip hop and funk" (14 Dec 2026): four more backing tracks.
+  - Boom Bap (90): Cm9 A♭maj7, HipHop Kit swung 4 ticks (an MPC's), Finger Bs 1, Rhodes held; Flugel Horn on the keys.
+  - Trap (140, half time): Fm7 D♭maj7 C7, the 808 Kit Whole, clap on beat 3, sixteenth hats with thirty-second rolls, Sub Sonic bass on the kicks, Warm Pad; JUNO Bell on the keys.
+  - Funk (105): E9 vamp and an A9 bridge (James Brown's way), Pop Kit 1 with ghost snares, Slap Bass, Funk Gtr scratches, a drums-only break; Horny Sax on the keys.
+  - Disco Funk (118): Am7 D7, four on the floor, Finger Bs octaves, Muted Gt. offbeats, Solina strings; Brass Sect 1 on the keys.
 - Good Life Song first ("the stab", "both" its rhythm and sound; rhythm first). Its rhythm isn't written down anywhere found (DJ Mag's 60-second video refuses fetching), so three by ear, each in a scene: Full (A, as built: steps 1, 4, 7, 11, 13), Full, stab B (the offbeats), Full, stab C (longer hits on 1, 7, 9, and 15 jumping early to the next chord). The person's copy refreshed by hand (settings backed up first).
