@@ -777,7 +777,7 @@ def backing_deep_house(presets):
     keys = keyboard(presets, "dreamy-rhodes", 122)
     effect(keys, "effect-1", COMPRESSOR, reverb=10, slots={0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127})  # the drums glued
     effect(keys, "effect-2", reverb=50)  # the Rhodes's own effect
-    room(keys, 5, 72, 40)  # a hall
+    room(keys, 0, 72, 40)  # a hall (Roland's type 5 once heard: "everything on the left" with it, being split)
     return backing(
         "backing-deep-house", "Backing: Deep House",
         [part(presets, "909-kit-rebuilt", effect=EFFECT_1, reverb_send=20),
@@ -1005,7 +1005,7 @@ def backing_reggae(presets):
         0: 1, 1: 500, 2: NOTE["1/8."], 3: 1, 4: 500, 5: NOTE["1/4"], 9: 69, 10: 17, 11: 15, 12: 15,
         13: 30, 14: 127})
     effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
-    room(keys, 3, 70, 50)  # a stage
+    room(keys, 0, 70, 50)  # a stage (Roland's type 3 once heard: "everything on the left" with it, being split)
     return backing(
         "backing-reggae", "Backing: Reggae",
         [kit(presets, "86.64.1", reverb_send=20),
@@ -1387,7 +1387,7 @@ def backing_organ_soul_jazz(presets):
     keys = keyboard(presets, "house-piano", 110)
     effect(keys, "effect-1", reverb=40)  # FullDraw Slow's own rotary speaker
     effect(keys, "effect-2", reverb=50)  # the jazz guitar's own effect
-    room(keys, 1, 60, 40)  # a small club
+    room(keys, 0, 60, 40)  # a small club (Roland's type 1 once heard: "everything on the left" with it, being split)
     return backing(
         "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
         [kit(presets, "120.0.9", reverb_send=20),
