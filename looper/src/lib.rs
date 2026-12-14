@@ -754,8 +754,16 @@ impl Looper {
     }
 
     /// A scene launched: on each track its clip plays from the next bar,
-    /// or, an empty slot, the track stops.
+    /// or, an empty slot, the track stops; unless the scene's clips are
+    /// all fills (one-shots that go back), which play over the rest.
     pub fn launch_scene(&mut self, scene: usize) {
+        let mut clips = self
+            .clips
+            .iter()
+            .filter_map(|track| track.get(scene))
+            .filter(|clip| clip.has_loop())
+            .peekable();
+        let fills = clips.peek().is_some() && clips.all(|clip| clip.once() && !clip.stops());
         for track in 0..TRACKS {
             match self.clips[track].get(scene) {
                 Some(clip) if clip.has_loop() => {
@@ -766,8 +774,8 @@ impl Looper {
                 // Recording, or about to, in this scene's slot: it goes on.
                 Some(clip)
                     if matches!(clip.state(), State::Armed { .. } | State::Recording { .. }) => {}
-                Some(_) => self.stop_clips(track),
-                None => {}
+                Some(_) if !fills => self.stop_clips(track),
+                Some(_) | None => {}
             }
         }
     }
@@ -2060,6 +2068,76 @@ mod tests {
         assert_eq!(rig.looper.clips()[1][1].state(), State::Stopped);
         rig.to(382);
         assert_eq!(rig.looper.clips()[1][0].state(), State::Stopped);
+    }
+
+    /// A band of two tracks loaded: drums (track 0) a loop in scene 0,
+    /// a one-shot in scene 1 (`then_stops` or going back) and a one-shot
+    /// that stops in scene 2; bass (track 1) a loop in scene 0 only.
+    fn band(then_stops: bool) -> Rig {
+        let mut rig = Rig::new();
+        let mut fill = Clip::with_notes(1, [(0, 38, 100), (12, 38, 0)]);
+        fill.set_once(true);
+        fill.set_stops(then_stops);
+        let mut ending = Clip::with_notes(1, [(0, 49, 100), (12, 49, 0)]);
+        ending.set_once(true);
+        ending.set_stops(true);
+        let kept = |clips| Kept {
+            muted: false,
+            from_keys: false,
+            length: 0,
+            clips,
+        };
+        rig.looper.load(
+            [
+                kept(vec![
+                    Clip::with_notes(1, [(0, 36, 100), (12, 36, 0)]),
+                    fill,
+                    ending,
+                ]),
+                kept(vec![Clip::with_notes(1, [(0, 33, 100), (12, 33, 0)])]),
+            ],
+            rig.now,
+            &mut rig.out,
+        );
+        rig.start();
+        rig.looper.launch_scene(0);
+        rig.to(150);
+        rig
+    }
+
+    #[test]
+    fn a_scene_of_fills_leaves_the_tracks_without_one_playing() {
+        let mut rig = band(false);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+        rig.looper.launch_scene(1);
+        rig.to(250);
+        assert_eq!(rig.looper.clips()[0][1].state(), State::Playing, "the fill");
+        assert_eq!(
+            rig.looper.clips()[1][0].state(),
+            State::Playing,
+            "the bass plays on"
+        );
+        // The fill played: the drums go back, the bass never stopped.
+        rig.to(400);
+        assert_eq!(rig.looper.clips()[0][0].state(), State::Playing);
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing);
+    }
+
+    #[test]
+    fn a_scene_of_endings_stops_the_tracks_without_one() {
+        let mut rig = band(true);
+        rig.looper.launch_scene(2);
+        rig.to(400);
+        assert!(rig.looper.clips()[0].iter().all(|c| !c.active()));
+        assert!(
+            rig.looper.clips()[1].iter().all(|c| !c.active()),
+            "the bass stopped"
+        );
+        // And a scene with a loop in it stops the tracks without one, as ever.
+        let mut rig = band(false);
+        rig.looper.launch_scene(3);
+        rig.to(400);
+        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()));
     }
 
     #[test]

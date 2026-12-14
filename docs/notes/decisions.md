@@ -195,6 +195,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   instead of going back. Undoable, kept with the song (`"stops"`, left
   out unless set; a build without it goes back). Made a loop again, it no
   longer stops. For endings: each backing track's last scene, Ending.
+  A scene whose clips are all fills (one-shots that go back) leaves the
+  tracks with none playing, so a fill plays over the band; any other
+  scene stops them, as before ("go with a", 14 Dec 2026).
 - **D-58** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life Song, Gypsy Woman Song, Amen Roller; then, "easier" ones, Ride
   Song, Can You Feel It Song, Piano House Groove; then twenty-five "Backing: …"

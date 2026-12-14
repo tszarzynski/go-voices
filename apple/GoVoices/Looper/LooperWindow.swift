@@ -400,7 +400,7 @@ private struct SceneRow: View, Equatable {
                     }
                     .help(tip(
                         "Scene \(scene + 1)\(title.isEmpty ? "" : ", \(title)"): its clip on every track.",
-                        "\(Wording.tap), or press \(scene + 1), to play them; tracks with none stop. \(Wording.menuFirst) to rename it."
+                        "\(Wording.tap), or press \(scene + 1), to play them; tracks with none stop, unless all its clips are fills (play once and go back), which play over the rest. \(Wording.menuFirst) to rename it."
                     ))
                 }
             }

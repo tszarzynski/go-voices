@@ -1090,3 +1090,72 @@ fn an_overdub_is_a_step_of_its_own_after_a_change_made_meanwhile() {
     shell.send(Event::Undo);
     assert_eq!(shell.view().undo.as_deref(), Some("Change Cutoff"));
 }
+
+/// Which of a shell's Looper clips play, by track and scene.
+fn playing(shell: &Shell) -> Vec<(usize, usize)> {
+    shell
+        .view()
+        .looper
+        .tracks
+        .iter()
+        .enumerate()
+        .flat_map(|(track, t)| {
+            t.clips
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.state == TrackState::Playing)
+                .map(move |(scene, _)| (track, scene))
+        })
+        .collect()
+}
+
+#[test]
+fn each_backing_track_s_fill_plays_over_the_band_and_its_ending_stops_it() {
+    let mut shell = rig_of(&["go"]);
+    let presets = shell.saved.clone().unwrap().presets;
+    let backing: Vec<_> = presets
+        .iter()
+        .filter(|p| p.setup.song.scenes.last().is_some_and(|s| s == "Ending"))
+        .collect();
+    assert!(backing.len() > 20, "{}", backing.len());
+    for preset in backing {
+        let scenes = &preset.setup.song.scenes;
+        let (fill, ending) = (scenes.len() - 2, scenes.len() - 1);
+        assert_eq!(scenes[fill], "Fill", "{}", preset.name);
+        shell.send(Event::RecallPreset(preset.id));
+        shell.send(Event::Loop(LoopEvent::Play(true)));
+        shell.send(Event::Loop(LoopEvent::LaunchScene(1)));
+        // A bar at 60 bpm is 4 s.
+        shell.run_for(5_000_000);
+        let band = playing(&shell);
+        assert!(band.len() >= 2, "{}: {band:?}", preset.name);
+        shell.send(Event::Loop(LoopEvent::LaunchScene(
+            u8::try_from(fill).unwrap(),
+        )));
+        // Every 50 ms till the fill's played: the rest of the band all along.
+        let mut heard = false;
+        for _ in 0..200 {
+            shell.run_for(50_000);
+            let now = playing(&shell);
+            for &(track, scene) in band.iter().filter(|(track, _)| *track > 0) {
+                assert!(
+                    now.contains(&(track, scene)),
+                    "{}: track {track} plays on",
+                    preset.name
+                );
+            }
+            heard |= now.contains(&(0, fill));
+            if heard && now == band {
+                break;
+            }
+        }
+        assert!(heard, "{}: the fill", preset.name);
+        assert_eq!(playing(&shell), band, "{}: all back", preset.name);
+        shell.send(Event::Loop(LoopEvent::LaunchScene(
+            u8::try_from(ending).unwrap(),
+        )));
+        shell.run_for(10_000_000);
+        assert_eq!(playing(&shell), [], "{}: ended", preset.name);
+        shell.send(Event::Loop(LoopEvent::Play(false)));
+    }
+}
