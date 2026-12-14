@@ -27,7 +27,9 @@ names and `History::settle` (14 Dec 2026): every event is named in full,
 no catch-all, so a name dropped doesn't build; the guarded names, a
 settle and restore's preset loaded each have a test, or the code went.
 Run again over `undo.rs` and `history.rs`: 138 changes, only the four
-known in `addresses` missed.
+known in `addresses` missed. The effect types' rewrite and the nine
+added (D-59), over the lines they changed (`--in-diff` 5e6b986..main,
+14 Dec 2026): 85 changes, 65 caught, 20 that don't build, none missed.
 
 ## To decide with the user
 
