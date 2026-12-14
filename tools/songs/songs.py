@@ -1721,6 +1721,34 @@ TONE = {
 }
 
 
+# Kits key by key: a key's byte changed, kept with what the kit had (for
+# Reset), read from the keyboard (`tools/probes/drums.py dump`, 14 Dec 2026).
+DUMPS = ROOT / "tools/probes/drum-dumps-20261214-174217.json"
+LEVEL_, PITCH_, PAN_, REVERB_, DECAY_ = 0x0E, 0x0F, 0x12, 0x18, 128 + 0x3B  # in a key's block
+KITS = {  # key: {byte: value}
+    "backing-bebop": {38: {PITCH_: 62}, 36: {PITCH_: 63}},  # a small, tight kit
+    "backing-hard-bop": {38: {PITCH_: 61}},
+    "backing-boom-bap": {36: {PITCH_: 58}, 38: {PITCH_: 58, DECAY_: 50}},  # deep, fat
+    "backing-neo-soul": {36: {PITCH_: 59}, 38: {PITCH_: 59}},
+    "backing-funk": {46: {DECAY_: 25}, 38: {PITCH_: 58}},  # a tight open hat, a cracking snare
+    "backing-disco-funk": {46: {DECAY_: 36}},
+    "backing-reggae": {36: {PITCH_: 58}, 37: {PITCH_: 62}},
+    "backing-synthwave": {38: {REVERB_: 127, DECAY_: 30}},  # the 80s' big snare
+}
+
+
+def kit_edited(preset, keys):
+    """Its kit's keys changed, each byte with what the kit had."""
+    part = preset["setup"]["parts"][0]
+    had = json.loads(DUMPS.read_text())[part["sound"].replace(".", "/")]["keys"]
+    edits = {(e["block"]["key"], e["index"]): e for e in part.get("kit", [])}
+    for key, changes in keys.items():
+        for index, value in changes.items():
+            edits[(key, index)] = {"block": {"key": key}, "index": index, "value": value,
+                                   "was": had[str(key)][index]}
+    part["kit"] = [edits[k] for k in sorted(edits)]
+
+
 def toned(preset, parts):
     for index, settings in parts.items():
         values = preset["setup"]["parts"][index]["values"]
@@ -1791,6 +1819,8 @@ def main():
             with_fills(preset, *FILLS[preset["id"]])
         if preset["id"] in TONE:
             toned(preset, TONE[preset["id"]])
+        if preset["id"] in KITS:
+            kit_edited(preset, KITS[preset["id"]])
         if preset["id"].startswith("backing-") and preset["id"] != "backing-organ-soul-jazz":
             touched(preset)
         check(preset)

@@ -135,15 +135,17 @@ DUMPS = [(86, 65, 4), (86, 65, 5), (86, 65, 6), (86, 65, 8)]  # 808, 909, EDM 1,
 
 
 def cmd_dump(kb, args):
-    """Every byte of the gapped kits, read on a part nobody plays, for the
-    presets that repair them (their bytes as the kit has them)."""
+    """Every byte of the gapped kits (or the kits named), read on a part
+    nobody plays, for presets that edit them (each byte as the kit has it,
+    for Reset)."""
     part = performance_part(args.part)
     before = kb.read(plus(part, 0x04), 3)
     if not before or None in before:
         sys.exit(f"Couldn't read part {args.part}; nothing written.")
     dumps = {}
+    kits = [tuple(int(n) for n in kit.split("/")) for kit in args.kits] or DUMPS
     try:
-        for msb, lsb, program in DUMPS:
+        for msb, lsb, program in kits:
             kb.write(plus(part, 0x04), [msb, lsb, program - 1])
             time.sleep(SETTLE)
             common = kb.read(drum(args.part), 0x12)
@@ -381,7 +383,9 @@ def main():
     sub.add_parser("check", help="silent: the 808 Kit on part 1, read back")
     sub.add_parser("who", help="read only: zones, parts' sounds, notes by channel")
     sub.add_parser("scan", help="silent: every kit's keys and waves, on part 8")
-    sub.add_parser("dump", help="silent: every byte of the 808, 909, EDM 1 and Drum&Bs kits, on part 8")
+    dump = sub.add_parser("dump", help="silent: every byte of the 808, 909, EDM 1 and Drum&Bs kits"
+                          " (or those named, as 120/0/33), on part 8")
+    dump.add_argument("kits", nargs="*", metavar="MSB/LSB/PROGRAM")
     args = ap.parse_args()
     kb = Keyboard(args.port)
     {"kits": cmd_kits, "key": cmd_key, "kit": cmd_kit, "ear": cmd_ear, "check": cmd_check, "part": cmd_part, "who": cmd_who, "scan": cmd_scan, "dump": cmd_dump}[args.command](kb, args)

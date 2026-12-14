@@ -25170,7 +25170,10 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 36}, "index": 15, "value": 59, "was": 60},
+       {"block": {"key": 38}, "index": 15, "value": 59, "was": 60}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -31146,7 +31149,10 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 38}, "index": 24, "value": 127, "was": 100},
+       {"block": {"key": 38}, "index": 187, "value": 30, "was": 10}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -32271,7 +32277,11 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 36}, "index": 15, "value": 58, "was": 60},
+       {"block": {"key": 38}, "index": 15, "value": 58, "was": 60},
+       {"block": {"key": 38}, "index": 187, "value": 50, "was": 35}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -34403,7 +34413,10 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 38}, "index": 15, "value": 58, "was": 56},
+       {"block": {"key": 46}, "index": 187, "value": 25, "was": 46}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -36274,7 +36287,9 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 46}, "index": 187, "value": 36, "was": 46}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -37628,7 +37643,10 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 36}, "index": 15, "value": 58, "was": 60},
+       {"block": {"key": 37}, "index": 15, "value": 62, "was": 55}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -42997,7 +43015,9 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 38}, "index": 15, "value": 61, "was": 60}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
@@ -51655,7 +51675,10 @@
     "parts": [
      {
       "high": 127,
-      "kit": [],
+      "kit": [
+       {"block": {"key": 36}, "index": 15, "value": 63, "was": 60},
+       {"block": {"key": 38}, "index": 15, "value": 62, "was": 60}
+      ],
       "layers": [],
       "low": 0,
       "midi_only": true,
