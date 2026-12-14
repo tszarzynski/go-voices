@@ -127,6 +127,14 @@ What's left before it's released; history in `looper-backlog.md`.
 
 - [ ] Publish it, at the user's word: the steps are at the top of
       `docs/guide/looper.md`.
+- [ ] **Hear the P-6 on this Mac** (asked 14 Dec 2026; spec first): a
+      switch and a volume in the P-6's card in Devices plays its USB audio
+      (the GO:KEYS through its mix in) out of the Mac, so no Ableton or
+      QuickTime is needed. Picks the P-6 by name, never the microphone;
+      kept; behind the Experimental switch; AVAudioEngine, as the click.
+      Expect 5–10 ms of delay; the P-6's headphone socket has none.
+- [ ] **Play scenes in order** (liked 14 Dec 2026; `looper-backlog.md`
+      13): for playing practice.
 - Later: recording, an EQ display and a master EQ and compressor from the
   P-6's USB audio (use existing libraries, not hand-written DSP); sending a
   clip to the P-6's pattern (needs a probe).
