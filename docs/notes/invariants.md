@@ -141,9 +141,12 @@ conversion.
   part setting's `Choices::Named`,
   whose values are places, only under a `Fixed by Roland` or `Fixed by
   music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;
-  `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`,
-  `each_type_s_settings_are_in_the_keyboard_s_order_which_presets_keep`;
-  `effects::the_settings_keep_an_effect_type_as_roland_s_number`.
+  `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`;
+  an effect's setting known by its parameter's number (`mfx::Slot`),
+  never its place in the type's list, which the build holds to;
+  `effects::the_settings_keep_an_effect_type_as_roland_s_number`;
+  `effect_types::every_effect_type_as_snapshotted` (insta: each type as
+  shown, sent and kept).
 
 ### 7. A setup has one form
 

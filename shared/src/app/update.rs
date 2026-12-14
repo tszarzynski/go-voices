@@ -276,8 +276,8 @@ pub(super) fn copy_effect(model: &mut Model, from: Unit, to: Unit) -> Command<Ef
     let Some(kind) = model.effect(from).filter(|_| from != to) else {
         return Command::done();
     };
-    let values: Vec<(Control, i16)> = Control::of_effect(from, kind.settings.len())
-        .zip(Control::of_effect(to, kind.settings.len()))
+    let values: Vec<(Control, i16)> = Control::of_effect(from, Some(kind))
+        .zip(Control::of_effect(to, Some(kind)))
         .map(|(of, control)| (control, model.value(of)))
         .collect();
     model

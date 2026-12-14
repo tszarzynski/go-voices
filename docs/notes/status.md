@@ -97,10 +97,12 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   same bytes on 1.2.0's code and this. Left:
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
-  - Next: the nine effect types not yet offered (Bit
+  - In progress (branch `effect-types`, D-59): the effect types made one
+    entry each, settings by number (done, every type as before); next,
+    the nine effect types not yet offered (Bit
     crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
-    mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
-    an older build opens such settings read-only, not dropping them.
+    mod, Step ring mod, Gate, Gated reverb), with a Lo-fi group in the
+    menu. No new format: format 2 isn't released yet.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged

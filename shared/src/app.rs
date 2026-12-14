@@ -34,7 +34,7 @@ use crate::{
     kit::{self, KeyControl},
     layer::{self, LayerControl, RoutePart, Section},
     layers::{self, Tab},
-    mfx::{EffectType, Param},
+    mfx::{EffectType, Param, Slot},
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Part},
     settings::{self, LoadSettings, PartSetup, Preset, SaveSettings, Setup, StoredSettings},
@@ -792,9 +792,9 @@ impl Model {
     )]
     pub(crate) fn default_value(&self, control: Control) -> i16 {
         match control {
-            Control::EffectSetting(unit, n) => {
-                self.effect_param(unit, n).map_or(0, |param| param.default)
-            }
+            Control::EffectSetting(unit, slot) => self
+                .effect_param(unit, slot)
+                .map_or(0, |param| param.default),
             _ => control.default(self.scope(control)),
         }
     }
@@ -807,11 +807,11 @@ impl Model {
     )]
     pub(crate) fn clamp(&self, control: Control, value: i16) -> i16 {
         match control {
-            Control::EffectSetting(unit, n) => self
-                .effect_param(unit, n)
+            Control::EffectSetting(unit, slot) => self
+                .effect_param(unit, slot)
                 .map_or(0, |param| param.clamp(value)),
             Control::EffectControlTarget(unit, _) => {
-                let count = self.effect(unit).map_or(0, |kind| kind.controls().len());
+                let count = self.effect(unit).map_or(0, |kind| kind.controls.len());
                 value.clamp(0, i16::try_from(count).unwrap_or_default())
             }
             _ => control.clamp(value),
@@ -831,9 +831,7 @@ impl Model {
     pub(crate) fn reset_controls(&self, block: EffectBlock) -> Vec<Control> {
         match block {
             EffectBlock::Unit(unit) => self.effect(unit).map_or_else(Vec::new, |kind| {
-                Control::of_effect(unit, kind.settings.len())
-                    .skip(1)
-                    .collect()
+                Control::of_effect(unit, Some(kind)).skip(1).collect()
             }),
             // Not the switch or the type.
             EffectBlock::Chorus | EffectBlock::Reverb => {
@@ -858,9 +856,9 @@ impl Model {
             .any(|control| self.value(control) != self.default_value(control))
     }
 
-    /// Effect `unit`'s `n`th setting, as its type has it.
-    pub(crate) fn effect_param(&self, unit: Unit, n: u8) -> Option<&'static Param> {
-        self.effect(unit)?.settings.get(usize::from(n))
+    /// Effect `unit`'s setting at `slot`, as its type has it.
+    pub(crate) fn effect_param(&self, unit: Unit, slot: Slot) -> Option<&'static Param> {
+        self.effect(unit)?.setting(slot)
     }
 
     /// Whether the P-6 sets `control` now, not the app: the tempo, while

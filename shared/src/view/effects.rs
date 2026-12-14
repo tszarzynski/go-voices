@@ -7,7 +7,7 @@ use super::*;
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
 )]
-use crate::words;
+use crate::{mfx::Slot, words};
 
 /// The part's settings the sheet shows: which effect it goes through, then
 /// its sends.
@@ -168,10 +168,9 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
         (Some(kind), _) => kind
             .settings
             .iter()
-            .enumerate()
             .take(1)
-            .map(|(n, param)| {
-                let value = model.value(setting(unit, n));
+            .map(|param| {
+                let value = model.value(setting(unit, param));
                 format!("{} {}", sentence(param.label), param.text(value))
             })
             .chain((unit == Unit::Keyboard).then(|| KEYS.into()))
@@ -196,7 +195,6 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
             },
         ),
     };
-    let settings = model.effect(unit).map_or(0, |kind| kind.settings.len());
     // A sound's own effect brings its own sends; off sends nothing.
     let feeds = if model.effect(unit).is_some() {
         effect_sends(unit)
@@ -217,7 +215,7 @@ fn unit_view(model: &Model, unit: Unit) -> EffectBlockView {
             _ => reached,
         },
         selected: model.effect_block == block,
-        edited: Control::of_effect(unit, settings)
+        edited: Control::of_effect(unit, model.effect(unit))
             .any(|control| model.value(control) != model.default_value(control)),
         // An effect with its own type: one left to the sound, or off, has
         // nothing to give another.
@@ -236,9 +234,9 @@ const fn effect_sends(unit: Unit) -> [(EffectBlock, Control); 2] {
     ]
 }
 
-/// Effect `unit`'s `n`th setting.
-fn setting(unit: Unit, n: usize) -> Control {
-    Control::EffectSetting(unit, u8::try_from(n).unwrap_or_default())
+/// Effect `unit`'s setting `param`.
+const fn setting(unit: Unit, param: &Param) -> Control {
+    Control::EffectSetting(unit, Slot(param.slot))
 }
 
 /// The chorus's or reverb's block.
@@ -323,7 +321,6 @@ fn part_groups(model: &Model) -> Vec<GroupView> {
 /// their sections.
 fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
     let kind = model.effect(unit);
-    let settings = kind.map_or(&[][..], |kind| kind.settings);
     let card = |title: &str, note: &str, controls: Vec<ControlView>| GroupView {
         icon: CardIcon::None,
         lines: Vec::new(),
@@ -361,34 +358,26 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
             let title = section.title();
             let controls = members
                 .into_iter()
-                .map(|n| {
+                .map(|param| {
                     // Heard only while its switch is on: a filter's cutoff.
                     let active = kind
-                        .and_then(|kind| kind.needs(&settings[n]))
-                        .is_none_or(|switch| model.value(setting(unit, switch)) != 0);
-                    effect_setting_view(model, setting(unit, n), &settings[n], title, active)
+                        .and_then(|kind| kind.needs(param))
+                        .is_none_or(|switch| {
+                            model.value(Control::EffectSetting(unit, switch)) != 0
+                        });
+                    effect_setting_view(model, setting(unit, param), param, title, active)
                 })
                 .collect();
             // A pattern's steps (the slicer's) as bars to draw, as the step
-            // LFO's.
-            let card = if section == Card::Pattern {
-                let (note, from) = match kind.map(|kind| kind.name) {
-                    Some(words::STEP_PAN) => (
-                        "Where each step sits, in turn: above the line right, below it left.",
-                        64,
-                    ),
-                    Some(words::STEP_FILTER) => {
-                        ("How far the filter opens at each step, in turn.", 0)
-                    }
-                    _ => ("How loud each slice of the sound is, in turn.", 0),
-                };
-                GroupView {
+            // LFO's, with what its type says of them.
+            let pattern = kind.and_then(|kind| kind.pattern.as_ref());
+            let card = match pattern {
+                Some(pattern) if section == Card::Pattern => GroupView {
                     steps: controls,
-                    steps_from: from,
-                    ..card(title, note, Vec::new())
-                }
-            } else {
-                card(title, "", controls)
+                    steps_from: pattern.from,
+                    ..card(title, pattern.note, Vec::new())
+                },
+                _ => card(title, "", controls),
             };
             (Some(section), card)
         }))
@@ -464,7 +453,7 @@ fn control_target_view(model: &Model, unit: Unit, n: u8, kind: &EffectType) -> C
     let control = Control::EffectControlTarget(unit, n);
     let value = model.value(control);
     let choices: Vec<ChoiceView> = iter::once(words::OFF)
-        .chain(kind.controls().iter().copied())
+        .chain(kind.controls.iter().copied())
         .zip(0..)
         .map(|(label, value)| ChoiceView {
             value,

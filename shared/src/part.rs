@@ -135,9 +135,9 @@ pub enum Control {
     /// effect) or Off (the keyboard effect), else Roland's number for one
     /// of [`mfx::TYPES`].
     EffectType(Unit),
-    /// An effect's setting, the `n`th of its type's: what it is depends on
-    /// the type.
-    EffectSetting(Unit, u8),
+    /// An effect's setting, by its parameter: what it is depends on the
+    /// type.
+    EffectSetting(Unit, mfx::Slot),
     /// How much of what comes out of an effect goes on to the reverb,
     /// besides each part's own send (which takes the part before it).
     EffectReverb(Unit),
@@ -181,6 +181,7 @@ const JUNO_RATE: mfx::Param = mfx::Param {
     slot: 0,
     scale: mfx::Scale::Hz,
     default: 10,
+    card: None,
 };
 
 /// The Juno chorus's pre-delay, as the MFX write theirs.
@@ -189,6 +190,7 @@ const JUNO_PRE_DELAY: mfx::Param = mfx::Param {
     slot: 0,
     scale: mfx::Scale::PreDelay,
     default: 20,
+    card: None,
 };
 
 /// The effects side by side, both into the third (TYPE08): the keyboard's
@@ -1149,14 +1151,16 @@ impl Control {
         }
     }
 
-    /// Effect `unit`'s every setting, with `settings` its type has: the
+    /// Effect `unit`'s every setting, with those of `kind`, its type: the
     /// type, its own settings, its controls, then its sends. In the same
     /// order for each effect, so one copies to another.
-    pub fn of_effect(unit: Unit, settings: usize) -> impl Iterator<Item = Self> {
+    pub fn of_effect(unit: Unit, kind: Option<&'static EffectType>) -> impl Iterator<Item = Self> {
+        let settings = kind.map_or(&[][..], |kind| kind.settings);
         iter::once(Self::EffectType(unit))
             .chain(
-                (0..settings)
-                    .map(move |n| Self::EffectSetting(unit, u8::try_from(n).unwrap_or_default())),
+                settings
+                    .iter()
+                    .map(move |param| Self::EffectSetting(unit, mfx::Slot(param.slot))),
             )
             .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
                 [

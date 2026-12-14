@@ -142,6 +142,14 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   "let's do 1"): an arm carried over sent whatever the P-6 played,
   its own pattern included, to the new preset's part. New does the same;
   Undo of either leaves the arms off.
+- **D-59** · **An effect type is one entry, its settings known by number**
+  (14 Dec 2026, "make sure to do it in a clean way so we do not have
+  issues like previously with array positional references"). Each
+  setting is known by its parameter's number (`mfx::Slot`) everywhere,
+  never its place in the list; it names its own card, and the type its
+  effect controls and its pattern's words. No table keyed by a type's or
+  a setting's name, so a type added is one entry. Locked first by a
+  snapshot of every type as shown, sent and kept, unchanged by the move.
 
 ## Undo (10 December 2026)
 

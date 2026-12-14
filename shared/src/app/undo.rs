@@ -43,9 +43,9 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         Event::DeletePreset(_) => Cause::new("Delete Preset"),
         // A stroke across the bars is one step, till the drag ends.
         Event::SetControl {
-            control: Control::EffectSetting(unit, n),
+            control: Control::EffectSetting(unit, slot),
             ..
-        } if is_pattern(model, *unit, *n) => {
+        } if is_pattern(model, *unit, *slot) => {
             Cause::merged(crate::words::CHANGE_STEPS, Merge::Pattern(*unit))
         }
         Event::SetLayerControl { control, .. } if control.is_step() => {
@@ -154,13 +154,12 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
     }
 }
 
-/// Whether `unit`'s setting `n` is one of its pattern's steps, drawn as
-/// bars.
-fn is_pattern(model: &Model, unit: Unit, n: u8) -> bool {
+/// Whether `unit`'s setting at `slot` is one of its pattern's steps,
+/// drawn as bars.
+fn is_pattern(model: &Model, unit: Unit, slot: Slot) -> bool {
     model.effect(unit).is_some_and(|kind| {
-        kind.settings
-            .get(usize::from(n))
-            .is_some_and(|param| kind.section(param) == crate::mfx::Card::Pattern)
+        kind.setting(slot)
+            .is_some_and(|param| kind.card(param) == crate::mfx::Card::Pattern)
     })
 }
 
