@@ -89,28 +89,13 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **Safe to change** (branch `effect-type-numbers`, worktree
-  `~/Sites/go-voices-effects`; the reviews of 11 Dec 2026, D-53, D-54):
-  1. ~~The settings' own format~~: done (A1–A4, A7).
-  2. ~~Keyboard writes~~: done (A5, A6; D-55, invariants 16 and 31).
-  3. ~~Structure~~: done (B1–B7, D-56).
-  4. ~~Second line~~: clippy's catch-all lint denied where data is
-     decided (checked by `just invariants`); snapshots and fixtures frozen.
-  5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
-     the says-why hook and CI step; the review and spec questions.
-     Claude Code refuses to skip the git hooks (a `PreToolUse` hook in
-     `.claude/settings.json`, on `main`). GitHub's rule that CI pass
-     before `main` was removed (12 Dec 2026, "a bit of a pain"). The checks'
-     cost reviewed 12 Dec 2026 (D-57): the classics' sent snapshot gone,
-     a released format's snapshot no longer frozen; each release keeps a
-     file it wrote as a fixture instead.
-  6. The user's own settings (backed up in
-     `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
-     preset by preset on 1.2.0's code and this branch's: all 68 and the
-     launch send the same bytes.
+- **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026, not
+  pushed. The user's own settings (backed up in
+  `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) send the
+  same bytes on 1.2.0's code and this. Left:
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
-  - Next, after this merges: the nine effect types not yet offered (Bit
+  - Next: the nine effect types not yet offered (Bit
     crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
     mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
     an older build opens such settings read-only, not dropping them.
