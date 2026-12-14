@@ -513,7 +513,7 @@ def piano_house(presets):
 
 QUALITY = {  # third, fifth, sixth, seventh above the root
     "m7": (3, 7, 9, 10), "7": (4, 7, 9, 10), "maj7": (4, 7, 9, 11),
-    "m7b5": (3, 6, 8, 10), "m6": (3, 7, 9, 9),
+    "m7b5": (3, 6, 8, 10), "m6": (3, 7, 9, 9), "": (4, 7, 9, 10), "m": (3, 7, 9, 10),
 }
 PITCH = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7,
          "Ab": 8, "A": 9, "Bb": 10, "B": 11}
@@ -826,15 +826,16 @@ def backing_synthwave(presets):
 
 def backing_boom_bap(presets):
     """Boom bap hip hop, 90: Cm9 and A♭maj7, two bars each, a dusty
-    HipHop Kit swung like an MPC (4 ticks), a finger bass, a Rhodes held
-    in one scene."""
+    HipHop Kit, a finger bass, a Rhodes held in one scene. The kick and
+    bass on the beat and its halves (on swung sixteenths they sounded "a
+    bit off"); only the hats' sixteenths swing, as an MPC's."""
     changes = ["Cm7", "Cm7", "Abmaj7", "Abmaj7"]
     groove = clip("Boom bap", 2, drums(
-        kick=(36, "x......x..x..... x.x.......x..x.."),
+        kick=(36, "x.....x...x..... x.x.......x....."),
         snare=(38, "....X.......X... ....X.......X..."),
         hat=(42, "o.g.o.g.o.g.o.gq o.g.o.g.o.g.o.g.")), swing=4)
-    figure = [[(0, "r", 6), (7, "r", 2), (10, "5", 3), (14, "approach", 2)],
-              [(0, "r", 4), (6, "8", 2), (10, "7", 2), (14, "approach", 2)]]
+    figure = [[(0, "r", 6), (6, "r", 2), (10, "5", 3), (14, "approach", 2)],
+              [(0, "r", 2), (2, "r", 2), (6, "8", 2), (10, "7", 2), (14, "approach", 2)]]
     rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 15)], 60))
     return backing(
         "backing-boom-bap", "Backing: Boom Bap",
@@ -845,7 +846,7 @@ def backing_boom_bap(presets):
         keyboard(presets, "house-piano", 90),
         ["Intro", "Groove", "With Rhodes", "Break"],
         [[groove, groove, groove],
-         [EMPTY, bass_clip("Boom bap", changes, figure, swing=4), "same", "same"],
+         [EMPTY, bass_clip("Boom bap", changes, figure), "same", "same"],
          [EMPTY, EMPTY, rhodes, "same"]])
 
 
@@ -929,9 +930,141 @@ def backing_disco_funk(presets):
          [EMPTY, EMPTY, EMPTY, strings, "same"]])
 
 
+def power(name):
+    """A power chord: root, fifth and octave, the root from E2 up."""
+    pc, _ = chord(name)
+    root = 40 + (pc - 40) % 12
+    return [root, root + 7, root + 12]
+
+
+def backing_reggae(presets):
+    """Reggae one drop, 75: Am and D, a bar each; kick and side stick
+    together on the third beat only, the bass leaving the one to the drop,
+    a muted guitar's skank on two and four, an organ's bubble in one scene."""
+    changes = ["Am7", "D7"]
+    drop = clip("One drop", 1, drums(
+        kick=(36, "........x......."), stick=(37, "........x......."),
+        hat=(42, "o.g.o.g.o.g.o.g.")), swing8=4)
+    figure = [[(2, "r", 4), (7, "3", 1), (8, "5", 3), (12, "8", 2), (14, "7", 2)]]
+    skank = clip(f"Skank: {names(changes)}", 2, comp(changes, [(4, 1), (12, 1)], 80, voicing=triad), swing8=4)
+    bubble = clip(f"Organ: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 55, voicing=triad),
+                  swing8=4)
+    return backing(
+        "backing-reggae", "Backing: Reggae",
+        [kit(presets, "86.64.1", reverb_send=20),
+         voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=0),
+         voice(presets, "house-piano", "121.0.29", effect=NONE, chorus_send=0, reverb_send=20, level=65),
+         voice(presets, "house-piano", "87.65.14", effect=NONE, chorus_send=0, reverb_send=20, level=50),
+         part(presets, "femme-organ", keys=True)],
+        keyboard(presets, "femme-organ", 75),
+        ["Intro", "Groove", "With organ", "Dub (drums and bass)"],
+        [[drop, drop, drop, drop],
+         [EMPTY, bass_clip("One drop", changes, figure, swing8=4), "same", "same"],
+         [skank, skank, "same"],
+         [EMPTY, EMPTY, bubble]])
+
+
+def backing_reggaeton(presets):
+    """Reggaeton, 95: Am F C G, a bar each, the dembow (kick on every beat,
+    the snare's 3-3-2 against it), a sub bass with the snare, a pad in one
+    scene."""
+    changes = ["Am7", "F", "C", "G"]
+    dembow = clip("Dembow", 1, drums(
+        kick=(36, "x...x...x...x..."), snare=(38, "...x..x....x..x."),
+        hat=(42, "o.g.o.g.o.g.o.g.")))
+    intro = clip("Hats", 1, drums(hat=(42, "o.g.o.g.o.g.o.g."), snare=(38, "...x..x....x..x.")))
+    figure = [[(0, "r", 3), (3, "r", 2), (6, "5", 2), (8, "r", 3), (11, "r", 2), (14, "5", 2)]]
+    pad = clip(f"Pad: {names(changes)}", 4, comp(changes, [(0, 16)], 50, voicing=triad))
+    return backing(
+        "backing-reggaeton", "Backing: Reggaeton",
+        [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
+         voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
+         voice(presets, "house-piano", "121.0.90", effect=NONE, chorus_send=0, reverb_send=30, level=50),
+         voice(presets, "house-piano", "87.65.112", keys=True, chorus_send=0, reverb_send=30)],
+        keyboard(presets, "house-piano", 95),
+        ["Intro", "Groove", "With pad", "Break"],
+        [[intro, dembow, dembow, intro],
+         [EMPTY, bass_clip("Dembow", changes, figure), "same", EMPTY],
+         [EMPTY, EMPTY, pad, "same"]])
+
+
+def backing_blues(presets):
+    """An 8-bar blues shuffle in A, 100: A7 E7 D7 D7 A7 E7 A7 E7 (the form of
+    "Key to the Highway"), a boogie bass in swung eighths, the shuffle on
+    the hats, a piano's shells now and then; a blues harp on the keys."""
+    changes = ["A7", "E7", "D7", "D7", "A7", "E7", "A7", "E7"]
+    shuffle = clip("Shuffle", 1, drums(
+        kick=(36, "x.......x......."), snare=(38, "....x.......x..."),
+        hat=(42, "x.g.x.g.x.g.x.g.")), swing8=SWING)
+    boogie = [[(0, "r", 2), (2, "3", 2), (4, "5", 2), (6, "6", 2), (8, "7", 2), (10, "6", 2), (12, "5", 2), (14, "3", 2)]]
+    piano = clip(f"Piano: {names(changes)}", 8,
+                 [hit for hit in comp(changes, [(4, 2), (14, 2)], 62) if hit[0] // 16 % 2 == 0], swing8=SWING)
+    return backing(
+        "backing-blues-shuffle", "Backing: Blues Shuffle in A",
+        [kit(presets, "120.0.9", reverb_send=15),
+         voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
+         part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+         voice(presets, "house-piano", "87.65.105", keys=True, chorus_send=0, reverb_send=25)],
+        keyboard(presets, "house-piano", 100),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[shuffle, shuffle, shuffle, shuffle],
+         [EMPTY, bass_clip("8-bar blues", changes, boogie, swing8=SWING), "same", EMPTY],
+         [EMPTY, EMPTY, piano, "same"]])
+
+
+def backing_motown(presets):
+    """Motown soul, 110: C Am F G, a bar each, a tambourine on every beat
+    over the backbeat, a busy melodic bass (as the Funk Brothers'), piano
+    chops on two and four in one scene."""
+    changes = ["C", "Am7", "F", "G"]
+    groove = clip("Motown", 1, drums(
+        kick=(36, "x.....x.x......."), snare=(38, "....X.......X..."),
+        tambourine=(54, "o...o...o...o..."), hat=(42, "g.g.g.g.g.g.g.g.")))
+    figure = [[(0, "r", 3), (3, "8", 1), (4, "5", 2), (6, "r", 2), (8, "3", 2), (10, "5", 2), (12, "6", 2),
+               (14, "approach", 2)]]
+    chops = clip(f"Piano: {names(changes)}", 4, comp(changes, [(4, 2), (12, 2)], 70, voicing=triad))
+    return backing(
+        "backing-motown", "Backing: Motown",
+        [kit(presets, "86.64.1", reverb_send=20),
+         voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
+         part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+         voice(presets, "house-piano", "87.67.101", keys=True, chorus_send=0, reverb_send=25)],
+        keyboard(presets, "house-piano", 110),
+        ["Intro", "Groove", "With piano", "Break"],
+        [[groove, groove, groove, groove],
+         [EMPTY, bass_clip("Motown", changes, figure), "same", EMPTY],
+         [EMPTY, EMPTY, chops, "same"]])
+
+
+def backing_rock(presets):
+    """Rock, 120: E G A A, a bar each, the Rock Kit with a crash at the top,
+    the bass in straight eighths on the root, power chords in one scene; a
+    distorted guitar on the keys."""
+    changes = ["E", "G", "A", "A"]
+    beat = clip("Rock", 4, drums(
+        kick=(36, "x.....x.x....... x.....x.x....... x.....x.x....... x.....x.x.x....."),
+        snare=(38, "....X.......X... ....X.......X... ....X.......X... ....X.......X.XX"),
+        hat=(42, "x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.o."),
+        crash=(49, "o............... ................ ................ ................")))
+    eighths = [[(step, "r", 2) for step in range(0, 16, 2)]]
+    guitar = clip(f"Guitar: {names(changes)}", 4, comp(changes, [(0, 6), (6, 2), (8, 6), (14, 2)], 85, voicing=power))
+    return backing(
+        "backing-rock", "Backing: Rock",
+        [kit(presets, "86.64.2", reverb_send=15),
+         voice(presets, "house-piano", "87.66.35", effect=NONE, chorus_send=0, reverb_send=0),
+         voice(presets, "house-piano", "87.66.17", effect=NONE, chorus_send=0, reverb_send=10, level=60),
+         voice(presets, "house-piano", "87.66.22", keys=True, chorus_send=0, reverb_send=20)],
+        keyboard(presets, "house-piano", 120),
+        ["Intro", "Groove", "With guitar", "Break"],
+        [[beat, beat, beat, beat],
+         [EMPTY, bass_clip("Rock", changes, eighths), "same", EMPTY],
+         [EMPTY, EMPTY, guitar, "same"]])
+
+
 BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_soul,
            backing_deep_house, backing_techno, backing_trance, backing_synthwave,
-           backing_boom_bap, backing_trap, backing_funk, backing_disco_funk]
+           backing_boom_bap, backing_trap, backing_funk, backing_disco_funk,
+           backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock]
 
 
 SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]

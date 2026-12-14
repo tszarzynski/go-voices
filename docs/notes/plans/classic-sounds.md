@@ -184,4 +184,10 @@ The person: "recreate a few famous electronic music tracks using our app. one te
   - Trap (140, half time): Fm7 D♭maj7 C7, the 808 Kit Whole, clap on beat 3, sixteenth hats with thirty-second rolls, Sub Sonic bass on the kicks, Warm Pad; JUNO Bell on the keys.
   - Funk (105): E9 vamp and an A9 bridge (James Brown's way), Pop Kit 1 with ghost snares, Slap Bass, Funk Gtr scratches, a drums-only break; Horny Sax on the keys.
   - Disco Funk (118): Am7 D7, four on the floor, Finger Bs octaves, Muted Gt. offbeats, Solina strings; Brass Sect 1 on the keys.
+- "nice, boom bap seems a bit off, add the other and we will see" (14 Dec 2026). Boom Bap's kick and bass were on swung odd sixteenths, as Deep House's had been: now on the beat and its halves, only the hats' sixteenths swung. Five more, as suggested:
+  - Reggae (75): Am D, the one drop (kick and side stick on beat 3 only), the bass leaving the one, Muted Gt. skank on 2 and 4, R&B Organ 1 bubble, swung 4 ticks; Smoky Organ (Femme Organ) on the keys.
+  - Reggaeton (95): Am F C G, the dembow (kick on every beat, snare on steps 4, 7, 12, 15) on the 808 Kit, Sub Sonic with the snare, Warm Pad; Nylon Gtr on the keys.
+  - Blues Shuffle in A (100): the 8-bar blues (A7 E7 D7 D7 A7 E7 A7 E7, "Key to the Highway"'s form, fitting the Looper's 8 bars), a boogie bass (root 3 5 6 ♭7 6 5 3) in triplet-swung eighths, Room Kit; Blues harp on the keys.
+  - Motown (110): C Am F G, tambourine on every beat, a busy bass in the Funk Brothers' manner, piano chops on 2 and 4; Brass Sect 2 on the keys.
+  - Rock (120): E G A A, Rock Kit with a crash and a fill, eighth-note bass, Crunch Twin power chords; LP Dist on the keys.
 - Good Life Song first ("the stab", "both" its rhythm and sound; rhythm first). Its rhythm isn't written down anywhere found (DJ Mag's 60-second video refuses fetching), so three by ear, each in a scene: Full (A, as built: steps 1, 4, 7, 11, 13), Full, stab B (the offbeats), Full, stab C (longer hits on 1, 7, 9, and 15 jumping early to the next chord). The person's copy refreshed by hand (settings backed up first).
