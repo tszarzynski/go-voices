@@ -249,11 +249,11 @@ def gypsy_woman(presets):
         opened=(opened, "..o...o...o...o. ..o...o...o...o."),
         shaker=(shaker, "qgqgqgqgqgqgqgqg qgqgqgqgqgqgqgqg"),
     )
-    beat = clip("Beat", 2, drums(**groove), swing=3)
+    beat = clip("Beat", 2, drums(**groove), swing=2)
     intro = clip("Kick and hats", 2, drums(
-        kick=groove["kick"], closed=groove["closed"], shaker=groove["shaker"]), swing=3)
+        kick=groove["kick"], closed=groove["closed"], shaker=groove["shaker"]), swing=2)
     break_ = clip("Shaker", 2, drums(
-        opened=groove["opened"], shaker=groove["shaker"]), swing=3)
+        opened=groove["opened"], shaker=groove["shaker"]), swing=2)
     track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
     return {
         "id": "gypsy-woman-song",
@@ -479,9 +479,9 @@ def piano_house(presets):
         kick=(kick, "x...x...x...x..."), clap=(clap, "....x.......x..."),
         opened=(opened, "..o...o...o...o."), shaker=(shaker, "qgqgqgqgqgqgqgqg"),
         tambourine=(tambourine, "....g.......g..."))
-    beat = clip("Beat", 1, drums(**groove), swing=3)
-    intro = clip("Kick and shaker", 1, drums(kick=groove["kick"], shaker=groove["shaker"]), swing=3)
-    lift = clip("No kick", 1, drums(clap=groove["clap"], shaker=groove["shaker"]), swing=3)
+    beat = clip("Beat", 1, drums(**groove), swing=2)
+    intro = clip("Kick and shaker", 1, drums(kick=groove["kick"], shaker=groove["shaker"]), swing=2)
+    lift = clip("No kick", 1, drums(clap=groove["clap"], shaker=groove["shaker"]), swing=2)
     track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
     return {
         "id": "piano-house-groove",
