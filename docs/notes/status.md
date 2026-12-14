@@ -57,7 +57,8 @@ One ~20 s step per message; see CLAUDE.md.
       backing tracks' mix (Rock heard: "sounds good"). The red pad held
       (D-59): Organ Soul Jazz's rotary to fast, Reggae's dub throw, the
       filter down on Deep House, Techno, Trance and Synthwave. Each backing
-      track's 4-bar phrases (a crash, a turnaround) and its Fill scene.
+      track's 4-bar phrases (a crash, a turnaround) and its Fill scene. Then
+      tone (mono and glide basses, swelling pads), touch and voice-led chords.
 
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app

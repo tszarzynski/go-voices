@@ -15,10 +15,12 @@ Research and what's been heard: `docs/notes/plans/classic-sounds.md`,
 """
 
 import copy
+import itertools
 import importlib.util
 import json
 import random
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -723,9 +725,37 @@ def triad(name):
     return sorted(n if n < 67 + 5 else n - 12 for n in (root, root + third, root + fifth))
 
 
+def led(changes, voicing, low=48, high=72):
+    """Each chord's voicing moved as a player's hand: every note in the
+    octave, between `low` and `high`, that leaves the hand nearest where it
+    was (voice leading), the first as `voicing` has it. Power chords move
+    whole, as a guitarist's."""
+    if voicing is power:
+        return [voicing(name) for name in changes]
+    hands, before = [], None
+    for name in changes:
+        notes = voicing(name)
+        if before is not None:
+            options = [[n + 12 * k for k in range(-2, 3) if low <= n + 12 * k <= high] or [n] for n in notes]
+            best = None
+            for hand in itertools.product(*options):
+                hand = sorted(hand)
+                if len(set(hand)) < len(hand) or hand[-1] - hand[0] > 14:
+                    continue
+                cost = sum(abs(a - b) for a, b in zip(hand, before))
+                if best is None or cost < best[0]:
+                    best = (cost, hand)
+            notes = best[1] if best else notes
+        hands.append(notes)
+        before = notes
+    return hands
+
+
 def comp(changes, rhythm, velocity=70, voicing=shell):
-    """Chords, a bar a chord, each bar in `rhythm`: (step, length) hits."""
-    return [(bar * 16 + step, voicing(name), length, velocity - (6 if step % 4 else 0))
+    """Chords, a bar a chord, each bar in `rhythm`: (step, length) hits,
+    voice-led (`led`)."""
+    hands = led(changes, voicing)
+    return [(bar * 16 + step, hands[bar], length, velocity - (6 if step % 4 else 0))
             for bar, name in enumerate(changes) for step, length in rhythm]
 
 
@@ -1665,6 +1695,54 @@ def with_fills(preset, style, swing, swing8):
     song["scenes"].append("Fill")
 
 
+# Tone and touch -------------------------------------------------------------
+
+# Parts' tone, by index: synth basses one note at a time (Mono 0, Legato 1;
+# Glide 1 Always, time 0–127, for an 808's or a 303's slide), pads and
+# strings swelling in and out (attack, release up), stabs shorter (release
+# down), basses darker (cutoff down); offsets from the sound's own.
+MONO = dict(mono=0, legato=1)
+SLIDE = dict(mono=0, legato=1, glide=1, glide_mode=0, glide_type=1, glide_time=24)
+SWELL = dict(attack=18, release=24)
+CHOP = dict(release=-14)
+TONE = {
+    "backing-deep-house": {1: dict(MONO, cutoff=-12)},
+    "backing-techno": {1: SLIDE, 2: SWELL},
+    "backing-trance": {1: MONO},
+    "backing-synthwave": {1: MONO, 2: SWELL},
+    "backing-trap": {1: dict(SLIDE, glide_time=40), 2: SWELL},
+    "backing-reggaeton": {1: MONO, 2: SWELL},
+    "backing-disco-funk": {3: dict(attack=10, release=16)},
+    "backing-funk": {2: CHOP},
+    "backing-motown": {2: CHOP},
+    "backing-reggae": {2: CHOP},
+    "backing-boom-bap": {2: dict(release=10)},
+    "backing-neo-soul": {2: dict(release=10)},
+}
+
+
+def toned(preset, parts):
+    for index, settings in parts.items():
+        values = preset["setup"]["parts"][index]["values"]
+        for name, value in settings.items():
+            [found] = [v for v in values if v["setting"] == name.replace("_", "-")]
+            found["value"] = value
+
+
+def touched(preset, tracks=(0, 1), spread=6):
+    """Its drums' and bass's notes each struck a little harder or softer,
+    as a player's: velocities only (a tick is too coarse to move one in
+    time), seeded by the preset, so every run writes the same."""
+    for track in tracks:
+        if track >= len(preset["setup"]["song"]["tracks"]):
+            continue
+        for index, each in enumerate(preset["setup"]["song"]["tracks"][track]["clips"]):
+            rng = random.Random(zlib.crc32(f"{preset['id']}/{track}/{index}".encode()))
+            for event in each["notes"]:
+                if event[2]:
+                    event[2] = max(1, min(127, event[2] + rng.randint(-spread, spread)))
+
+
 # Checks and writing --------------------------------------------------------
 
 
@@ -1711,6 +1789,10 @@ def main():
         settle(preset["setup"]["song"])
         if preset["id"] in FILLS:
             with_fills(preset, *FILLS[preset["id"]])
+        if preset["id"] in TONE:
+            toned(preset, TONE[preset["id"]])
+        if preset["id"].startswith("backing-") and preset["id"] != "backing-organ-soul-jazz":
+            touched(preset)
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
