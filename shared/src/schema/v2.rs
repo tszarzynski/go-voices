@@ -399,6 +399,10 @@ pub struct Classic {
     pub id: String,
     /// What it's called.
     pub name: String,
+    /// The release it first came with (`1.0.1`); none, a draft, which only
+    /// a build from source adds, never a release (invariant 32, D-61).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub published: String,
     /// What it plays.
     pub setup: Setup,
 }

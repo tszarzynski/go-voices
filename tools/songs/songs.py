@@ -1864,6 +1864,10 @@ def main():
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
+            # Published stays published (a draft until marked, by hand).
+            if published := classics["presets"][found[0]].get("published"):
+                preset = {"id": preset["id"], "name": preset["name"], "published": published,
+                          **{k: v for k, v in preset.items() if k not in ("id", "name")}}
             classics["presets"][found[0]] = preset
         else:
             classics["presets"].append(preset)

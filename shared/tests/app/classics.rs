@@ -212,3 +212,25 @@ fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
     ids.dedup();
     assert_eq!(ids.len(), names.len(), "each its own id");
 }
+
+/// What a release comes with: each published preset's id, the release it
+/// first came with and its name. Any change here is one users get, so the
+/// commit says why (`Published:`, invariant 32): marking a draft
+/// published, renaming or removing one.
+#[test]
+fn the_published_presets_are_as_snapshotted() {
+    let file: schema::v2::Classics = serde_json::from_value({
+        let mut value: serde_json::Value =
+            serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
+        value.as_object_mut().unwrap().remove("format");
+        value
+    })
+    .unwrap();
+    let published: Vec<String> = file
+        .presets
+        .iter()
+        .filter(|classic| !classic.published.is_empty())
+        .map(|classic| format!("{} {} {}", classic.published, classic.id, classic.name))
+        .collect();
+    insta::assert_snapshot!(published.join("\n"));
+}

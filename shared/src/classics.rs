@@ -10,11 +10,17 @@ use crate::{app::Model, schema, settings::Preset};
 /// `schema::v2::Classics`).
 const CLASSICS: &str = include_str!("../data/classics.json");
 
+/// Whether drafts (presets not yet published) are added: only in a build
+/// from source, never in a release, which is built optimised (invariant
+/// 32, D-61).
+const DRAFTS: bool = cfg!(debug_assertions);
+
 /// The app's own presets, in order, without ids of the person's: each one's
 /// own id, and its settings as the app holds them (in its order, none at
-/// the default), so it isn't edited as soon as recalled.
+/// the default), so it isn't edited as soon as recalled. Drafts only in a
+/// build from source.
 fn all() -> Vec<(String, Preset)> {
-    let mut classics = schema::classics(CLASSICS);
+    let mut classics = schema::classics(CLASSICS, DRAFTS);
     for (_, classic) in &mut classics {
         for part in &mut classic.setup.parts {
             part.edits.sort_by_key(|edit| edit.control);
@@ -62,6 +68,27 @@ pub fn add(model: &mut Model) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_release_leaves_the_drafts_out() {
+        let ids = |drafts| -> Vec<String> {
+            schema::classics(CLASSICS, drafts)
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect()
+        };
+        let (released, built) = (ids(false), ids(true));
+        assert!(released.contains(&"lo-fi-kit".into()));
+        assert!(
+            built.contains(&"backing-trap".into()),
+            "a draft, from source"
+        );
+        assert!(
+            !released.contains(&"backing-trap".into()),
+            "never in a release"
+        );
+        assert!(released.iter().all(|id| built.contains(id)));
+    }
 
     #[test]
     fn every_one_reads() {

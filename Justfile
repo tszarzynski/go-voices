@@ -42,6 +42,9 @@ invariants:
     @base=$(git merge-base main HEAD 2>/dev/null || git merge-base origin/main HEAD) || (echo "invariant 30: no main to compare the frozen data with" && false) && test -z "$(git diff --name-only --diff-filter=MDR "$base" -- shared/tests/fixtures shared/src/schema/v1_tables.json)" || (echo "invariant 30: frozen settings data changed (add a new fixture or format instead):" && git diff --name-only --diff-filter=MDR main -- shared/tests/fixtures shared/src/schema/v1_tables.json && false)
     @# 30: each release from format 2 on leaves a file it wrote as a fixture, which every later build must read
     @since=$(git log --diff-filter=A --format=%H -- shared/tests/app/snapshots/app__formats__the_newest_format_on_disk_is_as_snapshotted.snap | tail -1); missing=$(for t in $(git tag -l 'v*' --contains "$since"); do ls shared/tests/fixtures/*-from-${t#v}*.json >/dev/null 2>&1 || echo $t; done); test -z "$missing" || (echo "invariant 30: no file kept from release $missing as a fixture (shared/tests/fixtures/settings-format-N-from-X.Y.Z.json, /release step 4)" && false)
+    @# 32: drafts stay out of a release, which is built without debug assertions: none turned on for it, and the release workflow builds optimised
+    @! grep -rn 'debug-assertions *= *true' Cargo.toml */Cargo.toml || (echo "invariant 32: debug assertions on in a profile, so a release would add draft presets" && false)
+    @grep -q 'boltffi pack apple --release' .github/workflows/mac-app.yml || (echo "invariant 32: the release workflow no longer builds the core optimised, so drafts would ship" && false)
     @# D2: no system button styles, popovers or system steppers
     @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
 

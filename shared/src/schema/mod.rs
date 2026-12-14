@@ -163,9 +163,9 @@ fn tagged<T: Serialize>(kept: &T) -> String {
 }
 
 /// The app's own presets, from `data/classics.json` (format 2): each one's
-/// id and preset.
+/// id and preset; drafts (none published) only with `drafts`.
 #[must_use]
-pub fn classics(json: &str) -> alloc::vec::Vec<(String, crate::settings::Preset)> {
+pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<(String, crate::settings::Preset)> {
     let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
         return alloc::vec::Vec::new();
     };
@@ -177,6 +177,7 @@ pub fn classics(json: &str) -> alloc::vec::Vec<(String, crate::settings::Preset)
             classics
                 .presets
                 .into_iter()
+                .filter(|classic| drafts || !classic.published.is_empty())
                 .map(|classic| {
                     (
                         classic.id,

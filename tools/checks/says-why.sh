@@ -4,6 +4,8 @@
 #   Saved-data: <why>      the settings' format, its fixtures, or the
 #                          snapshot of what's kept
 #   Sounds-changed: <why>  the snapshot of what's sent for kept settings
+#   Published: <why>       the snapshot of the presets a release comes
+#                          with (invariant 32)
 #
 #   says-why.sh MESSAGE_FILE        the commit being made (commit-msg hook)
 #   says-why.sh REVISION...         each commit they name, as git rev-list
@@ -14,8 +16,10 @@ set -e
 needs() {
     saved=$(echo "$1" | grep -E '^(shared/src/schema/|shared/tests/fixtures/|shared/tests/app/snapshots/app__formats__.*\.snap$)' || true)
     sent=$(echo "$1" | grep -E '^shared/tests/app/snapshots/app__sent__.*\.snap$' || true)
+    published=$(echo "$1" | grep -E '^shared/tests/app/snapshots/app__classics__.*\.snap$' || true)
     [ -n "$saved" ] && echo "Saved-data"
     [ -n "$sent" ] && echo "Sounds-changed"
+    [ -n "$published" ] && echo "Published"
     return 0
 }
 
@@ -30,10 +34,10 @@ check() { # files message name
         says "$2" "$trailer" || missing="$missing $trailer"
     done
     if [ -n "$missing" ]; then
-        echo "$3 changes what's saved or sent, without saying why. Add to its message:"
+        echo "$3 changes what's saved, sent or published, without saying why. Add to its message:"
         for trailer in $missing; do echo "  $trailer: <why, and what it does to settings already kept>"; done
         echo "Because of:"
-        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/tests/app/snapshots/app__(formats|sent)__.*\.snap$)" | sed 's/^/  /'
+        echo "$1" | grep -E "^(shared/src/schema/|shared/tests/fixtures/|shared/tests/app/snapshots/app__(formats|sent|classics)__.*\.snap$)" | sed 's/^/  /'
         return 1
     fi
 }

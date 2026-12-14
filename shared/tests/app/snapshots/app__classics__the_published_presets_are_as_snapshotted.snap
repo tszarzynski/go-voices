@@ -1,0 +1,52 @@
+---
+source: shared/tests/app/classics.rs
+expression: "published.join(\"\\n\")"
+---
+1.0.1 gypsy-house-organ Gypsy House Organ
+1.0.1 hide-lead Hide Lead
+1.0.1 rip-groove-bass Rip Groove Bass
+1.0.1 rip-groove-a Rip Groove A
+1.0.1 rip-groove-b Rip Groove B
+1.0.1 rip-groove-c Rip Groove C
+1.0.1 femme-rhodes Femme Rhodes
+1.0.1 femme-bass Femme Bass
+1.0.1 femme-strings Femme Strings
+1.0.1 femme-organ Femme Organ
+1.0.1 femme-ms-20-lead Femme MS-20 Lead
+1.0.1 femme-split Femme Split
+1.0.1 all-i-need-wurly All I Need Wurly
+1.0.1 all-i-need-strings All I Need Strings
+1.0.1 all-i-need-moog All I Need Moog
+1.0.1 all-i-need-guitar All I Need Guitar
+1.0.1 all-i-need-layer All I Need Layer
+1.0.1 house-organ-bass House Organ Bass
+1.0.1 house-piano House Piano
+1.0.1 fm-deep-bass FM Deep Bass
+1.0.1 deep-house-chord Deep House Chord
+1.0.1 acid-line Acid Line
+1.0.1 reese-bass Reese Bass
+1.0.1 detroit-strings Detroit Strings
+1.0.1 hoover Hoover
+1.0.1 rave-stab Rave Stab
+1.0.1 supersaw-lead Supersaw Lead
+1.0.1 gated-trance-pad Gated Trance Pad
+1.0.1 filter-house-chords Filter House Chords
+1.0.1 funk-acid-lead Funk Acid Lead
+1.0.1 flanged-ms-lead Flanged MS Lead
+1.0.1 solina-strings Solina Strings
+1.0.1 dreamy-rhodes Dreamy Rhodes
+1.0.1 moog-bass Moog Bass
+1.0.1 robot-voice Robot Voice
+1.0.1 growl-lead Growl Lead
+1.0.1 wobbly-keys Wobbly Keys
+1.0.1 cs-80-brass CS-80 Brass
+1.0.1 model-lead Model Lead
+1.0.1 warbly-tape-pad Warbly Tape Pad
+1.0.1 wobble-bass Wobble Bass
+1.0.1 garage-organ-bass Garage Organ Bass
+1.0.1 808-kit-whole 808 Kit Whole
+1.0.1 909-kit-rebuilt 909 Kit Rebuilt
+1.0.1 808-kit-long 808 Kit Long
+1.0.1 lo-fi-kit Lo-fi Kit
+1.0.1 edm-kit-1-whole EDM Kit 1 Whole
+1.0.1 drum-and-bs-kit-whole Drum&Bs Kit Whole

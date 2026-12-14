@@ -189,6 +189,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   waits for the next one (Ableton always starts at the next).
 - **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
+- **D-61** · **Presets are drafts until published** (14 Dec 2026, option
+  A: "i want to have a full control that nothing gets published
+  accidentally"): each preset the app comes with is a draft unless it's
+  marked with the release it first came with; drafts only in a build from
+  source, never a release (invariant 32). The 48 released are marked
+  1.0.1. Marking one published is a commit of its own, saying why.
 - **D-60** · **A one-shot can stop its part** (14 Dec 2026, "let's go
   with a", option 1): a clip set to play once has a second tick, Then
   Stop, under Play Once in its menu; when it's played its part stops

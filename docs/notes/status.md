@@ -134,7 +134,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   record of being heard: the released genre sounds (House Organ Bass to
   Warbly Tape Pad, about 25), All I Need's Strings, Moog, Guitar and
   Layer, Hide Lead. The song presets and backing tracks: the Looper item
-  above. Branch `presets` is in format 2 already.
+  above. Branch `presets` is in format 2 already. Everything new on it
+  is a draft (D-61): only marked published, at the user's word, does it ship.
 
 ## The Looper (behind its switch)
 
