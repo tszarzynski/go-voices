@@ -81,5 +81,10 @@ Notes: `docs/releases/v1.2.0.md`.
   and Undo for clips and tracks.
 - **Song presets** for the Looper, added the first time it's switched on:
   two Detroit techno grooves, two classic house grooves, a piano house
-  groove and a drum and bass roller, each with its sounds and clips set out in scenes from intro to
-  breakdown.
+  groove and a drum and bass roller, each with its sounds and clips set
+  out in scenes from intro to breakdown.
+- **Backing tracks** for the Looper, added with the song presets: modal
+  jazz, ii–V–I loops, bossa nova, neo-soul, deep house, techno, trance and
+  synthwave. They're mostly drums and bass, with quiet chords in some
+  scenes and a solo sound on the keys. Each bass clip is named after the
+  chords it plays.

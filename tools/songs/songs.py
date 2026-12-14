@@ -29,14 +29,6 @@ STEP = BEAT // 4
 BAR = BEAT * 4
 NAMED = 861  # the last wave of group 1 the GO:KEYS has (tools/kits/repair.py)
 
-# Keys given a wave the GO:KEYS has, beyond the scan (tools/kits/repair.py).
-REPAIRED = {
-    "86.65.5": set(range(33, 52)),  # 909 Kit Rebuilt
-    "86.65.8": {36, 40},  # Drum&Bs Kit Whole
-    "86.65.4": {35, 36, 38, 40, 42, 44, 46},  # 808 Kit Whole
-}
-
-
 def kits_tool():
     spec = importlib.util.spec_from_file_location("repair", ROOT / "tools/kits/repair.py")
     module = importlib.util.module_from_spec(spec)
@@ -44,11 +36,12 @@ def kits_tool():
     return module
 
 
-def sounding(kit):
-    """The keys of a kit that sound on the GO:KEYS."""
-    keys = json.loads(SCAN.read_text())[kit.replace(".", "/")]["keys"]
+def sounding(part):
+    """The keys of a kit part that sound on the GO:KEYS: those the scan found
+    whole, and those the part gives a wave of its own (its kit settings)."""
+    keys = json.loads(SCAN.read_text())[part["sound"].replace(".", "/")]["keys"]
     whole = {int(key) for key, tone in keys.items() if all(w <= NAMED for w in tone["waves"])}
-    return whole | REPAIRED.get(kit, set())
+    return whole | {change["block"]["key"] for change in part["kit"]}
 
 
 # Clips ---------------------------------------------------------------------
@@ -63,23 +56,24 @@ def steps(pattern):
 
 
 def drums(**lines):
-    """Notes from drum lines: name=(key, grid), each hit `length` ticks."""
+    """Notes from drum lines: name=(key, grid[, ticks late]), a step each."""
     notes = []
-    for key, pattern in lines.values():
-        notes += [(step, [key], 1, velocity) for step, velocity in steps(pattern)]
+    for key, pattern, *late in lines.values():
+        notes += [(step, [key], 1, velocity, *late) for step, velocity in steps(pattern)]
     return notes
 
 
-def clip(name, bars, notes, swing=0, length_ticks=None):
-    """A clip from (step, [notes], length in steps, velocity) hits.
+def clip(name, bars, notes, swing=0, length_ticks=None, swing8=0):
+    """A clip from (step, [notes], length in steps, velocity[, ticks late]) hits.
 
-    `swing` delays every second 16th by that many ticks. A note's off goes
-    no later than the clip's last tick, so it never wraps.
+    `swing` delays every second 16th by that many ticks, `swing8` every
+    second eighth (8 is a triplet's swing). A note's off goes no later than
+    the clip's last tick, so it never wraps.
     """
     end = bars * BAR
     events = []
-    for step, pitches, length, velocity in notes:
-        on = step * STEP + (swing if step % 2 else 0)
+    for step, pitches, length, velocity, *late in notes:
+        on = step * STEP + (swing if step % 2 else 0) + (swing8 if step % 4 == 2 else 0) + sum(late)
         off = on + (length_ticks if length_ticks else length * STEP) - 1
         off = min(off, end - 1)
         assert 0 <= on < end, f"{name}: step {step} outside {bars} bars"
@@ -511,7 +505,327 @@ def piano_house(presets):
     }
 
 
-SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house]
+# Backing tracks -------------------------------------------------------------
+#
+# Drums and a bass line in every scene; chords, quiet, only in some: the
+# melody is left to whoever plays, on the keys part's solo sound. Each
+# section's chords are in its bass clip's name, so the Looper shows them.
+
+QUALITY = {  # third, fifth, sixth, seventh above the root
+    "m7": (3, 7, 9, 10), "7": (4, 7, 9, 10), "maj7": (4, 7, 9, 11),
+    "m7b5": (3, 6, 8, 10), "m6": (3, 7, 9, 9),
+}
+PITCH = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7,
+         "Ab": 8, "A": 9, "Bb": 10, "B": 11}
+
+
+def chord(name):
+    """(pitch class, quality) from a name: "Ebm7" is (3, "m7")."""
+    root = name[:2] if name[:2] in PITCH else name[:1]
+    return PITCH[root], name[len(root):]
+
+
+def low(pc):
+    """The pitch class in the bass's lowest octave, E1 to D#2."""
+    return 28 + (pc - 28) % 12
+
+
+def degree_of(root, quality, degree):
+    third, fifth, sixth, seventh = QUALITY[quality]
+    note = root + {"r": 0, "9": 2, "3": third, "5": fifth, "6": sixth, "7": seventh,
+                   "8": 12, "5d": fifth - 12}[degree]
+    return note if note >= 28 else note + 12  # no lower than a bass's E1
+
+
+def bass_line(changes, figures, velocity=100):
+    """A bass line, a bar a chord. Bar n plays figure n (in turn), each a
+    list of (step, degree, length in steps): degrees as `degree_of`, or
+    "approach": a semitone into the next bar's root, from the side the note
+    before it is on."""
+    hits = []
+    for bar, name in enumerate(changes):
+        pc, quality = chord(name)
+        root = low(pc)
+        target = low(chord(changes[(bar + 1) % len(changes)])[0])
+        before = root
+        for step, degree, length in figures[bar % len(figures)]:
+            if degree == "approach":
+                note = target + 1 if before > target else target - 1
+            else:
+                note = degree_of(root, quality, degree)
+            hits.append((bar * 16 + step, [note], length, velocity if step % 8 == 0 else velocity - 12))
+            before = note
+    return hits
+
+
+WALK = [  # a walking bass's bars in turn: four quarters, into the next root
+    [(0, "r", 4), (4, "3", 4), (8, "5", 4), (12, "approach", 4)],
+    [(0, "r", 4), (4, "9", 4), (8, "3", 4), (12, "approach", 4)],
+    [(0, "r", 4), (4, "5", 4), (8, "6", 4), (12, "approach", 4)],
+    [(0, "r", 4), (4, "8", 4), (8, "7", 4), (12, "approach", 4)],
+]
+
+
+def shell(name):
+    """A rootless voicing about middle C: the third, seventh and ninth of
+    the root from C3 up, none above B4."""
+    pc, quality = chord(name)
+    root = 48 + (pc - 48) % 12
+    third, _, _, seventh = QUALITY[quality]
+    return sorted(n if n <= 71 else n - 12 for n in (root + third, root + seventh, root + 14))
+
+
+def triad(name):
+    """A close triad from G3 up, for pads."""
+    pc, quality = chord(name)
+    root = 55 + (pc - 55) % 12
+    third, fifth, _, _ = QUALITY[quality]
+    return sorted(n if n < 67 + 5 else n - 12 for n in (root, root + third, root + fifth))
+
+
+def comp(changes, rhythm, velocity=70, voicing=shell):
+    """Chords, a bar a chord, each bar in `rhythm`: (step, length) hits."""
+    return [(bar * 16 + step, voicing(name), length, velocity - (6 if step % 4 else 0))
+            for bar, name in enumerate(changes) for step, length in rhythm]
+
+
+def kit(presets, sound, **settings):
+    """A drum kit of the catalogue as a part, every key as it comes."""
+    return voice(presets, "house-piano", sound, effect=NONE, chorus_send=0, **settings)
+
+
+def backing(id_, name, parts, keys, scenes, tracks):
+    return {"id": id_, "name": name, "setup": {
+        "parts": parts, "keyboard": keys,
+        "song": {"quantise": 0, "scenes": scenes, "tracks": [
+            {"muted": False, "from_keys": False, "length": 0, "clips": clips} for clips in tracks]}}}
+
+
+def names(changes):
+    """"Dm7 G7 Cmaj7": a section's chords, a run of one said once."""
+    said = [c for i, c in enumerate(changes) if i == 0 or c != changes[i - 1]]
+    return " ".join(said).replace("b", "♭")
+
+
+def bass_clip(label, changes, figures, **swing):
+    return clip(f"{label}: {names(changes)}", len(changes), bass_line(changes, figures), **swing)
+
+
+SWING = 8  # a swung eighth's delay, a triplet's
+
+
+def backing_modal_jazz(presets):
+    """Modal jazz in D Dorian, 132: eight bars of Dm7 and eight of E♭m7, the
+    form of "So What" and "Impressions" (a form, no one's tune). Walking
+    acoustic bass, a swung ride, a Rhodes now and then."""
+    a, b = ["Dm7"] * 8, ["Ebm7"] * 8
+    ride = clip("Ride", 2, drums(
+        ride=(51, "x...x.g.x...x.g. x...x.g.x...x.g."),
+        pedal=(44, "....o.......o... ....o.......o..."),
+        kick=(36, "q...q...q...q... q...q...q...q..."),
+        snare=(38, "................ ..........q...g.")), swing8=SWING)
+    # The Charleston every other bar.
+    rhodes = lambda changes: clip(  # noqa: E731
+        f"Rhodes: {names(changes)}", 8,
+        [hit for hit in comp(changes, [(0, 5), (6, 2)], 65) if hit[0] // 16 % 2 == 0], swing8=SWING)
+    return backing(
+        "backing-modal-jazz", "Backing: Modal Jazz in D",
+        [kit(presets, "120.0.33", reverb_send=20),
+         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
+         part(presets, "dreamy-rhodes", effect=NONE, level=55),
+         voice(presets, "house-piano", "87.68.33", keys=True, chorus_send=0, reverb_send=30)],
+        keyboard(presets, "house-piano", 132),
+        ["Intro", "A: Dm7", "B: E♭m7", "A, no Rhodes", "B, no Rhodes"],
+        [[ride, ride, ride, ride, ride],
+         [EMPTY, bass_clip("A", a, WALK), bass_clip("B", b, WALK),
+          bass_clip("A", a, WALK), bass_clip("B", b, WALK)],
+         [EMPTY, rhodes(a), rhodes(b)]])
+
+
+def backing_two_five_one(presets):
+    """ii–V–I loops, 120, four bars each: C, F and B♭ major, C minor.
+    Walking bass, brushes, a piano's shells on 1 and the & of 2."""
+    keys = {"C": ["Dm7", "G7", "Cmaj7", "Cmaj7"], "F": ["Gm7", "C7", "Fmaj7", "Fmaj7"],
+            "B♭": ["Cm7", "F7", "Bbmaj7", "Bbmaj7"], "C minor": ["Dm7b5", "G7", "Cm6", "Cm6"]}
+    brushes = clip("Brushes", 1, drums(
+        swirl=(40, "q.......q......."), tap=(38, "....o.......o..."),
+        ride=(51, "g...g.q.g...g.q."), pedal=(44, "....o.......o..."),
+        kick=(36, "q...............")), swing8=SWING)
+    basses = [bass_clip(label, changes, WALK) for label, changes in keys.items()]
+    pianos = [clip(f"Piano: {names(changes)}", 4, comp(changes, [(0, 4), (6, 2)], 62), swing8=SWING)
+              for changes in keys.values()]
+    return backing(
+        "backing-two-five-one", "Backing: ii–V–I Jazz",
+        [kit(presets, "120.0.41", reverb_send=20),
+         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
+         part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+         voice(presets, "house-piano", "87.65.86", keys=True, chorus_send=0, reverb_send=30)],
+        keyboard(presets, "house-piano", 120),
+        ["C major", "F major", "B♭ major", "C minor",
+         "C, no piano", "F, no piano", "B♭, no piano", "C minor, no piano"],
+        [[brushes] * 8, basses + copy.deepcopy(basses), pianos])
+
+
+def backing_bossa(presets):
+    """Bossa nova, 130, straight eighths: Am7 D7 Dm7 G7 Cmaj7, the side
+    stick's bossa clave, the bass on roots and fifths below, a nylon guitar
+    in one scene."""
+    changes = ["Am7", "Am7", "D7", "D7", "Dm7", "G7", "Cmaj7", "Cmaj7"]
+    groove = clip("Bossa", 2, drums(
+        stick=(37, "x..x..x...x..x.. ..x...x...x..x.."),
+        kick=(36, "x.....x.x.....x. x.....x.x.....x."),
+        hat=(42, "o.g.o.g.o.g.o.g. o.g.o.g.o.g.o.g.")))
+    root_fifth = [[(0, "r", 6), (6, "5d", 2), (8, "5d", 6), (14, "r", 2)]]
+    guitar = clip(f"Guitar: {names(changes)}", 8, comp(changes, [(0, 3), (6, 2), (10, 3)], 60))
+    bass = bass_clip("Bossa", changes, root_fifth)
+    return backing(
+        "backing-bossa-nova", "Backing: Bossa Nova",
+        [kit(presets, "86.64.3", reverb_send=15),
+         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
+         voice(presets, "house-piano", "87.65.112", effect=NONE, chorus_send=0, reverb_send=20, level=60),
+         voice(presets, "house-piano", "87.67.113", keys=True, chorus_send=0, reverb_send=30)],
+        keyboard(presets, "house-piano", 130),
+        ["Intro", "Groove", "With guitar", "Break"],
+        [[groove, groove, groove], [EMPTY, bass, "same", "same"], [EMPTY, EMPTY, guitar, "same"]])
+
+
+def backing_neo_soul(presets):
+    """Neo-soul, 85: E♭maj7 Dm7 Cm7 F7, the snare and hats laid back
+    (late), a fretless bass, a Rhodes holding the chords in one scene."""
+    changes = ["Ebmaj7", "Dm7", "Cm7", "F7"]
+    groove = clip("Laid back", 2, drums(
+        kick=(36, "x......x..x..... x......x.x......"),
+        snare=(38, "....x.......x... ....x.......x.g.", 3),
+        hat=(42, "o.gqo.gqo.gqo.gq o.gqo.gqo.gqo.gq")), swing=4)
+    figure = [[(0, "r", 5), (6, "8", 1), (7, "7", 2), (10, "5", 3), (14, "approach", 2)],
+              [(0, "r", 6), (7, "5", 2), (10, "8", 2), (13, "5", 1), (14, "approach", 2)]]
+    rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 14)], 60), swing=4)
+    return backing(
+        "backing-neo-soul", "Backing: Neo-Soul",
+        [kit(presets, "86.64.4", reverb_send=15),
+         voice(presets, "house-piano", "87.66.40", effect=NONE, chorus_send=0, reverb_send=10),
+         part(presets, "dreamy-rhodes", effect=NONE, level=55),
+         voice(presets, "house-piano", "87.64.49", keys=True, chorus_send=20, reverb_send=30)],
+        keyboard(presets, "house-piano", 85),
+        ["Intro", "Groove", "With Rhodes", "Break"],
+        [[groove, groove, groove],
+         [EMPTY, bass_clip("Neo-soul", changes, figure, swing=4), "same", "same"],
+         [EMPTY, EMPTY, rhodes, "same"]])
+
+
+def backing_deep_house(presets):
+    """Deep house, 122: Am9 and Dm9, two bars each, the bass off the beat,
+    a chord stab twice a bar in one scene, the 909 with a shaker."""
+    changes = ["Am7", "Am7", "Dm7", "Dm7"]
+    groove = clip("Beat", 1, drums(
+        kick=(36, "x...x...x...x..."), clap=(39, "....x.......x..."),
+        opened=(46, "..o...o...o...o."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=3)
+    intro = clip("Kick and shaker", 1, drums(
+        kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=3)
+    figure = [[(2, "r", 2), (5, "r", 1), (7, "8", 1), (10, "r", 2), (14, "5", 2)]]
+    stabs = clip(f"Stabs: {names(changes)}", 4, comp(changes, [(3, 2), (10, 2)], 80), swing=3)
+    return backing(
+        "backing-deep-house", "Backing: Deep House",
+        [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
+         part(presets, "fm-deep-bass", effect=NONE),
+         part(presets, "deep-house-chord", effect=NONE, level=60),
+         part(presets, "dreamy-rhodes", keys=True)],
+        keyboard(presets, "dreamy-rhodes", 122),
+        ["Intro", "Groove", "With stabs", "Break"],
+        [[intro, groove, groove, intro],
+         [EMPTY, bass_clip("Deep", changes, figure, swing=3), "same", "same"],
+         [EMPTY, EMPTY, stabs, "same"]])
+
+
+def backing_techno(presets):
+    """Techno, 130, F minor: one chord, an acid line, a driving 909,
+    strings held in one scene."""
+    F = 41  # F2
+    line = [  # (step, semitones above F2 or None for a rest, velocity) for two bars
+        "0 0 12 0 . 0 15 0 0 12 0 10 . 0 12 7",
+        "0 0 12 0 . 0 15 0 0 12 0 10 . 12 15 17",
+    ]
+    acid = []
+    for bar, row in enumerate(line):
+        for step, cell in enumerate(row.split()):
+            if cell != ".":
+                acid.append((bar * 16 + step, [F + int(cell)], 1, 110 if step % 4 == 0 else 90))
+    beat = clip("Beat", 1, drums(
+        kick=(36, "x...x...x...x..."), clap=(39, "....o.......o..."),
+        closed=(42, "gqxqgqxqgqxqgqxq"), opened=(46, "..o...o...o...o.")))
+    hats = clip("Hats", 1, drums(closed=(42, "gqxqgqxqgqxqgqxq"), opened=(46, "..o...o...o...o.")))
+    intro = clip("Kick and hats", 1, drums(kick=(36, "x...x...x...x..."), closed=(42, "gqxqgqxqgqxqgqxq")))
+    strings = clip("Strings: Fm", 4, [(0, [53, 56, 60], 64, 60)])
+    return backing(
+        "backing-techno", "Backing: Techno",
+        [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=15),
+         part(presets, "acid-line", effect=NONE),
+         part(presets, "detroit-strings", effect=NONE, level=45),
+         part(presets, "rave-stab", keys=True)],
+        keyboard(presets, "rave-stab", 130),
+        ["Intro", "Groove", "Full", "Break", "Back in"],
+        [[intro, beat, beat, hats, beat],
+         [EMPTY, clip("Acid: Fm", 2, acid, length_ticks=5), "same", "same", "same"],
+         [EMPTY, EMPTY, strings, "same"]])
+
+
+def backing_trance(presets):
+    """Trance, 138, A minor: Am F C G a bar each, the bass rolling off the
+    kick, a pad in some scenes, a build without the kick."""
+    changes = ["Am7", "F", "C", "G"]
+    roots = [33, 29, 36, 31]  # A1 F1 C2 G1
+    rolling = [(bar * 16 + beat * 4 + off, [root + 12], 1, 100 if off == 2 else 85)
+               for bar, root in enumerate(roots) for beat in range(4) for off in (2, 3)]
+    pads = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]]
+    beat = clip("Beat", 1, drums(
+        kick=(36, "x...x...x...x..."), clap=(39, "....x.......x..."),
+        opened=(46, "..o...o...o...o."), closed=(42, "g.q.g.q.g.q.g.q.")))
+    build = clip("No kick", 1, drums(
+        clap=(39, "....x.......x..."), opened=(46, "..o...o...o...o."), closed=(42, "gqgqgqgqgqgqgqgq")))
+    intro = clip("Kick and hats", 1, drums(kick=(36, "x...x...x...x..."), opened=(46, "..o...o...o...o.")))
+    return backing(
+        "backing-trance", "Backing: Trance",
+        [part(presets, "edm-kit-1-whole", effect=NONE, reverb_send=20),
+         voice(presets, "house-piano", "87.66.96", effect=NONE, chorus_send=0, reverb_send=5),
+         part(presets, "gated-trance-pad", effect=NONE, level=50),
+         part(presets, "supersaw-lead", keys=True)],
+        keyboard(presets, "supersaw-lead", 138),
+        ["Intro", "Groove", "Full", "Break", "Build", "Back in"],
+        [[intro, beat, beat, EMPTY, build, beat],
+         [EMPTY, clip("Bass: Am F C G", 4, rolling), "same", EMPTY, "same", "same"],
+         [EMPTY, EMPTY, clip("Pad: Am F C G", 4, [(bar * 16, notes, 16, 60) for bar, notes in enumerate(pads)]),
+          "same", EMPTY, "same"]])
+
+
+def backing_synthwave(presets):
+    """Synthwave, 100, A minor: Am F C G two bars each, the bass in eighths
+    jumping the octave, a big snare on 2 and 4, a pad in some scenes."""
+    roots = [33, 29, 36, 31]
+    bass = [(bar * 16 + step, [roots[bar // 2] + (12 if step % 4 else 0)], 2, 100 if step % 4 == 0 else 85)
+            for bar in range(8) for step in range(0, 16, 2)]
+    pads = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]]
+    beat = clip("Beat", 1, drums(
+        kick=(36, "x.......x.x....."), snare=(38, "....X.......X..."), closed=(42, "o.g.o.g.o.g.o.g.")))
+    intro = clip("Hats", 1, drums(closed=(42, "o.g.o.g.o.g.o.g."), kick=(36, "x.......x.......")))
+    return backing(
+        "backing-synthwave", "Backing: Synthwave",
+        [kit(presets, "86.64.6", reverb_send=30),
+         part(presets, "moog-bass", effect=NONE),
+         part(presets, "warbly-tape-pad", effect=NONE, level=50),
+         part(presets, "model-lead", keys=True)],
+        keyboard(presets, "model-lead", 100),
+        ["Intro", "Groove", "Full", "Break", "Back in"],
+        [[intro, beat, beat, EMPTY, beat],
+         [EMPTY, clip("Bass: Am F C G", 8, bass), "same", EMPTY, "same"],
+         [EMPTY, EMPTY, clip("Pad: Am F C G", 8, [(bar * 32, notes, 32, 60) for bar, notes in enumerate(pads)]),
+          "same", "same"]])
+
+
+BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_soul,
+           backing_deep_house, backing_techno, backing_trance, backing_synthwave]
+
+
+SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]
 
 
 # Checks and writing --------------------------------------------------------
@@ -536,7 +850,7 @@ def check(preset):
     assert len(song["tracks"]) <= len(setup["parts"]), f"{name}: a track without a part"
     for index, track in enumerate(song["tracks"]):
         sound = setup["parts"][index]["sound"]
-        keys = sounding(sound) if sound.startswith(("86.", "120.")) else None
+        keys = sounding(setup["parts"][index]) if sound.startswith(("86.", "120.")) else None
         for each in track["clips"]:
             end = each["bars"] * BAR
             assert 1 <= each["bars"] <= 8, f"{name}: {each['bars']} bars"

@@ -184,7 +184,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   app only, after UX research; the Mac Looper doesn't get it.
 - **D-58** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life Song, Gypsy Woman Song, Amen Roller; then, "easier" ones, Ride
-  Song, Can You Feel It Song, Piano House Groove), written as step grids in
+  Song, Can You Feel It Song, Piano House Groove; then eight "Backing: …"
+  tracks, "mostly drums and bass lines", chords quiet and in some scenes,
+  each section's chords in its bass clip's name), written as step grids in
   `tools/songs/songs.py`. Added the first time the Looper is on, not at
   launch ("once the Looper is on"); added to every Undo step, never a step
   of their own, so Undo can't lose them. Their hook lines are as the
