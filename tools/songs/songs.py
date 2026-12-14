@@ -1272,14 +1272,47 @@ def humanise(notes, seed, spread=8):
             for step, pitches, length, velocity, *late in notes]
 
 
-ORGAN_COMP = [  # four bars' rhythms in turn: stabs, a held swell, a push, a riff
-    [(4, 2), (10, 1), (14, 2)], [(0, 10)], [(6, 2), (10, 5)], [(2, 1), (4, 3), (14, 2)]]
+ORGAN_COMP = [  # a bar each: (step, length, smeared), as Jimmy Smith's comping
+    [(4, 2, True), (10, 1, False), (14, 2, False)],                     # stabs
+    [(0, 8, False), (12, 1, False), (14, 2, False)],                    # a held swell
+    [(6, 2, True), (10, 4, False)],                                     # a push
+    [(2, 1, False), (4, 1, False), (6, 1, False), (12, 4, True)],       # a shout
+    [(0, 10, True), (14, 2, False)],
+    [(4, 2, False), (8, 1, False), (10, 1, False), (14, 2, True)],
+    [(0, 6, True), (8, 1, False), (10, 1, False), (12, 1, False), (14, 2, False)],  # a shout
+    [(4, 1, False), (6, 8, True)],                                      # the turnaround held
+]
+
+
+def organ_chord(name):
+    """A blues organist's chord about middle C: a dominant's third, 13th,
+    seventh and ninth (a close four), else the shell."""
+    pc, quality = chord(name)
+    if quality != "7":
+        return shell(name)
+    root = 48 + (pc - 48) % 12
+    return sorted(n if n <= 72 else n - 12 for n in (root + 4, root + 9, root + 10, root + 14))
+
+
+def organ_comp(changes, velocity=68):
+    """`ORGAN_COMP` over the changes, a bar each; a smeared chord is slid
+    into from the same chord a semitone below, a sixteenth before."""
+    hits = []
+    for bar, name in enumerate(changes):
+        notes = organ_chord(name)
+        for step, length, smeared in ORGAN_COMP[bar % len(ORGAN_COMP)]:
+            at = bar * 16 + step
+            if smeared:
+                hits.append(((at - 1) % (len(changes) * 16), [n - 1 for n in notes], 1, velocity - 14))
+            hits.append((at, notes, length, velocity - (8 if length == 1 else 0)))
+    return hits
 
 
 def backing_organ_soul_jazz(presets):
     """Organ soul jazz, 110, after Jimmy Smith: an 8-bar blues in B♭, a
-    drawbar organ walking the bass (detached, as a left hand's) and another
-    comping in a rhythm that changes each bar, the ride swung over four
+    drawbar organ walking the bass (detached, as a left hand's) and another,
+    on a slow rotary speaker, comping as Jimmy Smith did (13ths, smears
+    from a semitone below, shouts, held chords), a bar each differing, the ride swung over four
     bars that differ; every hit's strength and time moved a little, as a
     player's (all of a bar alike sounded "robotic"), never its time. A jazz guitar on the
     keys (as Grant Green's, Wes Montgomery's)."""
@@ -1289,14 +1322,12 @@ def backing_organ_soul_jazz(presets):
         pedal=(44, "....o.......o..." * 4),
         snare=(38, "....g.......g..." "....g.....q.g..." "....g.......g.q." "....g...q...g.g."),
         kick=(36, "q.......q......." "q.......q.....g." "q.......q......." "q.....g.q.......")), 1), swing8=SWING)
-    organ = voice(presets, "house-piano", "87.64.119", effect=NONE, chorus_send=0, reverb_send=15, level=60)
+    # FullDraw Slow: a rotary speaker's slow turn (StakDraw stood still, "robotic").
+    organ = voice(presets, "house-piano", "87.73.19", effect=NONE, chorus_send=0, reverb_send=15, level=60)
     walk = [[(step, degree, 3) for step, degree, _ in figure] for figure in WALK]
     bass = clip(f"Organ blues: {names(changes)}", 8, humanise(bass_line(changes, walk), 2, spread=6),
                 swing8=SWING)
-    hits = [(bar * 16 + step, notes, length, velocity)
-            for bar, name in enumerate(changes)
-            for step, notes, length, velocity in comp([name], ORGAN_COMP[bar % 4], 66)]
-    comping = clip(f"Organ: {names(changes)}", 8, humanise(hits, 3), swing8=SWING)
+    comping = clip(f"Organ: {names(changes)}", 8, humanise(organ_comp(changes), 3), swing8=SWING)
     return backing(
         "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
         jazz_parts(presets, "120.0.9", "87.65.121", bass="87.64.118", chords=organ),
