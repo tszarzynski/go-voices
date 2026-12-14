@@ -3,7 +3,7 @@
 The one live list of what's open: to-dos, checks waiting for the keyboard
 or the P-6, work in progress and parked ideas. Plans in `plans/` are
 finished history; anything still open from them is here. Tick or remove an
-item in the commit that settles it. Last reviewed 10 December 2026.
+item in the commit that settles it. Last reviewed 14 December 2026.
 
 ## After 1.2.0
 
@@ -89,8 +89,10 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026, not
-  pushed. The user's own settings (backed up in
+- **`main` not pushed** (14 Dec 2026): 45 commits ahead of GitHub, Safe
+  to change, the Looper's disarm (D-58) and Undo's names among them;
+  pushed at the user's word. `just` and `just check-nostd` pass on it.
+- **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026. The user's own settings (backed up in
   `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) send the
   same bytes on 1.2.0's code and this. Left:
   - The `presets` branch writes `classics.json` in format 1: convert its
