@@ -192,6 +192,7 @@ The person: "recreate a few famous electronic music tracks using our app. one te
   - Rock (120): E G A A, Rock Kit with a crash and a fill, eighth-note bass, Crunch Twin power chords; LP Dist on the keys.
 - "can you think about a few more jazz patters. make it varied and inspired by best jazz musicians" (14 Dec 2026), then "go". Eight, each after a band's or a drummer's feel, no tune's melody or bass line:
   - Hard Bop Shuffle in F minor (130, Art Blakey): an 8-bar minor blues, hi-hat hard on 2 and 4, a press roll in thirty-seconds into bar 1 with a crash; Dark Trumpet on the keys.
+  - Heard (14 Dec 2026): "coltrane sounds good, but hard bop shuffle has this part towards the end on bar 8 with fast arpeggio style hits that sounds a bit forced and too strong and robotic". The roll (sixteenths and thirty-seconds up to full strength) became a quiet triplet pickup on beat 4 (soft, soft, medium), the crash and bass drum on the one softer.
   - Coltrane Pedal (112, Elvin Jones and McCoy Tyner): drums in triplet eighths (8 ticks), the bass on a low F pedal then A♭, the piano's fourths (G C F, B♭ E♭ A♭, C F B♭) above; Solo Sop Sax.
   - Poinciana Groove (120, Ahmad Jamal and Vernel Fournier): toms and rim click under a straight cymbal, a bass of three notes a bar, piano every other bar; Vibraphone.
   - Brush Ballad in E♭ (64, the Bill Evans trio): Brush kit swirls, the bass in two, rootless chords held; XP TnrBrethy.

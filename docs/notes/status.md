@@ -60,7 +60,8 @@ One ~20 s step per message; see CLAUDE.md.
       bass now on the beat's halves, to hear again); then reggae,
       reggaeton, blues shuffle, Motown and rock; then eight jazz ones (hard
       bop, Coltrane pedal in triplets, Poinciana, brush ballad, boogaloo,
-      Afro-Cuban, organ soul jazz, bebop); the bass under the soloist, the chords
+      Afro-Cuban, organ soul jazz, bebop: Coltrane "sounds good"; hard
+      bop's bar-8 roll "robotic", now a quiet triplet pickup, to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
       lanes), swing.

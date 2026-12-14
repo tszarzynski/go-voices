@@ -1095,8 +1095,8 @@ def jazz_parts(presets, sound, keys_sound, bass="87.66.29", chords=None):
 def backing_hard_bop(presets):
     """Hard bop, 130, after Art Blakey's Jazz Messengers: an 8-bar minor
     blues in F, the hi-hat hard on two and four, the ride swung, the snare
-    comping, and Blakey's press roll into the top of each eight bars, where
-    a crash and the bass drum land. Walking bass, a piano's shells on the
+    comping, and a quiet triplet pickup into the top of each eight bars,
+    where a crash and the bass drum land. Walking bass, a piano's shells on the
     Charleston in one scene; a trumpet on the keys."""
     changes = ["Fm7", "Bbm7", "Fm7", "Fm7", "Db7", "C7", "Fm7", "C7"]
     silent = "." * 16
@@ -1106,8 +1106,11 @@ def backing_hard_bop(presets):
         ride=(51, "x...x...x...x..." * 8), skip=(51, "......g.......g." * 8, SWING),
         hat=(44, "....X.......X..." * 8), kick=(36, "q...q...q...q..." * 7 + "q...q..........."),
         comp=(38, "".join(comping), SWING),
-        roll=(38, silent * 7 + "........qqggooxX"), roll32=(38, silent * 7 + "........qqggoox.", 3),
-        crash=(49, "X" + "." * 127), bomb=(36, "x" + "." * 127)))
+        # A triplet pickup on beat four, quiet (a written-out press roll
+        # sounded "forced and too strong and robotic").
+        pick1=(38, silent * 7 + "............g..."), pick2=(38, silent * 7 + ".............g..", 2),
+        pick3=(38, silent * 7 + "..............o.", 4),
+        crash=(49, "x" + "." * 127), bomb=(36, "o" + "." * 127)))
     piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
         "backing-hard-bop", "Backing: Hard Bop Shuffle in F minor",
