@@ -84,7 +84,7 @@ mod tests {
             .map(|(_, classic)| classic)
             .filter(|classic| !classic.setup.song.tracks.is_empty())
             .collect();
-        assert_eq!(songs.len(), 3);
+        assert_ne!(songs.len(), 0, "the checks below check something");
         for song in songs {
             let tracks = &song.setup.song.tracks;
             // A clip on a part the app doesn't play is silent (invariant 4).

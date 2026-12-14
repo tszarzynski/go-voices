@@ -122,7 +122,7 @@ fn one_from_an_older_build_deleted_stays_deleted() {
 #[test]
 fn the_songs_come_once_the_looper_is_on_after_the_rest_once() {
     let mut shell = Shell::first_launch();
-    assert_eq!(song_names().len(), 3);
+    assert_ne!(song_names().len(), 0, "the tests below check something");
     assert_eq!(names(&shell), classic_names(), "none while it's off");
     shell.send(Event::SwitchLooper(true));
     let all: Vec<String> = classic_names().into_iter().chain(song_names()).collect();
@@ -179,9 +179,7 @@ fn a_launch_with_the_looper_already_on_adds_the_songs() {
     before
         .presets
         .retain(|preset| !song_names().contains(&preset.name));
-    before
-        .added
-        .retain(|id| !id.ends_with("-song") && id != "amen-roller");
+    before.added.retain(|id| !song_ids().contains(id));
     let relaunched = Shell::with_settings(Some(before));
     let names = names(&relaunched);
     assert!(

@@ -38,7 +38,8 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step,
       however long apart. Keep, or a step per pause (time window)?
 - [ ] **Song presets before `main` (D-58):** their hook lines (Good Life's
-      bass, Gypsy Woman's organ) are as the sources give them. Ship them
+      bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
+      are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
@@ -51,7 +52,8 @@ One ~20 s step per message; see CLAUDE.md.
       scenes launched one by one. Played by the user (13 Dec 2026): "sounds
       pretty good, not ideal"; to tune by ear. The drums play the kit on part 1 (see the
       next item); the bass, chords and pad sound where written; tempo as
-      set (121, 120, 172); dense hats at 172 keep time. Then tuned by ear:
+      set (121, 120, 172). Then the three easier ones (14 Dec 2026): Ride
+      Song, Can You Feel It Song, Piano House Groove (139, 116, 124); dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
       lanes), swing.
 

@@ -776,6 +776,15 @@ pub fn song_names() -> Vec<String> {
 }
 
 /// Each one's id, name and whether it's a song.
+/// The ids of the classics that carry a song.
+pub fn song_ids() -> Vec<String> {
+    classics()
+        .iter()
+        .filter(|(.., song)| *song)
+        .map(|(id, ..)| id.clone())
+        .collect()
+}
+
 fn classics() -> &'static [(String, String, bool)] {
     static CLASSICS: std::sync::OnceLock<Vec<(String, String, bool)>> = std::sync::OnceLock::new();
     CLASSICS.get_or_init(|| {
