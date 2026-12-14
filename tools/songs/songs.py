@@ -1234,7 +1234,8 @@ def eighths(pattern):
 def backing_afro_cuban(presets):
     """Afro-Cuban jazz, 180, after Dizzy Gillespie and Machito: the 2-3
     clave, a cascara on the side stick, congas, the bass's tumbao (nothing
-    on the one), a piano's montuno; a bridge that swings, with a walking
+    on the one), a vibraphone's montuno (as Cal Tjader's: the piano was
+    asked to be "a more interesting instrument"); a bridge that swings, with a walking
     bass. A trumpet on the keys."""
     latin, bridge = ["Cm7", "Cm7", "F7", "F7"], ["Fm7", "Bb7", "Ebmaj7", "Ebmaj7", "Dm7b5", "G7", "Cm7", "Cm7"]
     clave = (75, "....g...g....... g.....g.....g...")  # quiet: at 100 a "very loud click"
@@ -1249,10 +1250,11 @@ def backing_afro_cuban(presets):
     tumbao = [[(6, "5", 6), (12, "8", 4)]]
     montuno = clip(f"Montuno: {names(latin)}", 4,
                    comp(latin, [(2, 1), (4, 1), (6, 2), (10, 1), (12, 1), (14, 2)], 66, voicing=triad))
-    charleston = clip(f"Piano: {names(bridge)}", 8, comp(bridge, [(0, 5), (6, 2)], 62), swing8=SWING)
+    charleston = clip(f"Vibes: {names(bridge)}", 8, comp(bridge, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
         "backing-afro-cuban", "Backing: Afro-Cuban Jazz",
-        jazz_parts(presets, "120.0.9", "121.0.57"),
+        jazz_parts(presets, "120.0.9", "121.0.57", chords=voice(
+            presets, "house-piano", "87.65.86", effect=NONE, chorus_send=0, reverb_send=25, level=70)),
         keyboard(presets, "house-piano", 180),
         ["Intro", "Latin", "With montuno", "Swing bridge", "Latin out"],
         [[percussion, groove, groove, swing, groove],
@@ -1261,12 +1263,13 @@ def backing_afro_cuban(presets):
          [EMPTY, EMPTY, montuno, charleston, copy.deepcopy(montuno)]])
 
 
-def humanise(notes, seed, spread=8, drift=2):
-    """Hits as a player's: each one's velocity moved by up to `spread` and
-    its time by up to `drift` ticks late, the same on every run (seeded)."""
+def humanise(notes, seed, spread=8):
+    """Hits as a player's: each one's velocity moved by up to `spread`, the
+    same on every run (seeded). Never its time: a tick is 1/24 of a beat,
+    and two ticks late put the organ "off the rhythm"."""
     rng = random.Random(seed)
-    return [(step, pitches, length, max(1, min(127, velocity + rng.randint(-spread, spread))),
-             sum(late) + rng.randint(0, drift)) for step, pitches, length, velocity, *late in notes]
+    return [(step, pitches, length, max(1, min(127, velocity + rng.randint(-spread, spread))), *late)
+            for step, pitches, length, velocity, *late in notes]
 
 
 ORGAN_COMP = [  # four bars' rhythms in turn: stabs, a held swell, a push, a riff
@@ -1278,17 +1281,17 @@ def backing_organ_soul_jazz(presets):
     drawbar organ walking the bass (detached, as a left hand's) and another
     comping in a rhythm that changes each bar, the ride swung over four
     bars that differ; every hit's strength and time moved a little, as a
-    player's (all of a bar alike sounded "robotic"). A jazz guitar on the
+    player's (all of a bar alike sounded "robotic"), never its time. A jazz guitar on the
     keys (as Grant Green's, Wes Montgomery's)."""
     changes = ["Bb7", "Eb7", "Bb7", "G7", "C7", "F7", "Bb7", "F7"]
     groove = clip("Swing", 4, humanise(drums(
         ride=(51, "x...x.g.x...x.g." "x...x.g.x...x.o." "x...x.g.x...x.g." "x...x.g.x.g.x.g."),
         pedal=(44, "....o.......o..." * 4),
-        snare=(38, "....g.......g..." "....g.....q.g..." "....g.......g.q." "....g...q...g.g.", 2),
+        snare=(38, "....g.......g..." "....g.....q.g..." "....g.......g.q." "....g...q...g.g."),
         kick=(36, "q.......q......." "q.......q.....g." "q.......q......." "q.....g.q.......")), 1), swing8=SWING)
     organ = voice(presets, "house-piano", "87.64.119", effect=NONE, chorus_send=0, reverb_send=15, level=60)
     walk = [[(step, degree, 3) for step, degree, _ in figure] for figure in WALK]
-    bass = clip(f"Organ blues: {names(changes)}", 8, humanise(bass_line(changes, walk), 2, spread=6, drift=1),
+    bass = clip(f"Organ blues: {names(changes)}", 8, humanise(bass_line(changes, walk), 2, spread=6),
                 swing8=SWING)
     hits = [(bar * 16 + step, notes, length, velocity)
             for bar, name in enumerate(changes)

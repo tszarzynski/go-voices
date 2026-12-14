@@ -62,7 +62,8 @@ One ~20 s step per message; see CLAUDE.md.
       bop, Coltrane pedal in triplets, Poinciana, brush ballad, boogaloo,
       Afro-Cuban, organ soul jazz, bebop: Coltrane "sounds good"; hard
       bop's bar-8 roll "robotic", now a quiet triplet pickup, to hear again; organ soul jazz "robotic", now
-      varied and humanised, Afro-Cuban's clave quieter, both to hear again); the bass under the soloist, the chords
+      varied, then "off the rhythm": time no longer nudged; Afro-Cuban's clave
+      quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's
       lanes), swing.
