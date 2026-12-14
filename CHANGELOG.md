@@ -78,4 +78,5 @@ Notes: `docs/releases/v1.2.0.md`.
 - **The Looper** (About › Experimental, off by default): clips per part and
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
-  and Undo for clips and tracks.
+  and Undo for clips and tracks. Recalling a preset disarms every track,
+  so the P-6 plays none of the new preset's parts until one is armed.

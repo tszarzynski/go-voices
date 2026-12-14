@@ -138,6 +138,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   checked to play as written); a released format's snapshot isn't frozen
   (a new setting changes it), each release keeps a file it wrote as a
   fixture instead, which `just invariants` asks for.
+- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
+  "let's do 1"): an arm carried over sent whatever the P-6 played,
+  its own pattern included, to the new preset's part. New does the same;
+  Undo of either leaves the arms off.
 
 ## Undo (10 December 2026)
 

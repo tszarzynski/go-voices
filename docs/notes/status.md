@@ -70,6 +70,10 @@ One ~20 s step per message; see CLAUDE.md.
 
 ## To check with a P-6
 
+- [ ] A track armed, then another preset recalled, then Play on the P-6
+      with a pattern in it: no track is lit, and the keyboard plays
+      nothing of the pattern (D-58).
+
 The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 - [ ] A clip edited while it plays (double, quantise or delete), then ⌘Z:
