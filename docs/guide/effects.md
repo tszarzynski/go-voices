@@ -25,6 +25,14 @@ Each part picks its effect and sets its sends, and each effect has its own sends
 
 A part's sends scale what its sound's layers send, so turning up a part's Chorus also opens up layers that send none.
 
+## How many sounds keep their own effect
+
+Many sounds come with an effect of their own, such as an organ's rotary or an electric piano's tremolo. Only two can keep it at a time, because a part can pick only Effect 1 or Effect 2. Set either to **From sound** and it plays the effect of the first part sent to it.
+
+Any other part sent to that effect plays through the same one, which suits it only if it's a similar sound. A part set to **None** plays without one. However many parts you play, only two sounds keep their own effect, so give Effects 1 and 2 to the sounds that need them most.
+
+Effect 3 comes after the other two, on every part. The chorus and reverb have no such limit: every part sends to them, each in its own amount, though all parts share one type of each.
+
 ## Reset and copy
 
 Right-click a block for its menu. A picked effect also has **Reset** at the right of its Type row.
