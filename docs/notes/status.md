@@ -122,18 +122,19 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
      `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
      preset by preset on 1.2.0's code and this branch's: all 68 and the
      launch send the same bytes.
-  - The `presets` branch writes `classics.json` in format 1: convert its
-    presets to format 2 when it's merged (`schema::v1::into_v2`).
   - Next, after this merges: the nine effect types not yet offered (Bit
     crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
     mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
     an older build opens such settings read-only, not dropping them.
 
-- **Built-in classic presets** (`plans/classic-sounds.md`): branch
-  `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged
-  (Inner City's Big Fun and Good Life, as heard). Each preset is heard and
-  tuned with the user before it's kept. Kept off releases until the user
-  says (0.9.0 and 1.0 went out without it).
+- **Built-in classic presets** (`plans/classic-sounds.md`), reviewed
+  14 Dec 2026. Drafts to pick one of, the rest removed: Rip Groove A, B,
+  C (released since 1.0.1, "temporary"); Big Fun Stab A, B, C, Saw Stab,
+  Brutal Chord; Good Life Stab A, A1, A2, A3, B (branch `presets`). No
+  record of being heard: the released genre sounds (House Organ Bass to
+  Warbly Tape Pad, about 25), All I Need's Strings, Moog, Guitar and
+  Layer, Hide Lead. The song presets and backing tracks: the Looper item
+  above. Branch `presets` is in format 2 already.
 
 ## The Looper (behind its switch)
 
