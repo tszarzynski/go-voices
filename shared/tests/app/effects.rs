@@ -1178,8 +1178,8 @@ fn settings_kept_with_an_effect_type_s_place_load_the_same_effect() {
 #[test]
 fn a_type_the_app_doesn_t_offer_is_the_sound_s_own() {
     let mut shell = Shell::with_settings(None);
-    // TELEPHONE (59): Roland's, not yet the app's.
-    set(&mut shell, Control::EffectType(Unit::One), 59);
+    // OD>CHORUS (66): Roland's, not the app's.
+    set(&mut shell, Control::EffectType(Unit::One), 66);
     assert_eq!(card(&mut shell, Unit::One).controls[0].value, 0);
 }
 

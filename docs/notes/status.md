@@ -59,6 +59,15 @@ One ~20 s step per message; see CLAUDE.md.
       knob, key range and step bars were tried).
 
 
+- [ ] The nine new effect types (D-59), one step each on Effect 1 with a
+      sound through it: Ring mod, Step ring mod, Gate, Lo-fi radio,
+      Telephone, Phonograph, Step pitch shifter, Gated reverb, Bit crusher.
+      Each sounds like its name, and its first setting at its top changes
+      it. Also: Bit crusher's Level at 0 silences it (if not, Level is slot
+      5, behind two hidden gains as on the INTEGRA-7); Gated reverb's gate
+      time at 5 ms against 500 ms (is it 0–99 in 5 ms steps?); the step
+      pitch shifter's bars land on the semitones shown; and whether the
+      app's starting values sound good.
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
@@ -97,12 +106,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   same bytes on 1.2.0's code and this. Left:
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
-  - In progress (branch `effect-types`, D-59): the effect types made one
-    entry each, settings by number (done, every type as before); next,
-    the nine effect types not yet offered (Bit
-    crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
-    mod, Step ring mod, Gate, Gated reverb), with a Lo-fi group in the
-    menu. No new format: format 2 isn't released yet.
+  - Branch `effect-types` (D-59), not merged: the effect types one entry
+    each, settings by number, and the nine new types with a Lo-fi group.
+    Waits for its review and the GO:KEYS check below.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged

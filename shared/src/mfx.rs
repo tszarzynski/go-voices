@@ -110,17 +110,19 @@ pub enum TypeGroup {
     ToneDynamics,
     Modulation,
     DriveAmp,
+    LoFi,
     DelayReverb,
     Pitch,
 }
 
 impl TypeGroup {
     /// Every group, in the menu's order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Filter,
         Self::ToneDynamics,
         Self::Modulation,
         Self::DriveAmp,
+        Self::LoFi,
         Self::DelayReverb,
         Self::Pitch,
     ];
@@ -133,6 +135,7 @@ impl TypeGroup {
             Self::ToneDynamics => "Tone & dynamics",
             Self::Modulation => words::MODULATION,
             Self::DriveAmp => "Drive & amp",
+            Self::LoFi => words::LO_FI,
             Self::DelayReverb => "Delay & reverb",
             Self::Pitch => words::PITCH,
         }
@@ -195,6 +198,9 @@ pub enum Scale {
     /// 0.0 to 100 ms in Roland's steps: 0.1 ms to 5, 0.5 to 10, 1 to 50,
     /// then 2.
     PreDelay,
+    /// 5 to 500 ms in 5 ms steps, written 0–99: the gated reverb's gate
+    /// time (the guide gives 5–500 ms, not its steps).
+    GateTime,
     /// 0 to 180 degrees, written in 2° steps.
     Phase,
     /// −98 to +98 %, written 0–98 in 2 % steps.
@@ -368,7 +374,7 @@ const NORMAL_CROSS: &[&str] = &[words::NORMAL, "Cross"];
 
 /// The effects the app offers. Their order is free: settings keep a type
 /// by Roland's number, and the menu sorts them by group and name.
-pub const TYPES: [EffectType; 47] = [
+pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 5,
         name: "Super filter",
@@ -955,7 +961,7 @@ pub const TYPES: [EffectType; 47] = [
     EffectType {
         number: 57,
         name: words::LO_FI_COMPRESS,
-        group: TypeGroup::DriveAmp,
+        group: TypeGroup::LoFi,
         switches: &[(3, 2)],
         controls: &[words::BALANCE, words::LEVEL],
         pattern: None,
@@ -1541,7 +1547,7 @@ pub const TYPES: [EffectType; 47] = [
     EffectType {
         number: 56,
         name: words::LO_FI_NOISE,
-        group: TypeGroup::DriveAmp,
+        group: TypeGroup::LoFi,
         switches: &[(2, 1)],
         controls: &["Noise level", "Disc level", "Hum level", words::BALANCE],
         pattern: None,
@@ -1569,6 +1575,220 @@ pub const TYPES: [EffectType; 47] = [
             param(words::HIGH_GAIN, 13, Scale::Gain, 15).on(Card::Eq),
             param(words::BALANCE, 14, Scale::Balance, 100).on(Card::Output),
             level(15).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 15,
+        name: "Ring mod",
+        group: TypeGroup::Modulation,
+        switches: &[],
+        controls: &[words::FREQUENCY, words::SENSITIVITY, words::BALANCE],
+        pattern: None,
+        settings: &[
+            param(words::FREQUENCY, 0, Scale::Plain(0, 127), 60),
+            param(words::SENSITIVITY, 1, Scale::Plain(0, 127), 0),
+            param(words::POLARITY, 2, Scale::Named(&["Up", "Down"]), 0),
+            param(words::LOW_GAIN, 3, Scale::Gain, 15).on(Card::Eq),
+            param(words::HIGH_GAIN, 4, Scale::Gain, 15).on(Card::Eq),
+            param(words::BALANCE, 5, Scale::Balance, 50).on(Card::Output),
+            level(6).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 16,
+        name: "Step ring mod",
+        group: TypeGroup::Modulation,
+        switches: &[],
+        controls: &[words::RATE, words::ATTACK, words::BALANCE, RESTART_STEPS],
+        pattern: Some(Pattern {
+            note: "The ring modulator's frequency at each step, in turn.",
+            from: 0,
+        }),
+        settings: &[
+            param("Step 1", 0, Scale::Plain(0, 127), 16).on(Card::Pattern),
+            param("Step 2", 1, Scale::Plain(0, 127), 64).on(Card::Pattern),
+            param("Step 3", 2, Scale::Plain(0, 127), 32).on(Card::Pattern),
+            param("Step 4", 3, Scale::Plain(0, 127), 96).on(Card::Pattern),
+            param("Step 5", 4, Scale::Plain(0, 127), 16).on(Card::Pattern),
+            param("Step 6", 5, Scale::Plain(0, 127), 64).on(Card::Pattern),
+            param("Step 7", 6, Scale::Plain(0, 127), 32).on(Card::Pattern),
+            param("Step 8", 7, Scale::Plain(0, 127), 96).on(Card::Pattern),
+            param("Step 9", 8, Scale::Plain(0, 127), 24).on(Card::Pattern),
+            param("Step 10", 9, Scale::Plain(0, 127), 80).on(Card::Pattern),
+            param("Step 11", 10, Scale::Plain(0, 127), 48).on(Card::Pattern),
+            param("Step 12", 11, Scale::Plain(0, 127), 112).on(Card::Pattern),
+            param("Step 13", 12, Scale::Plain(0, 127), 24).on(Card::Pattern),
+            param("Step 14", 13, Scale::Plain(0, 127), 80).on(Card::Pattern),
+            param("Step 15", 14, Scale::Plain(0, 127), 48).on(Card::Pattern),
+            param("Step 16", 15, Scale::Plain(0, 127), 112).on(Card::Pattern),
+            // A whole bar for the 16 steps, as the slicer's.
+            param(words::RATE, 17, Scale::Rate, rate_note(18)).on(Card::Named(words::MODULATION)),
+            param(words::ATTACK, 19, Scale::Plain(0, 127), 50).on(Card::Named(words::MODULATION)),
+            param(words::LOW_GAIN, 20, Scale::Gain, 15).on(Card::Eq),
+            param(words::HIGH_GAIN, 21, Scale::Gain, 15).on(Card::Eq),
+            param(words::BALANCE, 22, Scale::Balance, 50).on(Card::Output),
+            level(23).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 42,
+        name: "Gate",
+        group: TypeGroup::ToneDynamics,
+        switches: &[],
+        controls: &[words::THRESHOLD, words::BALANCE],
+        pattern: None,
+        settings: &[
+            param(words::THRESHOLD, 0, Scale::Plain(0, 127), 70),
+            param(words::MODE, 1, Scale::Named(&["Gate", "Duck"]), 0),
+            param(words::ATTACK, 2, Scale::Plain(0, 127), 8),
+            param("Hold", 3, Scale::Plain(0, 127), 0),
+            param(words::RELEASE, 4, Scale::Plain(0, 127), 16),
+            param(words::BALANCE, 5, Scale::Balance, 100).on(Card::Output),
+            level(6).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 58,
+        name: "Lo-fi radio",
+        group: TypeGroup::LoFi,
+        switches: &[(2, 1)],
+        controls: &["Detune", "Noise level", words::BALANCE],
+        pattern: None,
+        settings: &[
+            param(words::LO_FI, 0, Scale::Named(LOFI), 1).on(Card::Named(words::LO_FI)),
+            param(words::POST_FILTER, 1, Scale::Named(FILTER_OFF_LOW_HIGH), 0)
+                .on(Card::Named(words::LO_FI)),
+            param(words::CUTOFF, 2, Scale::Frequency, 13).on(Card::Named(words::LO_FI)),
+            param("Detune", 3, Scale::Plain(0, 127), 0).on(Card::Named("Radio")),
+            param("Noise level", 4, Scale::Plain(0, 127), 64).on(Card::Named("Radio")),
+            param(words::LOW_GAIN, 5, Scale::Gain, 15).on(Card::Eq),
+            param(words::HIGH_GAIN, 6, Scale::Gain, 15).on(Card::Eq),
+            param(words::BALANCE, 7, Scale::Balance, 100).on(Card::Output),
+            level(8).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 59,
+        name: "Telephone",
+        group: TypeGroup::LoFi,
+        switches: &[],
+        controls: &["Voice quality", words::BALANCE],
+        pattern: None,
+        settings: &[
+            param("Voice quality", 0, Scale::Plain(0, 15), 8),
+            param(words::TREBLE, 1, Scale::Gain, 15),
+            param(words::BALANCE, 2, Scale::Balance, 100).on(Card::Output),
+            level(3).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 60,
+        name: "Phonograph",
+        group: TypeGroup::LoFi,
+        switches: &[],
+        controls: &["All noise", "All wow & flutter", words::BALANCE],
+        pattern: None,
+        settings: &[
+            param(words::DISTORTION, 0, Scale::Plain(0, 127), 20),
+            param("Frequency range", 1, Scale::Plain(0, 127), 64),
+            param("Disc type", 2, Scale::Named(&["LP", "EP", "SP"]), 0),
+            param("Scratch", 3, Scale::Plain(0, 127), 40).on(Card::Named("Noise")),
+            param("Dust", 4, Scale::Plain(0, 127), 40).on(Card::Named("Noise")),
+            param("Hiss", 5, Scale::Plain(0, 127), 40).on(Card::Named("Noise")),
+            param("All noise", 6, Scale::Plain(0, 127), 64).on(Card::Named("Noise")),
+            param("Wow", 7, Scale::Plain(0, 127), 40).on(Card::Named("Wow & flutter")),
+            param("Flutter", 8, Scale::Plain(0, 127), 40).on(Card::Named("Wow & flutter")),
+            param(words::RANDOM, 9, Scale::Plain(0, 127), 20).on(Card::Named("Wow & flutter")),
+            param("All wow & flutter", 10, Scale::Plain(0, 127), 64)
+                .on(Card::Named("Wow & flutter")),
+            param(words::BALANCE, 11, Scale::Balance, 100).on(Card::Output),
+            level(12).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 63,
+        name: "Step pitch shifter",
+        group: TypeGroup::Pitch,
+        switches: &[],
+        controls: &[
+            words::RATE,
+            words::ATTACK,
+            "Gate time",
+            words::FEEDBACK,
+            words::BALANCE,
+            RESTART_STEPS,
+        ],
+        pattern: Some(Pattern {
+            note: "How far each step shifts the pitch, in semitones, in turn: above the line up, below it down.",
+            from: 24,
+        }),
+        settings: &[
+            // Octaves and fifths up, then back down past the note.
+            param("Step 1", 0, Scale::Offset(24, 36), 24).on(Card::Pattern),
+            param("Step 2", 1, Scale::Offset(24, 36), 31).on(Card::Pattern),
+            param("Step 3", 2, Scale::Offset(24, 36), 36).on(Card::Pattern),
+            param("Step 4", 3, Scale::Offset(24, 36), 31).on(Card::Pattern),
+            param("Step 5", 4, Scale::Offset(24, 36), 24).on(Card::Pattern),
+            param("Step 6", 5, Scale::Offset(24, 36), 31).on(Card::Pattern),
+            param("Step 7", 6, Scale::Offset(24, 36), 36).on(Card::Pattern),
+            param("Step 8", 7, Scale::Offset(24, 36), 31).on(Card::Pattern),
+            param("Step 9", 8, Scale::Offset(24, 36), 24).on(Card::Pattern),
+            param("Step 10", 9, Scale::Offset(24, 36), 28).on(Card::Pattern),
+            param("Step 11", 10, Scale::Offset(24, 36), 31).on(Card::Pattern),
+            param("Step 12", 11, Scale::Offset(24, 36), 28).on(Card::Pattern),
+            param("Step 13", 12, Scale::Offset(24, 36), 24).on(Card::Pattern),
+            param("Step 14", 13, Scale::Offset(24, 36), 19).on(Card::Pattern),
+            param("Step 15", 14, Scale::Offset(24, 36), 24).on(Card::Pattern),
+            param("Step 16", 15, Scale::Offset(24, 36), 12).on(Card::Pattern),
+            param(words::RATE, 17, Scale::Rate, rate_note(18)).on(Card::Named(words::MODULATION)),
+            param(words::ATTACK, 19, Scale::Plain(0, 127), 50).on(Card::Named(words::MODULATION)),
+            param("Gate time", 20, Scale::Plain(0, 127), 100).on(Card::Named(words::MODULATION)),
+            param(words::FINE, 21, Scale::Cents, 50).on(Card::Named(words::PITCH)),
+            param(words::DELAY, 23, Scale::Time, 0).on(Card::Named(words::DELAY)),
+            param(words::FEEDBACK, 25, Scale::Feedback, 49).on(Card::Named(words::DELAY)),
+            param(words::LOW_GAIN, 26, Scale::Gain, 15).on(Card::Eq),
+            param(words::HIGH_GAIN, 27, Scale::Gain, 15).on(Card::Eq),
+            param(words::BALANCE, 28, Scale::Balance, 100).on(Card::Output),
+            level(29).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 65,
+        name: "Gated reverb",
+        group: TypeGroup::DelayReverb,
+        switches: &[],
+        controls: &[words::BALANCE, words::LEVEL],
+        pattern: None,
+        settings: &[
+            param(
+                words::TYPE,
+                0,
+                Scale::Named(&[words::NORMAL, words::REVERSE, "Sweep left", "Sweep right"]),
+                0,
+            )
+            .on(Card::Named(words::REVERB)),
+            param(words::PRE_DELAY, 1, Scale::PreDelay, 0).on(Card::Named(words::REVERB)),
+            param("Gate time", 2, Scale::GateTime, 59).on(Card::Named(words::REVERB)),
+            param(words::LOW_GAIN, 3, Scale::Gain, 15).on(Card::Eq),
+            param(words::HIGH_GAIN, 4, Scale::Gain, 15).on(Card::Eq),
+            param(words::BALANCE, 5, Scale::Balance, 50).on(Card::Output),
+            level(6).on(Card::Output),
+        ],
+    },
+    EffectType {
+        number: 80,
+        name: "Bit crusher",
+        group: TypeGroup::LoFi,
+        switches: &[],
+        controls: &["Sample rate", "Bit reduction", words::FILTER],
+        pattern: None,
+        settings: &[
+            param("Sample rate", 0, Scale::Plain(0, 127), 80),
+            param("Bit reduction", 1, Scale::Plain(0, 20), 16),
+            param(words::FILTER, 2, Scale::Plain(0, 127), 127),
+            // The guide lists no EQ for it, unlike the INTEGRA-7's: Level
+            // straight after the filter (to hear on the keyboard).
+            level(3).on(Card::Output),
         ],
     },
 ];
@@ -1687,6 +1907,7 @@ impl Param {
             Scale::Frequency => (0, 16),
             Scale::Damping => (0, 17),
             Scale::PreDelay => (0, 125),
+            Scale::GateTime => (0, 99),
             Scale::Phase => (0, 90),
             Scale::Feedback => (0, 98),
         }
@@ -1719,6 +1940,7 @@ impl Param {
             | Scale::Frequency
             | Scale::Damping
             | Scale::PreDelay
+            | Scale::GateTime
             | Scale::Phase
             | Scale::Feedback
             | Scale::Balance => &[],
@@ -1764,6 +1986,7 @@ impl Param {
             Scale::Offset(middle, _) => codec::number(value - middle, true),
             Scale::Cents => format!("{} cents", codec::number((value - 50) * 2, true)),
             Scale::Frequency | Scale::Damping => frequency(value),
+            Scale::GateTime => format!("{} ms", (value + 1) * 5),
             Scale::PreDelay => {
                 let tenths = pre_delay_tenths(value);
                 format!("{}.{} ms", tenths / 10, tenths % 10)
@@ -1815,6 +2038,7 @@ impl Scale {
             | Self::Frequency
             | Self::Damping
             | Self::PreDelay
+            | Self::GateTime
             | Self::Phase
             | Self::Feedback
             | Self::Balance => None,
@@ -2139,7 +2363,22 @@ mod tests {
         );
         assert_eq!(
             in_group("Pitch"),
-            ["2-voice pitch shifter", "Pitch shifter"]
+            [
+                "2-voice pitch shifter",
+                "Pitch shifter",
+                "Step pitch shifter"
+            ]
+        );
+        assert_eq!(
+            in_group("Lo-fi"),
+            [
+                "Lo-fi compress",
+                "Lo-fi noise",
+                "Lo-fi radio",
+                "Telephone",
+                "Phonograph",
+                "Bit crusher"
+            ]
         );
     }
 
@@ -2254,5 +2493,69 @@ mod tests {
             ["Pitch", "Feedback", "Balance"],
             "Pitch shifter: Coarse and Fine as one"
         );
+        let marked: [(u8, &[&str]); 9] = [
+            (15, &["Frequency", "Sensitivity", "Balance"]),
+            (16, &["Rate", "Attack", "Balance", RESTART_STEPS]),
+            (42, &["Threshold", "Balance"]),
+            (58, &["Detune", "Noise level", "Balance"]),
+            (59, &["Voice quality", "Balance"]),
+            (60, &["All noise", "All wow & flutter", "Balance"]),
+            (
+                63,
+                &[
+                    "Rate",
+                    "Attack",
+                    "Gate time",
+                    "Feedback",
+                    "Balance",
+                    RESTART_STEPS,
+                ],
+            ),
+            (65, &["Balance", "Level"]),
+            (80, &["Sample rate", "Bit reduction", "Filter"]),
+        ];
+        for (number, controls) in marked {
+            assert_eq!(find(number).unwrap().controls, controls, "{number}");
+        }
+    }
+
+    #[test]
+    fn the_added_types_are_laid_out_as_the_parameter_guide_lists_them() {
+        // pp. 44–57, each setting by its slot in the guide's order: a rate
+        // or time that can be a note in the middle of its three, Step 1–16
+        // first (as the factory scan found every type laid out).
+        let steps = |from: u8| (0..16).map(move |slot| slot + from);
+        let laid: [(u8, Vec<u8>); 9] = [
+            (15, (0..=6).collect()),
+            (16, steps(0).chain([17, 19, 20, 21, 22, 23]).collect()),
+            (42, (0..=6).collect()),
+            (58, (0..=8).collect()),
+            (59, (0..=3).collect()),
+            (60, (0..=12).collect()),
+            (
+                63,
+                steps(0)
+                    .chain([17, 19, 20, 21, 23, 25, 26, 27, 28, 29])
+                    .collect(),
+            ),
+            (65, (0..=6).collect()),
+            (80, (0..=3).collect()),
+        ];
+        for (number, slots) in laid {
+            let kind = find(number).unwrap();
+            let got: Vec<u8> = kind.settings.iter().map(|param| param.slot).collect();
+            assert_eq!(got, slots, "{}", kind.name);
+        }
+        let free = |number: u8| -> Vec<u8> {
+            find(number)
+                .unwrap()
+                .settings
+                .iter()
+                .filter(|param| param.scale.free().is_some())
+                .map(|param| param.slot)
+                .collect()
+        };
+        assert_eq!(free(16), [17], "Step ring mod: the rate");
+        assert_eq!(free(63), [17, 23], "Step pitch shifter: rate and delay");
     }
 }

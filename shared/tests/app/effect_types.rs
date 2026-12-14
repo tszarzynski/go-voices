@@ -172,3 +172,47 @@ fn every_effect_type_as_snapshotted() {
     }
     insta::assert_snapshot!(out);
 }
+
+/// The types added in December 2026 (D-59): Ring mod, Step ring mod,
+/// Gate, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Gated
+/// reverb and Bit crusher.
+const ADDED: [u8; 9] = [15, 16, 42, 58, 59, 60, 63, 65, 80];
+
+/// Effect 1's settings as shown, with the steps, in order.
+fn shown(shell: &mut Shell) -> Vec<(String, i16)> {
+    groups(shell)
+        .into_iter()
+        .flat_map(|group| group.controls.into_iter().chain(group.steps))
+        .map(|control| (control.label, control.value))
+        .collect()
+}
+
+#[test]
+fn a_preset_with_an_added_type_keeps_it_through_a_relaunch() {
+    for number in ADDED {
+        let kind = mfx::find(number).unwrap();
+        let (mut shell, first) = with_a_preset();
+        shell.send(Event::SetControl {
+            control: Control::EffectType(Unit::One),
+            value: i16::from(number),
+        });
+        // Every setting off its default, at its top.
+        for param in kind.settings {
+            shell.send(Event::SetControl {
+                control: Control::EffectSetting(Unit::One, mfx::Slot(param.slot)),
+                value: param.range().1,
+            });
+        }
+        let set = shown(&mut shell);
+        shell.send(Event::SavePreset {
+            name: kind.name.into(),
+        });
+        let id = shell.view().loaded.unwrap().id;
+
+        let mut relaunched = Shell::with_settings(shell.saved.clone());
+        relaunched.connect_keyboard();
+        relaunched.send(Event::RecallPreset(first));
+        relaunched.send(Event::RecallPreset(id));
+        assert_eq!(shown(&mut relaunched), set, "{}", kind.name);
+    }
+}

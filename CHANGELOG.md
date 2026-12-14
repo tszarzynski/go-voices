@@ -13,6 +13,11 @@ described in `docs/releases/`.
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.
 - The 30-second promo video, in the README and on the docs' home page.
+- Nine more effect types: Ring mod, Step ring mod, Gate, Lo-fi radio,
+  Telephone, Phonograph, Step pitch shifter, Gated reverb and Bit crusher.
+  The step ring mod and step pitch shifter have bars you draw, as the
+  slicer does. The type menu has a new Lo-fi group: Bit crusher, Lo-fi
+  radio, Telephone and Phonograph, with Lo-fi noise and Lo-fi compress.
 - For developers: **How the app is built** (the Rust core and its shells),
   and how the app talks to the keyboard, at the top of The GO:KEYS over
   MIDI, with diagrams.

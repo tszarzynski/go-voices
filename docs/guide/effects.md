@@ -11,7 +11,7 @@ The **Effects** button, beside the Devices button, opens a window that shows how
 
 ## Effect types
 
-There are 47 effect types from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, delays and reverb, and pitch. Their settings are laid out in cards. Step effects (slicer, step filter, step pan) have bars you draw.
+There are 56 effect types from the JUNO-DS, in groups: filters, tone and dynamics, modulation, drive and amps, lo-fi, delays and reverb, and pitch. Their settings are laid out in cards. Step effects (slicer, step filter, step pan, step ring mod, step pitch shifter) have bars you draw. The step pitch shifter's bars go up or down from the note, a semitone at a time.
 
 ## Controls
 

@@ -150,6 +150,13 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   effect controls and its pattern's words. No table keyed by a type's or
   a setting's name, so a type added is one entry. Locked first by a
   snapshot of every type as shown, sent and kept, unchanged by the move.
+  Then the nine types the app didn't offer (spec approved 14 Dec, "yes
+  go, but be careful not to break anything"): laid out by the Parameter
+  Guide's lists, as the factory scan found every type; a Lo-fi group in
+  the menu, with Lo-fi noise and Lo-fi compress moved into it. The
+  keyboard doesn't load a type's starting values when it's set over MIDI
+  (probed, at the user's word), so they're the INTEGRA-7 Editor's for
+  Ring mod, Gate and Bit crusher and the app's own for the rest, to hear.
 
 ## Undo (10 December 2026)
 
