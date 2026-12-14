@@ -90,6 +90,8 @@ Notes: `docs/releases/v1.2.0.md`.
   8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
   great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
   rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
-  bebop), each named with its tempo. They're mostly drums and bass, with quiet chords in some
+  bebop), each named with its tempo. Their drums play 4-bar phrases with a crash
+  and a fill at the end, and a last scene, Fill, plays a fill once and goes
+  back to the groove. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.

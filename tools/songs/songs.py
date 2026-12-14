@@ -1533,6 +1533,138 @@ BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_
 SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]
 
 
+# Fills and phrases ---------------------------------------------------------
+# A drummer marks a phrase: a crash on its one, a fill into the next. Each
+# backing track's loops of a bar or two become 4-bar phrases so, and a last
+# scene, "Fill", plays a bar's fill once over the band, which goes on, then
+# the drums go back to their groove (a one-shot; a scene leaves a track with
+# no slot of its own playing).
+
+CRASH = 49
+KICK, PEDAL_HAT, RIDE_ = 36, 44, 51
+
+# Each style: (turnaround from step, its lines; the Fill bar's lines; the
+# crash's velocity; the keys the groove keeps under a turnaround).
+FILL_STYLES = {
+    "jazz": (8, dict(snare=(38, "........o.g.o.x."), bomb=(36, "..............o.")),
+             dict(snare=(38, "o.g.o.g.x......."), tom=(48, "........o.o....."),
+                  floor=(43, "............o.x."), bomb=(36, "..............o.")),
+             80, {KICK, PEDAL_HAT, RIDE_}),
+    "brush": (8, dict(snare=(38, "........g.g.o.o.")),
+              dict(swirl=(40, "o...o..........."), snare=(38, "....g.g.o.o.o.x.")),
+              50, {KICK, PEDAL_HAT, RIDE_, 40}),
+    "rock": (12, dict(snare=(38, "............oo.."), tom=(47, "..............o."), floor=(43, "...............x")),
+             dict(snare=(38, "xoox............"), hi=(48, "....ooox........"), mid=(45, "........ooxx...."),
+                  floor=(43, "............xxxX"), kick=(36, "x...x...x...x...")),
+             100, {KICK}),
+    "shuffle": (8, dict(snare=(38, "........o.o.x.x.")),
+                dict(snare=(38, "o.o.x.x........."), tom=(47, "........o.x....."), floor=(43, "............x.X."),
+                     kick=(36, "x.......x.......")),
+                100, {KICK}),
+    "electronic": (12, dict(snare=(38, "............ggox")),
+                   dict(snare=(38, "q.q.g.g.gggooxxX"), kick=(36, "x...x...........")),
+                   80, {KICK}),
+    "hiphop": (12, dict(snare=(38, "............g.o."), kick=(36, "..........x.....")),
+               dict(kick=(36, "x.....x.x......."), snare=(38, "....x.......x.xx"), hat=(42, "x.x.x.x.x.x.....")),
+               70, {KICK}),
+    "trap": (12, dict(hat=(42, "............xxxx"), roll=(42, "............oooo", 3)),
+             dict(hat=(42, "x.x.x.x.xxxxxxxx"), roll=(42, "........oooooooo", 3), kick=(36, "x.........x.....")),
+             70, {KICK}),
+    "reggae": (12, dict(tom=(47, "............o..."), floor=(43, "..............o.")),
+               dict(rim=(37, "x...x..........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
+               70, {KICK}),
+    "latin": (12, dict(hi=(50, "............o.o."), tom=(47, "...............x")),
+              dict(hi=(50, "o.o.o.o........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
+              80, {KICK}),
+}
+
+# The tracks': their style, and the swing their drums have (sixteenths', eighths').
+FILLS = {
+    "backing-modal-jazz": ("jazz", 0, SWING), "backing-two-five-one": ("brush", 0, SWING),
+    "backing-bossa-nova": ("latin", 0, 0), "backing-neo-soul": ("hiphop", 2, 0),
+    "backing-deep-house": ("electronic", 2, 0), "backing-techno": ("electronic", 0, 0),
+    "backing-trance": ("electronic", 0, 0), "backing-synthwave": ("electronic", 0, 0),
+    "backing-boom-bap": ("hiphop", 2, 0), "backing-trap": ("trap", 0, 0),
+    "backing-funk": ("rock", 0, 0), "backing-disco-funk": ("rock", 0, 0),
+    "backing-reggae": ("reggae", 0, 4), "backing-reggaeton": ("hiphop", 0, 0),
+    "backing-blues-shuffle": ("shuffle", 0, SWING), "backing-motown": ("rock", 0, 0),
+    "backing-rock": ("rock", 0, 0), "backing-hard-bop": ("jazz", 0, SWING),
+    "backing-coltrane-pedal": ("triplet", 0, 0), "backing-poinciana": ("latin", 0, 0),
+    "backing-brush-ballad": ("brush", 0, SWING), "backing-jazz-boogaloo": ("rock", 0, 0),
+    "backing-afro-cuban": ("latin", 0, 0), "backing-organ-soul-jazz": ("jazz", 0, SWING),
+    "backing-bebop": ("jazz", 0, SWING),
+}
+
+PHRASE = 4  # bars
+
+
+def held(each):
+    """A clip's notes as (on, off, note, velocity), each on with its off."""
+    notes, open_ = [], {}
+    for tick, note, velocity in each["notes"]:
+        if velocity:
+            open_.setdefault(note, []).append((tick, velocity))
+        elif open_.get(note):
+            on, velocity_ = open_[note].pop(0)
+            notes.append((on, tick, note, velocity_))
+    return notes
+
+
+def as_clip(name, bars, notes, once=False):
+    events = [e for on, off, note, velocity in notes for e in ((on, note, velocity), (off, note, 0))]
+    events.sort(key=lambda e: (e[0], e[2] > 0))
+    made = {"name": name, "bars": bars, "notes": [list(e) for e in events]}
+    if once:
+        made["once"] = True
+    return made
+
+
+def fill_lines(style, which):
+    """A style's turnaround (`which` 1) or Fill bar (2) as a clip's notes."""
+    if style == "triplet":  # Elvin's: triplets round the toms
+        lines = [dict(snare=(38, ".........goo")),
+                 dict(snare=(38, "o.go.g......"), tom=(47, "......o.oo.."), floor=(43, "..........ox"),
+                      bomb=(36, "...........o"))][which - 1]
+        return triplets(**lines)
+    return drums(**FILL_STYLES[style][which])
+
+
+def phrased(each, style, swing, swing8):
+    """A drum clip of a bar or two as a 4-bar phrase: a crash on its one,
+    the last bar's end a turnaround (the groove's kick, ride and hi-hat
+    pedal kept under it)."""
+    if not each.get("notes") or each["bars"] not in (1, 2):
+        return each
+    if style == "triplet":  # from the last beat's first triplet
+        cut, crash, keep = 9 * TRIPLET // STEP, 80, {KICK, RIDE_, PEDAL_HAT}
+    else:
+        cut, _, _, crash, keep = FILL_STYLES[style]
+    length = each["bars"] * BAR
+    notes = [(on + k * length, off + k * length, note, velocity)
+             for k in range(PHRASE * BAR // length) for on, off, note, velocity in held(each)]
+    last = (PHRASE - 1) * BAR
+    notes = [n for n in notes if n[0] < last + cut * STEP or n[2] in keep]
+    turn = held(clip("turn", 1, fill_lines(style, 1), swing=swing, swing8=swing8))
+    notes += [(on + last, off + last, note, velocity) for on, off, note, velocity in turn if on >= cut * STEP]
+    notes.append((0, STEP - 1, CRASH, crash))
+    return as_clip(each["name"], PHRASE, notes)
+
+
+def with_fills(preset, style, swing, swing8):
+    """Its drums' loops as phrases, and a last scene, Fill, of one bar of
+    fill played once (where there's room: eight scenes at most)."""
+    song = preset["setup"]["song"]
+    drums_ = song["tracks"][0]
+    drums_["clips"] = [phrased(each, style, swing, swing8) for each in drums_["clips"]]
+    if len(song["scenes"]) >= 8:
+        return
+    fill = held(clip("Fill", 1, fill_lines(style, 2), swing=swing, swing8=swing8))
+    while len(drums_["clips"]) < len(song["scenes"]):
+        drums_["clips"].append(copy.deepcopy(EMPTY))
+    drums_["clips"].append(as_clip("Fill", 1, fill, once=True))
+    song["scenes"].append("Fill")
+
+
 # Checks and writing --------------------------------------------------------
 
 
@@ -1577,6 +1709,8 @@ def main():
         if preset["id"] in MIX:
             mix(preset, *MIX[preset["id"]])
         settle(preset["setup"]["song"])
+        if preset["id"] in FILLS:
+            with_fills(preset, *FILLS[preset["id"]])
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
