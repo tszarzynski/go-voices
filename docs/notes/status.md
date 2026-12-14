@@ -100,6 +100,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   to change, the Looper's disarm (D-58), Undo's names and the nine new
   effect types (D-59, merged 14 Dec, heard) among them;
   pushed at the user's word. `just` and `just check-nostd` pass on it.
+  The user's own settings (live, 99 presets, and the 11 Dec backup) send,
+  show and keep the same on it as before the effect rewrite (8edfe10).
 - **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026. The user's own settings (backed up in
   `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) send the
   same bytes on 1.2.0's code and this. Left:
