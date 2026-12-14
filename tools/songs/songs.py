@@ -17,6 +17,7 @@ Research and what's been heard: `docs/notes/plans/classic-sounds.md`,
 import copy
 import importlib.util
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -1236,11 +1237,11 @@ def backing_afro_cuban(presets):
     on the one), a piano's montuno; a bridge that swings, with a walking
     bass. A trumpet on the keys."""
     latin, bridge = ["Cm7", "Cm7", "F7", "F7"], ["Fm7", "Bb7", "Ebmaj7", "Ebmaj7", "Dm7b5", "G7", "Cm7", "Cm7"]
-    clave = (75, "....x...x....... x.....x.....x...")
+    clave = (75, "....g...g....... g.....g.....g...")  # quiet: at 100 a "very loud click"
     congas = dict(slap=(62, "....x.......g... ....x.......g..."), open=(63, "............o.o. ............o.o."))
     percussion = clip("Clave and congas", 2, drums(clave=clave, **congas))
     groove = clip("Cascara", 2, drums(
-        clave=clave, cascara=(37, eighths("x.x.xx.x x.xx.x.x")),
+        clave=clave, cascara=(37, eighths("o.g.og.g o.gg.g.g")),
         kick=(36, "............g... ......o.....g..."), **congas))
     swing = clip("Swing", 2, drums(
         ride=(51, "x...x.g.x...x.g. x...x.g.x...x.g."), pedal=(44, "....o.......o... ....o.......o..."),
@@ -1260,24 +1261,45 @@ def backing_afro_cuban(presets):
          [EMPTY, EMPTY, montuno, charleston, copy.deepcopy(montuno)]])
 
 
+def humanise(notes, seed, spread=8, drift=2):
+    """Hits as a player's: each one's velocity moved by up to `spread` and
+    its time by up to `drift` ticks late, the same on every run (seeded)."""
+    rng = random.Random(seed)
+    return [(step, pitches, length, max(1, min(127, velocity + rng.randint(-spread, spread))),
+             sum(late) + rng.randint(0, drift)) for step, pitches, length, velocity, *late in notes]
+
+
+ORGAN_COMP = [  # four bars' rhythms in turn: stabs, a held swell, a push, a riff
+    [(4, 2), (10, 1), (14, 2)], [(0, 10)], [(6, 2), (10, 5)], [(2, 1), (4, 3), (14, 2)]]
+
+
 def backing_organ_soul_jazz(presets):
     """Organ soul jazz, 110, after Jimmy Smith: an 8-bar blues in B♭, a
-    drawbar organ walking the bass and another comping, the drums shuffling;
-    a jazz guitar on the keys (as Grant Green's, Wes Montgomery's)."""
+    drawbar organ walking the bass (detached, as a left hand's) and another
+    comping in a rhythm that changes each bar, the ride swung over four
+    bars that differ; every hit's strength and time moved a little, as a
+    player's (all of a bar alike sounded "robotic"). A jazz guitar on the
+    keys (as Grant Green's, Wes Montgomery's)."""
     changes = ["Bb7", "Eb7", "Bb7", "G7", "C7", "F7", "Bb7", "F7"]
-    shuffle = clip("Shuffle", 2, drums(
-        hat=(42, "x.g.x.g.x.g.x.g. x.g.x.g.x.g.x.g."),
-        snare=(38, "....x.......x... ....x.....q.x.g."),
-        kick=(36, "x.......x....... x.......x.....g.")), swing8=SWING)
+    groove = clip("Swing", 4, humanise(drums(
+        ride=(51, "x...x.g.x...x.g." "x...x.g.x...x.o." "x...x.g.x...x.g." "x...x.g.x.g.x.g."),
+        pedal=(44, "....o.......o..." * 4),
+        snare=(38, "....g.......g..." "....g.....q.g..." "....g.......g.q." "....g...q...g.g.", 2),
+        kick=(36, "q.......q......." "q.......q.....g." "q.......q......." "q.....g.q.......")), 1), swing8=SWING)
     organ = voice(presets, "house-piano", "87.64.119", effect=NONE, chorus_send=0, reverb_send=15, level=60)
-    comping = clip(f"Organ: {names(changes)}", 8, comp(changes, [(4, 2), (10, 1), (14, 2)], 66), swing8=SWING)
+    walk = [[(step, degree, 3) for step, degree, _ in figure] for figure in WALK]
+    bass = clip(f"Organ blues: {names(changes)}", 8, humanise(bass_line(changes, walk), 2, spread=6, drift=1),
+                swing8=SWING)
+    hits = [(bar * 16 + step, notes, length, velocity)
+            for bar, name in enumerate(changes)
+            for step, notes, length, velocity in comp([name], ORGAN_COMP[bar % 4], 66)]
+    comping = clip(f"Organ: {names(changes)}", 8, humanise(hits, 3), swing8=SWING)
     return backing(
         "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
         jazz_parts(presets, "120.0.9", "87.65.121", bass="87.64.118", chords=organ),
         keyboard(presets, "house-piano", 110),
         ["Intro", "Groove", "With organ chords", "Break"],
-        [[shuffle] * 4, [EMPTY, bass_clip("Organ blues", changes, WALK), "same", EMPTY],
-         [EMPTY, EMPTY, comping, "same"]])
+        [[groove] * 4, [EMPTY, bass, "same", EMPTY], [EMPTY, EMPTY, comping, "same"]])
 
 
 def backing_bebop(presets):
