@@ -63,7 +63,9 @@ One ~20 s step per message; see CLAUDE.md.
       Afro-Cuban, organ soul jazz, bebop: Coltrane "sounds good"; hard
       bop's bar-8 roll "robotic", now a quiet triplet pickup, to hear again; organ soul jazz "robotic", now
       varied, then "off the rhythm": time no longer nudged; its comping
-      organ then "robotic": FullDraw Slow, smears and shouts; Afro-Cuban's clave
+      organ then "robotic": FullDraw Slow, smears and shouts; then neo-soul
+      and blues "a bit off" (swing was twice a triplet's, now fixed in every
+      jazz track), deep house "rough" (now softer sounds): to hear again; Afro-Cuban's clave
       quieter, its montuno on vibes; both to hear again); the bass under the soloist, the chords
       quiet, swing on the jazz ones; dense hats at 172 keep time. Then tuned by ear:
       levels, the Good Life bass's octave and pitches (read from Ableton's

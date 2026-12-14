@@ -67,15 +67,17 @@ def drums(**lines):
 def clip(name, bars, notes, swing=0, length_ticks=None, swing8=0):
     """A clip from (step, [notes], length in steps, velocity[, ticks late]) hits.
 
-    `swing` delays every second 16th by that many ticks, `swing8` every
-    second eighth (8 is a triplet's swing). A note's off goes no later than
-    the clip's last tick, so it never wraps.
+    `swing` delays every second 16th by that many ticks (2 is a triplet's),
+    `swing8` every second eighth (4 is a triplet's); a swung note ends where
+    its unswung length would, so it never overlaps the note on the next beat.
+    A note's off goes no later than the clip's last tick, so it never wraps.
     """
     end = bars * BAR
     events = []
     for step, pitches, length, velocity, *late in notes:
-        on = step * STEP + (swing if step % 2 else 0) + (swing8 if step % 4 == 2 else 0) + sum(late)
-        off = on + (length_ticks if length_ticks else length * STEP) - 1
+        delay = (swing if step % 2 else 0) + (swing8 if step % 4 == 2 else 0)
+        on = step * STEP + delay + sum(late)
+        off = max(on + 1, on + (length_ticks if length_ticks else length * STEP) - delay - 1)
         off = min(off, end - 1)
         assert 0 <= on < end, f"{name}: step {step} outside {bars} bars"
         for pitch in pitches:
@@ -615,7 +617,7 @@ def bass_clip(label, changes, figures, **swing):
     return clip(f"{label}: {names(changes)}", len(changes), bass_line(changes, figures), **swing)
 
 
-SWING = 8  # a swung eighth's delay, a triplet's
+SWING = 4  # a swung eighth's delay: the offbeat on a triplet's third (16 of 24 ticks); 8 was dotted, "a bit off"
 
 
 def backing_modal_jazz(presets):
@@ -694,16 +696,16 @@ def backing_bossa(presets):
 
 
 def backing_neo_soul(presets):
-    """Neo-soul, 85: E♭maj7 Dm7 Cm7 F7, the snare and hats laid back
-    (late), a fretless bass, a Rhodes holding the chords in one scene."""
+    """Neo-soul, 85: E♭maj7 Dm7 Cm7 F7, the sixteenths swung a triplet's
+    (2 ticks; 4 sounded "a bit off"), the snare a tick late, a fretless bass, a Rhodes holding the chords in one scene."""
     changes = ["Ebmaj7", "Dm7", "Cm7", "F7"]
     groove = clip("Laid back", 2, drums(
         kick=(36, "x......x..x..... x......x.x......"),
-        snare=(38, "....x.......x... ....x.......x.g.", 3),
-        hat=(42, "o.gqo.gqo.gqo.gq o.gqo.gqo.gqo.gq")), swing=4)
+        snare=(38, "....x.......x... ....x.......x.g.", 1),
+        hat=(42, "o.gqo.gqo.gqo.gq o.gqo.gqo.gqo.gq")), swing=2)
     figure = [[(0, "r", 5), (6, "8", 1), (7, "7", 2), (10, "5", 3), (14, "approach", 2)],
               [(0, "r", 6), (7, "5", 2), (10, "8", 2), (13, "5", 1), (14, "approach", 2)]]
-    rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 14)], 60), swing=4)
+    rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 14)], 60), swing=2)
     return backing(
         "backing-neo-soul", "Backing: Neo-Soul",
         [kit(presets, "86.64.4", reverb_send=15),
@@ -713,33 +715,36 @@ def backing_neo_soul(presets):
         keyboard(presets, "house-piano", 85),
         ["Intro", "Groove", "With Rhodes", "Break"],
         [[groove, groove, groove],
-         [EMPTY, bass_clip("Neo-soul", changes, figure, swing=4), "same", "same"],
+         [EMPTY, bass_clip("Neo-soul", changes, figure, swing=2), "same", "same"],
          [EMPTY, EMPTY, rhodes, "same"]])
 
 
 def backing_deep_house(presets):
-    """Deep house, 122: Am9 and Dm9, two bars each, the bass and the chord
-    stabs on the offbeat eighths, straight (only the shaker swings: notes
-    on swung sixteenths limped, "a bit wonky"), the 909 with a shaker."""
+    """Deep house, 122: Am9 and Dm9, two bars each, the bass and the chords
+    on the offbeat eighths, straight (only the shaker swings). Round and soft
+    as Larry Heard's (the FM bass, the house stab and open hats sounded "not
+    very deep house and a bit rough"): Soft SynBass, a Rhodes's ninths, the
+    909's clap and hats quiet, a rim on the offbeats; the house stab on the keys."""
     changes = ["Am7", "Am7", "Dm7", "Dm7"]
     groove = clip("Beat", 1, drums(
-        kick=(36, "x...x...x...x..."), clap=(39, "....x.......x..."),
-        opened=(46, "..o...o...o...o."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
+        kick=(36, "x...x...x...x..."), clap=(39, "....o.......o..."),
+        closed=(42, "..g...g...g...g."), opened=(46, "..............q."),
+        rim=(37, "......q.......q."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
     intro = clip("Kick and shaker", 1, drums(
         kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
     figure = [[(2, "r", 3), (6, "r", 2), (10, "r", 3), (14, "8", 2)]]
-    stabs = clip(f"Stabs: {names(changes)}", 4, comp(changes, [(6, 2), (14, 2)], 80))
+    chords_ = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(2, 3), (6, 4), (14, 2)], 62))
     return backing(
         "backing-deep-house", "Backing: Deep House",
         [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
-         part(presets, "fm-deep-bass", effect=NONE),
-         part(presets, "deep-house-chord", effect=NONE, level=60),
-         part(presets, "dreamy-rhodes", keys=True)],
+         voice(presets, "house-piano", "87.66.95", effect=NONE, chorus_send=0, reverb_send=0),
+         part(presets, "dreamy-rhodes", effect=NONE, level=70),
+         part(presets, "deep-house-chord", keys=True)],
         keyboard(presets, "dreamy-rhodes", 122),
-        ["Intro", "Groove", "With stabs", "Break"],
+        ["Intro", "Groove", "With Rhodes", "Break"],
         [[intro, groove, groove, intro],
          [EMPTY, bass_clip("Deep", changes, figure), "same", "same"],
-         [EMPTY, EMPTY, stabs, "same"]])
+         [EMPTY, EMPTY, chords_, "same"]])
 
 
 def backing_techno(presets):
@@ -835,7 +840,7 @@ def backing_boom_bap(presets):
     groove = clip("Boom bap", 2, drums(
         kick=(36, "x.....x...x..... x.x.......x....."),
         snare=(38, "....X.......X... ....X.......X..."),
-        hat=(42, "o.g.o.g.o.g.o.gq o.g.o.g.o.g.o.g.")), swing=4)
+        hat=(42, "o.g.o.g.o.g.o.gq o.g.o.g.o.g.o.g.")), swing=2)
     figure = [[(0, "r", 6), (6, "r", 2), (10, "5", 3), (14, "approach", 2)],
               [(0, "r", 2), (2, "r", 2), (6, "8", 2), (10, "7", 2), (14, "approach", 2)]]
     rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 15)], 60))
