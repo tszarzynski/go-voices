@@ -96,17 +96,15 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (14 Dec 2026): 45 commits ahead of GitHub, Safe
-  to change, the Looper's disarm (D-58) and Undo's names among them;
+- **`main` not pushed** (14 Dec 2026): 51 commits ahead of GitHub, Safe
+  to change, the Looper's disarm (D-58), Undo's names and the nine new
+  effect types (D-59, merged 14 Dec, heard) among them;
   pushed at the user's word. `just` and `just check-nostd` pass on it.
 - **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026. The user's own settings (backed up in
   `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) send the
   same bytes on 1.2.0's code and this. Left:
   - The `presets` branch writes `classics.json` in format 1: convert its
     presets to format 2 when it's merged (`schema::v1::into_v2`).
-  - Branch `effect-types` (D-59), not merged: the effect types one entry
-    each, settings by number, and the nine new types with a Lo-fi group.
-    Waits for its review and the GO:KEYS check below.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged
