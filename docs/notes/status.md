@@ -39,8 +39,12 @@ names; every sound and kit byte found where it's written; route numbers
 past the last refused; Reset keys and "follows" set by value written.
 The random runs take the Layers tab's own events too. Known not to
 change behaviour: `|`/`^` where bits don't overlap (`decode`, `linear`,
-`wave`, `stop_all`). Left: group 2, the words shown (about 110: one
-snapshot); group 3, logic one at a time (about 165).
+`wave`, `stop_all`). The fake shell now checks, after every step of
+every test once nothing waits to be sent, that each Layers and Kit tab
+setting shown is what the simulated keyboard holds (its answers taken
+as the sound's own, the app's writes kept); the random runs every 10th
+change. Left: group 2, the words shown (about 110: one snapshot);
+group 3, logic one at a time (about 165).
 
 ## To decide with the user
 

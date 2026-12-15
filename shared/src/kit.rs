@@ -694,8 +694,9 @@ impl KeyControl {
         }
     }
 
-    /// Its value on key `key` (for wave `wave`), each byte read by `byte`.
-    fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
+    /// Its value on key `key` (for wave `wave`), each byte read by `byte`;
+    /// none if a byte isn't known.
+    pub fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
         let bytes: Vec<u8> = self.places(key, wave).map(byte).collect::<Option<_>>()?;
         Some(self.spec().1.decode(|n| bytes[usize::from(n)]))
     }

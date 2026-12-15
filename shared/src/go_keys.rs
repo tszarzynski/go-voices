@@ -353,7 +353,8 @@ pub fn sound_blocks() -> impl Iterator<Item = u8> {
 }
 
 /// The address of `index` in `block` of part `part`'s sound.
-fn sound_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
+#[must_use]
+pub fn sound_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
     let [a, b, _, _] = sound_address(part);
     let high = u8::try_from(index / 128).unwrap_or_default();
     let low = u8::try_from(index % 128).unwrap_or_default();
@@ -441,7 +442,8 @@ const fn kit_block_offset(block: u8) -> u32 {
 }
 
 /// The address of `index` in `block` of part `part`'s kit.
-fn kit_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
+#[must_use]
+pub fn kit_byte(part: u8, block: u8, index: usize) -> [u8; 4] {
     let index = u32::try_from(index).unwrap_or_default();
     seven_bit(kit_address(part) + kit_block_offset(block) + index)
 }

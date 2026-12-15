@@ -22,6 +22,9 @@ pub struct Keyboard {
     set: BTreeSet<u8>,
     /// Bank select MSB and LSB, by channel, for the next program change.
     banks: [(u8, u8); 16],
+    /// Where the app has written since the part's sound was last set: an
+    /// answer the tests make up doesn't undo those.
+    written: BTreeSet<u32>,
 }
 
 /// The name of the made-up kit every kit read is answered with.
@@ -92,6 +95,24 @@ impl Keyboard {
         }
     }
 
+    /// Takes in what it answered: its data sets are what it holds, but
+    /// where the app has written since (a test's made-up answer is the
+    /// sound's own, the app's writes not on it); the rest (notes,
+    /// controllers, a program change of its own) isn't the app's doing.
+    pub fn feed_answers(&mut self, bytes: &[u8]) {
+        for message in go_keys::messages(bytes) {
+            if message.bytes.first() == Some(&0xF0) {
+                for (address, data) in go_keys::writes(&message.bytes) {
+                    for (n, &byte) in (linear(address)..).zip(&data) {
+                        if !self.written.contains(&n) {
+                            self.memory.insert(n, byte);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// A DT1's bytes written; anything else (a read) ignored.
     fn data_set(&mut self, message: &[u8]) {
         for (address, data) in go_keys::writes(message) {
@@ -102,6 +123,7 @@ impl Keyboard {
     fn write(&mut self, at: u32, data: &[u8]) {
         for (n, &byte) in (at..).zip(data) {
             self.memory.insert(n, byte);
+            self.written.insert(n);
         }
         // A part's sound set: its layers and kit the sound's own again.
         for part in 1..=16 {
@@ -109,6 +131,7 @@ impl Keyboard {
             if (at..).zip(data).any(|(n, _)| n == place) {
                 let area = sound_area(part);
                 self.memory.retain(|n, _| !area.contains(n));
+                self.written.retain(|n| !area.contains(n));
                 self.set.insert(part);
             }
         }

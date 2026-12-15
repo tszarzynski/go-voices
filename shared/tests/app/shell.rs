@@ -22,6 +22,15 @@ pub use shared::{
     settings::{KitEdit, LoadSettings, PartSetup, SaveSettings, Settings, Setup, StoredSettings},
 };
 
+/// When the fake shell checks what's shown against the keyboard.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Checks {
+    /// After every step.
+    EachStep,
+    /// Only when the test asks.
+    Asked,
+}
+
 /// A shell that keeps every open request and records what was sent.
 pub struct Shell {
     pub core: Core<GoVoices>,
@@ -56,6 +65,12 @@ pub struct Shell {
     pub undone: usize,
     /// Timed sends, apart from `sent`: device, time, bytes.
     pub timed: Vec<(String, u64, Vec<u8>)>,
+    /// The keyboard as what was sent and what it answered left it: what
+    /// the Layers tab shows is checked against it after every step.
+    pub keyboard: crate::sim::Keyboard,
+    /// When that's checked: a long run of changes checks it now and then
+    /// itself.
+    pub checks: Checks,
     /// How many times the core asked to redraw.
     pub renders: usize,
     /// Now, on the clock of the stamps: the answer to `AskNow`.
@@ -100,6 +115,8 @@ impl Shell {
             undone: 0,
             timed: Vec::new(),
             renders: 0,
+            keyboard: crate::sim::Keyboard::default(),
+            checks: Checks::EachStep,
         };
         shell.send(Event::Start { platform });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
@@ -173,6 +190,113 @@ impl Shell {
     pub fn send(&mut self, event: Event) {
         let effects = self.core.process_event(event);
         self.handle(effects);
+        self.step_checked();
+    }
+
+    fn step_checked(&self) {
+        if self.checks == Checks::EachStep {
+            self.assert_shown_is_held();
+        }
+    }
+
+    /// Once nothing waits to be sent, each Layers tab setting shown is
+    /// what the keyboard holds: one shown changed but not written, or
+    /// written but not shown, fails whichever test it happens in.
+    #[track_caller]
+    pub fn assert_shown_is_held(&self) {
+        // A sound waiting to be sent (the core's SOUND_PACE): not yet.
+        let pace = crux_time::Duration::from_millis(100);
+        if self
+            .timers
+            .iter()
+            .any(|timer| timer.operation.duration == pace)
+        {
+            return;
+        }
+        let view = self.core.view();
+        // Compare held plays the sound as made, its changes still shown.
+        if view
+            .editor
+            .as_ref()
+            .is_some_and(|editor| editor.compare.held)
+        {
+            return;
+        }
+        self.assert_kit_shown_is_held(&view);
+        let Some(layers) = view
+            .editor
+            .as_ref()
+            .and_then(|editor| editor.layers.clone())
+        else {
+            return;
+        };
+        let editing = view.layout.zones.iter().position(|zone| zone.editing);
+        let chosen = layers.cards.iter().position(|card| card.chosen);
+        let (Some(editing), Some(layer), None) = (editing, chosen, layers.status) else {
+            return;
+        };
+        let part = u8::try_from(editing + 1).unwrap();
+        let layer = u8::try_from(layer).unwrap();
+        for shown in layers.groups.iter().flat_map(|group| &group.controls) {
+            let Setting::Layer(control) = shown.setting else {
+                continue;
+            };
+            let unknown = core::cell::Cell::new(false);
+            let held = control.value(layer, |(block, index)| {
+                let address = go_keys::sound_byte(part, block, usize::from(index));
+                self.keyboard
+                    .get(crate::sim::linear(address))
+                    .unwrap_or_else(|| {
+                        unknown.set(true);
+                        0
+                    })
+            });
+            if !unknown.get() {
+                assert_eq!(
+                    shown.value,
+                    held,
+                    "{control:?} on layer {} of part {part}: shown, but the keyboard holds",
+                    layer + 1
+                );
+            }
+        }
+    }
+
+    /// The same for the kit's key shown, on the Kit tab.
+    #[track_caller]
+    fn assert_kit_shown_is_held(&self, view: &ViewModel) {
+        let Some(tab) = view
+            .editor
+            .as_ref()
+            .and_then(|editor| editor.drum_kit.as_ref())
+        else {
+            return;
+        };
+        let editing = view.layout.zones.iter().position(|zone| zone.editing);
+        let (Some(kit), None, Some(editing)) = (&tab.kit, tab.status, editing) else {
+            return;
+        };
+        let Some(key) = kit.pads.iter().find(|pad| pad.selected).map(|pad| pad.key) else {
+            return;
+        };
+        let part = u8::try_from(editing + 1).unwrap();
+        for shown in kit.groups.iter().flat_map(|group| &group.controls) {
+            let Setting::Key { wave, control } = shown.setting else {
+                continue;
+            };
+            let held = control.value(key, wave, |(block, index)| {
+                let address = go_keys::kit_byte(part, block, usize::from(index));
+                self.keyboard.get(crate::sim::linear(address))
+            });
+            if let Some(held) = held {
+                assert_eq!(
+                    shown.value,
+                    held,
+                    "{control:?} (wave {}) on key {key} of part {part}: shown, but the keyboard holds",
+                    wave + 1
+                );
+            }
+        }
     }
 
     /// Lets every timer waiting run out.
@@ -192,6 +316,7 @@ impl Shell {
             let effects = self.core.resolve(&mut request, id).unwrap();
             self.handle(effects);
         }
+        self.step_checked();
     }
 
     /// Takes the core's effects. Its sends, a message each, are kept as
@@ -278,6 +403,9 @@ impl Shell {
                 | Effect::OpenBluetoothSettings(_) => {}
             }
         }
+        for (_, bytes) in &sent {
+            self.keyboard.feed(bytes);
+        }
         self.log.extend(sent.iter().cloned());
         self.sent.extend(sent);
     }
@@ -341,6 +469,8 @@ impl Shell {
 
     /// The keyboard sends these bytes over link `id`.
     pub fn receive_from(&mut self, id: &str, bytes: Vec<u8>) {
+        // What it answers is what it holds.
+        self.keyboard.feed_answers(&bytes);
         let mut connect = self.connects.remove(id).expect("connected");
         let effects = self
             .core
@@ -348,6 +478,7 @@ impl Shell {
             .unwrap();
         self.connects.insert(id.into(), connect);
         self.handle(effects);
+        self.step_checked();
     }
 
     /// Asserts that only these bytes went, all to the GO:KEYS.

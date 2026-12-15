@@ -312,10 +312,16 @@ fn layers_status(shell: &Shell) -> Option<LayersStatus> {
 /// (`undo`: Undo and Redo among them), every sound let through.
 fn run(seed: u64, changes: usize, undo: bool) -> Shell {
     let mut shell = with_a_sound();
+    // What's shown checked against the keyboard every 10th change, not
+    // every step: each check draws the whole view.
+    shell.checks = Checks::Asked;
     let sounds = sounds();
     let mut dice = Dice::new(seed);
     for n in 0..changes {
         change(&mut shell, &mut dice, &sounds, undo);
+        if n % 10 == 9 {
+            shell.assert_shown_is_held();
+        }
         // A drag ending now and then, among them: off the dice, so a seed
         // makes the same changes as before.
         if undo && n % 3 == 2 {
@@ -323,6 +329,7 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
         }
     }
     shell.pass_time();
+    shell.assert_shown_is_held();
     assert_one_form(&shell);
     shell
 }
