@@ -157,10 +157,14 @@ def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0, pad=()
     and the chorus, and what the red pad moves: `(setting, amount)`, the
     setting as the type's n-th control from 1 (`EffectType::controls`),
     the amount −63 to 63. The pad reaches it through the keys' part (D-59)."""
-    for kept in keys:
-        if isinstance(kept["setting"], dict) and kept["setting"].get("effect-setting", {}).get("unit") == unit:
-            kept["value"] = 0
+    for kept in keys:  # the unit's settings before: 0, or gone where the new type has no such slot
+        at = kept["setting"].get("effect-setting", {}) if isinstance(kept["setting"], dict) else {}
+        if at.get("unit") == unit:
+            kept["value"] = None if at["slot"] not in DEFAULTS.get(number, {at["slot"]: 0}) else 0
+    keys[:] = [kept for kept in keys if kept["value"] is not None]
     setting(keys, {"effect-type": {"unit": unit}}, number)
+    unknown = set(slots or {}) - set(DEFAULTS.get(number, slots or {}))
+    assert not unknown, f"effect type {number} has no slot {sorted(unknown)}"
     setting(keys, {"effect-reverb": {"unit": unit}}, reverb)
     setting(keys, {"effect-chorus": {"unit": unit}}, chorus)
     for slot, value in (slots or {}).items():
@@ -183,11 +187,10 @@ def room(keys, kind, time, level):
 # MFX types and their settings by slot (`shared/src/mfx.rs`).
 COMPRESSOR = 40  # attack, threshold, post gain (dB), low and high gain (15 flat), level
 DELAY = 43  # left and right times (switch 1: a note, `mfx::NOTES`), feedback, damping, balance
-NOTE = {"1/8": 9, "1/8.": 11, "1/4": 12}
 ROTARY = 21  # speed (0 slow, 1 fast), woofer and tweeter rates, accel, levels, separation, level
 SPIN = {0: 0, 1: 8, 2: 120, 3: 3, 4: 127, 5: 10, 6: 140, 7: 11, 8: 127, 9: 96, 10: 127}
 SUPER_FILTER = 5  # filter, slope, cutoff, resonance, gain, sweep (an LFO), wave, rate, depth, attack, level
-DJ_FILTER = {0: 0, 1: 1, 2: 127, 3: 30, 4: 0, 5: 0, 6: 0, 7: 1, 8: 20, 9: 15, 10: 0, 11: 50, 12: 127}
+DJ_FILTER = {0: 0, 1: 1, 2: 127, 3: 30, 4: 0, 5: 0, 6: 0, 8: 216, 10: 0, 11: 50, 12: 127}
 SWEEP_DOWN = [(1, -45)]  # the red pad closes the filter (Cutoff, its first control)
 LO_FI = 57  # pre-filter, lo-fi, post filter, cutoff, low and high gain, balance, level
 GLUE = {0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127}  # a compressor on drums: +6 dB, threshold 50
@@ -1172,7 +1175,7 @@ def backing_reggae(presets):
                   swing8=4)
     keys = keyboard(presets, "femme-organ", 75)
     effect(keys, "effect-1", DELAY, reverb=60, slots={  # dub echoes on the skank: a dotted eighth, a quarter
-        0: 1, 1: 500, 2: NOTE["1/8."], 3: 1, 4: 500, 5: NOTE["1/4"], 9: 69, 10: 17, 11: 15, 12: 15,
+        1: TIME("1/8."), 4: TIME("1/4"), 9: 69, 10: 17, 11: 15, 12: 15,
         13: 30, 14: 127}, pad=[(1, 30), (2, 40)])  # the red pad: more feedback and echo, a dub throw
     effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
     room(keys, 3, 70, 50)  # a stage
@@ -1904,31 +1907,72 @@ def stab_good_life(presets):
         part(presets, "good-life-stab-a", 3, keys=True)]}}
 
 
-# Each effect type's settings as the app sets a new one (its defaults,
-# `EffectType::parameters` in `shared/src/mfx.rs`), by slot: what `fx` starts from.
+# Each effect type's settings as the app sets a new one, by the app's slot
+# (`EffectType::settings` in `shared/src/mfx.rs`: a rate or time that can be
+# a note is one slot, its note past the last Hz or ms, `RATE`, `TIME`): what
+# `fx` starts from, and the only slots `effect` takes.
 DEFAULTS = {
-    5: [0, 1, 60, 40, 0, 1, 0, 1, 20, 15, 80, 50, 127],
-    8: [1, 60, 50, 0, 0, 0, 40, 0, 60, 0, 15, 15, 127],
-    9: [0, 64, 0, 3, 0, 20, 0, 127, 0, 60, 50, 15, 15, 64, 127],
-    14: [3, 120, 80, 127, 64, 15, 15, 127],
-    17: [0, 0, 80, 0, 96, 15, 15, 127],
-    18: [0, 0, 80, 0, 96, 15, 15, 127],
-    20: [127, 0, 30, 127, 127, 0, 30, 0, 127, 0, 30, 127, 0, 0, 30, 0, 1, 20, 18, 50, 0, 60, 0, 0, 127],
-    21: [0, 8, 120, 3, 127, 10, 140, 11, 127, 96, 127],
-    35: [80, 1, 15, 15, 64, 64],
-    11: [2, 64, 0, 10, 0, 40, 1, 40, 49, 127, 15, 15, 127],
-    24: [2, 6, 20, 0, 10, 0, 40, 90, 79, 15, 15, 50, 127],
-    40: [20, 64, 6, 15, 15, 127],
-    22: [0, 0, 8, 140, 97, 77, 107, 18, 170, 107, 87, 127, 10, 15, 15, 107],
-    23: [2, 6, 20, 0, 10, 0, 30, 90, 15, 15, 50, 127],
-    43: [0, 600, 0, 0, 600, 0, 0, 0, 0, 59, 17, 15, 15, 50, 127],
-    51: [0, 375, 0, 60, 10, 59, 17, 0, 127, 127, 127, 15, 15, 40, 127],
-    55: [3, 64, 60, 15, 15, 64, 64, 64, 1, 64, 20, 100, 127, 127],
-    56: [1, 0, 13, 1, 10, 20, 0, 17, 64, 0, 17, 0, 15, 15, 100, 127],
-    57: [5, 5, 1, 13, 15, 15, 100, 80],
-    61: [31, 50, 0, 0, 0, 49, 15, 15, 50, 127],
-    75: [20, 0, 10, 0, 40, 50, 0, 500, 0, 69, 12, 30, 127],
+    1: {0: 1, 1: 15, 2: 7, 3: 15, 4: 0, 5: 10, 6: 15, 7: 0, 8: 1, 9: 15, 10: 127},
+    2: {0: 9, 1: 15, 2: 24, 3: 24, 4: 15, 5: 15, 6: 12, 7: 9, 8: 1, 9: 127},
+    3: {0: 60, 1: 60, 2: 60, 3: 0, 4: 127, 5: 0, 6: 127, 7: 0, 8: 64, 9: 127},
+    4: {0: 4, 1: 6, 2: 0, 3: 15, 4: 15, 5: 127},
+    5: {0: 0, 1: 1, 2: 60, 3: 40, 4: 0, 5: 1, 6: 0, 8: 216, 10: 80, 11: 50, 12: 127},
+    6: {0: 127, 1: 32, 2: 96, 3: 0, 4: 127, 5: 32, 6: 96, 7: 0, 8: 64, 9: 127, 10: 32, 11: 96, 12: 0, 13: 127, 14: 64, 15: 32, 17: 219, 19: 50, 20: 0, 21: 1, 22: 40, 23: 0, 24: 127},
+    7: {0: 64, 1: 64, 2: 15, 3: 15, 4: 127},
+    8: {0: 1, 1: 60, 2: 50, 3: 0, 4: 0, 6: 40, 8: 60, 9: 0, 10: 15, 11: 15, 12: 127},
+    9: {0: 0, 1: 64, 2: 0, 3: 3, 5: 20, 7: 127, 8: 0, 9: 60, 10: 50, 11: 15, 12: 15, 13: 64, 14: 127},
+    10: {0: 8, 1: 1, 2: 127, 3: 0, 4: 127},
+    11: {0: 2, 1: 64, 3: 10, 5: 40, 6: 1, 7: 40, 8: 49, 9: 127, 10: 15, 11: 15, 12: 127},
+    14: {0: 3, 1: 120, 2: 80, 3: 127, 4: 64, 5: 15, 6: 15, 7: 127},
+    17: {0: 0, 2: 80, 4: 96, 5: 15, 6: 15, 7: 127},
+    18: {0: 0, 2: 80, 4: 96, 5: 15, 6: 15, 7: 127},
+    19: {0: 0, 1: 127, 2: 32, 3: 96, 4: 0, 5: 127, 6: 32, 7: 96, 8: 0, 9: 127, 10: 32, 11: 96, 12: 0, 13: 127, 14: 64, 15: 64, 17: 219, 19: 50, 20: 0, 21: 60, 22: 127},
+    20: {0: 127, 1: 0, 2: 30, 3: 127, 4: 127, 5: 0, 6: 30, 7: 0, 8: 127, 9: 0, 10: 30, 11: 127, 12: 0, 13: 0, 14: 30, 15: 0, 17: 219, 19: 50, 20: 0, 21: 60, 22: 0, 23: 0, 24: 127},
+    21: {0: 0, 1: 8, 2: 120, 3: 3, 4: 127, 5: 10, 6: 140, 7: 11, 8: 127, 9: 96, 10: 127},
+    22: {0: 0, 1: 0, 2: 8, 3: 140, 4: 97, 5: 77, 6: 107, 7: 18, 8: 170, 9: 107, 10: 87, 11: 127, 12: 10, 13: 15, 14: 15, 15: 107, 16: 0},
+    23: {0: 2, 1: 6, 2: 20, 4: 10, 6: 30, 7: 90, 8: 15, 9: 15, 10: 50, 11: 127},
+    24: {0: 2, 1: 6, 2: 20, 4: 10, 6: 40, 7: 90, 8: 79, 9: 15, 10: 15, 11: 50, 12: 127},
+    26: {0: 20, 2: 10, 4: 30, 5: 0, 6: 20, 7: 20, 8: 50, 9: 127},
+    28: {0: 10, 2: 10, 4: 40, 5: 90, 6: 15, 7: 15, 8: 50, 9: 127},
+    29: {0: 0, 1: 7, 2: 20, 4: 10, 6: 40, 7: 90, 8: 0, 9: 15, 10: 15, 11: 50, 12: 127},
+    35: {0: 80, 1: 1, 2: 15, 3: 15, 4: 64, 5: 64},
+    36: {0: 80, 1: 1, 2: 15, 3: 15, 4: 64, 5: 48},
+    37: {0: 64, 1: 64, 2: 1, 3: 1, 4: 15, 5: 15, 6: 64, 7: 100},
+    38: {0: 127, 1: 61, 2: 1, 3: 3, 4: 15, 5: 15, 6: 64, 7: 80},
+    39: {0: 1, 1: 11, 2: 90, 3: 100, 4: 1, 5: 64, 6: 64, 7: 75, 8: 0, 9: 0, 10: 1, 11: 14, 12: 1, 13: 127, 14: 0, 15: 64, 16: 80},
+    40: {0: 20, 1: 64, 2: 6, 3: 15, 4: 15, 5: 127},
+    41: {0: 32, 1: 64, 2: 2, 3: 6, 4: 15, 5: 15, 6: 127},
+    43: {1: 600, 4: 600, 6: 0, 7: 0, 8: 0, 9: 59, 10: 17, 11: 15, 12: 15, 13: 50, 14: 127},
+    44: {1: 1200, 3: 0, 4: 69, 5: 12, 6: 64, 7: 15, 8: 15, 9: 40, 10: 127},
+    46: {1: 1313, 4: 1313, 6: 0, 7: 59, 8: 17, 10: 10, 12: 20, 13: 90, 14: 15, 15: 15, 16: 50, 17: 127},
+    47: {1: 2610, 4: 2613, 7: 2616, 9: 59, 10: 17, 11: 127, 12: 127, 13: 127, 14: 15, 15: 15, 16: 50, 17: 127},
+    50: {0: 30, 2: 1316, 4: 49, 5: 17, 6: 64, 7: 127, 9: 1313, 12: 1316, 15: 1316, 17: 54, 18: 17, 19: 0, 20: 127, 21: 127, 22: 64, 23: 15, 24: 15, 25: 40, 26: 127},
+    51: {1: 375, 3: 60, 4: 10, 5: 59, 6: 17, 7: 0, 8: 127, 9: 127, 10: 127, 11: 15, 12: 15, 13: 40, 14: 127},
+    52: {1: 2610, 4: 2613, 7: 2616, 9: 59, 10: 17, 11: 64, 12: 64, 13: 40, 14: 0, 15: 15, 16: 15, 17: 50, 18: 127},
+    53: {1: 400, 3: 10, 4: 69, 5: 10, 6: 15, 7: 15, 8: 40, 9: 127},
+    54: {1: 1200, 3: 10, 4: 69, 5: 10, 6: 64, 7: 15, 8: 15, 9: 40, 10: 127},
+    55: {0: 3, 1: 64, 2: 60, 3: 15, 4: 15, 5: 64, 6: 64, 7: 64, 8: 1, 9: 64, 10: 20, 11: 100, 12: 127, 13: 127},
+    56: {0: 1, 1: 0, 2: 13, 3: 1, 4: 10, 5: 20, 6: 0, 7: 17, 8: 64, 9: 0, 10: 17, 11: 0, 12: 15, 13: 15, 14: 100, 15: 127},
+    57: {0: 5, 1: 5, 2: 1, 3: 13, 4: 15, 5: 15, 6: 100, 7: 80},
+    61: {0: 31, 1: 50, 3: 0, 5: 49, 6: 15, 7: 15, 8: 50, 9: 127},
+    62: {0: 36, 1: 50, 3: 0, 5: 49, 6: 0, 7: 127, 8: 12, 9: 50, 11: 0, 13: 49, 14: 127, 15: 127, 16: 15, 17: 15, 18: 50, 19: 127},
+    64: {0: 4, 1: 0, 2: 110, 3: 17, 4: 15, 5: 15, 6: 30, 7: 127},
+    75: {0: 20, 2: 10, 4: 40, 5: 50, 7: 500, 9: 69, 10: 12, 11: 30, 12: 127},
+    78: {0: 110, 1: 0, 2: 26, 3: 0, 4: 10, 5: 21, 6: 0, 7: 24, 8: 12, 9: 1, 10: 0, 11: 14, 12: 6, 13: 14, 14: 0, 15: 2, 16: 17, 17: 127},
 }
+NOTES = ["1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32.", "1/16", "1/8T", "1/16.", "1/8", "1/4T",
+         "1/8.", "1/4", "1/2T", "1/4.", "1/2", "1/1T", "1/2.", "1/1", "2/1T", "1/1.", "2/1"]
+
+
+def RATE(note):  # noqa: N802
+    """A rate that's a note value, as the app keeps it (past 200, the last Hz)."""
+    return 201 + NOTES.index(note)
+
+
+def TIME(note):  # noqa: N802
+    """A time that's a note value, as the app keeps it (past 1300, the last ms)."""
+    return 1301 + NOTES.index(note)
+
 
 VK_ROTARY, AUTO_WAH, HUMANIZER, INFINITE_PHASER, AUTO_PAN, SLICER = 22, 8, 9, 14, 18, 20
 TREMOLO, CHORUS, SHUFFLE_DELAY, TAPE_ECHO, LO_FI_NOISE, PITCH_SHIFTER, CHORUS_DELAY = 17, 23, 51, 55, 56, 61, 75
@@ -1937,7 +1981,7 @@ TREMOLO, CHORUS, SHUFFLE_DELAY, TAPE_ECHO, LO_FI_NOISE, PITCH_SHIFTER, CHORUS_DE
 def fx(keys, unit, number, changes=None, reverb=0, chorus=0, pad=()):
     """An effect unit of type `number`, as the app sets a new one, with
     `changes` by slot; `pad`: what the red pad moves, as `effect`'s."""
-    slots = dict(enumerate(DEFAULTS[number])) | (changes or {})
+    slots = DEFAULTS[number] | (changes or {})
     effect(keys, unit, number, slots, reverb=reverb, chorus=chorus, pad=pad)
 
 
@@ -1976,7 +2020,7 @@ def base(presets, tempo, reverb=(ROOM_2, 60, 40), juno=False):
 # The red pad's reach: the n-th of a type's controls (`EffectType::controls`).
 # Each preset has an idea of its own: parts that play together, effects in a
 # row (Effect 3 hears what comes out of Effect 1), a layer's wave changed.
-OVERDRIVE, LO_FI_COMPRESS, DELAY_ = 35, 57, 43
+OVERDRIVE, DISTORTION, LO_FI_COMPRESS, DELAY_ = 35, 36, 57, 43
 
 
 def ms(note, tempo):
@@ -2047,7 +2091,7 @@ def talking_lead(presets):
     (driven), its vowel moving once from each note struck, as a mouth
     shaping each word; then an eighth's echo (Effect 3)."""
     keys = base(presets, 104, (ROOM_2, 60, 35))
-    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 60, 4: 1, 6: NOTE["1/4"], 7: 127, 8: 1})
+    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 60, 5: RATE("1/4"), 7: 127, 8: 1})
     time = ms(0.5, 104)
     fx(keys, "keyboard-effect", DELAY_, {1: time, 4: time, 9: 30, 13: 18})
     lead = dict(mono=0, legato=1, glide=1, glide_time=15, bend_range=7)
@@ -2283,36 +2327,39 @@ def theremin_lead(presets):
 
 def teardrop_split(presets):
     """Trip-hop, after Massive Attack's "Teardrop", as Neil Davidge told it
-    (Sound On Sound): the harpsichord riff above C3, an upright piano under
-    its chords and a Mellotron-like choir far back; below C3 the Moog
-    Prodigy's bass (Moogy Bass 1) with the piano's low notes in octaves,
-    the piano through a Leslie (VK Rotary, slow)."""
+    (Sound On Sound): above C3 the harpsichord riff, doubled by a coupled
+    harpsichord a little apart for its texture, a detuned piano under the
+    chords and a Mellotron-like choir far back; below C3 the piano's low
+    notes in octaves, detuned (Honky-tonk, Piano 1 an octave up and flat),
+    the Moog Prodigy's bass (Moogy Bass 1) quiet and dark under them; the
+    pianos through a Leslie (VK Rotary, slow)."""
     keys = base(presets, 77, (ROOM_2, 70, 45))
     fx(keys, "effect-1", VK_ROTARY)
     return made("teardrop-split", "Teardrop Split", keys, [
-        play(presets, "87.66.74", 0, C3 - 1, level=110, reverb_send=5, mono=0, legato=1),
-        play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, level=85, reverb_send=25),
-        play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, octave=1, level=65, reverb_send=25),
-        play(presets, "121.0.7", C3, 127, level=127, reverb_send=40),
-        play(presets, "121.0.1", C3, 127, effect=EFFECT_1, level=80, reverb_send=35),
-        play(presets, "87.70.118", C3, 127, attack=25, release=25, level=45, reverb_send=70)])
+        play(presets, "87.66.74", 0, C3 - 1, level=70, cutoff=-25, reverb_send=5, mono=0, legato=1),
+        play(presets, "121.0.4", 0, C3 - 1, effect=EFFECT_1, level=105, reverb_send=30),
+        play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, octave=1, fine_tune=-8, level=70, reverb_send=30),
+        play(presets, "121.0.7", C3, 127, level=127, pan=50, reverb_send=40),
+        play(presets, "87.73.10", C3, 127, level=85, fine_tune=6, pan=78, reverb_send=40),
+        play(presets, "121.0.4", C3, 127, effect=EFFECT_1, level=55, reverb_send=35),
+        play(presets, "87.70.118", C3, 127, attack=25, release=25, level=35, reverb_send=70)])
 
 
-def dubstep_wobble(presets):
-    """Dubstep, 140 bpm, the classic wobble: Beef FM Bass (FM, as the early
-    records' basses were) with Saw&MG Bass2, mono, through a resonant
-    low-pass opened and shut by its own sweep in eighth triplets (Super
-    Filter), then driven (Overdrive, Effect 3); Sub Sonic under it, dry,
-    for the sub. The red pad held, the wobble faster."""
+def dubstep_growl(presets):
+    """Dubstep after Skrillex, 140 bpm: Beef FM Bass and Mini Growl a
+    little apart, mono and sliding, through the Humanizer driven hard, its
+    vowel going o to i in sixteenths from each note struck (the talking
+    "yoi"), then a distortion (Effect 3); Sub Sonic dry under it for the
+    sub. The red pad held, it talks faster."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
-    fx(keys, "effect-1", SUPER_FILTER, {0: 0, 1: 1, 2: 35, 3: 85, 5: 1, 6: 0, 7: 1, 9: 7, 10: 115, 11: 0},
-       pad=[(3, 30)])
-    fx(keys, "keyboard-effect", OVERDRIVE, {0: 75, 5: 75})
-    bass = dict(mono=0, legato=1, reverb_send=0)
-    return made("dubstep-wobble", "Dubstep Wobble", keys, [
+    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 110, 2: 3, 3: 2, 5: RATE("1/16"), 7: 127, 8: 1, 10: 50},
+       pad=[(2, 35)])
+    fx(keys, "keyboard-effect", DISTORTION, {0: 110, 5: 70})
+    bass = dict(mono=0, legato=1, glide=1, glide_time=6, reverb_send=0)
+    return made("dubstep-growl", "Dubstep Growl", keys, [
         play(presets, "121.1.40", effect=EFFECT_1, level=115, **bass),
-        play(presets, "87.66.107", effect=EFFECT_1, level=95, fine_tune=6, **bass),
-        play(presets, "87.67.1", level=110, **bass)])
+        play(presets, "87.69.35", effect=EFFECT_1, level=100, fine_tune=8, **bass),
+        play(presets, "87.67.1", level=100, **bass)])
 
 
 def warped_tape_synth(presets):
@@ -2353,7 +2400,7 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
           beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
           flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
           da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
-          teardrop_split, warped_tape_synth, dubstep_wobble, wobble_bass_pad, supersaw_lead_pad]
+          teardrop_split, warped_tape_synth, dubstep_growl, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------

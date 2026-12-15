@@ -520,3 +520,50 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     assert_eq!(mine, ["My Stab"]);
     assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"My Stab".into()));
 }
+
+/// Each effect setting a built-in preset writes is one its effect type has,
+/// by the app's slot (a rate or time that can be a note is one slot, not
+/// Roland's three): one the type hasn't is dropped, and the sound isn't what
+/// the preset was made to be.
+#[test]
+fn each_effect_setting_written_is_one_its_type_has() {
+    let file: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
+    let mut wrong = Vec::new();
+    for preset in file["presets"].as_array().unwrap() {
+        let keyboard = preset["setup"]["keyboard"].as_array().unwrap();
+        for (at, value) in kept(keyboard, "effect-setting") {
+            let unit = &at["unit"];
+            let number = kept(keyboard, "effect-type")
+                .find(|(of_type, _)| of_type["unit"] == *unit)
+                .and_then(|(_, number)| number.as_u64());
+            let Some(kind) =
+                number.and_then(|number| shared::mfx::find(u8::try_from(number).ok()?))
+            else {
+                continue; // the sound's own, or off
+            };
+            let slot = at["slot"].as_u64().unwrap();
+            if !kind
+                .settings
+                .iter()
+                .any(|param| u64::from(param.slot) == slot)
+            {
+                wrong.push(format!(
+                    "{} {unit} {} slot {slot} = {value}",
+                    preset["id"], kind.name
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Each `(setting's address, value)` a preset keeps of setting `name`.
+fn kept<'a>(
+    keyboard: &'a [serde_json::Value],
+    name: &'a str,
+) -> impl Iterator<Item = (&'a serde_json::Value, &'a serde_json::Value)> {
+    keyboard
+        .iter()
+        .filter_map(move |kept| Some((kept["setting"].get(name)?, &kept["value"])))
+}
