@@ -214,8 +214,8 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   who have them keep them). Of the drafts, Big Fun Brutal Chord and Good
   Life Stab A and A2 kept, and Good Life Own added (the person's own
   preset); Big Fun Stab A, B, C, Saw Stab and Agoria, Good Life, Stab A1,
-  A3 and B removed. 15 Dec: All I Need Guitar, Strings, Split, Good Life
-  Bass and Stab A2 out; Stab A and Own made one, Good Life Stab.
+  A3 and B removed. 15 Dec: All I Need Guitar, Strings, Wurly, Split,
+  Dreamy Rhodes, Good Life Bass, Stab A2 out; Stab A, Own one, Good Life Stab.
 - **D-61** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
   accidentally"): each preset the app comes with is a draft unless it's
