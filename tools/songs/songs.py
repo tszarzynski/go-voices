@@ -1889,20 +1889,17 @@ def split_moon_safari(presets):
 
 
 def stab_good_life(presets):
-    """Good Life Stab A and Good Life Own as one ("be creative"):
-    Saunderson's "detuned piano and some pluck plus bass" with the
-    person's Housechord body. From one key, a minor chord: Honky-tonk on
-    the root, third and fifth (A's), through the person's tempo delay; the
-    pluck (forSequence) an octave over the root, a little right, for the
-    attack; Housechord on the root, quiet and wide in the Juno chorus, for
+    """Good Life Stab A and Good Life Own as one ("be creative"): the
+    detuned piano plus bass with the person's Housechord body. From one
+    key, a minor chord: Honky-tonk on the root, third and fifth (A's),
+    through the person's tempo delay (the pluck over it taken out, "remove
+    part 4"); Housechord on the root, quiet and wide in the Juno chorus, for
     the house stab's body (Own's); SH-101 Bs 1 an octave down (both had
     it). Own's delay and its tone shaper (Effect 3, a spectrum) kept."""
     keys = keyboard(presets, "good-life-own", 121)
     honky = [part(presets, "good-life-stab-a", index, keys=True, level=80) for index in range(3)]
     return {"id": "good-life-stab", "name": "Good Life Stab", "setup": {"keyboard": keys, "parts": [
         *honky,
-        part(presets, "good-life-own", 1, keys=True, coarse_tune=0, octave=1, level=62, pan=80,
-             release=-40, effect=EFFECT_1),
         part(presets, "good-life-own", 0, keys=True, level=50, pan=48),
         part(presets, "good-life-stab-a", 3, keys=True)]}}
 
