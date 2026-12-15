@@ -209,7 +209,9 @@ pub enum Scale {
     Balance,
 }
 
-/// The note values a rate or a time can be set to.
+/// The note values a rate or a time can be set to (T a triplet, `.`
+/// dotted); a layer's rate or delay time past 127 too, in the same order
+/// (the JUNO-DS Parameter Guide, p. 4).
 pub const NOTES: [&str; 22] = [
     "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32.", "1/16", "1/8T", "1/16.", "1/8", "1/4T",
     "1/8.", "1/4", "1/2T", "1/4.", "1/2", "1/1T", "1/2.", "1/1", "2/1T", "1/1.", "2/1",

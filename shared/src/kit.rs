@@ -680,13 +680,9 @@ impl KeyControl {
             Self::Pitch => go_keys::note_name(u8::try_from(value).unwrap_or_default()),
             Self::Pan | Self::WavePan => codec::pan(value),
             Self::MuteGroup if value == 0 => "None".into(),
-            Self::RandomPitch => {
-                let cents = crate::layer::RANDOM_CENTS
-                    .get(usize::try_from(value).unwrap_or_default())
-                    .copied()
-                    .unwrap_or_default();
-                alloc::format!("{cents} ¢")
-            }
+            // Worded as a layer's.
+            Self::RandomPitch => crate::layer::random_pitch(value),
+            Self::AlternatePan => codec::pan_offset(value),
             _ => {
                 let (low, _) = self.range();
                 codec::number(value, low < 0)
@@ -1327,6 +1323,20 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 mod tests {
     use super::*;
     use crate::roland::implementation;
+
+    #[test]
+    fn a_drum_key_s_alternate_pan_and_random_pitch_read_as_a_layer_s() {
+        use crate::layer::LayerControl;
+        for (key, layer) in [
+            (KeyControl::AlternatePan, LayerControl::AlternatePan),
+            (KeyControl::RandomPitch, LayerControl::RandomPitch),
+        ] {
+            let (low, high) = key.range();
+            for value in low..=high {
+                assert_eq!(key.text(value), layer.text(value), "{key:?} at {value}");
+            }
+        }
+    }
 
     #[test]
     fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {

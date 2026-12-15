@@ -35,6 +35,9 @@ described in `docs/releases/`.
 - In the Effects sheet, a part's menu names its choices as its Effect
   picker does: "No effect", or "Effect 3 only" when the effects are
   chained.
+- A drum key's Alternate pan now reads L63…R63 and its Random pitch Off,
+  ±1¢…±1200¢, as a layer's do. A layer's LFO rate and delay time show a
+  dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
 - A quick stroke across step bars sets every bar it crosses; some kept

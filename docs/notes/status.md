@@ -51,11 +51,6 @@ a layer rate's `v > 127`, which falls back to the number either way). Left: grou
 
 ## To decide with the user
 
-- [ ] **Words** (the words snapshot, 15 Dec 2026): the same value worded two ways: a drum key's Alternate pan
-      −63…+63 (layers L63…R63), its Random pitch 0 ¢, 1 ¢…20 ¢ (layers
-      Off, ±1¢…±20¢); a dotted note 1/1. in effects, 1/1D in layer LFO
-      and delay. Recommended: drums as layers, "1/1." everywhere.
-
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it

@@ -485,12 +485,18 @@ enum At {
     Switches,
 }
 
-/// The note values a rate or time takes past 127, in order (the JUNO-DS
-/// Parameter Guide, p. 4): T a triplet, D dotted.
-const NOTE_VALUES: [&str; 22] = [
-    "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32D", "1/16", "1/8T", "1/16D", "1/8", "1/4T",
-    "1/8D", "1/4", "1/2T", "1/4D", "1/2", "1/1T", "1/2D", "1/1", "2/1T", "1/1D", "2/1",
-];
+/// A random pitch depth in words: `Off`, `±1¢` … `±1200¢`; a drum
+/// key's too.
+#[must_use]
+pub fn random_pitch(value: i16) -> String {
+    entry(&RANDOM_CENTS, value).map_or_else(
+        || value.to_string(),
+        |&cents| match cents {
+            0 => words::OFF.into(),
+            cents => format!("±{cents}¢"),
+        },
+    )
+}
 
 /// Random pitch's depths, in cents, by index.
 pub const RANDOM_CENTS: [u16; 31] = [
@@ -1373,18 +1379,13 @@ impl LayerControl {
             (Self::AlternatePan, v) => codec::pan_offset(v),
             // Above 127, a note value of the tempo.
             (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > 127 => {
-                entry(&NOTE_VALUES, v - 128).map_or_else(|| v.to_string(), |&note| note.into())
+                entry(&crate::mfx::NOTES, v - 128)
+                    .map_or_else(|| v.to_string(), |&note| note.into())
             }
             (control, v) if control.target().is_some() => {
                 entry(&MOD_TARGETS, v).map_or_else(|| v.to_string(), |&name| name.into())
             }
-            (Self::RandomPitch, v) => entry(&RANDOM_CENTS, v).map_or_else(
-                || v.to_string(),
-                |&cents| match cents {
-                    0 => words::OFF.into(),
-                    cents => format!("±{cents}¢"),
-                },
-            ),
+            (Self::RandomPitch, v) => random_pitch(v),
             (Self::FxmColor, v) => (v + 1).to_string(),
             // In tens: 10 is an octave's worth per octave.
             (control, v) if control.in_tens() && v > 0 => format!("+{}", v * 10),
@@ -1576,6 +1577,19 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 mod tests {
     use super::*;
     use crate::roland::{self, implementation};
+
+    #[test]
+    fn a_rate_or_time_in_note_values_reads_as_an_effect_s() {
+        for control in [
+            LayerControl::Lfo1Rate,
+            LayerControl::Lfo2Rate,
+            LayerControl::DelayTime,
+        ] {
+            for (index, note) in (128..).zip(crate::mfx::NOTES) {
+                assert_eq!(control.text(index), note, "{control:?} at {index}");
+            }
+        }
+    }
 
     #[test]
     fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {

@@ -163,6 +163,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   and looked at the screen, so a byte written to the wrong place or not
   at all could pass. Checked now after every test step, and against
   Roland's own address table.
+- **D-61** · **A value reads the same wherever it's shown** (15 Dec 2026,
+  "yes, match them as recommended"): a drum key's Alternate pan and
+  Random pitch as a layer's (L63…R63; Off, ±1¢…), and a dotted note
+  "1/16." in layers as in effects, the layers taking the effects' list.
 
 ## Undo (10 December 2026)
 
