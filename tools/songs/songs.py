@@ -2134,6 +2134,45 @@ def beat_and_bass(presets):
         drums_, play(presets, "87.66.68", 60, 127, octave=-2, mono=0, reverb_send=0, release=-20)])
 
 
+# What each sound holds, read from the GO:KEYS (`tools/probes/sounds.py
+# dump`): the `was` of a layer edit.
+SOUND_DUMPS = Path(__file__).resolve().parents[1] / "probes/sound-dumps.json"
+LFO_NOTES = ["1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32D", "1/16", "1/8T", "1/16D", "1/8", "1/4T",
+             "1/8D", "1/4", "1/2T", "1/4D", "1/2", "1/1T", "1/2D", "1/1", "2/1T", "1/1D", "2/1"]
+# A tone's settings by Roland's offset (`LayerControl` in `shared/src/layer.rs`).
+FINE, CUTOFF_, RESONANCE_ = 0x02, 0x49, 0x4D
+LFO2_WAVE, LFO2_RATE, LFO2_TRIGGER, LFO2_FILTER, STEP_TYPE, STEP_FIRST = 0x7B, 0x7C, 128 + 4, 128 + 6, 128 + 9, 128 + 10
+STEP_WAVE, SLOPES = 12, 1
+
+
+def lfo_note(note):
+    """A layer LFO's rate that's a note value: past 127."""
+    return 128 + LFO_NOTES.index(note)
+
+
+def edit_layers(part, sound, changes):
+    """Layer edits on a part playing `sound` ("MSB.LSB.PC"), as the Layers tab
+    writes them: `changes` {tone (1-4): {offset: value}}, a rate as two
+    nibbles, a signed setting given from 0 (stored +64); each byte's `was`
+    what the sound holds (read from the GO:KEYS)."""
+    held = json.loads(SOUND_DUMPS.read_text())[sound]
+    edits = []
+    for tone, settings in changes.items():
+        for offset, value in sorted(settings.items()):
+            if offset in (LFO2_RATE, 0x6E):
+                pairs = [(offset, value >> 4), (offset + 1, value & 0xF)]
+            elif offset in (FINE, LFO2_FILTER) or offset >= STEP_FIRST:
+                pairs = [(offset, value + 64)]
+            else:
+                pairs = [(offset, value)]
+            for at, byte in pairs:
+                was = held[f"tone-{tone}"][at]
+                if byte != was:
+                    edits.append({"block": f"tone-{tone}", "index": at, "value": byte, "was": was})
+    part["layers"] = part.get("layers", []) + edits
+    return part
+
+
 def nibbles(value):
     return [(value >> shift) & 0xF for shift in (12, 8, 4, 0)]
 
@@ -2350,24 +2389,24 @@ def teardrop_split(presets):
 
 
 def dubstep_wobble(presets):
-    """Dubstep, 140 bpm, the classic wobble as the tutorials make it (Sound
-    On Sound's Dubstep Secrets, MusicRadar, Roland's own): a saw and a
-    square a little apart, mono, through a low-pass (-24 dB), the cutoff
-    low and little resonance, swept by a triangle synced in eighths from
-    full depth (Super Filter), in sixteenths; a little drive after it
-    (Overdrive, Effect 3), dirt that follows the sweep, not so much it
-    flattens it. The sub apart, Sub
-    Sonic, dry and mono, so the weight stays as the filter closes. The red
-    pad held, the wobble faster, as the "talking" rate changes."""
+    """Dubstep, 140 bpm, the wobble made inside the sound, as the keyboard's
+    Beats and Grooves sounds make their rhythm: Saw&MG Bass2's three saw
+    layers, a little apart, each with a 16-step LFO on its filter, in slopes,
+    from each note struck, the pattern over half a bar so a step is a 32nd;
+    the steps write the talk: a wobble in eighths, then sixteenths, then
+    held open and shut. The MG Bass layer and Sub Sonic stay clean under it.
+    A little drive (Overdrive); the red pad held, more dirt."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
-    fx(keys, "effect-1", SUPER_FILTER, {0: 0, 1: 1, 2: 55, 3: 30, 5: 1, 6: 0, 8: RATE("1/16"), 10: 120},
-       pad=[(3, 30)])
-    fx(keys, "keyboard-effect", OVERDRIVE, {0: 35, 5: 85})
+    fx(keys, "effect-1", OVERDRIVE, {0: 35, 5: 85}, pad=[(1, 40)])
+    talk = [-36, 0, 36, 0, -36, 0, 36, 0, -36, 36, -36, 36, -36, -36, 36, 36]
+    wobble = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/2"), LFO2_TRIGGER: 1, LFO2_FILTER: 63,
+              STEP_TYPE: SLOPES, CUTOFF_: 50, RESONANCE_: 30,
+              **{STEP_FIRST + n: step for n, step in enumerate(talk)}}
     bass = dict(mono=0, legato=1, reverb_send=0)
+    saws = edit_layers(play(presets, "87.66.107", effect=EFFECT_1, level=120, **bass), "87.66.107", {
+        1: wobble, 2: {**wobble, FINE: 8}, 3: {**wobble, FINE: -8}})
     return made("dubstep-wobble", "Dubstep Wobble", keys, [
-        play(presets, "87.66.83", effect=EFFECT_1, level=115, **bass),
-        play(presets, "87.66.84", effect=EFFECT_1, level=90, fine_tune=7, **bass),
-        play(presets, "87.67.1", level=120, **bass)])
+        saws, play(presets, "87.67.1", level=115, **bass)])
 
 
 def warped_tape_synth(presets):
