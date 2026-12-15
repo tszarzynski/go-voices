@@ -29,12 +29,22 @@ pub(super) fn count(searching: bool, listed: usize, noun: &str) -> String {
 /// The presets the list shows.
 pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Vec<PresetView> {
     let loaded = loaded.map(|(preset, edited)| (preset.id, edited));
-    model
-        .listed_presets()
-        .map(|preset| {
+    // All of them: each group under its name.
+    let headed = model.filters.place == Place::Presets;
+    let listed = model.listed_presets();
+    listed
+        .iter()
+        .enumerate()
+        .map(|(i, preset)| {
             let current = loaded.is_some_and(|(id, _)| id == preset.id);
+            let first = i == 0 || listed[i - 1].group != preset.group;
             PresetView {
                 id: preset.id,
+                heading: if headed && first {
+                    group_label(preset.group).into()
+                } else {
+                    String::new()
+                },
                 name: preset.name.clone(),
                 detail: describe(model, &preset.setup),
                 current,
@@ -155,7 +165,7 @@ pub(super) const fn place_label(place: Place) -> &'static str {
         Place::All => "All sounds",
         Place::Favourites => "Favourites",
         Place::Recent => "Recent",
-        Place::Presets => "Presets",
+        Place::Presets => "All Presets",
         Place::Group(group) => group_label(group),
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
@@ -168,7 +178,7 @@ pub(super) const fn place_label(place: Place) -> &'static str {
 const fn group_label(group: PresetGroup) -> &'static str {
     match group {
         PresetGroup::Yours => "Yours",
-        PresetGroup::Sounds => "Sounds",
+        PresetGroup::Sounds => "Sound Presets",
         PresetGroup::Backing => "Backing Tracks",
         PresetGroup::Demos => "Demo Songs",
     }
@@ -178,7 +188,7 @@ const fn group_label(group: PresetGroup) -> &'static str {
 const fn group_scope(group: PresetGroup) -> &'static str {
     match group {
         PresetGroup::Yours => "your presets",
-        PresetGroup::Sounds => "sounds",
+        PresetGroup::Sounds => "sound presets",
         PresetGroup::Backing => "backing tracks",
         PresetGroup::Demos => "demo songs",
     }

@@ -194,9 +194,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   preset keeps its group, an attribute of its own (`"group": "sound"`,
   `"backing"`, `"demo"`; none, the person's). The app's own come marked in
   `classics.json`, the song tool marking each song by the list it's made
-  from. Under Presets in the sidebar: Yours, Sounds, Backing Tracks, Demo
-  Songs; one with none left out, but Yours (so the Looper's stay hidden
-  while it's off). Saved as new: Yours, and the list follows; saved over
+  from. The sidebar's own Presets section ("go with a", 15 Dec 2026, the
+  groups as first built unclear): All Presets, Yours, Sound Presets,
+  Backing Tracks, Demo Songs, each with an icon; one with none left out,
+  but Yours (so the Looper's stay hidden while it's off). All Presets
+  lists them group by group, each under its name, as sounds are by
+  category. Saved as new: Yours, and the list follows; saved over
   or renamed: where it was. 1.2.0's settings, converted: a preset still by
   the name 1.2.0 recorded it added under is a sound. No link to the app's
   preset a copy came from.

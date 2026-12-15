@@ -709,7 +709,7 @@ pub(super) fn name_preset(model: &mut Model, naming: bool) -> Command<Effect, Ev
 /// Plays the next (or previous) preset listed, wrapping around; asks
 /// first, as a preset picked does.
 pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
-    let ids: Vec<u32> = model.listed_presets().map(|p| p.id).collect();
+    let ids: Vec<u32> = model.listed_presets().iter().map(|p| p.id).collect();
     browse::step(&ids, model.loaded, forward)
         .map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
 }

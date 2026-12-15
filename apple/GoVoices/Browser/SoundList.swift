@@ -47,6 +47,23 @@ struct ListColumn: View {
     }
 }
 
+/// A heading in the list (a category, a presets' group): small dim
+/// capitals, a little apart from the rows above: markers, the rows carry
+/// the list. A row high, as the rows are.
+struct ListHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(caps: title)
+            .goKeys(.label, color: GoKeys.dim)
+            .frame(maxWidth: .infinity, alignment: .bottomLeading)
+            .frame(height: GoKeys.row)
+            .padding(.horizontal, GoKeys.page)
+            .background(GoKeys.panel)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// The presets: tap one to play it; its menu updates, renames or deletes it.
 /// What's playing is filled lighter, as the current sound in the list.
 struct PresetList: View {
@@ -64,6 +81,10 @@ struct PresetList: View {
             LazyVStack(spacing: 0) {
                 if let empty { EmptyMessage(text: empty) }
                 ForEach(presets, id: \.id) { preset in
+                    // In All Presets, each group under its name.
+                    if !preset.heading.isEmpty {
+                        ListHeading(title: preset.heading)
+                    }
                     row(preset)
                 }
             }
@@ -153,13 +174,7 @@ struct PatchList: View, @MainActor Equatable {
                             // sounds above: markers, the sounds carry the
                             // list. Each the same height, as the rows are.
                             if !section.title.isEmpty {
-                                Text(caps: section.title)
-                                    .goKeys(.label, color: GoKeys.dim)
-                                    .frame(maxWidth: .infinity, alignment: .bottomLeading)
-                                    .frame(height: GoKeys.row)
-                                    .padding(.horizontal, GoKeys.page)
-                                    .background(GoKeys.panel)
-                                    .accessibilityAddTraits(.isHeader)
+                                ListHeading(title: section.title)
                             }
                         }
                     }

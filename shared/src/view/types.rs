@@ -13,8 +13,9 @@ pub struct ViewModel {
     pub connection: ConnectionView,
     /// The top of the tree: All sounds, Favourites, Recent.
     pub places: Vec<PlaceView>,
-    /// Under Presets: Yours, Sounds, Backing Tracks, Demo Songs, each
-    /// with its count; one with none left out, but Yours.
+    /// The tree's Presets section: All Presets, then Yours, Sound Presets,
+    /// Backing Tracks, Demo Songs, each with its count; a group with none
+    /// left out, but Yours.
     pub preset_groups: Vec<PlaceView>,
     /// The rest of the tree: each bank, and its categories.
     pub banks: Vec<BankNode>,
@@ -191,6 +192,9 @@ pub struct PresetView {
     pub id: u32,
     /// What the user called it.
     pub name: String,
+    /// In All Presets, its group's name over the first of each group
+    /// (`Sound Presets`); otherwise empty.
+    pub heading: String,
     /// What it plays: `Split C4 · Fretless / JUNO Piano 1`,
     /// `3 parts · …`.
     pub detail: String,

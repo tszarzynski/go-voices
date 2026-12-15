@@ -140,9 +140,16 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
             ("All sounds", "1,408", true),
             ("Favourites", "0", false),
             ("Recent", "0", false),
-            ("Presets", "0", false)
         ]
     );
+    // The presets in a section of their own: with none, All Presets and
+    // Yours, where the person's own go.
+    let presets: Vec<(&str, &str)> = view
+        .preset_groups
+        .iter()
+        .map(|p| (p.label.as_str(), p.count.as_str()))
+        .collect();
+    assert_eq!(presets, [("All Presets", "0"), ("Yours", "0")]);
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
     assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
     assert_eq!(view.banks[1].bank.count, "24");

@@ -4,7 +4,7 @@ A preset saves the whole arrangement, so you can bring it back with one click: t
 
 Presets are in the sidebar, each with a small map of its parts, and you can step through them like a setlist.
 
-Under Presets, **Yours** holds the presets you've saved and **Sounds** the ones that come with the app. A preset you save as new goes in Yours; one you update or rename stays where it was.
+The sidebar's Presets section has **All Presets**, then **Yours**, the presets you've saved, and **Sound Presets**, the ones that come with the app. All Presets lists them group by group, each under its name. A preset you save as new goes in Yours; one you update or rename stays where it was.
 
 ![The presets in the list, each with a small map of its parts; Femme Split is selected, its map showing a split](../images/crops/presets-list.png)
 

@@ -259,11 +259,21 @@ fn groups(shell: &Shell) -> Vec<String> {
 #[test]
 fn the_looper_s_groups_show_only_once_its_songs_are_added() {
     let mut shell = Shell::first_launch();
-    assert_eq!(groups(&shell), ["Yours", "Sounds"], "the Looper off");
+    assert_eq!(
+        groups(&shell),
+        ["All Presets", "Yours", "Sound Presets"],
+        "the Looper off"
+    );
     shell.send(Event::SwitchLooper(true));
     assert_eq!(
         groups(&shell),
-        ["Yours", "Sounds", "Backing Tracks", "Demo Songs"]
+        [
+            "All Presets",
+            "Yours",
+            "Sound Presets",
+            "Backing Tracks",
+            "Demo Songs"
+        ]
     );
 }
 
@@ -273,7 +283,7 @@ fn each_group_lists_its_own_in_the_order_added() {
     shell.send(Event::SwitchLooper(true));
     let presets = shell.saved.clone().unwrap().presets;
     let all = listed(&mut shell, Place::Presets);
-    assert_eq!(all.len(), presets.len(), "Presets lists them all");
+    assert_eq!(all.len(), presets.len(), "All Presets lists them all");
     let mut seen = 0;
     for group in [
         PresetGroup::Yours,
@@ -359,4 +369,45 @@ fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() 
     };
     assert_eq!(group("Quieter Hoover"), PresetGroup::Yours);
     assert_eq!(group("My Hoover"), PresetGroup::Sounds);
+}
+
+#[test]
+fn all_presets_lists_them_group_by_group_each_under_its_name() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    // One of the person's own, saved after the app's were added.
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    shell.send(Event::Open(Place::Presets));
+    let listed = shell.view().presets.unwrap();
+    let headings: Vec<(&str, &str)> = listed
+        .iter()
+        .filter(|preset| !preset.heading.is_empty())
+        .map(|preset| (preset.heading.as_str(), preset.name.as_str()))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            ("Yours", "Gig"),
+            ("Sound Presets", "Gypsy House Organ"),
+            ("Backing Tracks", "Backing: Modal Jazz in D, 132 bpm"),
+            ("Demo Songs", "Good Life Song"),
+        ]
+    );
+    // Stepping goes as listed.
+    let names: Vec<String> = listed.iter().map(|preset| preset.name.clone()).collect();
+    let id = |name: &str| listed.iter().find(|preset| preset.name == name).unwrap().id;
+    shell.send(Event::RecallPreset(id("Gig")));
+    shell.send(Event::Next);
+    assert_eq!(names[1], "Gypsy House Organ");
+    assert_eq!(shell.view().loaded.unwrap().name, names[1]);
+    // A group's own list, no headings.
+    shell.send(Event::Open(Place::Group(PresetGroup::Backing)));
+    assert!(
+        shell
+            .view()
+            .presets
+            .unwrap()
+            .iter()
+            .all(|preset| preset.heading.is_empty())
+    );
 }

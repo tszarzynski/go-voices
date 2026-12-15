@@ -21,6 +21,14 @@ enum Symbol {
     static let keyboard = "pianokeys"
     /// Presets.
     static let presets = "square.stack"
+    /// The person's own presets.
+    static let yourPresets = "person"
+    /// The app's sound presets.
+    static let soundPresets = "waveform"
+    /// The app's backing tracks: loops to play over.
+    static let backingTracks = "repeat"
+    /// The app's demo songs.
+    static let demoSongs = "play.circle"
     /// The keyboard's own controls, and its Effect 3.
     static let keyboardEffect = "dial.medium"
     /// The tempo.

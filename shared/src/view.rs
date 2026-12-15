@@ -96,21 +96,23 @@ pub fn view_model(model: &Model) -> ViewModel {
             (Place::All, total),
             (Place::Favourites, model.favourites.len()),
             (Place::Recent, model.recents.len()),
-            (Place::Presets, model.presets.len()),
         ]
         .into_iter()
         .map(|(place, count)| place_view(model, place, count))
         .collect(),
         // A group with none left out (so the Looper's, while it's off),
         // but Yours, where the person's own go.
-        preset_groups: PresetGroup::ALL
-            .into_iter()
-            .map(|group| {
-                let count = model.presets.iter().filter(|p| p.group == group).count();
-                (group, count)
-            })
-            .filter(|&(group, count)| count > 0 || group == PresetGroup::Yours)
-            .map(|(group, count)| place_view(model, Place::Group(group), count))
+        preset_groups: iter::once(place_view(model, Place::Presets, model.presets.len()))
+            .chain(
+                PresetGroup::ALL
+                    .into_iter()
+                    .map(|group| {
+                        let count = model.presets.iter().filter(|p| p.group == group).count();
+                        (group, count)
+                    })
+                    .filter(|&(group, count)| count > 0 || group == PresetGroup::Yours)
+                    .map(|(group, count)| place_view(model, Place::Group(group), count)),
+            )
             .collect(),
         banks: bank_nodes(model),
         tags: tag_places(model),

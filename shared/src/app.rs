@@ -970,15 +970,20 @@ impl Model {
             .is_some_and(|preset| preset.setup != *setup);
     }
 
-    /// The presets the list shows: the place's group's, or all, those
-    /// whose name matches the search.
-    pub(crate) fn listed_presets(&self) -> impl Iterator<Item = &Preset> {
+    /// The presets the list shows: the place's group's, or all, group by
+    /// group (Yours first), each group's in the order added; those whose
+    /// name matches the search.
+    pub(crate) fn listed_presets(&self) -> Vec<&Preset> {
         let query = self.filters.query.trim().to_lowercase();
         let group = self.filters.place.group();
-        self.presets
+        let mut listed: Vec<&Preset> = self
+            .presets
             .iter()
-            .filter(move |preset| group.is_none_or(|group| preset.group == group))
-            .filter(move |preset| preset.name.to_lowercase().contains(&query))
+            .filter(|preset| group.is_none_or(|group| preset.group == group))
+            .filter(|preset| preset.name.to_lowercase().contains(&query))
+            .collect();
+        listed.sort_by_key(|preset| preset.group);
+        listed
     }
 
     /// Lists again what the filters pick, after they or the favourites or
