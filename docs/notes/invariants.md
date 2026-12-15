@@ -80,6 +80,27 @@ write.
   `kit::tests::each_setting_s_range_is_one_its_encoding_can_write`; tests
   stop at a byte `go_keys::write` refuses.
 
+### 32. What the editor shows is what the keyboard holds
+
+Once nothing waits to be sent, every setting the Layers and Kit tabs show
+is the value the keyboard's memory holds for it, and each is written
+where Roland's MIDI Implementation puts it. Compare held is the one
+exception: it plays the sound as made, the changes still shown.
+
+- **Why:** a setting shown changed but never written, or written but not
+  shown, plays wrong with no sign on screen; a test of one button checked
+  a layer it never edited, and passed with Reset keys doing nothing
+  (15 Dec 2026, D-60).
+- **Enforced by:** the fake shell's `assert_shown_is_held`, after every
+  step of every test (the random runs every 10th change and at the end),
+  against the simulated keyboard (`sim.rs`), which takes in what the app
+  sends and what the keyboard answers;
+  `kit::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
+  `layer::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
+  against Roland's table (`tests/fixtures/juno-ds-midi-implementation.txt`,
+  made by `tools/roland-tables.py`, never edited). Part and effect
+  settings aren't covered yet.
+
 ## Settings and presets
 
 ### 6. Saved settings are never lost

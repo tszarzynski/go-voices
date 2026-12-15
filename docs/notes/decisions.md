@@ -157,6 +157,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   keyboard doesn't load a type's starting values when it's set over MIDI
   (probed, at the user's word), so they're the INTEGRA-7 Editor's for
   Ring mod, Gate and Bit crusher and the app's own for the rest, to hear.
+- **D-60** · **What the editor shows is what the keyboard holds** is
+  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
+  Found by mutation testing: tests went through the app's own tables
+  and looked at the screen, so a byte written to the wrong place or not
+  at all could pass. Checked now after every test step, and against
+  Roland's own address table.
 
 ## Undo (10 December 2026)
 
