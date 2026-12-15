@@ -383,8 +383,8 @@ pub fn in_sound(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
     }
     sound_blocks().find_map(|block| {
         let index = usize::from(offset.checked_sub(block_offset(block))?) * 128 + usize::from(low);
-        (index < layer::block_size(block) && offset < block_offset(block) + 2)
-            .then_some((block, index))
+        // No block reaches 256 bytes: one past it is no row of its own.
+        (index < layer::block_size(block)).then_some((block, index))
     })
 }
 
@@ -1134,6 +1134,40 @@ mod tests {
         assert_eq!(in_kit(1, [0x11, 0x10, 0x2F, 0x43]), None, "past the tone");
         assert_eq!(in_kit(1, [0x11, 0x00, 0x20, 0x00]), None, "the sound's");
         assert_eq!(in_kit(2, [0x11, 0x10, 0x2E, 0x00]), None, "part 1's");
+    }
+
+    #[test]
+    fn every_byte_of_a_sound_or_kit_is_found_where_it_s_written_and_none_past_it() {
+        // A reply read as the wrong byte, or a byte past a block read as
+        // its last, would show and keep a setting the keyboard hasn't.
+        for part in 1..=16 {
+            for block in sound_blocks() {
+                let size = layer::block_size(block);
+                for index in 0..size {
+                    let address = sound_byte(part, block, index);
+                    assert_eq!(
+                        in_sound(part, address),
+                        Some((block, index)),
+                        "{address:02X?}"
+                    );
+                }
+                let past = sound_byte(part, block, size);
+                assert_ne!(in_sound(part, past), Some((block, size)), "{past:02X?}");
+            }
+            for block in core::iter::once(kit::COMMON).chain(kit::KEYS) {
+                let size = kit::block_size(block);
+                for index in 0..size {
+                    let address = kit_byte(part, block, index);
+                    assert_eq!(
+                        in_kit(part, address),
+                        Some((block, index)),
+                        "{address:02X?}"
+                    );
+                }
+                let past = kit_byte(part, block, size);
+                assert_ne!(in_kit(part, past), Some((block, size)), "{past:02X?}");
+            }
+        }
     }
 
     #[test]

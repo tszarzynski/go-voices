@@ -258,3 +258,30 @@ pub fn with_name(help: &str, name: Option<&str>) -> alloc::string::String {
         |name| alloc::format!("{help}\nRoland: {name}."),
     )
 }
+
+/// Roland's JUNO-DS MIDI Implementation, as `tools/roland-tables.py` read
+/// it: the independent list of where each setting is, that the tables of
+/// where the app writes are checked against.
+#[cfg(test)]
+pub mod implementation {
+    const TABLES: &str = include_str!("../tests/fixtures/juno-ds-midi-implementation.txt");
+
+    /// The name Roland gives offset `index` of block `section` (`01 xx`
+    /// is 128 + xx), its "(MFX)" left off: the app's parts all send
+    /// through their effects, so its names don't say so.
+    pub fn name(section: &str, index: u8) -> Option<&'static str> {
+        let heading = alloc::format!("[{section}]");
+        let mut rows = TABLES
+            .lines()
+            .skip_while(|line| *line != heading)
+            .skip(1)
+            .take_while(|line| !line.starts_with('['));
+        rows.find_map(|row| {
+            let (high, rest) = row.split_once(' ')?;
+            let (low, name) = rest.split_once(' ')?;
+            let at =
+                u16::from_str_radix(high, 16).ok()? * 128 + u16::from_str_radix(low, 16).ok()?;
+            (at == u16::from(index)).then(|| name.trim_end_matches(" (MFX)"))
+        })
+    }
+}

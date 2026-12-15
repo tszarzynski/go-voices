@@ -784,7 +784,9 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
     shell.send(Event::ToggleLayer(2));
     assert!(layers(&shell).cards[2].on);
 
-    // Both ends back at once, though the low end can't pass the high one.
+    // Both ends back at once, though the low end can't pass the high one:
+    // shown, and written to the keyboard.
+    shell.send(Event::SelectLayer(2));
     shell.send(Event::SetLayerControl {
         control: LayerControl::KeyHigh,
         value: 50,
@@ -793,8 +795,16 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
         control: LayerControl::KeyLow,
         value: 50,
     });
+    assert_ne!(layers(&shell).cards[2].detail, "All keys");
+    shell.sent.clear();
     shell.send(Event::ResetLayerKeys);
     assert_eq!(layers(&shell).cards[2].detail, "All keys");
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    // Layer 3's row of the tone mix table: its keys from 5 + 9 × 2 + 1.
+    assert!(
+        sets(&sent, &written(&[((0, 24), 0), ((0, 25), 127)])),
+        "both ends written back"
+    );
 
     // Reset puts back what the tab showing changes.
     shell.send(Event::SetLayerControl {

@@ -30,6 +30,17 @@ Run again over `undo.rs` and `history.rs`: 138 changes, only the four
 known in `addresses` missed. The effect types' rewrite and the nine
 added (D-59), over the lines they changed (`--in-diff` 5e6b986..main,
 14 Dec 2026): 85 changes, 65 caught, 20 that don't build, none missed.
+The rest of the core that writes the sound (15 Dec 2026, branch
+`mutation-gaps`): 2,552 changes, 347 missed. Group 1, where bytes go
+(about 70): done. Each kit and layer setting, and the wave's bytes,
+are checked against Roland's own MIDI Implementation table
+(`tools/roland-tables.py`, its fixture), through the tooltips' Roland
+names; every sound and kit byte found where it's written; route numbers
+past the last refused; Reset keys and "follows" set by value written.
+The random runs take the Layers tab's own events too. Known not to
+change behaviour: `|`/`^` where bits don't overlap (`decode`, `linear`,
+`wave`, `stop_all`). Left: group 2, the words shown (about 110: one
+snapshot); group 3, logic one at a time (about 165).
 
 ## To decide with the user
 

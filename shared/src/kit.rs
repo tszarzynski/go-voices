@@ -419,7 +419,7 @@ impl KeyControl {
             Self::OneShot => Some("One Shot Mode"),
             Self::EnvMode => Some("Tone Env Mode"),
             Self::VelocityControl => Some("WMT Velocity Control"),
-            Self::DryLevel => Some("Tone Output Level"),
+            Self::DryLevel => Some("Tone Dry Send Level"),
             Self::ChorusLevel => Some("Tone Chorus Send Level"),
             Self::ReverbLevel => Some("Tone Reverb Send Level"),
             Self::PitchDepth => Some("Pitch Env Depth"),
@@ -1325,6 +1325,48 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::roland::implementation;
+
+    #[test]
+    fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {
+        // Checked against Roland's own table, not the app's: a setting's
+        // byte moved writes another setting, and the tests that go through
+        // the app's table would agree with it. Each wave's setting is
+        // checked on all four waves.
+        for control in <KeyControl as strum::IntoEnumIterator>::iter() {
+            for wave in 0..4 {
+                let (key, index) = control.place(36, wave);
+                assert_eq!(key, 36, "{control:?}: on the key's own block");
+                let n = wave + 1;
+                let expected = if control == KeyControl::Wave {
+                    alloc::format!("WMT{n} Wave Number L (Mono)")
+                } else if control == KeyControl::WaveRight {
+                    alloc::format!("WMT{n} Wave Number R")
+                } else if [KeyControl::WaveGroupType, KeyControl::WaveGroup].contains(&control) {
+                    // Reserved in Roland's table, laid out as a patch's wave
+                    // has them (`docs/go-keys-midi.md`).
+                    "(reserve) <*>".into()
+                } else {
+                    let name = control
+                        .roland()
+                        .unwrap_or_else(|| panic!("{control:?}: no Roland name for its tooltip"));
+                    if control.of_wave() {
+                        name.replacen("WMT ", &alloc::format!("WMT{n} "), 1)
+                    } else {
+                        name.into()
+                    }
+                };
+                assert_eq!(
+                    implementation::name("Drum Tone", index),
+                    Some(expected.as_str()),
+                    "{control:?}, wave {n}: at {index:#04X}"
+                );
+                if !control.of_wave() {
+                    break;
+                }
+            }
+        }
+    }
 
     #[test]
     fn each_setting_s_range_is_one_its_encoding_can_write() {

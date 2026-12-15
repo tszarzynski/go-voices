@@ -39,6 +39,8 @@ described in `docs/releases/`.
 ### Fixed
 - A quick stroke across step bars sets every bar it crosses; some kept
   their old value.
+- A drum key's dry level tooltip gives Roland's name for it, Tone Dry
+  Send Level.
 
 ## 1.2.0 (11 December 2026)
 

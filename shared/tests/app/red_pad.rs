@@ -468,3 +468,70 @@ fn layer_switch_turns_on_the_sound_s_tmt_control_and_its_reset_puts_it_back() {
     shell.send(Event::ResetLayerControl(LayerControl::ModTarget1));
     assert!(!shell.view().editor.unwrap().edited, "nothing left changed");
 }
+
+#[test]
+fn a_layer_set_to_follow_or_not_is_written_so() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.send(Event::ToggleEditor);
+    show_red_pad(&mut shell);
+    // Layer 1 follows the pad's first target.
+    shell.receive(sound_replies_tweaked(
+        1,
+        [98, 99, 100, 101],
+        |layer, tone| {
+            if layer == 0 {
+                tone[0x17] = 1;
+            }
+        },
+    ));
+    assert!(follows(&shell)[0]);
+    for (value, byte) in [(0, 0), (1, 1)] {
+        shell.sent.clear();
+        shell.send(Event::SetLayerControl {
+            control: LayerControl::FollowsModulation,
+            value,
+        });
+        assert_eq!(follows(&shell)[0], value == 1);
+        let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+        assert!(
+            sets(&sent, &written(&[((1, 0x17), byte)])),
+            "set to {value}: {:02X?}",
+            shell.sent
+        );
+    }
+}
+
+#[test]
+fn a_layer_made_to_follow_leaves_the_pad_s_route_as_it_is() {
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    shell.send(Event::ToggleEditor);
+    show_red_pad(&mut shell);
+    // The pad's route is the first (source 98); layer 1 doesn't follow it.
+    shell.receive(sound_replies_tweaked(
+        1,
+        [98, 99, 100, 101],
+        |layer, tone| {
+            if layer == 0 {
+                tone[0x17] = 0;
+            }
+        },
+    ));
+    assert!(!follows(&shell)[0]);
+    shell.sent.clear();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::FollowsModulation,
+        value: 1,
+    });
+    assert!(follows(&shell)[0]);
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let source = layer::route_source(0);
+    assert!(
+        !sets(&sent, &written(&[(source, layer::CC1_SOURCE)])),
+        "the pad's source written over: {:02X?}",
+        shell.sent
+    );
+}

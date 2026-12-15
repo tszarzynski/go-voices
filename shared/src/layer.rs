@@ -1575,6 +1575,76 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 )]
 mod tests {
     use super::*;
+    use crate::roland::{self, implementation};
+
+    #[test]
+    fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {
+        // Checked against Roland's own table, not the app's: a setting's
+        // byte moved writes another setting, and the tests that go through
+        // the app's table would agree with it. On every layer and route.
+        for control in LayerControl::iter() {
+            for layer in 0..4 {
+                for route in 0..ROUTE_COUNT {
+                    let ((block, index), _) = control.place(layer, route);
+                    let name = roland::layer(control);
+                    let (layer_n, route_n) = (layer + 1, route + 1);
+                    let (section, expected) = match control.spec().0 {
+                        At::Mix(_) => ("Patch TMT (Tone Mix Table)", name.into()),
+                        At::Row(_) => (
+                            "Patch TMT (Tone Mix Table)",
+                            name.replacen("TMT ", &alloc::format!("TMT{layer_n} "), 1),
+                        ),
+                        At::Tone(_) => ("Patch Tone", name.into()),
+                        At::Common(_) => ("Patch Common", name.into()),
+                        At::Target(n) => (
+                            "Patch Common",
+                            alloc::format!("Matrix Control {route_n} Destination {}", n + 1),
+                        ),
+                        At::Amount(n) => (
+                            "Patch Common",
+                            alloc::format!("Matrix Control {route_n} Sens {}", n + 1),
+                        ),
+                        At::Switches => (
+                            "Patch Tone",
+                            alloc::format!("Tone Control {route_n} Switch 1"),
+                        ),
+                    };
+                    let block_expected = match section {
+                        "Patch Tone" => layer + 1,
+                        "Patch Common" => COMMON,
+                        _ => 0,
+                    };
+                    assert_eq!(block, block_expected, "{control:?}: {section}'s block");
+                    assert_eq!(
+                        implementation::name(section, index),
+                        Some(expected.as_str()),
+                        "{control:?}, layer {layer_n}, route {route_n}: at {index:#04X}"
+                    );
+                }
+            }
+        }
+        // The wave, written apart from the settings: four 4-bit bytes each
+        // but the group type.
+        let names = [
+            "Wave Group Type",
+            "Wave Group ID",
+            "Wave Number L (Mono)",
+            "Wave Number R",
+        ];
+        for layer in 0..4 {
+            let places: Vec<Place> = wave_places(layer).collect();
+            let firsts = [places[0], places[1], places[5], places[9]];
+            assert_eq!(
+                places.len(),
+                13,
+                "layer {layer}: the group type and three of four"
+            );
+            for ((block, index), name) in firsts.into_iter().zip(names) {
+                assert_eq!(block, layer + 1);
+                assert_eq!(implementation::name("Patch Tone", index), Some(name));
+            }
+        }
+    }
 
     #[test]
     fn each_setting_s_range_is_one_its_encoding_can_write() {
