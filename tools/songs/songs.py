@@ -268,7 +268,7 @@ MIX = {
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
     "backing-drum-and-bass": (SOUND(2), SOUND(4), (HALL_1, 80, 45), {2: 46, 3: 84, 4: 64}),
     "backing-piano-house": ((0, COMPRESSOR, GLUE, 10), SOUND(4), (STAGE_2, 70, 45), {2: 46, 3: 84, 4: 64}),
-    "backing-downtempo": (SOUND(2), SOUND(4), (HALL_1, 80, 50), {2: 46, 3: 84, 4: 64}, {3: 50}),
+    "backing-downtempo": (None, None, (HALL_1, 80, 50), {2: 46, 3: 84, 4: 72, 5: 64}, {3: 60, 4: 30}),
 }
 
 
@@ -530,7 +530,7 @@ def can_you_feel_it(presets):
 
 QUALITY = {  # third, fifth, sixth, seventh above the root
     "m7": (3, 7, 9, 10), "7": (4, 7, 9, 10), "maj7": (4, 7, 9, 11),
-    "m7b5": (3, 6, 8, 10), "m6": (3, 7, 9, 9), "": (4, 7, 9, 10), "m": (3, 7, 9, 10),
+    "m7b5": (3, 6, 8, 10), "m(maj7)": (3, 7, 9, 11), "m6": (3, 7, 9, 9), "": (4, 7, 9, 10), "m": (3, 7, 9, 10),
     "6": (4, 7, 9, 9),
 }
 PITCH = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7,
@@ -764,13 +764,30 @@ def backing_piano_house(presets):
          [EMPTY, EMPTY, EMPTY, clip(f"Strings: {names(changes)}", 4, chords(strings)), "same"]])
 
 
+def borrow(keys, presets, preset, source, unit, reverb=None, chorus=None):
+    """An effect unit set as one of the app's presets has one of its own:
+    `preset`'s `source` unit ("effect-1" …) copied to `unit`, its type,
+    settings and sends (the red pad left off)."""
+    kept = presets[preset]["setup"]["keyboard"]
+    found = lambda name: [k["value"] for k in kept  # noqa: E731
+                          if isinstance(k["setting"], dict) and k["setting"].get(name, {}).get("unit") == source]
+    slots = {k["setting"]["effect-setting"]["slot"]: k["value"] for k in kept
+             if isinstance(k["setting"], dict) and k["setting"].get("effect-setting", {}).get("unit") == source}
+    [number] = found("effect-type")
+    effect(keys, unit, number, slots, reverb=found("effect-reverb")[0] if reverb is None else reverb,
+           chorus=found("effect-chorus")[0] if chorus is None else chorus)
+
+
 def backing_downtempo(presets):
-    """Downtempo, 84, in the Air presets' sound (Moon Safari's): ours,
-    Fmaj7 Em7 Dm7 A7 · B♭maj7 Am7 Gm7 C7, a bar each, falling. A lazy
-    break on the Lo-fi Kit, the sixteenths swung a triplet's; Femme Bass,
-    round and roomy; Femme Rhodes holding the chords, Femme Strings swelling
-    under them in one scene; the MS-20 lead, flanged, on the keys."""
-    changes = ["Fmaj7", "Em7", "Dm7", "A7", "Bbmaj7", "Am7", "Gm7", "C7"]
+    """Downtempo, 84, in Air's way (Moon Safari's): ours. A minor line
+    cliché, the 60s French film music they took from (Am, Am(maj7), Am7,
+    Am6: the top voice falling a semitone a bar), then Fmaj7 Dm7 Bm7♭5
+    E7♭9. A lazy break on the Lo-fi Kit, swung a triplet's; Femme Bass in
+    a melodic riff, as Air's violin bass; Femme Rhodes through its phaser,
+    the falling voice on top; Solina strings swelling, the line an octave
+    up; a Moog line gliding down in one scene; Femme MS-20 Lead, flanged,
+    on the keys."""
+    changes = ["Am", "Am(maj7)", "Am7", "Am6", "Fmaj7", "Dm7", "Bm7b5", "E7"]
     groove = clip("Lazy break", 2, drums(
         kick=(36, "x.......x.x..... x......x..x....."),
         snare=(38, "....x.......x... ....x.......x..g"),
@@ -778,23 +795,38 @@ def backing_downtempo(presets):
     intro = clip("Hats and rim", 2, drums(
         rim=(37, "....g.......g... ....g.......g..."),
         hat=(42, "o.g.o.gqo.g.o.gq o.g.o.gqo.g.o.g.")), swing=2)
-    figure = [[(0, "r", 6), (7, "5", 1), (8, "8", 4), (14, "approach", 2)],
-              [(0, "r", 8), (10, "5", 2), (12, "3", 2), (14, "approach", 2)]]
-    rhodes = clip(f"Rhodes: {names(changes)}", 8, comp(changes, [(0, 7), (10, 5)], 58), swing=2)
-    strings = clip(f"Strings: {names(changes)}", 8, comp(changes, [(0, 16)], 48, voicing=triad))
+    figure = [[(0, "r", 5), (6, "5", 2), (8, "8", 2), (10, "7", 2), (12, "5", 2), (14, "3", 2)],
+              [(0, "r", 3), (3, "r", 3), (6, "5", 2), (8, "6", 4), (12, "5", 2), (14, "approach", 2)]]
+    # The Rhodes's voicings: C and E held, the top voice falling A G♯ G F♯;
+    # then F's, D's, B's and E's with the falling line's next notes.
+    voicings = [[60, 64, 69], [60, 64, 68], [60, 64, 67], [60, 64, 66],
+                [57, 60, 64, 65], [57, 60, 62, 65], [57, 59, 62, 65], [56, 59, 62, 65]]
+    rhodes = clip(f"Rhodes: {names(changes)}", 8, chords(
+        [(bar, step, notes, length, velocity) for bar, notes in enumerate(voicings)
+         for step, length, velocity in [(0, 9, 60), (10, 6, 50)]]), swing=2)
+    strings = clip(f"Strings: {names(changes)}", 8, chords(
+        [(bar, 0, [n + 12 for n in notes[-2:]], 16, 50) for bar, notes in enumerate(voicings)]))
+    # The Moog: long notes gliding down, a bar or two each, E5 to G♯4.
+    line = [(0, 0, [76], 24, 80), (1, 8, [74], 8, 72), (2, 0, [72], 16, 76), (3, 0, [71], 16, 72),
+            (4, 0, [69], 24, 78), (5, 8, [72], 8, 70), (6, 0, [71], 16, 74), (7, 0, [68], 16, 72)]
+    keys = keyboard(presets, "femme-ms-20-lead", 84)
+    borrow(keys, presets, "femme-rhodes", "effect-2", "effect-1", reverb=50)  # its phaser
+    borrow(keys, presets, "femme-ms-20-lead", "effect-1", "effect-2", reverb=50)  # its flanger
     return backing(
         "backing-downtempo", "Backing: Downtempo",
         [part(presets, "lo-fi-kit", effect=NONE, reverb_send=15),
          part(presets, "femme-bass", effect=NONE),
-         part(presets, "femme-rhodes", effect=NONE, level=60),
-         part(presets, "femme-strings", effect=NONE, level=45),
-         part(presets, "femme-ms-20-lead", keys=True)],
-        keyboard(presets, "femme-ms-20-lead", 84),
-        ["Intro", "Groove", "With Rhodes", "Full", "Break"],
-        [[intro, groove, groove, groove, intro],
-         [EMPTY, bass_clip("Falling", changes, figure, swing=2), "same", "same", "same"],
-         [EMPTY, EMPTY, rhodes, "same", "same"],
-         [EMPTY, EMPTY, EMPTY, strings, "same"]])
+         part(presets, "femme-rhodes", effect=EFFECT_1, level=64),
+         part(presets, "solina-strings", effect=NONE, level=45),
+         part(presets, "all-i-need-moog", effect=NONE, level=60, reverb_send=70),
+         part(presets, "femme-ms-20-lead", keys=True, effect=EFFECT_2)],
+        keys,
+        ["Intro", "Groove", "With Rhodes", "Full", "With Moog", "Break"],
+        [[intro, groove, groove, groove, groove, intro],
+         [EMPTY, bass_clip("Riff", changes, figure, swing=2), "same", "same", "same", "same"],
+         [EMPTY, EMPTY, rhodes, "same", "same", "same"],
+         [EMPTY, EMPTY, EMPTY, strings, "same", "same"],
+         [EMPTY, EMPTY, EMPTY, EMPTY, clip("Moog", 8, chords(line))]])
 
 
 def backing_modal_jazz(presets):
@@ -1770,7 +1802,7 @@ TONE = {
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: MONO, 2: CHOP},
     "backing-piano-house": {2: CHOP},
-    "backing-downtempo": {3: SWELL},
+    "backing-downtempo": {3: SWELL, 4: dict(glide_time=40)},
 }
 
 
@@ -1822,6 +1854,56 @@ def touched(preset, tracks=(0, 1), spread=6):
             for event in each["notes"]:
                 if event[2]:
                     event[2] = max(1, min(127, event[2] + rng.randint(-spread, spread)))
+
+
+# Splits ---------------------------------------------------------------------
+#
+# Sound presets to play with both hands: zones of the app's own sounds, each
+# with its settings, and the effects borrowed from where they were made.
+
+C3, C5 = 48, 72
+
+
+def zone(presets, preset, low, high, **settings):
+    """A part on the keys from `low` to `high`, copied from a preset."""
+    each = part(presets, preset, keys=True, **settings)
+    each["low"], each["high"] = low, high
+    return each
+
+
+def split_moon_safari(presets):
+    """Three zones, Moon Safari's instruments: Moog Bass below C3, mono,
+    gliding a little; Femme Rhodes through its phaser with Solina strings
+    swelling under it, C3 to B4; Femme MS-20 Lead, flanged, from C5 up,
+    for a line over the chords with the right hand's reach."""
+    keys = keyboard(presets, "femme-split", 84)
+    setting(keys, "effect-chain", 7)  # side by side (Femme Split's in a row)
+    borrow(keys, presets, "femme-rhodes", "effect-2", "effect-1")
+    borrow(keys, presets, "femme-ms-20-lead", "effect-1", "effect-2")
+    return {"id": "moon-safari-split", "name": "Moon Safari Split", "setup": {"keyboard": keys, "parts": [
+        zone(presets, "moog-bass", 0, C3 - 1, effect=NONE, glide=1, glide_time=12),
+        zone(presets, "femme-rhodes", C3, C5 - 1, effect=EFFECT_1),
+        zone(presets, "solina-strings", C3, C5 - 1, effect=NONE, level=42, attack=45, release=30,
+             chorus_send=80, reverb_send=70),
+        zone(presets, "femme-ms-20-lead", C5, 127, effect=EFFECT_2, octave=-1, reverb_send=60)]}}
+
+
+def split_all_i_need(presets):
+    """All I Need's band (its liner notes): a dark bass below C3 (Femme
+    Bass, its tone down); from C3 the Wurly, tremolo, with the acoustic
+    guitar under it, so every chord starts with a strum, and Solina strings
+    an octave up, slow and quiet."""
+    keys = keyboard(presets, "all-i-need-layer", 84)
+    borrow(keys, presets, "all-i-need-wurly", "effect-1", "effect-1")
+    return {"id": "all-i-need-split", "name": "All I Need Split", "setup": {"keyboard": keys, "parts": [
+        zone(presets, "femme-bass", 0, C3 - 1, effect=NONE, cutoff=-15, reverb_send=10),
+        zone(presets, "all-i-need-wurly", C3, 127, effect=EFFECT_1),
+        zone(presets, "all-i-need-guitar", C3, 127, effect=NONE, level=58, pan=76, reverb_send=40),
+        zone(presets, "solina-strings", C3, 127, effect=NONE, octave=1, level=38, attack=50,
+             release=35, chorus_send=90, reverb_send=80)]}}
+
+
+SPLITS = [split_moon_safari, split_all_i_need]
 
 
 # Checks and writing --------------------------------------------------------
@@ -1893,6 +1975,20 @@ def main():
             classics["presets"].append(preset)
         clips = sum(len(t["clips"]) for t in preset["setup"]["song"]["tracks"])
         print(f"{preset['name']}: {len(preset['setup']['parts'])} parts, {clips} clips")
+    for make in SPLITS:
+        preset = make(presets)
+        preset = {"id": preset["id"], "name": preset["name"], "kind": "sound", "setup": preset["setup"]}
+        found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
+        if found:
+            if published := classics["presets"][found[0]].get("published"):
+                preset = {"id": preset["id"], "name": preset["name"], "published": published,
+                          **{k: v for k, v in preset.items() if k not in ("id", "name")}}
+            classics["presets"][found[0]] = preset
+        else:
+            # After the last sound preset: the sounds stay together.
+            last = max(i for i, p in enumerate(classics["presets"]) if p["kind"] == "sound")
+            classics["presets"].insert(last + 1, preset)
+        print(f"{preset['name']}: {len(preset['setup']['parts'])} parts")
     CLASSICS.write_text(layout(classics) + "\n")
 
 

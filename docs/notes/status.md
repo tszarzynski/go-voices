@@ -134,8 +134,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Amen Roller and Piano House Groove; the four after records stay demo
   songs); the Air presets made into good work, gently ("i like the
   vibe"): the best sounds kept and polished (to hear with the user), a
-  split to play and a downtempo backing track (both drafted 15 Dec: All
-  I Need Split, Backing: Downtempo), none removed unheard; then the gaps; names
+  split to play and a downtempo backing track (drafted 15 Dec, then made
+  more Air: Moon Safari Split, All I Need Split, Backing: Downtempo),
+  none removed unheard; then the gaps; names
   in a final cleanup at the end. To work on:
   Rip Groove C. No record of being heard: the released genre sounds
   (House Organ Bass to Warbly Tape Pad, about 25), All I Need's Strings,
