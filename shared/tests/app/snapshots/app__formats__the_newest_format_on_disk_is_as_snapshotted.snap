@@ -29057,7 +29057,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 23
+            "value": 56
           },
           {
             "setting": {
@@ -29065,7 +29065,7 @@ expression: pretty
                 "unit": "keyboard-effect"
               }
             },
-            "value": 0
+            "value": 56
           },
           {
             "setting": {
@@ -29227,7 +29227,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 2
+            "value": 1
           },
           {
             "setting": {
@@ -29236,7 +29236,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 6
+            "value": 1
           },
           {
             "setting": {
@@ -29245,7 +29245,16 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 20
+            "value": 10
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 1
           },
           {
             "setting": {
@@ -29259,11 +29268,20 @@ expression: pretty
           {
             "setting": {
               "effect-setting": {
+                "slot": 5,
+                "unit": "effect-2"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
                 "slot": 6,
                 "unit": "effect-2"
               }
             },
-            "value": 30
+            "value": 0
           },
           {
             "setting": {
@@ -29272,7 +29290,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 90
+            "value": 17
           },
           {
             "setting": {
@@ -29281,7 +29299,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 15
+            "value": 60
           },
           {
             "setting": {
@@ -29290,7 +29308,7 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 15
+            "value": 0
           },
           {
             "setting": {
@@ -29299,13 +29317,193 @@ expression: pretty
                 "unit": "effect-2"
               }
             },
-            "value": 50
+            "value": 17
           },
           {
             "setting": {
               "effect-setting": {
                 "slot": 11,
                 "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 12,
+                "unit": "effect-2"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 13,
+                "unit": "effect-2"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 14,
+                "unit": "effect-2"
+              }
+            },
+            "value": 100
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 15,
+                "unit": "effect-2"
+              }
+            },
+            "value": 127
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 1
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 1
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 10
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 1
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 4,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 10
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 5,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 6,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 7,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 17
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 8,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 60
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 9,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 10,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 17
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 11,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 12,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 13,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 14,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 100
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 15,
+                "unit": "keyboard-effect"
               }
             },
             "value": 127
@@ -30482,7 +30680,7 @@ expression: pretty
               },
               {
                 "setting": "effect",
-                "value": 2
+                "value": 1
               }
             ]
           }
@@ -31574,7 +31772,7 @@ expression: pretty
                 "unit": "keyboard-effect"
               }
             },
-            "value": 0
+            "value": 35
           },
           {
             "setting": {
@@ -31646,7 +31844,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 210
+            "value": 207
           },
           {
             "setting": {
@@ -31674,6 +31872,60 @@ expression: pretty
               }
             },
             "value": 127
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 35
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 1
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 4,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 64
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 5,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 85
           },
           {
             "setting": {

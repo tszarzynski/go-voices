@@ -2332,17 +2332,21 @@ def teardrop_split(presets):
     Honky-tonk a little flat, Piano 1 an octave down, through a slow
     rotary (Effect 1); no Moog carrying it. From C3 the harpsichord riff:
     Harpsichord and CoupleHarpsi a little sharp, panned apart, with Piano 1
-    far back for body, through a light chorus (Effect 2). A short, dark room."""
+    far back for body. All of it on worn vinyl (Lo-fi Noise: the disc's
+    crackle, a little hiss, the top rolled off), the right hand through
+    Effect 2, the left after the rotary (Effect 3). A short, dark room."""
     keys = base(presets, 77, (ROOM_1, 50, 40))
     fx(keys, "effect-1", VK_ROTARY)
-    fx(keys, "effect-2", CHORUS, {6: 30})
+    vinyl = {0: 1, 1: 1, 2: 10, 5: 15, 6: 0, 8: 60}
+    fx(keys, "effect-2", LO_FI_NOISE, vinyl)
+    fx(keys, "keyboard-effect", LO_FI_NOISE, vinyl)
     return made("teardrop-split", "Teardrop Split", keys, [
         play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, level=110, reverb_send=30),
         play(presets, "121.0.4", 0, C3 - 1, effect=EFFECT_1, level=85, fine_tune=-8, reverb_send=30),
         play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, octave=-1, level=60, reverb_send=20),
         play(presets, "121.0.7", C3, 127, effect=EFFECT_2, level=127, pan=40, reverb_send=35),
         play(presets, "87.73.10", C3, 127, effect=EFFECT_2, level=100, fine_tune=6, pan=88, reverb_send=35),
-        play(presets, "121.0.1", C3, 127, level=50, reverb_send=30)])
+        play(presets, "121.0.1", C3, 127, effect=EFFECT_2, level=50, reverb_send=30)])
 
 
 def dubstep_wobble(presets):
@@ -2350,12 +2354,15 @@ def dubstep_wobble(presets):
     On Sound's Dubstep Secrets, MusicRadar, Roland's own): a saw and a
     square a little apart, mono, through a low-pass (-24 dB), the cutoff
     low and little resonance, swept by a triangle synced in eighths from
-    full depth (Super Filter); no drive to flatten it. The sub apart, Sub
+    full depth (Super Filter), in sixteenths; a little drive after it
+    (Overdrive, Effect 3), dirt that follows the sweep, not so much it
+    flattens it. The sub apart, Sub
     Sonic, dry and mono, so the weight stays as the filter closes. The red
     pad held, the wobble faster, as the "talking" rate changes."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
-    fx(keys, "effect-1", SUPER_FILTER, {0: 0, 1: 1, 2: 55, 3: 30, 5: 1, 6: 0, 8: RATE("1/8"), 10: 120},
+    fx(keys, "effect-1", SUPER_FILTER, {0: 0, 1: 1, 2: 55, 3: 30, 5: 1, 6: 0, 8: RATE("1/16"), 10: 120},
        pad=[(3, 30)])
+    fx(keys, "keyboard-effect", OVERDRIVE, {0: 35, 5: 85})
     bass = dict(mono=0, legato=1, reverb_send=0)
     return made("dubstep-wobble", "Dubstep Wobble", keys, [
         play(presets, "87.66.83", effect=EFFECT_1, level=115, **bass),
