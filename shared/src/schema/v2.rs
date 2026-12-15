@@ -78,37 +78,40 @@ pub struct Preset {
     /// What the user called it.
     #[serde_as(as = "DefaultOnError")]
     pub name: String,
-    /// Its group in the list; none, the person's own (D-63). One a newer
-    /// build adds reads as the person's.
+    /// Whether it came with the app, and if so its kind and whether it's
+    /// a draft; none, the person's own (D-63). One a newer build writes
+    /// so that this one can't read reads as the person's.
     #[serde_as(as = "DefaultOnError")]
-    #[serde(skip_serializing_if = "Group::is_yours")]
-    pub group: Group,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub factory: Option<Factory>,
     /// What it plays.
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
 }
 
-/// Which of the presets' groups one is in (D-63).
+/// A preset that came with the app (D-63).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum Group {
-    /// The person's own: left out.
-    #[default]
-    Yours,
-    /// One of the app's sounds to play.
-    Sound,
-    /// One of the app's backing tracks.
-    Backing,
-    /// One of the app's demo songs.
-    Demo,
+#[serde(default)]
+pub struct Factory {
+    /// What it is.
+    pub kind: Kind,
+    /// Not published yet: only a build from source has drafts (invariant
+    /// 32, D-61). Left out when published.
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub draft: bool,
 }
 
-impl Group {
-    /// The person's own, left out of what's kept.
-    #[must_use]
-    pub fn is_yours(&self) -> bool {
-        *self == Self::Yours
-    }
+/// What a preset that came with the app is (D-63).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    /// A sound to play.
+    #[default]
+    Sound,
+    /// A backing track, for the Looper.
+    Backing,
+    /// A demo song, for the Looper.
+    Demo,
 }
 
 /// What plays: the parts, the keyboard's settings and the looper's song.
@@ -431,8 +434,8 @@ pub struct Classic {
     /// a build from source adds, never a release (invariant 32, D-61).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub published: String,
-    /// Its group in the list: every one has one (D-63).
-    pub group: Group,
+    /// What it is (D-63).
+    pub kind: Kind,
     /// What it plays.
     pub setup: Setup,
 }

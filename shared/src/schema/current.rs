@@ -16,10 +16,12 @@ use looper::clip::Note;
 
 use super::v2;
 use crate::{
-    app::PresetGroup,
     part::{Control, Edit, Scope, Unit},
     parts,
-    settings::{ClipSong, KitEdit, LayerEdit, PartSetup, Preset, Settings, Setup, Song, TrackSong},
+    settings::{
+        ClipSong, Factory, Kind, KitEdit, LayerEdit, PartSetup, Preset, Settings, Setup, Song,
+        TrackSong,
+    },
 };
 
 /// The settings in the newest format.
@@ -36,7 +38,7 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
             .map(|preset| v2::Preset {
                 id: preset.id,
                 name: preset.name.clone(),
-                group: group_to_v2(preset.group),
+                factory: preset.factory.map(factory_to_v2),
                 setup: setup_to_v2(&preset.setup),
             })
             .collect(),
@@ -64,7 +66,7 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             .map(|preset| Preset {
                 id: preset.id,
                 name: preset.name,
-                group: group_from_v2(preset.group),
+                factory: preset.factory.map(factory_from_v2),
                 setup: setup_from_v2(preset.setup),
             })
             .collect(),
@@ -540,23 +542,27 @@ fn song_from_v2(song: v2::Song) -> Song {
     }
 }
 
-/// A preset's group as format 2 keeps it.
-const fn group_to_v2(group: PresetGroup) -> v2::Group {
-    match group {
-        PresetGroup::Yours => v2::Group::Yours,
-        PresetGroup::Sounds => v2::Group::Sound,
-        PresetGroup::Backing => v2::Group::Backing,
-        PresetGroup::Demos => v2::Group::Demo,
+/// A preset that came with the app, as format 2 keeps it.
+const fn factory_to_v2(factory: Factory) -> v2::Factory {
+    v2::Factory {
+        kind: match factory.kind {
+            Kind::Sound => v2::Kind::Sound,
+            Kind::Backing => v2::Kind::Backing,
+            Kind::Demo => v2::Kind::Demo,
+        },
+        draft: factory.draft,
     }
 }
 
-/// A preset's group as format 2 kept it.
-pub(super) const fn group_from_v2(group: v2::Group) -> PresetGroup {
-    match group {
-        v2::Group::Yours => PresetGroup::Yours,
-        v2::Group::Sound => PresetGroup::Sounds,
-        v2::Group::Backing => PresetGroup::Backing,
-        v2::Group::Demo => PresetGroup::Demos,
+/// A preset that came with the app, as format 2 kept it.
+pub(super) const fn factory_from_v2(factory: v2::Factory) -> Factory {
+    Factory {
+        kind: match factory.kind {
+            v2::Kind::Sound => Kind::Sound,
+            v2::Kind::Backing => Kind::Backing,
+            v2::Kind::Demo => Kind::Demo,
+        },
+        draft: factory.draft,
     }
 }
 

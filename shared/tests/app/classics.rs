@@ -261,7 +261,7 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
     let mut shell = Shell::first_launch();
     assert_eq!(
         groups(&shell),
-        ["All Presets", "Yours", "Sound Presets"],
+        ["All Presets", "Yours", "Sound Presets", "Drafts"],
         "the Looper off"
     );
     shell.send(Event::SwitchLooper(true));
@@ -272,7 +272,8 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
             "Yours",
             "Sound Presets",
             "Backing Tracks",
-            "Demo Songs"
+            "Demo Songs",
+            "Drafts"
         ]
     );
 }
@@ -293,7 +294,7 @@ fn each_group_lists_its_own_in_the_order_added() {
     ] {
         let own: Vec<String> = presets
             .iter()
-            .filter(|preset| preset.group == group)
+            .filter(|preset| preset.group() == group)
             .map(|preset| preset.name.clone())
             .collect();
         assert_eq!(listed(&mut shell, Place::Group(group)), own, "{group:?}");
@@ -365,7 +366,7 @@ fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() 
             .iter()
             .find(|preset| preset.name == name)
             .unwrap()
-            .group
+            .group()
     };
     assert_eq!(group("Quieter Hoover"), PresetGroup::Yours);
     assert_eq!(group("My Hoover"), PresetGroup::Sounds);
@@ -410,4 +411,42 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
             .iter()
             .all(|preset| preset.heading.is_empty())
     );
+}
+
+#[test]
+fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    shell.send(Event::Open(Place::Group(PresetGroup::Drafts)));
+    let drafts = shell.view().presets.unwrap();
+    let names: Vec<&str> = drafts.iter().map(|preset| preset.name.as_str()).collect();
+    // A build from source has them: each the app's, not published.
+    assert!(names.contains(&"Good Life Stab A"));
+    assert!(names.contains(&"Backing: Trap, 140 bpm"));
+    assert!(!names.contains(&"Hoover"), "published");
+    assert!(drafts.iter().all(|preset| preset.draft));
+    // Marked in their kind's list too, the published not.
+    let sounds = {
+        shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
+        shell.view().presets.unwrap()
+    };
+    let marked = |name: &str| sounds.iter().find(|p| p.name == name).unwrap().draft;
+    assert!(marked("Good Life Stab A"));
+    assert!(!marked("Hoover"));
+    // Saved as new, a copy of a draft is the person's, no draft.
+    let stab = sounds
+        .iter()
+        .find(|p| p.name == "Good Life Stab A")
+        .unwrap()
+        .id;
+    shell.send(Event::RecallPreset(stab));
+    shell.send(Event::SavePreset {
+        name: "My Stab".into(),
+    });
+    let kept = Settings::from_json(&shell.saved.clone().unwrap().to_json()).unwrap();
+    let copy = kept.presets.iter().find(|p| p.name == "My Stab").unwrap();
+    assert_eq!(copy.factory, None, "mine: no kind, no draft");
+    let mine = listed(&mut shell, Place::Group(PresetGroup::Yours));
+    assert_eq!(mine, ["My Stab"]);
+    assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"My Stab".into()));
 }

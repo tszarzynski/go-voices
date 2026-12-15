@@ -937,7 +937,10 @@ expression: pretty
       }
     },
     {
-      "group": "sound",
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
       "id": 2,
       "name": "Big Fun Brutal Chord",
       "setup": {
@@ -2031,7 +2034,10 @@ expression: pretty
       }
     },
     {
-      "group": "sound",
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
       "id": 3,
       "name": "Good Life Bass",
       "setup": {
@@ -2633,7 +2639,10 @@ expression: pretty
       }
     },
     {
-      "group": "sound",
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
       "id": 4,
       "name": "Good Life Stab A",
       "setup": {
@@ -3727,7 +3736,10 @@ expression: pretty
       }
     },
     {
-      "group": "sound",
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
       "id": 5,
       "name": "Good Life Stab A2",
       "setup": {
@@ -4722,7 +4734,10 @@ expression: pretty
       }
     },
     {
-      "group": "sound",
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
       "id": 6,
       "name": "Good Life Own",
       "setup": {

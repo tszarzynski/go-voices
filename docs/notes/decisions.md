@@ -191,12 +191,17 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   app only, after UX research; the Mac Looper doesn't get it.
 - **D-63** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): one library, as before; each
-  preset keeps its group, an attribute of its own (`"group": "sound"`,
-  `"backing"`, `"demo"`; none, the person's). The app's own come marked in
-  `classics.json`, the song tool marking each song by the list it's made
-  from. The sidebar's own Presets section ("go with a", 15 Dec 2026, the
+  preset says plainly what it is ("all presets have clear attributes":
+  factory or mine, published or draft): one that came with the app is
+  marked `"factory": {"kind": "sound" | "backing" | "demo", "draft":
+  true}` (draft left out once published); none, the person's own. A copy
+  saved as new is theirs alone, no kind, no draft ("that's mine and mine
+  only"), and no link to where it came from. The app's own carry their
+  kind in `classics.json`, the song tool marking each song by the list
+  it's made from. The sidebar's own Presets section ("go with a", 15 Dec 2026, the
   groups as first built unclear): All Presets, Yours, Sound Presets,
-  Backing Tracks, Demo Songs, each with an icon; one with none left out,
+  Backing Tracks, Demo Songs, Drafts (each draft also in its kind's
+  list, with a Draft label), each with an icon; one with none left out,
   but Yours (so the Looper's stay hidden while it's off). All Presets
   lists them group by group, each under its name, as sounds are by
   category. Saved as new: Yours, and the list follows; saved over

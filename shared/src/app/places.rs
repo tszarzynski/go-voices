@@ -116,9 +116,8 @@ impl Place {
     }
 }
 
-/// Which of the presets' groups one is in: an attribute of its own,
-/// kept with it (D-63). The app's own come marked; the person's are
-/// theirs.
+/// A group of presets in the tree (D-63): the person's own, the app's
+/// by kind, or the app's drafts.
 #[derive(
     Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord,
 )]
@@ -133,11 +132,19 @@ pub enum PresetGroup {
     Backing,
     /// The app's demo songs, for the Looper.
     Demos,
+    /// The app's not published yet: only in a build from source.
+    Drafts,
 }
 
 impl PresetGroup {
     /// In the tree's order.
-    pub const ALL: [Self; 4] = [Self::Yours, Self::Sounds, Self::Backing, Self::Demos];
+    pub const ALL: [Self; 5] = [
+        Self::Yours,
+        Self::Sounds,
+        Self::Backing,
+        Self::Demos,
+        Self::Drafts,
+    ];
 }
 
 /// Where the settings kept are.

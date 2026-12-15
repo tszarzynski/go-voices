@@ -91,15 +91,22 @@ mod tests {
     }
 
     #[test]
-    fn every_one_comes_in_a_group_of_the_app_s() {
+    fn every_one_comes_marked_as_the_app_s_its_kind_and_whether_a_draft() {
+        use crate::settings::{Factory, Kind};
         for (id, classic) in schema::classics(CLASSICS, true) {
-            assert_ne!(classic.group, crate::app::PresetGroup::Yours, "{id}");
+            let Some(Factory { kind, draft }) = classic.factory else {
+                panic!("{id}: not marked as the app's");
+            };
             let song = !classic.setup.song.tracks.is_empty();
             assert_eq!(
                 song,
-                classic.group != crate::app::PresetGroup::Sounds,
+                kind != Kind::Sound,
                 "{id}: a song is a backing track or a demo, the rest sounds"
             );
+            let published = schema::classics(CLASSICS, false)
+                .iter()
+                .any(|(released, _)| *released == id);
+            assert_eq!(draft, !published, "{id}");
         }
     }
 

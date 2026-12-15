@@ -20,7 +20,7 @@ struct PlaceTree: View {
                     TreeRow(place: place, icon: place.place.icon) { open(place) }
                 }
                 // All of them, then each group: Yours, Sound Presets,
-                // Backing Tracks, Demo Songs.
+                // Backing Tracks, Demo Songs, Drafts (a build from source).
                 heading("Presets")
                 ForEach(view.presetGroups, id: \.place) { group in
                     TreeRow(place: group, icon: group.place.icon) { open(group) }
@@ -139,6 +139,7 @@ extension Place {
         case .group(.sounds): Symbol.soundPresets
         case .group(.backing): Symbol.backingTracks
         case .group(.demos): Symbol.demoSongs
+        case .group(.drafts): Symbol.drafts
         case .bank, .category, .tag, .like: nil
         }
     }

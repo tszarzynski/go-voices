@@ -107,7 +107,7 @@ pub fn view_model(model: &Model) -> ViewModel {
                 PresetGroup::ALL
                     .into_iter()
                     .map(|group| {
-                        let count = model.presets.iter().filter(|p| p.group == group).count();
+                        let count = model.presets.iter().filter(|p| p.in_group(group)).count();
                         (group, count)
                     })
                     .filter(|&(group, count)| count > 0 || group == PresetGroup::Yours)

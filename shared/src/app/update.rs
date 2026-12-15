@@ -633,7 +633,7 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
     model.presets_mut().push(Preset {
         id,
         name,
-        group: PresetGroup::Yours,
+        factory: None,
         setup,
     });
     // Listed where it went, if the list showed another group.

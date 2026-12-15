@@ -256,8 +256,9 @@ pub struct Preset {
     pub id: u32,
     /// What the user called it.
     pub name: String,
-    /// Its group in the list: the app's own come marked (D-63).
-    pub group: crate::app::PresetGroup,
+    /// Whether it came with the app, and as what; `None`, the person's
+    /// own, a copy saved as new included (D-63).
+    pub factory: Option<Factory>,
     /// What it plays.
     pub setup: Setup,
 }
@@ -339,6 +340,53 @@ pub(crate) fn setup(model: &Model) -> Setup {
 
 /// The clean slate New starts from, playing `sound` (with none,
 /// [`DEFAULT_SOUND`]'s).
+/// A preset that came with the app (D-63): attributes of its own, no
+/// link to the app's list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Factory {
+    /// What it is.
+    pub kind: Kind,
+    /// Not published yet (D-61): only a build from source has drafts.
+    pub draft: bool,
+}
+
+/// What a preset that came with the app is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    /// A sound to play.
+    Sound,
+    /// A backing track, for the Looper.
+    Backing,
+    /// A demo song, for the Looper.
+    Demo,
+}
+
+impl Preset {
+    /// The group it's listed under in All Presets: its kind's, or Yours.
+    #[must_use]
+    pub const fn group(&self) -> crate::app::PresetGroup {
+        use crate::app::PresetGroup;
+        match self.factory {
+            None => PresetGroup::Yours,
+            Some(Factory { kind, .. }) => match kind {
+                Kind::Sound => PresetGroup::Sounds,
+                Kind::Backing => PresetGroup::Backing,
+                Kind::Demo => PresetGroup::Demos,
+            },
+        }
+    }
+
+    /// Whether it's in `group`'s list: a draft in Drafts as well as its
+    /// kind's.
+    #[must_use]
+    pub fn in_group(&self, group: crate::app::PresetGroup) -> bool {
+        match group {
+            crate::app::PresetGroup::Drafts => self.factory.is_some_and(|factory| factory.draft),
+            group => self.group() == group,
+        }
+    }
+}
+
 pub(crate) fn clean(model: &Model, sound: Option<usize>) -> Setup {
     let mut setup = Setup::clean();
     if let Some(patch) = sound.and_then(|id| model.patch(id)) {

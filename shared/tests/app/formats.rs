@@ -332,7 +332,7 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
 }
 
 #[test]
-fn settings_1_2_0_kept_have_the_app_s_presets_among_the_sounds_once() {
+fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
     // 1.2.0 recorded the app's presets added by name: one still so named
     // is one of the app's sounds; the person's own, and one they renamed,
     // theirs (D-63).
@@ -347,14 +347,19 @@ fn settings_1_2_0_kept_have_the_app_s_presets_among_the_sounds_once() {
     }
     let shell = Shell::with_legacy_json(&older.to_string());
     let now = kept(&shell, schema::KEY);
-    let groups: Vec<(&str, Option<&str>)> = now["presets"]
+    let factory: Vec<(&str, &serde_json::Value)> = now["presets"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|preset| (preset["name"].as_str().unwrap(), preset["group"].as_str()))
+        .map(|preset| (preset["name"].as_str().unwrap(), &preset["factory"]))
         .collect();
+    let sound = serde_json::json!({"kind": "sound"});
     assert_eq!(
-        groups[..3],
-        [("Gig", None), ("Hoover", Some("sound")), ("Hoover 2", None)]
+        factory[..3],
+        [
+            ("Gig", &serde_json::Value::Null),
+            ("Hoover", &sound),
+            ("Hoover 2", &serde_json::Value::Null)
+        ]
     );
 }

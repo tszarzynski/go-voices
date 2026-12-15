@@ -103,6 +103,9 @@ struct PresetList: View {
                     .goKeys(.row, color: preset.current ? GoKeys.selectedText : GoKeys.text)
                     .fontWeight(preset.current ? .semibold : .regular)
                     .lineLimit(1)
+                if preset.draft {
+                    DraftMark()
+                }
                 if preset.edited {
                     EditedMark()
                 }

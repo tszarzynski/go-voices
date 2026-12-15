@@ -37,11 +37,12 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
         .enumerate()
         .map(|(i, preset)| {
             let current = loaded.is_some_and(|(id, _)| id == preset.id);
-            let first = i == 0 || listed[i - 1].group != preset.group;
+            let first = i == 0 || listed[i - 1].group() != preset.group();
             PresetView {
                 id: preset.id,
+                draft: preset.factory.is_some_and(|factory| factory.draft),
                 heading: if headed && first {
-                    group_label(preset.group).into()
+                    group_label(preset.group()).into()
                 } else {
                     String::new()
                 },
@@ -181,6 +182,7 @@ const fn group_label(group: PresetGroup) -> &'static str {
         PresetGroup::Sounds => "Sound Presets",
         PresetGroup::Backing => "Backing Tracks",
         PresetGroup::Demos => "Demo Songs",
+        PresetGroup::Drafts => "Drafts",
     }
 }
 
@@ -191,6 +193,7 @@ const fn group_scope(group: PresetGroup) -> &'static str {
         PresetGroup::Sounds => "sound presets",
         PresetGroup::Backing => "backing tracks",
         PresetGroup::Demos => "demo songs",
+        PresetGroup::Drafts => "drafts",
     }
 }
 

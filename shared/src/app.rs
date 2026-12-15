@@ -979,10 +979,10 @@ impl Model {
         let mut listed: Vec<&Preset> = self
             .presets
             .iter()
-            .filter(|preset| group.is_none_or(|group| preset.group == group))
+            .filter(|preset| group.is_none_or(|group| preset.in_group(group)))
             .filter(|preset| preset.name.to_lowercase().contains(&query))
             .collect();
-        listed.sort_by_key(|preset| preset.group);
+        listed.sort_by_key(|preset| preset.group());
         listed
     }
 

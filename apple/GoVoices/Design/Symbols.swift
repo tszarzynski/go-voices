@@ -29,6 +29,8 @@ enum Symbol {
     static let backingTracks = "repeat"
     /// The app's demo songs.
     static let demoSongs = "play.circle"
+    /// The app's presets not published yet.
+    static let drafts = "pencil.line"
     /// The keyboard's own controls, and its Effect 3.
     static let keyboardEffect = "dial.medium"
     /// The tempo.

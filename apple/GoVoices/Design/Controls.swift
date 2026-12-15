@@ -238,6 +238,14 @@ struct EditedMark: View {
     }
 }
 
+/// A preset that came with the app but isn't published yet: only a build
+/// from source has them. Dim, beside the name, as Edited.
+struct DraftMark: View {
+    var body: some View {
+        Text(caps: "Draft").goKeys(.label, color: GoKeys.dim)
+    }
+}
+
 /// A setting with choices, as one grid cell: its label, then joined
 /// buttons where they fit, or a menu, at the height of a knob's dial so the
 /// cells of a row line up.
