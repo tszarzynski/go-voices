@@ -234,7 +234,7 @@ Key { wave: 0, control: Fine }: Its pitch in cents, to tune it between notes. / 
 Key { wave: 0, control: RandomPitch }: Each hit a little off in pitch, at random: less mechanical repeats. / Roland: Tone Random Pitch Depth.
 Key { wave: 0, control: Pan }: Where it sits, left to right. / Roland: Tone Pan.
 Key { wave: 0, control: RandomPan }: Each hit placed somewhere else, at random. / Roland: Tone Random Pan Depth.
-Key { wave: 0, control: AlternatePan }: Hits swap sides, left then right; negative starts on the other side. / Roland: Tone Alternate Pan Depth.
+Key { wave: 0, control: AlternatePan }: Hits swap sides, left then right; L starts on the other side. / Roland: Tone Alternate Pan Depth.
 Key { wave: 0, control: MuteGroup }: Keys in the same choke group cut each other off: an open hi-hat stopped by the closed one. None plays over the others. / Roland: Mute Group.
 Key { wave: 0, control: AssignType }: Hit again while it rings: Multi lets both ring, Single stops the first. / Roland: Assign Type.
 Key { wave: 0, control: OneShot }: On: it plays to its end however short you hold the key. Off: it stops when you let go, after its release. / Roland: One Shot Mode.

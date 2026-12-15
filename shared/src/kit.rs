@@ -326,9 +326,7 @@ impl KeyControl {
             }
             Self::Pan => "Where it sits, left to right.",
             Self::RandomPan => "Each hit placed somewhere else, at random.",
-            Self::AlternatePan => {
-                "Hits swap sides, left then right; negative starts on the other side."
-            }
+            Self::AlternatePan => "Hits swap sides, left then right; L starts on the other side.",
             Self::MuteGroup => {
                 "Keys in the same choke group cut each other off: an open hi-hat stopped by the closed one. None plays over the others."
             }
