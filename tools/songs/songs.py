@@ -268,6 +268,7 @@ MIX = {
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
     "backing-drum-and-bass": (SOUND(2), SOUND(4), (HALL_1, 80, 45), {2: 46, 3: 84, 4: 64}),
     "backing-piano-house": ((0, COMPRESSOR, GLUE, 10), SOUND(4), (STAGE_2, 70, 45), {2: 46, 3: 84, 4: 64}),
+    "backing-downtempo": (SOUND(2), SOUND(4), (HALL_1, 80, 50), {2: 46, 3: 84, 4: 64}, {3: 50}),
 }
 
 
@@ -761,6 +762,39 @@ def backing_piano_house(presets):
          [EMPTY, clip(f"Bass: {names(changes)}", 4, bass), "same", "same", "same"],
          [EMPTY, EMPTY, clip(f"Piano: {names(changes)}", 4, chords(piano)), "same"],
          [EMPTY, EMPTY, EMPTY, clip(f"Strings: {names(changes)}", 4, chords(strings)), "same"]])
+
+
+def backing_downtempo(presets):
+    """Downtempo, 84, in the Air presets' sound (Moon Safari's): ours,
+    Fmaj7 Em7 Dm7 A7 · B♭maj7 Am7 Gm7 C7, a bar each, falling. A lazy
+    break on the Lo-fi Kit, the sixteenths swung a triplet's; Femme Bass,
+    round and roomy; Femme Rhodes holding the chords, Femme Strings swelling
+    under them in one scene; the MS-20 lead, flanged, on the keys."""
+    changes = ["Fmaj7", "Em7", "Dm7", "A7", "Bbmaj7", "Am7", "Gm7", "C7"]
+    groove = clip("Lazy break", 2, drums(
+        kick=(36, "x.......x.x..... x......x..x....."),
+        snare=(38, "....x.......x... ....x.......x..g"),
+        hat=(42, "o.g.o.gqo.g.o.gq o.g.o.gqo.g.o.g.")), swing=2)
+    intro = clip("Hats and rim", 2, drums(
+        rim=(37, "....g.......g... ....g.......g..."),
+        hat=(42, "o.g.o.gqo.g.o.gq o.g.o.gqo.g.o.g.")), swing=2)
+    figure = [[(0, "r", 6), (7, "5", 1), (8, "8", 4), (14, "approach", 2)],
+              [(0, "r", 8), (10, "5", 2), (12, "3", 2), (14, "approach", 2)]]
+    rhodes = clip(f"Rhodes: {names(changes)}", 8, comp(changes, [(0, 7), (10, 5)], 58), swing=2)
+    strings = clip(f"Strings: {names(changes)}", 8, comp(changes, [(0, 16)], 48, voicing=triad))
+    return backing(
+        "backing-downtempo", "Backing: Downtempo",
+        [part(presets, "lo-fi-kit", effect=NONE, reverb_send=15),
+         part(presets, "femme-bass", effect=NONE),
+         part(presets, "femme-rhodes", effect=NONE, level=60),
+         part(presets, "femme-strings", effect=NONE, level=45),
+         part(presets, "femme-ms-20-lead", keys=True)],
+        keyboard(presets, "femme-ms-20-lead", 84),
+        ["Intro", "Groove", "With Rhodes", "Full", "Break"],
+        [[intro, groove, groove, groove, intro],
+         [EMPTY, bass_clip("Falling", changes, figure, swing=2), "same", "same", "same"],
+         [EMPTY, EMPTY, rhodes, "same", "same"],
+         [EMPTY, EMPTY, EMPTY, strings, "same"]])
 
 
 def backing_modal_jazz(presets):
@@ -1535,7 +1569,7 @@ BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_
            backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock,
            backing_hard_bop, backing_coltrane_pedal, backing_poinciana, backing_brush_ballad,
            backing_jazz_boogaloo, backing_afro_cuban, backing_organ_soul_jazz, backing_bebop,
-           backing_drum_and_bass, backing_piano_house]
+           backing_drum_and_bass, backing_piano_house, backing_downtempo]
 
 
 SONGS = [good_life, gypsy_woman, ride, can_you_feel_it, *BACKING]
@@ -1601,7 +1635,7 @@ FILLS = {
     "backing-brush-ballad": ("brush", 0, SWING), "backing-jazz-boogaloo": ("rock", 0, 0),
     "backing-afro-cuban": ("latin", 0, 0), "backing-organ-soul-jazz": ("jazz", 0, SWING),
     "backing-bebop": ("jazz", 0, SWING), "backing-drum-and-bass": ("electronic", 0, 0),
-    "backing-piano-house": ("electronic", 2, 0),
+    "backing-piano-house": ("electronic", 2, 0), "backing-downtempo": ("hiphop", 2, 0),
 }
 
 PHRASE = 4  # bars
@@ -1736,6 +1770,7 @@ TONE = {
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: MONO, 2: CHOP},
     "backing-piano-house": {2: CHOP},
+    "backing-downtempo": {3: SWELL},
 }
 
 

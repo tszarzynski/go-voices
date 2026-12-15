@@ -1,6 +1,5 @@
 ---
 source: shared/tests/app/formats.rs
-assertion_line: 166
 expression: pretty
 ---
 {
@@ -57,7 +56,8 @@ expression: pretty
     "good-life-bass",
     "good-life-stab-a",
     "good-life-stab-a2",
-    "good-life-own"
+    "good-life-own",
+    "all-i-need-split"
   ],
   "channel": 1,
   "favourites": [
@@ -5866,6 +5866,927 @@ expression: pretty
               {
                 "setting": "octave",
                 "value": -1
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "factory": {
+        "draft": true,
+        "kind": "sound"
+      },
+      "id": 7,
+      "name": "All I Need Split",
+      "setup": {
+        "keyboard": [
+          {
+            "setting": "reverb-switch",
+            "value": 1
+          },
+          {
+            "setting": "chorus-switch",
+            "value": 1
+          },
+          {
+            "setting": "reverb-level",
+            "value": 24
+          },
+          {
+            "setting": "chorus-level",
+            "value": 127
+          },
+          {
+            "setting": "reverb-type",
+            "value": 5
+          },
+          {
+            "setting": "reverb-time",
+            "value": 64
+          },
+          {
+            "setting": "reverb-feedback",
+            "value": 40
+          },
+          {
+            "setting": "tempo",
+            "value": 120
+          },
+          {
+            "setting": "chorus-type",
+            "value": 1
+          },
+          {
+            "setting": "chorus-depth",
+            "value": 19
+          },
+          {
+            "setting": "chorus-rate",
+            "value": 3
+          },
+          {
+            "setting": "chorus-feedback",
+            "value": 8
+          },
+          {
+            "setting": {
+              "effect-type": {
+                "unit": "effect-1"
+              }
+            },
+            "value": 17
+          },
+          {
+            "setting": {
+              "effect-type": {
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-type": {
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 80
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 4,
+                "unit": "effect-1"
+              }
+            },
+            "value": 96
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 5,
+                "unit": "effect-1"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 6,
+                "unit": "effect-1"
+              }
+            },
+            "value": 15
+          },
+          {
+            "setting": {
+              "effect-setting": {
+                "slot": 7,
+                "unit": "effect-1"
+              }
+            },
+            "value": 127
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-reverb": {
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-chorus": {
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-source": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-target": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "effect-1"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "effect-2"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 0,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 1,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 2,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": {
+              "effect-control-amount": {
+                "control": 3,
+                "unit": "keyboard-effect"
+              }
+            },
+            "value": 0
+          },
+          {
+            "setting": "effect-chain",
+            "value": 7
+          },
+          {
+            "setting": "juno-depth",
+            "value": 127
+          },
+          {
+            "setting": "juno-pre-delay",
+            "value": 20
+          },
+          {
+            "setting": "juno-rate",
+            "value": 10
+          }
+        ],
+        "parts": [
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [],
+            "low": 48,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.64.49",
+            "values": [
+              {
+                "setting": "level",
+                "value": 100
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 2
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": -10
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 60
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [],
+            "low": 48,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.67.26",
+            "values": [
+              {
+                "setting": "level",
+                "value": 50
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 2
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": -15
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 20
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 25
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 80
+              },
+              {
+                "setting": "chorus-send",
+                "value": 100
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "high": 47,
+            "kit": [],
+            "layers": [],
+            "low": 0,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.66.68",
+            "values": [
+              {
+                "setting": "level",
+                "value": 100
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 0
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": -10
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": -20
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 10
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
               },
               {
                 "setting": "coarse-tune",
