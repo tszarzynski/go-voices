@@ -52,6 +52,7 @@ One ~20 s step per message; see CLAUDE.md.
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C) and the songs' mix; Gypsy Woman and Piano House's lighter swing;
+      Drum and Bass and Piano House as backing tracks (15 Dec);
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
       comping and Afro-Cuban's clave and vibes after their fixes; the 22
       backing tracks' mix (Rock heard: "sounds good"). The red pad held
@@ -129,8 +130,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): first
   cleanup done (D-62); presets in groups (D-63). The plan, agreed
-  14 Dec 2026: the songs made backing tracks where they fit (drafts
-  till then); the Air presets made into good work, gently ("i like the
+  14 Dec 2026: the songs made backing tracks where they fit (done 15 Dec:
+  Amen Roller and Piano House Groove; the four after records stay demo
+  songs); the Air presets made into good work, gently ("i like the
   vibe"): the best sounds kept and polished, a split to play and a
   downtempo backing track, none removed unheard; then the gaps; names
   in a final cleanup at the end. To work on:

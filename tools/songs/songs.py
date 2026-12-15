@@ -242,10 +242,8 @@ MIX = {
     # The songs: their own effects kept where they had some.
     "good-life-song": (None, DRUMS_GLUED, None, {2: 46, 3: 84}),
     "gypsy-woman-song": (None, None, None, {2: 46, 3: 80, 4: 88}),
-    "amen-roller": (None, DRUMS_GLUED, (HALL_1, 80, 45), {2: 46, 3: 84}),
     "ride-song": (SOUND(1, 50), DRUMS_GLUED, (HALL_1, 85, 45)),
     "can-you-feel-it-song": (SOUND(2, 50), DRUMS_GLUED, (HALL_1, 80, 45)),
-    "piano-house-groove": (SOUND(2), DRUMS_GLUED, (STAGE_2, 70, 45), {2: 46, 3: 84}),
     "backing-modal-jazz": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 44, 3: 82}),
     "backing-two-five-one": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
     "backing-bossa-nova": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 42, 3: 82}),
@@ -268,6 +266,8 @@ MIX = {
     "backing-jazz-boogaloo": (SOUND(2), SOUND(3), (ROOM_2, 60, 40), {2: 44, 3: 82}),
     "backing-afro-cuban": (SOUND(2), SOUND(3), (STAGE_1, 64, 40), {2: 44, 3: 82}),
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
+    "backing-drum-and-bass": (SOUND(2), SOUND(4), (HALL_1, 80, 45), {2: 46, 3: 84, 4: 64}),
+    "backing-piano-house": ((0, COMPRESSOR, GLUE, 10), SOUND(4), (STAGE_2, 70, 45), {2: 46, 3: 84, 4: 64}),
 }
 
 
@@ -422,76 +422,6 @@ def gypsy_woman(presets):
     }
 
 
-def amen_roller(presets):
-    """An original: a liquid drum and bass roller, 172 bpm, F minor.
-
-    Drums: the Amen break's well-known shape programmed on the Drum&Bs Kit
-    (Ethan Hein's and MusicRadar's step charts): kicks on 1 and 3 and a
-    double kick before the second snare, ghost snares on 8, 10 and 16, the
-    last bars' snare pushed to 15. Chords: Fm9–Dbmaj9–Eb6/9–Cm9, two bars
-    each, on a Rhodes (stabbed) over a string pad; a Reese bass on the
-    roots.
-    """
-    fm9 = [53, 56, 60, 63, 67]
-    dbmaj9 = [49, 53, 56, 60, 63]
-    eb69 = [51, 55, 58, 60, 65]
-    cm9 = [48, 51, 55, 58, 62]
-    progression = [fm9, dbmaj9, eb69, cm9]
-    roots = [41, 37, 39, 36]  # F2, Db2, Eb2, C2
-    keys = [(pair * 2, step, notes, length, velocity)
-            for pair, notes in enumerate(progression)
-            for step, length, velocity in [(0, 6, 95), (11, 3, 80), (22, 4, 85)]]
-    pad = [(pair * 2, 0, notes[1:], 32, 60) for pair, notes in enumerate(progression)]
-    bass = [(pair * 32 + step, [root + shift], length, velocity)
-            for pair, root in enumerate(roots)
-            for step, shift, length, velocity in
-            [(0, 0, 8, 110), (10, 0, 4, 100), (14, 12, 2, 90), (16, 0, 6, 105), (26, 0, 4, 100), (30, 7, 2, 90)]]
-    kick, snare, ghost, ride, cup, opened, crash = 36, 40, 38, 51, 53, 46, 49
-    amen = clip("Amen", 4, drums(
-        kick=(kick, "x.x.......xx.... x.x.......xx.... x.x.......x..... ..x.......x....."),
-        snare=(snare, "....X.......X... ....X.......X... ....X.........X. ....X.........X."),
-        ghost=(ghost, ".......g.g.....o .......g.g.....o .......g.g...... .g.....g.g......"),
-        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o...o.o."),
-        opened=(opened, "................ ................ ................ ..........o....."),
-        crash=(crash, "o............... ................ ................ ................"),
-    ))
-    roll = clip("Two-step", 2, drums(
-        kick=(kick, "x.........x..... x.........x....."),
-        snare=(snare, "....X.......X... ....X.......X..."),
-        ghost=(ghost, ".......g......g. .....g.g..g....g"),
-        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
-        cup=(cup, "..g...g...g...g. ..g...g...g...g."),
-    ))
-    intro = clip("Ride", 2, drums(
-        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
-        ghost=(ghost, ".......q.q.....q .......q.q.....q"),
-    ))
-    track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
-    return {
-        "id": "amen-roller",
-        "name": "Amen Roller",
-        "setup": {
-            "parts": [
-                part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
-                part(presets, "reese-bass", effect=NONE),
-                part(presets, "dreamy-rhodes", keys=True),
-                part(presets, "solina-strings", effect=NONE, level=50, attack=30),
-            ],
-            "keyboard": keyboard(presets, "dreamy-rhodes", 172),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Keys", "Drop", "Roll", "Breakdown"],
-                "tracks": [
-                    track([intro, intro, amen, roll]),
-                    track([EMPTY, EMPTY, clip("Reese", 8, bass), "same"]),
-                    track([EMPTY, clip("Rhodes", 8, chords(keys)), "same", "same", "same"]),
-                    track([clip("Pad", 8, chords(pad)), "same", "same", "same", "same"]),
-                ],
-            },
-        },
-    }
-
-
 def clip_ticks(name, bars, notes):
     """A clip from (step, [notes], length in ticks, velocity) hits."""
     end = bars * BAR
@@ -596,63 +526,6 @@ def can_you_feel_it(presets):
         },
     }
 
-
-def piano_house(presets):
-    """An original: a 90s piano house groove, 124 bpm, A minor.
-
-    Piano stabs in a two-bar riff over Am7–Dm7–G7–Cmaj7 (a bar each), an
-    organ bass on the offbeats jumping the octave, strings holding the
-    chords, a 909 with claps, open hats, a shaker and a tambourine.
-    """
-    progression = [[57, 60, 64, 67], [57, 60, 62, 65], [55, 59, 62, 65], [55, 59, 60, 64]]
-    roots = [33, 38, 31, 36]  # A1, D2, G1, C2
-    riff = [[(0, 2, 110), (3, 1, 95), (6, 2, 100), (10, 1, 95), (13, 2, 100)],
-            [(2, 1, 100), (6, 2, 105), (8, 1, 90), (11, 2, 100), (14, 2, 95)]]
-    piano = [(bar, step, notes, length, velocity)
-             for bar, notes in enumerate(progression) for step, length, velocity in riff[bar % 2]]
-    bass = [(bar * 16 + step, [root + shift], 2, velocity)
-            for bar, root in enumerate(roots)
-            for step, shift, velocity in [(2, 0, 105), (6, 12, 95), (10, 0, 105), (14, 12, 95)]]
-    strings = [(bar, 0, [n + 12 for n in notes[1:]], 16, 60) for bar, notes in enumerate(progression)]
-    kick, clap, closed, opened, tambourine, shaker = 36, 39, 42, 46, 54, 82
-    groove = dict(
-        kick=(kick, "x...x...x...x..."), clap=(clap, "....x.......x..."),
-        opened=(opened, "..o...o...o...o."), shaker=(shaker, "qgqgqgqgqgqgqgqg"),
-        tambourine=(tambourine, "....g.......g..."))
-    beat = clip("Beat", 1, drums(**groove), swing=2)
-    intro = clip("Kick and shaker", 1, drums(kick=groove["kick"], shaker=groove["shaker"]), swing=2)
-    lift = clip("No kick", 1, drums(clap=groove["clap"], shaker=groove["shaker"]), swing=2)
-    track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
-    return {
-        "id": "piano-house-groove",
-        "name": "Piano House Groove",
-        "setup": {
-            "parts": [
-                part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
-                part(presets, "house-organ-bass", effect=NONE),
-                part(presets, "house-piano", keys=True),
-                part(presets, "solina-strings", effect=NONE, level=50, attack=20),
-            ],
-            "keyboard": keyboard(presets, "house-piano", 124),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Bass", "Piano", "Full", "Breakdown", "Back in"],
-                "tracks": [
-                    track([intro, beat, beat, beat, lift, beat]),
-                    track([EMPTY, clip("Bass", 4, bass), "same", "same", EMPTY, "same"]),
-                    track([EMPTY, EMPTY, clip("Piano", 4, chords(piano)), "same", "same", "same"]),
-                    track([EMPTY, EMPTY, EMPTY, clip("Strings", 4, chords(strings)), "same", "same"]),
-                ],
-            },
-        },
-    }
-
-
-# Backing tracks -------------------------------------------------------------
-#
-# Drums and a bass line in every scene; chords, quiet, only in some: the
-# melody is left to whoever plays, on the keys part's solo sound. Each
-# section's chords are in its bass clip's name, so the Looper shows them.
 
 QUALITY = {  # third, fifth, sixth, seventh above the root
     "m7": (3, 7, 9, 10), "7": (4, 7, 9, 10), "maj7": (4, 7, 9, 11),
@@ -786,6 +659,108 @@ def bass_clip(label, changes, figures, **swing):
 
 
 SWING = 4  # a swung eighth's delay: the offbeat on a triplet's third (16 of 24 ticks); 8 was dotted, "a bit off"
+
+
+def backing_drum_and_bass(presets):
+    """Liquid drum and bass, 172, F minor (once the song Amen Roller, ours).
+
+    Drums: the Amen break's well-known shape programmed on the Drum&Bs Kit
+    (Ethan Hein's and MusicRadar's step charts): kicks on 1 and 3 and a
+    double kick before the second snare, ghost snares on 8, 10 and 16, the
+    last bars' snare pushed to 15. Chords: Fm9–Dbmaj9–Eb6/9–Cm9, two bars
+    each, on a Rhodes (stabbed, quiet, in two scenes) over a string pad; a
+    Reese bass on the roots; Model Lead on the keys.
+    """
+    fm9 = [53, 56, 60, 63, 67]
+    dbmaj9 = [49, 53, 56, 60, 63]
+    eb69 = [51, 55, 58, 60, 65]
+    cm9 = [48, 51, 55, 58, 62]
+    progression = [fm9, dbmaj9, eb69, cm9]
+    roots = [41, 37, 39, 36]  # F2, Db2, Eb2, C2
+    keys = [(pair * 2, step, notes, length, velocity)
+            for pair, notes in enumerate(progression)
+            for step, length, velocity in [(0, 6, 70), (11, 3, 58), (22, 4, 62)]]
+    pad = [(pair * 2, 0, notes[1:], 32, 55) for pair, notes in enumerate(progression)]
+    bass = [(pair * 32 + step, [root + shift], length, velocity)
+            for pair, root in enumerate(roots)
+            for step, shift, length, velocity in
+            [(0, 0, 8, 110), (10, 0, 4, 100), (14, 12, 2, 90), (16, 0, 6, 105), (26, 0, 4, 100), (30, 7, 2, 90)]]
+    kick, snare, ghost, ride, cup, opened, crash = 36, 40, 38, 51, 53, 46, 49
+    amen = clip("Amen", 4, drums(
+        kick=(kick, "x.x.......xx.... x.x.......xx.... x.x.......x..... ..x.......x....."),
+        snare=(snare, "....X.......X... ....X.......X... ....X.........X. ....X.........X."),
+        ghost=(ghost, ".......g.g.....o .......g.g.....o .......g.g...... .g.....g.g......"),
+        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o...o.o."),
+        opened=(opened, "................ ................ ................ ..........o....."),
+        crash=(crash, "o............... ................ ................ ................"),
+    ))
+    roll = clip("Two-step", 2, drums(
+        kick=(kick, "x.........x..... x.........x....."),
+        snare=(snare, "....X.......X... ....X.......X..."),
+        ghost=(ghost, ".......g......g. .....g.g..g....g"),
+        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
+        cup=(cup, "..g...g...g...g. ..g...g...g...g."),
+    ))
+    intro = clip("Ride", 2, drums(
+        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
+        ghost=(ghost, ".......q.q.....q .......q.q.....q"),
+    ))
+    changes = "Fm9 D♭maj9 E♭6/9 Cm9"
+    return backing(
+        "backing-drum-and-bass", "Backing: Drum and Bass",
+        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
+         part(presets, "reese-bass", effect=NONE),
+         part(presets, "dreamy-rhodes", effect=NONE, level=60),
+         part(presets, "solina-strings", effect=NONE, level=45, attack=30),
+         part(presets, "model-lead", keys=True)],
+        keyboard(presets, "model-lead", 172),
+        ["Intro", "Groove", "With Rhodes", "Roll", "Break"],
+        [[intro, amen, amen, roll, intro],
+         [EMPTY, clip(f"Reese: {changes}", 8, bass), "same", "same", "same"],
+         [EMPTY, EMPTY, clip(f"Rhodes: {changes}", 8, chords(keys)), "same"],
+         [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same", "same"]])
+
+
+def backing_piano_house(presets):
+    """90s piano house, 124, A minor (once the song Piano House Groove, ours).
+
+    Piano stabs, quiet, in two scenes, in a two-bar riff over Am7–Dm7–G7–Cmaj7 (a bar each), an
+    organ bass on the offbeats jumping the octave, strings holding the
+    chords, a 909 with claps, open hats, a shaker and a tambourine; House
+    Piano on the keys, to play the riff over it.
+    """
+    progression = [[57, 60, 64, 67], [57, 60, 62, 65], [55, 59, 62, 65], [55, 59, 60, 64]]
+    roots = [33, 38, 31, 36]  # A1, D2, G1, C2
+    riff = [[(0, 2, 80), (3, 1, 68), (6, 2, 72), (10, 1, 68), (13, 2, 72)],
+            [(2, 1, 72), (6, 2, 76), (8, 1, 64), (11, 2, 72), (14, 2, 68)]]
+    piano = [(bar, step, notes, length, velocity)
+             for bar, notes in enumerate(progression) for step, length, velocity in riff[bar % 2]]
+    bass = [(bar * 16 + step, [root + shift], 2, velocity)
+            for bar, root in enumerate(roots)
+            for step, shift, velocity in [(2, 0, 105), (6, 12, 95), (10, 0, 105), (14, 12, 95)]]
+    strings = [(bar, 0, [n + 12 for n in notes[1:]], 16, 55) for bar, notes in enumerate(progression)]
+    kick, clap, closed, opened, tambourine, shaker = 36, 39, 42, 46, 54, 82
+    groove = dict(
+        kick=(kick, "x...x...x...x..."), clap=(clap, "....x.......x..."),
+        opened=(opened, "..o...o...o...o."), shaker=(shaker, "qgqgqgqgqgqgqgqg"),
+        tambourine=(tambourine, "....g.......g..."))
+    beat = clip("Beat", 1, drums(**groove), swing=2)
+    intro = clip("Kick and shaker", 1, drums(kick=groove["kick"], shaker=groove["shaker"]), swing=2)
+    lift = clip("No kick", 1, drums(clap=groove["clap"], shaker=groove["shaker"]), swing=2)
+    changes = ["Am7", "Dm7", "G7", "Cmaj7"]
+    return backing(
+        "backing-piano-house", "Backing: Piano House",
+        [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
+         part(presets, "house-organ-bass", effect=NONE),
+         part(presets, "house-piano", effect=NONE, level=60),
+         part(presets, "solina-strings", effect=NONE, level=45, attack=20),
+         part(presets, "house-piano", keys=True)],
+        keyboard(presets, "house-piano", 124),
+        ["Intro", "Groove", "With piano", "Full", "Break"],
+        [[intro, beat, beat, beat, lift],
+         [EMPTY, clip(f"Bass: {names(changes)}", 4, bass), "same", "same", "same"],
+         [EMPTY, EMPTY, clip(f"Piano: {names(changes)}", 4, chords(piano)), "same"],
+         [EMPTY, EMPTY, EMPTY, clip(f"Strings: {names(changes)}", 4, chords(strings)), "same"]])
 
 
 def backing_modal_jazz(presets):
@@ -1559,10 +1534,11 @@ BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_
            backing_boom_bap, backing_trap, backing_funk, backing_disco_funk,
            backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock,
            backing_hard_bop, backing_coltrane_pedal, backing_poinciana, backing_brush_ballad,
-           backing_jazz_boogaloo, backing_afro_cuban, backing_organ_soul_jazz, backing_bebop]
+           backing_jazz_boogaloo, backing_afro_cuban, backing_organ_soul_jazz, backing_bebop,
+           backing_drum_and_bass, backing_piano_house]
 
 
-SONGS = [good_life, gypsy_woman, amen_roller, ride, can_you_feel_it, piano_house, *BACKING]
+SONGS = [good_life, gypsy_woman, ride, can_you_feel_it, *BACKING]
 
 
 # Fills and phrases ---------------------------------------------------------
@@ -1624,7 +1600,8 @@ FILLS = {
     "backing-coltrane-pedal": ("triplet", 0, 0), "backing-poinciana": ("latin", 0, 0),
     "backing-brush-ballad": ("brush", 0, SWING), "backing-jazz-boogaloo": ("rock", 0, 0),
     "backing-afro-cuban": ("latin", 0, 0), "backing-organ-soul-jazz": ("jazz", 0, SWING),
-    "backing-bebop": ("jazz", 0, SWING),
+    "backing-bebop": ("jazz", 0, SWING), "backing-drum-and-bass": ("electronic", 0, 0),
+    "backing-piano-house": ("electronic", 2, 0),
 }
 
 PHRASE = 4  # bars
@@ -1757,6 +1734,8 @@ TONE = {
     "backing-reggae": {2: CHOP},
     "backing-boom-bap": {2: dict(release=10)},
     "backing-neo-soul": {2: dict(release=10)},
+    "backing-drum-and-bass": {1: MONO, 2: CHOP},
+    "backing-piano-house": {2: CHOP},
 }
 
 
