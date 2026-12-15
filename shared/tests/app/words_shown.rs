@@ -38,6 +38,18 @@ fn samples((low, high): (i16, i16), text: &impl Fn(i16) -> String) -> Vec<i16> {
     values
 }
 
+/// A menu's or switch's choices, `value=name` in the order offered, on
+/// their own line; nothing for a knob.
+fn choices(out: &mut String, choices: shared::codec::Choices) {
+    if !choices.is_empty() {
+        let each: Vec<String> = choices
+            .iter()
+            .map(|(value, name)| format!("{value}={name}"))
+            .collect();
+        writeln!(out, "  choices: {}", each.join(" · ")).unwrap();
+    }
+}
+
 /// `value=text` for each sample, on one line.
 fn texts(range: (i16, i16), text: impl Fn(i16) -> String) -> String {
     samples(range, &text)
@@ -99,6 +111,7 @@ fn every_setting_s_words_as_snapshotted() {
             texts(range, |value| control.text(value))
         )
         .unwrap();
+        choices(&mut out, control.choices());
         let short = texts(range, |value| control.short_text(value));
         if short != texts(range, |value| control.text(value)) {
             writeln!(out, "  short: {short}").unwrap();
@@ -124,6 +137,7 @@ fn every_setting_s_words_as_snapshotted() {
             texts(range, |value| control.text(value))
         )
         .unwrap();
+        choices(&mut out, control.choices());
     }
 
     writeln!(out, "\n# Effect settings, by type").unwrap();

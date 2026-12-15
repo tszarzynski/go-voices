@@ -535,3 +535,31 @@ fn a_layer_made_to_follow_leaves_the_pad_s_route_as_it_is() {
         shell.sent
     );
 }
+
+#[test]
+fn a_free_route_s_target_turned_off_still_keeps_cc_1() {
+    // Route 2 off (source 0), with a target of its own: turned off, that's
+    // still a change on the route, so its CC 1 stays.
+    let mut shell = editing_piano();
+    show_red_pad(&mut shell);
+    shell.receive(sound_replies_routed(
+        1,
+        [99, 0, 100, 101],
+        |_, _| {},
+        |common| common[0x35] = 3,
+    ));
+    shell.sent.clear();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::ModTarget1,
+        value: 0,
+    });
+    assert!(
+        sent_contains(
+            &shell,
+            &written(&[((layer::COMMON, 0x34), 1), ((layer::COMMON, 0x35), 0)])
+        ),
+        "{:02X?}",
+        shell.sent
+    );
+    assert!(shell.view().editor.unwrap().edited);
+}

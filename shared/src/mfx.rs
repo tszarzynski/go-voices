@@ -2061,6 +2061,20 @@ const fn pre_delay_tenths(value: i16) -> i16 {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_rate_in_hz_turns_its_note_switch_off_and_keeps_the_note() {
+        // A rate at slot 8: its switch at 7 (0 Hz, 1 a note), its note at 9.
+        use super::*;
+        let rate = param(words::RATE, 8, Scale::Rate, 10);
+        let mut parameters = [0; PARAMETERS];
+        parameters[7] = 1;
+        parameters[9] = 5;
+        rate.write(10, &mut parameters);
+        assert_eq!(parameters[7..=9], [0, 10, 5]);
+        rate.write(LAST_HZ + 1 + 3, &mut parameters);
+        assert_eq!(parameters[7..=9], [1, RATE_WHILE_NOTE, 3]);
+    }
+
+    #[test]
     fn each_type_has_its_own_roland_number_which_settings_keep() {
         let mut numbers: alloc::vec::Vec<u8> =
             super::TYPES.iter().map(|kind| kind.number).collect();

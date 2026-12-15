@@ -73,6 +73,10 @@ pub struct Shell {
     pub checks: Checks,
     /// How many times the core asked to redraw.
     pub renders: usize,
+    /// Bluetooth scans asked of the shell, and times it opened the
+    /// system's Bluetooth settings instead.
+    pub scans: usize,
+    pub bluetooth_settings: usize,
     /// Now, on the clock of the stamps: the answer to `AskNow`.
     pub now_us: u64,
     /// How many times the core asked what time it is.
@@ -115,6 +119,8 @@ impl Shell {
             undone: 0,
             timed: Vec::new(),
             renders: 0,
+            scans: 0,
+            bluetooth_settings: 0,
             keyboard: crate::sim::Keyboard::default(),
             checks: Checks::EachStep,
         };
@@ -398,9 +404,9 @@ impl Shell {
                 }
                 Effect::DisconnectMidi(_)
                 | Effect::ForgetDevice(_)
-                | Effect::ScanBluetooth(_)
-                | Effect::StopBluetoothScan(_)
-                | Effect::OpenBluetoothSettings(_) => {}
+                | Effect::StopBluetoothScan(_) => {}
+                Effect::ScanBluetooth(_) => self.scans += 1,
+                Effect::OpenBluetoothSettings(_) => self.bluetooth_settings += 1,
             }
         }
         for (_, bytes) in &sent {

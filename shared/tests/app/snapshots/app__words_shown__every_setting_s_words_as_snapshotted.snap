@@ -416,11 +416,13 @@ Transpose "Transpose" -24..24: -24=−24 · -23=−23 · -21=−21 · -18=−18 
 
 # Layer settings
 Switch "On" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 Level "Level" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Pan "Position" 0..127: 0=L64 · 1=L63 · 7=L57 · 15=L49 · 23=L41 · 31=L33 · 39=L25 · 47=L17 · 55=L9 · 63=L1 · 64=C · 65=R1 · 71=R7 · 79=R15 · 87=R23 · 95=R31 · 103=R39 · 111=R47 · 119=R55 · 126=R62 · 127=R63
 Coarse "Coarse" -48..48: -48=−48 · -47=−47 · -42=−42 · -36=−36 · -30=−30 · -24=−24 · -18=−18 · -12=−12 · -6=−6 · -1=−1 · 0=0 · 1=+1 · 6=+6 · 12=+12 · 18=+18 · 24=+24 · 30=+30 · 36=+36 · 42=+42 · 47=+47 · 48=+48
 Fine "Fine" -50..50: -50=−50 · -49=−49 · -44=−44 · -38=−38 · -32=−32 · -25=−25 · -19=−19 · -13=−13 · -7=−7 · -1=−1 · 0=0 · 1=+1 · 6=+6 · 12=+12 · 18=+18 · 25=+25 · 31=+31 · 37=+37 · 43=+43 · 49=+49 · 50=+50
 FilterType "Type" 0..6: 0=Off · 1=Low pass · 2=Band pass · 3=High pass · 4=Peaking · 5=Low pass 2 · 6=Low pass 3
+  choices: 0=Off · 1=Low pass · 2=Band pass · 3=High pass · 4=Peaking · 5=Low pass 2 · 6=Low pass 3
 Cutoff "Cutoff" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Resonance "Resonance" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 FilterDepth "Depth" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
@@ -436,6 +438,7 @@ PitchDepth "Depth" -12..12: -12=−12 · -11=−11 · -10=−10 · -9=−9 · -8
 PitchAttack "Attack" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 PitchDecay "Decay" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo1Wave "Wave" 0..12: 0=Sine · 1=Triangle · 2=Saw up · 3=Saw down · 4=Square · 5=Random · 6=Bend up · 7=Bend down · 8=Trapezoid · 9=Sample & hold · 10=Chaos · 11=Varied sine · 12=Step
+  choices: 0=Sine · 1=Triangle · 2=Saw up · 3=Saw down · 4=Square · 5=Random · 6=Bend up · 7=Bend down · 8=Trapezoid · 9=Sample & hold · 10=Chaos · 11=Varied sine · 12=Step
 Lfo1Rate "Rate" 0..149: 0=0 · 1=1 · 9=9 · 18=18 · 27=27 · 37=37 · 46=46 · 55=55 · 65=65 · 74=74 · 83=83 · 93=93 · 102=102 · 111=111 · 121=121 · 127=127 · 128=1/64T · 129=1/64 · 130=1/32T · 131=1/32 · 132=1/16T · 133=1/32. · 134=1/16 · 135=1/8T · 136=1/16. · 137=1/8 · 138=1/4T · 139=1/8. · 140=1/4 · 141=1/2T · 142=1/4. · 143=1/2 · 144=1/1T · 145=1/2. · 146=1/1 · 147=2/1T · 148=1/1. · 149=2/1
 Lfo1Delay "Delay" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo1Pitch "Pitch" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
@@ -443,6 +446,7 @@ Lfo1Filter "Filter" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 ·
 Lfo1Amp "Amp" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 Lfo1Pan "Pan" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 Lfo2Wave "Wave" 0..12: 0=Sine · 1=Triangle · 2=Saw up · 3=Saw down · 4=Square · 5=Random · 6=Bend up · 7=Bend down · 8=Trapezoid · 9=Sample & hold · 10=Chaos · 11=Varied sine · 12=Step
+  choices: 0=Sine · 1=Triangle · 2=Saw up · 3=Saw down · 4=Square · 5=Random · 6=Bend up · 7=Bend down · 8=Trapezoid · 9=Sample & hold · 10=Chaos · 11=Varied sine · 12=Step
 Lfo2Rate "Rate" 0..149: 0=0 · 1=1 · 9=9 · 18=18 · 27=27 · 37=37 · 46=46 · 55=55 · 65=65 · 74=74 · 83=83 · 93=93 · 102=102 · 111=111 · 121=121 · 127=127 · 128=1/64T · 129=1/64 · 130=1/32T · 131=1/32 · 132=1/16T · 133=1/32. · 134=1/16 · 135=1/8T · 136=1/16. · 137=1/8 · 138=1/4T · 139=1/8. · 140=1/4 · 141=1/2T · 142=1/4. · 143=1/2 · 144=1/1T · 145=1/2. · 146=1/1 · 147=2/1T · 148=1/1. · 149=2/1
 Lfo2Delay "Delay" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo2Pitch "Pitch" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
@@ -462,27 +466,36 @@ CutoffVelocity "Velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=�
 ResonanceVelocity "Reso velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 AmpVelocity "Velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 FollowsModulation "Modulation" 0..1: 0=Ignores · 1=Follows
+  choices: 0=Ignores · 1=Follows
 ModTarget1 "Target 1" 0..33: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato (LFO 1) · 10=LFO 2 pitch · 11=Wah (LFO 1) · 12=LFO 2 filter · 13=Tremolo (LFO 1) · 14=LFO 2 amp · 15=Auto-pan (LFO 1) · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
+  choices: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 9=Vibrato (LFO 1) · 11=Wah (LFO 1) · 13=Tremolo (LFO 1) · 17=LFO 1 rate · 7=Chorus · 8=Reverb
   short: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato · 10=LFO 2 pitch · 11=Wah · 12=LFO 2 filter · 13=Tremolo · 14=LFO 2 amp · 15=Auto-pan · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
 ModAmount1 "Amount 1" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 ModTarget2 "Target 2" 0..33: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato (LFO 1) · 10=LFO 2 pitch · 11=Wah (LFO 1) · 12=LFO 2 filter · 13=Tremolo (LFO 1) · 14=LFO 2 amp · 15=Auto-pan (LFO 1) · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
+  choices: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 9=Vibrato (LFO 1) · 11=Wah (LFO 1) · 13=Tremolo (LFO 1) · 17=LFO 1 rate · 7=Chorus · 8=Reverb
   short: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato · 10=LFO 2 pitch · 11=Wah · 12=LFO 2 filter · 13=Tremolo · 14=LFO 2 amp · 15=Auto-pan · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
 ModAmount2 "Amount 2" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 ModTarget3 "Target 3" 0..33: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato (LFO 1) · 10=LFO 2 pitch · 11=Wah (LFO 1) · 12=LFO 2 filter · 13=Tremolo (LFO 1) · 14=LFO 2 amp · 15=Auto-pan (LFO 1) · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
+  choices: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 9=Vibrato (LFO 1) · 11=Wah (LFO 1) · 13=Tremolo (LFO 1) · 17=LFO 1 rate · 7=Chorus · 8=Reverb
   short: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato · 10=LFO 2 pitch · 11=Wah · 12=LFO 2 filter · 13=Tremolo · 14=LFO 2 amp · 15=Auto-pan · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
 ModAmount3 "Amount 3" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 ModTarget4 "Target 4" 0..33: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato (LFO 1) · 10=LFO 2 pitch · 11=Wah (LFO 1) · 12=LFO 2 filter · 13=Tremolo (LFO 1) · 14=LFO 2 amp · 15=Auto-pan (LFO 1) · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
+  choices: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 9=Vibrato (LFO 1) · 11=Wah (LFO 1) · 13=Tremolo (LFO 1) · 17=LFO 1 rate · 7=Chorus · 8=Reverb
   short: 0=Off · 1=Pitch · 2=Cutoff · 3=Resonance · 4=Level · 5=Pan · 6=Dry level · 7=Chorus · 8=Reverb · 9=Vibrato · 10=LFO 2 pitch · 11=Wah · 12=LFO 2 filter · 13=Tremolo · 14=LFO 2 amp · 15=Auto-pan · 16=LFO 2 pan · 17=LFO 1 rate · 18=LFO 2 rate · 19=Pitch attack · 20=Pitch decay · 21=Pitch release · 22=Filter attack · 23=Filter decay · 24=Filter release · 25=Amp attack · 26=Amp decay · 27=Amp release · 28=Layer switch · 29=FXM · 30=Not on GO:KEYS · 31=Not on GO:KEYS · 32=Not on GO:KEYS · 33=Not on GO:KEYS
 ModAmount4 "Amount 4" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 RandomPitch "Random" 0..30: 0=Off · 1=±1¢ · 2=±2¢ · 3=±3¢ · 4=±4¢ · 5=±5¢ · 6=±6¢ · 7=±7¢ · 8=±8¢ · 9=±9¢ · 10=±10¢ · 11=±20¢ · 12=±30¢ · 13=±40¢ · 14=±50¢ · 15=±60¢ · 16=±70¢ · 17=±80¢ · 18=±90¢ · 19=±100¢ · 20=±200¢ · 21=±300¢ · 22=±400¢ · 23=±500¢ · 24=±600¢ · 25=±700¢ · 26=±800¢ · 27=±900¢ · 28=±1000¢ · 29=±1100¢ · 30=±1200¢
 FxmSwitch "FXM" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 FxmColor "Colour" 0..3: 0=1 · 1=2 · 2=3 · 3=4
 FxmDepth "Depth" 0..16: 0=0 · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7 · 8=8 · 9=9 · 10=10 · 11=11 · 12=12 · 13=13 · 14=14 · 15=15 · 16=16
 Lfo1FadeMode "Fade" 0..3: 0=In on note · 1=Out on note · 2=In on release · 3=Out on release
+  choices: 0=In on note · 1=Out on note · 2=In on release · 3=Out on release
 Lfo1FadeTime "Fade time" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo2FadeMode "Fade" 0..3: 0=In on note · 1=Out on note · 2=In on release · 3=Out on release
+  choices: 0=In on note · 1=Out on note · 2=In on release · 3=Out on release
 Lfo2FadeTime "Fade time" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 StepType "Step type" 0..1: 0=Jumps · 1=Slopes
+  choices: 0=Jumps · 1=Slopes
 Step1 "1" -36..36: -36=−36 · -35=−35 · -32=−32 · -27=−27 · -23=−23 · -18=−18 · -14=−14 · -9=−9 · -5=−5 · -1=−1 · 0=0 · 1=+1 · 4=+4 · 9=+9 · 13=+13 · 18=+18 · 22=+22 · 27=+27 · 31=+31 · 35=+35 · 36=+36
 Step2 "2" -36..36: -36=−36 · -35=−35 · -32=−32 · -27=−27 · -23=−23 · -18=−18 · -14=−14 · -9=−9 · -5=−5 · -1=−1 · 0=0 · 1=+1 · 4=+4 · 9=+9 · 13=+13 · 18=+18 · 22=+22 · 27=+27 · 31=+31 · 35=+35 · 36=+36
 Step3 "3" -36..36: -36=−36 · -35=−35 · -32=−32 · -27=−27 · -23=−23 · -18=−18 · -14=−14 · -9=−9 · -5=−5 · -1=−1 · 0=0 · 1=+1 · 4=+4 · 9=+9 · 13=+13 · 18=+18 · 22=+22 · 27=+27 · 31=+31 · 35=+35 · 36=+36
@@ -501,13 +514,19 @@ Step15 "15" -36..36: -36=−36 · -35=−35 · -32=−32 · -27=−27 · -23=−
 Step16 "16" -36..36: -36=−36 · -35=−35 · -32=−32 · -27=−27 · -23=−23 · -18=−18 · -14=−14 · -9=−9 · -5=−5 · -1=−1 · 0=0 · 1=+1 · 4=+4 · 9=+9 · 13=+13 · 18=+18 · 22=+22 · 27=+27 · 31=+31 · 35=+35 · 36=+36
 AnalogFeel "Analog feel" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Structure12 "1 & 2" 0..9: 0=1 Separate · 1=2 Stacked filters · 2=3 Mixed, boosted · 3=4 Boosted, 2 filters · 4=5 Ring, 2 filters · 5=6 Ring + dry, stacked · 6=7 Filter, then ring · 7=8 Ring + dry, filtered · 8=9 Filters, then ring · 9=10 Filters, ring + dry
+  choices: 0=1 Separate · 1=2 Stacked filters · 2=3 Mixed, boosted · 3=4 Boosted, 2 filters · 4=5 Ring, 2 filters · 5=6 Ring + dry, stacked · 6=7 Filter, then ring · 7=8 Ring + dry, filtered · 8=9 Filters, then ring · 9=10 Filters, ring + dry
   short: 0=Separate · 1=Stacked filters · 2=Mixed, boosted · 3=Boosted, 2 filters · 4=Ring, 2 filters · 5=Ring + dry, stacked · 6=Filter, then ring · 7=Ring + dry, filtered · 8=Filters, then ring · 9=Filters, ring + dry
 Booster12 "Boost 1 & 2" 0..3: 0=0 dB · 1=+6 dB · 2=+12 dB · 3=+18 dB
+  choices: 0=0 dB · 1=+6 dB · 2=+12 dB · 3=+18 dB
 Structure34 "3 & 4" 0..9: 0=1 Separate · 1=2 Stacked filters · 2=3 Mixed, boosted · 3=4 Boosted, 2 filters · 4=5 Ring, 2 filters · 5=6 Ring + dry, stacked · 6=7 Filter, then ring · 7=8 Ring + dry, filtered · 8=9 Filters, then ring · 9=10 Filters, ring + dry
+  choices: 0=1 Separate · 1=2 Stacked filters · 2=3 Mixed, boosted · 3=4 Boosted, 2 filters · 4=5 Ring, 2 filters · 5=6 Ring + dry, stacked · 6=7 Filter, then ring · 7=8 Ring + dry, filtered · 8=9 Filters, then ring · 9=10 Filters, ring + dry
   short: 0=Separate · 1=Stacked filters · 2=Mixed, boosted · 3=Boosted, 2 filters · 4=Ring, 2 filters · 5=Ring + dry, stacked · 6=Filter, then ring · 7=Ring + dry, filtered · 8=Filters, then ring · 9=Filters, ring + dry
 Booster34 "Boost 3 & 4" 0..3: 0=0 dB · 1=+6 dB · 2=+12 dB · 3=+18 dB
+  choices: 0=0 dB · 1=+6 dB · 2=+12 dB · 3=+18 dB
 VelocityControl "Velocity layers" 0..3: 0=Off · 1=On · 2=Random · 3=Cycle
+  choices: 0=Off · 1=On · 2=Random · 3=Cycle
 StretchTune "Stretch tuning" 0..3: 0=Off · 1=1 · 2=2 · 3=3
+  choices: 0=Off · 1=1 · 2=2 · 3=3
 PitchTime3 "Decay 2" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 PitchLevel2 "Break" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 FilterTime3 "Decay 2" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
@@ -519,11 +538,17 @@ AmpTime3 "Decay 2" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39
 AmpLevel1 "Peak" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 AmpLevel2 "Break" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 EnvMode "Held note" 0..1: 0=Dies away · 1=Sustains
+  choices: 0=Dies away · 1=Sustains
 LegatoRetrigger "Retrigger" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 PortamentoMode "Glide when" 0..1: 0=Always · 1=Legato
+  choices: 0=Always · 1=Legato
 PortamentoType "Glide by" 0..1: 0=Rate · 1=Time
+  choices: 0=Rate · 1=Time
 PortamentoStart "Glide from" 0..1: 0=Pitch · 1=Note
+  choices: 0=Pitch · 1=Note
 WaveGain "Gain" 0..3: 0=−6 dB · 1=0 dB · 2=+6 dB · 3=+12 dB
+  choices: 0=−6 dB · 1=0 dB · 2=+6 dB · 3=+12 dB
 PitchKeyfollow "Key follow" -20..20: -20=−200 · -19=−190 · -18=−180 · -17=−170 · -16=−160 · -15=−150 · -14=−140 · -13=−130 · -12=−120 · -11=−110 · -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100 · 11=+110 · 12=+120 · 13=+130 · 14=+140 · 15=+150 · 16=+160 · 17=+170 · 18=+180 · 19=+190 · 20=+200
 PitchLevel0 "Start" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 PitchLevel1 "Peak" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
@@ -533,11 +558,14 @@ PitchRelease "Release" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 3
 PitchVelocity "Velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 PitchTimeKeyfollow "Time follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 CutoffVelocityCurve "Velocity curve" 0..7: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
+  choices: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
 FilterEnvVelocity "Velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 FilterEnvVelocityCurve "Velocity curve" 0..7: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
+  choices: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
 FilterAttackVelocity "Atk time velo" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 FilterTimeKeyfollow "Time follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 AmpVelocityCurve "Velocity curve" 0..7: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
+  choices: 0=Fixed · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7
 AmpAttackVelocity "Atk time velo" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 AmpTimeKeyfollow "Time follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 PanKeyfollow "Key follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
@@ -546,16 +574,22 @@ AlternatePan "Alternate" -63..63: -63=L63 · -62=L62 · -56=L56 · -48=L48 · -4
 BiasLevel "Level" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 BiasPosition "Position" 0..127: 0=C-1 · 1=C#-1 · 2=D-1 · 3=D#-1 · 4=E-1 · 5=F-1 · 6=F#-1 · 7=G-1 · 8=G#-1 · 9=A-1 · 10=A#-1 · 11=B-1 · 12=C0 · 13=C#0 · 14=D0 · 15=D#0 · 16=E0 · 17=F0 · 18=F#0 · 19=G0 · 20=G#0 · 21=A0 · 22=A#0 · 23=B0 · 24=C1 · 25=C#1 · 26=D1 · 27=D#1 · 28=E1 · 29=F1 · 30=F#1 · 31=G1 · 32=G#1 · 33=A1 · 34=A#1 · 35=B1 · 36=C2 · 37=C#2 · 38=D2 · 39=D#2 · 40=E2 · 41=F2 · 42=F#2 · 43=G2 · 44=G#2 · 45=A2 · 46=A#2 · 47=B2 · 48=C3 · 49=C#3 · 50=D3 · 51=D#3 · 52=E3 · 53=F3 · 54=F#3 · 55=G3 · 56=G#3 · 57=A3 · 58=A#3 · 59=B3 · 60=C4 · 61=C#4 · 62=D4 · 63=D#4 · 64=E4 · 65=F4 · 66=F#4 · 67=G4 · 68=G#4 · 69=A4 · 70=A#4 · 71=B4 · 72=C5 · 73=C#5 · 74=D5 · 75=D#5 · 76=E5 · 77=F5 · 78=F#5 · 79=G5 · 80=G#5 · 81=A5 · 82=A#5 · 83=B5 · 84=C6 · 85=C#6 · 86=D6 · 87=D#6 · 88=E6 · 89=F6 · 90=F#6 · 91=G6 · 92=G#6 · 93=A6 · 94=A#6 · 95=B6 · 96=C7 · 97=C#7 · 98=D7 · 99=D#7 · 100=E7 · 101=F7 · 102=F#7 · 103=G7 · 104=G#7 · 105=A7 · 106=A#7 · 107=B7 · 108=C8 · 109=C#8 · 110=D8 · 111=D#8 · 112=E8 · 113=F8 · 114=F#8 · 115=G8 · 116=G#8 · 117=A8 · 118=A#8 · 119=B8 · 120=C9 · 121=C#9 · 122=D9 · 123=D#9 · 124=E9 · 125=F9 · 126=F#9 · 127=G9
 BiasDirection "Direction" 0..3: 0=Below · 1=Above · 2=Both sides · 3=All keys
+  choices: 0=Below · 1=Above · 2=Both sides · 3=All keys
 DelayMode "Mode" 0..3: 0=Normal · 1=Hold · 2=On release · 3=Release decay
+  choices: 0=Normal · 1=Hold · 2=On release · 3=Release decay
 DelayTime "Time" 0..149: 0=0 · 1=1 · 9=9 · 18=18 · 27=27 · 37=37 · 46=46 · 55=55 · 65=65 · 74=74 · 83=83 · 93=93 · 102=102 · 111=111 · 121=121 · 127=127 · 128=1/64T · 129=1/64 · 130=1/32T · 131=1/32 · 132=1/16T · 133=1/32. · 134=1/16 · 135=1/8T · 136=1/16. · 137=1/8 · 138=1/4T · 139=1/8. · 140=1/4 · 141=1/2T · 142=1/4. · 143=1/2 · 144=1/1T · 145=1/2. · 146=1/1 · 147=2/1T · 148=1/1. · 149=2/1
 Lfo1RateDetune "Rate detune" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo1DelayKeyfollow "Delay follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 Lfo1KeyTrigger "Key trigger" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 Lfo1Offset "Offset" 0..4: 0=−100 · 1=−50 · 2=0 · 3=+50 · 4=+100
+  choices: 0=−100 · 1=−50 · 2=0 · 3=+50 · 4=+100
 Lfo2RateDetune "Rate detune" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Lfo2DelayKeyfollow "Delay follow" -10..10: -10=−100 · -9=−90 · -8=−80 · -7=−70 · -6=−60 · -5=−50 · -4=−40 · -3=−30 · -2=−20 · -1=−10 · 0=0 · 1=+10 · 2=+20 · 3=+30 · 4=+40 · 5=+50 · 6=+60 · 7=+70 · 8=+80 · 9=+90 · 10=+100
 Lfo2KeyTrigger "Key trigger" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 Lfo2Offset "Offset" 0..4: 0=−100 · 1=−50 · 2=0 · 3=+50 · 4=+100
+  choices: 0=−100 · 1=−50 · 2=0 · 3=+50 · 4=+100
 DryLevel "Dry" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 ChorusLevel "Chorus" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 ReverbLevel "Reverb" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
@@ -580,9 +614,13 @@ RandomPan "Random pan" 0..63: 0=0 · 1=1 · 3=3 · 7=7 · 11=11 · 15=15 · 19=1
 AlternatePan "Alternate pan" -63..63: -63=L63 · -62=L62 · -56=L56 · -48=L48 · -40=L40 · -32=L32 · -24=L24 · -16=L16 · -8=L8 · -1=L1 · 0=0 · 1=R1 · 7=R7 · 15=R15 · 23=R23 · 31=R31 · 39=R39 · 47=R47 · 55=R55 · 62=R62 · 63=R63
 MuteGroup "Choke group" 0..31: 0=None · 1=1 · 2=2 · 3=3 · 4=4 · 5=5 · 6=6 · 7=7 · 8=8 · 9=9 · 10=10 · 11=11 · 12=12 · 13=13 · 14=14 · 15=15 · 16=16 · 17=17 · 18=18 · 19=19 · 20=20 · 21=21 · 22=22 · 23=23 · 24=24 · 25=25 · 26=26 · 27=27 · 28=28 · 29=29 · 30=30 · 31=31
 AssignType "Hit again" 0..1: 0=Multi · 1=Single
+  choices: 0=Multi · 1=Single
 OneShot "One-shot" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 EnvMode "Held" 0..1: 0=Dies away · 1=Sustains
+  choices: 0=Dies away · 1=Sustains
 VelocityControl "Waves by velocity" 0..2: 0=Off · 1=On · 2=Random
+  choices: 0=Off · 1=On · 2=Random
 DryLevel "Dry" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 ChorusLevel "Chorus" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 ReverbLevel "Reverb" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
@@ -597,6 +635,7 @@ PitchLevel2 "Break" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 ·
 PitchLevel3 "Sustain" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 PitchLevel4 "End" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
 FilterType "Type" 0..6: 0=Off · 1=Low pass · 2=Band pass · 3=High pass · 4=Peaking · 5=Low pass 2 · 6=Low pass 3
+  choices: 0=Off · 1=Low pass · 2=Band pass · 3=High pass · 4=Peaking · 5=Low pass 2 · 6=Low pass 3
 Cutoff "Cutoff" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 Resonance "Resonance" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 CutoffVelocity "Velocity" -63..63: -63=−63 · -62=−62 · -56=−56 · -48=−48 · -40=−40 · -32=−32 · -24=−24 · -16=−16 · -8=−8 · -1=−1 · 0=0 · 1=+1 · 7=+7 · 15=+15 · 23=+23 · 31=+31 · 39=+39 · 47=+47 · 55=+55 · 62=+62 · 63=+63
@@ -619,11 +658,13 @@ AmpLevel1 "Peak" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 �
 AmpLevel2 "Break" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 AmpSustain "Sustain" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 WaveSwitch "On" 0..1: 0=Off · 1=On
+  choices: 0=Off · 1=On
 Wave "Wave" 0..16383: 0=0 · 1=1 · 1023=1023 · 2047=2047 · 3071=3071 · 4095=4095 · 5119=5119 · 6143=6143 · 7167=7167 · 8191=8191 · 9215=9215 · 10239=10239 · 11263=11263 · 12287=12287 · 13311=13311 · 14335=14335 · 15359=15359 · 16382=16382 · 16383=16383
 WaveGroup "Group" 0..16383: 0=0 · 1=1 · 1023=1023 · 2047=2047 · 3071=3071 · 4095=4095 · 5119=5119 · 6143=6143 · 7167=7167 · 8191=8191 · 9215=9215 · 10239=10239 · 11263=11263 · 12287=12287 · 13311=13311 · 14335=14335 · 15359=15359 · 16382=16382 · 16383=16383
 WaveRight "Right wave" 0..16383: 0=0 · 1=1 · 1023=1023 · 2047=2047 · 3071=3071 · 4095=4095 · 5119=5119 · 6143=6143 · 7167=7167 · 8191=8191 · 9215=9215 · 10239=10239 · 11263=11263 · 12287=12287 · 13311=13311 · 14335=14335 · 15359=15359 · 16382=16382 · 16383=16383
 WaveGroupType "Group type" 0..127: 0=0 · 1=1 · 7=7 · 15=15 · 23=23 · 31=31 · 39=39 · 47=47 · 55=55 · 63=63 · 71=71 · 79=79 · 87=87 · 95=95 · 103=103 · 111=111 · 119=119 · 126=126 · 127=127
 WaveGain "Gain" 0..3: 0=−6 dB · 1=0 dB · 2=+6 dB · 3=+12 dB
+  choices: 0=−6 dB · 1=0 dB · 2=+6 dB · 3=+12 dB
 WaveCoarse "Coarse" -48..48: -48=−48 · -47=−47 · -42=−42 · -36=−36 · -30=−30 · -24=−24 · -18=−18 · -12=−12 · -6=−6 · -1=−1 · 0=0 · 1=+1 · 6=+6 · 12=+12 · 18=+18 · 24=+24 · 30=+30 · 36=+36 · 42=+42 · 47=+47 · 48=+48
 WaveFine "Fine" -50..50: -50=−50 · -49=−49 · -44=−44 · -38=−38 · -32=−32 · -25=−25 · -19=−19 · -13=−13 · -7=−7 · -1=−1 · 0=0 · 1=+1 · 6=+6 · 12=+12 · 18=+18 · 25=+25 · 31=+31 · 37=+37 · 43=+43 · 49=+49 · 50=+50
 WavePan "Pan" 0..127: 0=L64 · 1=L63 · 7=L57 · 15=L49 · 23=L41 · 31=L33 · 39=L25 · 47=L17 · 55=L9 · 63=L1 · 64=C · 65=R1 · 71=R7 · 79=R15 · 87=R23 · 95=R31 · 103=R39 · 111=R47 · 119=R55 · 126=R62 · 127=R63

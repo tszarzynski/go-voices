@@ -1113,6 +1113,68 @@ mod tests {
     }
 
     #[test]
+    fn writes_are_joined_only_within_a_row_of_128() {
+        // 7F and on would be the next row's 00: kept apart.
+        let mut bytes = dt1([0x10, 0x00, 0x20, 0x7E], &[1]);
+        bytes.extend(dt1([0x10, 0x00, 0x20, 0x7F], &[2]));
+        assert_eq!(joined(&bytes), dt1([0x10, 0x00, 0x20, 0x7E], &[1, 2]));
+        let mut bytes = dt1([0x10, 0x00, 0x20, 0x7D], &[1]);
+        bytes.extend(dt1([0x10, 0x00, 0x20, 0x7E], &[2, 3, 4]));
+        assert_eq!(joined(&bytes), bytes);
+        // A longer write well inside the row still joins.
+        let mut bytes = dt1([0x10, 0x00, 0x20, 0x10], &[1]);
+        bytes.extend(dt1([0x10, 0x00, 0x20, 0x11], &[2; 9]));
+        let mut whole = Vec::from([1]);
+        whole.extend([2; 9]);
+        assert_eq!(joined(&bytes), dt1([0x10, 0x00, 0x20, 0x10], &whole));
+    }
+
+    #[test]
+    fn a_write_of_no_data_isn_t_sent() {
+        let empty = dt1([0x11, 0x00, 0x20, 0x49], &[]);
+        assert!(!may_send(&empty));
+    }
+
+    #[test]
+    fn a_preference_is_read_only_from_its_own_address_held_whole() {
+        // Master Tune, four nibbles at 02 00 00 00: 0 4 0 0 is 1024, 0 cents.
+        let whole = dt1([0x02, 0x00, 0x00, 0x00], &[0, 4, 0, 0]);
+        assert!(preferences(&whole).contains(&(Control::MasterTune, 0)));
+        let short = dt1([0x02, 0x00, 0x00, 0x00], &[0, 4, 0]);
+        assert_eq!(preferences(&short), []);
+        let elsewhere = dt1([0x03, 0x00, 0x00, 0x00], &[0, 4, 0, 0]);
+        assert_eq!(preferences(&elsewhere), []);
+    }
+
+    #[test]
+    fn an_effect_parameter_is_written_plus_32768_in_nibbles() {
+        // The JUNO-DS MIDI Implementation: 32768 is 0, 32767 is −1.
+        let nibbles = |values: &[i16]| -> Vec<u8> {
+            effect_parameters(values).into_iter().map(U7::get).collect()
+        };
+        assert_eq!(nibbles(&[0]), [8, 0, 0, 0]);
+        assert_eq!(nibbles(&[-1]), [7, 0xF, 0xF, 0xF]);
+        assert_eq!(nibbles(&[-20000]), [3, 1, 0xE, 0]);
+        assert_eq!(nibbles(&[100]), [8, 0, 6, 4]);
+    }
+
+    #[test]
+    fn each_effect_takes_its_source_from_10_00_00_30_on() {
+        assert_eq!(
+            effect_source(Unit::One, 5),
+            dt1([0x10, 0x00, 0x00, 0x30], &[5])
+        );
+        assert_eq!(
+            effect_source(Unit::Two, 5),
+            dt1([0x10, 0x00, 0x00, 0x31], &[5])
+        );
+        assert_eq!(
+            effect_source(Unit::Keyboard, 5),
+            dt1([0x10, 0x00, 0x00, 0x32], &[5])
+        );
+    }
+
+    #[test]
     fn a_kit_is_where_the_probe_found_it() {
         // tools/probes/drums.py: part 1's kit at 11 10 00 00, key 21 at
         // 11 10 10 00, key 36 at 11 10 2E 00, key 108 at 11 11 3E 00; part

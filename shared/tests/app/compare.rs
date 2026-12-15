@@ -1,6 +1,8 @@
 //! Compare: while held, the part plays its sound as it was made; on
 //! release, its edits again. Nothing kept changes.
 
+use shared::LoopEvent;
+
 use crate::shell::*;
 
 /// JUNO Piano 1 on part 1, its cutoff at +10, nothing sent yet.
@@ -142,4 +144,39 @@ fn a_sound_held_back_lands_as_made_while_comparing() {
         "not its edits"
     );
     assert_eq!(comparing(&shell), (true, true));
+}
+
+#[test]
+fn a_message_from_the_keyboard_leaves_the_compare_held() {
+    // Only what's asked ends one: the keyboard talks all the time.
+    let mut shell = edited_piano();
+    shell.send(Event::Compare(true));
+    shell.sent.clear();
+    shell.receive(vec![0x90, 60, 100]);
+    shell.receive(vec![0x80, 60, 0]);
+    assert_eq!(comparing(&shell), (true, true));
+    assert_eq!(shell.sent, [], "the edits not written back");
+}
+
+#[test]
+fn a_looper_control_leaves_the_compare_held() {
+    let mut shell = edited_piano();
+    shell.send(Event::Compare(true));
+    shell.sent.clear();
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 1,
+        add: false,
+    }));
+    assert_eq!(comparing(&shell), (true, true));
+    assert!(
+        !sets(
+            &shell
+                .sent
+                .iter()
+                .flat_map(|(_, b)| b.clone())
+                .collect::<Vec<_>>(),
+            &go_keys::setting(Scope::Part(1), Control::Cutoff, 10)
+        ),
+        "the edits not written back"
+    );
 }

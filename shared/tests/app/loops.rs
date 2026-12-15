@@ -1067,3 +1067,21 @@ fn an_overdub_is_a_step_of_its_own_after_a_change_made_meanwhile() {
     shell.send(Event::Undo);
     assert_eq!(shell.view().undo.as_deref(), Some("Change Cutoff"));
 }
+
+#[test]
+fn the_keyboard_unplugged_leaves_the_p6_leading() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0), &[0x93, 60, 100]);
+    shell.ticks(1, 96);
+    assert!(shell.view().looper.playing);
+    shell.list(&["p6"]);
+    assert!(shell.view().looper.playing, "still on the P-6's clock");
+}

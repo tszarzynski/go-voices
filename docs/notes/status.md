@@ -47,7 +47,14 @@ change. Group 2, the words shown: one snapshot of every setting's name,
 tooltip, choices and value text (`words_shown.rs`), each range sampled
 where its words change: 216 word changes, all caught but four that can't
 change a word (`pan`'s and `pan_offset`'s `<`, the centre matched first;
-a layer rate's `v > 127`, which falls back to the number either way). Left: group 3, logic one at a time (about 165).
+a layer rate's `v > 127`, which falls back to the number either way).
+Group 3, the logic (branch `mutation-logic`): 134 of 804 changes missed,
+then 53 with tests for dimming, Compare, parts, layers, keys and waves past
+the last, presets, more like this, part removal, the kit's reads, older
+saved settings and the red pad; a key pasted outside the kit refused (it
+wrote a wrong address). The 41 left can't change anything (bits apart, a
+clamp `editing()` repeats, read checks needing one id twice) bar Compare's
+three non-user ends: a question for the user.
 
 ## To decide with the user
 

@@ -982,12 +982,11 @@ pub(super) fn show_effect_block(model: &mut Model, block: EffectBlock) {
     model.effect_block = block;
 }
 
-/// The wave search: closed, or opened from a layer's wave (an empty search
-/// while it was closed), forgets the key's wave; a search typed and
-/// cleared doesn't.
+/// The wave search: closed, it forgets the key's wave, so opened again
+/// from a layer's wave it's the layer's; a search typed and cleared keeps
+/// it. (Only `ChooseKeyWave` picks a key's wave, and it opens the search.)
 pub(super) fn search_waves(model: &mut Model, query: Option<String>) {
-    let opened = model.wave_query.is_none() && query.as_deref() == Some("");
-    if query.is_none() || opened {
+    if query.is_none() {
         model.key_wave = None;
     }
     model.wave_query = query;

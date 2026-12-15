@@ -1579,6 +1579,86 @@ mod tests {
     use crate::roland::{self, implementation};
 
     #[test]
+    fn a_layer_owns_its_tone_and_its_row_of_the_mix_table_only() {
+        // Row n of the mix table is 9 bytes from 05 + 9n (Roland's Patch
+        // TMT); tone n is block n + 1.
+        assert!(owns(0, (1, 0x30)));
+        assert!(!owns(0, (2, 0x30)));
+        assert!(owns(1, (2, 0x30)));
+        assert!(owns(0, (0, 0x05)) && owns(0, (0, 0x0D)));
+        assert!(!owns(0, (0, 0x0E)) && owns(1, (0, 0x0E)));
+        assert!(!owns(0, (0, 0x04)));
+        // Another layer's tone at the same index as a row isn't this one's.
+        assert!(!owns(0, (3, 0x06)));
+    }
+
+    #[test]
+    fn a_layer_setting_is_shown_only_where_the_others_give_it_a_use() {
+        // Each rule as its doc gives it, both ways: (setting, layer, the
+        // others as set on that layer, whether it's shown); every other
+        // byte 0.
+        use LayerControl::*;
+        type Rule<'a> = (LayerControl, u8, &'a [(LayerControl, i16)], bool);
+        let shown = |control: LayerControl, layer: u8, set: &[(LayerControl, i16)]| {
+            let bytes: alloc::collections::BTreeMap<Place, u8> = set
+                .iter()
+                .flat_map(|&(other, value)| other.bytes(layer, value))
+                .collect();
+            control.applies(layer, |place| {
+                bytes.get(&place).copied().unwrap_or_default()
+            })
+        };
+        let rules: &[Rule] = &[
+            (Booster12, 0, &[(Structure12, 2)], true),
+            (Booster12, 0, &[(Structure12, 1)], false),
+            (Booster34, 2, &[(Structure34, 3)], true),
+            (Booster34, 2, &[(Structure34, 1)], false),
+            (Booster34, 2, &[(Structure12, 2)], false),
+            (Resonance, 0, &[(FilterType, 1)], true),
+            (Resonance, 0, &[(FilterType, 5)], false),
+            (Resonance, 0, &[(FilterType, 6)], false),
+            (Cutoff, 0, &[(FilterType, 0)], false),
+            (Cutoff, 0, &[(FilterType, 5)], true),
+            (FxmDepth, 0, &[(FxmSwitch, 1)], true),
+            (FxmDepth, 0, &[(FxmSwitch, 0)], false),
+            (Lfo1Rate, 0, &[(Lfo1Wave, CHAOS_WAVE)], false),
+            (Lfo1Rate, 0, &[(Lfo2Wave, CHAOS_WAVE)], true),
+            (Lfo2Rate, 0, &[(Lfo2Wave, CHAOS_WAVE)], false),
+            (Lfo2Rate, 0, &[(Lfo1Wave, CHAOS_WAVE)], true),
+            (Lfo1RateDetune, 0, &[(Lfo1Rate, 127)], true),
+            (Lfo1RateDetune, 0, &[(Lfo1Rate, 128)], false),
+            (Lfo1RateDetune, 0, &[(Lfo1Wave, CHAOS_WAVE)], false),
+            (Lfo2RateDetune, 0, &[(Lfo2Rate, 127)], true),
+            (Lfo2RateDetune, 0, &[(Lfo2Rate, 128)], false),
+            (Lfo2RateDetune, 0, &[(Lfo2Wave, CHAOS_WAVE)], false),
+            (StepType, 0, &[(Lfo1Wave, STEP_WAVE)], true),
+            (StepType, 0, &[(Lfo2Wave, STEP_WAVE)], true),
+            (StepType, 0, &[], false),
+            (Step1, 0, &[(Lfo2Wave, STEP_WAVE)], true),
+            (Step1, 0, &[], false),
+            (BiasPosition, 0, &[(BiasLevel, 10)], true),
+            (BiasDirection, 0, &[(BiasLevel, 0)], false),
+            (BiasDirection, 0, &[(BiasLevel, 10)], true),
+            // The first of a pair's pan only while the pair is apart.
+            (Pan, 0, &[(Structure12, 0)], true),
+            (Pan, 0, &[(Structure12, 2)], false),
+            (Pan, 1, &[(Structure12, 2)], true),
+            (Pan, 2, &[(Structure34, 2)], false),
+            (Pan, 2, &[(Structure12, 2)], true),
+            (VelocityLow, 0, &[(VelocityControl, 1)], true),
+            (VelocityLow, 0, &[(VelocityControl, 0)], false),
+            (Level, 0, &[(FilterType, 0), (Structure12, 2)], true),
+        ];
+        for &(control, layer, set, expected) in rules {
+            assert_eq!(
+                shown(control, layer, set),
+                expected,
+                "{control:?} on layer {layer} with {set:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_rate_or_time_in_note_values_reads_as_an_effect_s() {
         for control in [
             LayerControl::Lfo1Rate,

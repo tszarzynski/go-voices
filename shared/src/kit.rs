@@ -845,10 +845,11 @@ impl Kit {
         self.read.is_some()
     }
 
-    /// Block `block` has come back: it can be shown and changed.
+    /// Block `block`, the common settings or a key's, has come back: it
+    /// can be shown and changed. No other block is the kit's.
     #[must_use]
     pub fn has(&self, block: u8) -> bool {
-        self.data(block).is_some()
+        (block == COMMON || KEYS.contains(&block)) && self.data(block).is_some()
     }
 
     /// The kit's name, once its common settings are back.
@@ -1461,6 +1462,38 @@ mod tests {
         }
         assert!(kit.queue.is_empty());
         assert_eq!((kit.reading, kit.out), (None, 0));
+    }
+
+    #[test]
+    fn a_key_shown_is_asked_for_next_once_the_ones_out_are_back() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        assert_eq!(kit.next_blocks(), [COMMON, 38, 36, 37]);
+        assert!(kit.waiting());
+        for block in [COMMON, 36, 37] {
+            kit.receive(block, 0, &tone(b"Drum        "));
+        }
+        kit.receive(38, 0, &tone(b"Snare       "));
+        assert!(!kit.waiting(), "all back");
+        kit.prefer(60);
+        assert_eq!(kit.next_blocks(), [60, 39, 40, 41]);
+        // A key back already, or asked for, stays where it is.
+        kit.prefer(38);
+        kit.prefer(61);
+        kit.prefer(61);
+        kit.receive(60, 0, &tone(b"Drum        "));
+        assert_eq!(kit.next_blocks(), [61]);
+    }
+
+    #[test]
+    fn a_reply_lost_for_a_key_back_or_still_to_ask_is_not_asked_again() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        kit.next_blocks();
+        kit.receive(38, 0, &tone(b"Snare       "));
+        kit.lost(38);
+        kit.lost(50);
+        assert_eq!(kit.next_blocks(), [39]);
     }
 
     #[test]

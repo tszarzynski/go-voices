@@ -82,3 +82,27 @@ pub fn wave_bytes(layer: u8, group: u16, left: u16, right: u16) -> Vec<(Place, u
         .chain(at(WAVE_RIGHT, right))
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_values_taken_only_whole_are_roland_s_settings_of_several_bytes() {
+        // In Roland's Patch Tone table, a setting of several bytes is
+        // followed by a gap the size of its bytes.
+        use crate::roland::implementation::name;
+        let named: Vec<u8> = (0..=255u8)
+            .filter(|&index| name("Patch Tone", index).is_some())
+            .collect();
+        let mut several: Vec<(u8, u8)> = named
+            .windows(2)
+            .filter(|pair| pair[1] - pair[0] > 1)
+            .map(|pair| (pair[0], pair[1] - pair[0]))
+            .collect();
+        let mut whole: Vec<(u8, u8)> = whole_values().collect();
+        several.sort_unstable();
+        whole.sort_unstable();
+        assert_eq!(whole, several);
+    }
+}

@@ -1278,3 +1278,136 @@ fn waves_picked_on_two_layers_are_two_steps() {
         "a step of its own"
     );
 }
+
+#[test]
+fn a_layer_past_the_last_picks_the_last() {
+    let written = |layer: u8| {
+        let mut shell = layers_read();
+        shell.send(Event::SelectLayer(layer));
+        shell.sent.clear();
+        shell.send(Event::SetLayerControl {
+            control: LayerControl::Level,
+            value: 50,
+        });
+        shell.sent.clone()
+    };
+    assert_ne!(written(3), Vec::new());
+    assert_eq!(written(9), written(3));
+}
+
+#[test]
+fn a_sound_read_whole_is_redrawn() {
+    let mut shell = editing_piano();
+    shell.send(Event::ShowTab(Tab::Layers));
+    let renders = shell.renders;
+    shell.receive(sound_replies(1));
+    assert_eq!(layers(&shell).status, None);
+    assert!(shell.renders > renders, "redrawn");
+}
+
+/// `control`'s value on each layer, from layer 1 to 4, as part 1's sound
+/// on the simulated keyboard holds it.
+fn on_each_layer(shell: &Shell, control: LayerControl) -> Vec<i16> {
+    (0..4).map(|layer| held(shell, layer, control)).collect()
+}
+
+/// `control`'s value on layer `layer` of part 1's sound, as the simulated
+/// keyboard holds it.
+fn held(shell: &Shell, layer: u8, control: LayerControl) -> i16 {
+    control.value(layer, |(block, index)| {
+        let address = go_keys::sound_byte(1, block, usize::from(index));
+        shell.keyboard.get(crate::sim::linear(address)).unwrap()
+    })
+}
+
+#[test]
+fn every_layer_at_once_still_moves_one_layer_s_range_and_switch() {
+    let mut shell = layers_read();
+    let keys = on_each_layer(&shell, LayerControl::KeyLow);
+    shell.send(Event::SelectLayer(1));
+    shell.send(Event::EditAllLayers(true));
+    set_layer(&mut shell, LayerControl::KeyLow, 40);
+    let mut expected = keys;
+    expected[1] = 40;
+    assert_eq!(on_each_layer(&shell, LayerControl::KeyLow), expected);
+}
+
+#[test]
+fn every_layer_at_once_takes_a_choice_as_it_is_not_as_a_step() {
+    // A filter type is a choice: each layer gets it, not its own moved by
+    // as much.
+    let mut shell = layers_read();
+    shell.send(Event::SelectLayer(1));
+    set_layer(&mut shell, LayerControl::FilterType, 3);
+    shell.send(Event::SelectLayer(0));
+    shell.send(Event::EditAllLayers(true));
+    set_layer(&mut shell, LayerControl::FilterType, 2);
+    assert_eq!(
+        on_each_layer(&shell, LayerControl::FilterType),
+        [2, 2, 2, 2]
+    );
+}
+
+#[test]
+fn a_range_s_ends_can_t_cross() {
+    let mut shell = layers_read();
+    set_layer(&mut shell, LayerControl::KeyLow, 60);
+    set_layer(&mut shell, LayerControl::KeyHigh, 50);
+    assert_eq!(held(&shell, 0, LayerControl::KeyHigh), 60);
+    set_layer(&mut shell, LayerControl::VelocityHigh, 90);
+    set_layer(&mut shell, LayerControl::VelocityLow, 100);
+    assert_eq!(held(&shell, 0, LayerControl::VelocityLow), 90);
+    set_layer(&mut shell, LayerControl::VelocityLow, 30);
+    set_layer(&mut shell, LayerControl::VelocityHigh, 20);
+    assert_eq!(held(&shell, 0, LayerControl::VelocityHigh), 30);
+    // The top key reaching the keyboard's last takes in every key past it.
+    set_layer(&mut shell, LayerControl::KeyHigh, i16::from(go_keys::LAST));
+    assert_eq!(held(&shell, 0, LayerControl::KeyHigh), 127);
+}
+
+#[test]
+fn the_wave_section_reset_puts_the_wave_back() {
+    let mut shell = layers_read();
+    let before = layers(&shell).cards[0].wave.clone();
+    shell.send(Event::ShowSection(Section::Wave));
+    shell.send(Event::SearchWaves(Some(String::new())));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 761,
+    });
+    shell.send(Event::SearchWaves(None));
+    assert_ne!(layers(&shell).cards[0].wave, before);
+    shell.send(Event::ResetSection(Section::Wave));
+    assert_eq!(layers(&shell).cards[0].wave, before);
+}
+
+#[test]
+fn a_layer_past_the_fourth_is_neither_copied_nor_soloed() {
+    let mut shell = layers_read();
+    shell.send(Event::CopyLayer(4));
+    shell.sent.clear();
+    shell.send(Event::PasteLayer(1));
+    assert_eq!(shell.sent, [], "nothing copied");
+    shell.send(Event::SoloLayer(Some(4)));
+    assert_eq!(shell.sent, [], "nothing soloed");
+    assert!(layers(&shell).cards.iter().all(|card| !card.soloed));
+}
+
+#[test]
+fn a_layer_s_wave_reads_no_wave_at_0_and_its_numbers_if_unknown() {
+    let mut shell = editing_piano();
+    shell.send(Event::ShowTab(Tab::Layers));
+    // Layer 1 no wave; layer 2 group 1 · 65535, which no wave is.
+    shell.receive(sound_replies_tweaked(
+        1,
+        [98, 99, 100, 101],
+        |layer, tone| match layer {
+            0 => tone[0x28..0x30].fill(0),
+            1 => tone[0x2C..0x30].copy_from_slice(&[15, 15, 15, 15]),
+            _ => {}
+        },
+    ));
+    let cards = layers(&shell).cards;
+    assert_eq!(cards[0].wave, "No wave");
+    assert_eq!(cards[1].wave, "Wave 1·65535");
+}

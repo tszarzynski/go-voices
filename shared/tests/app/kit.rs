@@ -226,8 +226,14 @@ fn follow_keys_is_remembered() {
 fn a_key_hit_on_the_keyboard_is_shown() {
     let mut shell = kit_read();
     // Note on, D2, on part 1's channel; one on channel 2 isn't part 1's.
+    let renders = shell.renders;
     shell.receive(vec![0x90, 38, 100, 0x91, 40, 100]);
     assert_eq!(kit(&shell).title, "D2 · Key 38");
+    assert!(shell.renders > renders, "redrawn");
+    // The key shown hit again: nothing to redraw.
+    let renders = shell.renders;
+    shell.receive(vec![0x90, 38, 100]);
+    assert_eq!(shell.renders, renders);
 }
 
 /// Sets a key setting of the key shown.
@@ -824,4 +830,148 @@ fn waves_picked_on_two_keys_are_two_steps() {
         "TR808 Snr 1",
         "a step of its own"
     );
+}
+
+#[test]
+fn a_wave_past_the_last_picks_the_last() {
+    let written = |wave: u8| {
+        let mut shell = kit_read();
+        shell.send(Event::ChooseKeyWave(wave));
+        shell.sent.clear();
+        shell.send(Event::SetWave {
+            group: 1,
+            number: 1,
+        });
+        shell.sent.clone()
+    };
+    assert_ne!(written(3), Vec::new());
+    assert_eq!(written(9), written(3));
+}
+
+#[test]
+fn a_name_put_back_leaves_the_key_s_other_changes() {
+    // The name is the key's first 12 bytes; Assign type, the 13th, stays.
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    shell.send(Event::PasteKey(38));
+    shell.send(Event::SelectKey(38));
+    set(&mut shell, KeyControl::AssignType, 1);
+    shell.send(Event::SelectKey(36));
+    set(&mut shell, KeyControl::Level, 90);
+    shell.send(Event::ShowTab(Tab::Changed));
+    let labels = |shell: &Shell| -> Vec<String> {
+        let changes = shell.view().editor.unwrap().changed.unwrap();
+        // Without the key's name, which the reset changes: `D2 · Hits · Hit again`.
+        changes
+            .kit
+            .iter()
+            .map(|row| {
+                let (key, rest) = row.label.split_once(" · ").unwrap_or((&row.label, ""));
+                let note = key.split(' ').next().unwrap();
+                format!("{note} · {rest}")
+            })
+            .collect()
+    };
+    let before = labels(&shell);
+    assert!(
+        before
+            .iter()
+            .any(|label| label.starts_with("D2") && label.ends_with(KeyControl::AssignType.label())),
+        "{before:?}"
+    );
+    let name = shell
+        .view()
+        .editor
+        .unwrap()
+        .changed
+        .unwrap()
+        .kit
+        .into_iter()
+        .find(|row| row.label == "D2 · Name")
+        .unwrap();
+    shell.send(Event::ResetChange(name.change));
+    let after = labels(&shell);
+    let expected: Vec<String> = before
+        .into_iter()
+        .filter(|label| label != "D2 · Name")
+        .collect();
+    assert_eq!(after, expected);
+}
+
+#[test]
+fn a_key_s_wave_between_two_steps_to_the_one_on_that_side() {
+    // Group 1 · 2 is the right of a stereo pair, so not among those
+    // offered: forward is 3, back 1.
+    let step = |forward: bool| {
+        let mut shell = kit_read();
+        set(&mut shell, KeyControl::Wave, 2);
+        assert_eq!(kit(&shell).waves[0].detail, "Group 1 · 2");
+        shell.send(Event::StepKeyWave { wave: 0, forward });
+        kit(&shell).waves[0].detail.clone()
+    };
+    assert_eq!(step(true), "Group 1 · 3");
+    assert_eq!(step(false), "Group 1 · 1–2 stereo");
+}
+
+#[test]
+fn a_wave_past_the_fourth_is_never_written() {
+    let mut shell = kit_read();
+    shell.sent.clear();
+    shell.send(Event::SetKeyControl {
+        wave: 9,
+        control: KeyControl::Wave,
+        value: 761,
+    });
+    assert_eq!(shell.sent, []);
+}
+
+#[test]
+fn a_wave_chosen_before_its_key_is_back_isn_t_written() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ChooseKeyWave(0));
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 1,
+    });
+    assert_eq!(shell.sent, []);
+}
+
+#[test]
+fn a_key_is_pasted_only_onto_a_key_of_the_kit() {
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    shell.sent.clear();
+    shell.send(Event::PasteKey(20));
+    assert_eq!(shell.sent, []);
+}
+
+#[test]
+fn a_late_reply_for_a_replaced_kit_is_dropped() {
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Layers));
+    let old = kit_replies(1, b"Pop Kit 1   ", |_, _| {});
+    // Another kit before the first read's replies come: read again.
+    shell.send(Event::Select(shell.id_of("Analog Kit")));
+    shell.receive(old[&go_keys::read_kit_block(1, 0)].clone());
+    let shown = shell.view().editor.unwrap().drum_kit.unwrap().kit;
+    assert_eq!(shown, None, "the old kit's settings aren't the new one's");
+    answer_kit(&mut shell, 1, b"Analog Kit  ");
+    assert!(kit(&shell).whole);
+    assert_eq!(kit(&shell).name, "Analog Kit");
+}
+
+#[test]
+fn a_kit_s_check_leaves_another_part_s_sound_read_alone() {
+    // Part 1's kit stalls, its last replies lost; part 2's sound is asked
+    // for; then the kit's check comes round.
+    let mut shell = editing_kit("Pop Kit 1");
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.send(Event::AddPart);
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    shell.send(Event::EditPart(1));
+    shell.send(Event::ShowTab(Tab::Layers));
+    shell.pass_time();
+    shell.receive(sound_replies(2));
+    let layers = shell.view().editor.unwrap().layers.unwrap();
+    assert_eq!(layers.status, None, "part 2's sound read whole");
 }

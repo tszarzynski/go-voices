@@ -260,6 +260,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_modulation_is_where_roland_s_table_puts_the_routes_and_their_switches() {
+        use crate::roland::implementation::name;
+        let common = |index: u8| name("Patch Common", index).unwrap_or_default();
+        let tone = |index: u8| name("Patch Tone", index).unwrap_or_default();
+        for index in 0..=255u8 {
+            let route = common(index).starts_with("Matrix Control");
+            assert_eq!(
+                in_modulation((COMMON, index)),
+                route,
+                "{index:02X} {}",
+                common(index)
+            );
+            let switch = tone(index).starts_with("Tone Control");
+            for layer in 1..=LAYERS {
+                assert_eq!(
+                    in_modulation((layer, index)),
+                    switch,
+                    "{index:02X} {}",
+                    tone(index)
+                );
+            }
+        }
+        assert!(!in_modulation((LAYERS + 1, 0x17)));
+    }
+
+    #[test]
     fn a_route_part_past_the_four_routes_targets_or_layers_is_never_written() {
         // An event from the shell names any number: past the last, its byte
         // would be another route's, or the next block's.

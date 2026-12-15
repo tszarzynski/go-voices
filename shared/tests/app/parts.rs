@@ -901,3 +901,133 @@ fn a_part_that_moves_keeps_its_reverb_send() {
         "kept as a change on part 1: {edits:?}"
     );
 }
+
+#[test]
+fn a_part_past_the_last_edits_the_last() {
+    let written = |pick: &dyn Fn(&mut Shell)| {
+        let mut shell = Shell::connected();
+        split(&mut shell);
+        pick(&mut shell);
+        shell.sent.clear();
+        shell.send(Event::SetControl {
+            control: Control::Level,
+            value: 50,
+        });
+        shell.sent.clone()
+    };
+    let last = written(&|shell| shell.send(Event::EditPart(1)));
+    assert_ne!(last, Vec::new());
+    assert_eq!(written(&|shell| shell.send(Event::EditPart(9))), last);
+    assert_eq!(
+        written(&|shell| shell.send(Event::ShowEffectBlock(EffectBlock::Part(9)))),
+        last
+    );
+}
+
+#[test]
+fn settings_copied_onto_another_effect_route_the_part_there() {
+    // Part 1 through Effect 2, part 2 at the default, Effect 1.
+    let start = || {
+        let mut shell = Shell::connected();
+        split(&mut shell);
+        shell.send(Event::EditPart(0));
+        shell.send(Event::SetControl {
+            control: Control::Effect,
+            value: 1,
+        });
+        shell.sent.clear();
+        shell
+    };
+    let flat =
+        |shell: &Shell| -> Vec<u8> { shell.sent.iter().flat_map(|(_, b)| b.clone()).collect() };
+    // Routed back by hand: the setting, then the effects' sources.
+    let mut by_hand = start();
+    by_hand.send(Event::SetControl {
+        control: Control::Effect,
+        value: 0,
+    });
+    let setting = go_keys::setting(Scope::Part(1), Control::Effect, 0);
+    let routing: Vec<u8> = flat(&by_hand)[setting.len()..].to_vec();
+    assert_ne!(routing, Vec::<u8>::new());
+    let mut copied = start();
+    copied.send(Event::CopyPartSettings { from: 1, to: 0 });
+    let sent = flat(&copied);
+    assert!(sets(&sent, &setting));
+    assert!(sets(&sent, &routing), "{routing:02X?} in {sent:02X?}");
+}
+
+#[test]
+fn a_part_removed_while_its_sound_waits_is_sent_no_sound() {
+    let mut shell = Shell::connected();
+    split(&mut shell);
+    shell.sounds_fast = true;
+    shell.send(Event::EditPart(1));
+    shell.send(Event::Next);
+    // Held back by the pace.
+    shell.send(Event::Next);
+    shell.send(Event::RemovePart(1));
+    shell.sent.clear();
+    shell.pass_time();
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    // Part 2's sound would be its patch at 18 00 20 00 (Patch Common).
+    assert!(!contains(
+        &sent,
+        &[0x41, 0x10, 0x00, 0x00, 0x00, 0x3C, 0x12, 0x18, 0x00, 0x20]
+    ));
+    assert_eq!(shell.view().layout.zones.len(), 1);
+}
+
+#[test]
+fn a_sound_held_back_on_one_part_leaves_another_s_compare_alone() {
+    // Part 2's new sound goes when the pace allows; part 1, compared
+    // meanwhile, isn't written again.
+    let mut shell = Shell::connected();
+    split(&mut shell);
+    shell.send(Event::EditPart(0));
+    shell.send(Event::Next);
+    shell.pass_time();
+    shell.sounds_fast = true;
+    shell.send(Event::EditPart(1));
+    shell.send(Event::Next);
+    shell.send(Event::Next);
+    shell.send(Event::OpenEditor(0));
+    shell.send(Event::SetControl {
+        control: Control::Cutoff,
+        value: 10,
+    });
+    shell.send(Event::Compare(true));
+    assert!(shell.view().editor.unwrap().compare.held);
+    shell.sent.clear();
+    shell.pass_time();
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(contains(&sent, &part_2_s_sound()), "part 2's sound goes");
+    let part_1 = go_keys::setting(Scope::Part(1), Control::Cutoff, 0);
+    assert!(!sets(&sent, &part_1), "part 1 not written again");
+}
+
+/// The start of any sound written to part 2: its address.
+fn part_2_s_sound() -> Vec<u8> {
+    go_keys::part_patch(2, &patch("JUNO Piano 1"))[..11].to_vec()
+}
+
+#[test]
+fn a_part_removed_gives_its_keys_to_the_part_below_else_above() {
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::AddPart);
+    shell.send(Event::AddPart);
+    for (part, low, high) in [(0, 72, 127), (1, 60, 71), (2, 0, 59)] {
+        shell.send(Event::SetKeys { part, low, high });
+    }
+    let ranges = |shell: &Shell| -> Vec<(u8, u8)> {
+        let zones = shell.view().layout.zones;
+        zones.iter().map(|z| (z.low, z.high)).collect()
+    };
+
+    // The middle one: the part below takes its keys.
+    shell.send(Event::RemovePart(1));
+    assert_eq!(ranges(&shell), [(72, 127), (0, 71)]);
+
+    // The lowest: none below, so the part above does.
+    shell.send(Event::RemovePart(1));
+    assert_eq!(ranges(&shell), [(0, 127)]);
+}

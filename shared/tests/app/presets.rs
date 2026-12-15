@@ -187,6 +187,16 @@ fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     // Kept across launches; gone when deleted.
     let relaunched = Shell::with_settings(shell.saved.clone());
     assert_eq!(relaunched.view().loaded.unwrap().name, "Gig 2");
+    // Another deleted, the loaded one stays loaded.
+    let other = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .find(|preset| preset.id != loaded.id)
+        .unwrap();
+    shell.send(Event::DeletePreset(other.id));
+    assert_eq!(shell.view().loaded.unwrap().name, "Gig 2");
     shell.send(Event::DeletePreset(loaded.id));
     assert_eq!(shell.view().loaded, None);
 }
@@ -762,4 +772,26 @@ fn a_split_from_a_soloed_part_gives_the_new_part_no_solo_or_mute() {
     // The soloed part plays, shown unmuted; the new one neither.
     assert_eq!(flags.iter().filter(|(_, soloed)| *soloed).count(), 1);
     assert!(flags.iter().all(|(muted, _)| !muted));
+}
+
+#[test]
+fn next_and_previous_step_through_the_presets_listed() {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::SavePreset {
+        name: "Gig 2".into(),
+    });
+    shell.send(Event::SavePreset {
+        name: "Gig 3".into(),
+    });
+    shell.send(Event::Open(Place::Presets));
+    let presets = shell.view().presets.unwrap();
+    let ids: Vec<u32> = presets.iter().map(|preset| preset.id).collect();
+    assert_eq!(ids.len(), 3);
+    shell.send(Event::RecallPreset(ids[1]));
+    let loaded = |shell: &Shell| shell.view().loaded.unwrap().id;
+    shell.send(Event::Next);
+    assert_eq!(loaded(&shell), ids[2]);
+    shell.send(Event::Previous);
+    shell.send(Event::Previous);
+    assert_eq!(loaded(&shell), ids[0]);
 }
