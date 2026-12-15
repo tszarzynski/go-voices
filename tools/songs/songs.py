@@ -2400,28 +2400,36 @@ def teardrop_split(presets):
 
 def dubstep_wobble(presets):
     """Dubstep, 140 bpm, the wobble made inside the sound, and played: how
-    hard a note is struck picks its wobble. Saw&MG Bass2's three saw layers
-    each answer a range of velocity (the tone mix table): played softly, a
-    rolling triplet wobble (eighth triplets); harder, a driving one in
-    sixteenths; hardest, thirty-seconds that blur into a growl. Each saw's
-    LFO1, a triangle synced to the tempo from each note struck, opens and
-    shuts a low, resonant filter and pumps its level with it, and its pitch
-    dips a little as it starts, the rubbery bend. The MG Bass layer, at
-    every velocity, and Sub Sonic stay clean under it. A touch of drive
-    (Overdrive); the red pad held, more dirt."""
+    hard a note is struck picks its wobble, each synced to the tempo, so the
+    keyboard's tempo slows or quickens them all. Played softest, a heaving
+    wobble in quarters; softly, a rolling one in eighth triplets; harder,
+    sixteenths; hardest, thirty-seconds that blur into a growl. Saw&MG
+    Bass2's three saw layers each answer a range of velocity (the tone mix
+    table), and a second Saw&MG Bass2 plays only the softest, on one saw.
+    Each saw's LFO1, a triangle from each note struck, opens and shuts a
+    low, resonant filter and pumps its level with it, and its pitch dips a
+    little as it starts, the rubbery bend. No drive: it's more rubbery
+    without. The MG Bass layer, at every velocity, and Sub Sonic stay clean
+    under it."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
-    fx(keys, "effect-1", OVERDRIVE, {0: 25, 5: 90}, pad=[(1, 40)])
 
     def wobble(note):
         return {0x6D: TRIANGLE, LFO1_RATE: lfo_note(note), LFO1_TRIGGER: 1, LFO1_FILTER: 63, LFO1_AMP: 20,
                 CUTOFF_: 40, RESONANCE_: 50, PITCH_DEPTH: 2, PITCH_ATTACK: 0, PITCH_DECAY: 35}
-    played = {"mix": {0x04: 1, **{row + 9 * layer: value for layer, (low, high) in enumerate(
-        ((1, 70), (71, 105), (106, 127))) for row, value in ((VELOCITY_LOW, low), (VELOCITY_HIGH, high))}},
-        1: wobble("1/8T"), 2: wobble("1/16"), 3: wobble("1/32")}
+
+    def ranges(*bands):
+        return {row + 9 * layer: value for layer, (low, high) in enumerate(bands)
+                for row, value in ((VELOCITY_LOW, low), (VELOCITY_HIGH, high))}
+    SWITCH = 5
     bass = dict(mono=0, legato=1, reverb_send=0)
-    saws = edit_layers(play(presets, "87.66.107", effect=EFFECT_1, level=120, **bass), "87.66.107", played)
+    played = edit_layers(play(presets, "87.66.107", level=120, **bass), "87.66.107", {
+        "mix": {0x04: 1, **ranges((41, 80), (81, 108), (109, 127))},
+        1: wobble("1/8T"), 2: wobble("1/16"), 3: wobble("1/32")})
+    softest = edit_layers(play(presets, "87.66.107", level=120, **bass), "87.66.107", {
+        "mix": {0x04: 1, **ranges((1, 40)), SWITCH + 9: 0, SWITCH + 18: 0, SWITCH + 27: 0},
+        1: wobble("1/4")})
     return made("dubstep-wobble", "Dubstep Wobble", keys, [
-        saws, play(presets, "87.67.1", level=115, **bass)])
+        played, softest, play(presets, "87.67.1", level=115, **bass)])
 
 
 def warped_tape_synth(presets):

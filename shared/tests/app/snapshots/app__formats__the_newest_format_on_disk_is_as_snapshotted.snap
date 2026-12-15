@@ -31756,7 +31756,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 35
+            "value": 0
           },
           {
             "setting": {
@@ -31773,60 +31773,6 @@ expression: pretty
               }
             },
             "value": 0
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 0,
-                "unit": "effect-1"
-              }
-            },
-            "value": 25
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 1,
-                "unit": "effect-1"
-              }
-            },
-            "value": 1
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 2,
-                "unit": "effect-1"
-              }
-            },
-            "value": 15
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 3,
-                "unit": "effect-1"
-              }
-            },
-            "value": 15
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 4,
-                "unit": "effect-1"
-              }
-            },
-            "value": 64
-          },
-          {
-            "setting": {
-              "effect-setting": {
-                "slot": 5,
-                "unit": "effect-1"
-              }
-            },
-            "value": 90
           },
           {
             "setting": {
@@ -31883,7 +31829,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 1
+            "value": 0
           },
           {
             "setting": {
@@ -31991,7 +31937,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 1
+            "value": 0
           },
           {
             "setting": {
@@ -32099,7 +32045,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 40
+            "value": 0
           },
           {
             "setting": {
@@ -32224,26 +32170,32 @@ expression: pretty
             "layers": [
               {
                 "block": "mix",
+                "index": 10,
+                "value": 41,
+                "was": 1
+              },
+              {
+                "block": "mix",
                 "index": 11,
-                "value": 70,
+                "value": 80,
                 "was": 127
               },
               {
                 "block": "mix",
                 "index": 19,
-                "value": 71,
+                "value": 81,
                 "was": 1
               },
               {
                 "block": "mix",
                 "index": 20,
-                "value": 105,
+                "value": 108,
                 "was": 127
               },
               {
                 "block": "mix",
                 "index": 28,
-                "value": 106,
+                "value": 109,
                 "was": 1
               },
               {
@@ -32550,7 +32502,223 @@ expression: pretty
               },
               {
                 "setting": "effect",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [
+              {
+                "block": "mix",
+                "index": 11,
+                "value": 40,
+                "was": 127
+              },
+              {
+                "block": "mix",
+                "index": 14,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 23,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 32,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "tone-1",
+                "index": 58,
+                "value": 66,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 63,
+                "value": 0,
+                "was": 3
+              },
+              {
+                "block": "tone-1",
+                "index": 64,
+                "value": 35,
+                "was": 18
+              },
+              {
+                "block": "tone-1",
+                "index": 73,
+                "value": 40,
+                "was": 22
+              },
+              {
+                "block": "tone-1",
+                "index": 77,
+                "value": 50,
+                "was": 0
+              },
+              {
+                "block": "tone-1",
+                "index": 110,
+                "value": 8,
+                "was": 5
+              },
+              {
+                "block": "tone-1",
+                "index": 111,
+                "value": 12,
+                "was": 13
+              },
+              {
+                "block": "tone-1",
+                "index": 118,
+                "value": 1,
+                "was": 0
+              },
+              {
+                "block": "tone-1",
+                "index": 120,
+                "value": 127,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 121,
+                "value": 84,
+                "was": 64
+              }
+            ],
+            "low": 0,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.66.107",
+            "values": [
+              {
+                "setting": "level",
+                "value": 120
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
                 "value": 0
+              },
+              {
+                "setting": "legato",
+                "value": 1
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": 0
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 0
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
               }
             ]
           },
