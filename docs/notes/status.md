@@ -41,6 +41,10 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
       bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
       are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
+- [ ] **Tempo does nothing heard (found 15 Dec):** synced rates follow the
+      GO:KEYS's tempo buttons only; the app's Tempo, a preset's and the P-6's
+      don't reach them (a write and MIDI clock ignored, `go-keys-midi.md`).
+      Find GO:Plus's step commands, or reword/hide the app's Tempo?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
