@@ -2184,8 +2184,9 @@ def edit_layers(part, sound, changes):
                 was = held[block][at]
                 if byte != was:
                     edits.append({"block": block, "index": at, "value": byte, "was": was})
-    part["layers"] = part.get("layers", []) + edits
-    return part
+    order = ["mix", "tone-1", "tone-2", "tone-3", "tone-4", "common"]
+    part["layers"] = sorted(part.get("layers", []) + edits, key=lambda edit: (order.index(edit["block"]), edit["index"]))
+    return part  # in the app's order, by block then byte, as a recalled preset reads back
 
 
 def nibbles(value):
@@ -2483,6 +2484,112 @@ def dub_techno_groove(presets):
     return made("dub-techno-groove", "Dub Techno Groove", keys, [drums, chord])
 
 
+GROOVE_BASE = "87.72.45"  # ElectroDisco: four layers built to step, each rewritten
+LFO1_WAVE, SAW_DOWN = 0x6D, 3
+NOISE, SINE_WAVE, MG_BASS, JP8_SAW, TIGHT_CLAV, PIANO_L, PIANO_R = 636, 625, 328, 591, 165, 49, 50
+LPF, BPF, HPF = 1, 2, 3
+
+
+def step_levels(pattern):
+    """A 16-step pattern ("x" a hit, "." silent) on a layer's level."""
+    return {STEP_FIRST + n: 36 if on == "x" else -36 for n, on in enumerate(pattern)}
+
+
+def hit(pattern, decay, wave=None, right=0, coarse=0, filter_type=LPF, cutoff=127, resonance=0, level=127,
+        pan=64, pluck=0):
+    """A layer of a groove: `wave` (unchanged if None) at `coarse`, playing
+    `pattern` over a bar from each note, each hit dying away over `decay`
+    (LFO1, saw down, on its level; `pluck`, the same on its filter)."""
+    return {**({WAVE_LEFT: wave, WAVE_RIGHT: right} if wave else {}), COARSE: coarse, 0x00: level, PAN_: pan,
+            FILTER_TYPE: filter_type, CUTOFF_: cutoff, RESONANCE_: resonance,
+            LFO1_WAVE: SAW_DOWN, LFO1_RATE: lfo_note(decay), LFO1_TRIGGER: 1, LFO1_PITCH: 0, LFO1_FILTER: pluck,
+            LFO1_AMP: 63, LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/1"), LFO2_TRIGGER: 1, LFO2_PITCH: 0,
+            LFO2_FILTER: 0, LFO2_AMP: 63, **step_levels(pattern)}
+
+
+def groove(presets, layers, **settings):
+    """A part playing GROOVE_BASE with `layers` {1-4: `hit`}, the rest off."""
+    off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in range(1, 5) if tone not in layers}
+    return edit_layers(play(presets, GROOVE_BASE, level=127, mono=0, **settings), GROOVE_BASE,
+                       {"mix": off, **layers} if off else layers)
+
+
+def drum_kit(presets, kick, snare=None, hats=None, open_hat=None):
+    """A groove's drums, dry: the Sine an octave down (its pitch dropping
+    each hit, as ElectroDisco's), noise through a band-pass for a snare or
+    clap, high-passed noise short for closed hats and long for open."""
+    layers = {3: {**hit(kick, "1/8", SINE_WAVE, coarse=-12), LFO1_PITCH: 41}}
+    if snare:
+        layers[1] = hit(snare, "1/8", NOISE, filter_type=BPF, cutoff=80, resonance=10, level=115)
+    if hats:
+        layers[2] = hit(hats, "1/32", NOISE, filter_type=HPF, cutoff=100, level=90, pan=72)
+    if open_hat:
+        layers[4] = hit(open_hat, "1/8", NOISE, filter_type=HPF, cutoff=90, level=100, pan=56)
+    return groove(presets, layers, reverb_send=10)
+
+
+def funk_groove(presets):
+    """Funk, one key: a bar that plays itself from the note held. Drums: a
+    kick on one and the and-of-three, a snare on two and four, sixteenth
+    hats. Bass (MG Bass), plucked: the root syncopated, the octave popped
+    between, a fifth and a seventh to turn the bar round. Clav (Tight
+    Clav), a dominant seventh chord stabbing on the offbeats, through a
+    touch wah (Auto Wah)."""
+    keys = base(presets, 104, (ROOM_1, 40, 30))
+    fx(keys, "effect-1", AUTO_WAH, {1: 45, 2: 60, 3: 100, 8: 0})
+    bass = groove(presets, {
+        1: hit("x.....x...x.....", "1/8", MG_BASS, coarse=-12, cutoff=55, resonance=25, pluck=30),
+        2: hit("...x.....x...x..", "1/16", MG_BASS, coarse=0, cutoff=60, resonance=25, pluck=30, level=110),
+        3: hit("............x...", "1/16", MG_BASS, coarse=-2, cutoff=55, pluck=30, level=115),
+        4: hit("..............x.", "1/16", MG_BASS, coarse=-5, cutoff=55, pluck=30, level=115)}, reverb_send=0)
+    clav = groove(presets, {
+        tone: hit("..x..x....x..x..", "1/16", TIGHT_CLAV, coarse=step, cutoff=110, level=100, pan=pan)
+        for tone, (step, pan) in enumerate(((0, 50), (4, 78), (7, 60), (10, 70)), 1)},
+        effect=EFFECT_1, reverb_send=20)
+    return made("funk-groove", "Funk Groove", keys, [
+        drum_kit(presets, "x.....x...x.....", "....x.......x...", "xxxxxxxxxxxxxxxx"), bass, clav])
+
+
+def house_groove(presets):
+    """Chicago house, one key: four on the floor, a clap on two and four,
+    an open hat on every offbeat. Bass (MG Bass) on the offbeats, the
+    octave answering. Piano stabs, a minor seventh chord on a syncopated
+    rhythm, through a dotted-eighth delay (Effect 1)."""
+    keys = base(presets, 124, (ROOM_2, 60, 40))
+    time = ms(0.75, 124)
+    fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 25, 13: 20})
+    bass = groove(presets, {
+        1: hit("..x...x...x...x.", "1/8", MG_BASS, coarse=-12, cutoff=60, resonance=20, pluck=20),
+        2: hit("...x.......x....", "1/16", MG_BASS, coarse=0, cutoff=60, resonance=20, pluck=20, level=105)},
+        reverb_send=0)
+    piano = groove(presets, {
+        tone: hit("x..x..x...x..x..", "1/8", PIANO_L, PIANO_R, coarse=step, level=105, pan=pan)
+        for tone, (step, pan) in enumerate(((0, 44), (3, 84), (7, 54), (10, 74)), 1)},
+        effect=EFFECT_1, reverb_send=40)
+    return made("house-groove", "House Groove", keys, [
+        drum_kit(presets, "x...x...x...x...", "....x.......x...", None, "..x...x...x...x."), bass, piano])
+
+
+def synthwave_arp(presets):
+    """Synthwave, one key: a minor arpeggio running up and down in
+    sixteenths (JP-8 Saws at the root, minor third, fifth and octave, each
+    on its own steps, plucked), through Chorus → Delay; a bass (MG Bass)
+    driving in eighths; a kick on every beat, a snare on two and four,
+    eighth hats."""
+    keys = base(presets, 100, (HALL_1, 80, 45), juno=True)
+    fx(keys, "effect-1", CHORUS_DELAY, {5: 60, 11: 30})
+    order = [0, 3, 7, 12, 7, 3, 0, 3, 7, 12, 7, 3, 0, 3, 7, 12]
+    arp = groove(presets, {
+        tone: hit("".join("x" if note == step else "." for note in order), "1/16", JP8_SAW, coarse=step,
+                  cutoff=70, resonance=30, pluck=40, pan=pan)
+        for tone, (step, pan) in enumerate(((0, 50), (3, 78), (7, 60), (12, 70)), 1)},
+        effect=EFFECT_1, chorus_send=60, reverb_send=40)
+    bass = groove(presets, {1: hit("x.x.x.x.x.x.x.x.", "1/8", MG_BASS, coarse=-12, cutoff=60, resonance=20,
+                                  pluck=25)}, reverb_send=0)
+    return made("synthwave-arp", "Synthwave Arp", keys, [
+        drum_kit(presets, "x...x...x...x...", "....x.......x...", "x.x.x.x.x.x.x.x."), bass, arp])
+
+
 def with_red_pad(presets, preset, change):
     """A copy of one of the app's presets with the red pad on an effect,
     a draft to hear before the preset itself changes."""
@@ -2508,7 +2615,7 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
           beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
           flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
           da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
-          teardrop_split, warped_tape_synth, dubstep_wobble, dub_techno_groove, wobble_bass_pad, supersaw_lead_pad]
+          teardrop_split, warped_tape_synth, dubstep_wobble, dub_techno_groove, funk_groove, house_groove, synthwave_arp, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------
