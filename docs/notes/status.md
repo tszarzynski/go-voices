@@ -135,7 +135,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   songs); the Air presets made into good work, gently ("i like the
   vibe"): the best sounds kept and polished (to hear with the user), a
   split to play and a downtempo backing track (drafted 15 Dec, then made
-  more Air: Moon Safari Split, All I Need Split, Backing: Downtempo),
+  more Air: Moon Safari Split, Backing: Downtempo; All I Need Split
+  out, 15 Dec),
   none removed unheard; then the gaps; names
   in a final cleanup at the end (15 Dec: no "Backing:" or "Song", each
   song with its tempo). To work on:

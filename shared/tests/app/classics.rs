@@ -488,7 +488,7 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     let drafts = shell.view().presets.unwrap();
     let names: Vec<&str> = drafts.iter().map(|preset| preset.name.as_str()).collect();
     // A build from source has them: each the app's, not published.
-    assert!(names.contains(&"Good Life Stab A"));
+    assert!(names.contains(&"Good Life Stab"));
     assert!(names.contains(&"Trap, 140 bpm"));
     assert!(!names.contains(&"Hoover"), "published");
     assert!(
@@ -501,12 +501,12 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
         shell.view().presets.unwrap()
     };
     let marked = |name: &str| sounds.iter().find(|p| p.name == name).unwrap().draft;
-    assert!(marked("Good Life Stab A"));
+    assert!(marked("Good Life Stab"));
     assert!(!marked("Hoover"));
     // Saved as new, a copy of a draft is the person's, no draft.
     let stab = sounds
         .iter()
-        .find(|p| p.name == "Good Life Stab A")
+        .find(|p| p.name == "Good Life Stab")
         .unwrap()
         .id;
     shell.send(Event::RecallPreset(stab));

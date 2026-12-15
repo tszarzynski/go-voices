@@ -1856,10 +1856,10 @@ def touched(preset, tracks=(0, 1), spread=6):
                     event[2] = max(1, min(127, event[2] + rng.randint(-spread, spread)))
 
 
-# Splits ---------------------------------------------------------------------
+# Sound presets -------------------------------------------------------------
 #
-# Sound presets to play with both hands: zones of the app's own sounds, each
-# with its settings, and the effects borrowed from where they were made.
+# Made from the app's own: splits to play with both hands (zones, each with
+# its settings, the effects borrowed from where they were made), and layers.
 
 C3, C5 = 48, 72
 
@@ -1888,22 +1888,26 @@ def split_moon_safari(presets):
         zone(presets, "femme-ms-20-lead", C5, 127, effect=EFFECT_2, octave=-1, reverb_send=60)]}}
 
 
-def split_all_i_need(presets):
-    """All I Need's band (its liner notes): a dark bass below C3 (Femme
-    Bass, its tone down); from C3 the Wurly, tremolo, with the acoustic
-    guitar under it, so every chord starts with a strum, and Solina strings
-    an octave up, slow and quiet."""
-    keys = keyboard(presets, "all-i-need-layer", 84)
-    borrow(keys, presets, "all-i-need-wurly", "effect-1", "effect-1")
-    return {"id": "all-i-need-split", "name": "All I Need Split", "setup": {"keyboard": keys, "parts": [
-        zone(presets, "femme-bass", 0, C3 - 1, effect=NONE, cutoff=-15, reverb_send=10),
-        zone(presets, "all-i-need-wurly", C3, 127, effect=EFFECT_1),
-        zone(presets, "all-i-need-guitar", C3, 127, effect=NONE, level=58, pan=76, reverb_send=40),
-        zone(presets, "solina-strings", C3, 127, effect=NONE, octave=1, level=38, attack=50,
-             release=35, chorus_send=90, reverb_send=80)]}}
+def stab_good_life(presets):
+    """Good Life Stab A and Good Life Own as one ("be creative"):
+    Saunderson's "detuned piano and some pluck plus bass" with the
+    person's Housechord body. From one key, a minor chord: Honky-tonk on
+    the root, third and fifth (A's), through the person's tempo delay; the
+    pluck (forSequence) an octave over the root, a little right, for the
+    attack; Housechord on the root, quiet and wide in the Juno chorus, for
+    the house stab's body (Own's); SH-101 Bs 1 an octave down (both had
+    it). Own's delay and its tone shaper (Effect 3, a spectrum) kept."""
+    keys = keyboard(presets, "good-life-own", 121)
+    honky = [part(presets, "good-life-stab-a", index, keys=True, level=80) for index in range(3)]
+    return {"id": "good-life-stab", "name": "Good Life Stab", "setup": {"keyboard": keys, "parts": [
+        *honky,
+        part(presets, "good-life-own", 1, keys=True, coarse_tune=0, octave=1, level=62, pan=80,
+             release=-40, effect=EFFECT_1),
+        part(presets, "good-life-own", 0, keys=True, level=50, pan=48),
+        part(presets, "good-life-stab-a", 3, keys=True)]}}
 
 
-SPLITS = [split_moon_safari, split_all_i_need]
+SOUNDS = [split_moon_safari, stab_good_life]
 
 
 # Checks and writing --------------------------------------------------------
@@ -1978,7 +1982,7 @@ def main():
             classics["presets"].append(preset)
         clips = sum(len(t["clips"]) for t in preset["setup"]["song"]["tracks"])
         print(f"{preset['name']}: {len(preset['setup']['parts'])} parts, {clips} clips")
-    for make in SPLITS:
+    for make in SOUNDS:
         preset = make(presets)
         preset = {"id": preset["id"], "name": preset["name"], "kind": "sound", "setup": preset["setup"]}
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
