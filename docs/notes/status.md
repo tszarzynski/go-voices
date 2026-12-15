@@ -53,7 +53,7 @@ One ~20 s step per message; see CLAUDE.md.
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C) and the songs' mix; Gypsy Woman and Piano House's lighter swing;
       Drum and Bass, Piano House and Downtempo backing tracks (15 Dec);
-      the 25 sound drafts of 15 Dec (Organ Trio to Warped Tape Synth) and the two
+      the 26 sound drafts of 15 Dec (Organ Trio to Dubstep Wobble) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
       comping and Afro-Cuban's clave and vibes after their fixes; the 22

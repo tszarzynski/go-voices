@@ -2282,15 +2282,37 @@ def theremin_lead(presets):
 
 
 def teardrop_split(presets):
-    """Trip-hop, after Massive Attack's "Teardrop": the GM2 Harpsichord
-    above C3 with JUNO Piano 1 under it through a slow rotary (its low
-    notes in octaves through a Leslie); Moogy Bass 1 below, round, mono."""
-    keys = base(presets, 78, (ROOM_2, 70, 45))
+    """Trip-hop, after Massive Attack's "Teardrop", as Neil Davidge told it
+    (Sound On Sound): the harpsichord riff above C3, an upright piano under
+    its chords and a Mellotron-like choir far back; below C3 the Moog
+    Prodigy's bass (Moogy Bass 1) with the piano's low notes in octaves,
+    the piano through a Leslie (VK Rotary, slow)."""
+    keys = base(presets, 77, (ROOM_2, 70, 45))
     fx(keys, "effect-1", VK_ROTARY)
     return made("teardrop-split", "Teardrop Split", keys, [
         play(presets, "87.66.74", 0, C3 - 1, level=110, reverb_send=5, mono=0, legato=1),
-        play(presets, "121.0.7", C3, 127, reverb_send=40),
-        play(presets, "87.64.4", C3, 127, effect=EFFECT_1, level=55, reverb_send=30)])
+        play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, level=85, reverb_send=25),
+        play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, octave=1, level=65, reverb_send=25),
+        play(presets, "121.0.7", C3, 127, level=127, reverb_send=40),
+        play(presets, "121.0.1", C3, 127, effect=EFFECT_1, level=80, reverb_send=35),
+        play(presets, "87.70.118", C3, 127, attack=25, release=25, level=45, reverb_send=70)])
+
+
+def dubstep_wobble(presets):
+    """Dubstep, 140 bpm, the classic wobble: Beef FM Bass (FM, as the early
+    records' basses were) with Saw&MG Bass2, mono, through a resonant
+    low-pass opened and shut by its own sweep in eighth triplets (Super
+    Filter), then driven (Overdrive, Effect 3); Sub Sonic under it, dry,
+    for the sub. The red pad held, the wobble faster."""
+    keys = base(presets, 140, (ROOM_1, 30, 20))
+    fx(keys, "effect-1", SUPER_FILTER, {0: 0, 1: 1, 2: 35, 3: 85, 5: 1, 6: 0, 7: 1, 9: 7, 10: 115, 11: 0},
+       pad=[(3, 30)])
+    fx(keys, "keyboard-effect", OVERDRIVE, {0: 75, 5: 75})
+    bass = dict(mono=0, legato=1, reverb_send=0)
+    return made("dubstep-wobble", "Dubstep Wobble", keys, [
+        play(presets, "121.1.40", effect=EFFECT_1, level=115, **bass),
+        play(presets, "87.66.107", effect=EFFECT_1, level=95, fine_tune=6, **bass),
+        play(presets, "87.67.1", level=110, **bass)])
 
 
 def warped_tape_synth(presets):
@@ -2331,7 +2353,7 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
           beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
           flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
           da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
-          teardrop_split, warped_tape_synth, wobble_bass_pad, supersaw_lead_pad]
+          teardrop_split, warped_tape_synth, dubstep_wobble, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------
