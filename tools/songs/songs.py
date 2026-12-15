@@ -2051,13 +2051,15 @@ def talking_lead(presets):
 
 
 def dub_split(presets):
-    """Reggae, dub: Sub Sonic below C3, the sound system's bass; the GM2
+    """Reggae, dub: below C3 the sound system's bass, MG+SubOsc Bs (heard,
+    where Sub Sonic alone was "hardly audible") with Sub Sonic under it; the GM2
     Harmonica above (a melodica's reed) through a tape echo always heard;
     the red pad held runs its repeats away, a dub mix's throw."""
     keys = base(presets, 75, (ROOM_2, 70, 40))
     fx(keys, "effect-1", TAPE_ECHO, {1: 70, 2: 60, 11: 60}, pad=[(2, 50)])
     return made("dub-split", "Dub Split", keys, [
-        play(presets, "87.67.1", 0, C3 - 1, reverb_send=0),
+        play(presets, "87.66.108", 0, C3 - 1, level=127, cutoff=-10, mono=0, reverb_send=0),
+        play(presets, "87.67.1", 0, C3 - 1, level=90, mono=0, reverb_send=0),
         play(presets, "121.0.23", C3, 127, effect=EFFECT_1, reverb_send=30)])
 
 
