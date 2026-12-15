@@ -1194,7 +1194,7 @@ pub fn copy_key(model: &Model, key: u8) -> Option<Vec<u8>> {
 /// back.
 pub fn paste_key(model: &mut Model, key: u8, copied: &[u8]) -> Vec<u8> {
     let (part, kit) = editing(model);
-    if !kit.has(key) || copied.len() != KEY_SIZE {
+    if !KEYS.contains(&key) || !kit.has(key) || copied.len() != KEY_SIZE {
         return Vec::new();
     }
     let at = |index: usize| (key, u8::try_from(index).unwrap_or_default());

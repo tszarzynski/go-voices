@@ -941,8 +941,11 @@ fn a_key_is_pasted_only_onto_a_key_of_the_kit() {
     let mut shell = kit_read();
     shell.send(Event::CopyKey(36));
     shell.sent.clear();
-    shell.send(Event::PasteKey(20));
-    assert_eq!(shell.sent, []);
+    // Below the kit's keys, and 0, its common settings' block.
+    for key in [20, 0] {
+        shell.send(Event::PasteKey(key));
+        assert_eq!(shell.sent, [], "key {key}");
+    }
 }
 
 #[test]
