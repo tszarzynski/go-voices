@@ -1904,7 +1904,256 @@ def stab_good_life(presets):
         part(presets, "good-life-stab-a", 3, keys=True)]}}
 
 
-SOUNDS = [split_moon_safari, stab_good_life]
+# Each effect type's settings as the app sets a new one (its defaults,
+# `EffectType::parameters` in `shared/src/mfx.rs`), by slot: what `fx` starts from.
+DEFAULTS = {
+    5: [0, 1, 60, 40, 0, 1, 0, 1, 20, 15, 80, 50, 127],
+    8: [1, 60, 50, 0, 0, 0, 40, 0, 60, 0, 15, 15, 127],
+    9: [0, 64, 0, 3, 0, 20, 0, 127, 0, 60, 50, 15, 15, 64, 127],
+    14: [3, 120, 80, 127, 64, 15, 15, 127],
+    17: [0, 0, 80, 0, 96, 15, 15, 127],
+    18: [0, 0, 80, 0, 96, 15, 15, 127],
+    20: [127, 0, 30, 127, 127, 0, 30, 0, 127, 0, 30, 127, 0, 0, 30, 0, 1, 20, 18, 50, 0, 60, 0, 0, 127],
+    21: [0, 8, 120, 3, 127, 10, 140, 11, 127, 96, 127],
+    22: [0, 0, 8, 140, 97, 77, 107, 18, 170, 107, 87, 127, 10, 15, 15, 107],
+    23: [2, 6, 20, 0, 10, 0, 30, 90, 15, 15, 50, 127],
+    43: [0, 600, 0, 0, 600, 0, 0, 0, 0, 59, 17, 15, 15, 50, 127],
+    51: [0, 375, 0, 60, 10, 59, 17, 0, 127, 127, 127, 15, 15, 40, 127],
+    55: [3, 64, 60, 15, 15, 64, 64, 64, 1, 64, 20, 100, 127, 127],
+    56: [1, 0, 13, 1, 10, 20, 0, 17, 64, 0, 17, 0, 15, 15, 100, 127],
+    57: [5, 5, 1, 13, 15, 15, 100, 80],
+    61: [31, 50, 0, 0, 0, 49, 15, 15, 50, 127],
+    75: [20, 0, 10, 0, 40, 50, 0, 500, 0, 69, 12, 30, 127],
+}
+
+VK_ROTARY, AUTO_WAH, HUMANIZER, INFINITE_PHASER, AUTO_PAN, SLICER = 22, 8, 9, 14, 18, 20
+TREMOLO, CHORUS, SHUFFLE_DELAY, TAPE_ECHO, LO_FI_NOISE, PITCH_SHIFTER, CHORUS_DELAY = 17, 23, 51, 55, 56, 61, 75
+
+
+def fx(keys, unit, number, changes=None, reverb=0, chorus=0, pad=()):
+    """An effect unit of type `number`, as the app sets a new one, with
+    `changes` by slot; `pad`: what the red pad moves, as `effect`'s."""
+    slots = dict(enumerate(DEFAULTS[number])) | (changes or {})
+    effect(keys, unit, number, slots, reverb=reverb, chorus=chorus, pad=pad)
+
+
+def pad_on(keys, unit, pad):
+    """The red pad given to a unit as it is: `(control, amount)`, as `effect`'s."""
+    for control in range(4):
+        target, amount = pad[control] if control < len(pad) else (0, 0)
+        for name, value in (("effect-control-source", RED_PAD if target else 0),
+                            ("effect-control-target", target), ("effect-control-amount", amount)):
+            setting(keys, {name: {"control": control, "unit": unit}}, value)
+
+
+def play(presets, sound, low=0, high=127, **settings):
+    """A part on the keys playing a catalogue sound ("MSB.LSB.PC") from
+    `low` to `high`, its offsets at 0, no effect unless one's given."""
+    each = voice(presets, "house-piano", sound, keys=True, **{"effect": NONE, "chorus_send": 0,
+                                                              "reverb_send": 30, **settings})
+    each["low"], each["high"] = low, high
+    return each
+
+
+def made(id_, name, keys, parts):
+    return {"id": id_, "name": name, "setup": {"keyboard": keys, "parts": parts}}
+
+
+def base(presets, tempo, reverb=(ROOM_2, 60, 40), juno=False):
+    """A keyboard with no effects, a reverb, the tempo; the Juno chorus on."""
+    keys = keyboard(presets, "house-piano", tempo)
+    room(keys, *reverb)
+    if juno:
+        setting(keys, "chorus-type", JUNO_CHORUS)
+        setting(keys, "chorus-switch", 1)
+    return keys
+
+
+# The red pad's reach: the n-th of a type's controls (`EffectType::controls`).
+def jazz_organ(presets):
+    """Jazz, gospel, soul: FullDraw Org through a rotary speaker (VK
+    Rotary), slow; the red pad held, fast, as a Leslie's switch."""
+    keys = base(presets, 120, (ROOM_1, 50, 35))
+    fx(keys, "effect-1", VK_ROTARY, pad=[(1, 63)])
+    return made("jazz-organ", "Jazz Organ", keys, [play(presets, "87.73.18", effect=EFFECT_1, reverb_send=25)])
+
+
+def funk_clav(presets):
+    """Funk: Clavi 1 through an auto wah the red pad opens (Manual), no
+    sweep of its own; a short room."""
+    keys = base(presets, 105, (ROOM_1, 40, 30))
+    fx(keys, "effect-1", AUTO_WAH, {1: 20, 2: 70, 8: 0}, pad=[(1, 63)])
+    return made("funk-clav", "Funk Clav", keys, [play(presets, "87.65.33", effect=EFFECT_1, reverb_send=15)])
+
+
+def jazz_split(presets):
+    """Jazz: Ac Bass 1 below C3 for a walking line; vibraphone above,
+    through a tremolo as a vibe's motor, the red pad running it faster."""
+    keys = base(presets, 120, (ROOM_2, 60, 40))
+    fx(keys, "effect-1", TREMOLO, {2: 50, 4: 50}, pad=[(1, 40)])
+    return made("jazz-split", "Jazz Split", keys, [
+        play(presets, "87.66.26", 0, C3 - 1, reverb_send=15),
+        play(presets, "121.0.12", C3, 127, effect=EFFECT_1, reverb_send=45)])
+
+
+def bossa_split(presets):
+    """Bossa nova: three zones, Ac Bass 2 below C3, Nylon Gtr C3 to B4
+    with a little chorus, a flute from C5 for the tune."""
+    keys = base(presets, 130, (ROOM_2, 64, 40))
+    fx(keys, "effect-1", CHORUS, {10: 30})
+    return made("bossa-split", "Bossa Split", keys, [
+        play(presets, "87.66.27", 0, C3 - 1, reverb_send=15),
+        play(presets, "87.65.112", C3, C5 - 1, effect=EFFECT_1, reverb_send=35),
+        play(presets, "121.0.74", C5, 127, octave=-1, reverb_send=55)])
+
+
+def lo_fi_keys(presets):
+    """Lo-fi hip-hop: Wurly Trem 1 with Soft Pad under it, through Lo-fi
+    Noise (crackle, hum) and then a tape echo (Effect 3, after Effect 1);
+    the red pad brings the crackle up."""
+    keys = base(presets, 82, (ROOM_1, 50, 35))
+    fx(keys, "effect-1", LO_FI_NOISE, {5: 30, 8: 50, 14: 80}, pad=[(1, 50)])
+    fx(keys, "keyboard-effect", TAPE_ECHO, {2: 40, 11: 50, 1: 80})
+    return made("lo-fi-keys", "Lo-fi Keys", keys, [
+        play(presets, "87.64.50", effect=EFFECT_1, reverb_send=25),
+        play(presets, "87.71.82", effect=EFFECT_1, level=40, attack=20, release=20, reverb_send=40)])
+
+
+def beat_and_bass(presets):
+    """Hip-hop, finger drumming: the Lo-fi Kit (its keys as edited) below
+    C4, a kick on C2; Big Mini 2 from C4, two octaves down, mono."""
+    keys = keyboard(presets, "lo-fi-kit", 90)
+    drums_ = part(presets, "lo-fi-kit", keys=True)
+    drums_["low"], drums_["high"] = 0, 59
+    return made("beat-and-bass", "Beat and Bass", keys, [
+        drums_, play(presets, "87.66.68", 60, 127, octave=-2, mono=0, reverb_send=0, release=-20)])
+
+
+def ballad_ep(presets):
+    """80s pop: FM EP 1, the decade's ballad piano, through Chorus → Delay,
+    a quiet Strings Pad swelling under it; a hall."""
+    keys = base(presets, 76, (HALL_1, 80, 50))
+    fx(keys, "effect-1", CHORUS_DELAY, {5: 60, 11: 25})
+    return made("80s-ballad-ep", "80s Ballad EP", keys, [
+        play(presets, "87.64.48", effect=EFFECT_1, reverb_send=40),
+        play(presets, "87.71.93", level=35, attack=40, release=30, reverb_send=60)])
+
+
+def choir_and_strings(presets):
+    """Film, ambient: Choir Aahs 1 over Full Strings, both slow, through
+    an infinite phaser turning slowly; a long hall."""
+    keys = base(presets, 70, (HALL_2, 100, 55))
+    fx(keys, "effect-1", INFINITE_PHASER, {1: 30, 3: 70})
+    return made("choir-and-strings", "Choir and Strings", keys, [
+        play(presets, "87.70.118", effect=EFFECT_1, attack=25, release=30, reverb_send=70),
+        play(presets, "87.67.51", effect=EFFECT_1, level=60, attack=35, release=35, reverb_send=70)])
+
+
+def kalimba_drops(presets):
+    """World, ambient: the GM2 Kalimba left with the Koto an octave up,
+    right and quieter, through a shuffle delay bouncing between them."""
+    keys = base(presets, 100, (ROOM_2, 70, 45))
+    fx(keys, "effect-1", SHUFFLE_DELAY, {13: 35, 5: 45})
+    return made("kalimba-drops", "Kalimba Drops", keys, [
+        play(presets, "121.0.109", effect=EFFECT_1, pan=44, reverb_send=40),
+        play(presets, "121.0.108", effect=EFFECT_1, octave=1, level=55, pan=84, reverb_send=40)])
+
+
+def steel_and_marimba(presets):
+    """Caribbean, Afro-Cuban: GM2 Marimba below C4, Steel Drums from C4
+    moving side to side (Auto Pan)."""
+    keys = base(presets, 110, (STAGE_1, 60, 40))
+    fx(keys, "effect-1", AUTO_PAN, {2: 40, 4: 60})
+    return made("steel-and-marimba", "Steel and Marimba", keys, [
+        play(presets, "121.0.13", 0, 59, reverb_send=30),
+        play(presets, "121.0.115", 60, 127, effect=EFFECT_1, reverb_send=40)])
+
+
+def sliced_pad(presets):
+    """Trance, EDM: Organic Pad cut into sixteenths by the Slicer, in time
+    with the tempo; the red pad swings the slices."""
+    keys = base(presets, 128, (HALL_1, 80, 45))
+    fx(keys, "effect-1", SLICER, pad=[(3, 50)])
+    return made("sliced-pad", "Sliced Pad", keys, [play(presets, "87.71.107", effect=EFFECT_1, reverb_send=40)])
+
+
+def talking_lead(presets):
+    """French house: Saw Lead 1, mono and gliding, through the Humanizer
+    (a voice's vowels, driven), its own sweep off: the red pad moves it
+    from one vowel to the other, a talk box's mouth."""
+    keys = base(presets, 124, (ROOM_2, 60, 35))
+    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 50, 7: 0, 10: 0}, pad=[(4, 63)])
+    return made("talking-lead", "Talking Lead", keys, [
+        play(presets, "87.68.52", effect=EFFECT_1, mono=0, legato=1, glide=1, glide_time=20, reverb_send=20)])
+
+
+def nibbles(value):
+    return [(value >> shift) & 0xF for shift in (12, 8, 4, 0)]
+
+
+def glass_rhodes(presets):
+    """Chill: Vintage EP with its fourth layer's wave (the tine's, 107 and
+    108) swapped for JD Crystal (562), a bell under every note, as the
+    Layers tab does it; through a chorus, a hall."""
+    keys = base(presets, 90, (HALL_1, 80, 45))
+    fx(keys, "effect-1", CHORUS, {10: 40})
+    rhodes = play(presets, "87.73.11", effect=EFFECT_1, reverb_send=45)
+    rhodes["layers"] = [{"block": "tone-4", "index": first + n, "value": new, "was": was}
+                        for first, old in ((0x2C, 107), (0x30, 108))
+                        for n, (was, new) in enumerate(zip(nibbles(old), nibbles(562))) if was != new]
+    return made("glass-rhodes", "Glass Rhodes", keys, [rhodes])
+
+
+def dub_melodica(presets):
+    """Reggae, dub: the GM2 Harmonica (a melodica's reed) through a tape
+    echo, its echoes low until the red pad throws them, as a dub mix."""
+    keys = base(presets, 75, (ROOM_2, 70, 40))
+    fx(keys, "effect-1", TAPE_ECHO, {1: 70, 2: 80, 11: 20}, pad=[(3, 63)])
+    return made("dub-melodica", "Dub Melodica", keys, [play(presets, "121.0.23", effect=EFFECT_1, reverb_send=30)])
+
+
+def with_red_pad(presets, preset, change):
+    """A copy of one of the app's presets with the red pad on an effect,
+    a draft to hear before the preset itself changes."""
+    copied = copy.deepcopy(presets[preset])
+    keys = copied["setup"]["keyboard"]
+    change(keys, copied["setup"]["parts"])
+    return made(f"{preset}-red-pad", f"{copied['name']}, Red Pad", keys, copied["setup"]["parts"])
+
+
+def acid_line_pad(presets):
+    """Acid Line, the red pad closing a resonant filter (Effect 3, after
+    its overdrive) as a 303's cutoff knob."""
+    return with_red_pad(presets, "acid-line", lambda keys, parts: effect(
+        keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER | {3: 80}, pad=[(1, -60)]))
+
+
+def wobble_bass_pad(presets):
+    """Wobble Bass, the red pad speeding its filter's wobble (Rate)."""
+    return with_red_pad(presets, "wobble-bass", lambda keys, parts: pad_on(keys, "effect-1", [(3, 40)]))
+
+
+def supersaw_lead_pad(presets):
+    """Supersaw Lead, the red pad closing a filter after its delay, a
+    build-up's sweep."""
+    return with_red_pad(presets, "supersaw-lead", lambda keys, parts: effect(
+        keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER, pad=SWEEP_DOWN))
+
+
+def hoover_pad(presets):
+    """Hoover, the red pad diving its pitch (a pitch shifter, half wet),
+    the rave Hoover's drop."""
+    def change(keys, parts):
+        fx(keys, "effect-1", PITCH_SHIFTER, {0: 24, 8: 60}, pad=[(1, -63)])
+        [found] = [v for v in parts[0]["values"] if v["setting"] == "effect"]
+        found["value"] = EFFECT_1
+    return with_red_pad(presets, "hoover", change)
+
+
+SOUNDS = [split_moon_safari, stab_good_life, jazz_organ, funk_clav, jazz_split, bossa_split, lo_fi_keys,
+          beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, steel_and_marimba, sliced_pad,
+          talking_lead, glass_rhodes, dub_melodica, acid_line_pad, wobble_bass_pad, supersaw_lead_pad,
+          hoover_pad]
 
 
 # Checks and writing --------------------------------------------------------
