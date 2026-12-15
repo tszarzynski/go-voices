@@ -2148,7 +2148,10 @@ LFO1_RATE, LFO1_TRIGGER, LFO1_PITCH, LFO1_FILTER, LFO1_AMP = 0x6E, 0x76, 0x77, 0
 TRIANGLE = 1
 # The tone mix table, by layer (0-3): the velocity a layer plays from and to.
 VELOCITY_LOW, VELOCITY_HIGH = 10, 11
-SIGNED = {FINE, PITCH_DEPTH, LFO1_PITCH, LFO1_FILTER, LFO1_AMP, LFO2_FILTER}
+LFO2_PITCH, LFO2_AMP = 128 + 5, 128 + 7
+COARSE, PAN_, WAVE_LEFT, WAVE_RIGHT, FILTER_TYPE = 0x01, 0x04, 0x2C, 0x30, 0x48
+LAYER_SWITCH = 5  # the tone mix table: a layer's row at 9 × layer
+SIGNED = {COARSE, FINE, PITCH_DEPTH, LFO1_PITCH, LFO1_FILTER, LFO1_AMP, LFO2_PITCH, LFO2_FILTER, LFO2_AMP}
 
 
 def lfo_note(note):
@@ -2168,6 +2171,8 @@ def edit_layers(part, sound, changes):
         for offset, value in sorted(settings.items()):
             if tone == "mix":
                 pairs = [(offset, value)]
+            elif offset in (WAVE_LEFT, WAVE_RIGHT):
+                pairs = list(zip(range(offset, offset + 4), nibbles(value)))
             elif offset in (LFO2_RATE, LFO1_RATE):
                 pairs = [(offset, value >> 4), (offset + 1, value & 0xF)]
             elif offset in SIGNED or offset >= STEP_FIRST:
@@ -2445,6 +2450,39 @@ def warped_tape_synth(presets):
         play(presets, "87.68.76", effect=EFFECT_1, fine_tune=6, level=70, **tape)])
 
 
+def dub_techno_groove(presets):
+    """Dub techno, one key: the groove plays itself from the note held, in
+    time with the keyboard's tempo, built as its Beats and Grooves sounds
+    are (ElectroDisco's layers rewritten). Drums: a Sine far down, a 16-step
+    LFO on its level hitting on every beat, LFO1 (saw down, sixteenths)
+    dropping its pitch and level each hit, a kick; White Noise high-passed
+    on the offbeats, the hats. Chord: four saws at the root, minor third,
+    fifth and minor seventh, low-passed, stabbing on two offbeats a bar,
+    each hit decaying in a sixteenth, through a slowly swept band-pass into
+    a long tape echo (Effect 3) that carries it; the drums dry. Both parts
+    restart from each note struck; play one note at a time. The red pad
+    held, more repeats."""
+    keys = base(presets, 120, (HALL_1, 90, 45))
+    fx(keys, "effect-1", SUPER_FILTER, {0: 1, 2: 70, 3: 70, 10: 60})
+    fx(keys, "keyboard-effect", TAPE_ECHO, {1: 60, 2: 80, 11: 80}, pad=[(2, 35)])
+    hit, rest = 36, -36
+
+    def steps(pattern):
+        return {STEP_FIRST + n: hit if on == "x" else rest for n, on in enumerate(pattern)}
+    bar = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/1"), LFO2_TRIGGER: 1, LFO1_TRIGGER: 1}
+    drums = edit_layers(play(presets, "87.72.45", mono=0, reverb_send=10), "87.72.45", {
+        "mix": {LAYER_SWITCH: 0, LAYER_SWITCH + 9: 0},
+        3: {**bar, **steps("x...x...x...x...")},
+        4: {**bar, **steps("..x...x...x...x.")}})
+    saw = {WAVE_LEFT: 591, WAVE_RIGHT: 0, FILTER_TYPE: 1, CUTOFF_: 60, RESONANCE_: 35, LFO1_PITCH: 0,
+           LFO1_FILTER: 15, LFO1_RATE: lfo_note("1/16"), LFO2_PITCH: 0, LFO2_FILTER: 0, LFO2_AMP: 63, 0x00: 100,
+           **bar, **steps("..x....x..x.....")}
+    chord = edit_layers(play(presets, "87.72.45", effect=EFFECT_1, mono=0, reverb_send=40), "87.72.45", {
+        tone: {**saw, COARSE: step, PAN_: pan}
+        for tone, (step, pan) in enumerate(((0, 44), (3, 84), (7, 54), (10, 74)), 1)})
+    return made("dub-techno-groove", "Dub Techno Groove", keys, [drums, chord])
+
+
 def with_red_pad(presets, preset, change):
     """A copy of one of the app's presets with the red pad on an effect,
     a draft to hear before the preset itself changes."""
@@ -2470,7 +2508,7 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
           beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
           flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
           da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
-          teardrop_split, warped_tape_synth, dubstep_wobble, wobble_bass_pad, supersaw_lead_pad]
+          teardrop_split, warped_tape_synth, dubstep_wobble, dub_techno_groove, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------
