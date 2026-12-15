@@ -43,10 +43,18 @@ change behaviour: `|`/`^` where bits don't overlap (`decode`, `linear`,
 every test once nothing waits to be sent, that each Layers and Kit tab
 setting shown is what the simulated keyboard holds (its answers taken
 as the sound's own, the app's writes kept); the random runs every 10th
-change. Left: group 2, the words shown (about 110: one snapshot);
-group 3, logic one at a time (about 165).
+change. Group 2, the words shown: one snapshot of every setting's name,
+tooltip, choices and value text (`words_shown.rs`), each range sampled
+where its words change: 216 word changes, all caught but four that can't
+change a word (`pan`'s and `pan_offset`'s `<`, the centre matched first;
+a layer rate's `v > 127`, which falls back to the number either way). Left: group 3, logic one at a time (about 165).
 
 ## To decide with the user
+
+- [ ] **Words** (the words snapshot, 15 Dec 2026): the same value worded two ways: a drum key's Alternate pan
+      −63…+63 (layers L63…R63), its Random pitch 0 ¢, 1 ¢…20 ¢ (layers
+      Off, ±1¢…±20¢); a dotted note 1/1. in effects, 1/1D in layer LFO
+      and delay. Recommended: drums as layers, "1/1." everywhere.
 
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
       for Loop Mix. Should it be silenced too when the app doesn't play it?

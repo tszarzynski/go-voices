@@ -34,3 +34,4 @@ mod sent;
 mod solo;
 mod sound_settings;
 mod undo;
+mod words_shown;
