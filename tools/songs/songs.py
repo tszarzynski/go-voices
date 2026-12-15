@@ -1916,6 +1916,9 @@ DEFAULTS = {
     20: [127, 0, 30, 127, 127, 0, 30, 0, 127, 0, 30, 127, 0, 0, 30, 0, 1, 20, 18, 50, 0, 60, 0, 0, 127],
     21: [0, 8, 120, 3, 127, 10, 140, 11, 127, 96, 127],
     35: [80, 1, 15, 15, 64, 64],
+    11: [2, 64, 0, 10, 0, 40, 1, 40, 49, 127, 15, 15, 127],
+    24: [2, 6, 20, 0, 10, 0, 40, 90, 79, 15, 15, 50, 127],
+    40: [20, 64, 6, 15, 15, 127],
     22: [0, 0, 8, 140, 97, 77, 107, 18, 170, 107, 87, 127, 10, 15, 15, 107],
     23: [2, 6, 20, 0, 10, 0, 30, 90, 15, 15, 50, 127],
     43: [0, 600, 0, 0, 600, 0, 0, 0, 0, 59, 17, 15, 15, 50, 127],
@@ -1999,9 +2002,11 @@ def organ_trio(presets):
 def clav_and_slap(presets):
     """Funk: Slap Bass below C3; Clavi 1 above through a touch wah (Auto
     Wah following how hard each note is struck, no sweep of its own),
-    loud and bright, as a clavinet through an envelope filter."""
+    loud and bright, then a little drive (Effect 3), as Superstition's
+    clavinet through an envelope filter."""
     keys = base(presets, 105, (ROOM_1, 40, 30))
     fx(keys, "effect-1", AUTO_WAH, {1: 45, 2: 60, 3: 100, 8: 0})
+    fx(keys, "keyboard-effect", OVERDRIVE, {0: 35, 5: 90})  # a little drive after it, Superstition's
     return made("clav-and-slap", "Clav and Slap", keys, [
         play(presets, "87.66.53", 0, C3 - 1, reverb_send=10),
         play(presets, "87.65.33", C3, 127, effect=EFFECT_1, level=120, reverb_send=15)])
@@ -2037,17 +2042,18 @@ def gated_saw_pad(presets):
 
 
 def talking_lead(presets):
-    """French house: Saw Lead 1 and its octave below, mono and gliding,
-    through the Humanizer (a voice's vowels, driven) moving in eighths from
-    each note, so every phrase talks; then an eighth's echo (Effect 3)."""
-    keys = base(presets, 124, (ROOM_2, 60, 35))
-    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 50, 4: 1, 6: NOTE["1/8"], 7: 127, 8: 1})
-    time = ms(0.5, 124)
-    fx(keys, "keyboard-effect", DELAY_, {1: time, 4: time, 9: 35, 13: 20})
-    lead = dict(mono=0, legato=1, glide=1, glide_time=20)
+    """Funk, French house: Zapp's talk box. Syn Brass 1 and its octave
+    below, mono and gliding, bends of a fifth, through the Humanizer
+    (driven), its vowel moving once from each note struck, as a mouth
+    shaping each word; then an eighth's echo (Effect 3)."""
+    keys = base(presets, 104, (ROOM_2, 60, 35))
+    fx(keys, "effect-1", HUMANIZER, {0: 1, 1: 60, 4: 1, 6: NOTE["1/4"], 7: 127, 8: 1})
+    time = ms(0.5, 104)
+    fx(keys, "keyboard-effect", DELAY_, {1: time, 4: time, 9: 30, 13: 18})
+    lead = dict(mono=0, legato=1, glide=1, glide_time=15, bend_range=7)
     return made("talking-lead", "Talking Lead", keys, [
-        play(presets, "87.68.52", effect=EFFECT_1, reverb_send=20, **lead),
-        play(presets, "87.68.52", effect=EFFECT_1, octave=-1, level=60, reverb_send=10, **lead)])
+        play(presets, "87.68.8", effect=EFFECT_1, reverb_send=20, **lead),
+        play(presets, "87.68.8", effect=EFFECT_1, octave=-1, level=60, reverb_send=10, **lead)])
 
 
 def dub_split(presets):
@@ -2125,15 +2131,179 @@ def kalimba_drops(presets):
         play(presets, "121.0.11", effect=EFFECT_1, octave=2, level=35, reverb_send=50)])
 
 
-def steel_and_marimba(presets):
-    """Caribbean, three zones: GM2 Marimba below C4, Steel Drums from C4
-    moving side to side (Auto Pan), a Pan Flute from C6 for the tune."""
-    keys = base(presets, 110, (STAGE_1, 60, 40))
-    fx(keys, "effect-1", AUTO_PAN, {2: 40, 4: 60})
-    return made("steel-and-marimba", "Steel and Marimba", keys, [
-        play(presets, "121.0.13", 0, 59, reverb_send=30),
-        play(presets, "121.0.115", 60, 83, effect=EFFECT_1, reverb_send=40),
-        play(presets, "121.0.76", 84, 127, octave=-1, reverb_send=50)])
+PHASER_, FLANGER_, COMPRESSOR_ = 11, 24, 40
+MONO_GLIDE = dict(mono=0, legato=1, glide=1)
+
+
+def flash_light_split(presets):
+    """P-funk, after Parliament's "Flash Light": Bernie Worrell's stacked
+    Minimoogs below C3, Big Mini 1 and Big Mini 2 an octave under it, mono,
+    sliding; Solina strings above, through their phaser."""
+    keys = base(presets, 108, (ROOM_2, 60, 40), juno=True)
+    borrow(keys, presets, "solina-strings", "effect-1", "effect-1")
+    return made("flash-light-split", "Flash Light Split", keys, [
+        play(presets, "87.66.67", 0, C3 - 1, level=110, reverb_send=5, glide_time=15, **MONO_GLIDE),
+        play(presets, "87.66.68", 0, C3 - 1, octave=-1, level=85, reverb_send=0, glide_time=15, **MONO_GLIDE),
+        zone(presets, "solina-strings", C3, 127, effect=EFFECT_1)])
+
+
+def g_funk_split(presets):
+    """G-funk, after Dr. Dre's "Nuthin' but a 'G' Thang": the whine above
+    C4, Sine Lead 1 an octave up, mono, a short glide and vibrato coming
+    in late; Big Mini 3 below, round; a little echo on the whine."""
+    keys = base(presets, 92, (ROOM_2, 60, 35))
+    time = ms(0.75, 92)
+    fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 25, 13: 15})
+    return made("g-funk-split", "G-Funk Split", keys, [
+        play(presets, "87.67.14", 0, 59, level=110, reverb_send=5, mono=0, legato=1),
+        play(presets, "87.68.118", 60, 127, effect=EFFECT_1, octave=1, glide_time=10, vibrato_depth=18,
+             vibrato_delay=40, reverb_send=25, **MONO_GLIDE)])
+
+
+def chameleon_bass(presets):
+    """Jazz-funk, after Herbie Hancock's "Chameleon" (an ARP Odyssey):
+    Alpha ResoBs's resonant quack, Big Mini 1 under it for weight, mono
+    and sliding, through an overdrive."""
+    keys = base(presets, 96, (ROOM_1, 40, 30))
+    fx(keys, "effect-1", OVERDRIVE, {0: 40, 5: 85})
+    return made("chameleon-bass", "Chameleon Bass", keys, [
+        play(presets, "87.67.21", effect=EFFECT_1, resonance=20, glide_time=8, reverb_send=5, **MONO_GLIDE),
+        play(presets, "87.66.67", effect=EFFECT_1, level=55, glide_time=8, reverb_send=0, **MONO_GLIDE)])
+
+
+def ob_brass(presets):
+    """80s, after Van Halen's "Jump" and Prince's "1999" (both an
+    Oberheim): Ox Brass and JP8000 Brass a little apart, the second
+    blooming later, both wobbling slowly (vibrato) through a chorus."""
+    keys = base(presets, 130, (HALL_1, 70, 40))
+    fx(keys, "effect-1", CHORUS, {6: 50, 10: 45})
+    return made("ob-brass", "OB Brass", keys, [
+        play(presets, "87.68.7", effect=EFFECT_1, vibrato_rate=-30, vibrato_depth=6, reverb_send=30),
+        play(presets, "87.67.125", effect=EFFECT_1, fine_tune=8, attack=12, level=80, vibrato_rate=-25,
+             vibrato_depth=6, reverb_send=30)])
+
+
+def axel_f_split(presets):
+    """Synthwave, after Harold Faltermeyer's "Axel F": JupiterLead1 above
+    C3, mono and snappy, an eighth's echo; Big Mini 1 below for the bass."""
+    keys = base(presets, 118, (ROOM_2, 60, 35))
+    time = ms(0.5, 118)
+    fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 25, 13: 18})
+    return made("axel-f-split", "Axel F Split", keys, [
+        play(presets, "87.66.67", 0, C3 - 1, level=110, reverb_send=5, mono=0, legato=1),
+        play(presets, "87.68.49", C3, 127, effect=EFFECT_1, reverb_send=25, glide_time=5, **MONO_GLIDE)])
+
+
+def nightcall_split(presets):
+    """Synthwave, after Kavinsky's "Nightcall": Unison Bass below C3, dark
+    and resonant, mono; above, three JP Saw Leads a little apart, short
+    as plucks, wide in the Juno chorus."""
+    keys = base(presets, 90, (HALL_1, 80, 45), juno=True)
+    saws = [play(presets, "87.69.25", C3, 127, fine_tune=tune, decay=-25, release=-15, level=80,
+                 pan=pan, chorus_send=110, reverb_send=40, mono=1)
+            for tune, pan in ((-10, 40), (0, 64), (10, 88))]
+    return made("nightcall-split", "Nightcall Split", keys, [
+        play(presets, "87.66.125", 0, C3 - 1, cutoff=-30, resonance=25, level=110, reverb_send=5, mono=0),
+        *saws])
+
+
+def da_funk_lead(presets):
+    """French house, after Daft Punk's "Da Funk": Saw Lead 2, mono, with
+    its octave below, through a band-pass wah that opens with how hard it's
+    played (Auto Wah), then driven (Overdrive, Effect 3)."""
+    keys = base(presets, 112, (ROOM_1, 40, 30))
+    fx(keys, "effect-1", AUTO_WAH, {0: 1, 1: 50, 2: 80, 3: 90, 8: 0})
+    fx(keys, "keyboard-effect", OVERDRIVE, {0: 70, 5: 70})
+    return made("da-funk-lead", "Da Funk Lead", keys, [
+        play(presets, "87.68.53", effect=EFFECT_1, reverb_send=15, glide_time=10, **MONO_GLIDE),
+        play(presets, "87.68.53", effect=EFFECT_1, octave=-1, level=55, reverb_send=5, glide_time=10, **MONO_GLIDE)])
+
+
+def dub_techno_chord(presets):
+    """Dub techno, after Basic Channel: a minor chord from one key on JUNO
+    Poly, short, through a band-pass swept slowly (Super Filter) into a
+    tape echo repeating long (Effect 3); the red pad held, more repeats."""
+    keys = base(presets, 120, (HALL_1, 90, 45))
+    fx(keys, "effect-1", SUPER_FILTER, {0: 1, 2: 70, 3: 70, 10: 60})
+    fx(keys, "keyboard-effect", TAPE_ECHO, {1: 60, 2: 80, 11: 80}, pad=[(2, 35)])
+    return made("dub-techno-chord", "Dub Techno Chord", keys, [
+        play(presets, "87.69.43", effect=EFFECT_1, coarse_tune=step, decay=-30, release=-25, level=85,
+             reverb_send=40) for step in (0, 3, 7)])
+
+
+def the_bells(presets):
+    """Techno, after Jeff Mills's "The Bells": JUNO Bell ringing long, FM
+    Syn Bell an octave up, short and a little sharp, driven lightly."""
+    keys = base(presets, 135, (ROOM_2, 60, 35))
+    fx(keys, "effect-1", OVERDRIVE, {0: 30, 5: 85})
+    return made("the-bells", "The Bells", keys, [
+        play(presets, "87.65.75", effect=EFFECT_1, release=10, reverb_send=30),
+        play(presets, "87.65.61", effect=EFFECT_1, octave=1, decay=-30, release=-30, fine_tune=7, level=75,
+             reverb_send=30)])
+
+
+def oxygene_strings(presets):
+    """Ambient, after Jean-Michel Jarre's "Oxygène": Stringz 101 and
+    JUNO-106 Str a little apart below C5 through a slow, deep phaser into
+    a tape echo (Effect 3), the Juno chorus wide; Sine Lead 2 from C5,
+    gliding, for the tune."""
+    keys = base(presets, 100, (HALL_2, 100, 50), juno=True)
+    fx(keys, "effect-1", PHASER_, {0: 2, 3: 4, 5: 100, 7: 80})
+    fx(keys, "keyboard-effect", TAPE_ECHO, {2: 55, 11: 55})
+    return made("oxygene-strings", "Oxygène Strings", keys, [
+        play(presets, "87.67.45", 0, C5 - 1, effect=EFFECT_1, chorus_send=100, reverb_send=50),
+        play(presets, "87.71.123", 0, C5 - 1, effect=EFFECT_1, fine_tune=-8, level=80, chorus_send=100,
+             reverb_send=50),
+        play(presets, "87.68.119", C5, 127, effect=EFFECT_1, octave=-1, glide_time=30, vibrato_depth=10,
+             reverb_send=60, **MONO_GLIDE)])
+
+
+def ascent_pad(presets):
+    """Ambient, after Brian Eno's "An Ending (Ascent)": Soft Pad swelling
+    slowly, a copy two octaves down and dry, OB Aaahs an octave up, all
+    reverb; a long hall."""
+    keys = base(presets, 60, (HALL_2, 127, 70))
+    swell = dict(attack=45, release=45)
+    return made("ascent-pad", "Ascent Pad", keys, [
+        play(presets, "87.71.82", level=80, reverb_send=60, **swell),
+        play(presets, "87.71.82", octave=-2, level=70, reverb_send=0, **swell),
+        play(presets, "87.71.104", octave=1, level=60, reverb_send=127, **swell)])
+
+
+def theremin_lead(presets):
+    """Trip-hop, after Portishead's "Mysterons" (an SH-101 made a
+    theremin): Sine Lead 1, mono, a long glide and a slow vibrato, into a
+    dark tape echo."""
+    keys = base(presets, 80, (HALL_1, 90, 50))
+    fx(keys, "effect-1", TAPE_ECHO, {1: 50, 2: 45, 4: 6, 11: 55})
+    return made("theremin-lead", "Theremin Lead", keys, [
+        play(presets, "87.68.118", effect=EFFECT_1, glide_time=60, vibrato_rate=-15, vibrato_depth=25,
+             reverb_send=50, **MONO_GLIDE)])
+
+
+def teardrop_split(presets):
+    """Trip-hop, after Massive Attack's "Teardrop": the GM2 Harpsichord
+    above C3 with JUNO Piano 1 under it through a slow rotary (its low
+    notes in octaves through a Leslie); Moogy Bass 1 below, round, mono."""
+    keys = base(presets, 78, (ROOM_2, 70, 45))
+    fx(keys, "effect-1", VK_ROTARY)
+    return made("teardrop-split", "Teardrop Split", keys, [
+        play(presets, "87.66.74", 0, C3 - 1, level=110, reverb_send=5, mono=0, legato=1),
+        play(presets, "121.0.7", C3, 127, reverb_send=40),
+        play(presets, "87.64.4", C3, 127, effect=EFFECT_1, level=55, reverb_send=30)])
+
+
+def warped_tape_synth(presets):
+    """Downtempo, after Boards of Canada: 80s Saws 1 and Pure Square a
+    little apart, swelling slowly and dark, the pitch wavering as worn tape
+    does, through Lo-fi Noise into a tape echo that wows (Effect 3)."""
+    keys = base(presets, 90, (ROOM_2, 70, 45))
+    fx(keys, "effect-1", LO_FI_NOISE, {5: 10, 8: 30, 14: 70})
+    fx(keys, "keyboard-effect", TAPE_ECHO, {2: 35, 9: 25, 10: 90, 11: 35})
+    tape = dict(attack=20, cutoff=-25, vibrato_rate=-40, vibrato_depth=10, mono=1, reverb_send=40)
+    return made("warped-tape-synth", "Warped Tape Synth", keys, [
+        play(presets, "87.69.51", effect=EFFECT_1, **tape),
+        play(presets, "87.68.76", effect=EFFECT_1, fine_tune=6, level=70, **tape)])
 
 
 def with_red_pad(presets, preset, change):
@@ -2158,8 +2328,10 @@ def supersaw_lead_pad(presets):
 
 
 SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_split, lo_fi_keys,
-          beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, steel_and_marimba, gated_saw_pad,
-          talking_lead, dub_split, wobble_bass_pad, supersaw_lead_pad]
+          beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
+          flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
+          da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
+          teardrop_split, warped_tape_synth, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------
