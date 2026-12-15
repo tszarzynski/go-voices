@@ -31,6 +31,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
     let loaded = loaded.map(|(preset, edited)| (preset.id, edited));
     // All of them: each group under its name.
     let headed = model.filters.place == Place::Presets;
+    let in_drafts = model.filters.place == Place::Group(PresetGroup::Drafts);
     let listed = model.listed_presets();
     listed
         .iter()
@@ -40,7 +41,8 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
             let first = i == 0 || listed[i - 1].group() != preset.group();
             PresetView {
                 id: preset.id,
-                draft: preset.factory.is_some_and(|factory| factory.draft),
+                // Said in every list but Drafts, where all are.
+                draft: !in_drafts && preset.factory.is_some_and(|factory| factory.draft),
                 heading: if headed && first {
                     group_label(preset.group()).into()
                 } else {

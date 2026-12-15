@@ -192,7 +192,8 @@ pub struct PresetView {
     pub id: u32,
     /// What the user called it.
     pub name: String,
-    /// One of the app's not published yet: only in a build from source.
+    /// One of the app's not published yet (only in a build from source),
+    /// in a list other than Drafts.
     pub draft: bool,
     /// In All Presets, its group's name over the first of each group
     /// (`Sound Presets`); otherwise empty.

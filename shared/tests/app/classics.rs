@@ -424,7 +424,10 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     assert!(names.contains(&"Good Life Stab A"));
     assert!(names.contains(&"Backing: Trap, 140 bpm"));
     assert!(!names.contains(&"Hoover"), "published");
-    assert!(drafts.iter().all(|preset| preset.draft));
+    assert!(
+        drafts.iter().all(|preset| !preset.draft),
+        "no label where all are drafts"
+    );
     // Marked in their kind's list too, the published not.
     let sounds = {
         shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
