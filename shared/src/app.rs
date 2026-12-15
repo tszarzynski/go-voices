@@ -1155,12 +1155,8 @@ impl App for GoVoices {
             // The looper's controls play on without ending it.
             Origin::User if matches!(event, Event::Loop(_)) => Command::done(),
             Origin::User => end_compare(model),
-            // As they always have: launch, a kit read's check and the
-            // looper's own clock end one too.
-            Origin::App if matches!(event, Event::Start { .. } | Event::CheckKitRead { .. }) => {
-                end_compare(model)
-            }
-            Origin::Outside if matches!(event, Event::OwnClock(_)) => end_compare(model),
+            // Only what the user does ends one (D-62): the app's own
+            // timers and the looper's clock leave it held.
             Origin::App | Origin::Outside => Command::done(),
         };
         end.and(Self::handle(event, model))

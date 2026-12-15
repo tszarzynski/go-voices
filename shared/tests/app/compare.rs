@@ -180,3 +180,21 @@ fn a_looper_control_leaves_the_compare_held() {
         "the edits not written back"
     );
 }
+
+#[test]
+fn only_what_the_user_does_ends_a_compare() {
+    // The app's own: a kit read's check, and the looper's clock ticking.
+    let mut shell = edited_piano();
+    shell.send(Event::SwitchLooper(true));
+    shell.send(Event::Compare(true));
+    shell.send(Event::CheckKitRead { read: 0, heard: 0 });
+    assert_eq!(comparing(&shell), (true, true), "a kit read's check");
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    let asked = shell.asked_now;
+    shell.run_for(500_000);
+    assert!(shell.asked_now > asked, "the clock ticked");
+    assert_eq!(comparing(&shell), (true, true), "the looper's clock");
+    // Something asked still ends it.
+    shell.send(Event::Next);
+    assert!(!comparing(&shell).1, "let go");
+}

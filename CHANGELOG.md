@@ -23,6 +23,8 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- Compare stays held until you let go or change something. It could end
+  on its own before, a moment after a drum kit was asked for.
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.

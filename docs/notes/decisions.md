@@ -167,6 +167,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   "yes, match them as recommended"): a drum key's Alternate pan and
   Random pitch as a layer's (L63…R63; Off, ±1¢…), and a dotted note
   "1/16." in layers as in effects, the layers taking the effects' list.
+- **D-62** · **Only what the user does ends a Compare** (15 Dec 2026,
+  "of course"): launch, a kit read's check and the Looper's own clock
+  leave it held; they ended it by accident since Compare was rewritten.
 
 ## Undo (10 December 2026)
 

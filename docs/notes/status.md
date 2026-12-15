@@ -48,13 +48,11 @@ tooltip, choices and value text (`words_shown.rs`), each range sampled
 where its words change: 216 word changes, all caught but four that can't
 change a word (`pan`'s and `pan_offset`'s `<`, the centre matched first;
 a layer rate's `v > 127`, which falls back to the number either way).
-Group 3, the logic (branch `mutation-logic`): 134 of 804 changes missed,
-then 53 with tests for dimming, Compare, parts, layers, keys and waves past
-the last, presets, more like this, part removal, the kit's reads, older
-saved settings and the red pad; a key pasted outside the kit refused (it
-wrote a wrong address). The 41 left can't change anything (bits apart, a
-clamp `editing()` repeats, read checks needing one id twice) bar Compare's
-three non-user ends: a question for the user.
+Group 3, the logic (branch `mutation-logic`): 134 of 804 missed, then
+tests for dimming, Compare, parts, layers, keys, presets, more like this,
+the kit's reads, older saved settings and the red pad; a key pasted outside
+the kit refused; only the user ends a Compare (D-62). The 38 left can't
+change anything (bits apart, `editing()`'s clamp, the Undo guard, reads).
 
 ## To decide with the user
 
@@ -71,6 +69,8 @@ three non-user ends: a question for the user.
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Compare held while the Looper's own clock plays (no P-6): still the
+      sound as made until let go (D-62)?
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app
       sends those as a DT1 to the part's patch (`10 00 2n 04`) alone, and
