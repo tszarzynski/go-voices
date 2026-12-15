@@ -973,12 +973,19 @@ impl Model {
     /// The presets the list shows: the place's group's, or all, group by
     /// group (Yours first), each group's in the order added; those whose
     /// name matches the search.
+    /// The presets the browser shows: the app's backing tracks and demo
+    /// songs only while the Looper's on, kept meanwhile (D-58).
+    pub(crate) fn shown_presets(&self) -> impl Iterator<Item = &Preset> {
+        self.presets
+            .iter()
+            .filter(|preset| self.looper_on || !preset.for_looper())
+    }
+
     pub(crate) fn listed_presets(&self) -> Vec<&Preset> {
         let query = self.filters.query.trim().to_lowercase();
         let group = self.filters.place.group();
         let mut listed: Vec<&Preset> = self
-            .presets
-            .iter()
+            .shown_presets()
             .filter(|preset| group.is_none_or(|group| preset.in_group(group)))
             .filter(|preset| preset.name.to_lowercase().contains(&query))
             .collect();

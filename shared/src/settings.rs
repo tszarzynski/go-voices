@@ -376,6 +376,20 @@ impl Preset {
         }
     }
 
+    /// Whether it's one of the app's backing tracks or demo songs, shown
+    /// only while the Looper's on. A copy saved is the person's own, shown
+    /// always.
+    #[must_use]
+    pub const fn for_looper(&self) -> bool {
+        matches!(
+            self.factory,
+            Some(Factory {
+                kind: Kind::Backing | Kind::Demo,
+                ..
+            })
+        )
+    }
+
     /// Whether it's in `group`'s list: a draft in Drafts as well as its
     /// kind's.
     #[must_use]

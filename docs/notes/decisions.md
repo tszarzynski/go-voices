@@ -237,11 +237,11 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   tracks, "mostly drums and bass lines", chords quiet and in some scenes,
   each section's chords in its bass clip's name), written as step grids in
   `tools/songs/songs.py`. Added the first time the Looper is on, not at
-  launch ("once the Looper is on"); added to every Undo step, never a step
-  of their own, so Undo can't lose them. Their hook lines are as the
-  sources give them on the `presets` branch only ("exact now, decide
-  later"): whether they ship so, or rewritten in the same style, is decided
-  before merging into `main`.
+  launch ("once the Looper is on"); hidden in the browser while it's off,
+  kept ("hide them everywhere"; a copy saved is the person's, shown); in
+  every Undo step, never one of their own. Their hook lines are as the
+  sources give them on `presets` only ("exact now, decide later"): whether
+  they ship so, or rewritten in the same style, is decided before `main`.
 
 ## UI
 

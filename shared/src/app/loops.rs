@@ -775,6 +775,13 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
             .map(String::from);
         p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
     } else {
+        // Its songs' groups are hidden: the list goes to All Presets.
+        if matches!(
+            model.filters.place,
+            Place::Group(PresetGroup::Backing | PresetGroup::Demos)
+        ) {
+            model.filters.place = Place::Presets;
+        }
         let stopped = stop_own_clock(model);
         let mut out = Vec::new();
         model.looper.put_away(0, &mut out);

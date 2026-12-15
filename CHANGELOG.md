@@ -89,10 +89,11 @@ Notes: `docs/releases/v1.2.0.md`.
   and Undo for clips and tracks. A one-shot can stop its part when it ends
   (Then Stop, in the clip's menu), for endings. A scene made only of fills
   plays over the band instead of stopping the other parts.
-- **Song presets** for the Looper, added the first time it's switched on:
-  two Detroit techno grooves, two classic house grooves, a piano house
-  groove and a drum and bass roller, each with its sounds and clips set
-  out in scenes from intro to breakdown.
+- **Song presets** for the Looper, added the first time it's switched on
+  and hidden while it's off (a copy you save stays): two Detroit techno
+  grooves, two classic house grooves, a piano house groove and a drum and
+  bass roller, each with its sounds and clips set out in scenes from intro
+  to breakdown.
 - **Backing tracks** for the Looper, added with the song presets: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, deep house, techno, trance,
   synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an

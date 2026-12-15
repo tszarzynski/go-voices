@@ -279,6 +279,73 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
 }
 
 #[test]
+fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_stays() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    let all = listed(&mut shell, Place::Presets);
+    let songs: Vec<String> = shell
+        .saved
+        .clone()
+        .unwrap()
+        .presets
+        .into_iter()
+        .filter(|preset| matches!(preset.group(), PresetGroup::Backing | PresetGroup::Demos))
+        .map(|preset| preset.name)
+        .collect();
+    assert!(songs.len() > 25, "{songs:?}");
+    // A copy of a backing track is the person's own.
+    let track = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .find(|preset| preset.name == "Backing: Trap, 140 bpm")
+        .unwrap()
+        .id;
+    shell.send(Event::RecallPreset(track));
+    shell.send(Event::SavePreset {
+        name: "My Trap".into(),
+    });
+    shell.send(Event::Open(Place::Group(PresetGroup::Backing)));
+    shell.send(Event::SwitchLooper(false));
+    assert_eq!(
+        shell.view().presets.unwrap().len(),
+        all.len() + 1 - songs.len(),
+        "the list left its hidden group for All Presets"
+    );
+    assert_eq!(
+        groups(&shell),
+        ["All Presets", "Yours", "Sound Presets", "Drafts"]
+    );
+    let counts: Vec<String> = shell
+        .view()
+        .preset_groups
+        .into_iter()
+        .map(|place| place.count)
+        .collect();
+    assert_eq!(counts[0], (all.len() + 1 - songs.len()).to_string());
+    for place in [
+        Place::Presets,
+        Place::Group(PresetGroup::Drafts),
+        Place::Group(PresetGroup::Yours),
+    ] {
+        let shown = listed(&mut shell, place);
+        assert!(shown.iter().all(|name| !songs.contains(name)), "{place:?}");
+    }
+    assert_eq!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)),
+        ["My Trap"]
+    );
+    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Search("Backing".into()));
+    assert_eq!(shell.view().presets.unwrap().len(), 0, "nor found");
+    shell.send(Event::Search(String::new()));
+    // Kept, and back as they were.
+    shell.send(Event::SwitchLooper(true));
+    assert_eq!(listed(&mut shell, Place::Presets).len(), all.len() + 1);
+}
+
+#[test]
 fn each_group_lists_its_own_in_the_order_added() {
     let mut shell = Shell::first_launch();
     shell.send(Event::SwitchLooper(true));
