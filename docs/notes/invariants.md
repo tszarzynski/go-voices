@@ -98,8 +98,9 @@ exception: it plays the sound as made, the changes still shown.
   `kit::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
   `layer::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
   against Roland's table (`tests/fixtures/juno-ds-midi-implementation.txt`,
-  made by `tools/roland-tables.py`, never edited). Part and effect
-  settings aren't covered yet.
+  made by `tools/roland-tables.py`, never edited); and through Roland's
+  address map, every part, zone, effect and keyboard address the app
+  writes (`go_keys::roland_addresses`).
 
 ## Settings and presets
 

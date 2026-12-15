@@ -1,0 +1,375 @@
+# Roland's JUNO-DS MIDI Implementation (JUNO-DS_MIDI_Imple_eng02_W.pdf):
+# each block's offsets and names, made by tools/roland-tables.py. Never edit.
+[Address map]
+01 00 00 00 Setup
+02 00 00 00 System
+10 00 00 00 Temporary Performance (Pattern)
+11 00 00 00 Temporary Patch/Drum (Performance Mode Part 1)
+11 20 00 00 Temporary Patch/Drum (Performance Mode Part 2)
+14 60 00 00 Temporary Patch/Drum (Performance Mode Part 16)
+1E 00 00 00 Temporary Rhythm Pattern
+1E 11 00 00 Temporary Arpeggio
+1E 13 00 00 Temporary Rhythm Group
+1E 15 00 00 Temporary Vocal Effect
+1F 00 00 00 Temporary Patch/Drum (Patch Mode Part 1)
+1F 20 00 00 Temporary Patch/Drum (Patch Mode Part 2)
+20 00 00 00 User Performance (01)
+20 01 00 00 User Performance (02)
+20 7F 00 00 User Performance (128)
+21 00 00 00 User Pattern (01)
+21 01 00 00 User Pattern (02)
+21 7F 00 00 User Pattern (128)
+30 00 00 00 User Patch (001)
+30 01 00 00 User Patch (002)
+31 7F 00 00 User Patch (256)
+40 00 00 00 User Drum Kit (001)
+40 10 00 00 User Drum Kit (002)
+40 70 00 00 User Drum Kit (008)
+60 00 00 00 User Vocal Effect (001)
+60 00 01 00 User Vocal Effect (002)
+60 00 13 00 User Vocal Effect (020)
+[Blocks of System]
+00 00 00 System Common
+00 40 00 System Controller
+[Blocks of Performance (Pattern)]
+00 00 00 Performance Common
+00 02 00 Performance Common MFX1
+00 04 00 Performance Common Chorus
+00 06 00 Performance Common Reverb
+00 08 00 Performance Common MFX2
+00 0A 00 Performance Common MFX3
+00 10 00 Performance MIDI (Channel 1)
+00 11 00 Performance MIDI (Channel 2)
+00 1F 00 Performance MIDI (Channel 16)
+00 20 00 Performance Part (Part 1)
+00 21 00 Performance Part (Part 2)
+00 2F 00 Performance Part (Part 16)
+00 50 00 Performance Zone (Channel 1)
+00 51 00 Performance Zone (Channel 2)
+00 5F 00 Performance Zone (Channel 16)
+00 60 00 Performance Controller
+[Blocks of Patch]
+00 00 00 Patch Common
+00 02 00 Patch Common MFX
+00 04 00 Patch Common Chorus
+00 06 00 Patch Common Reverb
+00 10 00 Patch TMT (Tone Mix Table)
+00 20 00 Patch Tone (Tone 1)
+00 22 00 Patch Tone (Tone 2)
+00 24 00 Patch Tone (Tone 3)
+00 26 00 Patch Tone (Tone 4)
+[Blocks of Drum]
+00 00 00 Drum Common
+00 02 00 Drum Common MFX
+00 04 00 Drum Common Chorus
+00 06 00 Drum Common Reverb
+00 10 00 Drum Tone (Key # 21)
+00 12 00 Drum Tone (Key # 22)
+01 3E 00 Drum Tone (Key # 108)
+[Setup]
+00 00 Sound Mode
+00 01 Performance Bank Select MSB (CC# 0)
+00 02 Performance Bank Select LSB (CC# 32)
+00 03 Performance Program Number (PC)
+00 04 Kbd Patch Bank Select MSB (CC# 0)
+00 05 Kbd Patch Bank Select LSB (CC# 32)
+00 06 Kbd Patch Program Number (PC)
+00 07 Rhy Patch Bank Select MSB (CC# 0)
+00 08 Rhy Patch Bank Select LSB (CC# 32)
+00 09 Rhy Patch Program Number (PC)
+00 0A MFX1 Switch
+00 0B MFX2 Switch
+00 0C MFX3 Switch
+00 0D Chorus Switch
+00 0E Reverb Switch
+00 0F (reserve) <*>
+00 10 (reserve) <*>
+00 11 (reserve) <*>
+00 12 Transpose Value
+00 13 Octave Shift
+00 14 (reserve) <*>
+00 15 Knob Select
+00 16 (reserve) <*>
+00 17 Arp/Ptn Grid
+00 18 Arp/Ptn Duration
+00 19 Arpeggio Switch
+00 1A (reserve) <*>
+00 1B Arpeggio Style
+00 1C Arpeggio Motif
+00 1D Arpeggio Octave Range
+00 1E Arpeggio Hold
+00 1F Arpeggio Accent Rate
+00 20 Arpeggio Velocity
+00 21 Rhythm Pattern Sw
+00 22 (reserve) <*>
+00 23 Rhythm Pattern Style
+00 25 (reserve) <*>
+00 26 Rhythm Pattern Group Number
+00 27 Rhythm Pattern Accent Rate
+00 28 Rhythm Pattern Velocity
+00 29 (reserve) <*>
+00 2A (reserve) <*>
+00 32 (reserve) <*>
+00 33 Arpeggio Step
+[System Common]
+00 00 Master Tune
+00 04 Master Key Shift
+00 05 Master Level
+00 06 Scale Tune Switch
+00 07 Patch Remain
+00 08 Mix/Parallel <*>
+00 09 Performance Control Channel
+00 0A Kbd Patch Rx/Tx Channel
+00 0B (reserve) <*>
+00 0C Patch Scale Tune for C
+00 0D Patch Scale Tune for C#
+00 0E Patch Scale Tune for D
+00 0F Patch Scale Tune for D#
+00 10 Patch Scale Tune for E
+00 11 Patch Scale Tune for F
+00 12 Patch Scale Tune for F#
+00 13 Patch Scale Tune for G
+00 14 Patch Scale Tune for G#
+00 15 Patch Scale Tune for A
+00 16 Patch Scale Tune for A#
+00 17 Patch Scale Tune for B
+00 18 System Control 1 Source
+00 19 System Control 2 Source
+00 1A System Control 3 Source
+00 1B System Control 4 Source
+00 1C Receive Program Change
+00 1D Receive Bank Select
+[System Controller]
+00 00 Transmit Program Change
+00 01 Transmit Bank Select
+00 02 Keyboard Velocity
+00 03 Keyboard Velocity Curve
+00 04 (reserve) <*>
+00 05 Hold Pedal Polarity
+00 06 Continuous Hold Pedal
+00 07 Control Pedal Assign
+00 08 Control Pedal Polarity
+00 09 (reserve) <*>
+00 0A (reserve) <*>
+00 0F (reserve) <*>
+00 10 Knob 1 Assign
+00 11 Knob 2 Assign
+00 12 Knob 3 Assign
+00 13 Knob 4 Assign
+00 14 (reserve) <*>
+00 15 (reserve) <*>
+00 4D (reserve) <*>
+[Performance Common]
+00 00 Performance Name 1
+00 01 Performance Name 2
+00 02 Performance Name 3
+00 03 Performance Name 4
+00 04 Performance Name 5
+00 05 Performance Name 6
+00 06 Performance Name 7
+00 07 Performance Name 8
+00 08 Performance Name 9
+00 09 Performance Name 10
+00 0A Performance Name 11
+00 0B Performance Name 12
+00 0C Solo Part Select
+00 0D MFX1 Control Channel
+00 0E (reserve) <*>
+00 0F (reserve) <*>
+00 10 Voice Reserve 1
+00 11 Voice Reserve 2
+00 12 Voice Reserve 3
+00 13 Voice Reserve 4
+00 14 Voice Reserve 5
+00 15 Voice Reserve 6
+00 16 Voice Reserve 7
+00 17 Voice Reserve 8
+00 18 Voice Reserve 9
+00 19 Voice Reserve 10
+00 1A Voice Reserve 11
+00 1B Voice Reserve 12
+00 1C Voice Reserve 13
+00 1D Voice Reserve 14
+00 1E Voice Reserve 15
+00 1F Voice Reserve 16
+00 20 (reserve) <*>
+00 21 (reserve) <*>
+00 2F (reserve) <*>
+00 30 MFX1 Source
+00 31 MFX2 Source
+00 32 MFX3 Source
+00 33 Chorus Source
+00 34 Reverb Source
+00 35 MFX2 Control Channel
+00 36 MFX3 Control Channel
+00 37 MFX Structure
+[Performance Common MFX]
+00 00 MFX Type
+00 01 MFX Dry Send Level
+00 02 MFX Chorus Send Level
+00 03 MFX Reverb Send Level
+00 04 MFX Output Assign <*>
+00 05 MFX Control 1 Source
+00 06 MFX Control 1 Sens
+00 07 MFX Control 2 Source
+00 08 MFX Control 2 Sens
+00 09 MFX Control 3 Source
+00 0A MFX Control 3 Sens
+00 0B MFX Control 4 Source
+00 0C MFX Control 4 Sens
+00 0D MFX Control Assign 1
+00 0E MFX Control Assign 2
+00 0F MFX Control Assign 3
+00 10 MFX Control Assign 4
+00 11 MFX Parameter 1
+00 15 MFX Parameter 2
+00 19 MFX Parameter 3
+00 1D MFX Parameter 4
+00 21 MFX Parameter 5
+00 25 MFX Parameter 6
+00 29 MFX Parameter 7
+00 2D MFX Parameter 8
+00 31 MFX Parameter 9
+00 35 MFX Parameter 10
+00 39 MFX Parameter 11
+00 3D MFX Parameter 12
+00 41 MFX Parameter 13
+00 45 MFX Parameter 14
+00 49 MFX Parameter 15
+00 4D MFX Parameter 16
+00 51 MFX Parameter 17
+00 55 MFX Parameter 18
+00 59 MFX Parameter 19
+00 5D MFX Parameter 20
+00 61 MFX Parameter 21
+00 65 MFX Parameter 22
+00 69 MFX Parameter 23
+00 6D MFX Parameter 24
+00 71 MFX Parameter 25
+00 75 MFX Parameter 26
+00 79 MFX Parameter 27
+00 7D MFX Parameter 28
+01 01 MFX Parameter 29
+01 05 MFX Parameter 30
+01 09 MFX Parameter 31
+01 0D MFX Parameter 32
+[Performance Common Chorus]
+00 00 Chorus Type
+00 01 Chorus Level
+00 02 Chorus Output Assign <*>
+00 03 Chorus Output Select
+00 04 Chorus Parameter 1
+00 08 Chorus Parameter 2
+00 0C Chorus Parameter 3
+00 10 Chorus Parameter 4
+00 14 Chorus Parameter 5
+00 18 Chorus Parameter 6
+00 1C Chorus Parameter 7
+00 20 Chorus Parameter 8
+00 24 Chorus Parameter 9
+00 28 Chorus Parameter 10
+00 2C Chorus Parameter 11
+00 30 Chorus Parameter 12
+00 34 Chorus Parameter 13
+00 38 Chorus Parameter 14
+00 3C Chorus Parameter 15
+00 40 Chorus Parameter 16
+00 44 Chorus Parameter 17
+00 48 Chorus Parameter 18
+00 4C Chorus Parameter 19
+00 50 Chorus Parameter 20
+[Performance Common Reverb]
+00 00 Reverb Type
+00 01 Reverb Level
+00 02 Reverb Output Assign <*>
+00 03 Reverb Parameter 1
+00 07 Reverb Parameter 2
+00 0B Reverb Parameter 3
+00 0F Reverb Parameter 4
+00 13 Reverb Parameter 5
+00 17 Reverb Parameter 6
+00 1B Reverb Parameter 7
+00 1F Reverb Parameter 8
+00 23 Reverb Parameter 9
+00 27 Reverb Parameter 10
+00 2B Reverb Parameter 11
+00 2F Reverb Parameter 12
+00 33 Reverb Parameter 13
+00 37 Reverb Parameter 14
+00 3B Reverb Parameter 15
+00 3F Reverb Parameter 16
+00 43 Reverb Parameter 17
+00 47 Reverb Parameter 18
+00 4B Reverb Parameter 19
+00 4F Reverb Parameter 20
+[Performance Part]
+00 00 Receive Channel
+00 01 Receive Switch
+00 02 (reserve) <*>
+00 03 (reserve) <*>
+00 04 Patch Bank Select MSB (CC# 0)
+00 05 Patch Bank Select LSB (CC# 32)
+00 06 Patch Program Number (PC)
+00 07 Part Level (CC# 7)
+00 08 Part Pan (CC# 10)
+00 09 Part Coarse Tune (RPN# 2)
+00 0A Part Fine Tune (RPN# 1)
+00 0B Part Mono/Poly (MONO ON/POLY ON)
+00 0C Part Legato Switch (CC# 68)
+00 0D Part Pitch Bend Range (RPN# 0)
+00 0E Part Portamento Switch (CC# 65)
+00 0F Part Portamento Time (CC# 5)
+00 11 Part Cutoff Offset (CC# 74)
+00 12 Part Resonance Offset (CC# 71)
+00 13 Part Attack Time Offset (CC# 73)
+00 14 Part Release Time Offset (CC# 72)
+00 15 Part Octave Shift
+00 16 Part Velocity Sens Offset
+00 17 (reserve) <*>
+00 18 (reserve) <*>
+00 1A (reserve) <*>
+00 1B Mute Switch
+00 1C Part Dry Send Level
+00 1D Part Chorus Send Level (CC# 93)
+00 1E Part Reverb Send Level (CC# 91)
+00 1F Part Output Assign
+00 20 Part Output MFX Select
+00 21 Part Decay Time Offset (CC# 75)
+00 22 Part Vibrato Rate (CC# 76)
+00 23 Part Vibrato Depth (CC# 77)
+00 24 Part Vibrato Delay (CC# 78)
+00 25 Part Scale Tune for C
+00 26 Part Scale Tune for C#
+00 27 Part Scale Tune for D
+00 28 Part Scale Tune for D#
+00 29 Part Scale Tune for E
+00 2A Part Scale Tune for F
+00 2B Part Scale Tune for F#
+00 2C Part Scale Tune for G
+00 2D Part Scale Tune for G#
+00 2E Part Scale Tune for A
+00 2F Part Scale Tune for A#
+00 30 Part Scale Tune for B
+[Performance Zone]
+00 00 Zone Octave Shift
+00 01 Zone Switch
+00 02 (reserve) <*>
+00 03 (reserve) <*>
+00 0A (reserve) <*>
+00 0C Keyboard Range Lower
+00 0D Keyboard Range Upper
+00 0E (reserve) <*>
+00 0F (reserve) <*>
+00 1A (reserve) <*>
+[Performance Controller]
+00 00 (reserve) <*>
+00 01 (reserve) <*>
+00 17 (reserve) <*>
+00 18 Arpeggio Zone Number
+00 19 (reserve) <*>
+00 1A (reserve) <*>
+00 53 (reserve) <*>
+00 54 Recommended Tempo
+00 56 (reserve) <*>
+00 57 (reserve) <*>
+00 59 (reserve) <*>

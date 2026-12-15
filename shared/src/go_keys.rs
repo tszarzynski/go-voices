@@ -1691,3 +1691,182 @@ mod tests {
         );
     }
 }
+
+/// Every address the app writes outside a sound or a kit, against Roland's
+/// own table (invariant 32): the name Roland gives it is the setting's.
+#[cfg(test)]
+mod roland_addresses {
+    use super::*;
+    use crate::roland::{self, implementation};
+
+    /// Roland's name for what's at `address`, its CC or RPN left off.
+    fn named(address: [u8; 4]) -> Option<&'static str> {
+        implementation::at(address).and_then(|name| name.split(" (").next())
+    }
+
+    /// The name at the start of each message of `bytes`.
+    fn names(bytes: &[u8]) -> Vec<&'static str> {
+        writes(bytes)
+            .into_iter()
+            .map(|(address, _)| named(address).unwrap_or("?"))
+            .collect()
+    }
+
+    /// The names of `count` 4-byte parameters from `start`.
+    fn parameters(start: [u8; 4], count: u8) -> Vec<&'static str> {
+        (0..count)
+            .map(|n| named(at_offset(start, 4 * n)).unwrap_or("?"))
+            .collect()
+    }
+
+    fn at_offset(start: [u8; 4], plus: u8) -> [u8; 4] {
+        seven_bit(linear(start) + u32::from(plus))
+    }
+
+    #[test]
+    fn each_part_zone_and_keyboard_setting_is_where_roland_names_it() {
+        let mut checked = 0;
+        for control in Control::every() {
+            let scopes: &[Scope] = match control.target() {
+                Target::Keyboard(_) => &[Scope::Keyboard],
+                Target::Part(_) | Target::Zone(_) => {
+                    &[Scope::Part(1), Scope::Part(2), Scope::Part(16)]
+                }
+                // Checked as a sound's (`layer`), or written whole below.
+                Target::Scale
+                | Target::Sound(_)
+                | Target::Reverb
+                | Target::Chorus
+                | Target::Effect(_) => continue,
+            };
+            for &scope in scopes {
+                let name = named(address(scope, control));
+                assert_eq!(name, roland::part(control), "{control:?} for {scope:?}");
+                assert!(name.is_some(), "{control:?}: Roland names it");
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 76);
+    }
+
+    #[test]
+    fn each_effect_is_written_where_roland_names_its_parts() {
+        let chosen = (
+            3,
+            &[0; mfx::PARAMETERS],
+            Sends::default(),
+            Controls::default(),
+        );
+        for (unit, n) in [(Unit::One, "1"), (Unit::Two, "2"), (Unit::Keyboard, "3")] {
+            let switch = format!("MFX{n} Switch");
+            let source = format!("MFX{n} Source");
+            assert_eq!(
+                names(&effect(unit, Some(chosen))),
+                [
+                    switch.as_str(),
+                    &source,
+                    "MFX Type",
+                    "MFX Parameter 1",
+                    "MFX Chorus Send Level",
+                    "MFX Control 1 Source"
+                ],
+                "{unit:?}"
+            );
+            assert_eq!(names(&effect(unit, None)), [switch.as_str()]);
+            assert_eq!(names(&effect_source(unit, 2)), [source.as_str()]);
+            assert_eq!(names(&effect_thru(unit)), [source.as_str(), "MFX Type"]);
+            assert_eq!(
+                names(&effect_channel(unit, Some(1))),
+                [format!("MFX{n} Control Channel").as_str()]
+            );
+            // The block's: sends, controls, the 32 parameters 4 bytes each.
+            let block = at(EFFECTS[usize::from(unit.index())], 0x00);
+            let names = |from: u8, count: u8| -> Vec<&str> {
+                (from..from + count)
+                    .map(|offset| named(at_offset(block, offset)).unwrap_or("?"))
+                    .collect()
+            };
+            assert_eq!(
+                names(0x02, 2),
+                ["MFX Chorus Send Level", "MFX Reverb Send Level"]
+            );
+            assert_eq!(
+                names(0x05, 12),
+                [
+                    "MFX Control 1 Source",
+                    "MFX Control 1 Sens",
+                    "MFX Control 2 Source",
+                    "MFX Control 2 Sens",
+                    "MFX Control 3 Source",
+                    "MFX Control 3 Sens",
+                    "MFX Control 4 Source",
+                    "MFX Control 4 Sens",
+                    "MFX Control Assign 1",
+                    "MFX Control Assign 2",
+                    "MFX Control Assign 3",
+                    "MFX Control Assign 4",
+                ]
+            );
+            let count = u8::try_from(mfx::PARAMETERS).unwrap();
+            let want: Vec<String> = (1..=count).map(|n| format!("MFX Parameter {n}")).collect();
+            assert_eq!(parameters(at_offset(block, 0x11), count), want);
+        }
+    }
+
+    #[test]
+    fn the_chorus_reverb_tuning_and_the_rest_are_where_roland_names_them() {
+        assert_eq!(
+            names(&chorus(1, |_| 0)),
+            ["Chorus Type", "Chorus Parameter 1"]
+        );
+        assert_eq!(
+            names(&chorus(0, |_| 0)),
+            ["Chorus Type", "Chorus Parameter 1"]
+        );
+        let want: Vec<String> = (1..=9).map(|n| format!("Chorus Parameter {n}")).collect();
+        assert_eq!(parameters(at(CHORUS, 0x04), 9), want);
+        assert_eq!(
+            names(&reverb(1, 0, 0)),
+            ["Reverb Type", "Reverb Parameter 1"]
+        );
+        let want: Vec<String> = (1..=4).map(|n| format!("Reverb Parameter {n}")).collect();
+        assert_eq!(parameters(at(REVERB, 0x03), 4), want);
+        assert_eq!(names(&scale(2, [0; 12])), ["Part Scale Tune for C"]);
+        let notes = [
+            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+        ];
+        for (n, note) in (0..).zip(notes) {
+            assert_eq!(
+                named(at_offset(part_address(16, 0x25), n)),
+                Some(format!("Part Scale Tune for {note}").as_str())
+            );
+        }
+        assert_eq!(
+            names(&zone(16, Zone::FULL)),
+            ["Zone Octave Shift", "Keyboard Range Lower"]
+        );
+        assert_eq!(named(zone_address(16, 0x0D)), Some("Keyboard Range Upper"));
+        let catalogue = catalogue::Catalogue::builtin();
+        assert_eq!(
+            names(&part_patch(16, &catalogue.patches()[0])),
+            ["Patch Bank Select MSB"]
+        );
+        let patch: Vec<_> = (5..=6).map(|n| named(part_address(16, n))).collect();
+        assert_eq!(
+            patch,
+            [Some("Patch Bank Select LSB"), Some("Patch Program Number")]
+        );
+        assert_eq!(names(&shared_sources(Some(1), Some(2))), ["Chorus Source"]);
+        assert_eq!(named(at(EFFECT_SOURCES, 0x34)), Some("Reverb Source"));
+        assert_eq!(names(&patch_remain()), ["Patch Remain"]);
+        assert_eq!(names(&solo(Some(1))), ["Solo Part Select"]);
+        let preferences: Vec<_> = PREFERENCES
+            .iter()
+            .map(|&(address, _)| named(address))
+            .collect();
+        assert_eq!(
+            preferences,
+            [Some("Master Tune"), Some("Keyboard Velocity")]
+        );
+    }
+}

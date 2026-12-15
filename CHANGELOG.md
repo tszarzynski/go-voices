@@ -23,6 +23,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- The Octave tooltip now gives Roland's name for where it's set, Zone
+  Octave Shift (it said Part Octave Shift). The reverb and chorus
+  switches' tooltips give theirs too.
 - Compare stays held until you let go or change something. It could end
   on its own before, a moment after a drum kit was asked for.
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging

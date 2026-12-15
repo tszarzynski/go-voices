@@ -6,7 +6,7 @@ expression: out
 Part(Level): How loud this part is against the others. / Roland: Part Level.
 Part(Pan): Where this part sits between the left and right speakers. / Roland: Part Pan.
 Part(VelocitySens): How much louder this part plays when you play harder, on top of the sound's own. / Roland: Part Velocity Sens Offset.
-Part(Octave): Moves this part's notes up or down by octaves. / Roland: Part Octave Shift.
+Part(Octave): Moves this part's notes up or down by octaves. / Roland: Zone Octave Shift.
 Part(Mono): Poly plays chords; Mono one note at a time, like a classic lead synth. Sound keeps the sound's own. / Roland: Part Mono/Poly.
 Part(Legato): In Mono, a note played before you let go of the last carries the sound on without starting it again: smooth lead lines. / Roland: Part Legato Switch.
 Part(LegatoRetrigger): In Mono with Legato, On starts each joined note again (its attack heard); Off only changes the pitch, for smooth wind and string lines. For big jumps, Roland suggests On. From sound: as the sound is made. / Roland: Legato Retrigger.
@@ -33,12 +33,12 @@ Part(VibratoDelay): Vibrato comes in later (up) or sooner (down) after a note st
 Part(ReverbSend): How much of this part goes to the reverb: the room around it. It scales what each layer of the sound sends (Layers, Amp, Sends): a layer sending none stays dry. / Roland: Part Reverb Send Level.
 Part(ChorusSend): How much of this part goes to the chorus: a wider, shimmering sound. It scales what each layer of the sound sends (Layers, Amp, Sends); many send none, so turning this up sets theirs to full, unless you've set one there. / Roland: Part Chorus Send Level.
 Part(Effect): The multi-effect this part plays through: Effect 1 or Effect 2, set in the keyboard sheet and shared by the parts that pick it; or None. Every part then goes through Effect 3, if it's on. / Roland: Part Output MFX Select.
-Part(ReverbSwitch): The keyboard's reverb, on or off, for every part.
+Part(ReverbSwitch): The keyboard's reverb, on or off, for every part. / Roland: Reverb Switch.
 Part(ReverbType): The reverb's kind, for every part: the keyboard's own hall; rooms, stages and halls; or Delay and Pan delay, echoes (Pan delay's bounce left and right); or From sound, the reverb the first part's sound was made with. Turn up a part's Reverb send to hear it. / Roland: Reverb Type.
 Part(ReverbLevel): How loud the reverb is, for every part. From sound comes at the sound's own level. / Roland: Reverb Level.
 Part(ReverbTime): How long the reverb rings, or the time between a delay's echoes.
 Part(ReverbFeedback): For Delay and Pan delay: how many echoes, from one to many.
-Part(ChorusSwitch): The keyboard's chorus, on or off, for every part.
+Part(ChorusSwitch): The keyboard's chorus, on or off, for every part. / Roland: Chorus Switch.
 Part(ChorusType): The chorus, for every part: GM2, the keyboard's own, gentle and set by Depth, Rate and Feedback; or Juno, the JUNO-DS's own, deep and slow, much clearer; or From sound, the chorus the first part's sound was made with. A part hears it only with its Chorus send up. / Roland: Chorus Type.
 Part(ChorusLevel): How loud the chorus is, for every part. From sound comes at the sound's own level. / Roland: Chorus Level.
 Part(ChorusDepth): How wide GM2 swirls: the keyboard's own is 19; try 60 to 100 for a clearer chorus.

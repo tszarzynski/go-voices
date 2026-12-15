@@ -68,7 +68,7 @@ pub fn part(control: Control) -> Option<&'static str> {
         C::ChorusLevel => "Chorus Level",
         C::ReverbType => "Reverb Type",
         C::ChorusType => "Chorus Type",
-        C::Octave => "Part Octave Shift",
+        C::Octave => "Zone Octave Shift",
         C::CoarseTune => "Part Coarse Tune",
         C::FineTune => "Part Fine Tune",
         C::BendRange => "Part Pitch Bend Range",
@@ -91,10 +91,10 @@ pub fn part(control: Control) -> Option<&'static str> {
         C::KeyVelocity => "Keyboard Velocity",
         C::KeyCurve => "Keyboard Velocity Curve",
         C::MasterTune => "Master Tune",
+        C::ReverbSwitch => "Reverb Switch",
+        C::ChorusSwitch => "Chorus Switch",
         C::Transpose => "Master Key Shift",
-        C::ReverbSwitch
-        | C::ChorusSwitch
-        | C::TuningKey
+        C::TuningKey
         | C::ReverbTime
         | C::ReverbFeedback
         | C::ChorusDepth
@@ -264,7 +264,10 @@ pub fn with_name(help: &str, name: Option<&str>) -> alloc::string::String {
 /// where the app writes are checked against.
 #[cfg(test)]
 pub mod implementation {
-    const TABLES: &str = include_str!("../tests/fixtures/juno-ds-midi-implementation.txt");
+    const TABLES: &str = concat!(
+        include_str!("../tests/fixtures/juno-ds-midi-implementation.txt"),
+        include_str!("../tests/fixtures/juno-ds-midi-implementation-map.txt"),
+    );
 
     /// The name Roland gives offset `index` of block `section` (`01 xx`
     /// is 128 + xx), its "(MFX)" left off: the app's parts all send
@@ -283,5 +286,67 @@ pub mod implementation {
                 u16::from_str_radix(high, 16).ok()? * 128 + u16::from_str_radix(low, 16).ok()?;
             (at == u16::from(index)).then(|| name.trim_end_matches(" (MFX)"))
         })
+    }
+
+    /// The name Roland gives the byte at `address`, found through its
+    /// address map: the block it's in, the block inside that, then the
+    /// offset there. Only the Setup, System and performance blocks.
+    pub fn at(address: [u8; 4]) -> Option<&'static str> {
+        let linear = address
+            .iter()
+            .fold(0u32, |sum, &byte| sum * 128 + u32::from(byte));
+        let (top, rest) = within("Address map", linear)?;
+        let (section, offset) = match top.strip_prefix("Temporary ").unwrap_or(top) {
+            "Setup" => ("Setup", rest),
+            "System" => within("Blocks of System", rest)?,
+            "Performance" => within("Blocks of Performance (Pattern)", rest)?,
+            _ => return None,
+        };
+        name(section, u8::try_from(offset).ok()?)
+    }
+
+    /// The block of map `heading` that `at` falls in, and where in it.
+    /// The map lists a run of like blocks by its first, second and last
+    /// ("Part 1", "Part 2", "Part 16"): the rest are as far apart. A
+    /// block's name leaves off which one it is ("(Part 2)", MFX "2").
+    fn within(heading: &str, at: u32) -> Option<(&'static str, u32)> {
+        let heading = alloc::format!("[{heading}]");
+        let rows: alloc::vec::Vec<(u32, &str)> = TABLES
+            .lines()
+            .skip_while(|line| *line != heading)
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+            .filter_map(|row| {
+                let bytes = row.split(' ').take_while(|word| word.len() == 2);
+                let start = bytes
+                    .clone()
+                    .map(|byte| u32::from_str_radix(byte, 16).ok())
+                    .try_fold(0u32, |sum, byte| Some(sum * 128 + byte?))?;
+                let name = row.splitn(bytes.count() + 1, ' ').last()?;
+                let name = name.split(" (").next()?;
+                Some((start, name.trim_end_matches(|c: char| c.is_ascii_digit())))
+            })
+            .collect();
+        let mut index = 0;
+        while index < rows.len() {
+            let (start, name) = rows[index];
+            let run = rows[index..].iter().take_while(|row| row.1 == name).count();
+            let next = rows.get(index + run).map_or(u32::MAX, |row| row.0);
+            let apart = if run > 1 {
+                rows[index + 1].0 - start
+            } else {
+                next - start
+            };
+            let end = if run > 1 {
+                rows[index + run - 1].0 + apart
+            } else {
+                next
+            };
+            if (start..end).contains(&at) {
+                return Some((name, (at - start) % apart));
+            }
+            index += run;
+        }
+        None
     }
 }

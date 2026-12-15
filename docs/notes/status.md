@@ -32,8 +32,8 @@ added (D-59), over the lines they changed (`--in-diff` 5e6b986..main,
 14 Dec 2026): 85 changes, 65 caught, 20 that don't build, none missed.
 The rest of the core that writes the sound (15 Dec 2026, branch
 `mutation-gaps`): 2,552 changes, 347 missed. Group 1, where bytes go
-(about 70): done. Each kit and layer setting, and the wave's bytes,
-are checked against Roland's own MIDI Implementation table
+(about 70): done. Each kit, layer, part, effect and keyboard setting,
+and the wave's bytes, are checked against Roland's own MIDI Implementation table
 (`tools/roland-tables.py`, its fixture), through the tooltips' Roland
 names; every sound and kit byte found where it's written; route numbers
 past the last refused; Reset keys and "follows" set by value written.
