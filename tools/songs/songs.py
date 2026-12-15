@@ -2143,6 +2143,12 @@ LFO_NOTES = ["1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32D", "1/16", "1/8T",
 FINE, CUTOFF_, RESONANCE_ = 0x02, 0x49, 0x4D
 LFO2_WAVE, LFO2_RATE, LFO2_TRIGGER, LFO2_FILTER, STEP_TYPE, STEP_FIRST = 0x7B, 0x7C, 128 + 4, 128 + 6, 128 + 9, 128 + 10
 STEP_WAVE, SLOPES = 12, 1
+PITCH_DEPTH, PITCH_ATTACK, PITCH_DECAY = 0x3A, 0x3F, 0x40
+LFO1_RATE, LFO1_TRIGGER, LFO1_PITCH, LFO1_FILTER, LFO1_AMP = 0x6E, 0x76, 0x77, 0x78, 0x79
+TRIANGLE = 1
+# The tone mix table, by layer (0-3): the velocity a layer plays from and to.
+VELOCITY_LOW, VELOCITY_HIGH = 10, 11
+SIGNED = {FINE, PITCH_DEPTH, LFO1_PITCH, LFO1_FILTER, LFO1_AMP, LFO2_FILTER}
 
 
 def lfo_note(note):
@@ -2152,23 +2158,27 @@ def lfo_note(note):
 
 def edit_layers(part, sound, changes):
     """Layer edits on a part playing `sound` ("MSB.LSB.PC"), as the Layers tab
-    writes them: `changes` {tone (1-4): {offset: value}}, a rate as two
+    writes them: `changes` {tone (1-4): {offset: value}} or {"mix": {offset:
+    value}} (the tone mix table: a layer's row at 9 × layer), a rate as two
     nibbles, a signed setting given from 0 (stored +64); each byte's `was`
     what the sound holds (read from the GO:KEYS)."""
     held = json.loads(SOUND_DUMPS.read_text())[sound]
     edits = []
     for tone, settings in changes.items():
         for offset, value in sorted(settings.items()):
-            if offset in (LFO2_RATE, 0x6E):
+            if tone == "mix":
+                pairs = [(offset, value)]
+            elif offset in (LFO2_RATE, LFO1_RATE):
                 pairs = [(offset, value >> 4), (offset + 1, value & 0xF)]
-            elif offset in (FINE, LFO2_FILTER) or offset >= STEP_FIRST:
+            elif offset in SIGNED or offset >= STEP_FIRST:
                 pairs = [(offset, value + 64)]
             else:
                 pairs = [(offset, value)]
             for at, byte in pairs:
-                was = held[f"tone-{tone}"][at]
+                block = "mix" if tone == "mix" else f"tone-{tone}"
+                was = held[block][at]
                 if byte != was:
-                    edits.append({"block": f"tone-{tone}", "index": at, "value": byte, "was": was})
+                    edits.append({"block": block, "index": at, "value": byte, "was": was})
     part["layers"] = part.get("layers", []) + edits
     return part
 
@@ -2389,23 +2399,27 @@ def teardrop_split(presets):
 
 
 def dubstep_wobble(presets):
-    """Dubstep, 140 bpm, the wobble made inside the sound, as the keyboard's
-    Beats and Grooves sounds make their rhythm: Saw&MG Bass2's three saw
-    layers, a little apart, each with a 16-step LFO on its filter, in slopes,
-    from each note struck, the pattern over a beat so a step is a 64th; the
-    filter low and resonant, so each sweep goes far: two wobbles in
-    sixteenths, then four in thirty-seconds, a growl, every beat. The MG Bass
-    layer and Sub Sonic stay clean under it. A touch of drive (Overdrive);
-    the red pad held, more dirt."""
+    """Dubstep, 140 bpm, the wobble made inside the sound, and played: how
+    hard a note is struck picks its wobble. Saw&MG Bass2's three saw layers
+    each answer a range of velocity (the tone mix table): played softly, a
+    rolling triplet wobble (eighth triplets); harder, a driving one in
+    sixteenths; hardest, thirty-seconds that blur into a growl. Each saw's
+    LFO1, a triangle synced to the tempo from each note struck, opens and
+    shuts a low, resonant filter and pumps its level with it, and its pitch
+    dips a little as it starts, the rubbery bend. The MG Bass layer, at
+    every velocity, and Sub Sonic stay clean under it. A touch of drive
+    (Overdrive); the red pad held, more dirt."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
     fx(keys, "effect-1", OVERDRIVE, {0: 25, 5: 90}, pad=[(1, 40)])
-    talk = [-36, 0, 36, 0, -36, 0, 36, 0, -36, 36, -36, 36, -36, 36, -36, 36]
-    wobble = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/4"), LFO2_TRIGGER: 1, LFO2_FILTER: 63,
-              STEP_TYPE: SLOPES, CUTOFF_: 40, RESONANCE_: 50,
-              **{STEP_FIRST + n: step for n, step in enumerate(talk)}}
+
+    def wobble(note):
+        return {0x6D: TRIANGLE, LFO1_RATE: lfo_note(note), LFO1_TRIGGER: 1, LFO1_FILTER: 63, LFO1_AMP: 20,
+                CUTOFF_: 40, RESONANCE_: 50, PITCH_DEPTH: 2, PITCH_ATTACK: 0, PITCH_DECAY: 35}
+    played = {"mix": {0x04: 1, **{row + 9 * layer: value for layer, (low, high) in enumerate(
+        ((1, 70), (71, 105), (106, 127))) for row, value in ((VELOCITY_LOW, low), (VELOCITY_HIGH, high))}},
+        1: wobble("1/8T"), 2: wobble("1/16"), 3: wobble("1/32")}
     bass = dict(mono=0, legato=1, reverb_send=0)
-    saws = edit_layers(play(presets, "87.66.107", effect=EFFECT_1, level=120, **bass), "87.66.107", {
-        1: wobble, 2: {**wobble, FINE: 8}, 3: {**wobble, FINE: -8}})
+    saws = edit_layers(play(presets, "87.66.107", effect=EFFECT_1, level=120, **bass), "87.66.107", played)
     return made("dubstep-wobble", "Dubstep Wobble", keys, [
         saws, play(presets, "87.67.1", level=115, **bass)])
 
