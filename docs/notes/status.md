@@ -35,16 +35,14 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it
       starts (it rewrites its parts' sounds).
-- [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step,
-      however long apart. Keep, or a step per pause (time window)?
+- [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however
+      long apart. Keep, or a step per pause?
 - [ ] **Song presets before `main` (D-58):** their hook lines (Good Life's
       bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
       are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
-- [ ] **Tempo does nothing heard (found 15 Dec):** synced rates follow the
-      GO:KEYS's tempo buttons only; the app's Tempo, a preset's and the P-6's
-      don't reach them (a write and MIDI clock ignored, `go-keys-midi.md`).
-      Find GO:Plus's step commands, or reword/hide the app's Tempo?
+- [ ] **Tempo:** synced rates follow only the keyboard's tempo buttons, not the
+      app's, a preset's or the P-6's (`go-keys-midi.md`). Find GO:Plus's way, or hide it?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
