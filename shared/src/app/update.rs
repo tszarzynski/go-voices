@@ -629,7 +629,17 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
         "" => view::preset_name(model),
         name => name.into(),
     };
-    model.presets_mut().push(Preset { id, name, setup });
+    // A new one is the person's own, wherever the list is (D-63).
+    model.presets_mut().push(Preset {
+        id,
+        name,
+        group: PresetGroup::Yours,
+        setup,
+    });
+    // Listed where it went, if the list showed another group.
+    if matches!(model.filters.place, Place::Group(_)) {
+        model.filters.place = Place::Group(PresetGroup::Yours);
+    }
     model.loaded = Some(id);
     model.naming = false;
     let kept = commit(model, Vec::new());

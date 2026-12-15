@@ -330,3 +330,31 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
     assert_eq!(parts.len(), 1, "{parts:?}");
     assert_eq!(parts[0]["sound"], "87.64.3");
 }
+
+#[test]
+fn settings_1_2_0_kept_have_the_app_s_presets_among_the_sounds_once() {
+    // 1.2.0 recorded the app's presets added by name: one still so named
+    // is one of the app's sounds; the person's own, and one they renamed,
+    // theirs (D-63).
+    let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
+    let presets = older["presets"].as_array_mut().unwrap();
+    let gig = presets[0].clone();
+    for (id, name) in [(2, "Hoover"), (3, "Hoover 2")] {
+        let mut copy = gig.clone();
+        copy["id"] = id.into();
+        copy["name"] = name.into();
+        presets.push(copy);
+    }
+    let shell = Shell::with_legacy_json(&older.to_string());
+    let now = kept(&shell, schema::KEY);
+    let groups: Vec<(&str, Option<&str>)> = now["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|preset| (preset["name"].as_str().unwrap(), preset["group"].as_str()))
+        .collect();
+    assert_eq!(
+        groups[..3],
+        [("Gig", None), ("Hoover", Some("sound")), ("Hoover 2", None)]
+    );
+}

@@ -13,6 +13,9 @@ pub struct ViewModel {
     pub connection: ConnectionView,
     /// The top of the tree: All sounds, Favourites, Recent.
     pub places: Vec<PlaceView>,
+    /// Under Presets: Yours, Sounds, Backing Tracks, Demo Songs, each
+    /// with its count; one with none left out, but Yours.
+    pub preset_groups: Vec<PlaceView>,
     /// The rest of the tree: each bank, and its categories.
     pub banks: Vec<BankNode>,
     /// The tags, machines then kinds, each with its count.

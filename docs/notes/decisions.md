@@ -189,6 +189,17 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   waits for the next one (Ableton always starts at the next).
 - **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
+- **D-63** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
+  really"; "do not put behaviour in name"): one library, as before; each
+  preset keeps its group, an attribute of its own (`"group": "sound"`,
+  `"backing"`, `"demo"`; none, the person's). The app's own come marked in
+  `classics.json`, the song tool marking each song by the list it's made
+  from. Under Presets in the sidebar: Yours, Sounds, Backing Tracks, Demo
+  Songs; one with none left out, but Yours (so the Looper's stay hidden
+  while it's off). Saved as new: Yours, and the list follows; saved over
+  or renamed: where it was. 1.2.0's settings, converted: a preset still by
+  the name 1.2.0 recorded it added under is a sound. No link to the app's
+  preset a copy came from.
 - **D-62** · **The library's first cleanup** (14 Dec 2026, "yes remove
   what we agreed to remove"): Rip Groove C kept, to be worked on; Rip
   Groove A, B and Bass and Flanged MS Lead out of new libraries (people

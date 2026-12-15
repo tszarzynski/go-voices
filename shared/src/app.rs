@@ -970,11 +970,14 @@ impl Model {
             .is_some_and(|preset| preset.setup != *setup);
     }
 
-    /// The presets the list shows: those whose name matches the search.
+    /// The presets the list shows: the place's group's, or all, those
+    /// whose name matches the search.
     pub(crate) fn listed_presets(&self) -> impl Iterator<Item = &Preset> {
         let query = self.filters.query.trim().to_lowercase();
+        let group = self.filters.place.group();
         self.presets
             .iter()
+            .filter(move |preset| group.is_none_or(|group| preset.group == group))
             .filter(move |preset| preset.name.to_lowercase().contains(&query))
     }
 
@@ -1188,7 +1191,7 @@ impl GoVoices {
             }
             Event::Open(place) => open(model, place),
             Event::Select(id) => select(model, id as usize),
-            Event::Next | Event::Previous if model.filters.place == Place::Presets => {
+            Event::Next | Event::Previous if model.filters.place.presets() => {
                 step_presets(model, event == Event::Next)
             }
             Event::Next | Event::Previous => {

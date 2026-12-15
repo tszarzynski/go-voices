@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
 use crate::{
-    app::{CHANNELS, LooperView, Model, Place, is_p6_name, looper_view},
+    app::{CHANNELS, LooperView, Model, Place, PresetGroup, is_p6_name, looper_view},
     codec::{self, Choices},
     go_keys,
     kit::KeyControl,
@@ -87,7 +87,7 @@ pub fn view_model(model: &Model) -> ViewModel {
     let filters = &model.filters;
     let total = model.catalogue.patches().len();
     let loaded = model.loaded();
-    let presets = (filters.place == Place::Presets).then(|| preset_views(model, loaded));
+    let presets = (filters.place.presets()).then(|| preset_views(model, loaded));
     let listed = presets.as_ref().map_or(model.results.len(), Vec::len);
     let noun = if presets.is_some() { "preset" } else { "sound" };
     ViewModel {
@@ -101,6 +101,17 @@ pub fn view_model(model: &Model) -> ViewModel {
         .into_iter()
         .map(|(place, count)| place_view(model, place, count))
         .collect(),
+        // A group with none left out (so the Looper's, while it's off),
+        // but Yours, where the person's own go.
+        preset_groups: PresetGroup::ALL
+            .into_iter()
+            .map(|group| {
+                let count = model.presets.iter().filter(|p| p.group == group).count();
+                (group, count)
+            })
+            .filter(|&(group, count)| count > 0 || group == PresetGroup::Yours)
+            .map(|(group, count)| place_view(model, Place::Group(group), count))
+            .collect(),
         banks: bank_nodes(model),
         tags: tag_places(model),
         place_title: place_title(model, filters.place),

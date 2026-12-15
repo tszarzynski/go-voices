@@ -292,6 +292,16 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
             .into_iter()
             .map(|preset| v2::Preset {
                 id: preset.id,
+                // Format 1 recorded the app's presets added by name: one
+                // still by that name is one of the app's sounds, all of
+                // them were (D-63).
+                group: if settings.added.contains(&preset.name)
+                    && CLASSIC_IDS.iter().any(|(name, _)| *name == preset.name)
+                {
+                    v2::Group::Sound
+                } else {
+                    v2::Group::Yours
+                },
                 name: preset.name,
                 setup: setup(&tables, preset.setup),
             })

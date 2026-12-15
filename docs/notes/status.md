@@ -128,9 +128,12 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
     an older build opens such settings read-only, not dropping them.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): first
-  cleanup done (D-62). Next, the plan proposed 14 Dec 2026, waiting on
-  the user: one naming rule, sounds / backing tracks / demo songs, the
-  Air presets made into fewer, better ones, then the gaps. To work on:
+  cleanup done (D-62); presets in groups (D-63). The plan, agreed
+  14 Dec 2026: the songs made backing tracks where they fit (drafts
+  till then); the Air presets made into good work, gently ("i like the
+  vibe"): the best sounds kept and polished, a split to play and a
+  downtempo backing track, none removed unheard; then the gaps; names
+  in a final cleanup at the end. To work on:
   Rip Groove C. No record of being heard: the released genre sounds
   (House Organ Bass to Warbly Tape Pad, about 25), All I Need's Strings,
   Moog, Guitar and Layer, Hide Lead. Everything new is a draft (D-61):

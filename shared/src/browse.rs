@@ -38,7 +38,7 @@ fn place_ids(
     match place {
         Place::Favourites => favourites.iter().copied().collect(),
         Place::Recent => recents.to_vec(),
-        Place::Presets => Vec::new(),
+        Place::Presets | Place::Group(_) => Vec::new(),
         Place::Like(id) => alike(catalogue, id as usize),
         Place::All | Place::Bank(_) | Place::Category { .. } | Place::Tag(_) => {
             (0..catalogue.patches().len()).collect()

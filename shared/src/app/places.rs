@@ -29,6 +29,8 @@ pub enum Place {
     Recent,
     /// The presets: the list shows them instead of sounds.
     Presets,
+    /// The presets of one group.
+    Group(PresetGroup),
     /// One bank.
     Bank(Bank),
     /// One category of one bank.
@@ -55,6 +57,7 @@ impl Place {
             | Self::Favourites
             | Self::Recent
             | Self::Presets
+            | Self::Group(_)
             | Self::Tag(_)
             | Self::Like(_) => None,
         }
@@ -80,6 +83,25 @@ impl Place {
         matches!(self, Self::Recent | Self::Like(_))
     }
 
+    /// Whether the list shows presets: all of them, or a group's.
+    #[must_use]
+    pub const fn presets(self) -> bool {
+        matches!(self, Self::Presets | Self::Group(_))
+    }
+
+    /// Its presets' group, if it's one.
+    #[must_use]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "a place's presets' group, if it has one: none for the rest"
+    )]
+    pub const fn group(self) -> Option<PresetGroup> {
+        match self {
+            Self::Group(group) => Some(group),
+            _ => None,
+        }
+    }
+
     /// Its tag, if it's one.
     #[must_use]
     #[expect(
@@ -92,6 +114,30 @@ impl Place {
             _ => None,
         }
     }
+}
+
+/// Which of the presets' groups one is in: an attribute of its own,
+/// kept with it (D-63). The app's own come marked; the person's are
+/// theirs.
+#[derive(
+    Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord,
+)]
+#[repr(C)]
+pub enum PresetGroup {
+    /// The person's own.
+    #[default]
+    Yours,
+    /// The app's sounds to play.
+    Sounds,
+    /// The app's backing tracks, for the Looper.
+    Backing,
+    /// The app's demo songs, for the Looper.
+    Demos,
+}
+
+impl PresetGroup {
+    /// In the tree's order.
+    pub const ALL: [Self; 4] = [Self::Yours, Self::Sounds, Self::Backing, Self::Demos];
 }
 
 /// Where the settings kept are.

@@ -234,3 +234,129 @@ fn the_published_presets_are_as_snapshotted() {
         .collect();
     insta::assert_snapshot!(published.join("\n"));
 }
+
+/// The names the list shows, in `place`.
+fn listed(shell: &mut Shell, place: Place) -> Vec<String> {
+    shell.send(Event::Open(place));
+    let view = shell.view();
+    view.presets
+        .unwrap()
+        .into_iter()
+        .map(|preset| preset.name)
+        .collect()
+}
+
+/// The groups the tree shows under Presets.
+fn groups(shell: &Shell) -> Vec<String> {
+    shell
+        .view()
+        .preset_groups
+        .into_iter()
+        .map(|place| place.label)
+        .collect()
+}
+
+#[test]
+fn the_looper_s_groups_show_only_once_its_songs_are_added() {
+    let mut shell = Shell::first_launch();
+    assert_eq!(groups(&shell), ["Yours", "Sounds"], "the Looper off");
+    shell.send(Event::SwitchLooper(true));
+    assert_eq!(
+        groups(&shell),
+        ["Yours", "Sounds", "Backing Tracks", "Demo Songs"]
+    );
+}
+
+#[test]
+fn each_group_lists_its_own_in_the_order_added() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    let presets = shell.saved.clone().unwrap().presets;
+    let all = listed(&mut shell, Place::Presets);
+    assert_eq!(all.len(), presets.len(), "Presets lists them all");
+    let mut seen = 0;
+    for group in [
+        PresetGroup::Yours,
+        PresetGroup::Sounds,
+        PresetGroup::Backing,
+        PresetGroup::Demos,
+    ] {
+        let own: Vec<String> = presets
+            .iter()
+            .filter(|preset| preset.group == group)
+            .map(|preset| preset.name.clone())
+            .collect();
+        assert_eq!(listed(&mut shell, Place::Group(group)), own, "{group:?}");
+        // Its count in the tree.
+        let count = shell
+            .view()
+            .preset_groups
+            .into_iter()
+            .find(|place| place.place == Place::Group(group))
+            .map(|place| place.count);
+        assert_eq!(count, Some(own.len().to_string()), "{group:?}");
+        seen += own.len();
+    }
+    assert_eq!(seen, presets.len(), "each in one group");
+    // Each as marked with the app.
+    let sounds = listed(&mut shell, Place::Group(PresetGroup::Sounds));
+    assert!(sounds.contains(&"Hoover".into()));
+    assert!(sounds.iter().all(|name| classic_names().contains(name)));
+    let backing = listed(&mut shell, Place::Group(PresetGroup::Backing));
+    assert!(backing.contains(&"Backing: Trap, 140 bpm".into()));
+    assert_eq!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
+    let hoover = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .find(|preset| preset.name == "Hoover")
+        .unwrap()
+        .id;
+    shell.send(Event::RecallPreset(hoover));
+    shell.send(Event::SetControl {
+        control: Control::Level,
+        value: 30,
+    });
+    shell.send(Event::UpdatePreset(hoover));
+    shell.send(Event::RenamePreset {
+        id: hoover,
+        name: "My Hoover".into(),
+    });
+    assert!(
+        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"My Hoover".into()),
+        "saved over and renamed, still one of the sounds"
+    );
+    shell.send(Event::SavePreset {
+        name: "Quieter Hoover".into(),
+    });
+    assert_eq!(
+        shell.view().place_title,
+        "Presets › Yours",
+        "the list goes where it went"
+    );
+    assert_eq!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)),
+        ["Quieter Hoover"]
+    );
+    // Kept so, as saved and read back.
+    let kept = Settings::from_json(&shell.saved.clone().unwrap().to_json()).unwrap();
+    let group = |name: &str| {
+        kept.presets
+            .iter()
+            .find(|preset| preset.name == name)
+            .unwrap()
+            .group
+    };
+    assert_eq!(group("Quieter Hoover"), PresetGroup::Yours);
+    assert_eq!(group("My Hoover"), PresetGroup::Sounds);
+}

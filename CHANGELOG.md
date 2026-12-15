@@ -9,6 +9,8 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **Presets in groups:** under Presets in the sidebar, Yours holds the
+  presets you've saved and Sounds the ones that come with the app.
 - **How the sound is made,** a docs page that follows a note from the key
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.

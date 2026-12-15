@@ -184,6 +184,7 @@ pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<(String, crate::set
                         crate::settings::Preset {
                             id: 0,
                             name: classic.name,
+                            group: current::group_from_v2(classic.group),
                             setup: current::setup_from_v2(classic.setup),
                         },
                     )

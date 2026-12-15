@@ -1851,6 +1851,10 @@ def main():
     presets = json.loads(INGREDIENTS.read_text()) | {p["id"]: p for p in classics["presets"]}
     for make in SONGS:
         preset = make(presets)
+        # Its group is its own attribute, kept with it (D-63).
+        group = "backing" if make in BACKING else "demo"
+        preset = {"id": preset["id"], "name": preset["name"], "group": group,
+                  **{k: v for k, v in preset.items() if k not in ("id", "name")}}
         if preset["id"] in MIX:
             mix(preset, *MIX[preset["id"]])
         settle(preset["setup"]["song"])
@@ -1861,7 +1865,7 @@ def main():
             toned(preset, TONE[preset["id"]])
         if preset["id"] in KITS:
             kit_edited(preset, KITS[preset["id"]])
-        if preset["id"].startswith("backing-") and preset["id"] != "backing-organ-soul-jazz":
+        if group == "backing" and preset["id"] != "backing-organ-soul-jazz":
             touched(preset)
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
@@ -1869,7 +1873,7 @@ def main():
             # Published stays published (a draft until marked, by hand).
             if published := classics["presets"][found[0]].get("published"):
                 preset = {"id": preset["id"], "name": preset["name"], "published": published,
-                          **{k: v for k, v in preset.items() if k not in ("id", "name")}}
+                          **{k: v for k, v in preset.items() if k not in ("id", "name", "published")}}
             classics["presets"][found[0]] = preset
         else:
             classics["presets"].append(preset)

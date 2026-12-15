@@ -91,6 +91,19 @@ mod tests {
     }
 
     #[test]
+    fn every_one_comes_in_a_group_of_the_app_s() {
+        for (id, classic) in schema::classics(CLASSICS, true) {
+            assert_ne!(classic.group, crate::app::PresetGroup::Yours, "{id}");
+            let song = !classic.setup.song.tracks.is_empty();
+            assert_eq!(
+                song,
+                classic.group != crate::app::PresetGroup::Sounds,
+                "{id}: a song is a backing track or a demo, the rest sounds"
+            );
+        }
+    }
+
+    #[test]
     fn every_one_reads() {
         assert!(
             all()

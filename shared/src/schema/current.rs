@@ -16,6 +16,7 @@ use looper::clip::Note;
 
 use super::v2;
 use crate::{
+    app::PresetGroup,
     part::{Control, Edit, Scope, Unit},
     parts,
     settings::{ClipSong, KitEdit, LayerEdit, PartSetup, Preset, Settings, Setup, Song, TrackSong},
@@ -35,6 +36,7 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
             .map(|preset| v2::Preset {
                 id: preset.id,
                 name: preset.name.clone(),
+                group: group_to_v2(preset.group),
                 setup: setup_to_v2(&preset.setup),
             })
             .collect(),
@@ -62,6 +64,7 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             .map(|preset| Preset {
                 id: preset.id,
                 name: preset.name,
+                group: group_from_v2(preset.group),
                 setup: setup_from_v2(preset.setup),
             })
             .collect(),
@@ -534,6 +537,26 @@ fn song_from_v2(song: v2::Song) -> Song {
                     .collect(),
             })
             .collect(),
+    }
+}
+
+/// A preset's group as format 2 keeps it.
+const fn group_to_v2(group: PresetGroup) -> v2::Group {
+    match group {
+        PresetGroup::Yours => v2::Group::Yours,
+        PresetGroup::Sounds => v2::Group::Sound,
+        PresetGroup::Backing => v2::Group::Backing,
+        PresetGroup::Demos => v2::Group::Demo,
+    }
+}
+
+/// A preset's group as format 2 kept it.
+pub(super) const fn group_from_v2(group: v2::Group) -> PresetGroup {
+    match group {
+        v2::Group::Yours => PresetGroup::Yours,
+        v2::Group::Sound => PresetGroup::Sounds,
+        v2::Group::Backing => PresetGroup::Backing,
+        v2::Group::Demo => PresetGroup::Demos,
     }
 }
 

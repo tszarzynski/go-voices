@@ -256,6 +256,8 @@ pub struct Preset {
     pub id: u32,
     /// What the user called it.
     pub name: String,
+    /// Its group in the list: the app's own come marked (D-63).
+    pub group: crate::app::PresetGroup,
     /// What it plays.
     pub setup: Setup,
 }

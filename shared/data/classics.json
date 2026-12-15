@@ -5,6 +5,7 @@
    "id": "gypsy-house-organ",
    "name": "Gypsy House Organ",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -169,6 +170,7 @@
    "id": "hide-lead",
    "name": "Hide Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -282,6 +284,7 @@
    "id": "rip-groove-c",
    "name": "Rip Groove C",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -395,6 +398,7 @@
    "id": "femme-rhodes",
    "name": "Femme Rhodes",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -525,6 +529,7 @@
    "id": "femme-bass",
    "name": "Femme Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -655,6 +660,7 @@
    "id": "femme-strings",
    "name": "Femme Strings",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -768,6 +774,7 @@
    "id": "femme-organ",
    "name": "Femme Organ",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -887,6 +894,7 @@
    "id": "femme-ms-20-lead",
    "name": "Femme MS-20 Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1011,6 +1019,7 @@
    "id": "femme-split",
    "name": "Femme Split",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1182,6 +1191,7 @@
    "id": "all-i-need-wurly",
    "name": "All I Need Wurly",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1301,6 +1311,7 @@
    "id": "all-i-need-strings",
    "name": "All I Need Strings",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1414,6 +1425,7 @@
    "id": "all-i-need-moog",
    "name": "All I Need Moog",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1527,6 +1539,7 @@
    "id": "all-i-need-guitar",
    "name": "All I Need Guitar",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1640,6 +1653,7 @@
    "id": "all-i-need-layer",
    "name": "All I Need Layer",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1800,6 +1814,7 @@
    "id": "house-organ-bass",
    "name": "House Organ Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -1919,6 +1934,7 @@
    "id": "house-piano",
    "name": "House Piano",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2032,6 +2048,7 @@
    "id": "fm-deep-bass",
    "name": "FM Deep Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2145,6 +2162,7 @@
    "id": "deep-house-chord",
    "name": "Deep House Chord",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2269,6 +2287,7 @@
    "id": "acid-line",
    "name": "Acid Line",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2388,6 +2407,7 @@
    "id": "reese-bass",
    "name": "Reese Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2501,6 +2521,7 @@
    "id": "detroit-strings",
    "name": "Detroit Strings",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2614,6 +2635,7 @@
    "id": "hoover",
    "name": "Hoover",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2727,6 +2749,7 @@
    "id": "rave-stab",
    "name": "Rave Stab",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2840,6 +2863,7 @@
    "id": "supersaw-lead",
    "name": "Supersaw Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -2964,6 +2988,7 @@
    "id": "gated-trance-pad",
    "name": "Gated Trance Pad",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3077,6 +3102,7 @@
    "id": "filter-house-chords",
    "name": "Filter House Chords",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3201,6 +3227,7 @@
    "id": "funk-acid-lead",
    "name": "Funk Acid Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3320,6 +3347,7 @@
    "id": "solina-strings",
    "name": "Solina Strings",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3444,6 +3472,7 @@
    "id": "dreamy-rhodes",
    "name": "Dreamy Rhodes",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3563,6 +3592,7 @@
    "id": "moog-bass",
    "name": "Moog Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3676,6 +3706,7 @@
    "id": "robot-voice",
    "name": "Robot Voice",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3789,6 +3820,7 @@
    "id": "growl-lead",
    "name": "Growl Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -3908,6 +3940,7 @@
    "id": "wobbly-keys",
    "name": "Wobbly Keys",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4021,6 +4054,7 @@
    "id": "cs-80-brass",
    "name": "CS-80 Brass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4134,6 +4168,7 @@
    "id": "model-lead",
    "name": "Model Lead",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4247,6 +4282,7 @@
    "id": "warbly-tape-pad",
    "name": "Warbly Tape Pad",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4360,6 +4396,7 @@
    "id": "wobble-bass",
    "name": "Wobble Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4484,6 +4521,7 @@
    "id": "garage-organ-bass",
    "name": "Garage Organ Bass",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4603,6 +4641,7 @@
    "id": "808-kit-whole",
    "name": "808 Kit Whole",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -4808,6 +4847,7 @@
    "id": "909-kit-rebuilt",
    "name": "909 Kit Rebuilt",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -5291,6 +5331,7 @@
    "id": "808-kit-long",
    "name": "808 Kit Long",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -6386,6 +6427,7 @@
    "id": "lo-fi-kit",
    "name": "Lo-fi Kit",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -6715,6 +6757,7 @@
    "id": "edm-kit-1-whole",
    "name": "EDM Kit 1 Whole",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -6881,6 +6924,7 @@
    "id": "drum-and-bs-kit-whole",
    "name": "Drum&Bs Kit Whole",
    "published": "1.0.1",
+   "group": "sound",
    "setup": {
     "keyboard": [
      {"setting": "chorus-depth", "value": 19},
@@ -7020,6 +7064,7 @@
   {
    "id": "big-fun-brutal-chord",
    "name": "Big Fun Brutal Chord",
+   "group": "sound",
    "setup": {
     "parts": [
      {
@@ -7266,6 +7311,7 @@
   {
    "id": "good-life-bass",
    "name": "Good Life Bass",
+   "group": "sound",
    "setup": {
     "parts": [
      {
@@ -7378,6 +7424,7 @@
   {
    "id": "good-life-stab-a",
    "name": "Good Life Stab A",
+   "group": "sound",
    "setup": {
     "parts": [
      {
@@ -7624,6 +7671,7 @@
   {
    "id": "good-life-stab-a2",
    "name": "Good Life Stab A2",
+   "group": "sound",
    "setup": {
     "parts": [
      {
@@ -7859,6 +7907,7 @@
   {
    "id": "good-life-own",
    "name": "Good Life Own",
+   "group": "sound",
    "setup": {
     "parts": [
      {
@@ -8115,6 +8164,7 @@
   {
    "id": "good-life-song",
    "name": "Good Life Song",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -10120,6 +10170,7 @@
   {
    "id": "gypsy-woman-song",
    "name": "Gypsy Woman Song",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -14027,6 +14078,7 @@
   {
    "id": "amen-roller",
    "name": "Amen Roller",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -15473,6 +15525,7 @@
   {
    "id": "ride-song",
    "name": "Ride Song",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -16334,6 +16387,7 @@
   {
    "id": "can-you-feel-it-song",
    "name": "Can You Feel It Song",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -17137,6 +17191,7 @@
   {
    "id": "piano-house-groove",
    "name": "Piano House Groove",
+   "group": "demo",
    "setup": {
     "parts": [
      {
@@ -19017,6 +19072,7 @@
   {
    "id": "backing-modal-jazz",
    "name": "Backing: Modal Jazz in D, 132 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -20352,6 +20408,7 @@
   {
    "id": "backing-two-five-one",
    "name": "Backing: ii–V–I Jazz, 120 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -22087,6 +22144,7 @@
   {
    "id": "backing-bossa-nova",
    "name": "Backing: Bossa Nova, 130 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -23369,6 +23427,7 @@
   {
    "id": "backing-neo-soul",
    "name": "Backing: Neo-Soul, 85 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -24358,6 +24417,7 @@
   {
    "id": "backing-deep-house",
    "name": "Backing: Deep House, 122 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -26179,6 +26239,7 @@
   {
    "id": "backing-techno",
    "name": "Backing: Techno, 130 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -28175,6 +28236,7 @@
   {
    "id": "backing-trance",
    "name": "Backing: Trance, 138 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -29552,6 +29614,7 @@
   {
    "id": "backing-synthwave",
    "name": "Backing: Synthwave, 100 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -30733,6 +30796,7 @@
   {
    "id": "backing-boom-bap",
    "name": "Backing: Boom Bap, 90 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -31635,6 +31699,7 @@
   {
    "id": "backing-trap",
    "name": "Backing: Trap, 140 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -32963,6 +33028,7 @@
   {
    "id": "backing-funk",
    "name": "Backing: Funk, 105 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -34882,6 +34948,7 @@
   {
    "id": "backing-disco-funk",
    "name": "Backing: Disco Funk, 118 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -36305,6 +36372,7 @@
   {
    "id": "backing-reggae",
    "name": "Backing: Reggae, 75 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -37312,6 +37380,7 @@
   {
    "id": "backing-reggaeton",
    "name": "Backing: Reggaeton, 95 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -38412,6 +38481,7 @@
   {
    "id": "backing-blues-shuffle",
    "name": "Backing: Blues Shuffle in A, 100 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -39552,6 +39622,7 @@
   {
    "id": "backing-motown",
    "name": "Backing: Motown, 110 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -40752,6 +40823,7 @@
   {
    "id": "backing-rock",
    "name": "Backing: Rock, 120 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -41944,6 +42016,7 @@
   {
    "id": "backing-hard-bop",
    "name": "Backing: Hard Bop Shuffle in F minor, 130 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -43510,6 +43583,7 @@
   {
    "id": "backing-coltrane-pedal",
    "name": "Backing: Coltrane Pedal, 112 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -44855,6 +44929,7 @@
   {
    "id": "backing-poinciana",
    "name": "Backing: Poinciana Groove, 120 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -45959,6 +46034,7 @@
   {
    "id": "backing-brush-ballad",
    "name": "Backing: Brush Ballad in E♭, 64 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -46975,6 +47051,7 @@
   {
    "id": "backing-jazz-boogaloo",
    "name": "Backing: Jazz Boogaloo, 120 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -48071,6 +48148,7 @@
   {
    "id": "backing-afro-cuban",
    "name": "Backing: Afro-Cuban Jazz, 180 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -49444,6 +49522,7 @@
   {
    "id": "backing-organ-soul-jazz",
    "name": "Backing: Organ Soul Jazz in B♭, 110 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {
@@ -50941,6 +51020,7 @@
   {
    "id": "backing-bebop",
    "name": "Backing: Bebop Rhythm Changes, 220 bpm",
+   "group": "backing",
    "setup": {
     "parts": [
      {

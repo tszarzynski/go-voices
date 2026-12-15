@@ -334,6 +334,8 @@ struct HelpView: View {
             point("A preset keeps everything:", "the parts, their sounds, keys and edits."),
             point("Save one", "from the menu on its name, at the top left. Once it's changed, Save updates it."),
             point("Play a set:", "presets are in the tree, in order\(Wording.steps)."),
+            point("Yours and Sounds,", "under Presets: the presets you've saved, and those that come with the app.",
+                  "A new preset goes in Yours; one you update or rename stays where it was."),
             point("New,", "in the same menu, starts again: one part playing 88StageGrand, every setting the keyboard's own.",
                   "A sound's menu starts one with that sound.",
                   "Revert to Saved throws a preset's changes away.",

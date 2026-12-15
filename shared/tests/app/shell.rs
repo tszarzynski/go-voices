@@ -8,8 +8,8 @@ pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
     EffectsView, Event, FlowStop, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView,
-    Micros, PasteView, Place, Platform, PlayClick, RouteView, RowView, Setting, ShowTexts, Tab,
-    ViewModel, ZoneView,
+    Micros, PasteView, Place, Platform, PlayClick, PresetGroup, RouteView, RowView, Setting,
+    ShowTexts, Tab, ViewModel, ZoneView,
     codec::U7,
     go_keys::{self, Zone},
     kit::KeyControl,

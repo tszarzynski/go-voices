@@ -16,7 +16,7 @@ use super::*;
 pub(super) fn cause(event: &Event, model: &Model) -> Cause {
     let part = model.editing();
     let layer = model.layer;
-    let presets = model.filters.place == Place::Presets;
+    let presets = model.filters.place.presets();
     match event {
         Event::Next | Event::Previous if presets => Cause::merged("Recall Preset", Merge::Presets),
         Event::Select(_) | Event::Next | Event::Previous => {

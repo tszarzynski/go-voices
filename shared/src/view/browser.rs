@@ -156,10 +156,31 @@ pub(super) const fn place_label(place: Place) -> &'static str {
         Place::Favourites => "Favourites",
         Place::Recent => "Recent",
         Place::Presets => "Presets",
+        Place::Group(group) => group_label(group),
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
         Place::Tag(tag) => tag.name(),
         Place::Like(_) => "More like this",
+    }
+}
+
+/// A presets' group's name in the tree.
+const fn group_label(group: PresetGroup) -> &'static str {
+    match group {
+        PresetGroup::Yours => "Yours",
+        PresetGroup::Sounds => "Sounds",
+        PresetGroup::Backing => "Backing Tracks",
+        PresetGroup::Demos => "Demo Songs",
+    }
+}
+
+/// What the search looks through in a presets' group.
+const fn group_scope(group: PresetGroup) -> &'static str {
+    match group {
+        PresetGroup::Yours => "your presets",
+        PresetGroup::Sounds => "sounds",
+        PresetGroup::Backing => "backing tracks",
+        PresetGroup::Demos => "demo songs",
     }
 }
 
@@ -174,6 +195,7 @@ pub(super) fn place_title(model: &Model, place: Place) -> String {
         ),
         Place::Category { bank, category } => format!("{} › {}", bank.name(), category.name()),
         Place::Tag(tag) => format!("Tags › {}", tag.name()),
+        Place::Group(group) => format!("Presets › {}", group_label(group)),
         _ => place_label(place).into(),
     }
 }
@@ -185,6 +207,7 @@ pub(super) const fn search_scope(place: Place) -> &'static str {
         Place::Favourites => "favourites",
         Place::Recent => "recent sounds",
         Place::Presets => "presets",
+        Place::Group(group) => group_scope(group),
         Place::Bank(bank) => bank.name(),
         Place::Category { category, .. } => category.name(),
         Place::Tag(tag) => tag.name(),
@@ -273,7 +296,7 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
 /// to fill the place shown.
 pub(super) fn empty_text(model: &Model) -> String {
     let query = model.filters.query.trim();
-    let presets = model.filters.place == Place::Presets;
+    let presets = model.filters.place.presets();
     match (query.is_empty(), presets) {
         (false, true) => format!("No presets match “{query}”"),
         (false, false) => format!("No sounds match “{query}”"),

@@ -1,5 +1,6 @@
 ---
 source: shared/tests/app/formats.rs
+assertion_line: 166
 expression: pretty
 ---
 {
@@ -936,6 +937,7 @@ expression: pretty
       }
     },
     {
+      "group": "sound",
       "id": 2,
       "name": "Big Fun Brutal Chord",
       "setup": {
@@ -2029,6 +2031,7 @@ expression: pretty
       }
     },
     {
+      "group": "sound",
       "id": 3,
       "name": "Good Life Bass",
       "setup": {
@@ -2630,6 +2633,7 @@ expression: pretty
       }
     },
     {
+      "group": "sound",
       "id": 4,
       "name": "Good Life Stab A",
       "setup": {
@@ -3723,6 +3727,7 @@ expression: pretty
       }
     },
     {
+      "group": "sound",
       "id": 5,
       "name": "Good Life Stab A2",
       "setup": {
@@ -4717,6 +4722,7 @@ expression: pretty
       }
     },
     {
+      "group": "sound",
       "id": 6,
       "name": "Good Life Own",
       "setup": {

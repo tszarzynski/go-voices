@@ -1,7 +1,8 @@
 import App
 import SwiftUI
 
-/// All sounds, Favourites and Recent, then each bank, which opens to show
+/// All sounds, Favourites, Recent and Presets, with its groups under it,
+/// then each bank, which opens to show
 /// its categories, then the tags. Tapping a place lists it; `opened`
 /// follows.
 struct PlaceTree: View {
@@ -17,6 +18,13 @@ struct PlaceTree: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(view.places, id: \.place) { place in
                     TreeRow(place: place, icon: place.place.icon) { open(place) }
+                    // Under Presets, its groups: Yours, Sounds, Backing
+                    // Tracks, Demo Songs.
+                    if place.place == .presets {
+                        ForEach(view.presetGroups, id: \.place) { group in
+                            TreeRow(place: group, depth: 1) { open(group) }
+                        }
+                    }
                 }
                 heading("Banks")
                 ForEach(view.banks, id: \.bank.place) { node in
@@ -128,7 +136,7 @@ extension Place {
         case .favourites: "star"
         case .recent: "clock"
         case .presets: Symbol.presets
-        case .bank, .category, .tag, .like: nil
+        case .group, .bank, .category, .tag, .like: nil
         }
     }
 }
