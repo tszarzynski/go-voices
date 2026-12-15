@@ -2463,21 +2463,21 @@ def dub_techno_groove(presets):
     restart from each note struck; play one note at a time. The red pad
     held, more repeats."""
     keys = base(presets, 120, (HALL_1, 90, 45))
-    fx(keys, "effect-1", SUPER_FILTER, {0: 1, 2: 70, 3: 70, 10: 60})
+    fx(keys, "effect-1", SUPER_FILTER, {0: 1, 2: 70, 3: 70, 4: 12, 10: 60})  # +12 dB: the band-pass is quiet
     fx(keys, "keyboard-effect", TAPE_ECHO, {1: 60, 2: 80, 11: 80}, pad=[(2, 35)])
     hit, rest = 36, -36
 
     def steps(pattern):
         return {STEP_FIRST + n: hit if on == "x" else rest for n, on in enumerate(pattern)}
     bar = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/1"), LFO2_TRIGGER: 1, LFO1_TRIGGER: 1}
-    drums = edit_layers(play(presets, "87.72.45", mono=0, reverb_send=10), "87.72.45", {
+    drums = edit_layers(play(presets, "87.72.45", level=127, mono=0, reverb_send=10), "87.72.45", {
         "mix": {LAYER_SWITCH: 0, LAYER_SWITCH + 9: 0},
-        3: {**bar, **steps("x...x...x...x...")},
+        3: {**bar, COARSE: -12, **steps("x...x...x...x...")},  # an octave down: heard on the speakers
         4: {**bar, **steps("..x...x...x...x.")}})
     saw = {WAVE_LEFT: 591, WAVE_RIGHT: 0, FILTER_TYPE: 1, CUTOFF_: 60, RESONANCE_: 35, LFO1_PITCH: 0,
-           LFO1_FILTER: 15, LFO1_RATE: lfo_note("1/16"), LFO2_PITCH: 0, LFO2_FILTER: 0, LFO2_AMP: 63, 0x00: 100,
+           LFO1_FILTER: 15, LFO1_RATE: lfo_note("1/16"), LFO2_PITCH: 0, LFO2_FILTER: 0, LFO2_AMP: 63, 0x00: 127,
            **bar, **steps("..x....x..x.....")}
-    chord = edit_layers(play(presets, "87.72.45", effect=EFFECT_1, mono=0, reverb_send=40), "87.72.45", {
+    chord = edit_layers(play(presets, "87.72.45", effect=EFFECT_1, level=127, mono=0, reverb_send=40), "87.72.45", {
         tone: {**saw, COARSE: step, PAN_: pan}
         for tone, (step, pan) in enumerate(((0, 44), (3, 84), (7, 54), (10, 74)), 1)})
     return made("dub-techno-groove", "Dub Techno Groove", keys, [drums, chord])

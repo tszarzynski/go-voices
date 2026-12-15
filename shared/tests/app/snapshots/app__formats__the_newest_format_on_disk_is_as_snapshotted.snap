@@ -32981,7 +32981,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 0
+            "value": 12
           },
           {
             "setting": {
@@ -33571,6 +33571,12 @@ expression: pretty
               },
               {
                 "block": "tone-3",
+                "index": 1,
+                "value": 52,
+                "was": 43
+              },
+              {
+                "block": "tone-3",
                 "index": 125,
                 "value": 2,
                 "was": 5
@@ -33679,7 +33685,7 @@ expression: pretty
             "values": [
               {
                 "setting": "level",
-                "value": 100
+                "value": 127
               },
               {
                 "setting": "pan",
@@ -33806,7 +33812,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 0,
-                "value": 100,
+                "value": 127,
                 "was": 110
               },
               {
@@ -33908,7 +33914,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 0,
-                "value": 100,
+                "value": 127,
                 "was": 37
               },
               {
@@ -34039,12 +34045,6 @@ expression: pretty
               },
               {
                 "block": "tone-3",
-                "index": 0,
-                "value": 100,
-                "was": 127
-              },
-              {
-                "block": "tone-3",
                 "index": 1,
                 "value": 71,
                 "was": 43
@@ -34156,12 +34156,6 @@ expression: pretty
                 "index": 152,
                 "value": 28,
                 "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 0,
-                "value": 100,
-                "was": 127
               },
               {
                 "block": "tone-4",
@@ -34291,7 +34285,7 @@ expression: pretty
             "values": [
               {
                 "setting": "level",
-                "value": 100
+                "value": 127
               },
               {
                 "setting": "pan",
