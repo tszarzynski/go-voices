@@ -31781,7 +31781,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 35
+            "value": 25
           },
           {
             "setting": {
@@ -31826,7 +31826,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 85
+            "value": 90
           },
           {
             "setting": {
@@ -32225,13 +32225,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 50,
+                "value": 40,
                 "was": 22
               },
               {
                 "block": "tone-1",
                 "index": 77,
-                "value": 30,
+                "value": 50,
                 "was": 0
               },
               {
@@ -32249,7 +32249,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 125,
-                "value": 15,
+                "value": 12,
                 "was": 7
               },
               {
@@ -32327,13 +32327,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 151,
-                "value": 28,
+                "value": 100,
                 "was": 64
               },
               {
                 "block": "tone-1",
                 "index": 152,
-                "value": 100,
+                "value": 28,
                 "was": 64
               },
               {
@@ -32351,13 +32351,13 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 73,
-                "value": 50,
+                "value": 40,
                 "was": 22
               },
               {
                 "block": "tone-2",
                 "index": 77,
-                "value": 30,
+                "value": 50,
                 "was": 0
               },
               {
@@ -32375,7 +32375,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 125,
-                "value": 15,
+                "value": 12,
                 "was": 7
               },
               {
@@ -32453,13 +32453,13 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 151,
-                "value": 28,
+                "value": 100,
                 "was": 64
               },
               {
                 "block": "tone-2",
                 "index": 152,
-                "value": 100,
+                "value": 28,
                 "was": 64
               },
               {
@@ -32477,13 +32477,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 73,
-                "value": 50,
+                "value": 40,
                 "was": 22
               },
               {
                 "block": "tone-3",
                 "index": 77,
-                "value": 30,
+                "value": 50,
                 "was": 0
               },
               {
@@ -32501,7 +32501,7 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 125,
-                "value": 15,
+                "value": 12,
                 "was": 7
               },
               {
@@ -32579,13 +32579,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 151,
-                "value": 28,
+                "value": 100,
                 "was": 64
               },
               {
                 "block": "tone-3",
                 "index": 152,
-                "value": 100,
+                "value": 28,
                 "was": 64
               },
               {

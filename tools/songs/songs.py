@@ -2392,15 +2392,16 @@ def dubstep_wobble(presets):
     """Dubstep, 140 bpm, the wobble made inside the sound, as the keyboard's
     Beats and Grooves sounds make their rhythm: Saw&MG Bass2's three saw
     layers, a little apart, each with a 16-step LFO on its filter, in slopes,
-    from each note struck, the pattern over half a bar so a step is a 32nd;
-    the steps write the talk: a wobble in eighths, then sixteenths, then
-    held open and shut. The MG Bass layer and Sub Sonic stay clean under it.
-    A little drive (Overdrive); the red pad held, more dirt."""
+    from each note struck, the pattern over a beat so a step is a 64th; the
+    filter low and resonant, so each sweep goes far: two wobbles in
+    sixteenths, then four in thirty-seconds, a growl, every beat. The MG Bass
+    layer and Sub Sonic stay clean under it. A touch of drive (Overdrive);
+    the red pad held, more dirt."""
     keys = base(presets, 140, (ROOM_1, 30, 20))
-    fx(keys, "effect-1", OVERDRIVE, {0: 35, 5: 85}, pad=[(1, 40)])
-    talk = [-36, 0, 36, 0, -36, 0, 36, 0, -36, 36, -36, 36, -36, -36, 36, 36]
-    wobble = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/2"), LFO2_TRIGGER: 1, LFO2_FILTER: 63,
-              STEP_TYPE: SLOPES, CUTOFF_: 50, RESONANCE_: 30,
+    fx(keys, "effect-1", OVERDRIVE, {0: 25, 5: 90}, pad=[(1, 40)])
+    talk = [-36, 0, 36, 0, -36, 0, 36, 0, -36, 36, -36, 36, -36, 36, -36, 36]
+    wobble = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/4"), LFO2_TRIGGER: 1, LFO2_FILTER: 63,
+              STEP_TYPE: SLOPES, CUTOFF_: 40, RESONANCE_: 50,
               **{STEP_FIRST + n: step for n, step in enumerate(talk)}}
     bass = dict(mono=0, legato=1, reverb_send=0)
     saws = edit_layers(play(presets, "87.66.107", effect=EFFECT_1, level=120, **bass), "87.66.107", {
