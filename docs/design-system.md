@@ -144,6 +144,11 @@ its scene.
 
 ## Rules
 
+- **Each view reads only what it shows** (invariant 33). A window's root
+  reads its fields from `ViewStore` and passes values down; views take
+  values and `send`, never the store or the whole model from the app's
+  body. Menu items whose titles change are small views reading only that.
+
 - **Pads change things; quiet buttons get you about.** No popovers and
   no system steppers: settings live in a card, in a window or sheet.
 - **One lit thing.** Only the selection is lit (orange). Everything else

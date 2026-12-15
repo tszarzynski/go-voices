@@ -8,18 +8,22 @@ import SwiftUI
 /// (`LayersWindowContent`): each its own view, from its own view model,
 /// titled for what it is. The core builds them only while it's open.
 struct EditorWindow: View {
-    let view: ViewModel
+    let window: EditorWindowView?
+    /// The wave picker, while it chooses a layer's or a key's wave.
+    let waves: WavePickerView?
+    /// The octaves marked on the keys.
+    let ticks: [NoteTick]
     let send: (Event) -> Void
 
     static let id = "editor"
 
     var body: some View {
         Group {
-            switch view.editorWindow {
+            switch window {
             case .kit(let window):
-                KitWindowContent(window: window, waves: view.waves, send: send)
+                KitWindowContent(window: window, waves: waves, send: send)
             case .layers(let window):
-                LayersWindowContent(window: window, waves: view.waves, ticks: view.layout.ticks, send: send)
+                LayersWindowContent(window: window, waves: waves, ticks: ticks, send: send)
             case nil:
                 Color.clear
             }

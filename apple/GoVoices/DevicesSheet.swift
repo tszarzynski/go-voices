@@ -62,7 +62,7 @@ struct DevicesSheet: View {
         .sheet(item: $showing) { page in
             switch page {
             case .help: HelpView(looper: view.looper.on)
-            case .about: AboutView(view: view, send: send)
+            case .about: AboutView(looperOn: view.looper.on, send: send)
             }
         }
         #endif

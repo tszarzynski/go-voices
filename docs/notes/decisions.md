@@ -170,6 +170,15 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-62** · **Only what the user does ends a Compare** (15 Dec 2026,
   "of course"): launch, a kit read's check and the Looper's own clock
   leave it held; they ended it by accident since Compare was rewritten.
+- **D-63** · **The shell redraws only what changed** (15 Dec 2026, "yes fix
+  it and make sure we remember this decision for the future"): the core
+  sends the whole view model after every change (Crux's way) and the
+  shell's `ViewStore` takes in each field only when it changes; each
+  window's root and the menus read only their own fields and pass values
+  down. Found as the Window menu jumping: the app's body read the whole
+  model, so every render (each Looper bar) rebuilt the menu bar. Invariant
+  33 checks it. The main window still reads the whole model (most of it
+  shows there); splitting it is a later step.
 
 ## Undo (10 December 2026)
 

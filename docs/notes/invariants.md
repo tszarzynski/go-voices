@@ -364,6 +364,20 @@ its own).
 - **Why:** other projects use it.
 - **Enforced by:** review; semver on its tags.
 
+### 33. The shell redraws only what changed
+
+The core's view model is read from `ViewStore`, field by field, and only
+by each scene's root and the menus, which pass values down; the app's own
+body reads none of it (D-63).
+
+- **Why:** the core sends the whole model after every change. A view
+  reading it from too high up redraws after every render; the menu bar,
+  rebuilt so, jumped each time the Window menu opened.
+- **Enforced by:** `just invariants`: `core.view` only in `ViewStore.swift`,
+  the store only in the scene roots, the menus and the app file, and no
+  read of it in the app's body; `ViewStoreTests` (a field changed leaves
+  readers of the others alone).
+
 ## Design language
 
 The rules in full are in `../design-system.md`, Rules.

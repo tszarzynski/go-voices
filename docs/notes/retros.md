@@ -33,7 +33,8 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-11 | The process proposal "feels a little bit weak as it depends on you following the rules": habits and checklists offered where a check that runs without me was possible | yes (third that day: guards, workarounds, now habits, in place of mechanisms) | D-57: snapshots of what's kept and sent, a commit-msg hook and CI step refusing changes to either without a reason, mutation tests over the settings code; habits only as a third line |
 | 2026-12-11 | (Found by the review, not the user) I "verified" the catch-all lint check by its message, not its exit status: it printed the error and passed; three more of my new checks were vacuous in CI or brittle | | A check is verified by its exit status, failing and passing, locally and as CI runs it; fixed (the review's findings 1, 3, 4, 5) |
 | 2026-12-12 | "I do not care about this. Right now we are not adding new effects yet. Right now we are making sure you do not fuck up again": I raised a question about the next feature (older builds and new effect types) while the work was the safety net, and asked it abstractly | | Questions only about the work in hand; one about later work waits for it, in `status.md` |
-| 2026-12-15 | "How come you wrote UI in such a lame way?": the app's body and the menus read the whole view model, so every render (each Looper clock tick) rebuilt the menu bar and the Window menu jumped. Written that way since the first commit; the menus started depending on it 6–10 Dec; no check looks at what a render redraws | | Nothing yet: fix and a check proposed (menus and windows read only their slice; `just` fails on `core.view` outside one place) |
+| 2026-12-15 | "How come you wrote UI in such a lame way?": the app's body and the menus read the whole view model, so every render (each Looper bar) rebuilt the menu bar and the Window menu jumped. Written so from the first commit; the menus came to depend on it 6–10 Dec; no check looked at what a render redraws | | D-63; invariant 33 (`just invariants`, `ViewStoreTests`) |
+| 2026-12-15 | "Always separate please if we have multiple sessions running": I'd edited a note in the folder another session was working in | | CLAUDE.md, "Another session in the repo: always a worktree of your own" |
 
 ## Retros
 
@@ -48,6 +49,12 @@ changelog and git:
 
 Then: what slowed us, what went wrong, what to change. Each change is a
 rule, a check or a skill added, or one removed that isn't earning its cost.
+
+### Next retro: agenda
+
+- Making shortcuts (the user's topic, 15 Dec): where a quick way in turned
+  into a pattern copied too far, as the whole view model read from the
+  app's body was (D-63).
 
 ### 1.2.0 (11 December 2026)
 

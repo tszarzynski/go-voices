@@ -32,6 +32,10 @@ invariants:
     @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant D1: a colour outside the theme's tokens" && false)
     @# 30: a saved part setting's choices are their place only where Roland or music fixes the order (said on the line before)
     @! awk '/Choices::Named/ && prev !~ /Fixed by (Roland|music)/ {print FILENAME ":" FNR ": " $0; bad=1} {prev=$0} END {exit !bad}' shared/src/part.rs || (echo "invariant 30: a saved choice kept as its place in the app's own list" && false)
+    @# 33: the shell redraws only what changed: `core.view` read by the store alone; the store by the scene roots and the menus alone; the app's body reads none of it
+    @! grep -rnE --include='*.swift' 'core\.view([^A-Za-z]|$)' apple/GoVoices --exclude=ViewStore.swift || (echo "invariant 33: core.view read outside ViewStore.swift" && false)
+    @! grep -rlE --include='*.swift' 'ViewStore|store: store' apple/GoVoices | grep -vE '/(ViewStore|SceneRoots|UndoMenu|GoVoicesApp)\.swift$' || (echo "invariant 33: the store reached outside the scene roots and the menus" && false)
+    @! grep -nE 'store\.[a-z]' apple/GoVoices/GoVoicesApp.swift | grep -v 'store\.send(' || (echo "invariant 33: the app's body reads the store" && false)
     @# 30: a snapshot not yet accepted (insta's .snap.new) is never committed
     @test -z "$(git ls-files '*.snap.new')" || (echo "invariant 30: snapshots not accepted are tracked:" && git ls-files '*.snap.new' && false)
     @# 6, 30: only the format's own code reads or writes the settings' JSON (the app's types know nothing of it)

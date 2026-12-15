@@ -35,7 +35,8 @@ private struct DoneButton: View {
 /// About Go:Voices: what it is, its version, and (opened) whose work it
 /// builds on. As tall as what it shows: opening Credits grows it.
 struct AboutView: View {
-    let view: ViewModel
+    /// Whether the Looper is switched on.
+    let looperOn: Bool
     let send: (Event) -> Void
 
     private struct Credit: Identifiable {
@@ -127,7 +128,7 @@ struct AboutView: View {
 
     /// What's still being tried, off until switched on: the Looper.
     private var experimental: some View {
-        let on = view.looper.on
+        let on = looperOn
         return VStack(alignment: .leading, spacing: GoKeys.tight) {
             CellLabel(text: "Experimental")
             Well {

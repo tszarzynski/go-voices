@@ -127,9 +127,9 @@ without you* (anything from the first two columns above), *Needs you*.
 - **Keep the context small:** a wide search across many files goes to a
   helper agent that returns only its conclusion; read only the parts of a
   file you need.
-- **Parallel work in a second worktree** (as `~/Sites/go-voices-presets`)
-  only when it doesn't depend on the other work: its own branch, merged
-  into `main` one at a time, `just` passing on each before it goes in.
+- **Another session in the repo: always a worktree of your own** (as
+  `~/Sites/go-voices-presets`), its own branch, merged into `main` one at
+  a time, `just` passing on each; never edit or build in the shared one.
 - **Keep the notes small** (the Stop hook checks): `CLAUDE.md` 150 lines,
   `status.md` 200, `decisions.md` 300. Move finished items out (`status.md`
   keeps only what's open); archive old decisions rather than grow the files.

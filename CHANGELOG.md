@@ -42,6 +42,8 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- The Window menu no longer jumps as you open it. The editor, Effects,
+  Help and About windows redraw only when something in them changes.
 - A quick stroke across step bars sets every bar it crosses; some kept
   their old value.
 - A drum key's dry level tooltip gives Roland's name for it, Tone Dry
