@@ -299,7 +299,7 @@ fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_st
         .presets
         .unwrap()
         .into_iter()
-        .find(|preset| preset.name == "Backing: Trap, 140 bpm")
+        .find(|preset| preset.name == "Trap, 140 bpm")
         .unwrap()
         .id;
     shell.send(Event::RecallPreset(track));
@@ -381,7 +381,7 @@ fn each_group_lists_its_own_in_the_order_added() {
     assert!(sounds.contains(&"Hoover".into()));
     assert!(sounds.iter().all(|name| classic_names().contains(name)));
     let backing = listed(&mut shell, Place::Group(PresetGroup::Backing));
-    assert!(backing.contains(&"Backing: Trap, 140 bpm".into()));
+    assert!(backing.contains(&"Trap, 140 bpm".into()));
     assert_eq!(
         listed(&mut shell, Place::Group(PresetGroup::Yours)),
         Vec::<String>::new()
@@ -457,8 +457,8 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
         [
             ("Yours", "Gig"),
             ("Sound Presets", "Gypsy House Organ"),
-            ("Backing Tracks", "Backing: Modal Jazz in D, 132 bpm"),
-            ("Demo Songs", "Good Life Song"),
+            ("Backing Tracks", "Modal Jazz in D, 132 bpm"),
+            ("Demo Songs", "Good Life, 121 bpm"),
         ]
     );
     // Stepping goes as listed.
@@ -489,7 +489,7 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     let names: Vec<&str> = drafts.iter().map(|preset| preset.name.as_str()).collect();
     // A build from source has them: each the app's, not published.
     assert!(names.contains(&"Good Life Stab A"));
-    assert!(names.contains(&"Backing: Trap, 140 bpm"));
+    assert!(names.contains(&"Trap, 140 bpm"));
     assert!(!names.contains(&"Hoover"), "published");
     assert!(
         drafts.iter().all(|preset| !preset.draft),

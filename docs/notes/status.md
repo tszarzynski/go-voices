@@ -137,7 +137,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   split to play and a downtempo backing track (drafted 15 Dec, then made
   more Air: Moon Safari Split, All I Need Split, Backing: Downtempo),
   none removed unheard; then the gaps; names
-  in a final cleanup at the end. To work on:
+  in a final cleanup at the end (15 Dec: no "Backing:" or "Song", each
+  song with its tempo). To work on:
   Rip Groove C. No record of being heard: the released genre sounds
   (House Organ Bass to Warbly Tape Pad, about 25), All I Need's Strings,
   Moog, Guitar and Layer, Hide Lead. Everything new is a draft (D-61):

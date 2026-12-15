@@ -317,7 +317,7 @@ def good_life(presets):
         opened=(opened, "..o...o...o...o.")), swing=2)
     return {
         "id": "good-life-song",
-        "name": "Good Life Song",
+        "name": "Good Life",
         "setup": {
             "parts": [
                 part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
@@ -398,7 +398,7 @@ def gypsy_woman(presets):
     track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
     return {
         "id": "gypsy-woman-song",
-        "name": "Gypsy Woman Song",
+        "name": "Gypsy Woman",
         "setup": {
             "parts": [
                 part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=25),
@@ -462,7 +462,7 @@ def ride(presets):
     track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
     return {
         "id": "ride-song",
-        "name": "Ride Song",
+        "name": "Ride",
         "setup": {
             "parts": [
                 part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=15),
@@ -506,7 +506,7 @@ def can_you_feel_it(presets):
     track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
     return {
         "id": "can-you-feel-it-song",
-        "name": "Can You Feel It Song",
+        "name": "Can You Feel It",
         "setup": {
             "parts": [
                 part(presets, "808-kit-whole", effect=NONE, reverb_send=15),
@@ -641,7 +641,7 @@ def kit(presets, sound, **settings):
 
 
 def backing(id_, name, parts, keys, scenes, tracks):
-    """A backing track, named with its tempo ("Backing: Techno, 130 bpm")."""
+    """A backing track, named with its tempo ("Techno, 130 bpm")."""
     [tempo] = [v["value"] for v in keys if v["setting"] == "tempo"]
     return {"id": id_, "name": f"{name}, {tempo} bpm", "setup": {
         "parts": parts, "keyboard": keys,
@@ -708,7 +708,7 @@ def backing_drum_and_bass(presets):
     ))
     changes = "Fm9 D♭maj9 E♭6/9 Cm9"
     return backing(
-        "backing-drum-and-bass", "Backing: Drum and Bass",
+        "backing-drum-and-bass", "Drum and Bass",
         [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
          part(presets, "reese-bass", effect=NONE),
          part(presets, "dreamy-rhodes", effect=NONE, level=60),
@@ -750,7 +750,7 @@ def backing_piano_house(presets):
     lift = clip("No kick", 1, drums(clap=groove["clap"], shaker=groove["shaker"]), swing=2)
     changes = ["Am7", "Dm7", "G7", "Cmaj7"]
     return backing(
-        "backing-piano-house", "Backing: Piano House",
+        "backing-piano-house", "Piano House",
         [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
          part(presets, "house-organ-bass", effect=NONE),
          part(presets, "house-piano", effect=NONE, level=60),
@@ -813,7 +813,7 @@ def backing_downtempo(presets):
     borrow(keys, presets, "femme-rhodes", "effect-2", "effect-1", reverb=50)  # its phaser
     borrow(keys, presets, "femme-ms-20-lead", "effect-1", "effect-2", reverb=50)  # its flanger
     return backing(
-        "backing-downtempo", "Backing: Downtempo",
+        "backing-downtempo", "Downtempo",
         [part(presets, "lo-fi-kit", effect=NONE, reverb_send=15),
          part(presets, "femme-bass", effect=NONE),
          part(presets, "femme-rhodes", effect=EFFECT_1, level=64),
@@ -844,7 +844,7 @@ def backing_modal_jazz(presets):
         f"Rhodes: {names(changes)}", 8,
         [hit for hit in comp(changes, [(0, 5), (6, 2)], 65) if hit[0] // 16 % 2 == 0], swing8=SWING)
     return backing(
-        "backing-modal-jazz", "Backing: Modal Jazz in D",
+        "backing-modal-jazz", "Modal Jazz in D",
         [kit(presets, "120.0.33", reverb_send=20),
          voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
          part(presets, "dreamy-rhodes", effect=NONE, level=55),
@@ -870,7 +870,7 @@ def backing_two_five_one(presets):
     pianos = [clip(f"Piano: {names(changes)}", 4, comp(changes, [(0, 4), (6, 2)], 62), swing8=SWING)
               for changes in keys.values()]
     return backing(
-        "backing-two-five-one", "Backing: ii–V–I Jazz",
+        "backing-two-five-one", "ii–V–I Jazz",
         [kit(presets, "120.0.41", reverb_send=20),
          voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
          part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
@@ -894,7 +894,7 @@ def backing_bossa(presets):
     guitar = clip(f"Guitar: {names(changes)}", 8, comp(changes, [(0, 3), (6, 2), (10, 3)], 60))
     bass = bass_clip("Bossa", changes, root_fifth)
     return backing(
-        "backing-bossa-nova", "Backing: Bossa Nova",
+        "backing-bossa-nova", "Bossa Nova",
         [kit(presets, "86.64.3", reverb_send=15),
          voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
          voice(presets, "house-piano", "87.65.112", effect=NONE, chorus_send=0, reverb_send=20, level=60),
@@ -916,7 +916,7 @@ def backing_neo_soul(presets):
               [(0, "r", 6), (7, "5", 2), (10, "8", 2), (13, "5", 1), (14, "approach", 2)]]
     rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 14)], 60), swing=2)
     return backing(
-        "backing-neo-soul", "Backing: Neo-Soul",
+        "backing-neo-soul", "Neo-Soul",
         [kit(presets, "86.64.4", reverb_send=15),
          voice(presets, "house-piano", "87.66.40", effect=NONE, chorus_send=0, reverb_send=10),
          part(presets, "dreamy-rhodes", effect=NONE, level=55),
@@ -949,7 +949,7 @@ def backing_deep_house(presets):
     room(keys, 5, 72, 40)  # a hall
     effect(keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER, pad=SWEEP_DOWN)
     return backing(
-        "backing-deep-house", "Backing: Deep House",
+        "backing-deep-house", "Deep House",
         [part(presets, "909-kit-rebuilt", effect=EFFECT_1, reverb_send=20),
          voice(presets, "house-piano", "87.66.95", effect=NONE, chorus_send=0, reverb_send=0, cutoff=-12),
          part(presets, "dreamy-rhodes", effect=EFFECT_2, level=70, pan=52),
@@ -981,7 +981,7 @@ def backing_techno(presets):
     intro = clip("Kick and hats", 1, drums(kick=(36, "x...x...x...x..."), closed=(42, "gqxqgqxqgqxqgqxq")))
     strings = clip("Strings: Fm", 4, [(0, [53, 56, 60], 64, 60)])
     return backing(
-        "backing-techno", "Backing: Techno",
+        "backing-techno", "Techno",
         [part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=15),
          part(presets, "acid-line", effect=NONE),
          part(presets, "detroit-strings", effect=NONE, level=45),
@@ -1008,7 +1008,7 @@ def backing_trance(presets):
         clap=(39, "....x.......x..."), opened=(46, "..o...o...o...o."), closed=(42, "gqgqgqgqgqgqgqgq")))
     intro = clip("Kick and hats", 1, drums(kick=(36, "x...x...x...x..."), opened=(46, "..o...o...o...o.")))
     return backing(
-        "backing-trance", "Backing: Trance",
+        "backing-trance", "Trance",
         [part(presets, "edm-kit-1-whole", effect=NONE, reverb_send=20),
          voice(presets, "house-piano", "87.66.96", effect=NONE, chorus_send=0, reverb_send=5),
          part(presets, "gated-trance-pad", effect=NONE, level=50),
@@ -1032,7 +1032,7 @@ def backing_synthwave(presets):
         kick=(36, "x.......x.x....."), snare=(38, "....X.......X..."), closed=(42, "o.g.o.g.o.g.o.g.")))
     intro = clip("Hats", 1, drums(closed=(42, "o.g.o.g.o.g.o.g."), kick=(36, "x.......x.......")))
     return backing(
-        "backing-synthwave", "Backing: Synthwave",
+        "backing-synthwave", "Synthwave",
         [kit(presets, "86.64.6", reverb_send=30),
          part(presets, "moog-bass", effect=NONE),
          part(presets, "warbly-tape-pad", effect=NONE, level=50),
@@ -1059,7 +1059,7 @@ def backing_boom_bap(presets):
               [(0, "r", 2), (2, "r", 2), (6, "8", 2), (10, "7", 2), (14, "approach", 2)]]
     rhodes = clip(f"Rhodes: {names(changes)}", 4, comp(changes, [(0, 15)], 60))
     return backing(
-        "backing-boom-bap", "Backing: Boom Bap",
+        "backing-boom-bap", "Boom Bap",
         [kit(presets, "86.64.4", reverb_send=10),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
          part(presets, "dreamy-rhodes", effect=NONE, level=55),
@@ -1085,7 +1085,7 @@ def backing_trap(presets):
               [(0, "r", 8), (8, "5d", 2), (10, "r", 2), (14, "8", 2)]]
     pad = clip(f"Pad: {names(changes)}", 4, comp(changes, [(0, 16)], 55, voicing=triad))
     return backing(
-        "backing-trap", "Backing: Trap",
+        "backing-trap", "Trap",
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "121.0.90", effect=NONE, chorus_send=0, reverb_send=40, level=50),
@@ -1111,7 +1111,7 @@ def backing_funk(presets):
     scratch = [(2, 1), (6, 1), (7, 1), (10, 1), (14, 1)]
     guitar = lambda changes: clip(f"Guitar: {names(changes)}", 2, comp(changes, scratch, 75))  # noqa: E731
     return backing(
-        "backing-funk", "Backing: Funk",
+        "backing-funk", "Funk",
         [kit(presets, "86.64.1", reverb_send=10),
          voice(presets, "house-piano", "87.66.53", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.66.1", effect=NONE, chorus_send=0, reverb_send=10, level=65),
@@ -1137,7 +1137,7 @@ def backing_disco_funk(presets):
     guitar = clip(f"Guitar: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 70))
     strings = clip(f"Strings: {names(changes)}", 2, comp(changes, [(0, 16)], 55, voicing=triad))
     return backing(
-        "backing-disco-funk", "Backing: Disco Funk",
+        "backing-disco-funk", "Disco Funk",
         [kit(presets, "86.64.1", reverb_send=15),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
          voice(presets, "house-piano", "121.0.29", effect=NONE, chorus_send=0, reverb_send=10, level=60),
@@ -1177,7 +1177,7 @@ def backing_reggae(presets):
     effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
     room(keys, 3, 70, 50)  # a stage
     return backing(
-        "backing-reggae", "Backing: Reggae",
+        "backing-reggae", "Reggae",
         [kit(presets, "86.64.1", reverb_send=20),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "121.0.29", effect=EFFECT_1, chorus_send=0, reverb_send=20, level=65, pan=44),
@@ -1203,7 +1203,7 @@ def backing_reggaeton(presets):
     figure = [[(0, "r", 3), (3, "r", 2), (6, "5", 2), (8, "r", 3), (11, "r", 2), (14, "5", 2)]]
     pad = clip(f"Pad: {names(changes)}", 4, comp(changes, [(0, 16)], 50, voicing=triad))
     return backing(
-        "backing-reggaeton", "Backing: Reggaeton",
+        "backing-reggaeton", "Reggaeton",
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "121.0.90", effect=NONE, chorus_send=0, reverb_send=30, level=50),
@@ -1227,7 +1227,7 @@ def backing_blues(presets):
     piano = clip(f"Piano: {names(changes)}", 8,
                  [hit for hit in comp(changes, [(4, 2), (14, 2)], 62) if hit[0] // 16 % 2 == 0], swing8=SWING)
     return backing(
-        "backing-blues-shuffle", "Backing: Blues Shuffle in A",
+        "backing-blues-shuffle", "Blues Shuffle in A",
         [kit(presets, "120.0.9", reverb_send=15),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
          part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
@@ -1251,7 +1251,7 @@ def backing_motown(presets):
                (14, "approach", 2)]]
     chops = clip(f"Piano: {names(changes)}", 4, comp(changes, [(4, 2), (12, 2)], 70, voicing=triad))
     return backing(
-        "backing-motown", "Backing: Motown",
+        "backing-motown", "Motown",
         [kit(presets, "86.64.1", reverb_send=20),
          voice(presets, "house-piano", "87.66.34", effect=NONE, chorus_send=0, reverb_send=5),
          part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
@@ -1276,7 +1276,7 @@ def backing_rock(presets):
     eighths = [[(step, "r", 2) for step in range(0, 16, 2)]]
     guitar = clip(f"Guitar: {names(changes)}", 4, comp(changes, [(0, 6), (6, 2), (8, 6), (14, 2)], 85, voicing=power))
     return backing(
-        "backing-rock", "Backing: Rock",
+        "backing-rock", "Rock",
         [kit(presets, "86.64.2", reverb_send=15),
          voice(presets, "house-piano", "87.66.35", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.66.17", effect=NONE, chorus_send=0, reverb_send=10, level=60),
@@ -1339,7 +1339,7 @@ def backing_hard_bop(presets):
         crash=(49, "x" + "." * 127), bomb=(36, "o" + "." * 127)))
     piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
-        "backing-hard-bop", "Backing: Hard Bop Shuffle in F minor",
+        "backing-hard-bop", "Hard Bop Shuffle in F minor",
         jazz_parts(presets, "120.0.33", "121.1.57"),
         keyboard(presets, "house-piano", 130),
         ["Intro", "Groove", "With piano", "Break"],
@@ -1379,7 +1379,7 @@ def backing_coltrane_pedal(presets):
         return clip(f"Piano: fourths over {label}", 4, hits)
 
     return backing(
-        "backing-coltrane-pedal", "Backing: Coltrane Pedal",
+        "backing-coltrane-pedal", "Coltrane Pedal",
         jazz_parts(presets, "120.0.33", "87.68.27"),
         keyboard(presets, "house-piano", 112),
         ["Intro", "Pedal on F", "With piano", "Pedal on A♭", "Back to F"],
@@ -1405,7 +1405,7 @@ def backing_poinciana(presets):
     piano = clip(f"Piano: {names(changes)}", 4,
                  [hit for hit in comp(changes, [(0, 3), (14, 2)], 58) if hit[0] // 16 % 2 == 0])
     return backing(
-        "backing-poinciana", "Backing: Poinciana Groove",
+        "backing-poinciana", "Poinciana Groove",
         jazz_parts(presets, "120.0.33", "121.0.12"),
         keyboard(presets, "house-piano", 120),
         ["Intro", "Groove", "With piano", "Break"],
@@ -1424,7 +1424,7 @@ def backing_brush_ballad(presets):
     two = [[(0, "r", 8), (8, "5", 8)], [(0, "r", 8), (8, "5", 4), (12, "approach", 4)]]
     piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 10), (12, 4)], 52), swing8=SWING)
     return backing(
-        "backing-brush-ballad", "Backing: Brush Ballad in E♭",
+        "backing-brush-ballad", "Brush Ballad in E♭",
         jazz_parts(presets, "120.0.41", "87.68.31"),
         keyboard(presets, "house-piano", 64),
         ["Intro", "In two", "With piano", "Piano and brushes"],
@@ -1443,7 +1443,7 @@ def backing_jazz_boogaloo(presets):
     figure = [[(0, "r", 3), (3, "r", 1), (6, "5", 2), (8, "7", 2), (10, "8", 2), (14, "approach", 2)]]
     stabs = clip(f"Piano: {names(changes)}", 4, comp(changes, [(3, 1), (6, 2), (14, 2)], 70))
     return backing(
-        "backing-jazz-boogaloo", "Backing: Jazz Boogaloo",
+        "backing-jazz-boogaloo", "Jazz Boogaloo",
         jazz_parts(presets, "120.0.9", "87.68.33"),
         keyboard(presets, "house-piano", 120),
         ["Intro", "Groove", "With piano", "Break"],
@@ -1477,7 +1477,7 @@ def backing_afro_cuban(presets):
                    comp(latin, [(2, 1), (4, 1), (6, 2), (10, 1), (12, 1), (14, 2)], 66, voicing=triad))
     charleston = clip(f"Vibes: {names(bridge)}", 8, comp(bridge, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
-        "backing-afro-cuban", "Backing: Afro-Cuban Jazz",
+        "backing-afro-cuban", "Afro-Cuban Jazz",
         jazz_parts(presets, "120.0.9", "121.0.57", chords=voice(
             presets, "house-piano", "87.65.86", effect=NONE, chorus_send=0, reverb_send=25, level=70)),
         keyboard(presets, "house-piano", 180),
@@ -1559,7 +1559,7 @@ def backing_organ_soul_jazz(presets):
     effect(keys, "effect-2", reverb=50)  # the jazz guitar's own effect
     room(keys, 1, 60, 40)  # a small club
     return backing(
-        "backing-organ-soul-jazz", "Backing: Organ Soul Jazz in B♭",
+        "backing-organ-soul-jazz", "Organ Soul Jazz in B♭",
         [kit(presets, "120.0.9", reverb_send=20),
          voice(presets, "house-piano", "87.64.118", effect=NONE, chorus_send=0, reverb_send=10),
          organ,
@@ -1587,7 +1587,7 @@ def backing_bebop(presets):
         walk += [(index * 8, [root], 4, 100), (index * 8 + 4, [target + 1 if root > target else target - 1], 4, 88)]
     stabs = [(index * 8 + 2, shell(name), 2, 58) for index, name in enumerate(changes)]
     return backing(
-        "backing-bebop", "Backing: Bebop Rhythm Changes",
+        "backing-bebop", "Bebop Rhythm Changes",
         jazz_parts(presets, "120.0.33", "87.68.29"),
         keyboard(presets, "house-piano", 220),
         ["Intro", "Groove", "With piano", "Break"],
@@ -1949,6 +1949,9 @@ def main():
         preset = make(presets)
         # Its kind is its own attribute, kept with it (D-63).
         kind = "backing" if make in BACKING else "demo"
+        if kind == "demo":  # named with its tempo, as a backing track is
+            [tempo] = [v["value"] for v in preset["setup"]["keyboard"] if v["setting"] == "tempo"]
+            preset["name"] = f"{preset['name']}, {tempo} bpm"
         preset = {"id": preset["id"], "name": preset["name"], "kind": kind,
                   **{k: v for k, v in preset.items() if k not in ("id", "name")}}
         if preset["id"] in MIX:

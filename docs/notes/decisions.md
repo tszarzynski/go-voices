@@ -198,9 +198,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   saved as new is theirs alone, no kind, no draft ("that's mine and mine
   only"), and no link to where it came from. The app's own carry their
   kind in `classics.json`, the song tool marking each song by the list
-  it's made from. The sidebar's own Presets section ("go with a", 15 Dec 2026, the
-  groups as first built unclear): All Presets, Yours, Sound Presets,
-  Backing Tracks, Demo Songs, Drafts (each draft also in its kind's
+  it's made from; songs named "Ride, 139 bpm", no "Backing:" or "Song".
+  The sidebar's own Presets section ("go with a", 15 Dec 2026): All
+  Presets, Yours, Sound Presets, Backing Tracks, Demo Songs, Drafts (each draft also in its kind's
   list, with a Draft label), each with an icon; one with none left out,
   but Yours (so the Looper's stay hidden while it's off). All Presets
   lists them group by group, each under its name, as sounds are by
