@@ -215,7 +215,7 @@ fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
 
 /// What a release comes with: each published preset's id, the release it
 /// first came with and its name. Any change here is one users get, so the
-/// commit says why (`Published:`, invariant 32): marking a draft
+/// commit says why (`Published:`, invariant 34): marking a draft
 /// published, renaming or removing one.
 #[test]
 fn the_published_presets_are_as_snapshotted() {

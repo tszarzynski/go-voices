@@ -974,7 +974,7 @@ impl Model {
     /// group (Yours first), each group's in the order added; those whose
     /// name matches the search.
     /// The presets the browser shows: the app's backing tracks and demo
-    /// songs only while the Looper's on, kept meanwhile (D-58).
+    /// songs only while the Looper's on, kept meanwhile (D-64).
     pub(crate) fn shown_presets(&self) -> impl Iterator<Item = &Preset> {
         self.presets
             .iter()

@@ -79,7 +79,7 @@ pub struct Preset {
     #[serde_as(as = "DefaultOnError")]
     pub name: String,
     /// Whether it came with the app, and if so its kind and whether it's
-    /// a draft; none, the person's own (D-63). One a newer build writes
+    /// a draft; none, the person's own (D-69). One a newer build writes
     /// so that this one can't read reads as the person's.
     #[serde_as(as = "DefaultOnError")]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -89,19 +89,19 @@ pub struct Preset {
     pub setup: Setup,
 }
 
-/// A preset that came with the app (D-63).
+/// A preset that came with the app (D-69).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Factory {
     /// What it is.
     pub kind: Kind,
     /// Not published yet: only a build from source has drafts (invariant
-    /// 32, D-61). Left out when published.
+    /// 34, D-67). Left out when published.
     #[serde(skip_serializing_if = "core::ops::Not::not")]
     pub draft: bool,
 }
 
-/// What a preset that came with the app is (D-63).
+/// What a preset that came with the app is (D-69).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
@@ -431,10 +431,10 @@ pub struct Classic {
     /// What it's called.
     pub name: String,
     /// The release it first came with (`1.0.1`); none, a draft, which only
-    /// a build from source adds, never a release (invariant 32, D-61).
+    /// a build from source adds, never a release (invariant 34, D-67).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub published: String,
-    /// What it is (D-63).
+    /// What it is (D-69).
     pub kind: Kind,
     /// What it plays.
     pub setup: Setup,

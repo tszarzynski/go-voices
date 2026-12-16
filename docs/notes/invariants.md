@@ -58,7 +58,7 @@ Of parts 1–7, those not played get level 0 and their keys off; part 8
   Swift shell holds a SysEx start or end byte; review for the rest (no
   message building, no pacing in Swift).
 
-### 32. Nothing is published by accident
+### 34. Nothing is published by accident
 
 A preset the app comes with is a draft until it's marked published, with
 the release it first came with (`"published": "1.0.1"` in
@@ -67,7 +67,7 @@ the release it first came with (`"published": "1.0.1"` in
 snapshotted; a commit that changes it says why (`Published:`).
 
 - **Why:** the user (14 Dec 2026): "i want to have a full control that
-  nothing gets published accidentally" (D-61). Drafts to pick between were
+  nothing gets published accidentally" (D-67). Drafts to pick between were
   shipped before (Rip Groove A, B, C since 1.0.1).
 - **Enforced by:** `classics::tests::a_release_leaves_the_drafts_out`;
   `classics::the_published_presets_are_as_snapshotted`, with

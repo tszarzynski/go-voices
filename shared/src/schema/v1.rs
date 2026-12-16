@@ -294,7 +294,7 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
                 id: preset.id,
                 // Format 1 recorded the app's presets added by name: one
                 // still by that name came with the app, a published sound,
-                // as all of them were (D-63).
+                // as all of them were (D-69).
                 factory: (settings.added.contains(&preset.name)
                     && CLASSIC_IDS.iter().any(|(name, _)| *name == preset.name))
                 .then_some(v2::Factory {

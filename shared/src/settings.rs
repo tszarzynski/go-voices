@@ -257,7 +257,7 @@ pub struct Preset {
     /// What the user called it.
     pub name: String,
     /// Whether it came with the app, and as what; `None`, the person's
-    /// own, a copy saved as new included (D-63).
+    /// own, a copy saved as new included (D-69).
     pub factory: Option<Factory>,
     /// What it plays.
     pub setup: Setup,
@@ -340,13 +340,13 @@ pub(crate) fn setup(model: &Model) -> Setup {
 
 /// The clean slate New starts from, playing `sound` (with none,
 /// [`DEFAULT_SOUND`]'s).
-/// A preset that came with the app (D-63): attributes of its own, no
+/// A preset that came with the app (D-69): attributes of its own, no
 /// link to the app's list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Factory {
     /// What it is.
     pub kind: Kind,
-    /// Not published yet (D-61): only a build from source has drafts.
+    /// Not published yet (D-67): only a build from source has drafts.
     pub draft: bool,
 }
 

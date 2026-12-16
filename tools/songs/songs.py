@@ -156,7 +156,7 @@ def effect(keys, unit, number=FROM_SOUND, slots=None, reverb=0, chorus=0, pad=()
     rest 0, as the app writes a type), how much of it goes on to the reverb
     and the chorus, and what the red pad moves: `(setting, amount)`, the
     setting as the type's n-th control from 1 (`EffectType::controls`),
-    the amount −63 to 63. The pad reaches it through the keys' part (D-59)."""
+    the amount −63 to 63. The pad reaches it through the keys' part (D-65)."""
     for kept in keys:  # the unit's settings before: 0, or gone where the new type has no such slot
         at = kept["setting"].get("effect-setting", {}) if isinstance(kept["setting"], dict) else {}
         if at.get("unit") == unit:
@@ -207,7 +207,7 @@ def mix(preset, fx1, fx2, reverb, pans=None, chorus=None, dj=False):
     reverb `(type, time, level)`; parts panned `{index: pan}` (64 the
     middle); the chorus Juno's, `{index: send}`; with `dj`, Effect 3 (every
     part's) a low-pass filter left open that the red pad sweeps down, as a
-    DJ's (D-59). An effect or the reverb
+    DJ's (D-65). An effect or the reverb
     given as None is kept as the preset has it (a song's, chosen with it),
     with the parts on that effect."""
     parts, keys = preset["setup"]["parts"], preset["setup"]["keyboard"]
@@ -2659,7 +2659,7 @@ def main():
     presets = json.loads(INGREDIENTS.read_text()) | {p["id"]: p for p in classics["presets"]}
     for make in SONGS:
         preset = make(presets)
-        # Its kind is its own attribute, kept with it (D-63).
+        # Its kind is its own attribute, kept with it (D-69).
         kind = "backing" if make in BACKING else "demo"
         if kind == "demo":  # named with its tempo, as a backing track is
             [tempo] = [v["value"] for v in preset["setup"]["keyboard"] if v["setting"] == "tempo"]

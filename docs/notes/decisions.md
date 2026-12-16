@@ -10,6 +10,11 @@ number, so the reasoning stays. A decision is accepted unless it says
 otherwise. Items
 marked **(invariant n)** are rules that must always hold, each listed with
 what enforces it in `invariants.md`.
+
+Renumbered 16 Dec 2026, before merging into `main`, which had used the
+same numbers first: the `presets` branch's commits before then cite D-58
+to D-63 for what are now D-64 to D-69 (in order), and invariant 32 for
+what is now invariant 34.
 Open work is in `status.md`; the UI's rules in full are in
 `../design-system.md` (Rules).
 
@@ -74,7 +79,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-14** · The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
   P-6 the Looper runs its own clock at the keyboard's Tempo (probed 9 Dec
   2026).
-- **D-59** · **An effect's controls listen on a part the keys play** (14 Dec
+- **D-65** · **An effect's controls listen on a part the keys play** (14 Dec
   2026, "let's try A"): the pads send only on those parts' channels, so an
   effect whose parts are all MIDI only (a backing track's, played by the
   Looper) listens on the first part the keys play, and the red pad still
@@ -189,7 +194,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   waits for the next one (Ableton always starts at the next).
 - **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
-- **D-63** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
+- **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): one library, as before; each
   preset says plainly what it is ("all presets have clear attributes":
   factory or mine, published or draft): one that came with the app is
@@ -208,7 +213,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   or renamed: where it was. 1.2.0's settings, converted: a preset still by
   the name 1.2.0 recorded it added under is a sound. No link to the app's
   preset a copy came from.
-- **D-62** · **The library's first cleanup** (14 Dec 2026, "yes remove
+- **D-68** · **The library's first cleanup** (14 Dec 2026, "yes remove
   what we agreed to remove"): Rip Groove C kept, to be worked on; Rip
   Groove A, B and Bass and Flanged MS Lead out of new libraries (people
   who have them keep them). Of the drafts, Big Fun Brutal Chord and Good
@@ -216,13 +221,13 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   preset); Big Fun Stab A, B, C, Saw Stab and Agoria, Good Life, Stab A1,
   A3 and B removed. 15 Dec: All I Need Guitar, Strings, Wurly, Split,
   Dreamy Rhodes, Good Life Bass, Stab A2 out; Stab A, Own one, Good Life Stab.
-- **D-61** · **Presets are drafts until published** (14 Dec 2026, option
+- **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
   accidentally"): each preset the app comes with is a draft unless it's
   marked with the release it first came with; drafts only in a build from
-  source, never a release (invariant 32). The 48 released are marked
+  source, never a release (invariant 34). The 48 released are marked
   1.0.1. Marking one published is a commit of its own, saying why.
-- **D-60** · **A one-shot can stop its part** (14 Dec 2026, "let's go
+- **D-66** · **A one-shot can stop its part** (14 Dec 2026, "let's go
   with a", option 1): a clip set to play once has a second tick, Then
   Stop, under Play Once in its menu; when it's played its part stops
   instead of going back. Undoable, kept with the song (`"stops"`, left
@@ -231,7 +236,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   A scene whose clips are all fills (one-shots that go back) leaves the
   tracks with none playing, so a fill plays over the band; any other
   scene stops them, as before ("go with a", 14 Dec 2026).
-- **D-58** · **Song presets** (13 Dec 2026): app presets with Looper clips
+- **D-64** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life, Gypsy Woman, Amen Roller; then Ride, Can You Feel It, Piano
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"
   tracks, "mostly drums and bass lines", chords quiet and in some scenes,

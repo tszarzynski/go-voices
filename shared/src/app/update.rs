@@ -629,7 +629,7 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
         "" => view::preset_name(model),
         name => name.into(),
     };
-    // A new one is the person's own, wherever the list is (D-63).
+    // A new one is the person's own, wherever the list is (D-69).
     model.presets_mut().push(Preset {
         id,
         name,

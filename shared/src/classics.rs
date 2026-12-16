@@ -12,7 +12,7 @@ const CLASSICS: &str = include_str!("../data/classics.json");
 
 /// Whether drafts (presets not yet published) are added: only in a build
 /// from source, never in a release, which is built optimised (invariant
-/// 32, D-61).
+/// 34, D-67).
 const DRAFTS: bool = cfg!(debug_assertions);
 
 /// The app's own presets, in order, without ids of the person's: each one's
@@ -34,7 +34,7 @@ fn all() -> Vec<(String, Preset)> {
 /// id, so renaming one doesn't add it again), so one deleted stays deleted.
 /// Nor one by a name already there: recorded instead. A song (one with
 /// loops) only while the Looper's on: until then it's neither added nor
-/// recorded (D-58). Whether any was added, or recorded.
+/// recorded (D-64). Whether any was added, or recorded.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let mut new = Vec::new();

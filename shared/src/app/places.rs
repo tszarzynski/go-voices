@@ -116,7 +116,7 @@ impl Place {
     }
 }
 
-/// A group of presets in the tree (D-63): the person's own, the app's
+/// A group of presets in the tree (D-69): the person's own, the app's
 /// by kind, or the app's drafts.
 #[derive(
     Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord,

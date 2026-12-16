@@ -81,7 +81,7 @@ fn settings_1_2_0_kept_play_the_same() {
     let effect_2 = serde_json::json!({"effect-type": {"unit": "effect-2"}});
     assert_eq!(value_of(gig, &effect_2), Some(36), "DISTORTION");
     // The app's own presets recorded added by id, not name; the eight
-    // since removed (D-62) stay recorded, so they never come back.
+    // since removed (D-68) stay recorded, so they never come back.
     assert_eq!(
         now["added"].as_array().unwrap().len(),
         classic_names().len() + 8
@@ -335,7 +335,7 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
 fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
     // 1.2.0 recorded the app's presets added by name: one still so named
     // is one of the app's sounds; the person's own, and one they renamed,
-    // theirs (D-63).
+    // theirs (D-69).
     let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
     let presets = older["presets"].as_array_mut().unwrap();
     let gig = presets[0].clone();

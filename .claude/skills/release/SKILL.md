@@ -33,7 +33,7 @@ Claude Code ask before `git push` and `git tag`.
    the presets: those published since the last tag (the diff of
    `app__classics__the_published_presets_are_as_snapshotted.snap`) and the
    drafts left out (`"published"` missing in `shared/data/classics.json`,
-   invariant 32); wait for their word.
+   invariant 34); wait for their word.
 6. **Push and tag:** `git push origin main`, then `git tag vX.Y.Z` and
    `git push origin vX.Y.Z` (the Mac app workflow builds the release from
    the tag and the notes).

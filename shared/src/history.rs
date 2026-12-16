@@ -125,7 +125,7 @@ impl History {
     }
 
     /// Presets added to what's kept now and at every step, as the app's own
-    /// songs are once the Looper's on (D-58): a step of their own, they'd
+    /// songs are once the Looper's on (D-64): a step of their own, they'd
     /// be undone, and lost, as already added.
     pub fn add_presets(&mut self, added: &[Preset]) {
         let steps = self.undo.iter_mut().chain(self.redo.iter_mut());

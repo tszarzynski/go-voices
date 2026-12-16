@@ -5,7 +5,7 @@
 #                          snapshot of what's kept
 #   Sounds-changed: <why>  the snapshot of what's sent for kept settings
 #   Published: <why>       the snapshot of the presets a release comes
-#                          with (invariant 32)
+#                          with (invariant 34)
 #
 #   says-why.sh MESSAGE_FILE        the commit being made (commit-msg hook)
 #   says-why.sh REVISION...         each commit they name, as git rev-list

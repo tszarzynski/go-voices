@@ -37,7 +37,7 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
       starts (it rewrites its parts' sounds).
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however
       long apart. Keep, or a step per pause?
-- [ ] **Song presets before `main` (D-58):** their hook lines (Good Life's
+- [ ] **Song presets before `main` (D-64):** their hook lines (Good Life's
       bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
       are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
@@ -50,7 +50,7 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Song presets and backing tracks (D-58), the Looper on, no P-6:
+- [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C) and the songs' mix; Gypsy Woman and Piano House's lighter swing;
@@ -60,7 +60,7 @@ One ~20 s step per message; see CLAUDE.md.
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
       comping and Afro-Cuban's clave and vibes after their fixes; the 22
       backing tracks' mix (Rock heard: "sounds good"). The red pad held
-      (D-59): Organ Soul Jazz's rotary to fast, Reggae's dub throw, the
+      (D-65): Organ Soul Jazz's rotary to fast, Reggae's dub throw, the
       filter down on Deep House, Techno, Trance and Synthwave. Tone (mono
       and glide basses, swelling pads), touch and voice-led chords; eight
       tracks' kit keys tuned (Bebop, Boom Bap, Funk, Synthwave …). Heard
@@ -133,7 +133,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
     an older build opens such settings read-only, not dropping them.
 
 - **Built-in classic presets** (`plans/classic-sounds.md`): first
-  cleanup done (D-62); presets in groups (D-63). The plan, agreed
+  cleanup done (D-68); presets in groups (D-69). The plan, agreed
   14 Dec 2026: the songs made backing tracks where they fit (done 15 Dec:
   Amen Roller and Piano House Groove; the four after records stay demo
   songs); the Air presets made into good work, gently ("i like the
@@ -143,9 +143,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   out, 15 Dec), none removed unheard; then the gaps; names in a final
   cleanup (no "Backing:" or "Song", each song with its tempo). To work on:
   Rip Groove C. Never heard: the released genre sounds (House Organ Bass
-  to Warbly Tape Pad, ~25), All I Need's Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft (D-61):
+  to Warbly Tape Pad, ~25), All I Need's Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft (D-67):
   only marked published, at the user's word, does it ship. Before
-  merging: D-63's "factory" mark is in format 2, so main's build (not
+  merging: D-69's "factory" mark is in format 2, so main's build (not
   1.2.0: format 1) saves it away: on 15 Dec it turned every app preset
   into Yours (put back by name, 16 Dec). Gone once this merges.
 
