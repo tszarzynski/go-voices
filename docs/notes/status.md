@@ -42,16 +42,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] **The review's tempo fixes (D-71, D-72):** a groove with another
-      tempo recalled: the display reaches it; presets with effects
-      stepped through fast: no odd effect sound before the last one
-      plays; the P-6 started at 90: echoes settle at a bar line, no
-      glitches on the way.
-- [ ] **The panel tempo left behind?** (16 Dec) A probe read the panel at
-      53 while the app's Tempo (the performance's) was 73: pressed on the
-      keyboard after, or a read given up behind a long recall (fixed after
-      the review: asked again)? Recall a groove, read both
-      (`tools/probes/mfx_tempo.py read`).
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
       or one sound's layers rewritten five times? At 130 (three sounds) it didn't.

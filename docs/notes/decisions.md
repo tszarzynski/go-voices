@@ -108,7 +108,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   set. Loop Mix follows ("accept and document"); so does the P-6 leading
   ("yes do it"), its tempo held to whole numbers, followed at bar lines;
   unplugged, the app's own again (heard: "works", "it went back").
-  Invariant 16 widened to the two buttons.
+  Invariant 16 widened to the two buttons. Review fixes heard (16 Dec).
 - **D-72** · **Effects' note values follow the Tempo, written as times**
   (16 Dec 2026, "i do rather fix the real issue", "yes go, build it"):
   the keyboard plays them at a fixed 120 whatever either tempo (probed).
