@@ -97,7 +97,7 @@ exception: it plays the sound as made, the changes still shown.
   sends and what the keyboard answers;
   `kit::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
   `layer::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
-  against Roland's table (`tests/fixtures/juno-ds-midi-implementation.txt`,
+  against Roland's table (`shared/tests/fixtures/juno-ds-midi-implementation.txt`,
   made by `tools/roland-tables.py`, never edited); and through Roland's
   address map, every part, zone, effect and keyboard address the app
   writes (`go_keys::roland_addresses`).
@@ -369,7 +369,9 @@ its own).
 
 The core's view model is read from `ViewStore`, field by field, and only
 by each scene's root and the menus, which pass values down; the app's own
-body reads none of it (D-63).
+body reads none of it (D-63). For now the main window's root reads it all
+(`store.view`); giving its views only their pieces is a to-do in
+`status.md`.
 
 - **Why:** the core sends the whole model after every change. A view
   reading it from too high up redraws after every render; the menu bar,

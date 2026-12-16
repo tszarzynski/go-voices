@@ -3,7 +3,7 @@
 The one live list of what's open: to-dos, checks waiting for the keyboard
 or the P-6, work in progress and parked ideas. Plans in `plans/` are
 finished history; anything still open from them is here. Tick or remove an
-item in the commit that settles it. Last reviewed 14 December 2026.
+item in the commit that settles it. Last reviewed 16 December 2026.
 
 ## After 1.2.0
 
@@ -18,43 +18,10 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## Mutation testing
 
-`just mutants` (Undo, its history, what's sent), last run 11 Dec 2026
-for 1.2.0: 278 changes, 57 missed, all below (10 Dec: 63). Tests added for the Undo diff, a setting back to
-From sound and the keyboard effect's channel. Known not to change
-behaviour: `addresses`' `|`/`^` and the first byte's shift, and
-`effect_channel`'s `Unit::Keyboard` arm. The settings' format and
-loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
-29 missed, all now caught by tests or gone as unused code. Undo's step
-names and `History::settle` (14 Dec 2026): every event is named in full,
-no catch-all, so a name dropped doesn't build; the guarded names, a
-settle and restore's preset loaded each have a test, or the code went.
-Run again over `undo.rs` and `history.rs`: 138 changes, only the four
-known in `addresses` missed. The effect types' rewrite and the nine
-added (D-59), over the lines they changed (`--in-diff` 5e6b986..main,
-14 Dec 2026): 85 changes, 65 caught, 20 that don't build, none missed.
-The rest of the core that writes the sound (15 Dec 2026, branch
-`mutation-gaps`): 2,552 changes, 347 missed. Group 1, where bytes go
-(about 70): done. Each kit, layer, part, effect and keyboard setting,
-and the wave's bytes, are checked against Roland's own MIDI Implementation table
-(`tools/roland-tables.py`, its fixture), through the tooltips' Roland
-names; every sound and kit byte found where it's written; route numbers
-past the last refused; Reset keys and "follows" set by value written.
-The random runs take the Layers tab's own events too. Known not to
-change behaviour: `|`/`^` where bits don't overlap (`decode`, `linear`,
-`wave`, `stop_all`). The fake shell now checks, after every step of
-every test once nothing waits to be sent, that each Layers and Kit tab
-setting shown is what the simulated keyboard holds (its answers taken
-as the sound's own, the app's writes kept); the random runs every 10th
-change. Group 2, the words shown: one snapshot of every setting's name,
-tooltip, choices and value text (`words_shown.rs`), each range sampled
-where its words change: 216 word changes, all caught but four that can't
-change a word (`pan`'s and `pan_offset`'s `<`, the centre matched first;
-a layer rate's `v > 127`, which falls back to the number either way).
-Group 3, the logic (branch `mutation-logic`): 134 of 804 missed, then
-tests for dimming, Compare, parts, layers, keys, presets, more like this,
-the kit's reads, older saved settings and the red pad; a key pasted outside
-the kit refused; only the user ends a Compare (D-62). The 38 left can't
-change anything (bits apart, `editing()`'s clamp, the Undo guard, reads).
+- [ ] What a release runs again: `just mutants` covers Undo, its history,
+      what's sent and the settings' format; groups 1–3 covered the rest of
+      the core once (15 Dec, `plans/mutation-testing.md`, with the changes
+      known not to change behaviour). Rerun them, or only `--in-diff`?
 
 ## To decide with the user
 
@@ -88,13 +55,6 @@ One ~20 s step per message; see CLAUDE.md.
       knob, key range and step bars were tried).
 
 
-- [x] The nine new effect types (D-59), heard 14 Dec 2026, one step each
-      on Effect 1, all "y": each sounds as named and its settings move it;
-      Bit crusher's Level at 0 silences it (slot 3, as the guide); Gated
-      reverb's gate time from barely there to about half a second; the
-      step pitch shifter's bars all at the top an octave up. Gate:
-      "cannot judge. all sounds muffled if i turn threshold right", its
-      Mode (Gate/Duck) clearly heard. Starting values not asked about.
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
@@ -125,21 +85,20 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (14 Dec 2026): 51 commits ahead of GitHub, Safe
-  to change, the Looper's disarm (D-58), Undo's names and the nine new
-  effect types (D-59, merged 14 Dec, heard) among them;
-  pushed at the user's word. `just` and `just check-nostd` pass on it.
-  The user's own settings (live, 99 presets, and the 11 Dec backup) send,
-  show and keep the same on it as before the effect rewrite (8edfe10).
-- **Safe to change** (D-53 to D-57): merged into `main` 12 Dec 2026. The user's own settings (backed up in
-  `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) send the
-  same bytes on 1.2.0's code and this. Left:
-  - The `presets` branch writes `classics.json` in format 1: convert its
-    presets to format 2 when it's merged (`schema::v1::into_v2`).
-
+- **`main` not pushed** (16 Dec 2026): 66 commits ahead of GitHub: Safe
+  to change, the Looper's disarm (D-58), Undo's names, the nine new
+  effect types (D-59, heard), mutation testing's tests, the editor checked
+  against the keyboard (D-60), values worded alike (D-61), Compare (D-62)
+  and the shell's redraws (D-63); pushed at the user's word. `just` and
+  `just check-nostd` pass on it. The user's own settings (live, 99
+  presets, and the 11 Dec backup) sent, shown and kept the same as before
+  the effect rewrite, checked at 8edfe10 (14 Dec).
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
-  `presets`, worktree `~/Sites/go-voices-presets`, 12 commits not merged
-  (Inner City's Big Fun and Good Life, as heard). Each preset is heard and
+  `presets`, worktree `~/Sites/go-voices-presets`, 65 commits not merged
+  (Inner City's Big Fun and Good Life, as heard). Its decisions are
+  renumbered D-64 to D-69 and its invariant 34 on `presets-renumber`
+  (16 Dec), as `main` had taken D-58 to D-63 and 32: fast-forward
+  `presets` to it before anything else there. Each preset is heard and
   tuned with the user before it's kept. Kept off releases until the user
   says (0.9.0 and 1.0 went out without it).
 

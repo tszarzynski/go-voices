@@ -13,7 +13,7 @@ fix:
     cargo fmt
 
 # formatting, lints (pedantic/nursery clippy) and doc links; warnings are errors
-check: invariants
+check: invariants numbers
     cargo fmt -- --check
     cargo clippy --workspace --all-targets --features shared_ffi/codegen -- -D warnings
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
@@ -22,14 +22,14 @@ check: invariants
 invariants:
     @# 5: the core writes every MIDI byte, the Swift shell builds no SysEx
     @! grep -rnE --include='*.swift' '0x[Ff][07]([^0-9A-Fa-f]|$)' apple/GoVoices || (echo "invariant 5: SysEx bytes in the Swift shell" && false)
-    @# S4: nothing leaves the Mac: no network code in the shell or the core
-    @! grep -rnE --include='*.swift' 'URLSession|URLRequest|NWConnection|import Network' apple/GoVoices || (echo "invariant S4: network code in the shell" && false)
-    @! grep -nE '^name = "(reqwest|hyper|ureq|surf|isahc|tokio|async-std)"' Cargo.lock || (echo "invariant S4: a network crate in Cargo.lock" && false)
-    @# A2: the core does no I/O but through Crux effects; catalogue and looper know nothing of it
-    @! grep -rnE --include='*.rs' 'std::(fs|net|thread|process)|SystemTime|Instant::now' shared/src catalogue/src looper/src || (echo "invariant A2: I/O in the core" && false)
-    @! grep -nE '^(shared|crux_core|crux_midi|crux_time)' catalogue/Cargo.toml looper/Cargo.toml || (echo "invariant A2: catalogue or looper depends on the core" && false)
-    @# D1: colours only from the theme's tokens
-    @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant D1: a colour outside the theme's tokens" && false)
+    @# 18: nothing leaves the Mac: no network code in the shell or the core
+    @! grep -rnE --include='*.swift' 'URLSession|URLRequest|NWConnection|import Network' apple/GoVoices || (echo "invariant 18: network code in the shell" && false)
+    @! grep -nE '^name = "(reqwest|hyper|ureq|surf|isahc|tokio|async-std)"' Cargo.lock || (echo "invariant 18: a network crate in Cargo.lock" && false)
+    @# 23: the core does no I/O but through Crux effects; catalogue and looper know nothing of it
+    @! grep -rnE --include='*.rs' 'std::(fs|net|thread|process)|SystemTime|Instant::now' shared/src catalogue/src looper/src || (echo "invariant 23: I/O in the core" && false)
+    @! grep -nE '^(shared|crux_core|crux_midi|crux_time)' catalogue/Cargo.toml looper/Cargo.toml || (echo "invariant 23: catalogue or looper depends on the core" && false)
+    @# 26: colours only from the theme's tokens
+    @! grep -rnE --include='*.swift' 'Color\((red|white|hue)|Color\.(red|blue|green|orange|gray|black|white|yellow|purple|pink)\b' apple/GoVoices --exclude=Theme.swift --exclude=Pads.swift || (echo "invariant 26: a colour outside the theme's tokens" && false)
     @# 30: a saved part setting's choices are their place only where Roland or music fixes the order (said on the line before)
     @! awk '/Choices::Named/ && prev !~ /Fixed by (Roland|music)/ {print FILENAME ":" FNR ": " $0; bad=1} {prev=$0} END {exit !bad}' shared/src/part.rs || (echo "invariant 30: a saved choice kept as its place in the app's own list" && false)
     @# 33: the shell redraws only what changed: `core.view` read by the store alone; the store by the scene roots and the menus alone; the app's body reads none of it
@@ -46,8 +46,12 @@ invariants:
     @base=$(git merge-base main HEAD 2>/dev/null || git merge-base origin/main HEAD) || (echo "invariant 30: no main to compare the frozen data with" && false) && test -z "$(git diff --name-only --diff-filter=MDR "$base" -- shared/tests/fixtures shared/src/schema/v1_tables.json)" || (echo "invariant 30: frozen settings data changed (add a new fixture or format instead):" && git diff --name-only --diff-filter=MDR main -- shared/tests/fixtures shared/src/schema/v1_tables.json && false)
     @# 30: each release from format 2 on leaves a file it wrote as a fixture, which every later build must read
     @since=$(git log --diff-filter=A --format=%H -- shared/tests/app/snapshots/app__formats__the_newest_format_on_disk_is_as_snapshotted.snap | tail -1); missing=$(for t in $(git tag -l 'v*' --contains "$since"); do ls shared/tests/fixtures/*-from-${t#v}*.json >/dev/null 2>&1 || echo $t; done); test -z "$missing" || (echo "invariant 30: no file kept from release $missing as a fixture (shared/tests/fixtures/settings-format-N-from-X.Y.Z.json, /release step 4)" && false)
-    @# D2: no system button styles, popovers or system steppers
-    @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant D2: a system control in the shell" && false)
+    @# 27: no system button styles, popovers or system steppers
+    @! grep -rnE --include='*.swift' '\.buttonStyle\(\.(bordered|borderedProminent|borderless|link)\)|\.popover\(|[^a-zA-Z]Stepper\(' apple/GoVoices || (echo "invariant 27: a system control in the shell" && false)
+
+# a branch's decision and invariant numbers mean what they mean on main (two branches at once can take the same ones)
+numbers:
+    @tools/checks/numbers.sh
 
 # mutation testing of Undo, its history, what's sent and the settings' format (cargo install cargo-mutants): ~40 min; every miss caught or explained before a release
 mutants:

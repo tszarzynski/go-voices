@@ -52,6 +52,15 @@ Open work is in `status.md`; the UI's rules in full are in
   **(invariant 11)**
 - **D-8** · **crux-midi is shared with other projects:** changes to it stay additive
   and tidy; it's used by tag.
+- **D-63** · **The shell redraws only what changed** (15 Dec 2026, "yes fix
+  it and make sure we remember this decision for the future"): the core
+  sends the whole view model after every change (Crux's way) and the
+  shell's `ViewStore` takes in each field only when it changes; each
+  window's root and the menus read only their own fields and pass values
+  down. Found as the Window menu jumping: the app's body read the whole
+  model, so every render (each Looper bar) rebuilt the menu bar. Invariant
+  33 checks it. The main window still reads the whole model (most of it
+  shows there); splitting it is a later step.
 
 ## MIDI and the keyboard
 
@@ -74,6 +83,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-14** · The GO:KEYS sends no MIDI clock, only Start/Stop with Loop Mix: without a
   P-6 the Looper runs its own clock at the keyboard's Tempo (probed 9 Dec
   2026).
+- **D-60** · **What the editor shows is what the keyboard holds** is
+  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
+  Found by mutation testing: tests went through the app's own tables
+  and looked at the screen, so a byte written to the wrong place or not
+  at all could pass. Checked now after every test step, and against
+  Roland's own address table.
 
 ## Sounds, parts and presets
 
@@ -138,10 +153,6 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   checked to play as written); a released format's snapshot isn't frozen
   (a new setting changes it), each release keeps a file it wrote as a
   fixture instead, which `just invariants` asks for.
-- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
-  "let's do 1"): an arm carried over sent whatever the P-6 played,
-  its own pattern included, to the new preset's part. New does the same;
-  Undo of either leaves the arms off.
 - **D-59** · **An effect type is one entry, its settings known by number**
   (14 Dec 2026, "make sure to do it in a clean way so we do not have
   issues like previously with array positional references"). Each
@@ -157,12 +168,6 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   keyboard doesn't load a type's starting values when it's set over MIDI
   (probed, at the user's word), so they're the INTEGRA-7 Editor's for
   Ring mod, Gate and Bit crusher and the app's own for the rest, to hear.
-- **D-60** · **What the editor shows is what the keyboard holds** is
-  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
-  Found by mutation testing: tests went through the app's own tables
-  and looked at the screen, so a byte written to the wrong place or not
-  at all could pass. Checked now after every test step, and against
-  Roland's own address table.
 - **D-61** · **A value reads the same wherever it's shown** (15 Dec 2026,
   "yes, match them as recommended"): a drum key's Alternate pan and
   Random pitch as a layer's (L63…R63; Off, ±1¢…), and a dotted note
@@ -170,16 +175,6 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-62** · **Only what the user does ends a Compare** (15 Dec 2026,
   "of course"): launch, a kit read's check and the Looper's own clock
   leave it held; they ended it by accident since Compare was rewritten.
-- **D-63** · **The shell redraws only what changed** (15 Dec 2026, "yes fix
-  it and make sure we remember this decision for the future"): the core
-  sends the whole view model after every change (Crux's way) and the
-  shell's `ViewStore` takes in each field only when it changes; each
-  window's root and the menus read only their own fields and pass values
-  down. Found as the Window menu jumping: the app's body read the whole
-  model, so every render (each Looper bar) rebuilt the menu bar. Invariant
-  33 checks it. The main window still reads the whole model (most of it
-  shows there); splitting it is a later step.
-
 ## Undo (10 December 2026)
 
 - **D-20** · **What a preset keeps is undoable; nothing else is.** Undo tracks outcomes,
@@ -223,6 +218,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   waits for the next one (Ableton always starts at the next).
 - **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
+- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
+  "let's do 1"): an arm carried over sent whatever the P-6 played,
+  its own pattern included, to the new preset's part. New does the same;
+  Undo of either leaves the arms off.
 
 ## UI
 
