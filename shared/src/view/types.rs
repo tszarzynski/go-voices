@@ -14,7 +14,7 @@ pub struct ViewModel {
     /// The top of the tree: All sounds, Favourites, Recent.
     pub places: Vec<PlaceView>,
     /// The tree's Presets section: All Presets, then Yours, Sound Presets,
-    /// Backing Tracks, Demo Songs, Drafts, each with its count; a group
+    /// Backing Tracks, Drafts, each with its count; a group
     /// with none left out, but Yours.
     pub preset_groups: Vec<PlaceView>,
     /// The rest of the tree: each bank, and its categories.

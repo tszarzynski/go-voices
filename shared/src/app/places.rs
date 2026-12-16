@@ -130,21 +130,13 @@ pub enum PresetGroup {
     Sounds,
     /// The app's backing tracks, for the Looper.
     Backing,
-    /// The app's demo songs, for the Looper.
-    Demos,
     /// The app's not published yet: only in a build from source.
     Drafts,
 }
 
 impl PresetGroup {
     /// In the tree's order.
-    pub const ALL: [Self; 5] = [
-        Self::Yours,
-        Self::Sounds,
-        Self::Backing,
-        Self::Demos,
-        Self::Drafts,
-    ];
+    pub const ALL: [Self; 4] = [Self::Yours, Self::Sounds, Self::Backing, Self::Drafts];
 }
 
 /// Where the settings kept are.

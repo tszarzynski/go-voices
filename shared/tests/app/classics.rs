@@ -272,7 +272,6 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
             "Yours",
             "Sound Presets",
             "Backing Tracks",
-            "Demo Songs",
             "Drafts"
         ]
     );
@@ -302,7 +301,7 @@ fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_st
         .unwrap()
         .presets
         .into_iter()
-        .filter(|preset| matches!(preset.group(), PresetGroup::Backing | PresetGroup::Demos))
+        .filter(|preset| preset.group() == PresetGroup::Backing)
         .map(|preset| preset.name)
         .collect();
     assert!(songs.len() > 25, "{songs:?}");
@@ -370,7 +369,6 @@ fn each_group_lists_its_own_in_the_order_added() {
         PresetGroup::Yours,
         PresetGroup::Sounds,
         PresetGroup::Backing,
-        PresetGroup::Demos,
     ] {
         let own: Vec<String> = presets
             .iter()
@@ -471,7 +469,6 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
             ("Yours", "Gig"),
             ("Sound Presets", "Gypsy House Organ"),
             ("Backing Tracks", "Modal Jazz in D, 132 bpm"),
-            ("Demo Songs", "Good Life, 121 bpm"),
         ]
     );
     // Stepping goes as listed.
@@ -607,4 +604,27 @@ fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
     };
     assert!(!draft("Old Stab"), "unmarked, and kept so");
     assert!(draft("Bossa Split"), "a draft still in the list stays one");
+}
+
+#[test]
+fn a_demo_song_kept_from_before_is_the_person_s_own() {
+    let (shell, own) = with_a_preset();
+    // Kept while the app had demo songs: marked one.
+    let json = shell.saved.unwrap().to_json();
+    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let preset = value["presets"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|p| p["id"] == own)
+        .unwrap();
+    let name = preset["name"].as_str().unwrap().to_owned();
+    preset["factory"] = serde_json::json!({ "kind": "demo", "draft": true });
+    let mut shell = Shell::with_json(Some(value.to_string()));
+    shell.send(Event::SwitchLooper(true));
+    assert!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&name),
+        "the person's own, in Yours"
+    );
+    assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&name));
 }

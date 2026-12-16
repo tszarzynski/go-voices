@@ -110,7 +110,8 @@ pub enum Kind {
     Sound,
     /// A backing track, for the Looper.
     Backing,
-    /// A demo song, for the Looper.
+    /// A demo song, for the Looper: no longer the app's, so read as the
+    /// person's own (16 Dec 2026); never written.
     Demo,
 }
 

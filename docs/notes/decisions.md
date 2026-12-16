@@ -179,14 +179,14 @@ D-20 to D-29: in `decisions-archive.md`.
   really"; "do not put behaviour in name"): one library, as before; each
   preset says plainly what it is ("all presets have clear attributes":
   factory or mine, published or draft): one that came with the app is
-  marked `"factory": {"kind": "sound" | "backing" | "demo", "draft":
+  marked `"factory": {"kind": "sound" | "backing", "draft":
   true}` (draft left out once published); none, the person's own. A copy
   saved as new is theirs alone, no kind, no draft ("that's mine and mine
   only"), and no link to where it came from. The app's own carry their
   kind in `classics.json`, the song tool marking each song by the list
   it's made from; songs named "Ride, 139 bpm", no "Backing:" or "Song".
   The sidebar's own Presets section ("go with a", 15 Dec 2026): All
-  Presets, Yours, Sound Presets, Backing Tracks, Demo Songs, Drafts (each draft also in its kind's
+  Presets, Yours, Sound Presets, Backing Tracks, Drafts (each draft also in its kind's
   list, with a Draft label), each with an icon; one with none left out,
   but Yours (so the Looper's stay hidden while it's off). All Presets
   lists them group by group, each under its name, as sounds are by
@@ -227,9 +227,9 @@ D-20 to D-29: in `decisions-archive.md`.
   `tools/songs/songs.py`. Added the first time the Looper is on, not at
   launch ("once the Looper is on"); hidden in the browser while it's off,
   kept ("hide them everywhere"; a copy saved is the person's, shown); in
-  every Undo step, never one of their own. Their hook lines are as the
-  sources give them on `presets` only ("exact now, decide later"): whether
-  they ship so, or rewritten in the same style, is decided before `main`.
+  every Undo step, never one of their own. The four with the records'
+  hooks (Good Life, Gypsy Woman, Ride, Can You Feel It) don't ship (16 Dec
+  2026, "my own presets"): no Demo Songs; a "demo" kept is the person's.
 - **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
   "let's do 1"): an arm carried over sent whatever the P-6 played,
   its own pattern included, to the new preset's part. New does the same;

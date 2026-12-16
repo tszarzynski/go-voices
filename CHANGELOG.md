@@ -129,11 +129,9 @@ Notes: `docs/releases/v1.2.0.md`.
   for endings, and can be switched while it plays. The GO:KEYS's own tempo
   follows the P-6's, so synced LFOs and delays keep time with it. A scene made only of fills
   plays over the band instead of stopping the other parts.
-- **Song presets** for the Looper, added the first time it's switched on
-  and hidden while it's off (a copy you save stays): two Detroit techno
-  grooves and two classic house grooves, each named with its tempo and
-  with its sounds and clips set out in scenes from intro to breakdown.
-- **Backing tracks** for the Looper, added with the song presets: modal
+- **Backing tracks** for the Looper, added the first time it's switched on
+  and hidden while it's off (a copy you save stays), each named with its
+  tempo and its clips set out in scenes from intro to breakdown: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
   house, techno, trance, drum and bass, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
   8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from

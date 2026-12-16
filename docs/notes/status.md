@@ -31,10 +31,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
       starts (it rewrites its parts' sounds).
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however
       long apart. Keep, or a step per pause?
-- [ ] **Song presets before `main` (D-64):** their hook lines (Good Life's
-      bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
-      are as the sources give them. Ship them
-      so, or rewrite them in the same style, and their names with them?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
@@ -48,7 +44,7 @@ One ~20 s step per message; see CLAUDE.md.
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
-      C) and the songs' mix; Gypsy Woman and Piano House's lighter swing;
+      C); Piano House's lighter swing;
       Drum and Bass, Piano House and Downtempo backing tracks (15 Dec);
       the 34 sound drafts of 15-16 Dec (Organ Trio to Hide Groove) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;

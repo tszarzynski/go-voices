@@ -184,10 +184,10 @@ pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<(String, crate::set
                         crate::settings::Preset {
                             id: 0,
                             name: classic.name,
-                            factory: Some(current::factory_from_v2(v2::Factory {
+                            factory: current::factory_from_v2(v2::Factory {
                                 kind: classic.kind,
                                 draft: classic.published.is_empty(),
-                            })),
+                            }),
                             setup: current::setup_from_v2(classic.setup),
                         },
                     )

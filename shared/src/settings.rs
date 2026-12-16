@@ -355,8 +355,6 @@ pub enum Kind {
     Sound,
     /// A backing track, for the Looper.
     Backing,
-    /// A demo song, for the Looper.
-    Demo,
 }
 
 impl Preset {
@@ -369,12 +367,11 @@ impl Preset {
             Some(Factory { kind, .. }) => match kind {
                 Kind::Sound => PresetGroup::Sounds,
                 Kind::Backing => PresetGroup::Backing,
-                Kind::Demo => PresetGroup::Demos,
             },
         }
     }
 
-    /// Whether it's one of the app's backing tracks or demo songs, shown
+    /// Whether it's one of the app's backing tracks, shown
     /// only while the Looper's on. A copy saved is the person's own, shown
     /// always.
     #[must_use]
@@ -382,7 +379,7 @@ impl Preset {
         matches!(
             self.factory,
             Some(Factory {
-                kind: Kind::Backing | Kind::Demo,
+                kind: Kind::Backing,
                 ..
             })
         )

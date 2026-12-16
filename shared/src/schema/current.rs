@@ -67,7 +67,7 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             .map(|preset| Preset {
                 id: preset.id,
                 name: preset.name,
-                factory: preset.factory.map(factory_from_v2),
+                factory: preset.factory.and_then(factory_from_v2),
                 setup: setup_from_v2(preset.setup),
             })
             .collect(),
@@ -547,22 +547,23 @@ const fn factory_to_v2(factory: Factory) -> v2::Factory {
         kind: match factory.kind {
             Kind::Sound => v2::Kind::Sound,
             Kind::Backing => v2::Kind::Backing,
-            Kind::Demo => v2::Kind::Demo,
         },
         draft: factory.draft,
     }
 }
 
-/// A preset that came with the app, as format 2 kept it.
-pub(super) const fn factory_from_v2(factory: v2::Factory) -> Factory {
-    Factory {
-        kind: match factory.kind {
-            v2::Kind::Sound => Kind::Sound,
-            v2::Kind::Backing => Kind::Backing,
-            v2::Kind::Demo => Kind::Demo,
-        },
+/// A preset that came with the app, as format 2 kept it; a demo song,
+/// which the app no longer has, is the person's own (16 Dec 2026).
+pub(super) const fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
+    let kind = match factory.kind {
+        v2::Kind::Sound => Kind::Sound,
+        v2::Kind::Backing => Kind::Backing,
+        v2::Kind::Demo => return None,
+    };
+    Some(Factory {
+        kind,
         draft: factory.draft,
-    }
+    })
 }
 
 #[cfg(test)]

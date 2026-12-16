@@ -183,7 +183,6 @@ const fn group_label(group: PresetGroup) -> &'static str {
         PresetGroup::Yours => "Yours",
         PresetGroup::Sounds => "Sound Presets",
         PresetGroup::Backing => "Backing Tracks",
-        PresetGroup::Demos => "Demo Songs",
         PresetGroup::Drafts => "Drafts",
     }
 }
@@ -194,7 +193,6 @@ const fn group_scope(group: PresetGroup) -> &'static str {
         PresetGroup::Yours => "your presets",
         PresetGroup::Sounds => "sound presets",
         PresetGroup::Backing => "backing tracks",
-        PresetGroup::Demos => "demo songs",
         PresetGroup::Drafts => "drafts",
     }
 }

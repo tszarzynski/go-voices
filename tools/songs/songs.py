@@ -239,14 +239,8 @@ def mix(preset, fx1, fx2, reverb, pans=None, chorus=None, dj=False):
 
 
 SOUND = lambda index, send=40: (index, FROM_SOUND, None, send)  # noqa: E731
-DRUMS_GLUED = (0, COMPRESSOR, GLUE, 10)
 # Parts: 0 drums, 1 bass, 2 chords, 3 the keys (4 in the five-part ones).
 MIX = {
-    # The songs: their own effects kept where they had some.
-    "good-life-song": (None, DRUMS_GLUED, None, {2: 46, 3: 84}),
-    "gypsy-woman-song": (None, None, None, {2: 46, 3: 80, 4: 88}),
-    "ride-song": (SOUND(1, 50), DRUMS_GLUED, (HALL_1, 85, 45)),
-    "can-you-feel-it-song": (SOUND(2, 50), DRUMS_GLUED, (HALL_1, 80, 45)),
     "backing-modal-jazz": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 44, 3: 82}),
     "backing-two-five-one": (SOUND(2), SOUND(3), (ROOM_1, 60, 40), {2: 44, 3: 82}),
     "backing-bossa-nova": (SOUND(2), SOUND(3), (ROOM_2, 64, 40), {2: 42, 3: 82}),
@@ -273,262 +267,6 @@ MIX = {
     "backing-piano-house": ((0, COMPRESSOR, GLUE, 10), SOUND(4), (STAGE_2, 70, 45), {2: 46, 3: 84, 4: 64}),
     "backing-downtempo": (None, None, (HALL_1, 80, 50), {2: 46, 3: 84, 4: 72, 5: 64}, {3: 60, 4: 30}),
 }
-
-
-# The songs -----------------------------------------------------------------
-
-
-def good_life(presets):
-    """After Inner City, "Good Life" (1988): 121 bpm, B minor.
-
-    Bass: Ableton's Learning Music "Good Life" lesson, its two bars as
-    given (D major lanes from D2, the B row its root). Chords: Hooktheory,
-    Bm–F#m–Am–Em, a bar each, played as one minor chord moved in parallel
-    as Saunderson's sampled chord was. Drums: the usual 909 groove of the
-    tutorials (no transcription exists), a little swing.
-    """
-    B, Cs, Fs, G = 47, 49, 42, 43
-    bass = [(0, [Fs]), (3, [Fs]), (6, [Fs]), (9, [B]), (12, [B]), (15, [G]),
-            (17, [G]), (19, [G]), (22, [Cs]), (25, [Cs]), (27, [Cs]), (28, [Fs]), (30, [Fs])]
-    minor = lambda root: [root, root + 3, root + 7]  # noqa: E731
-    roots = [59, 54, 57, 52]  # B3, F#3, A3, E3
-    # The stab's rhythm isn't written down anywhere found: three to pick
-    # between by ear, each in a scene of its own ("Full" plays A).
-    # (step, which chord: 0 this bar's, 1 the next's, length, velocity)
-    rhythms = {
-        "A": [(0, 0, 2, 110), (3, 0, 1, 95), (6, 0, 2, 100), (10, 0, 1, 95), (12, 0, 2, 105)],
-        "B": [(2, 0, 1, 105), (6, 0, 1, 95), (10, 0, 1, 105), (14, 0, 1, 95)],
-        "C": [(0, 0, 3, 110), (6, 0, 1, 95), (8, 0, 2, 100), (14, 1, 2, 110)],
-    }
-    stabs = {
-        name: [(bar, step, minor(roots[(bar + which) % 4]), length, velocity)
-               for bar in range(4) for step, which, length, velocity in rhythm]
-        for name, rhythm in rhythms.items()
-    }
-    pads = [[62, 66, 71], [61, 66, 69], [60, 64, 69], [59, 64, 67]]  # Bm, F#m, Am, Em
-    strings = [(bar, 0, notes, 16, 70) for bar, notes in enumerate(pads)]
-    kick, clap, snare, closed, opened = 36, 39, 38, 42, 46
-    hats = "xgxg" * 4
-    beat = clip("Beat", 1, drums(
-        kick=(kick, "x...x...x...x..."), clap=(clap, "....x.......x..."),
-        snare=(snare, "....g.......g..."), closed=(closed, "xg.gxg.gxg.gxg.g"),
-        opened=(opened, "..o...o...o...o.")), swing=2)
-    intro = clip("Kick and hats", 1, drums(
-        kick=(kick, "x...x...x...x..."), closed=(closed, hats)), swing=2)
-    lift = clip("No kick", 1, drums(
-        clap=(clap, "....x.......x..."), closed=(closed, "xg.gxg.gxg.gxg.g"),
-        opened=(opened, "..o...o...o...o.")), swing=2)
-    return {
-        "id": "good-life-song",
-        "name": "Good Life",
-        "setup": {
-            "parts": [
-                part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=20),
-                part(presets, "good-life-bass", effect=NONE),
-                part(presets, "good-life-stab-a", keys=True),
-                part(presets, "good-life", 1, effect=NONE, level=60, attack=20, release=10),
-            ],
-            "keyboard": keyboard(presets, "good-life-stab-a", 121),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Bass", "Stab", "Full", "Breakdown", "Back in",
-                           "Full, stab B", "Full, stab C"],
-                "tracks": [
-                    {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [intro, beat, beat, beat, EMPTY, lift, beat, beat]},
-                    {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [EMPTY, clip("Bass", 2, [(s, n, 1, 105) for s, n in bass], length_ticks=5),
-                               "same", "same", EMPTY, "same", "same", "same"]},
-                    {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [EMPTY, EMPTY, clip("Stab A", 4, chords(stabs["A"])), "same", "same", "same",
-                               clip("Stab B", 4, chords(stabs["B"])),
-                               clip("Stab C", 4, chords(stabs["C"]))]},
-                    {"muted": False, "from_keys": False, "length": 0,
-                     "clips": [EMPTY, EMPTY, EMPTY, clip("Strings", 4, chords(strings)), "same", "same",
-                               "same", "same"]},
-                ],
-            },
-        },
-    }
-
-
-def gypsy_woman(presets):
-    """After Crystal Waters, "Gypsy Woman (She's Homeless)" (1991): 120 bpm,
-    D minor.
-
-    Organ: Bruno Ruviaro's transcription of the intro (sccode.org/1-5gF,
-    matching Hooktheory's chords), its voicings an octave down as it plays
-    them: a beat, then four dotted eighths, the bar's first chord twice and
-    its second three times, the first two half held, the rest short. The
-    piano doubles it, as the record's M1 piano and organ. Bass: the chords'
-    roots in the same rhythm. Strings: each bar's first chord, held. Drums:
-    the tutorials' 90s house groove (no transcription exists), swung.
-    """
-    am7 = [45, 57, 67, 72, 76]
-    bbmaj7 = [46, 58, 69, 74, 77]
-    gm7 = [43, 55, 67, 70, 74, 77]
-    c7b9 = [48, 60, 67, 70, 73, 76]
-    dm9 = [50, 62, 65, 69, 72, 76]
-    dm7 = [50, 62, 65, 69, 72, 74]
-    em7 = [52, 64, 76, 79, 83, 86]
-    ebmaj7 = [51, 63, 75, 79, 82, 86]
-    bars = [(am7, bbmaj7), (gm7, c7b9), (dm9, dm7), (dm9, dm7),
-            (am7, bbmaj7), (em7, ebmaj7), (dm9, dm7), (dm9, dm7)]
-    down = lambda notes: [n - 12 for n in notes]  # noqa: E731
-    # (step, which chord, length in ticks, velocity)
-    rhythm = [(0, 0, 12, 105), (4, 0, 9, 95), (7, 1, 5, 100), (10, 1, 5, 95), (13, 1, 5, 100)]
-    organ = [(bar * 16 + step, down(pair[which]), ticks, velocity)
-             for bar, pair in enumerate(bars) for step, which, ticks, velocity in rhythm]
-    organ_clip = clip_ticks("Organ", 8, organ)
-    piano_clip = clip_ticks("Piano", 8, [(s, n[1:], t, v - 20) for s, n, t, v in organ])
-    bass = [(s, [n[0]], t, v) for s, n, t, v in organ]
-    bass_clip = clip_ticks("Bass", 8, bass)
-    strings = [(bar, 0, down(pair[0])[-3:], 16, 65) for bar, pair in enumerate(bars)]
-    kick, clap, snare, closed, opened, shaker = 36, 39, 38, 42, 46, 82
-    groove = dict(
-        kick=(kick, "x...x...x...x... x...x...x...x..."),
-        clap=(clap, "....x.......x... ....x.......x..."),
-        snare=(snare, "................ ...............g"),
-        closed=(closed, ".g.g.g.g.g.g.g.g .g.g.g.g.g.g.g.g"),
-        opened=(opened, "..o...o...o...o. ..o...o...o...o."),
-        shaker=(shaker, "qgqgqgqgqgqgqgqg qgqgqgqgqgqgqgqg"),
-    )
-    beat = clip("Beat", 2, drums(**groove), swing=2)
-    intro = clip("Kick and hats", 2, drums(
-        kick=groove["kick"], closed=groove["closed"], shaker=groove["shaker"]), swing=2)
-    break_ = clip("Shaker", 2, drums(
-        opened=groove["opened"], shaker=groove["shaker"]), swing=2)
-    track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
-    return {
-        "id": "gypsy-woman-song",
-        "name": "Gypsy Woman",
-        "setup": {
-            "parts": [
-                part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=25),
-                part(presets, "fm-deep-bass", effect=NONE),
-                part(presets, "gypsy-house-organ", 0, keys=True),
-                part(presets, "gypsy-house-organ", 1, level=55),
-                part(presets, "solina-strings", effect=NONE, level=55),
-            ],
-            "keyboard": keyboard(presets, "gypsy-house-organ", 120),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Bass", "Organ", "Full", "Breakdown"],
-                "tracks": [
-                    track([intro, beat, beat, beat, break_]),
-                    track([EMPTY, bass_clip, "same", "same"]),
-                    track([EMPTY, EMPTY, organ_clip, "same", "same"]),
-                    track([EMPTY, EMPTY, piano_clip, "same"]),
-                    track([EMPTY, EMPTY, EMPTY, clip("Strings", 8, chords(strings)), "same"]),
-                ],
-            },
-        },
-    }
-
-
-def clip_ticks(name, bars, notes):
-    """A clip from (step, [notes], length in ticks, velocity) hits."""
-    end = bars * BAR
-    events = []
-    for step, pitches, ticks, velocity in notes:
-        on = step * STEP
-        off = min(on + ticks - 1, end - 1)
-        for pitch in pitches:
-            events.append((on, pitch, velocity))
-            events.append((off, pitch, 0))
-    events.sort(key=lambda e: (e[0], e[2] > 0))
-    return {"name": name, "bars": bars, "notes": [list(e) for e in events]}
-
-
-def ride(presets):
-    """After Robert Hood, "Ride" (1994): 139 bpm, minimal techno.
-
-    The sequence: Ableton's Learning Music "Ride" lesson as given, its
-    twelve notes (each of the twelve pitch classes once, F1 to G5) as
-    sixteenths from the second eighth of the bar, every bar the same. The
-    record's sound is likely an Alpha Juno 2 (the lesson); here Memory
-    Pluck. Drums: the lesson's kick on every beat, offbeat open hats and a
-    rim, on the 909 Kit Rebuilt.
-    """
-    # (beat, MIDI note) from the lesson's lanes (by frequency)
-    sequence = [(0.5, 73), (0.75, 44), (1, 69), (1.25, 79), (1.5, 74), (1.75, 55),
-                (2, 29), (2.25, 53), (2.5, 50), (2.75, 56), (3, 36), (3.25, 77)]
-    notes = [(int(beat * 4), [note], 1, 100 if note < 60 else 90) for beat, note in sequence]
-    kick, rim, closed, opened = 36, 37, 42, 46
-    beat = clip("Beat", 1, drums(
-        kick=(kick, "x...x...x...x..."), closed=(closed, "g.gqg.gqg.gqg.gq"),
-        opened=(opened, "..o...o...o...o."), rim=(rim, "......g.......g.")))
-    intro = clip("Kick and hats", 1, drums(
-        kick=(kick, "x...x...x...x..."), opened=(opened, "..o...o...o...o.")))
-    hats = clip("Hats", 1, drums(
-        closed=(closed, "g.gqg.gqg.gqg.gq"), opened=(opened, "..o...o...o...o.")))
-    track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
-    return {
-        "id": "ride-song",
-        "name": "Ride",
-        "setup": {
-            "parts": [
-                part(presets, "909-kit-rebuilt", effect=NONE, reverb_send=15),
-                voice(presets, "house-piano", "87.69.58", keys=True, effect=NONE,
-                      chorus_send=0, reverb_send=25, decay=-20, release=-20),
-            ],
-            "keyboard": keyboard(presets, "house-piano", 139),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Sequence", "Full", "Breakdown", "Back in"],
-                "tracks": [
-                    track([intro, intro, beat, hats, beat]),
-                    track([EMPTY, clip("Sequence", 1, notes), "same", "same", "same"]),
-                ],
-            },
-        },
-    }
-
-
-def can_you_feel_it(presets):
-    """After Mr. Fingers, "Can You Feel It" (1986): 116 bpm, A minor.
-
-    Chords: Hooktheory, Am(add9)–Fmaj7–G(add9), the first two bars, the
-    others a bar each. Bass: Hooktheory's line has only A2, E3 and A3 (the
-    A held under every chord, moving up a fifth and a fourth and dropping an
-    octave), six notes a bar of a quarter to a sixteenth; its rhythm here
-    by ear from those counts. Drums: a plain house beat on the 808 Kit.
-    """
-    A2, E3, A3 = 45, 52, 57
-    figure = [(0, A2, 3), (3, A2, 1), (4, E3, 2), (6, A3, 4), (10, A3, 3), (13, A2, 1)]
-    bass = [(bar * 16 + step, [note], length, 105 if step in (0, 6) else 90)
-            for bar in range(4) for step, note, length in figure]
-    am, f, g = [57, 60, 64, 71], [57, 60, 64, 65], [57, 59, 62, 67]
-    pads = [(0, 0, am, 32, 75), (2, 0, f, 16, 75), (3, 0, g, 16, 75)]
-    kick, clap, closed, opened = 36, 39, 42, 46
-    beat = clip("Beat", 1, drums(
-        kick=(kick, "x...x...x...x..."), clap=(clap, "....x.......x..."),
-        closed=(closed, "x.g.x.g.x.g.x.g."), opened=(opened, "..o...o...o...o.")), swing=2)
-    intro = clip("Kick and hats", 1, drums(
-        kick=(kick, "x...x...x...x..."), closed=(closed, "x.g.x.g.x.g.x.g.")), swing=2)
-    track = lambda clips: {"muted": False, "from_keys": False, "length": 0, "clips": clips}  # noqa: E731
-    return {
-        "id": "can-you-feel-it-song",
-        "name": "Can You Feel It",
-        "setup": {
-            "parts": [
-                part(presets, "808-kit-whole", effect=NONE, reverb_send=15),
-                voice(presets, "house-piano", "87.67.19", effect=NONE, chorus_send=0, reverb_send=5),
-                voice(presets, "house-piano", "87.71.128", keys=True, effect=NONE,
-                      chorus_send=40, reverb_send=40, level=85),
-            ],
-            "keyboard": keyboard(presets, "house-piano", 116),
-            "song": {
-                "quantise": 0,
-                "scenes": ["Intro", "Bass", "Full", "Breakdown", "Back in"],
-                "tracks": [
-                    track([intro, beat, beat, EMPTY, beat]),
-                    track([EMPTY, clip("Bass", 4, bass), "same", "same", "same"]),
-                    track([EMPTY, EMPTY, clip("Chords", 4, chords(pads)), "same", "same"]),
-                ],
-            },
-        },
-    }
 
 
 QUALITY = {  # third, fifth, sixth, seventh above the root
@@ -1607,7 +1345,7 @@ BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_
            backing_drum_and_bass, backing_piano_house, backing_downtempo]
 
 
-SONGS = [good_life, gypsy_woman, ride, can_you_feel_it, *BACKING]
+SONGS = BACKING
 
 
 # Fills and phrases ---------------------------------------------------------
@@ -2807,10 +2545,7 @@ def main():
     for make in SONGS:
         preset = make(presets)
         # Its kind is its own attribute, kept with it (D-69).
-        kind = "backing" if make in BACKING else "demo"
-        if kind == "demo":  # named with its tempo, as a backing track is
-            [tempo] = [v["value"] for v in preset["setup"]["keyboard"] if v["setting"] == "tempo"]
-            preset["name"] = f"{preset['name']}, {tempo} bpm"
+        kind = "backing"
         preset = {"id": preset["id"], "name": preset["name"], "kind": kind,
                   **{k: v for k, v in preset.items() if k not in ("id", "name")}}
         if preset["id"] in MIX:
