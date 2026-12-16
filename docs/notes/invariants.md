@@ -299,8 +299,9 @@ No panic on any MIDI bytes, SysEx reply or settings file.
 Only the temporary performance (`10 …`), each part's temporary sound and
 kit (`11 …`–`14 …`), the effect switches in Setup (`01 00 00 0A–0E`) and the
 System settings it sets: the Keys settings and Patch Remain
-(`02 00 00 00–07`, `02 00 40 02–03`). Never the user patches, kits or
-performances.
+(`02 00 00 00–07`, `02 00 40 02–03`); and under the panel's model ID
+(`00 00 00 28`), only a press of a tempo button (`01 00 05 03`, `04`,
+written 0; D-71). Never the user patches, kits or performances.
 
 - **Why:** those hold the user's own work on the keyboard; the app has no
   way to back them up. Saving to them is parked until it has.
@@ -311,7 +312,9 @@ performances.
   Second, the tests: the refusal stops a test where it happens, and the
   tests' shell checks every data set against its own copy of the list
   (`shell.rs`, `WRITABLE`), so all of the app tests hold it;
-  `keyboard::a_write_to_the_keyboard_s_stored_memory_is_caught`.
+  `keyboard::a_write_to_the_keyboard_s_stored_memory_is_caught`. Under the
+  panel's model ID, `go_keys::tests::under_the_panel_s_model_only_a_tempo_button_is_pressed`
+  and the tests' shell's own check.
 
 ### 17. Only the GO:KEYS and the P-6 connect by themselves
 

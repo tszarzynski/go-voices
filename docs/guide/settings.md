@@ -8,7 +8,7 @@ The Devices button opens a sheet with settings for the GO:KEYS as a whole:
 
 
 - **GO:KEYS:** the MIDI keyboards the app can see and which are connected, Bluetooth pairing, the MIDI channel sounds are picked on (channel 1 unless you change it), and **Stop Sound**, for notes that keep sounding: every note on every part stops at once, held ones too, and bend, modulation and the sustain pedal are let go. An effect's echoes may still fade out.
-- **Tempo:** the BPM that synced LFO rates and layer delays follow.
+- **Tempo:** the BPM that synced LFO rates and layer delays follow. Changing it, or recalling a preset, also sets the tempo on the GO:KEYS's display. The app does this by pressing the keyboard's tempo buttons for you, one BPM at a time, so a big change takes a second or two. Loop Mix plays at this tempo too.
 - **Keys:** velocity (Real or Fixed), its curve, master tune and transpose. They're read from the keyboard and changed on it directly. They belong to the keyboard, so [presets](presets.md) don't keep them.
 
 ## The app

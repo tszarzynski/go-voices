@@ -140,13 +140,16 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
         &dt1([0x10, 0x00, 0x06, 0x00], &[3])
     ));
 
-    // The tempo: two 4-bit bytes at 10 00 60 54.
+    // The tempo: two 4-bit bytes at 10 00 60 54; then the panel's own
+    // tempo read, to be brought there (D-71).
     shell.sent.clear();
     shell.send(Event::SetControl {
         control: Control::Tempo,
         value: 90,
     });
-    shell.assert_sent(dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]));
+    let mut expected = dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]);
+    expected.extend(go_keys::read_panel_tempo());
+    shell.assert_sent(expected);
 
     // The chorus's depth: GM2 CHORUS (3) and its 7 parameters in Roland's
     // GS/GM2 order (pre-LPF, level, feedback, pre-delay, rate, depth, send

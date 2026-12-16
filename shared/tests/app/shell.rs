@@ -468,6 +468,21 @@ impl Shell {
         self.handle(effects);
     }
 
+    /// The keyboard answers each read of its panel's tempo asked for, as
+    /// it is after the presses sent before it; the app's next presses and
+    /// reads answered in turn, till it asks no more.
+    pub fn answer_panel(&mut self) {
+        for _ in 0..20 {
+            if self.keyboard.panel_answered >= self.keyboard.panel_reads {
+                return;
+            }
+            self.keyboard.panel_answered = self.keyboard.panel_reads;
+            let tempo = self.keyboard.panel_tempo;
+            self.receive(panel_answer(tempo));
+        }
+        panic!("still reading the panel's tempo");
+    }
+
     /// The keyboard sends these bytes.
     pub fn receive(&mut self, bytes: Vec<u8>) {
         self.receive_from("go", bytes);
@@ -1072,6 +1087,20 @@ pub fn assert_writes_allowed(bytes: &[u8]) {
     let linear = |[a, b, c, d]: [u8; 4]| {
         u32::from(a) << 21 | u32::from(b) << 14 | u32::from(c) << 7 | u32::from(d)
     };
+    // Under the panel's model ID (00 00 00 28), only a press of a tempo
+    // button, 01 00 05 03 or 04 written 0 (D-71).
+    for message in go_keys::messages(bytes) {
+        if let Some(body) = message
+            .bytes
+            .strip_prefix(&[0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12])
+        {
+            assert!(
+                matches!(body, [0x01, 0x00, 0x05, 0x03 | 0x04, 0x00, _, 0xF7]),
+                "a write under the panel's model ID other than a tempo button: {:02X?}",
+                message.bytes
+            );
+        }
+    }
     for (address, data) in go_keys::writes(bytes) {
         let first = linear(address);
         let last = first + u32::try_from(data.len()).unwrap() - 1;
@@ -1083,4 +1112,19 @@ pub fn assert_writes_allowed(bytes: &[u8]) {
             data.len()
         );
     }
+}
+
+/// The GO:KEYS's answer to a read of its panel's tempo: `tempo`, as two
+/// 7-bit bytes under its second model ID.
+pub fn panel_answer(tempo: i16) -> Vec<u8> {
+    let [high, low] = [
+        u8::try_from(tempo >> 7).unwrap(),
+        u8::try_from(tempo & 0x7F).unwrap(),
+    ];
+    let body = [0x01, 0x00, 0x01, 0x08, high, low];
+    let sum = (128 - body.iter().map(|&b| u32::from(b)).sum::<u32>() % 128) % 128;
+    let mut bytes = vec![0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12];
+    bytes.extend(body);
+    bytes.extend([u8::try_from(sum).unwrap(), 0xF7]);
+    bytes
 }

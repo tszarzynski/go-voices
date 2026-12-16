@@ -119,6 +119,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::SelectLayer { .. }
         | Event::SelectKey { .. }
         | Event::CheckKitRead { .. }
+        | Event::PanelTempoLost(_)
         | Event::SaveNow
         | Event::Undo
         | Event::DismissNotice

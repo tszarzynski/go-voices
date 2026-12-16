@@ -35,11 +35,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
       bass, Gypsy Woman's organ, Ride's sequence, Can You Feel It's bass)
       are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
-- [ ] **Tempo:** synced rates follow only the keyboard's tempo buttons, not the
-      app's, a preset's or the P-6's, nor MIDI clock. The buttons can be
-      pressed over MIDI, a bpm a press (`go-keys-midi.md`, heard 16 Dec):
-      should the app set the keyboard's tempo so (a write outside
-      invariant 16's list), or hide its own?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
@@ -47,6 +42,14 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] **The keyboard's tempo set by the app (D-71):** recall Hide Groove
+      (92), then Dub Techno Groove (120): the display and the grooves'
+      speed follow; the Devices Tempo knob turned: the display follows,
+      with no presses to spare. The fastest pace that counts every press
+      (now the queue's 10 ms; GO:Plus uses 40). Effect delays set to note
+      values: do they follow the panel tempo as layer LFOs do? Later: the
+      P-6 leading the tempo, by the same target, once a rule for its
+      drift is heard.
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
       or one sound's layers rewritten five times? At 130 (three sounds) it didn't.

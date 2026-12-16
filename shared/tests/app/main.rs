@@ -33,5 +33,6 @@ mod routes;
 mod sent;
 mod solo;
 mod sound_settings;
+mod tempo;
 mod undo;
 mod words_shown;

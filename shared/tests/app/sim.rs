@@ -25,6 +25,14 @@ pub struct Keyboard {
     /// Where the app has written since the part's sound was last set: an
     /// answer the tests make up doesn't undo those.
     written: BTreeSet<u32>,
+    /// The panel's tempo, moved by the presses of its buttons the app sends.
+    pub panel_tempo: i16,
+    /// Presses of the tempo buttons taken.
+    pub presses: usize,
+    /// Reads of the panel's tempo asked for.
+    pub panel_reads: usize,
+    /// Of those, how many were answered.
+    pub panel_answered: usize,
 }
 
 /// The name of the made-up kit every kit read is answered with.
@@ -113,8 +121,18 @@ impl Keyboard {
         }
     }
 
-    /// A DT1's bytes written; anything else (a read) ignored.
+    /// A DT1's bytes written; a press of a tempo button steps the panel's
+    /// tempo; a read of it counted; any other read ignored.
     fn data_set(&mut self, message: &[u8]) {
+        for (up, step) in [(true, 1), (false, -1)] {
+            if message == go_keys::tempo_press(up).as_slice() {
+                self.panel_tempo += step;
+                self.presses += 1;
+            }
+        }
+        if message == go_keys::read_panel_tempo().as_slice() {
+            self.panel_reads += 1;
+        }
         for (address, data) in go_keys::writes(message) {
             self.write(linear(address), &data);
         }

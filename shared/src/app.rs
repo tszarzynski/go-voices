@@ -44,6 +44,7 @@ use crate::{
 mod loops;
 mod outgoing;
 mod places;
+mod tempo;
 mod undo;
 mod update;
 
@@ -193,6 +194,11 @@ pub enum Event {
     ResetKit,
     /// Put every layer of the part's sound back as the sound had it.
     ResetLayers,
+    /// A while after the panel's tempo was read (that read, by number): if
+    /// no answer has come, it's lost.
+    #[serde(skip)]
+    #[facet(skip)]
+    PanelTempoLost(u32),
     /// A while after a kit's read (`read`) was asked more of, with
     /// `heard` replies: if none has come since, those out are lost.
     #[serde(skip)]
@@ -631,6 +637,8 @@ pub struct Model {
     pub(crate) p6_tempo: Option<i16>,
     /// The tempo the keyboard was last set to, to follow the P-6's.
     pub(crate) tempo_sent: Option<i16>,
+    /// Where the keyboard's own tempo, the panel's, is being brought (D-71).
+    pub(crate) panel_tempo: tempo::PanelTempo,
     /// How early loop notes go, in milliseconds.
     pub(crate) loop_delay_ms: u8,
     /// How late the GO:KEYS' notes come to the looper, in milliseconds.
@@ -709,6 +717,7 @@ impl Default for Model {
             p6: None,
             p6_tempo: None,
             tempo_sent: None,
+            panel_tempo: tempo::PanelTempo::default(),
             loop_delay_ms: LOOP_DELAY_MS,
             loop_input_delay_ms: LOOP_DELAY_MS,
             loop_click: false,
@@ -1026,6 +1035,7 @@ impl Event {
             // The app's own: launch, loads, timers, pacing.
             Self::Start { .. }
             | Self::CheckKitRead { .. }
+            | Self::PanelTempoLost(..)
             | Self::SaveNow
             | Self::NoticeDue(..)
             | Self::DragEnded
@@ -1174,7 +1184,9 @@ impl App for GoVoices {
             // timers and the looper's clock leave it held.
             Origin::App | Origin::Outside => Command::done(),
         };
-        end.and(Self::handle(event, model))
+        let command = end.and(Self::handle(event, model));
+        // Whatever moved the app's Tempo, the keyboard's own follows.
+        command.and(tempo::follow(model))
     }
 
     fn view(&self, model: &Model) -> ViewModel {
@@ -1337,6 +1349,7 @@ impl GoVoices {
                 let bytes = layers::kit_check(model, read, heard);
                 look(model, bytes)
             }
+            Event::PanelTempoLost(read) => tempo::lost(model, read),
             Event::FollowKeys(on) => {
                 model.kit_follow = on;
                 commit(model, Vec::new())

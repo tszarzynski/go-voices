@@ -9,6 +9,11 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **The app sets the keyboard's tempo.** Recalling a preset or changing
+  Tempo in Devices now sets the GO:KEYS's own tempo, so synced LFOs and
+  delays play at the speed they were made for. Until now only the
+  keyboard's tempo buttons moved them. Loop Mix plays at the same tempo, so
+  it changes too.
 - **Presets in groups:** the sidebar's Presets section has All Presets,
   then Yours, the presets you've saved, and Sound Presets, the ones that
   come with the app. All Presets lists them group by group.

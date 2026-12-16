@@ -786,6 +786,7 @@ pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
     };
     let mut bytes = replace(model, &setup);
     model.loaded = Some(id);
+    tempo::recalled(model);
     model.fresh = None;
     // As sounds: stepping through presets sends only every few.
     if model.sound_pace.hold(Held::Everything) {
@@ -1018,6 +1019,13 @@ pub(super) fn is_go_keys(device: &MidiDevice) -> bool {
     device.name.to_ascii_uppercase().contains("GO:KEYS")
 }
 
+/// A keyboard connected or let go: anything asked of it before is asked
+/// again, the sound's reads and the panel's tempo.
+fn forget_asked(model: &mut Model) {
+    layers::forget_reads(model);
+    tempo::reset(model);
+}
+
 /// Acts on what happened to the devices: a keyboard that connects gets the
 /// sounds (and the split or layer). Redraws if anything shown changed.
 /// What a keyboard sends back (the sounds the Layers tab asked for) is
@@ -1043,8 +1051,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 }
             }
             Notice::Connected(device_id) => {
-                // Anything asked for before is asked again.
-                layers::forget_reads(model);
+                forget_asked(model);
                 connected.push(device_id.clone());
             }
             Notice::Bytes {
@@ -1074,6 +1081,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 {
                     loops::from_keys(model, bytes, at_us);
                 }
+                if let Some(now) = go_keys::panel_tempo(bytes) {
+                    looped.push(tempo::answered(model, now));
+                }
                 // Not one set here since it was asked: the answer is older.
                 for (control, value) in go_keys::preferences(bytes) {
                     if !model.own_set.contains(&control) {
@@ -1093,7 +1103,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                     changed = true;
                 }
             }
-            Notice::Released(_) => layers::forget_reads(model),
+            Notice::Released(_) => forget_asked(model),
         }
     }
     let command = if connected.is_empty() {

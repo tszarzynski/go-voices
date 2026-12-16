@@ -102,6 +102,20 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   at all could pass. Checked now after every test step, and against
   Roland's own address table.
 
+- **D-71** · **The app sets the keyboard's own tempo by its buttons**
+  (16 Dec 2026, "yes go, build it"): synced rates follow only the panel's
+  tempo, which neither a write nor MIDI clock sets, but pressing its tempo
+  buttons over MIDI does, a bpm a press (as GO:Plus does; heard). Whatever
+  sets the app's Tempo (a preset recalled, every one, even at 120; the
+  Devices knob; Undo) aims the panel at it: read, press the difference,
+  read back, till it's there; one target, a run under way turning to a new
+  one at its next answer; given up after two rounds that moved nothing.
+  The keyboard's own left alone till the app's is set. Loop Mix's tempo is
+  the same, so it follows ("accept and document"). The P-6 leading the
+  tempo isn't followed yet: it may drift; later, by the same target
+  ("make sure the bpm knob in devices and p6 can also use this
+  mechanism"). Invariant 16 widened to the two buttons.
+
 ## Sounds, parts and presets
 
 - **D-15** · **Picking a sound keeps the Part tab's settings, and resets the sound's

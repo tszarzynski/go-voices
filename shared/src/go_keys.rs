@@ -98,6 +98,17 @@ pub fn may_send(bytes: &[u8]) -> bool {
 
 /// Whether this one whole message may go to the keyboard: [`may_send`].
 fn allowed(message: &[u8]) -> bool {
+    // Under the second model ID, only a press of a tempo button.
+    if let Some(body) = message
+        .strip_prefix(&HEADER)
+        .and_then(|rest| rest.strip_prefix(&PANEL_MODEL))
+        .and_then(|rest| rest.strip_prefix(&[DT1]))
+    {
+        return [TEMPO_UP, TEMPO_DOWN].iter().any(|button| {
+            body.strip_prefix(button)
+                .is_some_and(|rest| rest.len() == 3 && rest[0] == 0)
+        });
+    }
     let Some(body) = dt1_body(message) else {
         return true;
     };
@@ -194,10 +205,15 @@ fn checksum(bytes: impl IntoIterator<Item = u8>) -> u8 {
 /// An RQ1 message asking for `size` bytes from `address` on.
 #[must_use]
 pub fn rq1(address: [u8; 4], size: usize) -> Vec<u8> {
+    rq1_of(MODEL_ID, address, size)
+}
+
+/// [`rq1`], to the model ID `model`.
+fn rq1_of(model: [u8; 4], address: [u8; 4], size: usize) -> Vec<u8> {
     let size = [21, 14, 7, 0].map(|shift| u8::try_from(size >> shift & 0x7F).unwrap_or_default());
     HEADER
         .into_iter()
-        .chain(MODEL_ID)
+        .chain(model)
         .chain([RQ1])
         .chain(address)
         .chain(size)
@@ -233,6 +249,59 @@ pub fn read_preferences() -> Vec<u8> {
         .iter()
         .flat_map(|&(address, size)| rq1(address, size))
         .collect()
+}
+
+/// The GO:KEYS's second model ID, which its panel answers to (GO:Plus's
+/// `MODEL_ID_AUX`): the tempo, and its buttons.
+const PANEL_MODEL: [u8; 4] = [0x00, 0x00, 0x00, 0x28];
+/// The panel's tempo, which synced rates follow: two 7-bit bytes, high
+/// then low.
+const PANEL_TEMPO: [u8; 4] = [0x01, 0x00, 0x01, 0x08];
+/// The tempo up button: 0 written presses it, a bpm up.
+const TEMPO_UP: [u8; 4] = [0x01, 0x00, 0x05, 0x04];
+/// The tempo down button.
+const TEMPO_DOWN: [u8; 4] = [0x01, 0x00, 0x05, 0x03];
+
+/// Asks for the panel's tempo.
+#[must_use]
+pub fn read_panel_tempo() -> Vec<u8> {
+    rq1_of(PANEL_MODEL, PANEL_TEMPO, 2)
+}
+
+/// A press of the tempo up button (`up`) or down, as GO:Plus's
+/// `loopmix_tempo` presses them: the only writes under the panel's model ID
+/// (invariant 16).
+#[must_use]
+pub fn tempo_press(up: bool) -> Vec<u8> {
+    let button = if up { TEMPO_UP } else { TEMPO_DOWN };
+    HEADER
+        .into_iter()
+        .chain(PANEL_MODEL)
+        .chain([DT1])
+        .chain(button)
+        .chain([0, checksum(button.into_iter().chain([0])), 0xF7])
+        .collect()
+}
+
+/// The panel's tempo in these bytes from the keyboard, if they hold its
+/// answer: the last one, with a good checksum.
+#[must_use]
+pub fn panel_tempo(bytes: &[u8]) -> Option<i16> {
+    bytes
+        .split(|&byte| byte == 0xF7)
+        .filter_map(|message| {
+            let start = message.iter().position(|&byte| byte == 0xF0)?;
+            let body = message[start..]
+                .strip_prefix(&HEADER)?
+                .strip_prefix(&PANEL_MODEL)?
+                .strip_prefix(&[DT1])?;
+            let (&sum, body) = body.split_last()?;
+            let [high, low] = *body.strip_prefix(&PANEL_TEMPO)? else {
+                return None;
+            };
+            (checksum(body.iter().copied()) == sum).then(|| i16::from(high) << 7 | i16::from(low))
+        })
+        .next_back()
 }
 
 /// The keyboard's own playing preferences in these bytes from it: each
@@ -1094,6 +1163,74 @@ mod tests {
         assert!(may_send(&dt1([0x11, 0x00, 0x20, 0x49], &[90])));
         assert!(may_send(&dt1([0x14, 0x7F, 0x7F, 0x7F], &[1])));
         assert!(may_send(&stop_all()));
+    }
+
+    #[test]
+    fn the_panel_s_tempo_is_read_and_stepped_as_go_plus_does() {
+        // As goplus.py's loopmix_tempo builds them, and as heard on the
+        // GO:KEYS (16 December 2026).
+        assert_eq!(
+            read_panel_tempo(),
+            [
+                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x11, 0x01, 0x00, 0x01, 0x08, 0x00, 0x00,
+                0x00, 0x02, 0x74, 0xF7
+            ]
+        );
+        assert_eq!(
+            tempo_press(true),
+            [
+                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12, 0x01, 0x00, 0x05, 0x04, 0x00, 0x76,
+                0xF7
+            ]
+        );
+        assert_eq!(
+            tempo_press(false),
+            [
+                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12, 0x01, 0x00, 0x05, 0x03, 0x00, 0x77,
+                0xF7
+            ]
+        );
+        // Its answer, 0 65: 101 bpm; one with a bad checksum, or another
+        // address, isn't.
+        let answer = |data: [u8; 2], sum: u8| {
+            [
+                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12, 0x01, 0x00, 0x01, 0x08, data[0],
+                data[1], sum, 0xF7,
+            ]
+        };
+        let sum = |data: [u8; 2]| checksum([0x01, 0x00, 0x01, 0x08, data[0], data[1]]);
+        assert_eq!(
+            panel_tempo(&answer([0x00, 0x65], sum([0x00, 0x65]))),
+            Some(101)
+        );
+        assert_eq!(
+            panel_tempo(&answer([0x01, 0x0C], sum([0x01, 0x0C]))),
+            Some(140)
+        );
+        assert_eq!(panel_tempo(&answer([0x00, 0x65], 0)), None);
+        assert_eq!(panel_tempo(&patch_remain()), None);
+    }
+
+    #[test]
+    fn under_the_panel_s_model_only_a_tempo_button_is_pressed() {
+        assert!(may_send(&tempo_press(true)));
+        assert!(may_send(&tempo_press(false)));
+        assert!(may_send(&read_panel_tempo()));
+        // The tempo itself (ignored when written, but not the app's to
+        // write), Loop Mix's leaving, a press with another value.
+        let write = |address: [u8; 4], data: &[u8]| {
+            let mut bytes = vec![0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x28, 0x12];
+            bytes.extend(address);
+            bytes.extend(data);
+            bytes.push(checksum(address.into_iter().chain(data.iter().copied())));
+            bytes.push(0xF7);
+            bytes
+        };
+        assert!(!may_send(&write([0x01, 0x00, 0x01, 0x08], &[0x01, 0x0C])));
+        assert!(!may_send(&write([0x01, 0x00, 0x00, 0x19], &[0])));
+        assert!(!may_send(&write([0x01, 0x00, 0x05, 0x04], &[1])));
+        assert!(!may_send(&write([0x01, 0x00, 0x05, 0x04], &[0, 0])));
+        assert!(may_send(&write([0x01, 0x00, 0x05, 0x04], &[0])));
     }
 
     #[test]
