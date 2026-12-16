@@ -4,7 +4,11 @@
 
 use alloc::{string::String, vec::Vec};
 
-use crate::{app::Model, schema, settings::Preset};
+use crate::{
+    app::Model,
+    schema,
+    settings::{Factory, Preset},
+};
 
 /// Each one's id, name and setup, in the order they're added (format 2,
 /// `schema::v2::Classics`).
@@ -30,20 +34,16 @@ fn all() -> Vec<(String, Preset)> {
     classics
 }
 
-/// Adds those not added before, after the person's own: each once (by its
-/// id, so renaming one doesn't add it again), so one deleted stays deleted.
-/// Nor one by a name already there: recorded instead. A song (one with
-/// loops) only while the Looper's on: until then it's neither added nor
-/// recorded (D-64). The app's presets that lost their mark get it back by
-/// name ([`mark_again`]). A Draft mark kept from before is taken off unless a
-/// draft by that name is still in the list: published since, removed, or
-/// opened by a release (invariant 34). Whether any was added, recorded or
-/// unmarked.
+/// Adds those not added before, after the person's own: each once, by its
+/// id, so one deleted stays deleted and renaming one doesn't add it again.
+/// A song (one with loops) only while the Looper's on: until then it's
+/// neither added nor recorded (D-64). The marks of those already there
+/// follow the list, by id ([`follow`]). Whether any was added, recorded or
+/// changed.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let classics = all();
-    let marked = mark_again(model, &classics);
-    let unmarked = unmark_drafts(model, &classics);
+    let changed = follow(model, &classics);
     let mut new = Vec::new();
     for (id, classic) in classics {
         let song = !classic.setup.song.tracks.is_empty();
@@ -51,13 +51,13 @@ pub fn add(model: &mut Model) -> bool {
             continue;
         }
         model.added.push(id);
-        // One by a name already there is recorded, not added: deleted, it
-        // stays deleted.
-        if !model
-            .presets
-            .iter()
-            .any(|preset| preset.name == classic.name)
-        {
+        // One already there (settings that lost which were added) is
+        // recorded, not added again.
+        let there = model.presets.iter().any(|preset| {
+            preset.factory.as_ref().map(|factory| &factory.id)
+                == classic.factory.as_ref().map(|factory| &factory.id)
+        });
+        if !there {
             new.push(classic);
         }
     }
@@ -69,64 +69,56 @@ pub fn add(model: &mut Model) -> bool {
             .map_or(1, |id| id + 1);
         model.presets_mut().push(classic);
     }
-    marked || unmarked || model.added.len() != recorded
+    changed || model.added.len() != recorded
 }
 
-/// Marks again, by name, the app's presets that lost their mark (D-69): a
-/// build without marks (`main`'s before `presets` merges, or 1.2.0) drops
-/// it when it saves the same settings. One unmarked, named as one the app
-/// has added, is taken as that one, as the 1.2.0 settings are. Whether
-/// any was.
-fn mark_again(model: &mut Model, classics: &[(String, Preset)]) -> bool {
-    let added = &model.added;
-    let factory = |preset: &Preset| {
-        classics
+/// Brings the marks of the app's presets in the library in line with the
+/// list, by id: each its kind and whether a draft as the list has it now;
+/// one the list doesn't have (removed, or a draft a release doesn't add,
+/// invariant 34) no longer a draft. A mark kept before marks had ids (16
+/// Dec 2026) gets its id first: the one data that holds no id, matched
+/// once by the name it was added under. Whether any changed.
+fn follow(model: &mut Model, classics: &[(String, Preset)]) -> bool {
+    let wanted = |preset: &Preset| -> Option<Factory> {
+        let mark = preset.factory.as_ref()?;
+        let id = if mark.id.is_empty() {
+            classics
+                .iter()
+                .find(|(id, classic)| classic.name == preset.name && model.added.contains(id))
+                .map_or_else(String::new, |(id, _)| id.clone())
+        } else {
+            mark.id.clone()
+        };
+        let listed = classics
             .iter()
-            .find(|(id, classic)| classic.name == preset.name && added.contains(id))
-            .and_then(|(_, classic)| classic.factory)
+            .find(|(classic, _)| *classic == id)
+            .and_then(|(_, classic)| classic.factory.as_ref());
+        Some(listed.map_or_else(
+            || Factory {
+                id: id.clone(),
+                draft: false,
+                ..mark.clone()
+            },
+            |listed| Factory {
+                id: id.clone(),
+                ..listed.clone()
+            },
+        ))
     };
-    let lost: Vec<usize> = model
+    let changes: Vec<(usize, Factory)> = model
         .presets
         .iter()
         .enumerate()
-        .filter(|(_, preset)| preset.factory.is_none() && factory(preset).is_some())
-        .map(|(index, _)| index)
-        .collect();
-    if lost.is_empty() {
-        return false;
-    }
-    let marks: Vec<_> = lost
-        .iter()
-        .map(|&index| factory(&model.presets[index]))
-        .collect();
-    for (index, mark) in lost.into_iter().zip(marks) {
-        model.presets_mut()[index].factory = mark;
-    }
-    true
-}
-
-/// Takes the Draft mark off presets that no draft in `classics` is named
-/// as: whether any was.
-fn unmark_drafts(model: &mut Model, classics: &[(String, Preset)]) -> bool {
-    let still = |name: &str| {
-        classics.iter().any(|(_, classic)| {
-            classic.name == name && classic.factory.is_some_and(|factory| factory.draft)
+        .filter_map(|(index, preset)| {
+            let mark = wanted(preset)?;
+            (preset.factory.as_ref() != Some(&mark)).then_some((index, mark))
         })
-    };
-    let stale = |preset: &Preset| {
-        preset.factory.is_some_and(|factory| factory.draft) && !still(&preset.name)
-    };
-    if !model.presets.iter().any(stale) {
-        return false;
+        .collect();
+    let any = !changes.is_empty();
+    for (index, mark) in changes {
+        model.presets_mut()[index].factory = Some(mark);
     }
-    for preset in model.presets_mut() {
-        if stale(preset)
-            && let Some(factory) = &mut preset.factory
-        {
-            factory.draft = false;
-        }
-    }
-    true
+    any
 }
 
 #[cfg(test)]
@@ -156,9 +148,9 @@ mod tests {
 
     #[test]
     fn every_one_comes_marked_as_the_app_s_its_kind_and_whether_a_draft() {
-        use crate::settings::{Factory, Kind};
+        use crate::settings::Kind;
         for (id, classic) in schema::classics(CLASSICS, true) {
-            let Some(Factory { kind, draft }) = classic.factory else {
+            let Some(Factory { kind, draft, .. }) = classic.factory else {
                 panic!("{id}: not marked as the app's");
             };
             let song = !classic.setup.song.tracks.is_empty();

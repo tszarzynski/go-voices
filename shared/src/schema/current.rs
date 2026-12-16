@@ -39,7 +39,7 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
             .map(|preset| v2::Preset {
                 id: preset.id,
                 name: preset.name.clone(),
-                factory: preset.factory.map(factory_to_v2),
+                factory: preset.factory.clone().map(factory_to_v2),
                 setup: setup_to_v2(&preset.setup),
             })
             .collect(),
@@ -542,19 +542,20 @@ fn song_from_v2(song: v2::Song) -> Song {
 }
 
 /// A preset that came with the app, as format 2 keeps it.
-const fn factory_to_v2(factory: Factory) -> v2::Factory {
+fn factory_to_v2(factory: Factory) -> v2::Factory {
     v2::Factory {
         kind: match factory.kind {
             Kind::Sound => v2::Kind::Sound,
             Kind::Backing => v2::Kind::Backing,
         },
+        id: factory.id,
         draft: factory.draft,
     }
 }
 
 /// A preset that came with the app, as format 2 kept it; a demo song,
 /// which the app no longer has, is the person's own (16 Dec 2026).
-pub(super) const fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
+pub(super) fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
     let kind = match factory.kind {
         v2::Kind::Sound => Kind::Sound,
         v2::Kind::Backing => Kind::Backing,
@@ -562,6 +563,7 @@ pub(super) const fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
     };
     Some(Factory {
         kind,
+        id: factory.id,
         draft: factory.draft,
     })
 }

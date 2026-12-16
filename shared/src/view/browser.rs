@@ -42,7 +42,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
             PresetView {
                 id: preset.id,
                 // Said in every list but Drafts, where all are.
-                draft: !in_drafts && preset.factory.is_some_and(|factory| factory.draft),
+                draft: !in_drafts && preset.factory.as_ref().is_some_and(|factory| factory.draft),
                 heading: if headed && first {
                     group_label(preset.group()).into()
                 } else {

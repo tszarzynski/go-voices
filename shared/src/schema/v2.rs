@@ -90,11 +90,15 @@ pub struct Preset {
 }
 
 /// A preset that came with the app (D-69).
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Factory {
     /// What it is.
     pub kind: Kind,
+    /// Its id in the app's list, which settings record it added by
+    /// (`stab-good-life`); none in a mark kept before ids were.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub id: String,
     /// Not published yet: only a build from source has drafts (invariant
     /// 34, D-67). Left out when published.
     #[serde(skip_serializing_if = "core::ops::Not::not")]

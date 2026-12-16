@@ -338,12 +338,15 @@ pub(crate) fn setup(model: &Model) -> Setup {
     }
 }
 
-/// A preset that came with the app (D-69): attributes of its own, no
-/// link to the app's list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A preset that came with the app (D-69): what it is, and which of the
+/// app's it is, by id, never by name.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Factory {
     /// What it is.
     pub kind: Kind,
+    /// Its id in the app's list (`stab-good-life`); empty in a mark kept
+    /// before ids were (16 Dec 2026), never one released.
+    pub id: String,
     /// Not published yet (D-67): only a build from source has drafts.
     pub draft: bool,
 }
@@ -362,7 +365,7 @@ impl Preset {
     #[must_use]
     pub const fn group(&self) -> crate::app::PresetGroup {
         use crate::app::PresetGroup;
-        match self.factory {
+        match &self.factory {
             None => PresetGroup::Yours,
             Some(Factory { kind, .. }) => match kind {
                 Kind::Sound => PresetGroup::Sounds,
@@ -390,7 +393,9 @@ impl Preset {
     #[must_use]
     pub fn in_group(&self, group: crate::app::PresetGroup) -> bool {
         match group {
-            crate::app::PresetGroup::Drafts => self.factory.is_some_and(|factory| factory.draft),
+            crate::app::PresetGroup::Drafts => {
+                self.factory.as_ref().is_some_and(|factory| factory.draft)
+            }
             group => self.group() == group,
         }
     }

@@ -353,7 +353,7 @@ fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
         .iter()
         .map(|preset| (preset["name"].as_str().unwrap(), &preset["factory"]))
         .collect();
-    let sound = serde_json::json!({"kind": "sound"});
+    let sound = serde_json::json!({"kind": "sound", "id": "hoover"});
     assert_eq!(
         factory[..3],
         [

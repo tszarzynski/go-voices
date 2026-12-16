@@ -590,6 +590,7 @@ fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
         .find(|p| p.name == "Good Life Stab")
         .unwrap();
     stab.name = "Old Stab".into();
+    stab.factory.as_mut().unwrap().id = "since-removed".into();
     let shell = Shell::with_settings(Some(kept));
     let saved = shell.saved.unwrap();
     let draft = |name: &str| {
@@ -599,6 +600,7 @@ fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
             .find(|p| p.name == name)
             .unwrap()
             .factory
+            .as_ref()
             .unwrap()
             .draft
     };
@@ -629,28 +631,74 @@ fn a_demo_song_kept_from_before_is_the_person_s_own() {
     assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&name));
 }
 
-#[test]
-fn the_app_s_presets_saved_without_their_mark_get_it_back_by_name() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SavePreset { name: "Gig".into() });
-    // Saved by a build that doesn't know the mark (main's before presets
-    // merges): every preset unmarked.
+/// Settings JSON with `change` made to each preset's mark, reloaded.
+fn with_marks(shell: Shell, change: impl Fn(&mut serde_json::Value)) -> Shell {
     let json = shell.saved.unwrap().to_json();
     let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
     for preset in value["presets"].as_array_mut().unwrap() {
-        preset.as_object_mut().unwrap().remove("factory");
+        change(preset);
     }
-    let mut shell = Shell::with_json(Some(value.to_string()));
+    Shell::with_json(Some(value.to_string()))
+}
+
+#[test]
+fn the_app_s_presets_carry_their_id_and_keep_their_place_renamed() {
+    let shell = Shell::first_launch();
+    let saved = shell.saved.as_ref().unwrap();
+    assert!(
+        saved
+            .presets
+            .iter()
+            .all(|p| p.factory.as_ref().is_some_and(|f| !f.id.is_empty())),
+        "each of the app's marked with its id"
+    );
+    // Renamed by the person: still the app's, still a draft.
+    let mut shell = with_marks(shell, |preset| {
+        if preset["name"] == "Good Life Stab" {
+            preset["name"] = "My Stab".into();
+        }
+    });
+    assert!(listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"My Stab".into()));
+    assert!(!listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&"My Stab".into()));
+}
+
+#[test]
+fn a_mark_kept_without_its_id_gets_it_once() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    // Kept before marks had ids.
+    let mut shell = with_marks(shell, |preset| {
+        if let Some(factory) = preset.get_mut("factory") {
+            factory.as_object_mut().unwrap().remove("id");
+        }
+    });
     assert_eq!(
         listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        ["Gig"],
-        "only the person's own"
-    );
-    assert!(
-        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Hoover".into()),
-        "the app's marked again"
+        ["Gig"]
     );
     assert!(
         listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"Good Life Stab".into())
+    );
+    let saved = shell.saved.unwrap();
+    let stab = saved
+        .presets
+        .iter()
+        .find(|p| p.name == "Good Life Stab")
+        .unwrap();
+    assert_eq!(stab.factory.as_ref().unwrap().id, "good-life-stab");
+}
+
+#[test]
+fn a_preset_without_a_mark_stays_the_person_s_whatever_its_name() {
+    let shell = Shell::first_launch();
+    // Unmarked, by one of the app's names: the person's own.
+    let mut shell = with_marks(shell, |preset| {
+        if preset["name"] == "Hoover" {
+            preset.as_object_mut().unwrap().remove("factory");
+        }
+    });
+    assert_eq!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)),
+        ["Hoover"]
     );
 }

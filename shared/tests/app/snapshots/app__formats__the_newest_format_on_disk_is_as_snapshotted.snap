@@ -972,6 +972,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "big-fun-brutal-chord",
         "kind": "sound"
       },
       "id": 2,
@@ -2069,6 +2070,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "moon-safari-split",
         "kind": "sound"
       },
       "id": 3,
@@ -3265,6 +3267,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "good-life-stab",
         "kind": "sound"
       },
       "id": 4,
@@ -4583,6 +4586,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "bossa-split",
         "kind": "sound"
       },
       "id": 5,
@@ -5540,6 +5544,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "lo-fi-keys",
         "kind": "sound"
       },
       "id": 6,
@@ -6605,6 +6610,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "beat-and-bass",
         "kind": "sound"
       },
       "id": 7,
@@ -9070,6 +9076,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "80s-ballad-ep",
         "kind": "sound"
       },
       "id": 8,
@@ -9906,6 +9913,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "choir-and-strings",
         "kind": "sound"
       },
       "id": 9,
@@ -10845,6 +10853,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "kalimba-drops",
         "kind": "sound"
       },
       "id": 10,
@@ -11829,6 +11838,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "talking-lead",
         "kind": "sound"
       },
       "id": 11,
@@ -12781,6 +12791,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "wobble-bass-red-pad",
         "kind": "sound"
       },
       "id": 12,
@@ -13485,6 +13496,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "supersaw-lead-red-pad",
         "kind": "sound"
       },
       "id": 13,
@@ -14288,6 +14300,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "organ-trio",
         "kind": "sound"
       },
       "id": 14,
@@ -15362,6 +15375,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "clav-and-slap",
         "kind": "sound"
       },
       "id": 15,
@@ -16251,6 +16265,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "gated-saw-pad",
         "kind": "sound"
       },
       "id": 16,
@@ -17293,6 +17308,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "dub-split",
         "kind": "sound"
       },
       "id": 17,
@@ -18286,6 +18302,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "flash-light-split",
         "kind": "sound"
       },
       "id": 18,
@@ -19252,6 +19269,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "g-funk-split",
         "kind": "sound"
       },
       "id": 19,
@@ -20087,6 +20105,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "chameleon-bass",
         "kind": "sound"
       },
       "id": 20,
@@ -20877,6 +20896,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "ob-brass",
         "kind": "sound"
       },
       "id": 21,
@@ -21703,6 +21723,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "axel-f-split",
         "kind": "sound"
       },
       "id": 22,
@@ -22538,6 +22559,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "nightcall-split",
         "kind": "sound"
       },
       "id": 23,
@@ -23536,6 +23558,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "da-funk-lead",
         "kind": "sound"
       },
       "id": 24,
@@ -24425,6 +24448,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "dub-techno-chord",
         "kind": "sound"
       },
       "id": 25,
@@ -25517,6 +25541,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "the-bells",
         "kind": "sound"
       },
       "id": 26,
@@ -26307,6 +26332,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "oxygene-strings",
         "kind": "sound"
       },
       "id": 27,
@@ -27399,6 +27425,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "ascent-pad",
         "kind": "sound"
       },
       "id": 28,
@@ -28266,6 +28293,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "theremin-lead",
         "kind": "sound"
       },
       "id": 29,
@@ -28997,6 +29025,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "teardrop-split",
         "kind": "sound"
       },
       "id": 30,
@@ -30698,6 +30727,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "warped-tape-synth",
         "kind": "sound"
       },
       "id": 31,
@@ -31704,6 +31734,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "dubstep-wobble",
         "kind": "sound"
       },
       "id": 32,
@@ -32867,6 +32898,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "dub-techno-groove",
         "kind": "sound"
       },
       "id": 33,
@@ -34525,6 +34557,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "funk-groove",
         "kind": "sound"
       },
       "id": 34,
@@ -36267,6 +36300,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "house-groove",
         "kind": "sound"
       },
       "id": 35,
@@ -38147,6 +38181,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "synthwave-arp",
         "kind": "sound"
       },
       "id": 36,
@@ -39841,6 +39876,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "drum-and-bass-groove",
         "kind": "sound"
       },
       "id": 37,
@@ -40991,6 +41027,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "trip-hop-groove",
         "kind": "sound"
       },
       "id": 38,
@@ -43144,6 +43181,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "phaser-chop-groove",
         "kind": "sound"
       },
       "id": 39,
@@ -44869,6 +44907,7 @@ expression: pretty
     {
       "factory": {
         "draft": true,
+        "id": "hide-groove",
         "kind": "sound"
       },
       "id": 40,

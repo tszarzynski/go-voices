@@ -125,7 +125,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
   (D-67): only marked published, at the user's word, does it ship. Kept
   off releases until the user says. The review of 16 Dec answered:
-  each finding fixed, but the 1.2.0 upgrade by name alone (D-69).
+  each finding fixed, but the 1.2.0 upgrade by name alone (D-69). Next: a
+  deep review for anything else matched by name (16 Dec); then the renames
+  (parked), each preset's source kept in a note, and a docs tutorial.
 
 ## The Looper (behind its switch)
 
