@@ -229,14 +229,72 @@ fn layer_change(shell: &mut Shell, dice: &mut Dice) {
         .filter(|&control| section_in(control).is_some())
         .collect();
     let control = dice.pick(&controls);
-    match dice.below(4) {
+    let layer = |dice: &mut Dice| u8::try_from(dice.below(4)).unwrap();
+    let byte = |dice: &mut Dice, span: usize| u8::try_from(dice.below(span)).unwrap();
+    match dice.below(20) {
         0 => shell.send(Event::ResetLayerControl(control)),
-        1 => shell.send(Event::ResetLayer(u8::try_from(dice.below(4)).unwrap())),
+        1 => shell.send(Event::ResetLayer(layer(dice))),
+        // Each of the Layers tab's own ways of writing, as well as a knob.
+        8 => shell.send(Event::ResetLayerKeys),
+        9 => shell.send(Event::ToggleFollowsModulation(layer(dice))),
+        10 => shell.send(Event::ToggleLayer(layer(dice))),
+        11 => {
+            let low = byte(dice, 128);
+            let high = low + byte(dice, usize::from(128 - low));
+            shell.send(Event::SetLayerKeys { low, high });
+        }
+        12 => {
+            let low = 1 + byte(dice, 127);
+            let high = low + byte(dice, usize::from(128 - low));
+            shell.send(Event::SetLayerVelocities { low, high });
+        }
+        13 => {
+            let sections: Vec<Section> = Section::iter().collect();
+            shell.send(Event::ResetSection(dice.pick(&sections)));
+        }
+        14 => {
+            shell.send(Event::CopyLayer(layer(dice)));
+            shell.send(Event::PasteLayer(layer(dice)));
+        }
+        15 => shell.send(Event::EditAllLayers(dice.below(2) == 0)),
+        16 => shell.send(Event::StepWave(dice.below(2) == 0)),
+        17 => shell.send(Event::ResetLayers),
+        18 => route_change(shell, dice),
         _ => {
             let (low, high) = control.range();
             let span = usize::try_from(high - low).unwrap() + 1;
             let value = low + i16::try_from(dice.below(span)).unwrap();
             shell.send(Event::SetLayerControl { control, value });
+        }
+    }
+}
+
+/// A change to one of the sound's own modulation routes (not the red
+/// pad's): one added or removed, a part of it set or put back.
+fn route_change(shell: &mut Shell, dice: &mut Dice) {
+    let route = u8::try_from(dice.below(4)).unwrap();
+    let n = u8::try_from(dice.below(4)).unwrap();
+    let part = match dice.below(4) {
+        0 => RoutePart::Source,
+        1 => RoutePart::Target(n),
+        2 => RoutePart::Amount(n),
+        _ => RoutePart::Switch {
+            target: n,
+            layer: u8::try_from(dice.below(4)).unwrap(),
+        },
+    };
+    match dice.below(5) {
+        0 => shell.send(Event::AddRoute),
+        1 => shell.send(Event::RemoveRoute(route)),
+        2 => shell.send(Event::ResetRoutePart { route, part }),
+        _ => {
+            let value = match part {
+                RoutePart::Source => dice.pick(&layer::ROUTE_SOURCES.map(i16::from)),
+                RoutePart::Target(_) => i16::try_from(dice.below(30)).unwrap(),
+                RoutePart::Amount(_) => i16::try_from(dice.below(127)).unwrap() - 63,
+                RoutePart::Switch { .. } => i16::try_from(dice.below(3)).unwrap(),
+            };
+            shell.send(Event::SetRoute { route, part, value });
         }
     }
 }
@@ -254,10 +312,16 @@ fn layers_status(shell: &Shell) -> Option<LayersStatus> {
 /// (`undo`: Undo and Redo among them), every sound let through.
 fn run(seed: u64, changes: usize, undo: bool) -> Shell {
     let mut shell = with_a_sound();
+    // What's shown checked against the keyboard every 10th change, not
+    // every step: each check draws the whole view.
+    shell.checks = Checks::Asked;
     let sounds = sounds();
     let mut dice = Dice::new(seed);
     for n in 0..changes {
         change(&mut shell, &mut dice, &sounds, undo);
+        if n % 10 == 9 {
+            shell.assert_shown_is_held();
+        }
         // A drag ending now and then, among them: off the dice, so a seed
         // makes the same changes as before.
         if undo && n % 3 == 2 {
@@ -265,6 +329,7 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
         }
     }
     shell.pass_time();
+    shell.assert_shown_is_held();
     assert_one_form(&shell);
     shell
 }

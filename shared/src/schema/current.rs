@@ -16,6 +16,7 @@ use looper::clip::Note;
 
 use super::v2;
 use crate::{
+    mfx::Slot,
     part::{Control, Edit, Scope, Unit},
     parts,
     settings::{
@@ -190,10 +191,10 @@ fn keyboard_to_v2(edits: &[Edit]) -> Vec<v2::Value> {
         else {
             continue;
         };
-        for (n, param) in (0..).zip(kind.settings) {
+        for param in kind.settings {
             let value = edits
                 .iter()
-                .find(|edit| edit.control == Control::EffectSetting(unit, n))
+                .find(|edit| edit.control == Control::EffectSetting(unit, Slot(param.slot)))
                 .map_or(param.default, |edit| edit.value);
             values.push(v2::Value {
                 setting: v2::Setting::EffectSetting {
@@ -229,10 +230,8 @@ fn changed(values: &[v2::Value], keyboard: &[v2::Value], scope: Scope) -> Vec<Ed
                                 }
                         })
                         .and_then(|value| Unit::kind(value.value))?;
-                    let (n, param) = (0..)
-                        .zip(kind.settings)
-                        .find(|(_, param)| param.slot == slot)?;
-                    (Control::EffectSetting(unit, n), param.default)
+                    let param = kind.setting(Slot(slot))?;
+                    (Control::EffectSetting(unit, Slot(slot)), param.default)
                 }
                 setting => {
                     let control = control(setting)?;

@@ -1,7 +1,8 @@
 import App
 import SwiftUI
 
-/// The search field. ⌘F focuses it; Escape clears it.
+/// The search field. Edit ▸ Search Sounds (⌘F) focuses it; Escape clears
+/// it.
 struct SearchField: View {
     let view: ViewModel
     var focused: FocusState<Bool>.Binding
@@ -15,12 +16,6 @@ struct SearchField: View {
         ) {
             // How many are listed: the header's count, now the list has none.
             Text(view.count).goKeys(.readout, color: GoKeys.dim).lineLimit(1).fixedSize()
-        }
-        .background {
-            // ⌘F, without a visible button.
-            Button(Wording.Item.search) { focused.wrappedValue = true }
-                .keyboardShortcut("f", modifiers: .command)
-                .hiddenShortcut()
         }
     }
 }

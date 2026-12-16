@@ -100,6 +100,6 @@ GO:Plus lists **Clavi Bass** (121·3) and **Hammer** (121·4) at program 40; on 
 - Effect 2's controls by ear (Effect 1's and Effect 3's were heard).
 - Writing the tempo, and whether the keyboard follows incoming MIDI clock.
 - A bend range of "the sound's own" by ear.
-- Six of the 47 effect types the app writes aren't used by any factory sound, so their layouts rest on Roland's guide and on ear alone. The other 41 were also checked against a factory sound read from the keyboard.
+- Of the 56 effect types the app writes, 41 were checked against a factory sound read from the keyboard. The other 15 rest on Roland's guide: six are used by no factory sound, and the nine added since 1.2.0 haven't been compared with one. All 15 were checked by ear.
 
 Found something different on your keyboard? [Open an issue](https://github.com/tszarzynski/go-voices/issues) with your model and firmware version.

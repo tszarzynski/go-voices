@@ -122,10 +122,8 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
         bytes.extend(go_keys::effect_channel(unit, None));
         return bytes;
     };
-    let parameters = kind.parameters(|n| {
-        let n = u8::try_from(n).unwrap_or_default();
-        model.value(Control::EffectSetting(unit, n))
-    });
+    let parameters =
+        kind.parameters(|param| model.value(Control::EffectSetting(unit, Slot(param.slot))));
     let sends = go_keys::Sends {
         chorus: model.value(Control::EffectChorus(unit)),
         reverb: model.value(Control::EffectReverb(unit)),

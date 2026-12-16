@@ -1,0 +1,427 @@
+# Roland's JUNO-DS MIDI Implementation (JUNO-DS_MIDI_Imple_eng02_W.pdf):
+# each block's offsets and names, made by tools/roland-tables.py. Never edit.
+[Patch Common]
+00 00 Patch Name 1
+00 01 Patch Name 2
+00 02 Patch Name 3
+00 03 Patch Name 4
+00 04 Patch Name 5
+00 05 Patch Name 6
+00 06 Patch Name 7
+00 07 Patch Name 8
+00 08 Patch Name 9
+00 09 Patch Name 10
+00 0A Patch Name 11
+00 0B Patch Name 12
+00 0C Patch Category
+00 0D (reserve) <*>
+00 0E Patch Level
+00 0F Patch Pan
+00 10 Patch Priority
+00 11 Patch Coarse Tune
+00 12 Patch Fine Tune
+00 13 Octave Shift
+00 14 Stretch Tune Depth
+00 15 Analog Feel
+00 16 Mono/Poly
+00 17 Legato Switch
+00 18 Legato Retrigger
+00 19 Portamento Switch
+00 1A Portamento Mode
+00 1B Portamento Type
+00 1C Portamento Start
+00 1D Portamento Time
+00 1E (reserve) <*>
+00 1F (reserve) <*>
+00 21 (reserve) <*>
+00 22 Cutoff Offset
+00 23 Resonance Offset
+00 24 Attack Time Offset
+00 25 Release Time Offset
+00 26 Velocity Sens Offset
+00 27 Patch Output Assign
+00 28 TMT Control Switch
+00 29 Pitch Bend Range Up
+00 2A Pitch Bend Range Down
+00 2B Matrix Control 1 Source
+00 2C Matrix Control 1 Destination 1
+00 2D Matrix Control 1 Sens 1
+00 2E Matrix Control 1 Destination 2
+00 2F Matrix Control 1 Sens 2
+00 30 Matrix Control 1 Destination 3
+00 31 Matrix Control 1 Sens 3
+00 32 Matrix Control 1 Destination 4
+00 33 Matrix Control 1 Sens 4
+00 34 Matrix Control 2 Source
+00 35 Matrix Control 2 Destination 1
+00 36 Matrix Control 2 Sens 1
+00 37 Matrix Control 2 Destination 2
+00 38 Matrix Control 2 Sens 2
+00 39 Matrix Control 2 Destination 3
+00 3A Matrix Control 2 Sens 3
+00 3B Matrix Control 2 Destination 4
+00 3C Matrix Control 2 Sens 4
+00 3D Matrix Control 3 Source
+00 3E Matrix Control 3 Destination 1
+00 3F Matrix Control 3 Sens 1
+00 40 Matrix Control 3 Destination 2
+00 41 Matrix Control 3 Sens 2
+00 42 Matrix Control 3 Destination 3
+00 43 Matrix Control 3 Sens 3
+00 44 Matrix Control 3 Destination 4
+00 45 Matrix Control 3 Sens 4
+00 46 Matrix Control 4 Source
+00 47 Matrix Control 4 Destination 1
+00 48 Matrix Control 4 Sens 1
+00 49 Matrix Control 4 Destination 2
+00 4A Matrix Control 4 Sens 2
+00 4B Matrix Control 4 Destination 3
+00 4C Matrix Control 4 Sens 3
+00 4D Matrix Control 4 Destination 4
+00 4E Matrix Control 4 Sens 4
+00 4F Part Modulation Switch
+[Patch TMT (Tone Mix Table)]
+00 00 Structure Type 1 & 2
+00 01 Booster 1 & 2
+00 02 Structure Type 3 & 4
+00 03 Booster 3 & 4
+00 04 TMT Velocity Control
+00 05 TMT1 Tone Switch
+00 06 TMT1 Keyboard Range Lower
+00 07 TMT1 Keyboard Range Upper
+00 08 TMT1 Keyboard Fade Width Lower
+00 09 TMT1 Keyboard Fade Width Upper
+00 0A TMT1 Velocity Range Lower
+00 0B TMT1 Velocity Range Upper
+00 0C TMT1 Velocity Fade Width Lower
+00 0D TMT1 Velocity Fade Width Upper
+00 0E TMT2 Tone Switch
+00 0F TMT2 Keyboard Range Lower
+00 10 TMT2 Keyboard Range Upper
+00 11 TMT2 Keyboard Fade Width Lower
+00 12 TMT2 Keyboard Fade Width Upper
+00 13 TMT2 Velocity Range Lower
+00 14 TMT2 Velocity Range Upper
+00 15 TMT2 Velocity Fade Width Lower
+00 16 TMT2 Velocity Fade Width Upper
+00 17 TMT3 Tone Switch
+00 18 TMT3 Keyboard Range Lower
+00 19 TMT3 Keyboard Range Upper
+00 1A TMT3 Keyboard Fade Width Lower
+00 1B TMT3 Keyboard Fade Width Upper
+00 1C TMT3 Velocity Range Lower
+00 1D TMT3 Velocity Range Upper
+00 1E TMT3 Velocity Fade Width Lower
+00 1F TMT3 Velocity Fade Width Upper
+00 20 TMT4 Tone Switch
+00 21 TMT4 Keyboard Range Lower
+00 22 TMT4 Keyboard Range Upper
+00 23 TMT4 Keyboard Fade Width Lower
+00 24 TMT4 Keyboard Fade Width Upper
+00 25 TMT4 Velocity Range Lower
+00 26 TMT4 Velocity Range Upper
+00 27 TMT4 Velocity Fade Width Lower
+00 28 TMT4 Velocity Fade Width Upper
+[Patch Tone]
+00 00 Tone Level
+00 01 Tone Coarse Tune
+00 02 Tone Fine Tune
+00 03 Tone Random Pitch Depth
+00 04 Tone Pan
+00 05 Tone Pan Keyfollow
+00 06 Tone Random Pan Depth
+00 07 Tone Alternate Pan Depth
+00 08 Tone Env Mode
+00 09 Tone Delay Mode
+00 0A Tone Delay Time
+00 0C Tone Dry Send Level
+00 0D Tone Chorus Send Level (MFX)
+00 0E Tone Reverb Send Level (MFX)
+00 0F Tone Chorus Send Level (non MFX)
+00 10 Tone Reverb Send Level (non MFX)
+00 11 Tone Output Assign
+00 12 Tone Receive Bender
+00 13 Tone Receive Expression
+00 14 Tone Receive Hold-1
+00 15 Tone Receive Pan Mode
+00 16 Tone Redamper Switch
+00 17 Tone Control 1 Switch 1
+00 18 Tone Control 1 Switch 2
+00 19 Tone Control 1 Switch 3
+00 1A Tone Control 1 Switch 4
+00 1B Tone Control 2 Switch 1
+00 1C Tone Control 2 Switch 2
+00 1D Tone Control 2 Switch 3
+00 1E Tone Control 2 Switch 4
+00 1F Tone Control 3 Switch 1
+00 20 Tone Control 3 Switch 2
+00 21 Tone Control 3 Switch 3
+00 22 Tone Control 3 Switch 4
+00 23 Tone Control 4 Switch 1
+00 24 Tone Control 4 Switch 2
+00 25 Tone Control 4 Switch 3
+00 26 Tone Control 4 Switch 4
+00 27 Wave Group Type
+00 28 Wave Group ID
+00 2C Wave Number L (Mono)
+00 30 Wave Number R
+00 34 Wave Gain
+00 35 Wave FXM Switch
+00 36 Wave FXM Color
+00 37 Wave FXM Depth
+00 38 Wave Tempo Sync
+00 39 Wave Pitch Keyfollow
+00 3A Pitch Env Depth
+00 3B Pitch Env Velocity Sens
+00 3C Pitch Env Time 1 Velocity Sens
+00 3D Pitch Env Time 4 Velocity Sens
+00 3E Pitch Env Time Keyfollow
+00 3F Pitch Env Time 1
+00 40 Pitch Env Time 2
+00 41 Pitch Env Time 3
+00 42 Pitch Env Time 4
+00 43 Pitch Env Level 0
+00 44 Pitch Env Level 1
+00 45 Pitch Env Level 2
+00 46 Pitch Env Level 3
+00 47 Pitch Env Level 4
+00 48 TVF Filter Type
+00 49 TVF Cutoff Frequency
+00 4A TVF Cutoff Keyfollow
+00 4B TVF Cutoff Velocity Curve
+00 4C TVF Cutoff Velocity Sens
+00 4D TVF Resonance
+00 4E TVF Resonance Velocity Sens
+00 4F TVF Env Depth
+00 50 TVF Env Velocity Curve
+00 51 TVF Env Velocity Sens
+00 52 TVF Env Time 1 Velocity Sens
+00 53 TVF Env Time 4 Velocity Sens
+00 54 TVF Env Time Keyfollow
+00 55 TVF Env Time 1
+00 56 TVF Env Time 2
+00 57 TVF Env Time 3
+00 58 TVF Env Time 4
+00 59 TVF Env Level 0
+00 5A TVF Env Level 1
+00 5B TVF Env Level 2
+00 5C TVF Env Level 3
+00 5D TVF Env Level 4
+00 5E Bias Level
+00 5F Bias Position
+00 60 Bias Direction
+00 61 TVA Level Velocity Curve
+00 62 TVA Level Velocity Sens
+00 63 TVA Env Time 1 Velocity Sens
+00 64 TVA Env Time 4 Velocity Sens
+00 65 TVA Env Time Keyfollow
+00 66 TVA Env Time 1
+00 67 TVA Env Time 2
+00 68 TVA Env Time 3
+00 69 TVA Env Time 4
+00 6A TVA Env Level 1
+00 6B TVA Env Level 2
+00 6C TVA Env Level 3
+00 6D LFO1 Waveform
+00 6E LFO1 Rate
+00 70 LFO1 Offset
+00 71 LFO1 Rate Detune
+00 72 LFO1 Delay Time
+00 73 LFO1 Delay Time Keyfollow
+00 74 LFO1 Fade Mode
+00 75 LFO1 Fade Time
+00 76 LFO1 Key Trigger
+00 77 LFO1 Pitch Depth
+00 78 LFO1 TVF Depth
+00 79 LFO1 TVA Depth
+00 7A LFO1 Pan Depth
+00 7B LFO2 Waveform
+00 7C LFO2 Rate
+00 7E LFO2 Offset
+00 7F LFO2 Rate Detune
+01 00 LFO2 Delay Time
+01 01 LFO2 Delay Time Keyfollow
+01 02 LFO2 Fade Mode
+01 03 LFO2 Fade Time
+01 04 LFO2 Key Trigger
+01 05 LFO2 Pitch Depth
+01 06 LFO2 TVF Depth
+01 07 LFO2 TVA Depth
+01 08 LFO2 Pan Depth
+01 09 LFO Step Type
+01 0A LFO Step1
+01 0B LFO Step2
+01 0C LFO Step3
+01 0D LFO Step4
+01 0E LFO Step5
+01 0F LFO Step6
+01 10 LFO Step7
+01 11 LFO Step8
+01 12 LFO Step9
+01 13 LFO Step10
+01 14 LFO Step11
+01 15 LFO Step12
+01 16 LFO Step13
+01 17 LFO Step14
+01 18 LFO Step15
+01 19 LFO Step16
+[Drum Tone]
+00 00 Tone Name 1
+00 01 Tone Name 2
+00 02 Tone Name 3
+00 03 Tone Name 4
+00 04 Tone Name 5
+00 05 Tone Name 6
+00 06 Tone Name 7
+00 07 Tone Name 8
+00 08 Tone Name 9
+00 09 Tone Name 10
+00 0A Tone Name 11
+00 0B Tone Name 12
+00 0C Assign Type
+00 0D Mute Group
+00 0E Tone Level
+00 0F Tone Coarse Tune
+00 10 Tone Fine Tune
+00 11 Tone Random Pitch Depth
+00 12 Tone Pan
+00 13 Tone Random Pan Depth
+00 14 Tone Alternate Pan Depth
+00 15 Tone Env Mode
+00 16 Tone Dry Send Level
+00 17 Tone Chorus Send Level
+00 18 Tone Reverb Send Level
+00 19 Tone Chorus Send Level (non MFX)
+00 1A Tone Reverb Send Level (non MFX)
+00 1B Tone Output Assign
+00 1C Tone Pitch Bend Range
+00 1D Tone Receive Expression
+00 1E Tone Receive Hold-1
+00 1F Tone Receive Pan Mode
+00 20 WMT Velocity Control
+00 21 WMT1 Wave Switch
+00 22 (reserve) <*>
+00 23 (reserve) <*>
+00 27 WMT1 Wave Number L (Mono)
+00 2B WMT1 Wave Number R
+00 2F WMT1 Wave Gain
+00 30 WMT1 Wave FXM Switch
+00 31 WMT1 Wave FXM Color
+00 32 WMT1 Wave FXM Depth
+00 33 WMT1 Wave Tempo Sync
+00 34 WMT1 Wave Coarse Tune
+00 35 WMT1 Wave Fine Tune
+00 36 WMT1 Wave Pan
+00 37 WMT1 Wave Random Pan Switch
+00 38 WMT1 Wave Alternate Pan Switch
+00 39 WMT1 Wave Level
+00 3A WMT1 Velocity Range Lower
+00 3B WMT1 Velocity Range Upper
+00 3C WMT1 Velocity Fade Width Lower
+00 3D WMT1 Velocity Fade Width Upper
+00 3E WMT2 Wave Switch
+00 3F (reserve) <*>
+00 40 (reserve) <*>
+00 44 WMT2 Wave Number L (Mono)
+00 48 WMT2 Wave Number R
+00 4C WMT2 Wave Gain
+00 4D WMT2 Wave FXM Switch
+00 4E WMT2 Wave FXM Color
+00 4F WMT2 Wave FXM Depth
+00 50 WMT2 Wave Tempo Sync
+00 51 WMT2 Wave Coarse Tune
+00 52 WMT2 Wave Fine Tune
+00 53 WMT2 Wave Pan
+00 54 WMT2 Wave Random Pan Switch
+00 55 WMT2 Wave Alternate Pan Switch
+00 56 WMT2 Wave Level
+00 57 WMT2 Velocity Range Lower
+00 58 WMT2 Velocity Range Upper
+00 59 WMT2 Velocity Fade Width Lower
+00 5A WMT2 Velocity Fade Width Upper
+00 5B WMT3 Wave Switch
+00 5C (reserve) <*>
+00 5D (reserve) <*>
+00 61 WMT3 Wave Number L (Mono)
+00 65 WMT3 Wave Number R
+00 69 WMT3 Wave Gain
+00 6A WMT3 Wave FXM Switch
+00 6B WMT3 Wave FXM Color
+00 6C WMT3 Wave FXM Depth
+00 6D WMT3 Wave Tempo Sync
+00 6E WMT3 Wave Coarse Tune
+00 6F WMT3 Wave Fine Tune
+00 70 WMT3 Wave Pan
+00 71 WMT3 Wave Random Pan Switch
+00 72 WMT3 Wave Alternate Pan Switch
+00 73 WMT3 Wave Level
+00 74 WMT3 Velocity Range Lower
+00 75 WMT3 Velocity Range Upper
+00 76 WMT3 Velocity Fade Width Lower
+00 77 WMT3 Velocity Fade Width Upper
+00 78 WMT4 Wave Switch
+00 79 (reserve) <*>
+00 7A (reserve) <*>
+00 7E WMT4 Wave Number L (Mono)
+01 02 WMT4 Wave Number R
+01 06 WMT4 Wave Gain
+01 07 WMT4 Wave FXM Switch
+01 08 WMT4 Wave FXM Color
+01 09 WMT4 Wave FXM Depth
+01 0A WMT4 Wave Tempo Sync
+01 0B WMT4 Wave Coarse Tune
+01 0C WMT4 Wave Fine Tune
+01 0D WMT4 Wave Pan
+01 0E WMT4 Wave Random Pan Switch
+01 0F WMT4 Wave Alternate Pan Switch
+01 10 WMT4 Wave Level
+01 11 WMT4 Velocity Range Lower
+01 12 WMT4 Velocity Range Upper
+01 13 WMT4 Velocity Fade Width Lower
+01 14 WMT4 Velocity Fade Width Upper
+01 15 Pitch Env Depth
+01 16 Pitch Env Velocity Sens
+01 17 Pitch Env Time 1 Velocity Sens
+01 18 Pitch Env Time 4 Velocity Sens
+01 19 Pitch Env Time 1
+01 1A Pitch Env Time 2
+01 1B Pitch Env Time 3
+01 1C Pitch Env Time 4
+01 1D Pitch Env Level 0
+01 1E Pitch Env Level 1
+01 1F Pitch Env Level 2
+01 20 Pitch Env Level 3
+01 21 Pitch Env Level 4
+01 22 TVF Filter Type
+01 23 TVF Cutoff Frequency
+01 24 TVF Cutoff Velocity Curve
+01 25 TVF Cutoff Velocity Sens
+01 26 TVF Resonance
+01 27 TVF Resonance Velocity Sens
+01 28 TVF Env Depth
+01 29 TVF Env Velocity Curve Type
+01 2A TVF Env Velocity Sens
+01 2B TVF Env Time 1 Velocity Sens
+01 2C TVF Env Time 4 Velocity Sens
+01 2D TVF Env Time 1
+01 2E TVF Env Time 2
+01 2F TVF Env Time 3
+01 30 TVF Env Time 4
+01 31 TVF Env Level 0
+01 32 TVF Env Level 1
+01 33 TVF Env Level 2
+01 34 TVF Env Level 3
+01 35 TVF Env Level 4
+01 36 TVA Level Velocity Curve
+01 37 TVA Level Velocity Sens
+01 38 TVA Env Time 1 Velocity Sens
+01 39 TVA Env Time 4 Velocity Sens
+01 3A TVA Env Time 1
+01 3B TVA Env Time 2
+01 3C TVA Env Time 3
+01 3D TVA Env Time 4
+01 3E TVA Env Level 1
+01 3F TVA Env Level 2
+01 40 TVA Env Level 3
+01 41 One Shot Mode
+01 42 Relative Level

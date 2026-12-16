@@ -11,7 +11,9 @@ import SwiftUI
 /// lane's line count on by themselves from the bar's `ClockView`, in a
 /// timeline of their own, so nothing else redraws as the music plays.
 struct LooperWindow: View {
-    let view: ViewModel
+    let looper: LooperView
+    /// The parts' sounds, for each track's name.
+    let zones: [ZoneView]
     let send: (Event) -> Void
 
     static let id = "looper"
@@ -29,7 +31,6 @@ struct LooperWindow: View {
     @State private var draft = ""
     @FocusState private var focused: Bool
 
-    private var looper: LooperView { view.looper }
     private var scenes: Int { looper.tracks.first?.clips.count ?? 0 }
     /// The part the keys act on.
     private var target: UInt8? { selection }
@@ -53,7 +54,7 @@ struct LooperWindow: View {
                     TrackLane(
                         part: part,
                         track: track,
-                        zone: view.layout.zones.first { $0.part == part },
+                        zone: zones.first { $0.part == part },
                         lengths: looper.lengths,
                         selected: selection == part,
                         cursor: target == part ? cursor : nil,

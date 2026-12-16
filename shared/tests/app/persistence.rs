@@ -283,6 +283,42 @@ fn an_older_saved_change_of_part_of_a_value_is_made_whole_once_read() {
 }
 
 #[test]
+fn an_older_saved_change_of_part_of_a_value_waits_and_the_others_are_written() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::Level,
+        value: 50,
+    });
+    let level: Vec<_> = shell.saved.clone().unwrap().setup.parts[0].layers.clone();
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 292,
+    });
+    // The level whole, and only the changed byte of the wave number.
+    let mut saved = shell.saved.clone().unwrap();
+    saved.setup.parts[0]
+        .layers
+        .retain(|edit| level.contains(edit) || (edit.block, edit.index) == (1, 0x2F));
+    let [level] = level.as_slice() else {
+        panic!("{level:?}");
+    };
+    let mut relaunched = Shell::with_settings(Some(saved));
+    relaunched.connect_keyboard();
+    let level = written(&[((level.block, level.index), level.value)]);
+    assert!(
+        sent_contains(&relaunched, &level),
+        "{:02X?}",
+        relaunched.sent
+    );
+    let part = written(&[((1, 0x2F), 4)]);
+    assert!(
+        !sent_contains(&relaunched, &part),
+        "{:02X?}",
+        relaunched.sent
+    );
+}
+
+#[test]
 fn a_sound_using_every_route_has_no_modulation_settings() {
     let mut shell = modulation_read_with([99, 100, 101, 103]);
     let group = modulation_group(&shell);

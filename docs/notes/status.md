@@ -3,7 +3,7 @@
 The one live list of what's open: to-dos, checks waiting for the keyboard
 or the P-6, work in progress and parked ideas. Plans in `plans/` are
 finished history; anything still open from them is here. Tick or remove an
-item in the commit that settles it. Last reviewed 10 December 2026.
+item in the commit that settles it. Last reviewed 16 December 2026.
 
 ## After 1.2.0
 
@@ -13,21 +13,15 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
+- [ ] The main window reads the whole view model, redrawing on every
+      render (D-63): give its views only their pieces, as the others have.
 
 ## Mutation testing
 
-`just mutants` (Undo, its history, what's sent), last run 11 Dec 2026
-for 1.2.0: 278 changes, 57 missed, all below (10 Dec: 63). Tests added for the Undo diff, a setting back to
-From sound and the keyboard effect's channel. Known not to change
-behaviour: `addresses`' `|`/`^` and the first byte's shift, and
-`effect_channel`'s `Unit::Keyboard` arm. The settings' format and
-loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
-29 missed, all now caught by tests or gone as unused code. Left untested:
-- [ ] The step names in `undo::cause`/`loop_cause`/`take_name`: a removed
-      name shows "Undo Change". Wording only; a table test would copy the
-      match.
-- [ ] `History::settle` and `restore`'s filter of the loaded preset: no
-      case found where what's kept differs after a step is put back.
+- [ ] What a release runs again: `just mutants` covers Undo, its history,
+      what's sent and the settings' format; groups 1–3 covered the rest of
+      the core once (15 Dec, `plans/mutation-testing.md`, with the changes
+      known not to change behaviour). Rerun them, or only `--in-diff`?
 
 ## To decide with the user
 
@@ -70,6 +64,8 @@ One ~20 s step per message; see CLAUDE.md.
       14 Dec 2026, "yeah all works": Fill over the band, then all back,
       and Ending stopping every part (Deep House).
 
+- [ ] Compare held while the Looper's own clock plays (no P-6): still the
+      sound as made until let go (D-62)?
 - [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
       after a reconnect or a preset recalled: does it play the kit? The app
       sends those as a DT1 to the part's patch (`10 00 2n 04`) alone, and
@@ -96,6 +92,10 @@ One ~20 s step per message; see CLAUDE.md.
 
 ## To check with a P-6
 
+- [ ] A track armed, then another preset recalled, then Play on the P-6
+      with a pattern in it: no track is lit, and the keyboard plays
+      nothing of the pattern (D-58).
+
 The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 - [ ] A clip edited while it plays (double, quantise or delete), then ⌘Z:
@@ -111,46 +111,27 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **Safe to change** (branch `effect-type-numbers`, worktree
-  `~/Sites/go-voices-effects`; the reviews of 11 Dec 2026, D-53, D-54):
-  1. ~~The settings' own format~~: done (A1–A4, A7).
-  2. ~~Keyboard writes~~: done (A5, A6; D-55, invariants 16 and 31).
-  3. ~~Structure~~: done (B1–B7, D-56).
-  4. ~~Second line~~: clippy's catch-all lint denied where data is
-     decided (checked by `just invariants`); snapshots and fixtures frozen.
-  5. ~~Process~~: done (D-57): what's sent snapshotted from 1.2.0's code;
-     the says-why hook and CI step; the review and spec questions.
-     Claude Code refuses to skip the git hooks (a `PreToolUse` hook in
-     `.claude/settings.json`, on `main`). GitHub's rule that CI pass
-     before `main` was removed (12 Dec 2026, "a bit of a pain"). The checks'
-     cost reviewed 12 Dec 2026 (D-57): the classics' sent snapshot gone,
-     a released format's snapshot no longer frozen; each release keeps a
-     file it wrote as a fixture instead.
-  6. The user's own settings (backed up in
-     `~/Documents/Go-Voices-backups/2026-12-11-before-format-2/`) recalled
-     preset by preset on 1.2.0's code and this branch's: all 68 and the
-     launch send the same bytes.
-  - Next, after this merges: the nine effect types not yet offered (Bit
-    crusher, Lo-fi radio, Telephone, Phonograph, Step pitch shifter, Ring
-    mod, Step ring mod, Gate, Gated reverb). They come with format 3, so
-    an older build opens such settings read-only, not dropping them.
-
-- **Built-in classic presets** (`plans/classic-sounds.md`): first
-  cleanup done (D-68); presets in groups (D-69). The plan, agreed
-  14 Dec 2026: the songs made backing tracks where they fit (done 15 Dec:
-  Amen Roller and Piano House Groove; the four after records stay demo
-  songs); the Air presets made into good work, gently ("i like the
-  vibe"): the best sounds kept and polished (to hear with the user), a
-  split to play and a downtempo backing track (drafted 15 Dec, then made
-  more Air: Moon Safari Split, Backing: Downtempo; All I Need Split
-  out, 15 Dec), none removed unheard; then the gaps; names in a final
-  cleanup (no "Backing:" or "Song", each song with its tempo). To work on:
-  Rip Groove C. Never heard: the released genre sounds (House Organ Bass
-  to Warbly Tape Pad, ~25), All I Need's Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft (D-67):
-  only marked published, at the user's word, does it ship. Before
-  merging: D-69's "factory" mark is in format 2, so main's build (not
-  1.2.0: format 1) saves it away: on 15 Dec it turned every app preset
-  into Yours (put back by name, 16 Dec). Gone once this merges.
+- **`main` not pushed** (16 Dec 2026): 71 commits ahead of GitHub: Safe
+  to change, the Looper's disarm (D-58), Undo's names, the nine new
+  effect types (D-59, heard), mutation testing's tests, the editor checked
+  against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
+  the shell's redraws (D-63) and the menu bar (D-70); pushed at the user's
+  word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
+  presets, and the 11 Dec backup) sent, shown and kept the same as before
+  the effect rewrite, checked at 8edfe10 (14 Dec).
+- **Built-in classic presets** (`plans/classic-sounds.md`): branch
+  `presets`, worktree `~/Sites/go-voices-presets`, main merged in
+  (16 Dec); its decisions D-64 to D-69 and invariant 34. First cleanup
+  done (D-68); presets in groups (D-69). The plan, agreed 14 Dec 2026:
+  the songs made backing tracks where they fit (done 15 Dec); the Air
+  presets made into good work, gently, none removed unheard; then the
+  gaps; names in a final cleanup (no "Backing:" or "Song", each song
+  with its tempo). To work on: Rip Groove C. Never heard: the released
+  genre sounds (House Organ Bass to Warbly Tape Pad, ~25), All I Need's
+  Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
+  (D-67): only marked published, at the user's word, does it ship. Kept
+  off releases until the user says. Before merging: the review of
+  16 Dec answered (status of each in the commit after the merge).
 
 ## The Looper (behind its switch)
 
@@ -158,6 +139,14 @@ What's left before it's released; history in `looper-backlog.md`.
 
 - [ ] Publish it, at the user's word: the steps are at the top of
       `docs/guide/looper.md`.
+- [ ] **Hear the P-6 on this Mac** (asked 14 Dec 2026; spec first): a
+      switch and a volume in the P-6's card in Devices plays its USB audio
+      (the GO:KEYS through its mix in) out of the Mac, so no Ableton or
+      QuickTime is needed. Picks the P-6 by name, never the microphone;
+      kept; behind the Experimental switch; AVAudioEngine, as the click.
+      Expect 5–10 ms of delay; the P-6's headphone socket has none.
+- [ ] **Play scenes in order** (liked 14 Dec 2026; `looper-backlog.md`
+      13): for playing practice.
 - Later: recording, an EQ display and a master EQ and compressor from the
   P-6's USB audio (use existing libraries, not hand-written DSP); sending a
   clip to the P-6's pattern (needs a probe).
@@ -189,9 +178,7 @@ What's left before it's released; history in `looper-backlog.md`.
 - **Quieter scroll bars** (`visual-review.md`, "Open: quieter scroll
   bars").
 
-## Not doing
-
-Decided against; see `decisions.md` for why.
+## Not doing (decided against; `decisions.md` says why)
 
 - The app playing notes itself: Local Off, an arpeggiator, a stepped glide.
 - Master EQ (no address in the map); different bend up and down ("niche").

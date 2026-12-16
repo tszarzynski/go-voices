@@ -16,12 +16,29 @@ described in `docs/releases/`.
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.
 - The 30-second promo video, in the README and on the docs' home page.
+- Nine more effect types: Ring mod, Step ring mod, Gate, Lo-fi radio,
+  Telephone, Phonograph, Step pitch shifter, Gated reverb and Bit crusher.
+  The step ring mod and step pitch shifter have bars you draw, as the
+  slicer does. The type menu has a new Lo-fi group: Bit crusher, Lo-fi
+  radio, Telephone and Phonograph, with Lo-fi noise and Lo-fi compress.
 - For developers: **How the app is built** (the Rust core and its shells),
   and how the app talks to the keyboard, at the top of The GO:KEYS over
   MIDI, with diagrams.
 
 ### Changed
+<<<<<<< HEAD
 - **Effect controls follow the keys.** An effect's controls now hear the red pad even when every part through it is MIDI only, as in a backing track the Looper plays. Before, the pad couldn't reach them.
+=======
+- **The menu bar has every shortcut.** File has New Preset, Save Preset
+  and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
+  part, mutes one, steps through sounds and opens the Edit panel. Find and
+  Replace, Spelling, Substitutions and the window tab items are gone, as
+  nothing here used them. The preset, search and part items act in the
+  main window and are greyed out while another window is in front.
+- The Octave tooltip now gives Roland's name for where it's set, Zone
+  Octave Shift (it said Part Octave Shift). The reverb and chorus
+  switches' tooltips give theirs too.
+>>>>>>> main
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.
@@ -34,10 +51,19 @@ described in `docs/releases/`.
 - In the Effects sheet, a part's menu names its choices as its Effect
   picker does: "No effect", or "Effect 3 only" when the effects are
   chained.
+- A drum key's Alternate pan now reads L63…R63 and its Random pitch Off,
+  ±1¢…±1200¢, as a layer's do. A layer's LFO rate and delay time show a
+  dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- Compare stays held until you let go or change something. It could end
+  on its own before, a moment after a drum kit was asked for.
+- The Window menu no longer jumps as you open it. The editor, Effects,
+  Help and About windows redraw only when something in them changes.
 - A quick stroke across step bars sets every bar it crosses; some kept
   their old value.
+- A drum key's dry level tooltip gives Roland's name for it, Tone Dry
+  Send Level.
 
 ## 1.2.0 (11 December 2026)
 
@@ -88,6 +114,7 @@ Notes: `docs/releases/v1.2.0.md`.
 - **The Looper** (About › Experimental, off by default): clips per part and
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
+<<<<<<< HEAD
   and Undo for clips and tracks. A one-shot can stop its part when it ends
   (Then Stop, in the clip's menu), for endings. A scene made only of fills
   plays over the band instead of stopping the other parts.
@@ -106,3 +133,7 @@ Notes: `docs/releases/v1.2.0.md`.
   back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.
+=======
+  and Undo for clips and tracks. Recalling a preset disarms every track,
+  so the P-6 plays none of the new preset's parts until one is armed.
+>>>>>>> main

@@ -135,9 +135,9 @@ pub enum Control {
     /// effect) or Off (the keyboard effect), else Roland's number for one
     /// of [`mfx::TYPES`].
     EffectType(Unit),
-    /// An effect's setting, the `n`th of its type's: what it is depends on
-    /// the type.
-    EffectSetting(Unit, u8),
+    /// An effect's setting, by its parameter: what it is depends on the
+    /// type.
+    EffectSetting(Unit, mfx::Slot),
     /// How much of what comes out of an effect goes on to the reverb,
     /// besides each part's own send (which takes the part before it).
     EffectReverb(Unit),
@@ -181,6 +181,7 @@ const JUNO_RATE: mfx::Param = mfx::Param {
     slot: 0,
     scale: mfx::Scale::Hz,
     default: 10,
+    card: None,
 };
 
 /// The Juno chorus's pre-delay, as the MFX write theirs.
@@ -189,6 +190,7 @@ const JUNO_PRE_DELAY: mfx::Param = mfx::Param {
     slot: 0,
     scale: mfx::Scale::PreDelay,
     default: 20,
+    card: None,
 };
 
 /// The effects side by side, both into the third (TYPE08): the keyboard's
@@ -1149,14 +1151,16 @@ impl Control {
         }
     }
 
-    /// Effect `unit`'s every setting, with `settings` its type has: the
+    /// Effect `unit`'s every setting, with those of `kind`, its type: the
     /// type, its own settings, its controls, then its sends. In the same
     /// order for each effect, so one copies to another.
-    pub fn of_effect(unit: Unit, settings: usize) -> impl Iterator<Item = Self> {
+    pub fn of_effect(unit: Unit, kind: Option<&'static EffectType>) -> impl Iterator<Item = Self> {
+        let settings = kind.map_or(&[][..], |kind| kind.settings);
         iter::once(Self::EffectType(unit))
             .chain(
-                (0..settings)
-                    .map(move |n| Self::EffectSetting(unit, u8::try_from(n).unwrap_or_default())),
+                settings
+                    .iter()
+                    .map(move |param| Self::EffectSetting(unit, mfx::Slot(param.slot))),
             )
             .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
                 [
@@ -1859,6 +1863,79 @@ pub fn from_list(list: &[Edit], scope: Scope) -> Edits {
 mod tests {
     use super::*;
     use crate::u7;
+
+    #[test]
+    fn a_setting_is_dimmed_only_while_another_turns_it_off() {
+        // Each rule as Help gives it, both ways: (setting, the others as
+        // set, whether it's live); any other setting reads 0.
+        use Control::*;
+        type Rule = (Control, Vec<(Control, i16)>, bool);
+        let glide = [GlideTime, GlideMode, GlideType, GlideStart];
+        let reverb = [ReverbType, ReverbTime, ReverbFeedback];
+        let chorus = [
+            ChorusType,
+            ChorusDepth,
+            ChorusRate,
+            ChorusFeedback,
+            JunoDepth,
+            JunoRate,
+            JunoPreDelay,
+        ];
+        let mut rules: Vec<Rule> = vec![
+            (Legato, vec![(Mono, 0)], true),
+            (Legato, vec![(Mono, 1)], false),
+            (LegatoRetrigger, vec![(Mono, 0), (Legato, 1)], true),
+            (LegatoRetrigger, vec![(Mono, 1), (Legato, 1)], false),
+            (LegatoRetrigger, vec![(Mono, 0), (Legato, 0)], false),
+            (TuningKey, vec![(Temperament, 1)], true),
+            (TuningKey, vec![(Temperament, 0)], false),
+            (KeyCurve, vec![(KeyVelocity, 0)], true),
+            (KeyCurve, vec![(KeyVelocity, 100)], false),
+            (ReverbLevel, vec![(ReverbSwitch, 1), (ReverbType, 0)], true),
+            (ReverbLevel, vec![(ReverbSwitch, 0), (ReverbType, 0)], false),
+            (
+                ReverbLevel,
+                vec![(ReverbSwitch, 1), (ReverbType, SOUND_S_REVERB)],
+                false,
+            ),
+            (ChorusLevel, vec![(ChorusSwitch, 1), (ChorusType, 0)], true),
+            (ChorusLevel, vec![(ChorusSwitch, 0), (ChorusType, 0)], false),
+            (
+                ChorusLevel,
+                vec![(ChorusSwitch, 1), (ChorusType, SOUND_S_CHORUS)],
+                false,
+            ),
+            (Level, vec![(Mono, 1), (Glide, 0), (ReverbSwitch, 0)], true),
+        ];
+        for control in glide {
+            rules.push((control, vec![(Glide, 1)], true));
+            rules.push((control, vec![(Glide, 0)], false));
+        }
+        for control in reverb {
+            rules.push((control, vec![(ReverbSwitch, 1)], true));
+            rules.push((control, vec![(ReverbSwitch, 0)], false));
+        }
+        for control in chorus {
+            rules.push((control, vec![(ChorusSwitch, 1)], true));
+            rules.push((control, vec![(ChorusSwitch, 0)], false));
+        }
+        for (control, set, live) in rules {
+            let value = |other: Control| {
+                set.iter()
+                    .find(|&&(c, _)| c == other)
+                    .map_or(0, |&(_, v)| v)
+            };
+            assert_eq!(control.active(value), live, "{control:?} with {set:?}");
+        }
+    }
+
+    #[test]
+    fn each_chorus_kind_is_its_own_value() {
+        for kind in [ChorusKind::Gm2, ChorusKind::Juno, ChorusKind::FromSound] {
+            assert_eq!(ChorusKind::of(kind.value()), Some(kind));
+        }
+        assert_eq!(ChorusKind::of(3), None);
+    }
 
     #[test]
     fn every_setting_is_shown_once() {

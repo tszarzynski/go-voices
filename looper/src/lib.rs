@@ -251,7 +251,8 @@ impl Looper {
 
     /// Puts kept clips in place of every clip, each track's length, mute
     /// and MIDI only with them; what's playing is let go first. The
-    /// clock, what's armed and the granular sound stay.
+    /// clock and the granular sound stay; no track stays armed, so the
+    /// P-6 plays none of the new setup's parts till one's armed again.
     pub fn load(
         &mut self,
         tracks: impl IntoIterator<Item = Kept>,
@@ -266,7 +267,6 @@ impl Looper {
         }
         *self = Self {
             transport: self.transport.clone(),
-            armed: self.armed,
             level: self.level,
             granular: self.granular,
             latency_us: self.latency_us,

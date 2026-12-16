@@ -3,7 +3,9 @@ import SwiftUI
 
 @main
 struct GoVoicesApp: App {
-    @State private var core: Core
+    /// The core's view model, field by field: each window and menu reads
+    /// only its own (D-63).
+    @State private var store: ViewStore
     @State private var pairing: Pairing
     /// The Mac's Text Size and Theme.
     @State private var appearance = Appearance.shared
@@ -22,32 +24,38 @@ struct GoVoicesApp: App {
         #else
         core.update(.start(platform: .ios))
         #endif
-        _core = State(initialValue: core)
+        let store = ViewStore(core: core)
+        _store = State(initialValue: store)
         _pairing = State(initialValue: pairing)
         #if os(macOS)
+        // One main window: no tabs, so View and Window lose Show Tab Bar,
+        // Show All Tabs and Merge All Windows.
+        NSWindow.allowsAutomaticWindowTabbing = false
         // Changes are written a moment after they're made: what waits is
         // written now, before the app goes. On the main thread, at once.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
         ) { _ in
-            MainActor.assumeIsolated { core.update(.saveNow) }
+            MainActor.assumeIsolated { store.send(.saveNow) }
         }
         #endif
         GoKeys.registerFonts()
     }
 
     /// A drag on a control ended: Undo takes back each drag on its own.
-    private var dragEnded: DragEnded { DragEnded { [core] in core.update(.dragEnded) } }
+    private var dragEnded: DragEnded { DragEnded { [store] in store.send(.dragEnded) } }
 
+    /// Reads nothing of the store: each scene's root and the menus do,
+    /// so a render redraws only what shows what changed.
     var body: some Scene {
         WindowGroup(Wording.appName) {
-            BrowserScreen(view: core.view, send: core.update)
+            MainWindow(store: store)
                 .environment(\.dragEnded, dragEnded)
                 // Changes are written a moment after they're made: what
                 // waits is written now, as the app goes to the background
                 // (where iOS may end it without a word).
                 .onChange(of: phase) { _, phase in
-                    if phase != .active { core.update(.saveNow) }
+                    if phase != .active { store.send(.saveNow) }
                 }
                 #if os(iOS)
                 .sheet(isPresented: $pairing.isPresented) {
@@ -64,51 +72,13 @@ struct GoVoicesApp: App {
         .defaultSize(WindowSize.main)
         .windowStyle(.hiddenTitleBar)
         .commands {
-            // One window, one keyboard: ⌘N starts a new preset instead.
-            CommandGroup(replacing: .newItem) {}
-            CommandGroup(replacing: .undoRedo) {
-                UndoButtons(view: core.view, field: field, send: core.update)
-            }
-            CommandGroup(after: .toolbar) {
-                Picker("Text Size", selection: $appearance.size) {
-                    ForEach(TextSize.allCases) { Text($0.label).tag($0) }
-                }
-                Button("Smaller") { appearance.size = .compact }
-                    .keyboardShortcut("-", modifiers: .command)
-                    .disabled(appearance.size == .compact)
-                Button("Bigger") { appearance.size = .comfortable }
-                    // ⌘= and ⌘+ alike, as in other Mac apps.
-                    .keyboardShortcut("=", modifiers: .command)
-                    .disabled(appearance.size == .comfortable)
-                Divider()
-                Picker("Theme", selection: $appearance.look) {
-                    ForEach(Look.allCases) { Text($0.label).tag($0) }
-                }
-                Divider()
-            }
-            CommandGroup(before: .windowList) {
-                // The part being edited's: a kit's, or a sound's layers.
-                OpenWindowButton(title: core.view.editingKit ? Wording.Window.kitEditor : Wording.Window.layersEditor, id: EditorWindow.id)
-                    .keyboardShortcut("l", modifiers: .command)
-                OpenWindowButton(title: Wording.Window.effects, id: EffectsWindow.id)
-                // Only while it's switched on, in About.
-                if core.view.looper.on {
-                    OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
-                        .keyboardShortcut("l", modifiers: [.command, .shift])
-                }
-                Divider()
-            }
-            CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
-            CommandGroup(replacing: .help) {
-                OpenWindowButton(title: Wording.Window.help, id: "help")
-                    .keyboardShortcut("?", modifiers: .command)
-            }
+            AppCommands(store: store, field: field, appearance: appearance)
         }
         #endif
 
         #if os(macOS)
         Window("About Go:Voices", id: "about") {
-            AboutView(view: core.view, send: core.update)
+            AboutRoot(store: store)
                 .frame(width: WindowSize.about)
                 .fixedSize(horizontal: false, vertical: true)
                 .closeButtonOnly()
@@ -119,7 +89,7 @@ struct GoVoicesApp: App {
         .commandsRemoved()
 
         Window(Wording.Window.effects, id: EffectsWindow.id) {
-            EffectsWindow(view: core.view, send: core.update)
+            EffectsRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.effects)
@@ -127,7 +97,7 @@ struct GoVoicesApp: App {
         .commandsRemoved()
 
         Window("Editor", id: EditorWindow.id) {
-            EditorWindow(view: core.view, send: core.update)
+            EditorRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.editor)
@@ -135,7 +105,7 @@ struct GoVoicesApp: App {
         .commandsRemoved()
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
-            LooperWindow(view: core.view, send: core.update)
+            LooperRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
         .defaultSize(WindowSize.looper)
@@ -143,7 +113,7 @@ struct GoVoicesApp: App {
         .commandsRemoved()
 
         Window(Wording.Window.help, id: "help") {
-            HelpView(looper: core.view.looper.on)
+            HelpRoot(store: store)
                 // Opens as wide as its cards and their margins, at the text
                 // size in use.
                 .toolWindow(WindowSize.Tool(minWidth: WindowSize.helpMinWidth, width: HelpView.width))
@@ -181,14 +151,4 @@ private struct WindowButtons: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
-/// A menu item opening one of the app's other windows.
-private struct OpenWindowButton: View {
-    let title: String
-    let id: String
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Button(title) { openWindow(id: id) }
-    }
-}
 #endif

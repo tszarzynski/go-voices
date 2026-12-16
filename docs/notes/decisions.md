@@ -15,7 +15,7 @@ Renumbered 16 Dec 2026, before merging into `main`, which had used the
 same numbers first: the `presets` branch's commits before then cite D-58
 to D-63 for what are now D-64 to D-69 (in order), and invariant 32 for
 what is now invariant 34.
-Open work is in `status.md`; the UI's rules in full are in
+Settled ones moved out are in `decisions-archive.md`. Open work is in `status.md`; the UI's rules in full are in
 `../design-system.md` (Rules).
 
 ## Scope
@@ -57,6 +57,15 @@ Open work is in `status.md`; the UI's rules in full are in
   **(invariant 11)**
 - **D-8** · **crux-midi is shared with other projects:** changes to it stay additive
   and tidy; it's used by tag.
+- **D-63** · **The shell redraws only what changed** (15 Dec 2026, "yes fix
+  it and make sure we remember this decision for the future"): the core
+  sends the whole view model after every change (Crux's way) and the
+  shell's `ViewStore` takes in each field only when it changes; each
+  window's root and the menus read only their own fields and pass values
+  down. Found as the Window menu jumping: the app's body read the whole
+  model, so every render (each Looper bar) rebuilt the menu bar. Invariant
+  33 checks it. The main window still reads the whole model (most of it
+  shows there); splitting it is a later step.
 
 ## MIDI and the keyboard
 
@@ -86,6 +95,12 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   moves it; with a part through it on the keys, on the first such. Written
   again whenever which parts the keys play changes (MIDI only, a track
   armed for the keys).
+- **D-60** · **What the editor shows is what the keyboard holds** is
+  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
+  Found by mutation testing: tests went through the app's own tables
+  and looked at the screen, so a byte written to the wrong place or not
+  at all could pass. Checked now after every test step, and against
+  Roland's own address table.
 
 ## Sounds, parts and presets
 
@@ -102,83 +117,32 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   for the setting (5 Dec 2026: "i like your idea with tooltips";
   `shared/src/roland.rs`).
 - **D-19** · Mute is kept in presets; solo isn't.
-- **D-53** · **Presets keep an effect's type by Roland's MFX number,** never by its
-  place in the app's list (11 Dec 2026: the place made the list's order
-  part of every preset, "extremely bad programming"). Settings from before
-  are converted once when read (now `schema/v1.rs`, D-54). Made invariant
-  30 at the user's word (11 Dec 2026, "yes"), with the reverb, chorus and
-  temperament choices given fixed values.
-- **D-54** · **The settings are kept in a format of their own,** apart from the
-  app's types (11 Dec 2026, "go"; the user: long-term solutions, not
-  workarounds, guards second). Versioned (`"format": "2"`), each older
-  format converted once and its copy kept, a newer build's never saved
-  over (a notice says so). Format 2 keeps every value, defaults included,
-  each setting by a name of its own, effect settings by Roland's slot, the
-  app's own presets by id. Stored under a new key so 1.2.0 keeps its own
-  copy. Hand-rolled with serde's tagged formats rather than a crate: the
-  versioning crates need `std`, are young, or put the history on the app's
-  types. `insta` (tests only) fixes each format's look on disk.
-- **D-55** · **The core refuses what the keyboard mustn't get** (11 Dec 2026,
-  "go"): a data set is built only of 7-bit bytes (`codec::U7`, invariant
-  31), and one outside the writable list is never sent (invariant 16, the
-  list moved from the tests into `go_keys`). Every setting names its
-  encoding and range: no default for one left out. Own type rather than
-  wmidi's `U7`, which brings a MIDI model the app doesn't use.
-- **D-56** · **What's decided is declared, case by case** (11 Dec 2026, "go";
-  the reviews' B1–B7). Settings kept and sent come from the settings
-  themselves (`Control::every`), not the panels showing them; groups,
-  cards, menu groups, switches and each event's origin are named values
-  in matches without a catch-all, never words compared or places in a
-  list; the core sends the Mac app what it had worked out itself (the
-  effect menu's values, each part's way through the effects). A catch-all
-  stays only where it's the right meaning (display text), with its reason;
-  clippy refuses one anywhere else data is decided.
-- **D-57** · **Safe by checks, not by memory** (11 Dec 2026: the process
-  "feels a little bit weak as it depends on you following the rules").
-  First the design makes the mistake impossible (D-54 to D-56). Where it
-  can't, a check that runs without the agent catches it: the pre-commit
-  and commit-msg hooks, CI on every push. What's kept and what's sent for
-  kept settings are snapshotted (from the released code); changing either
-  fails until accepted, and the commit says why (`Saved-data:`,
-  `Sounds-changed:`), which the hook and CI refuse without. Mutation tests
-  over the code that reads and writes the settings (`just mutants`) run
-  before each release: a change no test notices is a missing check, added
-  before the tag. The agent's habits (the review's change-safety
-  questions, a spec's "Saved data" line) are the third line, not the first.
-  Each check earns its cost (review of 12 Dec 2026): no snapshot of the
-  classics (editing one never changes copies already kept; each is
-  checked to play as written); a released format's snapshot isn't frozen
-  (a new setting changes it), each release keeps a file it wrote as a
-  fixture instead, which `just invariants` asks for.
-
+- **D-53 to D-57** (safe to change, 11 Dec 2026): in `decisions-archive.md`.
+- **D-59** · **An effect type is one entry, its settings known by number**
+  (14 Dec 2026, "make sure to do it in a clean way so we do not have
+  issues like previously with array positional references"). Each
+  setting is known by its parameter's number (`mfx::Slot`) everywhere,
+  never its place in the list; it names its own card, and the type its
+  effect controls and its pattern's words. No table keyed by a type's or
+  a setting's name, so a type added is one entry. Locked first by a
+  snapshot of every type as shown, sent and kept, unchanged by the move.
+  Then the nine types the app didn't offer (spec approved 14 Dec, "yes
+  go, but be careful not to break anything"): laid out by the Parameter
+  Guide's lists, as the factory scan found every type; a Lo-fi group in
+  the menu, with Lo-fi noise and Lo-fi compress moved into it. The
+  keyboard doesn't load a type's starting values when it's set over MIDI
+  (probed, at the user's word), so they're the INTEGRA-7 Editor's for
+  Ring mod, Gate and Bit crusher and the app's own for the rest, to hear.
+- **D-61** · **A value reads the same wherever it's shown** (15 Dec 2026,
+  "yes, match them as recommended"): a drum key's Alternate pan and
+  Random pitch as a layer's (L63…R63; Off, ±1¢…), and a dotted note
+  "1/16." in layers as in effects, the layers taking the effects' list.
+- **D-62** · **Only what the user does ends a Compare** (15 Dec 2026,
+  "of course"): launch, a kit read's check and the Looper's own clock
+  leave it held; they ended it by accident since Compare was rewritten.
 ## Undo (10 December 2026)
 
-- **D-20** · **What a preset keeps is undoable; nothing else is.** Undo tracks outcomes,
-  not actions: a step is what was kept before a change (what plays, the
-  looper's clips, the presets), recorded where the settings are kept
-  (`keep`). New features are undoable without registering anything.
-  **(invariant 8)**
-- **D-21** · Out of Undo: playing live (launch, stop, arm, solo, compare), preferences,
-  what's shown, favourites and recents.
-- **D-22** · The preset library is undoable, so Delete and Update need no
-  confirmation dialogs.
-- **D-23** · Looper track mute is undoable, as in Ableton.
-- **D-24** · **Undo sends the keyboard only what differs,** compared byte by byte, as
-  whole messages; a part whose sound changes is written whole. Looper clips
-  are put back slot by slot; the rest play on. **(invariant 9)**
-- **D-25** · Changes of the same kind in a row are one step (a knob turn, sounds picked
-  one after another on a part, an overdub pass), with no time window.
-  *Superseded for drags by D-26.*
-- **D-26** · A step ends where its drag ends: two separate turns of the same
-  knob are two steps (the user, 10 Dec 2026); so are two drags of any
-  control (ranges, a part's keys, step bars: option A, 11 Dec 2026). A
-  stroke across the step LFO's or an effect pattern's bars is one step
-  (11 Dec 2026). ↑/↓ on a knob still merge (`status.md`).
-- **D-27** · Unavailable while the Looper records, counts in or overdubs.
-- **D-28** · A solo stays only while its part is clearly the same part; otherwise it
-  ends.
-- **D-29** · ⌘Z is a text field's own while it has typing to undo, the app's otherwise
-  (read from AppKit's first responder, not from editing notifications).
+D-20 to D-29: in `decisions-archive.md`.
 
 ## The Looper (behind its switch)
 
@@ -247,6 +211,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   every Undo step, never one of their own. Their hook lines are as the
   sources give them on `presets` only ("exact now, decide later"): whether
   they ship so, or rewritten in the same style, is decided before `main`.
+- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
+  "let's do 1"): an arm carried over sent whatever the P-6 played,
+  its own pattern included, to the new preset's part. New does the same;
+  Undo of either leaves the arms off.
 
 ## UI
 
@@ -269,6 +237,15 @@ ones the user has had to repeat:
   propose hiding it as noise.
 - **D-41** · Window names say what they are (Layers Editor, Drum Kit Editor), never
   generic ("Sound window").
+- **D-70** · **Every shortcut has a menu item** (16 Dec 2026, "looks good"):
+  File holds the preset (New, Save, Save as New), Edit has Search Sounds
+  instead of macOS's Find, Spelling and text submenus, and a Part menu picks,
+  mutes (a submenu), steps sounds and opens Edit; window tabs off. A
+  shortcut on a hidden button can't be found. Those items act only in the
+  main window, with no sheet or question over it ("only main window should
+  have all options"): its questions show there, and in an editor they'd end
+  a layer's solo.
+  (D-70, not D-64: `presets` holds D-64 to D-69.)
 
 ## Docs
 

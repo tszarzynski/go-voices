@@ -64,20 +64,20 @@ core: the simulated keyboard, the random runs, the invariants) earns more
 room; one checked only by review (the UI's look) gets less. The user widens
 the first column as the agent proves reliable in an area, at a retro.
 
-**Asking.** One question at a time, standing on its own (the user doesn't
-hold the context): what it's about; the flow now, step by step; each option's
-flow, its pros and cons; a recommendation and a default if the user doesn't
-say. Words the user sees, not code. **Questions first:** no code while one is
-open, the user's own included. Ask, rather than guess, when: confidence is low;
-the request is ambiguous; the work falls outside the request; an invariant
-or a decision in `decisions.md` is in the way (say which; never work round it).
+**Asking.** One question at a time, standing on its own, about the work in
+hand (one about later work waits in `status.md`): what it's about; the flow
+now, step by step; each option's flow, pros and cons; a recommendation and a
+default. Words the user sees, not code. **Questions first:** no code while
+one is open, the user's own included. Ask, rather than guess, when:
+confidence is low; the request is ambiguous; the work falls outside it; an
+invariant or a decision is in the way (say which; never work round it).
 
 ## Definition of done
 
 A change isn't done until:
 
-1. a test fails without it and passes with it (run the test against the old
-   code), where behaviour changed;
+1. a test fails without it and passes with it (run it against the old
+   code), where behaviour changed; a new check, by its exit status;
 2. `just` and `just check-nostd` pass; the Mac build too if the change can
    reach the app (below);
 3. `just apple run` if the user will look at it; a change they'd hear gets
@@ -100,10 +100,10 @@ without you* (anything from the first two columns above), *Needs you*.
 
 - **Before any commit that may be pushed, and always before a tag:** `just`
   and `just check-nostd` both pass.
-- **Mac build only when it can matter:** a change to Swift, or to types the
-  shell sees (`Event`, `LoopEvent`, `ViewModel` and view types, effect
-  operations). Say when you skipped it. Before the user looks at anything,
-  `just apple run` (a plain `just apple build` doesn't update their copy).
+- **Mac build only when it can matter** (Swift, or types the shell sees:
+  `Event`, `LoopEvent`, `ViewModel` and view types, effect operations); say
+  when you skipped it. One the user asks for is always done. Before they
+  look, `just apple run` (`just apple build` doesn't update their copy).
 - **Quit and reopen the app yourself;** never ask the user to. **But never
   take over the laptop unasked:** pointer, keys or focus (`click`, `drag`,
   `scroll`, `type`, the app brought to the front): say what and for how long,
@@ -127,9 +127,9 @@ without you* (anything from the first two columns above), *Needs you*.
 - **Keep the context small:** a wide search across many files goes to a
   helper agent that returns only its conclusion; read only the parts of a
   file you need.
-- **Parallel work in a second worktree** (as `~/Sites/go-voices-presets`)
-  only when it doesn't depend on the other work: its own branch, merged
-  into `main` one at a time, `just` passing on each before it goes in.
+- **Another session in the repo: always a worktree of your own** (as
+  `~/Sites/go-voices-presets`), its own branch, merged into `main` one at
+  a time, `just` passing on each; never edit or build in the shared one.
 - **Keep the notes small** (the Stop hook checks): `CLAUDE.md` 150 lines,
   `status.md` 200, `decisions.md` 300. Move finished items out (`status.md`
   keeps only what's open); archive old decisions rather than grow the files.

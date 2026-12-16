@@ -254,3 +254,50 @@ pub fn route_changed(
         .chain(route_places(route))
         .any(|place| was(place).is_some_and(|was| was != byte(place)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_modulation_is_where_roland_s_table_puts_the_routes_and_their_switches() {
+        use crate::roland::implementation::name;
+        let common = |index: u8| name("Patch Common", index).unwrap_or_default();
+        let tone = |index: u8| name("Patch Tone", index).unwrap_or_default();
+        for index in 0..=255u8 {
+            let route = common(index).starts_with("Matrix Control");
+            assert_eq!(
+                in_modulation((COMMON, index)),
+                route,
+                "{index:02X} {}",
+                common(index)
+            );
+            let switch = tone(index).starts_with("Tone Control");
+            for layer in 1..=LAYERS {
+                assert_eq!(
+                    in_modulation((layer, index)),
+                    switch,
+                    "{index:02X} {}",
+                    tone(index)
+                );
+            }
+        }
+        assert!(!in_modulation((LAYERS + 1, 0x17)));
+    }
+
+    #[test]
+    fn a_route_part_past_the_four_routes_targets_or_layers_is_never_written() {
+        // An event from the shell names any number: past the last, its byte
+        // would be another route's, or the next block's.
+        let last = ROUTE_COUNT - 1;
+        let (targets, layers) = (ROUTE_TARGETS, LAYERS);
+        assert!(route_byte(last, RoutePart::Target(targets - 1), 3).is_some());
+        assert!(route_byte(last + 1, RoutePart::Target(0), 3).is_none());
+        assert!(route_byte(0, RoutePart::Target(targets), 3).is_none());
+        assert!(route_byte(0, RoutePart::Amount(targets), 3).is_none());
+        let switch = |target, layer| RoutePart::Switch { target, layer };
+        assert!(route_byte(0, switch(targets - 1, layers - 1), 1).is_some());
+        assert!(route_byte(0, switch(targets, 0), 1).is_none());
+        assert!(route_byte(0, switch(0, layers), 1).is_none());
+    }
+}

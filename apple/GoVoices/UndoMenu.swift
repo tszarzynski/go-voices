@@ -70,30 +70,30 @@ final class FieldUndo {
 /// typing to take back; else the app's, saying what they'd do ("Undo Pick
 /// Sound"), greyed out with nothing to undo or redo.
 struct UndoButtons: View {
-    let view: ViewModel
+    /// Reads only Undo's and Redo's labels.
+    let store: ViewStore
     let field: FieldUndo
-    let send: (Event) -> Void
 
     var body: some View {
-        Button(field.undo ?? Wording.Item.undo(view.undo)) {
+        Button(field.undo ?? Wording.Item.undo(store.undo)) {
             // As things are now, whatever the title last read.
             if let manager = field.manager, manager.canUndo {
                 manager.undo()
             } else {
-                send(.undo)
+                store.send(.undo)
             }
         }
         .keyboardShortcut("z", modifiers: .command)
-        .disabled(field.undo == nil && view.undo == nil)
-        Button(field.redo ?? Wording.Item.redo(view.redo)) {
+        .disabled(field.undo == nil && store.undo == nil)
+        Button(field.redo ?? Wording.Item.redo(store.redo)) {
             if let manager = field.manager, manager.canRedo {
                 manager.redo()
             } else {
-                send(.redo)
+                store.send(.redo)
             }
         }
         .keyboardShortcut("z", modifiers: [.command, .shift])
-        .disabled(field.redo == nil && view.redo == nil)
+        .disabled(field.redo == nil && store.redo == nil)
     }
 }
 #endif

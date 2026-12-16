@@ -268,7 +268,6 @@ struct ZoneLane: View {
                 Text(caps: "Edit").goKeysType(.label)
             }
             .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
-            .keyboardShortcut("e", modifiers: .command)
             .help(editorOpen
                 ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
                 : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))

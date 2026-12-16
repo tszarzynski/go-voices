@@ -324,6 +324,34 @@ fn a_recording_is_kept_and_a_preset_brings_its_loops_back() {
 }
 
 #[test]
+fn a_preset_recalled_disarms_every_track_so_the_p6_plays_none_of_its_parts() {
+    let mut shell = rig();
+    shell.send(Event::SavePreset {
+        name: "Song".into(),
+    });
+    let id = shell.saved.clone().unwrap().presets[0].id;
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 1,
+        add: false,
+    }));
+    assert!(shell.view().looper.tracks[1].armed);
+
+    shell.send(Event::RecallPreset(id));
+    if shell.view().unsaved {
+        shell.send(Event::Unsaved(Answer::Discard));
+    }
+    let tracks = shell.view().looper.tracks;
+    assert!(tracks.iter().all(|track| !track.armed), "none armed");
+    shell.timed.clear();
+    shell.p6_sends(at(0), &[0x93, 60, 100]);
+    assert!(
+        shell.timed.iter().all(|(device, ..)| device != "go"),
+        "the P-6's note plays no part: {:?}",
+        shell.timed
+    );
+}
+
+#[test]
 fn loops_playing_dont_keep_the_settings_on_every_tick() {
     let mut shell = rig();
     shell.record_a_bar();
@@ -1158,4 +1186,22 @@ fn each_backing_track_s_fill_plays_over_the_band_and_its_ending_stops_it() {
         assert_eq!(playing(&shell), [], "{}: ended", preset.name);
         shell.send(Event::Loop(LoopEvent::Play(false)));
     }
+}
+
+#[test]
+fn the_keyboard_unplugged_leaves_the_p6_leading() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::Arm {
+        track: 0,
+        add: false,
+    }));
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0) - 100, &[0xFA]);
+    shell.ticks(0, 0);
+    shell.send(Event::Loop(LoopEvent::Record(0)));
+    shell.p6_sends(at(0), &[0x93, 60, 100]);
+    shell.ticks(1, 96);
+    assert!(shell.view().looper.playing);
+    shell.list(&["p6"]);
+    assert!(shell.view().looper.playing, "still on the P-6's clock");
 }

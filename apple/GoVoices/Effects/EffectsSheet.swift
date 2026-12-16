@@ -173,14 +173,14 @@ struct EffectsButton<Label: View>: View {
 #if os(macOS)
 /// The Effects window: the core builds its view only while it's open.
 struct EffectsWindow: View {
-    let view: ViewModel
+    let effects: EffectsView?
     let send: (Event) -> Void
 
     static let id = "effects"
 
     var body: some View {
         Group {
-            if let effects = view.effectsSheet {
+            if let effects {
                 EffectsSheet(effects: effects, send: send)
             } else {
                 Color.clear.toolWindow(WindowSize.effects).goKeysWindow()

@@ -51,7 +51,7 @@ fn distortion(shell: &mut Shell, unit: Unit) {
 /// Distortion's parameters as the app writes them at its defaults.
 fn distortion_defaults() -> [i16; mfx::PARAMETERS] {
     let kind = mfx::find(36).unwrap();
-    kind.parameters(|n| kind.settings[n].default)
+    kind.parameters(|param| param.default)
 }
 
 /// What writes `unit` as Distortion with these parameters and sends, no
@@ -124,7 +124,11 @@ fn a_setting_writes_its_effect_whole_and_a_new_type_starts_afresh() {
     let mut shell = Shell::connected();
     distortion(&mut shell, Unit::Two);
     shell.sent.clear();
-    set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Two, mfx::Slot(0)),
+        120,
+    );
     let mut parameters = distortion_defaults();
     parameters[0] = 120;
     // No part through it: its controls listen on no channel.
@@ -139,7 +143,11 @@ fn a_setting_writes_its_effect_whole_and_a_new_type_starts_afresh() {
     assert_eq!((drive.min, drive.max), (0, 127));
 
     // Kept within the type's own range.
-    set(&mut shell, Control::EffectSetting(Unit::Two, 1), 9);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Two, mfx::Slot(1)),
+        9,
+    );
     assert_eq!(card(&mut shell, Unit::Two).controls[2].text, "3-stack");
 
     // Overdrive: the same settings, but its own, at its defaults.
@@ -188,7 +196,11 @@ fn effects_are_kept_and_written_again() {
     shell.connect_keyboard();
     distortion(&mut shell, Unit::Keyboard);
     // A setting at 0, not its type's default: kept as set.
-    set(&mut shell, Control::EffectSetting(Unit::Keyboard, 0), 0);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Keyboard, mfx::Slot(0)),
+        0,
+    );
 
     let relaunched = Shell::with_settings(shell.saved.clone());
     let mut relaunched = relaunched;
@@ -696,7 +708,7 @@ fn an_effect_s_control_moves_one_of_its_type_s_settings() {
         Unit::One,
         Some((
             21,
-            &kind.parameters(|n| kind.settings[n].default),
+            &kind.parameters(|param| param.default),
             go_keys::Sends::default(),
             controls,
         )),
@@ -861,7 +873,11 @@ fn an_effect_left_to_the_sound_that_no_part_picks_passes_the_sound_through() {
 fn an_effect_copies_to_another_whole() {
     let mut shell = Shell::connected();
     distortion(&mut shell, Unit::One);
-    set(&mut shell, Control::EffectSetting(Unit::One, 0), 120);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::One, mfx::Slot(0)),
+        120,
+    );
     set(&mut shell, Control::EffectReverb(Unit::One), 40);
     set(&mut shell, Control::EffectControlSource(Unit::One, 0), 1);
     assert!(sheet(&mut shell).units[0].copyable);
@@ -918,11 +934,19 @@ fn an_effect_resets_its_settings_and_keeps_its_type() {
     let mut shell = Shell::connected();
     distortion(&mut shell, Unit::Two);
     assert!(!sheet(&mut shell).units[1].resettable, "a type alone");
-    set(&mut shell, Control::EffectSetting(Unit::Two, 0), 120);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Two, mfx::Slot(0)),
+        120,
+    );
     set(&mut shell, Control::EffectChorus(Unit::Two), 30);
     set(&mut shell, Control::EffectControlSource(Unit::Two, 0), 1);
     distortion(&mut shell, Unit::One);
-    set(&mut shell, Control::EffectSetting(Unit::One, 0), 90);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::One, mfx::Slot(0)),
+        90,
+    );
     assert!(sheet(&mut shell).units[1].resettable);
     shell.sent.clear();
 
@@ -1034,12 +1058,18 @@ fn a_setting_its_switch_has_off_is_shown_inactive() {
         settings(shell, EffectBlock::Unit(Unit::One))
             .controls
             .into_iter()
-            .find(|control| control.setting == Setting::Part(Control::EffectSetting(Unit::One, 1)))
+            .find(|control| {
+                control.setting == Setting::Part(Control::EffectSetting(Unit::One, mfx::Slot(1)))
+            })
             .unwrap()
     };
     // 3D chorus starts with its filter off: its cutoff does nothing.
     assert!(!cutoff(&mut shell).active);
-    set(&mut shell, Control::EffectSetting(Unit::One, 0), 1);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::One, mfx::Slot(0)),
+        1,
+    );
     assert!(cutoff(&mut shell).active);
 }
 
@@ -1148,8 +1178,8 @@ fn settings_kept_with_an_effect_type_s_place_load_the_same_effect() {
 #[test]
 fn a_type_the_app_doesn_t_offer_is_the_sound_s_own() {
     let mut shell = Shell::with_settings(None);
-    // TELEPHONE (59): Roland's, not yet the app's.
-    set(&mut shell, Control::EffectType(Unit::One), 59);
+    // OD>CHORUS (66): Roland's, not the app's.
+    set(&mut shell, Control::EffectType(Unit::One), 66);
     assert_eq!(card(&mut shell, Unit::One).controls[0].value, 0);
 }
 
@@ -1215,4 +1245,23 @@ fn an_effect_s_controls_listen_on_a_part_the_keys_play() {
         &shell,
         &go_keys::effect_channel(Unit::One, Some(1))
     ));
+}
+
+#[test]
+fn two_settings_of_an_effect_are_two_steps_unlike_its_pattern_s_bars() {
+    let mut shell = Shell::connected();
+    distortion(&mut shell, Unit::Two);
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Two, mfx::Slot(0)),
+        120,
+    );
+    set(
+        &mut shell,
+        Control::EffectSetting(Unit::Two, mfx::Slot(1)),
+        9,
+    );
+    shell.send(Event::Undo);
+    let drive = &card(&mut shell, Unit::Two).controls[1];
+    assert!(drive.edited, "the first setting is a step of its own");
 }

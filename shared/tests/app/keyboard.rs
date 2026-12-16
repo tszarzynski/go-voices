@@ -344,3 +344,15 @@ fn a_write_to_the_keyboard_s_stored_memory_is_caught() {
     // A user patch (40 00 00 00): the tests' shell refuses it.
     assert_writes_allowed(&dt1([0x40, 0x00, 0x00, 0x00], &[0]));
 }
+
+#[test]
+fn on_the_mac_a_scan_opens_the_system_s_bluetooth_settings() {
+    // macOS pairs Bluetooth MIDI in its own settings; only Android scans
+    // in the app.
+    let mut mac = Shell::start_on(Platform::Mac);
+    mac.send(Event::StartBluetoothScan);
+    assert_eq!((mac.scans, mac.bluetooth_settings), (0, 1));
+    let mut android = Shell::start_on(Platform::Android);
+    android.send(Event::StartBluetoothScan);
+    assert_eq!((android.scans, android.bluetooth_settings), (1, 0));
+}

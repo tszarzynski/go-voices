@@ -97,3 +97,34 @@ pub fn shape(levels: [u16; 5], widths: [u16; 4]) -> Vec<(u16, u16)> {
     points.push((1000, levels[4]));
     points
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pitch_envelope_is_drawn_about_the_middle_its_times_a_fifth_each_at_most() {
+        use LayerControl as C;
+        // Levels −63, +63 and 0 as bytes 1, 127 and 64; times 127, 0, 64.
+        let bytes = [
+            (C::PitchLevel0, 1),
+            (C::PitchLevel1, 127),
+            (C::PitchLevel2, 64),
+            (C::PitchLevel3, 64),
+            (C::PitchLevel4, 0),
+            (C::PitchAttack, 127),
+            (C::PitchDecay, 0),
+            (C::PitchTime3, 64),
+            (C::PitchRelease, 127),
+        ];
+        let byte = |place: Place| {
+            bytes
+                .iter()
+                .find(|(control, _)| control.place(1, 0).0 == place)
+                .map_or(0, |&(_, value)| value)
+        };
+        // Byte 0 is below −63: drawn at the bottom too.
+        let expected = shape([0, 1000, 500, 500, 0], [200, 0, 100, 200]);
+        assert_eq!(pitch_envelope(1, byte), expected);
+    }
+}

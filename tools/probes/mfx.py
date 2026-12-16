@@ -9,6 +9,7 @@ performance map (JUNO-DS MIDI Implementation, p. 20 onwards).
     python3 tools/probes/mfx.py pads              # read only: watch MFX3 while pads are held
     python3 tools/probes/mfx.py sends --unit 1    # which reverb send counts, by ear
     python3 tools/probes/mfx.py scan              # every catalogue sound's own MFX
+    python3 tools/probes/mfx.py types 15 16 42     # what MFX 1 loads for each type, then restored
     python3 tools/probes/mfx.py summary mfx-scan-....json --table mfx-table.tsv
 
 `ab` saves everything it will touch, then every few seconds switches the
@@ -518,7 +519,7 @@ def cmd_sends(kb, args):
 
 
 CATALOGUE = "catalogue/data/patches.tsv"
-APP_TYPES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 35, 36, 37, 38, 39, 40, 41, 43, 44, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 61, 62, 64, 75, 78}
+APP_TYPES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 75, 78, 80}
 
 
 def cmd_picks(kb, args):
@@ -597,6 +598,42 @@ def cmd_scan(kb, args):
         json.dump(found, f, indent=1)
     print(f"Saved {path}\n")
     summarise(found)
+
+
+def cmd_types(kb, args):
+    """Saves MFX 1's block, sets its type to each one asked for in turn and
+    reads the 32 parameters the keyboard loads for it, then writes the
+    saved block back and checks it reads back the same. Saves the reads
+    to mfx-types-*.json."""
+    address = MFX[1]
+    before = kb.read(address, MFX_SIZE)
+    if before is None or None in before:
+        sys.exit("No whole answer for MFX 1: nothing changed.")
+    found = {}
+    try:
+        for number in args.numbers:
+            kb.write(address, [number])
+            time.sleep(args.delay)
+            block = kb.read(address, MFX_SIZE)
+            if block is None or None in block or block[0] != number:
+                found[number] = None
+                print(f"{number:2} {MFX_TYPES[number]}: no whole answer")
+                continue
+            found[number] = params(block)
+            print(f"{number:2} {MFX_TYPES[number]}: {found[number]}", flush=True)
+    finally:
+        kb.write(address, before)
+        time.sleep(args.delay)
+        after = kb.read(address, MFX_SIZE)
+        if after != before:
+            kb.write(plus(address, 0x11), before[0x11:])
+            time.sleep(args.delay)
+            after = kb.read(address, MFX_SIZE)
+        print("Restored MFX 1." if after == before else f"MFX 1 NOT as before: {hexs(after or [])}")
+    path = time.strftime("mfx-types-%Y%m%d-%H%M%S.json")
+    with open(path, "w") as f:
+        json.dump({"before": before, "types": found}, f, indent=1)
+    print(f"Saved {path}")
 
 
 def app_table(path):
@@ -693,6 +730,9 @@ def main():
     scan.add_argument("--delay", type=float, default=0.25, help="seconds for a sound to load")
     scan.add_argument("--limit", type=int, default=0, help="only the first N sounds (0: all)")
     scan.add_argument("--catalogue", default=CATALOGUE)
+    types = sub.add_parser("types", help="what MFX 1 loads for each type number, then restored")
+    types.add_argument("numbers", type=int, nargs="+", choices=range(1, 81), metavar="N")
+    types.add_argument("--delay", type=float, default=0.5, help="seconds for a type to load")
     summary = sub.add_parser("summary", help="summarise a saved scan (no keyboard needed)")
     summary.add_argument("file")
     summary.add_argument("--table", help="the app's table: cargo run -q -p shared --example mfx_table > t.tsv")
@@ -703,7 +743,7 @@ def main():
     kb = Keyboard(args.port)
     commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
                 "listen": cmd_listen, "chain": cmd_chain, "picks": cmd_picks, "mute": cmd_mute,
-                "sends": cmd_sends, "scan": cmd_scan}
+                "sends": cmd_sends, "scan": cmd_scan, "types": cmd_types}
     commands[args.command](kb, args)
 
 

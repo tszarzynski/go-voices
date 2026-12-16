@@ -35,7 +35,8 @@ private struct DoneButton: View {
 /// About Go:Voices: what it is, its version, and (opened) whose work it
 /// builds on. As tall as what it shows: opening Credits grows it.
 struct AboutView: View {
-    let view: ViewModel
+    /// Whether the Looper is switched on.
+    let looperOn: Bool
     let send: (Event) -> Void
 
     private struct Credit: Identifiable {
@@ -127,7 +128,7 @@ struct AboutView: View {
 
     /// What's still being tried, off until switched on: the Looper.
     private var experimental: some View {
-        let on = view.looper.on
+        let on = looperOn
         return VStack(alignment: .leading, spacing: GoKeys.tight) {
             CellLabel(text: "Experimental")
             Well {
@@ -362,14 +363,15 @@ struct HelpView: View {
                   "Split: Effect 1 and 2 side by side, then Effect 3, as the keyboard has them",
                   "Chain: Effect 1, then 2, then 3, for stacking effects on one sound (a drive, a rotary, a delay)",
                   "In a chain, Effect 1 hears all three, Effect 2 the last two, Effect 3 only the last"),
-            point("47 types,", "in groups; the type's settings follow in cards.",
+            point("56 types,", "in groups; the type's settings follow in cards.",
                   "Filters: a step filter, wah, a talking vowel filter",
-                  "Tone and dynamics: equalizer, isolator, compressor, limiter …",
-                  "Modulation: phasers, choruses, Space-D, tremolo, a step pan, rotaries …",
+                  "Tone and dynamics: equalizer, isolator, compressor, limiter, gate …",
+                  "Modulation: phasers, choruses, Space-D, tremolo, a step pan, rotaries, ring modulators …",
                   "Drive and amps",
-                  "Delays (long, analog, shuffled, reversed …), reverb and a piano's string resonance",
-                  "Pitch shifters, for harmonies"),
-            point("Step bars:", "a slicer's, step filter's or step pan's 16 steps; drag across them, as the step LFO's."),
+                  "Lo-fi: a bit crusher, an old radio, a telephone, a record player …",
+                  "Delays (long, analog, shuffled, reversed …), reverbs (gated too) and a piano's string resonance",
+                  "Pitch shifters, for harmonies, and a step pitch shifter for arpeggios"),
+            point("Step bars:", "the 16 steps of a slicer, step filter, step pan, step ring mod or step pitch shifter; drag across them, as the step LFO's."),
             point("Controls", "move an effect's settings while you play, up to four.",
                   "From the red pad, bend (either pad) or the sustain pedal",
                   "Each moves a setting the type allows (a rotary's speed, a delay's feedback, a drive …), up or down",

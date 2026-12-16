@@ -326,9 +326,7 @@ impl KeyControl {
             }
             Self::Pan => "Where it sits, left to right.",
             Self::RandomPan => "Each hit placed somewhere else, at random.",
-            Self::AlternatePan => {
-                "Hits swap sides, left then right; negative starts on the other side."
-            }
+            Self::AlternatePan => "Hits swap sides, left then right; L starts on the other side.",
             Self::MuteGroup => {
                 "Keys in the same choke group cut each other off: an open hi-hat stopped by the closed one. None plays over the others."
             }
@@ -419,7 +417,7 @@ impl KeyControl {
             Self::OneShot => Some("One Shot Mode"),
             Self::EnvMode => Some("Tone Env Mode"),
             Self::VelocityControl => Some("WMT Velocity Control"),
-            Self::DryLevel => Some("Tone Output Level"),
+            Self::DryLevel => Some("Tone Dry Send Level"),
             Self::ChorusLevel => Some("Tone Chorus Send Level"),
             Self::ReverbLevel => Some("Tone Reverb Send Level"),
             Self::PitchDepth => Some("Pitch Env Depth"),
@@ -680,13 +678,9 @@ impl KeyControl {
             Self::Pitch => go_keys::note_name(u8::try_from(value).unwrap_or_default()),
             Self::Pan | Self::WavePan => codec::pan(value),
             Self::MuteGroup if value == 0 => "None".into(),
-            Self::RandomPitch => {
-                let cents = crate::layer::RANDOM_CENTS
-                    .get(usize::try_from(value).unwrap_or_default())
-                    .copied()
-                    .unwrap_or_default();
-                alloc::format!("{cents} ¢")
-            }
+            // Worded as a layer's.
+            Self::RandomPitch => crate::layer::random_pitch(value),
+            Self::AlternatePan => codec::pan_offset(value),
             _ => {
                 let (low, _) = self.range();
                 codec::number(value, low < 0)
@@ -694,8 +688,9 @@ impl KeyControl {
         }
     }
 
-    /// Its value on key `key` (for wave `wave`), each byte read by `byte`.
-    fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
+    /// Its value on key `key` (for wave `wave`), each byte read by `byte`;
+    /// none if a byte isn't known.
+    pub fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
         let bytes: Vec<u8> = self.places(key, wave).map(byte).collect::<Option<_>>()?;
         Some(self.spec().1.decode(|n| bytes[usize::from(n)]))
     }
@@ -850,10 +845,11 @@ impl Kit {
         self.read.is_some()
     }
 
-    /// Block `block` has come back: it can be shown and changed.
+    /// Block `block`, the common settings or a key's, has come back: it
+    /// can be shown and changed. No other block is the kit's.
     #[must_use]
     pub fn has(&self, block: u8) -> bool {
-        self.data(block).is_some()
+        (block == COMMON || KEYS.contains(&block)) && self.data(block).is_some()
     }
 
     /// The kit's name, once its common settings are back.
@@ -1198,7 +1194,7 @@ pub fn copy_key(model: &Model, key: u8) -> Option<Vec<u8>> {
 /// back.
 pub fn paste_key(model: &mut Model, key: u8, copied: &[u8]) -> Vec<u8> {
     let (part, kit) = editing(model);
-    if !kit.has(key) || copied.len() != KEY_SIZE {
+    if !KEYS.contains(&key) || !kit.has(key) || copied.len() != KEY_SIZE {
         return Vec::new();
     }
     let at = |index: usize| (key, u8::try_from(index).unwrap_or_default());
@@ -1325,6 +1321,62 @@ pub fn reset_where(model: &mut Model, which: impl Fn(Place) -> bool) -> Vec<u8> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::roland::implementation;
+
+    #[test]
+    fn a_drum_key_s_alternate_pan_and_random_pitch_read_as_a_layer_s() {
+        use crate::layer::LayerControl;
+        for (key, layer) in [
+            (KeyControl::AlternatePan, LayerControl::AlternatePan),
+            (KeyControl::RandomPitch, LayerControl::RandomPitch),
+        ] {
+            let (low, high) = key.range();
+            for value in low..=high {
+                assert_eq!(key.text(value), layer.text(value), "{key:?} at {value}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {
+        // Checked against Roland's own table, not the app's: a setting's
+        // byte moved writes another setting, and the tests that go through
+        // the app's table would agree with it. Each wave's setting is
+        // checked on all four waves.
+        for control in <KeyControl as strum::IntoEnumIterator>::iter() {
+            for wave in 0..4 {
+                let (key, index) = control.place(36, wave);
+                assert_eq!(key, 36, "{control:?}: on the key's own block");
+                let n = wave + 1;
+                let expected = if control == KeyControl::Wave {
+                    alloc::format!("WMT{n} Wave Number L (Mono)")
+                } else if control == KeyControl::WaveRight {
+                    alloc::format!("WMT{n} Wave Number R")
+                } else if [KeyControl::WaveGroupType, KeyControl::WaveGroup].contains(&control) {
+                    // Reserved in Roland's table, laid out as a patch's wave
+                    // has them (`docs/go-keys-midi.md`).
+                    "(reserve) <*>".into()
+                } else {
+                    let name = control
+                        .roland()
+                        .unwrap_or_else(|| panic!("{control:?}: no Roland name for its tooltip"));
+                    if control.of_wave() {
+                        name.replacen("WMT ", &alloc::format!("WMT{n} "), 1)
+                    } else {
+                        name.into()
+                    }
+                };
+                assert_eq!(
+                    implementation::name("Drum Tone", index),
+                    Some(expected.as_str()),
+                    "{control:?}, wave {n}: at {index:#04X}"
+                );
+                if !control.of_wave() {
+                    break;
+                }
+            }
+        }
+    }
 
     #[test]
     fn each_setting_s_range_is_one_its_encoding_can_write() {
@@ -1410,6 +1462,38 @@ mod tests {
         }
         assert!(kit.queue.is_empty());
         assert_eq!((kit.reading, kit.out), (None, 0));
+    }
+
+    #[test]
+    fn a_key_shown_is_asked_for_next_once_the_ones_out_are_back() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        assert_eq!(kit.next_blocks(), [COMMON, 38, 36, 37]);
+        assert!(kit.waiting());
+        for block in [COMMON, 36, 37] {
+            kit.receive(block, 0, &tone(b"Drum        "));
+        }
+        kit.receive(38, 0, &tone(b"Snare       "));
+        assert!(!kit.waiting(), "all back");
+        kit.prefer(60);
+        assert_eq!(kit.next_blocks(), [60, 39, 40, 41]);
+        // A key back already, or asked for, stays where it is.
+        kit.prefer(38);
+        kit.prefer(61);
+        kit.prefer(61);
+        kit.receive(60, 0, &tone(b"Drum        "));
+        assert_eq!(kit.next_blocks(), [61]);
+    }
+
+    #[test]
+    fn a_reply_lost_for_a_key_back_or_still_to_ask_is_not_asked_again() {
+        let mut kit = Kit::default();
+        kit.ask(1, 1, 38);
+        kit.next_blocks();
+        kit.receive(38, 0, &tone(b"Snare       "));
+        kit.lost(38);
+        kit.lost(50);
+        assert_eq!(kit.next_blocks(), [39]);
     }
 
     #[test]

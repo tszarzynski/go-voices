@@ -485,12 +485,18 @@ enum At {
     Switches,
 }
 
-/// The note values a rate or time takes past 127, in order (the JUNO-DS
-/// Parameter Guide, p. 4): T a triplet, D dotted.
-const NOTE_VALUES: [&str; 22] = [
-    "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/32D", "1/16", "1/8T", "1/16D", "1/8", "1/4T",
-    "1/8D", "1/4", "1/2T", "1/4D", "1/2", "1/1T", "1/2D", "1/1", "2/1T", "1/1D", "2/1",
-];
+/// A random pitch depth in words: `Off`, `±1¢` … `±1200¢`; a drum
+/// key's too.
+#[must_use]
+pub fn random_pitch(value: i16) -> String {
+    entry(&RANDOM_CENTS, value).map_or_else(
+        || value.to_string(),
+        |&cents| match cents {
+            0 => words::OFF.into(),
+            cents => format!("±{cents}¢"),
+        },
+    )
+}
 
 /// Random pitch's depths, in cents, by index.
 pub const RANDOM_CENTS: [u16; 31] = [
@@ -1373,18 +1379,13 @@ impl LayerControl {
             (Self::AlternatePan, v) => codec::pan_offset(v),
             // Above 127, a note value of the tempo.
             (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > 127 => {
-                entry(&NOTE_VALUES, v - 128).map_or_else(|| v.to_string(), |&note| note.into())
+                entry(&crate::mfx::NOTES, v - 128)
+                    .map_or_else(|| v.to_string(), |&note| note.into())
             }
             (control, v) if control.target().is_some() => {
                 entry(&MOD_TARGETS, v).map_or_else(|| v.to_string(), |&name| name.into())
             }
-            (Self::RandomPitch, v) => entry(&RANDOM_CENTS, v).map_or_else(
-                || v.to_string(),
-                |&cents| match cents {
-                    0 => words::OFF.into(),
-                    cents => format!("±{cents}¢"),
-                },
-            ),
+            (Self::RandomPitch, v) => random_pitch(v),
             (Self::FxmColor, v) => (v + 1).to_string(),
             // In tens: 10 is an octave's worth per octave.
             (control, v) if control.in_tens() && v > 0 => format!("+{}", v * 10),
@@ -1575,6 +1576,169 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 )]
 mod tests {
     use super::*;
+    use crate::roland::{self, implementation};
+
+    #[test]
+    fn a_layer_owns_its_tone_and_its_row_of_the_mix_table_only() {
+        // Row n of the mix table is 9 bytes from 05 + 9n (Roland's Patch
+        // TMT); tone n is block n + 1.
+        assert!(owns(0, (1, 0x30)));
+        assert!(!owns(0, (2, 0x30)));
+        assert!(owns(1, (2, 0x30)));
+        assert!(owns(0, (0, 0x05)) && owns(0, (0, 0x0D)));
+        assert!(!owns(0, (0, 0x0E)) && owns(1, (0, 0x0E)));
+        assert!(!owns(0, (0, 0x04)));
+        // Another layer's tone at the same index as a row isn't this one's.
+        assert!(!owns(0, (3, 0x06)));
+    }
+
+    #[test]
+    fn a_layer_setting_is_shown_only_where_the_others_give_it_a_use() {
+        // Each rule as its doc gives it, both ways: (setting, layer, the
+        // others as set on that layer, whether it's shown); every other
+        // byte 0.
+        use LayerControl::*;
+        type Rule<'a> = (LayerControl, u8, &'a [(LayerControl, i16)], bool);
+        let shown = |control: LayerControl, layer: u8, set: &[(LayerControl, i16)]| {
+            let bytes: alloc::collections::BTreeMap<Place, u8> = set
+                .iter()
+                .flat_map(|&(other, value)| other.bytes(layer, value))
+                .collect();
+            control.applies(layer, |place| {
+                bytes.get(&place).copied().unwrap_or_default()
+            })
+        };
+        let rules: &[Rule] = &[
+            (Booster12, 0, &[(Structure12, 2)], true),
+            (Booster12, 0, &[(Structure12, 1)], false),
+            (Booster34, 2, &[(Structure34, 3)], true),
+            (Booster34, 2, &[(Structure34, 1)], false),
+            (Booster34, 2, &[(Structure12, 2)], false),
+            (Resonance, 0, &[(FilterType, 1)], true),
+            (Resonance, 0, &[(FilterType, 5)], false),
+            (Resonance, 0, &[(FilterType, 6)], false),
+            (Cutoff, 0, &[(FilterType, 0)], false),
+            (Cutoff, 0, &[(FilterType, 5)], true),
+            (FxmDepth, 0, &[(FxmSwitch, 1)], true),
+            (FxmDepth, 0, &[(FxmSwitch, 0)], false),
+            (Lfo1Rate, 0, &[(Lfo1Wave, CHAOS_WAVE)], false),
+            (Lfo1Rate, 0, &[(Lfo2Wave, CHAOS_WAVE)], true),
+            (Lfo2Rate, 0, &[(Lfo2Wave, CHAOS_WAVE)], false),
+            (Lfo2Rate, 0, &[(Lfo1Wave, CHAOS_WAVE)], true),
+            (Lfo1RateDetune, 0, &[(Lfo1Rate, 127)], true),
+            (Lfo1RateDetune, 0, &[(Lfo1Rate, 128)], false),
+            (Lfo1RateDetune, 0, &[(Lfo1Wave, CHAOS_WAVE)], false),
+            (Lfo2RateDetune, 0, &[(Lfo2Rate, 127)], true),
+            (Lfo2RateDetune, 0, &[(Lfo2Rate, 128)], false),
+            (Lfo2RateDetune, 0, &[(Lfo2Wave, CHAOS_WAVE)], false),
+            (StepType, 0, &[(Lfo1Wave, STEP_WAVE)], true),
+            (StepType, 0, &[(Lfo2Wave, STEP_WAVE)], true),
+            (StepType, 0, &[], false),
+            (Step1, 0, &[(Lfo2Wave, STEP_WAVE)], true),
+            (Step1, 0, &[], false),
+            (BiasPosition, 0, &[(BiasLevel, 10)], true),
+            (BiasDirection, 0, &[(BiasLevel, 0)], false),
+            (BiasDirection, 0, &[(BiasLevel, 10)], true),
+            // The first of a pair's pan only while the pair is apart.
+            (Pan, 0, &[(Structure12, 0)], true),
+            (Pan, 0, &[(Structure12, 2)], false),
+            (Pan, 1, &[(Structure12, 2)], true),
+            (Pan, 2, &[(Structure34, 2)], false),
+            (Pan, 2, &[(Structure12, 2)], true),
+            (VelocityLow, 0, &[(VelocityControl, 1)], true),
+            (VelocityLow, 0, &[(VelocityControl, 0)], false),
+            (Level, 0, &[(FilterType, 0), (Structure12, 2)], true),
+        ];
+        for &(control, layer, set, expected) in rules {
+            assert_eq!(
+                shown(control, layer, set),
+                expected,
+                "{control:?} on layer {layer} with {set:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_rate_or_time_in_note_values_reads_as_an_effect_s() {
+        for control in [
+            LayerControl::Lfo1Rate,
+            LayerControl::Lfo2Rate,
+            LayerControl::DelayTime,
+        ] {
+            for (index, note) in (128..).zip(crate::mfx::NOTES) {
+                assert_eq!(control.text(index), note, "{control:?} at {index}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_setting_is_written_where_roland_s_midi_implementation_names_it() {
+        // Checked against Roland's own table, not the app's: a setting's
+        // byte moved writes another setting, and the tests that go through
+        // the app's table would agree with it. On every layer and route.
+        for control in LayerControl::iter() {
+            for layer in 0..4 {
+                for route in 0..ROUTE_COUNT {
+                    let ((block, index), _) = control.place(layer, route);
+                    let name = roland::layer(control);
+                    let (layer_n, route_n) = (layer + 1, route + 1);
+                    let (section, expected) = match control.spec().0 {
+                        At::Mix(_) => ("Patch TMT (Tone Mix Table)", name.into()),
+                        At::Row(_) => (
+                            "Patch TMT (Tone Mix Table)",
+                            name.replacen("TMT ", &alloc::format!("TMT{layer_n} "), 1),
+                        ),
+                        At::Tone(_) => ("Patch Tone", name.into()),
+                        At::Common(_) => ("Patch Common", name.into()),
+                        At::Target(n) => (
+                            "Patch Common",
+                            alloc::format!("Matrix Control {route_n} Destination {}", n + 1),
+                        ),
+                        At::Amount(n) => (
+                            "Patch Common",
+                            alloc::format!("Matrix Control {route_n} Sens {}", n + 1),
+                        ),
+                        At::Switches => (
+                            "Patch Tone",
+                            alloc::format!("Tone Control {route_n} Switch 1"),
+                        ),
+                    };
+                    let block_expected = match section {
+                        "Patch Tone" => layer + 1,
+                        "Patch Common" => COMMON,
+                        _ => 0,
+                    };
+                    assert_eq!(block, block_expected, "{control:?}: {section}'s block");
+                    assert_eq!(
+                        implementation::name(section, index),
+                        Some(expected.as_str()),
+                        "{control:?}, layer {layer_n}, route {route_n}: at {index:#04X}"
+                    );
+                }
+            }
+        }
+        // The wave, written apart from the settings: four 4-bit bytes each
+        // but the group type.
+        let names = [
+            "Wave Group Type",
+            "Wave Group ID",
+            "Wave Number L (Mono)",
+            "Wave Number R",
+        ];
+        for layer in 0..4 {
+            let places: Vec<Place> = wave_places(layer).collect();
+            let firsts = [places[0], places[1], places[5], places[9]];
+            assert_eq!(
+                places.len(),
+                13,
+                "layer {layer}: the group type and three of four"
+            );
+            for ((block, index), name) in firsts.into_iter().zip(names) {
+                assert_eq!(block, layer + 1);
+                assert_eq!(implementation::name("Patch Tone", index), Some(name));
+            }
+        }
+    }
 
     #[test]
     fn each_setting_s_range_is_one_its_encoding_can_write() {

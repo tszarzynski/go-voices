@@ -98,6 +98,28 @@ write.
   `kit::tests::each_setting_s_range_is_one_its_encoding_can_write`; tests
   stop at a byte `go_keys::write` refuses.
 
+### 32. What the editor shows is what the keyboard holds
+
+Once nothing waits to be sent, every setting the Layers and Kit tabs show
+is the value the keyboard's memory holds for it, and each is written
+where Roland's MIDI Implementation puts it. Compare held is the one
+exception: it plays the sound as made, the changes still shown.
+
+- **Why:** a setting shown changed but never written, or written but not
+  shown, plays wrong with no sign on screen; a test of one button checked
+  a layer it never edited, and passed with Reset keys doing nothing
+  (15 Dec 2026, D-60).
+- **Enforced by:** the fake shell's `assert_shown_is_held`, after every
+  step of every test (the random runs every 10th change and at the end),
+  against the simulated keyboard (`sim.rs`), which takes in what the app
+  sends and what the keyboard answers;
+  `kit::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
+  `layer::tests::each_setting_is_written_where_roland_s_midi_implementation_names_it`,
+  against Roland's table (`shared/tests/fixtures/juno-ds-midi-implementation.txt`,
+  made by `tools/roland-tables.py`, never edited); and through Roland's
+  address map, every part, zone, effect and keyboard address the app
+  writes (`go_keys::roland_addresses`).
+
 ## Settings and presets
 
 ### 6. Saved settings are never lost
@@ -159,9 +181,12 @@ conversion.
   part setting's `Choices::Named`,
   whose values are places, only under a `Fixed by Roland` or `Fixed by
   music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;
-  `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`,
-  `each_type_s_settings_are_in_the_keyboard_s_order_which_presets_keep`;
-  `effects::the_settings_keep_an_effect_type_as_roland_s_number`.
+  `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`;
+  an effect's setting known by its parameter's number (`mfx::Slot`),
+  never its place in the type's list, which the build holds to;
+  `effects::the_settings_keep_an_effect_type_as_roland_s_number`;
+  `effect_types::every_effect_type_as_snapshotted` (insta: each type as
+  shown, sent and kept).
 
 ### 7. A setup has one form
 
@@ -357,6 +382,22 @@ its own).
 
 - **Why:** other projects use it.
 - **Enforced by:** review; semver on its tags.
+
+### 33. The shell redraws only what changed
+
+The core's view model is read from `ViewStore`, field by field, and only
+by each scene's root and the menus, which pass values down; the app's own
+body reads none of it (D-63). For now the main window's root reads it all
+(`store.view`); giving its views only their pieces is a to-do in
+`status.md`.
+
+- **Why:** the core sends the whole model after every change. A view
+  reading it from too high up redraws after every render; the menu bar,
+  rebuilt so, jumped each time the Window menu opened.
+- **Enforced by:** `just invariants`: `core.view` only in `ViewStore.swift`,
+  the store only in the scene roots, the menus and the app file, and no
+  read of it in the app's body; `ViewStoreTests` (a field changed leaves
+  readers of the others alone).
 
 ## Design language
 

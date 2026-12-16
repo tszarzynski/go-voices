@@ -217,6 +217,9 @@ fn favourites_and_recents_have_their_tabs() {
     assert_eq!(shell.listed(), [piano]);
     shell.send(Event::Open(Place::Recent));
     assert_eq!(shell.listed(), [piano, grand], "most recent first");
+    // Picked from Recent, the list reorders at once.
+    shell.send(Event::Select(grand));
+    assert_eq!(shell.listed(), [grand, piano], "reordered as it's played");
 
     shell.send(Event::ToggleFavourite(piano));
     shell.send(Event::Open(Place::Favourites));
@@ -261,27 +264,56 @@ fn a_tag_in_the_tree_lists_the_sounds_built_on_its_waves() {
 
 #[test]
 fn more_like_this_lists_the_sounds_sharing_its_waves_the_most_alike_first() {
+    // Fairy Piano: one sound sharing more of its waves, though it plays
+    // more of them, comes before one sharing fewer.
+    for (address, name) in [((87, 66, 124), "Acid Punch"), ((87, 64, 9), "Fairy Piano")] {
+        listed_most_alike_first(address, name);
+    }
+}
+
+fn listed_most_alike_first((msb, lsb, pc): (u8, u8, u8), name: &str) {
     let mut shell = Shell::with_settings(None);
     let catalogue = catalogue::Catalogue::builtin();
-    let id = catalogue.id(87, 66, 124).unwrap();
-    let acid = catalogue.get(id).unwrap();
-    assert_eq!(acid.name, "Acid Punch");
+    let id = catalogue.id(msb, lsb, pc).unwrap();
+    let sound = catalogue.get(id).unwrap();
+    assert_eq!(sound.name, name);
     shell.send(Event::Open(Place::Like(u32::try_from(id).unwrap())));
     let view = shell.view();
-    assert_eq!(view.place_title, "More like Acid Punch");
+    assert_eq!(view.place_title, format!("More like {name}"));
     assert_eq!(view.sections.len(), 1);
     assert_eq!(view.sections[0].title, "Most alike first");
     let rows = &view.sections[0].rows;
-    assert_eq!(rows[0].name, "Acid Punch", "it leads");
+    assert_eq!(rows[0].name, name, "it leads");
     assert!(rows.len() > 1);
     for row in rows {
         let patch = catalogue.get(row.id as usize).unwrap();
         assert!(
-            patch.waves.iter().any(|wave| acid.waves.contains(wave)),
+            patch.waves.iter().any(|wave| sound.waves.contains(wave)),
             "{} shares a wave",
             row.name
         );
     }
+    // Most alike first: the waves both play over those either plays.
+    let alike = |id: u32| {
+        let waves = &catalogue.get(id as usize).unwrap().waves;
+        let both = waves
+            .iter()
+            .filter(|wave| sound.waves.contains(wave))
+            .count();
+        let either = waves.len() + sound.waves.len() - both;
+        (both, either)
+    };
+    // Each share as a fraction, compared without rounding.
+    let scores: Vec<(usize, usize)> = rows[1..].iter().map(|row| alike(row.id)).collect();
+    let at_least = |(a, b): (usize, usize), (c, d): (usize, usize)| a * d >= c * b;
+    assert!(
+        scores.windows(2).all(|pair| at_least(pair[0], pair[1])),
+        "{name}: {scores:?}"
+    );
+    assert!(
+        !at_least(scores[scores.len() - 1], scores[0]),
+        "{name}: not all alike"
+    );
 }
 
 /// Each program change sent, in order.
