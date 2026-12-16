@@ -116,7 +116,8 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   while it leads), and again when the Tempo moves: only those settings,
   so the effect plays on. Cut at 1300 ms (2600 long) and 0.05–10 Hz. An
   unset Tempo counts as 120 (the default; reading the panel's was the
-  other choice). The sound's own effects stay at 120.
+  other choice). The sound's own effects stay at 120. Heard 16 Dec: a Delay at 1/4
+  between 70 and 170, a Super filter's sweep, the P-6 leading and unplugged.
 
 ## Sounds, parts and presets
 
