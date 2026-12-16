@@ -618,6 +618,30 @@ fn an_effect_s_note_value_follows_the_p6_s_tempo() {
 }
 
 #[test]
+fn the_keyboard_follows_the_p6_s_tempo_only_at_bar_lines() {
+    let mut shell = rig();
+    crate::tempo::delay(&mut shell, crate::tempo::QUARTER);
+    shell.keyboard.panel_tempo = 120;
+    shell.sent.clear();
+    // Its tempo settles from 120 to 90 over the first ticks: whole
+    // numbers passed on its way aren't followed.
+    at_ninety(&mut shell);
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let times = go_keys::writes(&sent)
+        .iter()
+        .filter(|(address, _)| *address == [0x10, 0x00, 0x02, 0x11])
+        .count();
+    assert!(times <= 2, "the delay rewritten {times} times in two bars");
+    assert!(
+        shell.keyboard.panel_reads <= 2,
+        "the panel aimed {} times",
+        shell.keyboard.panel_reads
+    );
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 90);
+}
+
+#[test]
 fn the_p6_unplugged_gives_the_keyboard_its_own_tempo_back() {
     let mut shell = rig();
     at_ninety(&mut shell);

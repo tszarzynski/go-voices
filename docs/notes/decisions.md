@@ -103,10 +103,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   buttons over MIDI does, a bpm a press (as GO:Plus does; heard). Whatever
   sets the app's Tempo (every preset recalled, the Devices knob, Undo)
   aims the panel at it: read, press the difference, read back; one
-  target, a run under way turning to a new one at its next answer; given
-  up after two rounds that moved nothing. Left alone till the app's is
+  target, turned to at the newest read's answer; a read unanswered in 3 s
+  asked again; given up after two rounds that moved nothing, or 3 retries. Left alone till the app's is
   set. Loop Mix follows ("accept and document"); so does the P-6 leading
-  ("yes do it"), its tempo held to whole numbers, passed on at bar lines;
+  ("yes do it"), its tempo held to whole numbers, followed at bar lines;
   unplugged, the app's own again (heard: "works", "it went back").
   Invariant 16 widened to the two buttons.
 - **D-72** · **Effects' note values follow the Tempo, written as times**

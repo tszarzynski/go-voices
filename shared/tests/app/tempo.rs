@@ -120,12 +120,48 @@ fn a_keyboard_that_takes_no_presses_is_given_up_on() {
 }
 
 #[test]
-fn a_read_never_answered_is_asked_again_for_the_next_tempo() {
+fn an_answer_late_behind_a_long_recall_still_brings_it_there() {
     let mut shell = at(100);
     set_tempo(&mut shell, 110);
-    shell.run_for(5_000_000);
+    // Its answer waits past the timer (the read behind a long recall):
+    // read again, not given up on.
+    shell.pass_time();
+    assert_eq!(shell.keyboard.panel_reads, 2, "read again");
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 110);
+    assert_eq!(
+        shell.keyboard.presses, 10,
+        "pressed once, for the last read"
+    );
+}
+
+#[test]
+fn a_late_answer_isn_t_taken_for_a_newer_read_s() {
+    let mut shell = at(100);
+    set_tempo(&mut shell, 110);
+    shell.pass_time();
+    // A new tempo while two reads are out, both read at 100, before any
+    // presses: the first answer is the older read's.
     set_tempo(&mut shell, 120);
-    assert_eq!(shell.keyboard.panel_reads, 2);
+    for _ in 0..2 {
+        shell.keyboard.panel_answered += 1;
+        shell.receive(panel_answer(100));
+    }
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120, "not past it");
+    assert_eq!(shell.keyboard.presses, 20);
+}
+
+#[test]
+fn a_keyboard_that_never_answers_is_given_up_on_till_the_tempo_moves() {
+    let mut shell = at(100);
+    set_tempo(&mut shell, 110);
+    shell.run_for(30_000_000);
+    assert_eq!(shell.keyboard.panel_reads, 4, "read, then three more");
+    set_tempo(&mut shell, 120);
+    assert_eq!(shell.keyboard.panel_reads, 5, "a new tempo reads again");
+    // Its answer alone counts; the ones never sent are past.
+    shell.keyboard.panel_answered = 4;
     shell.answer_panel();
     assert_eq!(shell.keyboard.panel_tempo, 120);
 }
@@ -221,4 +257,36 @@ fn an_effect_in_ms_isn_t_written_again_for_a_new_tempo() {
             .all(|(address, _)| address[..3] != [0x10, 0x00, 0x02])
     );
     assert_eq!(effect_1(&shell, 1), 450);
+}
+
+#[test]
+fn presets_stepped_through_fast_write_no_times_into_another_effect() {
+    let mut shell = at(90);
+    set_tempo(&mut shell, 90);
+    shell.send(Event::SavePreset { name: "A".into() });
+    delay(&mut shell, QUARTER);
+    set_tempo(&mut shell, 120);
+    shell.send(Event::SavePreset { name: "B".into() });
+    shell.send(Event::Open(Place::Presets));
+    let presets = shell.view().presets.unwrap();
+    let id = |name: &str| presets.iter().find(|p| p.name == name).unwrap().id;
+    let (a, b) = (id("A"), id("B"));
+    shell.sounds_fast = true;
+    shell.send(Event::RecallPreset(a));
+    shell.sent.clear();
+    // B within the pace: held back, the keyboard's Effect 1 still A's.
+    shell.send(Event::RecallPreset(b));
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(
+        go_keys::writes(&sent)
+            .iter()
+            .all(|(address, _)| address[..3] != [0x10, 0x00, 0x02]),
+        "nothing written to Effect 1 till B goes"
+    );
+    shell.pass_time();
+    assert_eq!(
+        effect_1(&shell, 1),
+        500,
+        "B's delay, at its 120, once it goes"
+    );
 }

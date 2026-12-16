@@ -44,8 +44,9 @@ One ~20 s step per message; see CLAUDE.md.
 
 - [ ] **The panel tempo left behind?** (16 Dec) A probe read the panel at
       53 while the app's Tempo (the performance's) was 73: pressed on the
-      keyboard after, or the driver (D-71) stopping short? Set Tempo, read
-      both (`tools/probes/mfx_tempo.py read`).
+      keyboard after, or a read given up behind a long recall (fixed after
+      the review: asked again)? Recall a groove, read both
+      (`tools/probes/mfx_tempo.py read`).
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
       or one sound's layers rewritten five times? At 130 (three sounds) it didn't.

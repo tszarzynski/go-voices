@@ -124,7 +124,7 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
     };
     let parameters = kind.parameters(
         |param| model.value(Control::EffectSetting(unit, Slot(param.slot))),
-        model.value(Control::Tempo),
+        model.keyboard_tempo(),
     );
     let sends = go_keys::Sends {
         chorus: model.value(Control::EffectChorus(unit)),

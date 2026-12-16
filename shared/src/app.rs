@@ -876,6 +876,18 @@ impl Model {
         matches!(control, Control::Tempo) && self.p6_tempo.is_some()
     }
 
+    /// The tempo the keyboard plays at (D-71, D-72): the app's Tempo, or
+    /// while the P-6 leads, its tempo as passed on at the last bar line, so
+    /// the keyboard doesn't chase its drift; the app's own till then.
+    pub(crate) fn keyboard_tempo(&self) -> i16 {
+        self.p6_tempo.and(self.tempo_sent).unwrap_or_else(|| {
+            self.edits_for(Control::Tempo)
+                .get(&Control::Tempo)
+                .copied()
+                .unwrap_or_else(|| self.default_value(Control::Tempo))
+        })
+    }
+
     /// A setting's value: of the part being edited, or of the keyboard.
     pub(crate) fn value(&self, control: Control) -> i16 {
         // The P-6 leads: the keyboard's tempo is its.

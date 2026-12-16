@@ -468,19 +468,24 @@ impl Shell {
         self.handle(effects);
     }
 
-    /// The keyboard answers each read of its panel's tempo asked for, as
-    /// it is after the presses sent before it; the app's next presses and
-    /// reads answered in turn, till it asks no more.
+    /// The keyboard answers each read of its panel's tempo asked for, one
+    /// answer a read, as it is after the presses sent before it; the app's
+    /// next presses and reads answered in turn, till it asks no more.
     pub fn answer_panel(&mut self) {
-        for _ in 0..20 {
+        for _ in 0..40 {
             if self.keyboard.panel_answered >= self.keyboard.panel_reads {
                 return;
             }
-            self.keyboard.panel_answered = self.keyboard.panel_reads;
-            let tempo = self.keyboard.panel_tempo;
-            self.receive(panel_answer(tempo));
+            self.answer_one_read();
         }
         panic!("still reading the panel's tempo");
+    }
+
+    /// The keyboard answers its oldest read still out, with its tempo now.
+    pub fn answer_one_read(&mut self) {
+        self.keyboard.panel_answered += 1;
+        let tempo = self.keyboard.panel_tempo;
+        self.receive(panel_answer(tempo));
     }
 
     /// The keyboard sends these bytes.
