@@ -2482,11 +2482,13 @@ def step_levels(pattern):
     return {STEP_FIRST + n: LEVELS[on] for n, on in enumerate(pattern)}
 
 
-def step_line(notes):
+def step_line(notes, wide=False):
     """A 16-step line: each step a semitone from the key (-4 to +7, so its
-    level stays near the layer's: the same LFO moves both), or None, silent.
-    At pitch depth +51 three units are a semitone (Roland's grooves)."""
-    assert all(note is None or -4 <= note <= 7 for note in notes), notes
+    level stays near the layer's: the same LFO moves both; `wide`, its
+    level not moved, -12 to +12), or None, silent. At pitch depth +51
+    three units are a semitone (Roland's grooves)."""
+    low, high = (-12, 12) if wide else (-4, 7)
+    assert all(note is None or low <= note <= high for note in notes), notes
     return {STEP_FIRST + n: -36 if note is None else 3 * note for n, note in enumerate(notes)}
 
 
@@ -2537,19 +2539,20 @@ SOFT_OB_PAD = "87.71.72"
 AMP_SUSTAIN = 0x6C  # the amp envelope's level 3, held while the key is
 
 
-def rhythm(pattern, decay="1/16", rate="1/1", pluck=0):
+def rhythm(pattern, decay="1/16", rate="1/1", pluck=0, wide=False):
     """A layer of a stock sound made to play `pattern` (LEVELS characters,
     or a `step_line` list) over `rate` from each note, each step dying away
     over `decay`; its wave, filter and level as the sound has them, its
-    sustain held up so a sound that fades still sounds at the bar's end."""
+    sustain held up so a sound that fades still sounds at the bar's end.
+    A `wide` line spans two octaves, its level left alone (no rests)."""
     line = isinstance(pattern, list)
     return {LFO1_WAVE: SAW_DOWN, LFO1_RATE: lfo_note(decay), LFO1_TRIGGER: 1, LFO1_PITCH: 0, LFO1_FILTER: pluck,
             LFO1_AMP: 63, LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note(rate), LFO2_TRIGGER: 1, STEP_TYPE: 0,
-            LFO2_PITCH: 51 if line else 0, LFO2_FILTER: 0, LFO2_AMP: 63, AMP_SUSTAIN: 127,
-            **(step_line(pattern) if line else step_levels(pattern))}
+            LFO2_PITCH: 51 if line else 0, LFO2_FILTER: 0, LFO2_AMP: 0 if wide else 63, AMP_SUSTAIN: 127,
+            **(step_line(pattern, wide) if line else step_levels(pattern))}
 
 
-def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, layers=None, **settings):
+def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, layers=None, wide=False, **settings):
     """A part playing `sound` (one read from the GO:KEYS) with its own
     layers, `tones` (all that are on, if None) playing `pattern`, or each
     its own ({tone: pattern}); `layers` {tone: {offset: value}} more; the
@@ -2560,7 +2563,8 @@ def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, layers=Non
     off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in on if tone not in each}
     return edit_layers(play(presets, sound, **{"level": 127, "mono": 0, **settings}), sound, {
         **({"mix": off} if off else {}),
-        **{tone: {**rhythm(line, decay, pluck=pluck), **(layers or {}).get(tone, {})} for tone, line in each.items()}})
+        **{tone: {**rhythm(line, decay, pluck=pluck, wide=wide), **(layers or {}).get(tone, {})}
+           for tone, line in each.items()}})
 
 
 def roland_drums(presets, sound, drums, patterns=None, layers=None, **settings):
@@ -2655,14 +2659,20 @@ def phaser_chop_groove(presets):
 
 def drum_and_bass_groove(presets):
     """Jungle, one key, 172 bpm: Compusonic 1's kick, snare and hats played
-    as a break in the Amen's shape: the kick on one, its and, and twice
-    before three; the snare on two and four and between, ghosts round it;
-    hats in eighths. A Reese bass held under it: Saw&MG Bass1's detuned
+    as a break in the Amen's shape, loud and busy: the kick on one, its
+    and, and pushing round three; the snare on two and four with a roll
+    between and ghosts round it, a sine under it for crack; hats with
+    ghosts in sixteenths. A Reese bass held under it: Saw&MG Bass1's detuned
     saws over Sub Sonic."""
     keys = base(presets, 172, (ROOM_2, 60, 35))
-    drums = roland_drums(presets, COMPUSONIC_1, (1, 2, 3), {  # the kick "o": its pitch and filter as set
-        2: "o.o.......oo....", 1: "....X..g.x..X..g", 3: "x.x.x.x.x.x.x.x."},
-        {3: {STEP_TYPE: 0}}, reverb_send=15)  # its hats stepped, not sloped into each other
+    snare = "....X..x.xgXX.gx"  # two and four, the roll between, ghosts round them
+    drums = roland_drums(presets, COMPUSONIC_1, (1, 2, 3, 4), {
+        2: "X.X...x...XX..x.", 1: snare, 3: "x.xgx.xgx.xgx.xg", 4: snare}, {
+        2: {LFO2_PITCH: 0, LFO2_FILTER: 0},  # the kick full and still, not swept by its steps
+        1: {LFO1_RATE: lfo_note("1/8")},  # the snare's noise let ring
+        3: {STEP_TYPE: 0},  # its hats stepped, not sloped into each other
+        4: {COARSE: 12, LFO2_PITCH: 0, LFO2_FILTER: 0, 0x00: 100}},  # a sine under the snare: its crack
+        reverb_send=15)
     reese = play(presets, SAW_MG_BASS_1, level=100, reverb_send=10)
     sub = play(presets, SUB_SONIC, level=110, reverb_send=0)
     return made("drum-and-bass-groove", "Drum & Bass Groove", keys, [drums, reese, sub])
@@ -2678,21 +2688,26 @@ def trip_hop_groove(presets):
     keys = base(presets, 76, (ROOM_2, 80, 50))
     fx(keys, "effect-1", LO_FI_NOISE, {0: 1, 1: 1, 2: 10, 5: 15, 6: 0, 8: 60})
     half = {LFO2_RATE: lfo_note("2/1")}  # a step an eighth, the pattern two bars
-    drums = roland_drums(presets, GROOVE_007, (3, 4), {3: "X..x..X.X.x..x..", 4: "..X...Xg..X...X."}, {
+    drums = roland_drums(presets, GROOVE_007, (3, 4), {3: "X..x..XgX.x..xg.", 4: "..X...Xg..X..gX."}, {
         3: {**half, LFO2_PITCH: 0, LFO2_FILTER: 0, CUTOFF_: 70},
         4: {**half, COARSE: 0, LFO2_FILTER: 0, LFO1_RATE: lfo_note("1/4")}}, effect=EFFECT_1, reverb_send=45)
     hats = roland_drums(presets, COMPUSONIC_1, (3,), {3: "x.g.x.g.x.g.x.gx"}, {3: {**half, STEP_TYPE: 0}}, level=90, reverb_send=30)
     harpsi = stock(presets, HARPSICHORD, [0, None, None, 3, None, None, 2, None, 0, None, None, -2, None, None, None,
                                           None], "1/4", layers={1: half}, effect=EFFECT_1, reverb_send=50)
-    sub = play(presets, SUB_SONIC, level=85, effect=EFFECT_1, reverb_send=0)
-    return made("trip-hop-groove", "Trip-Hop Groove", keys, [drums, hats, harpsi, sub])
+    sub = stock(presets, SUB_SONIC, [0, None, None, None, None, None, 0, None, -2, None, None, None, -4, None, -2,
+                                     None], "1/2", tones=(1,), layers={1: half}, level=110, reverb_send=0)
+    ghost = [-12, -12, -10, -9, -9, -9, -10, -12, -12, -12, -14, -14, -15, -14, -12, -12]  # an octave up, slow
+    theremin = stock(presets, SH_2_LEAD, [note + 12 for note in ghost], tones=(1,), wide=True, layers={1: {
+        **half, STEP_TYPE: SLOPES, LFO1_WAVE: TRIANGLE, LFO1_RATE: lfo_note("1/8T"), LFO1_PITCH: 12,
+        LFO1_AMP: 0, CUTOFF_: 45}}, level=75, effect=EFFECT_1, reverb_send=80)
+    return made("trip-hop-groove", "Trip-Hop Groove", keys, [drums, hats, harpsi, sub, theremin])
 
 
 def hide_groove(presets):
     """After Dorian Concept's "Hide" (its demo "Fooling around on Yamaha
-    CS01"), one key, 92 bpm: SH-2 Lead (the Hide Lead's CS-01) playing a
-    Dorian line that never stops gliding, its pitch wobbling as if bent,
-    a bar and a half long so it drifts against the beat and comes back.
+    CS01"), one key, 92 bpm: SH-2 Lead (the Hide Lead's CS-01) playing
+    fast Dorian runs, sixteen notes in three beats, each its own attack,
+    so the line turns over against the bar and comes back round.
     Pure Wurly 1 stabbing a minor ninth's third and seventh. Drums
     broken: ElectroDisco's kick in eighths over two bars, off the grid,
     its noise a snare with ghosts. Sub Sonic held under it."""
@@ -2705,10 +2720,11 @@ def hide_groove(presets):
     edit_layers(  # both at every velocity, not each its own band
 wurly, PURE_WURLY_1, {"mix": {VELOCITY_LOW + 9 * (tone - 1): 1 for tone in (1, 2)}
                                      | {VELOCITY_HIGH + 9 * (tone - 1): 127 for tone in (1, 2)}})
-    line = [0, 0, 3, 3, 5, 7, 7, 5, 3, 2, 2, 0, -2, -2, 0, 3]  # Dorian, from the key
-    lead = stock(presets, SH_2_LEAD, line, tones=(1,), layers={1: {
-        LFO1_WAVE: TRIANGLE, LFO1_RATE: lfo_note("1/4T"), LFO1_PITCH: 4, LFO1_FILTER: 0, LFO1_AMP: 0,
-        LFO2_RATE: lfo_note("1/1D"), STEP_TYPE: SLOPES, LFO2_AMP: 0}}, effect=EFFECT_1, reverb_send=45)
+    # Dorian runs: up the arpeggio, a leap, down the scale and back; a step a
+    # dotted 32nd, the line three beats long, so it turns over against the bar
+    line = [0, 3, 7, 10, 12, 10, 9, 7, 5, 3, 2, 0, -2, 0, 3, 5]
+    lead = stock(presets, SH_2_LEAD, line, "1/32D", tones=(1,), wide=True, pluck=20, layers={1: {
+        LFO2_RATE: lfo_note("1/2D")}}, effect=EFFECT_1, reverb_send=45)
     sub = play(presets, SUB_SONIC, level=80, reverb_send=0)
     return made("hide-groove", "Hide Groove", keys, [drums, wurly, lead, sub])
 
