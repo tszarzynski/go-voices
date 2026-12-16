@@ -41007,7 +41007,7 @@ expression: pretty
           },
           {
             "setting": "reverb-level",
-            "value": 50
+            "value": 75
           },
           {
             "setting": "chorus-level",
@@ -41015,11 +41015,11 @@ expression: pretty
           },
           {
             "setting": "reverb-type",
-            "value": 2
+            "value": 6
           },
           {
             "setting": "reverb-time",
-            "value": 80
+            "value": 100
           },
           {
             "setting": "reverb-feedback",
@@ -42185,6 +42185,12 @@ expression: pretty
               },
               {
                 "block": "tone-1",
+                "index": 111,
+                "value": 15,
+                "was": 12
+              },
+              {
+                "block": "tone-1",
                 "index": 118,
                 "value": 1,
                 "was": 0
@@ -42383,7 +42389,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 50
+                "value": 70
               },
               {
                 "setting": "chorus-send",
@@ -42941,7 +42947,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 80
+                "value": 110
               },
               {
                 "setting": "chorus-send",
@@ -42998,6 +43004,137 @@ expression: pretty
               {
                 "setting": "effect",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [],
+            "low": 0,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.71.35",
+            "values": [
+              {
+                "setting": "level",
+                "value": 70
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 2
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": 0
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 100
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
               }
             ]
           }

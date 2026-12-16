@@ -2586,7 +2586,7 @@ CLAVI_1, SLAP_BASS, PERC_ORGAN_1, HOUSECHORD, SOFT_SYNBASS, POP_ORGAN_1 = (
 JUNO_106_BASS, SAWS_80S = "87.66.96", "87.69.51"
 ELECTRO_DISCO, COMPUSONIC_1, JUNO_POLY, SQUARE_BASS, SAW_MG_BASS_1, SUB_SONIC, HARPSICHORD = (
     "87.72.45", "87.72.51", "87.69.43", "87.66.84", "87.66.83", "87.67.1", "121.0.7")
-SH_2_LEAD, PURE_WURLY_1 = "87.69.16", "87.64.49"
+SH_2_LEAD, PURE_WURLY_1, DARKNESS_SIDE = "87.69.16", "87.64.49", "87.71.35"
 
 
 def funk_groove(presets):
@@ -2683,9 +2683,10 @@ def trip_hop_groove(presets):
     slow, heavy break over two bars, its steps eighths: Groove 007's kick
     (its pitch and filter left still) and its snare, fattened and let
     ring, ghosts round it; Compusonic 1's hats, quiet. A Harpsichord riff
-    in the minor, sparse; Sub Sonic held under it; all of it on worn
-    vinyl (Lo-fi Noise), the drums in a room."""
-    keys = base(presets, 76, (ROOM_2, 80, 50))
+    in the minor, sparse, ringing; Sub Sonic a slow line under it; a dark
+    theremin-like lead (SH-2 Lead) gliding far back; DarknessSide held
+    under it all; on worn vinyl (Lo-fi Noise), in a long hall."""
+    keys = base(presets, 76, (HALL_2, 100, 75))  # a long hall: ambient ("a little bit more ambient")
     fx(keys, "effect-1", LO_FI_NOISE, {0: 1, 1: 1, 2: 10, 5: 15, 6: 0, 8: 60})
     half = {LFO2_RATE: lfo_note("2/1")}  # a step an eighth, the pattern two bars
     drums = roland_drums(presets, GROOVE_007, (3, 4), {3: "X..x..XgX.x..xg.", 4: "..X...Xg..X..gX."}, {
@@ -2693,14 +2694,15 @@ def trip_hop_groove(presets):
         4: {**half, COARSE: 0, LFO2_FILTER: 0, LFO1_RATE: lfo_note("1/4")}}, effect=EFFECT_1, reverb_send=45)
     hats = roland_drums(presets, COMPUSONIC_1, (3,), {3: "x.g.x.g.x.g.x.gx"}, {3: {**half, STEP_TYPE: 0}}, level=90, reverb_send=30)
     harpsi = stock(presets, HARPSICHORD, [0, None, None, 3, None, None, 2, None, 0, None, None, -2, None, None, None,
-                                          None], "1/4", layers={1: half}, effect=EFFECT_1, reverb_send=50)
+                                          None], "1/2", layers={1: half}, effect=EFFECT_1, reverb_send=70)
     sub = stock(presets, SUB_SONIC, [0, None, None, None, None, None, 0, None, -2, None, None, None, -4, None, -2,
                                      None], "1/2", tones=(1,), layers={1: half}, level=110, reverb_send=0)
     ghost = [-12, -12, -10, -9, -9, -9, -10, -12, -12, -12, -14, -14, -15, -14, -12, -12]  # an octave up, slow
     theremin = stock(presets, SH_2_LEAD, [note + 12 for note in ghost], tones=(1,), wide=True, layers={1: {
         **half, STEP_TYPE: SLOPES, LFO1_WAVE: TRIANGLE, LFO1_RATE: lfo_note("1/8T"), LFO1_PITCH: 12,
-        LFO1_AMP: 0, CUTOFF_: 45}}, level=75, effect=EFFECT_1, reverb_send=80)
-    return made("trip-hop-groove", "Trip-Hop Groove", keys, [drums, hats, harpsi, sub, theremin])
+        LFO1_AMP: 0, CUTOFF_: 45}}, level=75, effect=EFFECT_1, reverb_send=110)
+    pad = play(presets, DARKNESS_SIDE, level=70, reverb_send=100)
+    return made("trip-hop-groove", "Trip-Hop Groove", keys, [drums, hats, harpsi, sub, theremin, pad])
 
 
 def hide_groove(presets):
