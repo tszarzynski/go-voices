@@ -34430,7 +34430,7 @@ expression: pretty
           },
           {
             "setting": "reverb-level",
-            "value": 30
+            "value": 25
           },
           {
             "setting": "chorus-level",
@@ -34450,7 +34450,7 @@ expression: pretty
           },
           {
             "setting": "tempo",
-            "value": 104
+            "value": 100
           },
           {
             "setting": "chorus-type",
@@ -34517,7 +34517,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 60
+            "value": 70
           },
           {
             "setting": {
@@ -35084,8 +35084,14 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 145,
-                "value": 28,
+                "value": 50,
                 "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 147,
+                "value": 50,
+                "was": 28
               },
               {
                 "block": "tone-1",
@@ -35114,7 +35120,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 153,
-                "value": 28,
+                "value": 50,
                 "was": 70
               },
               {
@@ -35210,19 +35216,19 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 139,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
                 "block": "tone-2",
                 "index": 140,
-                "value": 100,
+                "value": 82,
                 "was": 85
               },
               {
                 "block": "tone-2",
                 "index": 141,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
@@ -35234,37 +35240,37 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 143,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
                 "block": "tone-2",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 85
               },
               {
                 "block": "tone-2",
                 "index": 145,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
                 "block": "tone-2",
                 "index": 147,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
                 "block": "tone-2",
                 "index": 148,
-                "value": 100,
+                "value": 82,
                 "was": 70
               },
               {
                 "block": "tone-2",
                 "index": 149,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
@@ -35276,19 +35282,19 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 151,
-                "value": 100,
+                "value": 50,
                 "was": 94
               },
               {
                 "block": "tone-2",
                 "index": 152,
-                "value": 100,
+                "value": 82,
                 "was": 70
               },
               {
                 "block": "tone-2",
                 "index": 153,
-                "value": 100,
+                "value": 50,
                 "was": 28
               },
               {
@@ -35335,7 +35341,25 @@ expression: pretty
               },
               {
                 "block": "tone-3",
+                "index": 144,
+                "value": 82,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
                 "index": 146,
+                "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
+                "index": 147,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-3",
+                "index": 148,
                 "value": 28,
                 "was": 100
               },
@@ -35354,7 +35378,7 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 152,
-                "value": 28,
+                "value": 82,
                 "was": 100
               }
             ],
@@ -35490,6 +35514,24 @@ expression: pretty
             "kit": [],
             "layers": [
               {
+                "block": "mix",
+                "index": 14,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 23,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 32,
+                "value": 0,
+                "was": 1
+              },
+              {
                 "block": "tone-1",
                 "index": 0,
                 "value": 127,
@@ -35516,32 +35558,20 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 55,
+                "value": 60,
                 "was": 66
               },
               {
                 "block": "tone-1",
                 "index": 77,
-                "value": 25,
+                "value": 30,
                 "was": 45
               },
               {
                 "block": "tone-1",
-                "index": 111,
-                "value": 9,
-                "was": 6
-              },
-              {
-                "block": "tone-1",
                 "index": 120,
-                "value": 94,
+                "value": 99,
                 "was": 79
-              },
-              {
-                "block": "tone-1",
-                "index": 133,
-                "value": 64,
-                "was": 115
               },
               {
                 "block": "tone-1",
@@ -35552,7 +35582,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 138,
-                "value": 100,
+                "value": 64,
                 "was": 28
               },
               {
@@ -35563,14 +35593,8 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 141,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
                 "index": 144,
-                "value": 100,
+                "value": 85,
                 "was": 58
               },
               {
@@ -35581,9 +35605,9 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 148,
-                "value": 100,
-                "was": 58
+                "index": 146,
+                "value": 64,
+                "was": 28
               },
               {
                 "block": "tone-1",
@@ -35593,8 +35617,20 @@ expression: pretty
               },
               {
                 "block": "tone-1",
+                "index": 150,
+                "value": 73,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
+                "index": 151,
+                "value": 70,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
                 "index": 152,
-                "value": 28,
+                "value": 64,
                 "was": 73
               },
               {
@@ -35602,378 +35638,6 @@ expression: pretty
                 "index": 153,
                 "value": 28,
                 "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 0,
-                "value": 110,
-                "was": 37
-              },
-              {
-                "block": "tone-2",
-                "index": 45,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-2",
-                "index": 47,
-                "value": 8,
-                "was": 15
-              },
-              {
-                "block": "tone-2",
-                "index": 50,
-                "value": 0,
-                "was": 8
-              },
-              {
-                "block": "tone-2",
-                "index": 51,
-                "value": 0,
-                "was": 10
-              },
-              {
-                "block": "tone-2",
-                "index": 72,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-2",
-                "index": 73,
-                "value": 60,
-                "was": 74
-              },
-              {
-                "block": "tone-2",
-                "index": 77,
-                "value": 25,
-                "was": 111
-              },
-              {
-                "block": "tone-2",
-                "index": 120,
-                "value": 94,
-                "was": 45
-              },
-              {
-                "block": "tone-2",
-                "index": 125,
-                "value": 2,
-                "was": 5
-              },
-              {
-                "block": "tone-2",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-2",
-                "index": 134,
-                "value": 64,
-                "was": 124
-              },
-              {
-                "block": "tone-2",
-                "index": 138,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 140,
-                "value": 28,
-                "was": 85
-              },
-              {
-                "block": "tone-2",
-                "index": 141,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-2",
-                "index": 142,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 144,
-                "value": 28,
-                "was": 85
-              },
-              {
-                "block": "tone-2",
-                "index": 146,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-2",
-                "index": 147,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-2",
-                "index": 148,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 150,
-                "value": 28,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 151,
-                "value": 100,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 152,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-3",
-                "index": 0,
-                "value": 115,
-                "was": 127
-              },
-              {
-                "block": "tone-3",
-                "index": 1,
-                "value": 62,
-                "was": 43
-              },
-              {
-                "block": "tone-3",
-                "index": 45,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-3",
-                "index": 46,
-                "value": 4,
-                "was": 7
-              },
-              {
-                "block": "tone-3",
-                "index": 47,
-                "value": 8,
-                "was": 1
-              },
-              {
-                "block": "tone-3",
-                "index": 73,
-                "value": 55,
-                "was": 95
-              },
-              {
-                "block": "tone-3",
-                "index": 111,
-                "value": 6,
-                "was": 9
-              },
-              {
-                "block": "tone-3",
-                "index": 119,
-                "value": 64,
-                "was": 105
-              },
-              {
-                "block": "tone-3",
-                "index": 120,
-                "value": 94,
-                "was": 127
-              },
-              {
-                "block": "tone-3",
-                "index": 125,
-                "value": 2,
-                "was": 5
-              },
-              {
-                "block": "tone-3",
-                "index": 138,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 140,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 141,
-                "value": 28,
-                "was": 74
-              },
-              {
-                "block": "tone-3",
-                "index": 142,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 144,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 146,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 148,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 149,
-                "value": 28,
-                "was": 74
-              },
-              {
-                "block": "tone-3",
-                "index": 152,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 0,
-                "value": 115,
-                "was": 127
-              },
-              {
-                "block": "tone-4",
-                "index": 1,
-                "value": 59,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 45,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-4",
-                "index": 46,
-                "value": 4,
-                "was": 7
-              },
-              {
-                "block": "tone-4",
-                "index": 47,
-                "value": 8,
-                "was": 12
-              },
-              {
-                "block": "tone-4",
-                "index": 72,
-                "value": 1,
-                "was": 3
-              },
-              {
-                "block": "tone-4",
-                "index": 73,
-                "value": 55,
-                "was": 85
-              },
-              {
-                "block": "tone-4",
-                "index": 111,
-                "value": 6,
-                "was": 9
-              },
-              {
-                "block": "tone-4",
-                "index": 120,
-                "value": 94,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 134,
-                "value": 64,
-                "was": 1
-              },
-              {
-                "block": "tone-4",
-                "index": 140,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 142,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 143,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 144,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 145,
-                "value": 28,
-                "was": 79
-              },
-              {
-                "block": "tone-4",
-                "index": 148,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 150,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 151,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 152,
-                "value": 100,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 153,
-                "value": 28,
-                "was": 79
               }
             ],
             "low": 0,
@@ -36108,6 +35772,12 @@ expression: pretty
             "kit": [],
             "layers": [
               {
+                "block": "mix",
+                "index": 32,
+                "value": 0,
+                "was": 1
+              },
+              {
                 "block": "tone-1",
                 "index": 0,
                 "value": 100,
@@ -36116,7 +35786,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 1,
-                "value": 64,
+                "value": 68,
                 "was": 52
               },
               {
@@ -36146,7 +35816,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 110,
+                "value": 115,
                 "was": 66
               },
               {
@@ -36157,15 +35827,15 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 120,
-                "value": 64,
-                "was": 79
+                "index": 111,
+                "value": 3,
+                "was": 6
               },
               {
                 "block": "tone-1",
-                "index": 133,
+                "index": 120,
                 "value": 64,
-                "was": 115
+                "was": 79
               },
               {
                 "block": "tone-1",
@@ -36176,7 +35846,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 140,
-                "value": 100,
+                "value": 64,
                 "was": 58
               },
               {
@@ -36187,8 +35857,14 @@ expression: pretty
               },
               {
                 "block": "tone-1",
+                "index": 142,
+                "value": 64,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
                 "index": 143,
-                "value": 100,
+                "value": 64,
                 "was": 28
               },
               {
@@ -36199,14 +35875,8 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 145,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
                 "index": 148,
-                "value": 100,
+                "value": 64,
                 "was": 58
               },
               {
@@ -36217,8 +35887,14 @@ expression: pretty
               },
               {
                 "block": "tone-1",
+                "index": 150,
+                "value": 79,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
                 "index": 151,
-                "value": 100,
+                "value": 79,
                 "was": 28
               },
               {
@@ -36230,7 +35906,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 153,
-                "value": 28,
+                "value": 79,
                 "was": 70
               },
               {
@@ -36242,7 +35918,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 1,
-                "value": 68,
+                "value": 74,
                 "was": 64
               },
               {
@@ -36290,7 +35966,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 73,
-                "value": 110,
+                "value": 115,
                 "was": 74
               },
               {
@@ -36298,6 +35974,12 @@ expression: pretty
                 "index": 77,
                 "value": 0,
                 "was": 111
+              },
+              {
+                "block": "tone-2",
+                "index": 111,
+                "value": 3,
+                "was": 6
               },
               {
                 "block": "tone-2",
@@ -36310,12 +35992,6 @@ expression: pretty
                 "index": 125,
                 "value": 2,
                 "was": 5
-              },
-              {
-                "block": "tone-2",
-                "index": 133,
-                "value": 64,
-                "was": 115
               },
               {
                 "block": "tone-2",
@@ -36332,19 +36008,13 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 140,
-                "value": 100,
+                "value": 64,
                 "was": 85
               },
               {
                 "block": "tone-2",
-                "index": 142,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
                 "index": 143,
-                "value": 100,
+                "value": 64,
                 "was": 28
               },
               {
@@ -36355,6 +36025,12 @@ expression: pretty
               },
               {
                 "block": "tone-2",
+                "index": 145,
+                "value": 64,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
                 "index": 146,
                 "value": 28,
                 "was": 100
@@ -36362,19 +36038,19 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 148,
-                "value": 100,
+                "value": 64,
                 "was": 70
               },
               {
                 "block": "tone-2",
                 "index": 150,
-                "value": 28,
+                "value": 79,
                 "was": 94
               },
               {
                 "block": "tone-2",
                 "index": 151,
-                "value": 100,
+                "value": 79,
                 "was": 94
               },
               {
@@ -36382,6 +36058,12 @@ expression: pretty
                 "index": 152,
                 "value": 28,
                 "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 153,
+                "value": 79,
+                "was": 28
               },
               {
                 "block": "tone-3",
@@ -36392,14 +36074,8 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 1,
-                "value": 71,
+                "value": 78,
                 "was": 43
-              },
-              {
-                "block": "tone-3",
-                "index": 4,
-                "value": 60,
-                "was": 64
               },
               {
                 "block": "tone-3",
@@ -36422,13 +36098,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 73,
-                "value": 110,
+                "value": 115,
                 "was": 95
               },
               {
                 "block": "tone-3",
                 "index": 111,
-                "value": 6,
+                "value": 3,
                 "was": 9
               },
               {
@@ -36451,8 +36127,20 @@ expression: pretty
               },
               {
                 "block": "tone-3",
+                "index": 133,
+                "value": 115,
+                "was": 64
+              },
+              {
+                "block": "tone-3",
                 "index": 138,
                 "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
+                "index": 140,
+                "value": 64,
                 "was": 100
               },
               {
@@ -36464,13 +36152,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 142,
-                "value": 28,
+                "value": 64,
                 "was": 100
               },
               {
                 "block": "tone-3",
                 "index": 143,
-                "value": 100,
+                "value": 64,
                 "was": 28
               },
               {
@@ -36481,8 +36169,20 @@ expression: pretty
               },
               {
                 "block": "tone-3",
+                "index": 145,
+                "value": 64,
+                "was": 28
+              },
+              {
+                "block": "tone-3",
                 "index": 146,
                 "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
+                "index": 148,
+                "value": 64,
                 "was": 100
               },
               {
@@ -36494,13 +36194,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 150,
-                "value": 28,
+                "value": 79,
                 "was": 100
               },
               {
                 "block": "tone-3",
                 "index": 151,
-                "value": 100,
+                "value": 79,
                 "was": 28
               },
               {
@@ -36510,112 +36210,10 @@ expression: pretty
                 "was": 100
               },
               {
-                "block": "tone-4",
-                "index": 0,
-                "value": 100,
-                "was": 127
-              },
-              {
-                "block": "tone-4",
-                "index": 1,
-                "value": 74,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 4,
-                "value": 70,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 45,
-                "value": 0,
-                "was": 2
-              },
-              {
-                "block": "tone-4",
-                "index": 46,
-                "value": 10,
-                "was": 7
-              },
-              {
-                "block": "tone-4",
-                "index": 47,
-                "value": 5,
-                "was": 12
-              },
-              {
-                "block": "tone-4",
-                "index": 72,
-                "value": 1,
-                "was": 3
-              },
-              {
-                "block": "tone-4",
-                "index": 73,
-                "value": 110,
-                "was": 85
-              },
-              {
-                "block": "tone-4",
-                "index": 111,
-                "value": 6,
-                "was": 9
-              },
-              {
-                "block": "tone-4",
-                "index": 134,
-                "value": 64,
-                "was": 1
-              },
-              {
-                "block": "tone-4",
-                "index": 140,
-                "value": 100,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 142,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 144,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 145,
-                "value": 28,
-                "was": 79
-              },
-              {
-                "block": "tone-4",
-                "index": 148,
-                "value": 100,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 150,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 152,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
+                "block": "tone-3",
                 "index": 153,
-                "value": 28,
-                "was": 79
+                "value": 79,
+                "was": 28
               }
             ],
             "low": 0,
@@ -36685,7 +36283,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 20
+                "value": 15
               },
               {
                 "setting": "chorus-send",
@@ -36767,7 +36365,7 @@ expression: pretty
           },
           {
             "setting": "reverb-level",
-            "value": 40
+            "value": 45
           },
           {
             "setting": "chorus-level",
@@ -36779,7 +36377,7 @@ expression: pretty
           },
           {
             "setting": "reverb-time",
-            "value": 60
+            "value": 70
           },
           {
             "setting": "reverb-feedback",
@@ -36881,7 +36479,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 25
+            "value": 30
           },
           {
             "setting": {
@@ -36917,7 +36515,7 @@ expression: pretty
                 "unit": "effect-1"
               }
             },
-            "value": 20
+            "value": 25
           },
           {
             "setting": {
@@ -37323,12 +36921,6 @@ expression: pretty
             "kit": [],
             "layers": [
               {
-                "block": "mix",
-                "index": 14,
-                "value": 0,
-                "was": 1
-              },
-              {
                 "block": "tone-1",
                 "index": 0,
                 "value": 115,
@@ -37361,7 +36953,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 80,
+                "value": 95,
                 "was": 66
               },
               {
@@ -37369,12 +36961,6 @@ expression: pretty
                 "index": 77,
                 "value": 10,
                 "was": 45
-              },
-              {
-                "block": "tone-1",
-                "index": 111,
-                "value": 9,
-                "was": 6
               },
               {
                 "block": "tone-1",
@@ -37455,6 +37041,186 @@ expression: pretty
                 "was": 70
               },
               {
+                "block": "tone-2",
+                "index": 0,
+                "value": 70,
+                "was": 37
+              },
+              {
+                "block": "tone-2",
+                "index": 4,
+                "value": 80,
+                "was": 64
+              },
+              {
+                "block": "tone-2",
+                "index": 46,
+                "value": 7,
+                "was": 4
+              },
+              {
+                "block": "tone-2",
+                "index": 47,
+                "value": 12,
+                "was": 15
+              },
+              {
+                "block": "tone-2",
+                "index": 50,
+                "value": 0,
+                "was": 8
+              },
+              {
+                "block": "tone-2",
+                "index": 51,
+                "value": 0,
+                "was": 10
+              },
+              {
+                "block": "tone-2",
+                "index": 72,
+                "value": 3,
+                "was": 2
+              },
+              {
+                "block": "tone-2",
+                "index": 73,
+                "value": 115,
+                "was": 74
+              },
+              {
+                "block": "tone-2",
+                "index": 77,
+                "value": 0,
+                "was": 111
+              },
+              {
+                "block": "tone-2",
+                "index": 111,
+                "value": 1,
+                "was": 6
+              },
+              {
+                "block": "tone-2",
+                "index": 120,
+                "value": 64,
+                "was": 45
+              },
+              {
+                "block": "tone-2",
+                "index": 125,
+                "value": 2,
+                "was": 5
+              },
+              {
+                "block": "tone-2",
+                "index": 133,
+                "value": 64,
+                "was": 115
+              },
+              {
+                "block": "tone-2",
+                "index": 134,
+                "value": 64,
+                "was": 124
+              },
+              {
+                "block": "tone-2",
+                "index": 138,
+                "value": 50,
+                "was": 64
+              },
+              {
+                "block": "tone-2",
+                "index": 139,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 140,
+                "value": 50,
+                "was": 85
+              },
+              {
+                "block": "tone-2",
+                "index": 141,
+                "value": 50,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 142,
+                "value": 50,
+                "was": 64
+              },
+              {
+                "block": "tone-2",
+                "index": 143,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 144,
+                "value": 50,
+                "was": 85
+              },
+              {
+                "block": "tone-2",
+                "index": 145,
+                "value": 50,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 146,
+                "value": 50,
+                "was": 100
+              },
+              {
+                "block": "tone-2",
+                "index": 147,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 148,
+                "value": 50,
+                "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 149,
+                "value": 50,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 150,
+                "value": 50,
+                "was": 94
+              },
+              {
+                "block": "tone-2",
+                "index": 151,
+                "value": 82,
+                "was": 94
+              },
+              {
+                "block": "tone-2",
+                "index": 152,
+                "value": 50,
+                "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 153,
+                "value": 50,
+                "was": 28
+              },
+              {
                 "block": "tone-3",
                 "index": 1,
                 "value": 52,
@@ -37465,6 +37231,18 @@ expression: pretty
                 "index": 73,
                 "value": 127,
                 "was": 95
+              },
+              {
+                "block": "tone-3",
+                "index": 111,
+                "value": 12,
+                "was": 9
+              },
+              {
+                "block": "tone-3",
+                "index": 119,
+                "value": 94,
+                "was": 105
               },
               {
                 "block": "tone-3",
@@ -37666,7 +37444,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 10
+                "value": 20
               },
               {
                 "setting": "chorus-send",
@@ -37732,6 +37510,12 @@ expression: pretty
             "layers": [
               {
                 "block": "mix",
+                "index": 14,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
                 "index": 23,
                 "value": 0,
                 "was": 1
@@ -37750,18 +37534,6 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 45,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-1",
-                "index": 46,
-                "value": 4,
-                "was": 5
-              },
-              {
-                "block": "tone-1",
                 "index": 47,
                 "value": 8,
                 "was": 6
@@ -37769,13 +37541,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 60,
+                "value": 55,
                 "was": 66
               },
               {
                 "block": "tone-1",
                 "index": 77,
-                "value": 20,
+                "value": 15,
                 "was": 45
               },
               {
@@ -37792,12 +37564,6 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-1",
                 "index": 135,
                 "value": 127,
                 "was": 64
@@ -37805,7 +37571,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 140,
-                "value": 100,
+                "value": 64,
                 "was": 58
               },
               {
@@ -37817,19 +37583,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 144,
-                "value": 100,
+                "value": 64,
                 "was": 58
               },
               {
                 "block": "tone-1",
-                "index": 145,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
                 "index": 148,
-                "value": 100,
+                "value": 73,
                 "was": 58
               },
               {
@@ -37841,150 +37601,12 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 152,
-                "value": 100,
+                "value": 79,
                 "was": 73
               },
               {
                 "block": "tone-1",
                 "index": 153,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 0,
-                "value": 105,
-                "was": 37
-              },
-              {
-                "block": "tone-2",
-                "index": 45,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-2",
-                "index": 47,
-                "value": 8,
-                "was": 15
-              },
-              {
-                "block": "tone-2",
-                "index": 50,
-                "value": 0,
-                "was": 8
-              },
-              {
-                "block": "tone-2",
-                "index": 51,
-                "value": 0,
-                "was": 10
-              },
-              {
-                "block": "tone-2",
-                "index": 72,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-2",
-                "index": 73,
-                "value": 60,
-                "was": 74
-              },
-              {
-                "block": "tone-2",
-                "index": 77,
-                "value": 20,
-                "was": 111
-              },
-              {
-                "block": "tone-2",
-                "index": 120,
-                "value": 84,
-                "was": 45
-              },
-              {
-                "block": "tone-2",
-                "index": 125,
-                "value": 2,
-                "was": 5
-              },
-              {
-                "block": "tone-2",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-2",
-                "index": 134,
-                "value": 64,
-                "was": 124
-              },
-              {
-                "block": "tone-2",
-                "index": 138,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 140,
-                "value": 28,
-                "was": 85
-              },
-              {
-                "block": "tone-2",
-                "index": 141,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-2",
-                "index": 142,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 144,
-                "value": 28,
-                "was": 85
-              },
-              {
-                "block": "tone-2",
-                "index": 146,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-2",
-                "index": 148,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 149,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-2",
-                "index": 150,
-                "value": 28,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 151,
-                "value": 28,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 152,
                 "value": 28,
                 "was": 70
               }
@@ -38123,13 +37745,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 0,
-                "value": 105,
+                "value": 100,
                 "was": 110
               },
               {
                 "block": "tone-1",
                 "index": 1,
-                "value": 64,
+                "value": 67,
                 "was": 52
               },
               {
@@ -38147,26 +37769,14 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 46,
-                "value": 3,
+                "value": 11,
                 "was": 5
               },
               {
                 "block": "tone-1",
                 "index": 47,
-                "value": 1,
+                "value": 4,
                 "was": 6
-              },
-              {
-                "block": "tone-1",
-                "index": 50,
-                "value": 3,
-                "was": 0
-              },
-              {
-                "block": "tone-1",
-                "index": 51,
-                "value": 2,
-                "was": 0
               },
               {
                 "block": "tone-1",
@@ -38219,13 +37829,13 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 141,
-                "value": 100,
+                "value": 82,
                 "was": 64
               },
               {
                 "block": "tone-1",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 58
               },
               {
@@ -38249,7 +37859,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 151,
-                "value": 100,
+                "value": 82,
                 "was": 28
               },
               {
@@ -38267,13 +37877,13 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 0,
-                "value": 105,
+                "value": 100,
                 "was": 37
               },
               {
                 "block": "tone-2",
                 "index": 1,
-                "value": 67,
+                "value": 71,
                 "was": 64
               },
               {
@@ -38291,25 +37901,25 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 46,
-                "value": 3,
+                "value": 11,
                 "was": 4
               },
               {
                 "block": "tone-2",
                 "index": 47,
-                "value": 1,
+                "value": 4,
                 "was": 15
               },
               {
                 "block": "tone-2",
                 "index": 50,
-                "value": 3,
+                "value": 0,
                 "was": 8
               },
               {
                 "block": "tone-2",
                 "index": 51,
-                "value": 2,
+                "value": 0,
                 "was": 10
               },
               {
@@ -38375,7 +37985,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 141,
-                "value": 100,
+                "value": 82,
                 "was": 28
               },
               {
@@ -38387,7 +37997,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 85
               },
               {
@@ -38411,7 +38021,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 151,
-                "value": 100,
+                "value": 82,
                 "was": 94
               },
               {
@@ -38423,13 +38033,13 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 0,
-                "value": 105,
+                "value": 100,
                 "was": 127
               },
               {
                 "block": "tone-3",
                 "index": 1,
-                "value": 71,
+                "value": 74,
                 "was": 43
               },
               {
@@ -38447,20 +38057,14 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 46,
-                "value": 3,
+                "value": 11,
                 "was": 7
               },
               {
                 "block": "tone-3",
-                "index": 50,
-                "value": 3,
-                "was": 0
-              },
-              {
-                "block": "tone-3",
-                "index": 51,
-                "value": 2,
-                "was": 0
+                "index": 47,
+                "value": 4,
+                "was": 1
               },
               {
                 "block": "tone-3",
@@ -38495,13 +38099,19 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 141,
-                "value": 100,
+                "value": 82,
                 "was": 74
               },
               {
                 "block": "tone-3",
                 "index": 142,
                 "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
+                "index": 144,
+                "value": 82,
                 "was": 100
               },
               {
@@ -38525,7 +38135,7 @@ expression: pretty
               {
                 "block": "tone-3",
                 "index": 151,
-                "value": 100,
+                "value": 82,
                 "was": 28
               },
               {
@@ -38537,13 +38147,13 @@ expression: pretty
               {
                 "block": "tone-4",
                 "index": 0,
-                "value": 105,
+                "value": 100,
                 "was": 127
               },
               {
                 "block": "tone-4",
                 "index": 1,
-                "value": 74,
+                "value": 78,
                 "was": 64
               },
               {
@@ -38561,26 +38171,14 @@ expression: pretty
               {
                 "block": "tone-4",
                 "index": 46,
-                "value": 3,
+                "value": 11,
                 "was": 7
               },
               {
                 "block": "tone-4",
                 "index": 47,
-                "value": 1,
+                "value": 4,
                 "was": 12
-              },
-              {
-                "block": "tone-4",
-                "index": 50,
-                "value": 3,
-                "was": 0
-              },
-              {
-                "block": "tone-4",
-                "index": 51,
-                "value": 2,
-                "was": 0
               },
               {
                 "block": "tone-4",
@@ -38615,7 +38213,7 @@ expression: pretty
               {
                 "block": "tone-4",
                 "index": 141,
-                "value": 100,
+                "value": 82,
                 "was": 28
               },
               {
@@ -38633,7 +38231,7 @@ expression: pretty
               {
                 "block": "tone-4",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 59
               },
               {
@@ -38652,6 +38250,12 @@ expression: pretty
                 "block": "tone-4",
                 "index": 150,
                 "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-4",
+                "index": 151,
+                "value": 82,
                 "was": 100
               },
               {
@@ -38816,7 +38420,7 @@ expression: pretty
           },
           {
             "setting": "reverb-level",
-            "value": 45
+            "value": 60
           },
           {
             "setting": "chorus-level",
@@ -38824,11 +38428,11 @@ expression: pretty
           },
           {
             "setting": "reverb-type",
-            "value": 5
+            "value": 6
           },
           {
             "setting": "reverb-time",
-            "value": 80
+            "value": 110
           },
           {
             "setting": "reverb-feedback",
@@ -39355,140 +38959,20 @@ expression: pretty
             "layers": [
               {
                 "block": "mix",
+                "index": 5,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
                 "index": 32,
                 "value": 0,
                 "was": 1
               },
               {
-                "block": "tone-1",
-                "index": 0,
-                "value": 115,
-                "was": 110
-              },
-              {
-                "block": "tone-1",
-                "index": 1,
-                "value": 64,
-                "was": 52
-              },
-              {
-                "block": "tone-1",
-                "index": 46,
-                "value": 7,
-                "was": 5
-              },
-              {
-                "block": "tone-1",
-                "index": 47,
-                "value": 12,
-                "was": 6
-              },
-              {
-                "block": "tone-1",
-                "index": 72,
-                "value": 2,
-                "was": 1
-              },
-              {
-                "block": "tone-1",
-                "index": 73,
-                "value": 80,
-                "was": 66
-              },
-              {
-                "block": "tone-1",
-                "index": 77,
-                "value": 10,
-                "was": 45
-              },
-              {
-                "block": "tone-1",
-                "index": 111,
-                "value": 9,
-                "was": 6
-              },
-              {
-                "block": "tone-1",
-                "index": 120,
-                "value": 64,
-                "was": 79
-              },
-              {
-                "block": "tone-1",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-1",
-                "index": 135,
-                "value": 127,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 140,
-                "value": 28,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 141,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 142,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-1",
-                "index": 144,
-                "value": 28,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 145,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 148,
-                "value": 28,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 149,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 150,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-1",
-                "index": 152,
-                "value": 28,
-                "was": 73
-              },
-              {
-                "block": "tone-1",
-                "index": 153,
-                "value": 28,
-                "was": 70
-              },
-              {
                 "block": "tone-2",
                 "index": 0,
-                "value": 90,
+                "value": 80,
                 "was": 37
               },
               {
@@ -39572,37 +39056,43 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 138,
-                "value": 100,
+                "value": 82,
                 "was": 64
               },
               {
                 "block": "tone-2",
                 "index": 140,
-                "value": 100,
+                "value": 82,
                 "was": 85
               },
               {
                 "block": "tone-2",
                 "index": 142,
-                "value": 100,
+                "value": 82,
                 "was": 64
               },
               {
                 "block": "tone-2",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 85
               },
               {
                 "block": "tone-2",
+                "index": 146,
+                "value": 82,
+                "was": 100
+              },
+              {
+                "block": "tone-2",
                 "index": 148,
-                "value": 100,
+                "value": 82,
                 "was": 70
               },
               {
                 "block": "tone-2",
                 "index": 150,
-                "value": 100,
+                "value": 82,
                 "was": 94
               },
               {
@@ -39614,7 +39104,7 @@ expression: pretty
               {
                 "block": "tone-2",
                 "index": 152,
-                "value": 100,
+                "value": 82,
                 "was": 70
               },
               {
@@ -39628,6 +39118,18 @@ expression: pretty
                 "index": 73,
                 "value": 127,
                 "was": 95
+              },
+              {
+                "block": "tone-3",
+                "index": 111,
+                "value": 12,
+                "was": 9
+              },
+              {
+                "block": "tone-3",
+                "index": 119,
+                "value": 99,
+                "was": 105
               },
               {
                 "block": "tone-3",
@@ -39655,6 +39157,12 @@ expression: pretty
               },
               {
                 "block": "tone-3",
+                "index": 142,
+                "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-3",
                 "index": 144,
                 "value": 28,
                 "was": 100
@@ -39670,6 +39178,12 @@ expression: pretty
                 "index": 149,
                 "value": 28,
                 "was": 74
+              },
+              {
+                "block": "tone-3",
+                "index": 150,
+                "value": 28,
+                "was": 100
               },
               {
                 "block": "tone-3",
@@ -39745,7 +39259,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 10
+                "value": 15
               },
               {
                 "setting": "chorus-send",
@@ -39835,9 +39349,273 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 45,
-                "value": 1,
-                "was": 2
+                "index": 1,
+                "value": 64,
+                "was": 52
+              },
+              {
+                "block": "tone-1",
+                "index": 46,
+                "value": 7,
+                "was": 5
+              },
+              {
+                "block": "tone-1",
+                "index": 47,
+                "value": 12,
+                "was": 6
+              },
+              {
+                "block": "tone-1",
+                "index": 72,
+                "value": 2,
+                "was": 1
+              },
+              {
+                "block": "tone-1",
+                "index": 73,
+                "value": 70,
+                "was": 66
+              },
+              {
+                "block": "tone-1",
+                "index": 77,
+                "value": 10,
+                "was": 45
+              },
+              {
+                "block": "tone-1",
+                "index": 111,
+                "value": 12,
+                "was": 6
+              },
+              {
+                "block": "tone-1",
+                "index": 120,
+                "value": 64,
+                "was": 79
+              },
+              {
+                "block": "tone-1",
+                "index": 133,
+                "value": 64,
+                "was": 115
+              },
+              {
+                "block": "tone-1",
+                "index": 135,
+                "value": 127,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 140,
+                "value": 28,
+                "was": 58
+              },
+              {
+                "block": "tone-1",
+                "index": 141,
+                "value": 28,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 142,
+                "value": 100,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
+                "index": 144,
+                "value": 28,
+                "was": 58
+              },
+              {
+                "block": "tone-1",
+                "index": 145,
+                "value": 28,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 148,
+                "value": 28,
+                "was": 58
+              },
+              {
+                "block": "tone-1",
+                "index": 149,
+                "value": 28,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
+                "index": 150,
+                "value": 100,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
+                "index": 152,
+                "value": 28,
+                "was": 73
+              },
+              {
+                "block": "tone-1",
+                "index": 153,
+                "value": 28,
+                "was": 70
+              }
+            ],
+            "low": 0,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.72.45",
+            "values": [
+              {
+                "setting": "level",
+                "value": 127
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 0
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": 0
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 110
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [
+              {
+                "block": "mix",
+                "index": 23,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 32,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "tone-1",
+                "index": 0,
+                "value": 127,
+                "was": 110
               },
               {
                 "block": "tone-1",
@@ -39848,31 +39626,25 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 47,
-                "value": 8,
+                "value": 3,
                 "was": 6
               },
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 60,
+                "value": 50,
                 "was": 66
               },
               {
                 "block": "tone-1",
                 "index": 77,
-                "value": 20,
+                "value": 25,
                 "was": 45
               },
               {
                 "block": "tone-1",
-                "index": 111,
-                "value": 9,
-                "was": 6
-              },
-              {
-                "block": "tone-1",
                 "index": 120,
-                "value": 89,
+                "value": 94,
                 "was": 79
               },
               {
@@ -39896,7 +39668,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 140,
-                "value": 100,
+                "value": 82,
                 "was": 58
               },
               {
@@ -39914,7 +39686,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 144,
-                "value": 100,
+                "value": 82,
                 "was": 58
               },
               {
@@ -39932,7 +39704,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 148,
-                "value": 100,
+                "value": 82,
                 "was": 58
               },
               {
@@ -39950,7 +39722,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 152,
-                "value": 100,
+                "value": 82,
                 "was": 73
               },
               {
@@ -39958,6 +39730,168 @@ expression: pretty
                 "index": 153,
                 "value": 28,
                 "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 0,
+                "value": 100,
+                "was": 37
+              },
+              {
+                "block": "tone-2",
+                "index": 47,
+                "value": 3,
+                "was": 15
+              },
+              {
+                "block": "tone-2",
+                "index": 50,
+                "value": 0,
+                "was": 8
+              },
+              {
+                "block": "tone-2",
+                "index": 51,
+                "value": 0,
+                "was": 10
+              },
+              {
+                "block": "tone-2",
+                "index": 72,
+                "value": 1,
+                "was": 2
+              },
+              {
+                "block": "tone-2",
+                "index": 73,
+                "value": 50,
+                "was": 74
+              },
+              {
+                "block": "tone-2",
+                "index": 77,
+                "value": 25,
+                "was": 111
+              },
+              {
+                "block": "tone-2",
+                "index": 120,
+                "value": 94,
+                "was": 45
+              },
+              {
+                "block": "tone-2",
+                "index": 125,
+                "value": 2,
+                "was": 5
+              },
+              {
+                "block": "tone-2",
+                "index": 133,
+                "value": 64,
+                "was": 115
+              },
+              {
+                "block": "tone-2",
+                "index": 134,
+                "value": 64,
+                "was": 124
+              },
+              {
+                "block": "tone-2",
+                "index": 138,
+                "value": 28,
+                "was": 64
+              },
+              {
+                "block": "tone-2",
+                "index": 139,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 140,
+                "value": 28,
+                "was": 85
+              },
+              {
+                "block": "tone-2",
+                "index": 141,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 142,
+                "value": 28,
+                "was": 64
+              },
+              {
+                "block": "tone-2",
+                "index": 143,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 144,
+                "value": 28,
+                "was": 85
+              },
+              {
+                "block": "tone-2",
+                "index": 145,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 146,
+                "value": 28,
+                "was": 100
+              },
+              {
+                "block": "tone-2",
+                "index": 147,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 148,
+                "value": 28,
+                "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 149,
+                "value": 82,
+                "was": 28
+              },
+              {
+                "block": "tone-2",
+                "index": 150,
+                "value": 28,
+                "was": 94
+              },
+              {
+                "block": "tone-2",
+                "index": 151,
+                "value": 82,
+                "was": 94
+              },
+              {
+                "block": "tone-2",
+                "index": 152,
+                "value": 28,
+                "was": 70
+              },
+              {
+                "block": "tone-2",
+                "index": 153,
+                "value": 82,
+                "was": 28
               }
             ],
             "low": 0,
@@ -40092,6 +40026,24 @@ expression: pretty
             "kit": [],
             "layers": [
               {
+                "block": "mix",
+                "index": 14,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 23,
+                "value": 0,
+                "was": 1
+              },
+              {
+                "block": "mix",
+                "index": 32,
+                "value": 0,
+                "was": 1
+              },
+              {
                 "block": "tone-1",
                 "index": 0,
                 "value": 127,
@@ -40100,14 +40052,8 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 1,
-                "value": 64,
+                "value": 76,
                 "was": 52
-              },
-              {
-                "block": "tone-1",
-                "index": 4,
-                "value": 50,
-                "was": 64
               },
               {
                 "block": "tone-1",
@@ -40124,7 +40070,7 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 73,
-                "value": 70,
+                "value": 75,
                 "was": 66
               },
               {
@@ -40141,12 +40087,6 @@ expression: pretty
               },
               {
                 "block": "tone-1",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-1",
                 "index": 135,
                 "value": 127,
                 "was": 64
@@ -40154,434 +40094,92 @@ expression: pretty
               {
                 "block": "tone-1",
                 "index": 138,
-                "value": 100,
+                "value": 64,
                 "was": 28
               },
               {
                 "block": "tone-1",
-                "index": 140,
-                "value": 28,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 141,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 144,
-                "value": 100,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 145,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 148,
-                "value": 28,
-                "was": 58
-              },
-              {
-                "block": "tone-1",
-                "index": 149,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-1",
-                "index": 150,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-1",
-                "index": 152,
-                "value": 28,
-                "was": 73
-              },
-              {
-                "block": "tone-1",
-                "index": 153,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 0,
-                "value": 127,
-                "was": 37
-              },
-              {
-                "block": "tone-2",
-                "index": 1,
-                "value": 67,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 4,
-                "value": 78,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
-                "index": 50,
-                "value": 0,
-                "was": 8
-              },
-              {
-                "block": "tone-2",
-                "index": 51,
-                "value": 0,
-                "was": 10
-              },
-              {
-                "block": "tone-2",
-                "index": 72,
-                "value": 1,
-                "was": 2
-              },
-              {
-                "block": "tone-2",
-                "index": 73,
-                "value": 70,
-                "was": 74
-              },
-              {
-                "block": "tone-2",
-                "index": 77,
-                "value": 30,
-                "was": 111
-              },
-              {
-                "block": "tone-2",
-                "index": 120,
-                "value": 104,
-                "was": 45
-              },
-              {
-                "block": "tone-2",
-                "index": 125,
-                "value": 2,
-                "was": 5
-              },
-              {
-                "block": "tone-2",
-                "index": 133,
-                "value": 64,
-                "was": 115
-              },
-              {
-                "block": "tone-2",
-                "index": 134,
-                "value": 64,
-                "was": 124
-              },
-              {
-                "block": "tone-2",
-                "index": 138,
-                "value": 28,
-                "was": 64
-              },
-              {
-                "block": "tone-2",
                 "index": 139,
-                "value": 100,
+                "value": 73,
                 "was": 28
               },
               {
-                "block": "tone-2",
+                "block": "tone-1",
                 "index": 140,
-                "value": 28,
-                "was": 85
+                "value": 85,
+                "was": 58
               },
               {
-                "block": "tone-2",
-                "index": 142,
-                "value": 28,
+                "block": "tone-1",
+                "index": 141,
+                "value": 73,
                 "was": 64
               },
               {
-                "block": "tone-2",
+                "block": "tone-1",
+                "index": 142,
+                "value": 64,
+                "was": 28
+              },
+              {
+                "block": "tone-1",
                 "index": 143,
-                "value": 100,
+                "value": 73,
                 "was": 28
               },
               {
-                "block": "tone-2",
+                "block": "tone-1",
                 "index": 144,
-                "value": 28,
-                "was": 85
+                "value": 85,
+                "was": 58
               },
               {
-                "block": "tone-2",
+                "block": "tone-1",
                 "index": 145,
-                "value": 100,
-                "was": 28
+                "value": 73,
+                "was": 64
               },
               {
-                "block": "tone-2",
+                "block": "tone-1",
                 "index": 146,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-2",
-                "index": 148,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-2",
-                "index": 149,
-                "value": 100,
+                "value": 58,
                 "was": 28
               },
               {
-                "block": "tone-2",
-                "index": 150,
-                "value": 28,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 151,
-                "value": 100,
-                "was": 94
-              },
-              {
-                "block": "tone-2",
-                "index": 152,
-                "value": 28,
-                "was": 70
-              },
-              {
-                "block": "tone-3",
-                "index": 1,
-                "value": 71,
-                "was": 43
-              },
-              {
-                "block": "tone-3",
-                "index": 4,
-                "value": 60,
-                "was": 64
-              },
-              {
-                "block": "tone-3",
-                "index": 46,
-                "value": 4,
-                "was": 7
-              },
-              {
-                "block": "tone-3",
-                "index": 47,
-                "value": 15,
-                "was": 1
-              },
-              {
-                "block": "tone-3",
-                "index": 73,
-                "value": 70,
-                "was": 95
-              },
-              {
-                "block": "tone-3",
-                "index": 77,
-                "value": 30,
-                "was": 0
-              },
-              {
-                "block": "tone-3",
-                "index": 111,
-                "value": 6,
-                "was": 9
-              },
-              {
-                "block": "tone-3",
-                "index": 119,
-                "value": 64,
-                "was": 105
-              },
-              {
-                "block": "tone-3",
-                "index": 120,
-                "value": 104,
-                "was": 127
-              },
-              {
-                "block": "tone-3",
-                "index": 125,
-                "value": 2,
-                "was": 5
-              },
-              {
-                "block": "tone-3",
-                "index": 138,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 141,
-                "value": 28,
-                "was": 74
-              },
-              {
-                "block": "tone-3",
-                "index": 144,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-3",
-                "index": 149,
-                "value": 28,
-                "was": 74
-              },
-              {
-                "block": "tone-3",
-                "index": 150,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 1,
-                "value": 76,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 4,
-                "value": 70,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 46,
-                "value": 4,
-                "was": 7
-              },
-              {
-                "block": "tone-4",
-                "index": 47,
-                "value": 15,
-                "was": 12
-              },
-              {
-                "block": "tone-4",
-                "index": 72,
-                "value": 1,
-                "was": 3
-              },
-              {
-                "block": "tone-4",
-                "index": 73,
-                "value": 70,
-                "was": 85
-              },
-              {
-                "block": "tone-4",
-                "index": 77,
-                "value": 30,
-                "was": 0
-              },
-              {
-                "block": "tone-4",
-                "index": 111,
-                "value": 6,
-                "was": 9
-              },
-              {
-                "block": "tone-4",
-                "index": 120,
-                "value": 104,
-                "was": 64
-              },
-              {
-                "block": "tone-4",
-                "index": 134,
-                "value": 64,
-                "was": 1
-              },
-              {
-                "block": "tone-4",
-                "index": 140,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 141,
-                "value": 100,
-                "was": 28
-              },
-              {
-                "block": "tone-4",
-                "index": 142,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 143,
-                "value": 28,
-                "was": 100
-              },
-              {
-                "block": "tone-4",
-                "index": 144,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
-                "index": 145,
-                "value": 28,
-                "was": 79
-              },
-              {
-                "block": "tone-4",
+                "block": "tone-1",
                 "index": 147,
-                "value": 100,
+                "value": 73,
                 "was": 28
               },
               {
-                "block": "tone-4",
+                "block": "tone-1",
                 "index": 148,
-                "value": 28,
-                "was": 59
+                "value": 85,
+                "was": 58
               },
               {
-                "block": "tone-4",
+                "block": "tone-1",
+                "index": 149,
+                "value": 73,
+                "was": 64
+              },
+              {
+                "block": "tone-1",
                 "index": 150,
-                "value": 28,
-                "was": 100
+                "value": 52,
+                "was": 28
               },
               {
-                "block": "tone-4",
+                "block": "tone-1",
                 "index": 151,
-                "value": 28,
-                "was": 100
+                "value": 64,
+                "was": 28
               },
               {
-                "block": "tone-4",
-                "index": 152,
-                "value": 28,
-                "was": 59
-              },
-              {
-                "block": "tone-4",
+                "block": "tone-1",
                 "index": 153,
-                "value": 100,
-                "was": 79
+                "value": 85,
+                "was": 70
               }
             ],
             "low": 0,
@@ -40651,7 +40249,7 @@ expression: pretty
               },
               {
                 "setting": "reverb-send",
-                "value": 40
+                "value": 50
               },
               {
                 "setting": "chorus-send",
@@ -40708,6 +40306,137 @@ expression: pretty
               {
                 "setting": "effect",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "high": 127,
+            "kit": [],
+            "layers": [],
+            "low": 0,
+            "midi_only": false,
+            "muted": false,
+            "sound": "87.71.72",
+            "values": [
+              {
+                "setting": "level",
+                "value": 85
+              },
+              {
+                "setting": "pan",
+                "value": 64
+              },
+              {
+                "setting": "mono",
+                "value": 2
+              },
+              {
+                "setting": "legato",
+                "value": 2
+              },
+              {
+                "setting": "glide",
+                "value": 0
+              },
+              {
+                "setting": "glide-time",
+                "value": 0
+              },
+              {
+                "setting": "velocity-sensitivity",
+                "value": 0
+              },
+              {
+                "setting": "cutoff",
+                "value": 0
+              },
+              {
+                "setting": "resonance",
+                "value": 0
+              },
+              {
+                "setting": "attack",
+                "value": 0
+              },
+              {
+                "setting": "decay",
+                "value": 0
+              },
+              {
+                "setting": "release",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-rate",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-depth",
+                "value": 0
+              },
+              {
+                "setting": "vibrato-delay",
+                "value": 0
+              },
+              {
+                "setting": "reverb-send",
+                "value": 70
+              },
+              {
+                "setting": "chorus-send",
+                "value": 0
+              },
+              {
+                "setting": "octave",
+                "value": 0
+              },
+              {
+                "setting": "coarse-tune",
+                "value": 0
+              },
+              {
+                "setting": "fine-tune",
+                "value": 0
+              },
+              {
+                "setting": "bend-range",
+                "value": 2
+              },
+              {
+                "setting": "temperament",
+                "value": 0
+              },
+              {
+                "setting": "tuning-key",
+                "value": 0
+              },
+              {
+                "setting": "analog-feel",
+                "value": 128
+              },
+              {
+                "setting": "stretch-tune",
+                "value": 4
+              },
+              {
+                "setting": "legato-retrigger",
+                "value": 2
+              },
+              {
+                "setting": "glide-mode",
+                "value": 2
+              },
+              {
+                "setting": "glide-type",
+                "value": 2
+              },
+              {
+                "setting": "glide-start",
+                "value": 2
+              },
+              {
+                "setting": "effect",
+                "value": 2
               }
             ]
           }
