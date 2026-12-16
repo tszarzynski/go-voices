@@ -39,6 +39,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-15 | "dubstep sounds nothing like it, no wobble just overdrive": the effect defaults were Roland's raw bytes, not the app's slots, so a rate or time set as a note went nowhere (the wobble, Talking Lead's sync, Gated Saw Pad's gate, Reggae's echoes) | | The generator refuses a slot an effect type lacks; a test checks each built-in preset's effect slots |
 | 2026-12-15 | "not sure that bpm actually controls it": I said the keyboard's tempo would move the wobble; its panel tempo is Loop Mix's, not the performance tempo synced rates follow (go-keys-midi.md, Tempo). Read the notes before telling the user how the keyboard behaves | | Nothing yet |
 | 2026-12-16 | "all sound roughly the same", then "still a bit samey": the three grooves. Every part was chopped short and all shared one drum build; my first pass changed only the patterns | No | A genre's identity is texture first (held or chopped, dry or roomy, each its own drums), then rhythm: change those first |
+| 2026-12-16 | "why did you build all from single groove Electrodisco? we have more available": I built every groove on one template for convenience, flattening real instrument sounds to one wave each; it made them samey and, rewriting every layer, sent enough to hang the keyboard | Yes (samey) | Start from the real sound closest to the part and add only what it lacks; read the sound first |
 
 ## Retros
 

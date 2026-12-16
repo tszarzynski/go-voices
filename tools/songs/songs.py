@@ -2550,87 +2550,96 @@ def hats(pattern, decay="1/32", cutoff=100, level=90, pan=72):
 
 
 SOFT_OB_PAD = "87.71.72"
-ORGAN_WAVE, PERC_ORGAN, JUNO_SQUARE, JUNO_SAW = 180, 184, 600, 579
+AMP_SUSTAIN = 0x6C  # the amp envelope's level 3, held while the key is
+
+
+def rhythm(pattern, decay="1/16", rate="1/1", pluck=0):
+    """A layer of a stock sound made to play `pattern` (LEVELS characters,
+    or a `step_line` list) over `rate` from each note, each step dying away
+    over `decay`; its wave, filter and level as the sound has them, its
+    sustain held up so a sound that fades still sounds at the bar's end."""
+    line = isinstance(pattern, list)
+    return {LFO1_WAVE: SAW_DOWN, LFO1_RATE: lfo_note(decay), LFO1_TRIGGER: 1, LFO1_PITCH: 0, LFO1_FILTER: pluck,
+            LFO1_AMP: 63, LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note(rate), LFO2_TRIGGER: 1, STEP_TYPE: 0,
+            LFO2_PITCH: 51 if line else 0, LFO2_FILTER: 0, LFO2_AMP: 63, AMP_SUSTAIN: 127,
+            **(step_line(pattern) if line else step_levels(pattern))}
+
+
+def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, **settings):
+    """A part playing `sound` (one read from the GO:KEYS) with its own
+    layers, `tones` (all that are on, if None) playing `pattern`; the
+    others switched off."""
+    mix = json.loads(SOUND_DUMPS.read_text())[sound]["mix"]
+    on = [tone for tone in range(1, 5) if mix[LAYER_SWITCH + 9 * (tone - 1)]]
+    tones = tones or on
+    off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in on if tone not in tones}
+    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound,
+                       {**({"mix": off} if off else {}), **{tone: rhythm(pattern, decay, pluck=pluck) for tone in tones}})
+
+
+def roland_drums(presets, sound, drums, **settings):
+    """The drum layers (`drums`) of one of Roland's grooves (Beats &
+    Grooves) as Roland made them, its other layers switched off."""
+    mix = json.loads(SOUND_DUMPS.read_text())[sound]["mix"]
+    off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in range(1, 5)
+           if mix[LAYER_SWITCH + 9 * (tone - 1)] and tone not in drums}
+    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound, {"mix": off})
+
+
+GROOVE_007, AUTO_TRANCE_2, SWEET_80S = "87.72.46", "87.72.49", "87.72.48"
+CLAVI_1, SLAP_BASS, PERC_ORGAN_1, HOUSECHORD, SOFT_SYNBASS, POP_ORGAN_1 = (
+    "87.65.33", "87.66.53", "87.64.116", "87.67.92", "87.66.95", "87.64.122")
+JUNO_106_BASS, SAWS_80S = "87.66.96", "87.69.51"
 
 
 def funk_groove(presets):
     """Funk, one key, 100 bpm: a bar that plays itself from the note held.
-    Drums tight and dry: a short punchy kick pushing the and-of-two and
-    the and-of-three, a crisp snare on two and four with ghost notes,
-    clipped sixteenth hats accented on the beat. Bass (MG Bass) one line:
-    the root, the octave popped, the seventh and the minor third walking
-    back, with rests. Clav (Tight Clav) a ninth chord (3rd, 7th, 9th)
-    chopped in sixteenths, pushed up to the IV before the bar turns, over
-    an organ (Perc Organ) holding the chord, its filter swept by the half
-    bar like a wah. Both through a touch wah (Auto Wah)."""
+    Drums Roland's own, Groove 007's syncopated kick and snare, dry. Slap
+    Bass one line: the root, the fifth popped, the seventh and the minor
+    third walking back, with rests. Clavi 1 a single-note riff against it
+    in sixteenths, through a touch wah (Auto Wah). Perc Organ 1 held under
+    it all."""
     keys = base(presets, 100, (ROOM_1, 30, 20))
     fx(keys, "effect-1", AUTO_WAH, {1: 45, 2: 70, 3: 100, 8: 0})
-    drums = groove(presets, {
-        3: kick("X.....x..x....x.", "1/16", 50),
-        1: snare("....X..g.g..X..g", 105, "1/16"),
-        2: hats("XgxgXgxgXgxgXgxg", "1/64", 110, 80)}, reverb_send=0)
-    bass = groove(presets, {1: hit(
-        [0, None, None, 0, None, None, 7, None, 0, None, -2, None, 3, 2, 0, None], "1/16", MG_BASS,
-        coarse=-12, cutoff=60, resonance=30, pluck=35)}, reverb_send=0)
-    push = [None, None, 0, None, 0, 0, None, 0, None, None, 0, None, 5, 5, None, 5]
-    clav = groove(presets, {
-        tone: hit(push, "1/32", TIGHT_CLAV, coarse=step, cutoff=115, level=95, pan=pan)
-        for tone, (step, pan) in enumerate(((4, 50), (10, 78), (14, 64)), 1)}, effect=EFFECT_1, reverb_send=10)
-    organ = groove(presets, {
-        tone: hit(None, "1/2", PERC_ORGAN, coarse=step, cutoff=60, resonance=40, level=80, pan=pan, sweep=40)
-        for tone, (step, pan) in enumerate(((4, 40), (10, 88), (14, 64)), 1)}, effect=EFFECT_1, reverb_send=25)
+    drums = roland_drums(presets, GROOVE_007, (3, 4), reverb_send=0)
+    bass = stock(presets, SLAP_BASS, [0, None, None, 0, None, None, 7, None, 0, None, -2, None, 3, 2, 0, None],
+                 "1/16", reverb_send=0)
+    clav = stock(presets, CLAVI_1, [None, None, 7, 5, None, 7, None, 3, None, None, 7, 5, None, 3, 5, None],
+                 "1/32", tones=(2, 3), effect=EFFECT_1, reverb_send=10)  # not its key-off thump
+    organ = play(presets, PERC_ORGAN_1, level=70, reverb_send=30)
     return made("funk-groove", "Funk Groove", keys, [drums, bass, clav, organ])
 
 
 def house_groove(presets):
-    """Chicago house, one key, 124 bpm: four on the floor, a deep booming
-    kick; a clap on two and four, a part of its own in a big room; an open
-    hat on every offbeat, a quiet shaker in sixteenths under it. Bass (a
-    Juno square) bouncing on the offbeats, up to the minor third and the
-    fifth. Piano stabs, a minor ninth chord on a syncopated rhythm, into a
-    dotted-eighth delay (Effect 1), over an organ (Org Basic 1) holding
-    the chord."""
-    keys = base(presets, 124, (HALL_1, 90, 50))
+    """House, one key, 124 bpm: Auto Trance2's kick on every beat and its
+    hats, as Roland made them. Housechord, the minor chord stab house was
+    built on, on a syncopated rhythm into a dotted-eighth delay (Effect
+    1). Soft SynBass bouncing on the offbeats, up to the minor third and
+    the fifth. Pop Organ 1 held quietly under it."""
+    keys = base(presets, 124, (HALL_1, 80, 45))
     time = ms(0.75, 124)
     fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 30, 13: 25})
-    drums = groove(presets, {
-        3: kick("X...X...X...X...", "1/4", 25),
-        4: hats("..X...X...X...X.", "1/8", 90, 95, 56),
-        2: hats("gxgggxgggxgggxgg", "1/64", 115, 40, 80)}, reverb_send=10)
-    clap = groove(presets, {1: snare("....X.......X...", 100, "1/16", 120)}, reverb_send=90)
-    bass = groove(presets, {1: hit(
-        [None, None, 0, None, None, None, 0, 0, None, None, 3, None, None, None, 5, None], "1/8", JUNO_SQUARE,
-        coarse=-12, cutoff=55, resonance=15, pluck=20)}, reverb_send=0)
-    chord = ((3, 44), (7, 84), (10, 54), (14, 74))
-    piano = groove(presets, {
-        tone: hit("X..x..x...X..x..", "1/8", PIANO_L, PIANO_R, coarse=step, level=100, pan=pan)
-        for tone, (step, pan) in enumerate(chord, 1)}, effect=EFFECT_1, reverb_send=40)
-    organ = groove(presets, {
-        tone: hit(None, "1/1", ORGAN_WAVE, coarse=step, cutoff=70, level=65, pan=128 - pan, sweep=15)
-        for tone, (step, pan) in enumerate(chord, 1)}, reverb_send=50)
-    return made("house-groove", "House Groove", keys, [drums, clap, bass, piano, organ])
+    drums = roland_drums(presets, AUTO_TRANCE_2, (3, 4), reverb_send=15)
+    stabs = stock(presets, HOUSECHORD, "X..x..x...X..x..", "1/8", effect=EFFECT_1, reverb_send=40)
+    bass = stock(presets, SOFT_SYNBASS, [None, None, 0, None, None, None, 0, 0, None, None, 3, None, None, None, 5,
+                                        None], "1/8", tones=(1, 3), reverb_send=0)  # one of its two MC Basses
+    organ = play(presets, POP_ORGAN_1, level=55, reverb_send=50)
+    return made("house-groove", "House Groove", keys, [drums, stabs, bass, organ])
 
 
 def synthwave_arp(presets):
-    """Synthwave, one key, 100 bpm: the kick on one and three, a huge
-    snare on two and four in a long hall, eighth hats. Bass (a Juno saw)
-    holding long notes and gliding between them over two bars: the root,
-    down to the sixth and up through the seventh. An arpeggio (JP-8 Saw)
-    running a minor chord up and down in sixteenths on one layer, through
-    Chorus → Delay, over a held pad (Soft OB Pad)."""
-    keys = base(presets, 100, (HALL_2, 120, 70), juno=True)
+    """Synthwave, one key, 100 bpm: Sweet 80s's kick and snare as Roland
+    made them. JUNO-106 Bs pumping eighths (its octave layer as it has
+    it). 80s Saws 1, two of its saws, running a minor arpeggio up and down
+    in sixteenths through Chorus → Delay. Soft OB Pad held under it."""
+    keys = base(presets, 100, (HALL_2, 110, 65), juno=True)
     fx(keys, "effect-1", CHORUS_DELAY, {5: 60, 11: 30})
-    drums = groove(presets, {3: kick("X.......X.......", "1/4", 35), 2: hats("x.x.x.x.x.x.x.x.", level=75)},
-                   reverb_send=15)
-    snare_part = groove(presets, {1: snare("....X.......X...", 65, "1/2", 127)}, reverb_send=127)
-    bass = groove(presets, {1: hit([0, 0, 0, 0, 0, 0, -4, -4, -4, -4, -4, -4, -2, -2, -2, 0], "1/1", JUNO_SAW,
-                                   coarse=-12, cutoff=45, resonance=25, rate="2/1", sweep=10, glide=True)},
-                  reverb_send=0)
-    arp = groove(presets, {1: hit([0, 3, 7, 3] * 2 + [-2, 3, 7, 3] + [-4, 0, 3, 7], "1/16", JP8_SAW, coarse=12,
-                                  cutoff=75, resonance=30, pluck=40)}, effect=EFFECT_1, chorus_send=60,
-                 reverb_send=50)
+    drums = roland_drums(presets, SWEET_80S, (1, 4), reverb_send=40)
+    bass = stock(presets, JUNO_106_BASS, "X.x.X.x.X.x.X.x.", "1/16", pluck=30, reverb_send=0)
+    arp = stock(presets, SAWS_80S, [0, 3, 7, 3] * 2 + [-2, 3, 7, 3] + [-4, 0, 3, 7], "1/16", tones=(1, 4),
+                effect=EFFECT_1, chorus_send=60, reverb_send=50)
     pad = play(presets, SOFT_OB_PAD, level=85, reverb_send=70)
-    return made("synthwave-arp", "Synthwave Arp", keys, [drums, snare_part, bass, arp, pad])
+    return made("synthwave-arp", "Synthwave Arp", keys, [drums, bass, arp, pad])
 
 
 def with_red_pad(presets, preset, change):

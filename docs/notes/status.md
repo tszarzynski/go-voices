@@ -50,6 +50,9 @@ loading (`schema/`, `settings.rs`), first run 11 Dec 2026: 196 changes,
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
+      253 over five parts of one sound; restart needed); is it the count,
+      or one sound's layers rewritten five times? Paced as checked (10 ms).
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
@@ -191,10 +194,7 @@ What's left before it's released; history in `looper-backlog.md`.
 Decided against; see `decisions.md` for why.
 
 - The app playing notes itself: Local Off, an arpeggiator, a stepped glide.
-- Master EQ (no address in the map).
-- Different bend up and down ("sounds niche").
-- The Looper's live effects (Repeat, Drop, Filter); the P-6's pads and CTRL
-  knobs.
-- Seamless switching (replaced by Patch Remain); Back to One Sound and the
-  One/Split/Layer starts (replaced by Add Part).
+- Master EQ (no address in the map); different bend up and down ("niche").
+- The Looper's live effects (Repeat, Drop, Filter); the P-6's pads, CTRL knobs.
+- Seamless switching (Patch Remain instead); One Sound, One/Split/Layer (Add Part).
 - A drum-kit preset marked on its lane.
