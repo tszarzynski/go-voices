@@ -86,9 +86,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 ## In progress
 
 - **Help on the web (D-74):** branch `help-on-web`, not merged. The Help
-  window is gone; ⌘? opens the guide, which has everything Help said;
-  the Looper's page is published unlisted, with no link from the app. Waits on the user's look and a
-  review, then the site's deploy with the next push (until then the new
+  window is gone; ⌘? opens the guide, which has everything Help said
+  (the Looper's in its unpublished page, D-43). Looked at by the user;
+  merged when the review is clean, then the site's deploy with the next push (until then the new
   guide text isn't live).
 
 - **`main` not pushed** (16 Dec 2026): 73 commits ahead of GitHub: Safe

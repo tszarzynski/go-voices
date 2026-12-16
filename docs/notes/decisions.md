@@ -262,13 +262,13 @@ ones the user has had to repeat:
 
 - **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should
   be covered on github help pages"): no Help window; ⌘? opens the docs site. No
-  Looper item ("remove that looper help button"): its page is unlisted (D-43).
+  Looper item ("remove that looper help button"); its page stays off (D-43).
 - **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
 - **D-43** · Nothing about the Looper or the P-6 on the published site or in Help shown
   while the Looper is off (10 Dec 2026). Its text goes in
-  `docs/guide/looper.md`: since D-74 published but unlisted: no menu, search
-  or link to it (16 Dec 2026).
+  `docs/guide/looper.md`, unpublished; it holds all of Help's Looper text
+  since D-74 (16 Dec 2026: published unlisted, then off again, "fix it with 1").
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
 - **D-51** · How the sound is made (a note from key to output, with diagrams) is a docs

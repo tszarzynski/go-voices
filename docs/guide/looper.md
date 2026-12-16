@@ -1,17 +1,10 @@
----
-search:
-  exclude: true
----
-
 # Looper
 
 <!--
-Experimental, switched on in About (D-43). This page is published but
-unlisted: `not_in_nav` in `mkdocs.yml`, out of search by the front matter
-above; nothing links to it (the app's Help menu has no Looper item).
-When the Looper is released:
+Experimental, switched on in About (D-43): this page is kept off the site
+(`exclude_docs` in `mkdocs.yml`) until the Looper is released. Then:
 
-- take it out of `not_in_nav` and drop the front matter; move
+- take it out of `exclude_docs`; move
   `notes/p6-midi.md`, `notes/looper-backlog.md` and `notes/visual-review.md`
   back to `docs/` (fixing the paths that name them), and add this page and
   the first two to the nav;

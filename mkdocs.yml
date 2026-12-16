@@ -8,13 +8,11 @@ copyright: Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corpor
 
 docs_dir: docs
 # docs/notes/ holds the working notes for agents and developers, kept in
-# the repo but not published.
+# the repo but not published; so is
+# the Looper, experimental, until it's released (then its pages go in the
+# nav).
 exclude_docs: |
   notes/
-# The Looper, experimental, is published but unlisted (D-43): nothing
-# links to it. Its page keeps itself out of search; it goes in the nav
-# when the Looper is released.
-not_in_nav: |
   guide/looper.md
 
 theme:
