@@ -591,6 +591,18 @@ fn at_ninety(shell: &mut Shell) {
 }
 
 #[test]
+fn the_keyboard_s_own_tempo_follows_the_p6_s_and_goes_back_without_it() {
+    let mut shell = rig();
+    shell.keyboard.panel_tempo = 120;
+    at_ninety(&mut shell);
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 90, "the P-6's");
+    shell.list(&["go"]);
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120, "the app's own again");
+}
+
+#[test]
 fn the_p6_unplugged_gives_the_keyboard_its_own_tempo_back() {
     let mut shell = rig();
     at_ninety(&mut shell);

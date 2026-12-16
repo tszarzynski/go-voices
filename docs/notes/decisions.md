@@ -112,9 +112,10 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   one at its next answer; given up after two rounds that moved nothing.
   The keyboard's own left alone till the app's is set. Loop Mix's tempo is
   the same, so it follows ("accept and document"). The P-6 leading the
-  tempo isn't followed yet: it may drift; later, by the same target
-  ("make sure the bpm knob in devices and p6 can also use this
-  mechanism"). Invariant 16 widened to the two buttons.
+  tempo moves it too ("make sure the bpm knob in devices and p6 can also
+  use this mechanism"; "yes do it"), by the same target: its tempo held to
+  whole numbers and passed on at bar lines, as before; unplugged, the
+  app's own again. Invariant 16 widened to the two buttons.
 
 ## Sounds, parts and presets
 

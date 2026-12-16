@@ -48,8 +48,10 @@ One ~20 s step per message; see CLAUDE.md.
       high feedback) at 70 and 170. Heard 16 Dec, "yes": a recall (Hide
       Groove 92, Dub Techno 120) and the Devices knob (to 140) move the
       display and the grooves, every press counted at the queue's 10 ms.
-      Later: the P-6 leading the tempo, by the same target, once a rule
-      for its drift is heard.
+- [ ] **The keyboard's tempo following the P-6 (D-71):** a loop and
+      Dubstep Wobble playing, the P-6's tempo turned: the GO:KEYS display
+      and the wobble follow within a bar, the loops stay steady; the P-6
+      unplugged: back to the app's Tempo.
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
       or one sound's layers rewritten five times? At 130 (three sounds) it didn't.

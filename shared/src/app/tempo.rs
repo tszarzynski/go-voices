@@ -60,7 +60,9 @@ pub(super) fn reset(model: &mut Model) {
 
 /// After every event: if the app's Tempo isn't what the keyboard was last
 /// brought to, it's aimed at. Not the default left alone since launch (the
-/// keyboard keeps its own), nor while the P-6 leads the tempo.
+/// keyboard keeps its own). The P-6's tempo, while it leads, is the app's:
+/// held to whole numbers and moved at bar lines (`loops::held_tempo`), so
+/// the keyboard's follows it without chasing its drift.
 pub(super) fn follow(model: &mut Model) -> Command<Effect, Event> {
     let tempo = model.value(Control::Tempo);
     let set = model.panel_tempo.again
@@ -69,7 +71,7 @@ pub(super) fn follow(model: &mut Model) -> Command<Effect, Event> {
         || tempo != model.default_value(Control::Tempo);
     let wanted =
         !core::mem::take(&mut model.panel_tempo.again) && model.panel_tempo.aimed == Some(tempo);
-    if !set || wanted || model.p6_tempo.is_some() || model.keyboards().next().is_none() {
+    if !set || wanted || model.keyboards().next().is_none() {
         return Command::done();
     }
     let panel = &mut model.panel_tempo;

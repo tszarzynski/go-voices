@@ -121,7 +121,8 @@ Notes: `docs/releases/v1.2.0.md`.
   and Undo for clips and tracks. Recalling a preset disarms every track,
   so the P-6 plays none of the new preset's parts until one is armed. A
   one-shot can stop its part when it ends (Then Stop, in the clip's menu),
-  for endings, and can be switched while it plays. A scene made only of fills
+  for endings, and can be switched while it plays. The GO:KEYS's own tempo
+  follows the P-6's, so synced LFOs and delays keep time with it. A scene made only of fills
   plays over the band instead of stopping the other parts.
 - **Song presets** for the Looper, added the first time it's switched on
   and hidden while it's off (a copy you save stays): two Detroit techno
