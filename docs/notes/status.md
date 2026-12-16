@@ -42,6 +42,10 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] **Effects' note values following the Tempo (D-72):** Good Life
+      Stab's echo at 1/4 against a Tempo of 70, then 170 (spacing changes);
+      a Tremolo at 1/8 while the knob turns under a held chord (a held echo
+      may bend: acceptable?); the P-6 leading, its tempo turned.
 - [ ] **The panel tempo left behind?** (16 Dec) A probe read the panel at
       53 while the app's Tempo (the performance's) was 73: pressed on the
       keyboard after, or the driver (D-71) stopping short? Set Tempo, read

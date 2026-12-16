@@ -603,6 +603,21 @@ fn the_keyboard_s_own_tempo_follows_the_p6_s_and_goes_back_without_it() {
 }
 
 #[test]
+fn an_effect_s_note_value_follows_the_p6_s_tempo() {
+    let mut shell = rig();
+    crate::tempo::delay(&mut shell, crate::tempo::QUARTER);
+    assert_eq!(crate::tempo::effect_1(&shell, 1), 500, "at 120");
+    at_ninety(&mut shell);
+    assert_eq!(crate::tempo::effect_1(&shell, 1), 667, "a quarter at 90");
+    shell.list(&["go"]);
+    assert_eq!(
+        crate::tempo::effect_1(&shell, 1),
+        500,
+        "the app's own again"
+    );
+}
+
+#[test]
 fn the_p6_unplugged_gives_the_keyboard_its_own_tempo_back() {
     let mut shell = rig();
     at_ninety(&mut shell);

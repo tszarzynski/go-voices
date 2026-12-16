@@ -95,27 +95,28 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   moves it; with a part through it on the keys, on the first such. Written
   again whenever which parts the keys play changes (MIDI only, a track
   armed for the keys).
-- **D-60** · **What the editor shows is what the keyboard holds** is
-  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
-  Found by mutation testing: tests went through the app's own tables
-  and looked at the screen, so a byte written to the wrong place or not
-  at all could pass. Checked now after every test step, and against
-  Roland's own address table.
+- **D-60** (an invariant, 15 Dec 2026): in `decisions-archive.md`.
 
 - **D-71** · **The app sets the keyboard's own tempo by its buttons**
   (16 Dec 2026, "yes go, build it"): synced rates follow only the panel's
   tempo, which neither a write nor MIDI clock sets, but pressing its tempo
   buttons over MIDI does, a bpm a press (as GO:Plus does; heard). Whatever
-  sets the app's Tempo (a preset recalled, every one, even at 120; the
-  Devices knob; Undo) aims the panel at it: read, press the difference,
-  read back, till it's there; one target, a run under way turning to a new
-  one at its next answer; given up after two rounds that moved nothing.
-  The keyboard's own left alone till the app's is set. Loop Mix's tempo is
-  the same, so it follows ("accept and document"). The P-6 leading the
-  tempo moves it too ("make sure the bpm knob in devices and p6 can also
-  use this mechanism"; "yes do it"), by the same target: its tempo held to
-  whole numbers and passed on at bar lines, as before; unplugged, the
-  app's own again (heard 16 Dec: "works", "it went back"; the grooves follow it too); an effect's note values play at a fixed 120, whatever either tempo (heard 16 Dec). Invariant 16 widened to the two buttons.
+  sets the app's Tempo (every preset recalled, the Devices knob, Undo)
+  aims the panel at it: read, press the difference, read back; one
+  target, a run under way turning to a new one at its next answer; given
+  up after two rounds that moved nothing. Left alone till the app's is
+  set. Loop Mix follows ("accept and document"); so does the P-6 leading
+  ("yes do it"), its tempo held to whole numbers, passed on at bar lines;
+  unplugged, the app's own again (heard: "works", "it went back").
+  Invariant 16 widened to the two buttons.
+- **D-72** · **Effects' note values follow the Tempo, written as times**
+  (16 Dec 2026, "i do rather fix the real issue", "yes go, build it"):
+  the keyboard plays them at a fixed 120 whatever either tempo (probed).
+  The app keeps the note and writes its ms or Hz at its Tempo (the P-6's
+  while it leads), and again when the Tempo moves: only those settings,
+  so the effect plays on. Cut at 1300 ms (2600 long) and 0.05–10 Hz. An
+  unset Tempo counts as 120 (the default; reading the panel's was the
+  other choice). The sound's own effects stay at 120.
 
 ## Sounds, parts and presets
 

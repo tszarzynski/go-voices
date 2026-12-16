@@ -1186,7 +1186,9 @@ impl App for GoVoices {
         };
         let command = end.and(Self::handle(event, model));
         // Whatever moved the app's Tempo, the keyboard's own follows.
-        command.and(tempo::follow(model))
+        command
+            .and(tempo::follow(model))
+            .and(tempo::effects_follow(model))
     }
 
     fn view(&self, model: &Model) -> ViewModel {

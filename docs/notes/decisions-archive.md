@@ -82,3 +82,12 @@ force unless marked otherwise. Numbers as there.
   ends.
 - **D-29** · ⌘Z is a text field's own while it has typing to undo, the app's otherwise
   (read from AppKit's first responder, not from editing notifications).
+
+## Keyboard and MIDI
+
+- **D-60** · **What the editor shows is what the keyboard holds** is
+  invariant 32 (15 Dec 2026, "yes add it as rule 30"; 30 was taken).
+  Found by mutation testing: tests went through the app's own tables
+  and looked at the screen, so a byte written to the wrong place or not
+  at all could pass. Checked now after every test step, and against
+  Roland's own address table.

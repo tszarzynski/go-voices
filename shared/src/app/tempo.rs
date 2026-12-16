@@ -7,6 +7,10 @@
 //! tempo last aimed at: whatever sets the app's Tempo (a preset recalled,
 //! the Tempo knob, Undo) moves it, and a run under way turns to it at its
 //! next answer instead of starting over.
+//!
+//! An effect's note values follow neither tempo: the keyboard plays them at
+//! a fixed 120 (heard, 16 December 2026). So the app writes each as a time
+//! or rate at its own Tempo, and writes them again when it moves (D-72).
 
 use alloc::vec::Vec;
 use core::time::Duration;
@@ -14,7 +18,11 @@ use core::time::Duration;
 use crux_core::Command;
 
 use super::{Effect, Event, Model, send};
-use crate::{go_keys, part::Control};
+use crate::{
+    go_keys,
+    mfx::{Param, Slot},
+    part::{Control, Unit},
+};
 
 /// Where the keyboard's tempo is being brought.
 #[derive(Debug, Default)]
@@ -32,6 +40,9 @@ pub struct PanelTempo {
     before: Option<i16>,
     /// Rounds of presses in a row that didn't move it.
     stuck: u8,
+    /// The tempo effects' note values were last written at; none, not yet
+    /// since a keyboard connected (each effect then writes all of itself).
+    effects: Option<i16>,
 }
 
 /// Rounds of presses that leave the tempo where it was before the app
@@ -83,6 +94,36 @@ pub(super) fn follow(model: &mut Model) -> Command<Effect, Event> {
         return Command::done();
     }
     ask(model, Vec::new())
+}
+
+/// After every event: if the app's Tempo has moved since the effects' note
+/// values were written, each is written again at the new one (D-72): only
+/// those settings, so the effects play on. An effect written whole takes
+/// the Tempo it's written at too (`outgoing::effect_unit`).
+pub(super) fn effects_follow(model: &mut Model) -> Command<Effect, Event> {
+    let tempo = model.value(Control::Tempo);
+    let was = model.panel_tempo.effects.replace(tempo);
+    if was.is_none_or(|was| was == tempo) || model.keyboards().next().is_none() {
+        return Command::done();
+    }
+    let bytes: Vec<u8> = Unit::ALL
+        .into_iter()
+        .filter_map(|unit| {
+            let kind = model.effect(unit)?;
+            let value = |param: &Param| model.value(Control::EffectSetting(unit, Slot(param.slot)));
+            let parameters = kind.parameters(value, tempo);
+            Some(go_keys::effect_times(
+                unit,
+                &parameters,
+                kind.on_notes(value),
+            ))
+        })
+        .flatten()
+        .collect();
+    if bytes.is_empty() {
+        return Command::done();
+    }
+    send(model, &bytes)
 }
 
 /// Sends `presses`, then a read of the panel's tempo, and waits for it.

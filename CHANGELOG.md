@@ -11,7 +11,7 @@ described in `docs/releases/`.
 ### Added
 - **The app sets the keyboard's tempo.** Recalling a preset or changing
   Tempo in Devices now sets the GO:KEYS's own tempo, so synced LFOs and
-  delays play at the speed they were made for. Until now only the
+  layer delays play at the speed they were made for. Until now only the
   keyboard's tempo buttons moved them. Loop Mix plays at the same tempo, so
   it changes too.
 - **Presets in groups:** the sidebar's Presets section has All Presets,
@@ -60,6 +60,11 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- **Effects set to a note value follow Tempo.** A delay at 1/4 or a
+  tremolo at 1/8 now plays at the app's Tempo and changes with it. The
+  GO:KEYS played them at 120 whatever its tempo, so the app now sends each
+  one as a time in milliseconds or a rate in hertz. Most delays can't go
+  past 1.3 seconds, so a long note value at a slow tempo is cut there.
 - Compare stays held until you let go or change something. It could end
   on its own before, a moment after a drum kit was asked for.
 - The Window menu no longer jumps as you open it. The editor, Effects,

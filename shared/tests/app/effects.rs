@@ -29,7 +29,7 @@ fn card(shell: &mut Shell, unit: Unit) -> GroupView {
 }
 
 /// The value that picks the type called `name` for `unit`.
-fn type_value(shell: &mut Shell, unit: Unit, name: &str) -> i16 {
+pub fn type_value(shell: &mut Shell, unit: Unit, name: &str) -> i16 {
     card(shell, unit).controls[0]
         .choices
         .iter()
@@ -51,7 +51,7 @@ fn distortion(shell: &mut Shell, unit: Unit) {
 /// Distortion's parameters as the app writes them at its defaults.
 fn distortion_defaults() -> [i16; mfx::PARAMETERS] {
     let kind = mfx::find(36).unwrap();
-    kind.parameters(|param| param.default)
+    kind.parameters(|param| param.default, 120)
 }
 
 /// What writes `unit` as Distortion with these parameters and sends, no
@@ -708,7 +708,7 @@ fn an_effect_s_control_moves_one_of_its_type_s_settings() {
         Unit::One,
         Some((
             21,
-            &kind.parameters(|param| param.default),
+            &kind.parameters(|param| param.default, 120),
             go_keys::Sends::default(),
             controls,
         )),

@@ -231,10 +231,37 @@ const LAST_HZ: i16 = 200;
 const LAST_MS: i16 = 1300;
 const LAST_LONG_MS: i16 = 2600;
 
-/// A rate or time's own value while it's set to a note: one that sounds
-/// right if the switch is ever turned back.
-const RATE_WHILE_NOTE: i16 = 20;
-const TIME_WHILE_NOTE: i16 = 500;
+/// Each of [`NOTES`] in 48ths of a beat (a quarter note), triplets and
+/// dotted ones included.
+const NOTE_48THS: [i32; 22] = [
+    2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 32, 36, 48, 64, 72, 96, 128, 144, 192, 256, 288, 384,
+];
+
+/// The note value `NOTES[index]` at `tempo` (bpm) as a rate's or time's
+/// own value, the nearest the keyboard takes: a time in ms, to `last`; a
+/// rate in 0.05 Hz steps, 1 to 200 (10 Hz).
+///
+/// The GO:KEYS plays an effect's note values at a fixed 120, whatever its
+/// tempo (heard, 16 December 2026), so the app writes each as its own
+/// value at the app's Tempo instead (D-72).
+fn at_tempo(scale: Scale, index: i16, tempo: i16) -> i16 {
+    let length = usize::try_from(index)
+        .ok()
+        .and_then(|index| NOTE_48THS.get(index))
+        .copied()
+        .unwrap_or(48);
+    let tempo = i32::from(tempo.max(1));
+    let nearest = |over: i32, under: i32| (over + under / 2) / under;
+    let value = if matches!(scale, Scale::Rate) {
+        // Beats a second × 20 steps: bpm × 16 ÷ 48ths.
+        nearest(16 * tempo, length).clamp(1, i32::from(LAST_HZ))
+    } else {
+        // 60 000 ms a minute, over 48ths: 1250 × 48ths ÷ bpm.
+        let last = scale.free().unwrap_or(LAST_MS);
+        nearest(1250 * length, tempo).clamp(0, i32::from(last))
+    };
+    i16::try_from(value).unwrap_or_default()
+}
 
 const WAVES: &[&str] = &["Triangle", "Square", "Sine", "Saw up", "Saw down"];
 const OFF_ON: &[&str] = &[words::OFF, words::ON];
@@ -1807,14 +1834,24 @@ pub const LAST_NUMBER: i16 = 80;
 impl EffectType {
     /// The 32 parameters that write this type with these settings (`value`
     /// of each), the rest 0: every one is written, so none is left from
-    /// another type.
+    /// another type. A note value is written as its time or rate at
+    /// `tempo` (bpm).
     #[must_use]
-    pub fn parameters(&self, value: impl Fn(&Param) -> i16) -> [i16; PARAMETERS] {
+    pub fn parameters(&self, value: impl Fn(&Param) -> i16, tempo: i16) -> [i16; PARAMETERS] {
         let mut parameters = [0; PARAMETERS];
         for param in self.settings {
-            param.write(param.clamp(value(param)), &mut parameters);
+            param.write(param.clamp(value(param)), tempo, &mut parameters);
         }
         parameters
+    }
+
+    /// The first slots of the settings set to a note value (`value` of
+    /// each): their switch and own value, which a new tempo changes.
+    pub fn on_notes(&self, value: impl Fn(&Param) -> i16) -> impl Iterator<Item = usize> {
+        self.settings
+            .iter()
+            .filter(move |param| param.is_note(param.clamp(value(param))))
+            .map(|param| usize::from(param.slot) - 1)
     }
 
     /// Its setting at `slot`, if it has one there.
@@ -1999,18 +2036,25 @@ impl Param {
         }
     }
 
-    /// Puts `value` among the 32 `parameters`: its switch, its own value
-    /// and its note, for a rate or time that can be a note value.
-    fn write(&self, value: i16, parameters: &mut [i16; PARAMETERS]) {
+    /// Whether `value` is a note value.
+    #[must_use]
+    pub fn is_note(&self, value: i16) -> bool {
+        self.scale.free().is_some_and(|last| value > last)
+    }
+
+    /// Puts `value` among the 32 `parameters`: for a rate or time that can
+    /// be a note value, its switch, its own value and its note. A note is
+    /// written as its own value at `tempo`, the switch off, the note kept.
+    fn write(&self, value: i16, tempo: i16, parameters: &mut [i16; PARAMETERS]) {
         let slot = usize::from(self.slot);
         match self.scale.free() {
-            Some((last, _)) if value <= last => {
+            Some(last) if value <= last => {
                 parameters[slot - 1] = 0;
                 parameters[slot] = value;
             }
-            Some((last, own)) => {
-                parameters[slot - 1] = 1;
-                parameters[slot] = own;
+            Some(last) => {
+                parameters[slot - 1] = 0;
+                parameters[slot] = at_tempo(self.scale, value - last - 1, tempo);
                 parameters[slot + 1] = value - last - 1;
             }
             None => parameters[slot] = value,
@@ -2020,13 +2064,13 @@ impl Param {
 
 impl Scale {
     /// For a rate or time that can be a note value: its last own value
-    /// (past it, the notes), and the own value written while it's a note.
+    /// (past it, the notes).
     #[must_use]
-    pub const fn free(self) -> Option<(i16, i16)> {
+    pub const fn free(self) -> Option<i16> {
         match self {
-            Self::Rate => Some((LAST_HZ, RATE_WHILE_NOTE)),
-            Self::Time => Some((LAST_MS, TIME_WHILE_NOTE)),
-            Self::LongTime => Some((LAST_LONG_MS, TIME_WHILE_NOTE)),
+            Self::Rate => Some(LAST_HZ),
+            Self::Time => Some(LAST_MS),
+            Self::LongTime => Some(LAST_LONG_MS),
             Self::Plain(..)
             | Self::Named(_)
             | Self::Switch
@@ -2068,10 +2112,26 @@ mod tests {
         let mut parameters = [0; PARAMETERS];
         parameters[7] = 1;
         parameters[9] = 5;
-        rate.write(10, &mut parameters);
+        rate.write(10, 120, &mut parameters);
         assert_eq!(parameters[7..=9], [0, 10, 5]);
-        rate.write(LAST_HZ + 1 + 3, &mut parameters);
-        assert_eq!(parameters[7..=9], [1, RATE_WHILE_NOTE, 3]);
+        // 1/32 at 120: 16 a second, past 10 Hz.
+        rate.write(LAST_HZ + 1 + 3, 120, &mut parameters);
+        assert_eq!(parameters[7..=9], [0, LAST_HZ, 3]);
+    }
+
+    #[test]
+    fn a_note_value_is_its_time_or_rate_at_the_tempo() {
+        let quarter = 12;
+        assert_eq!(at_tempo(Scale::Time, quarter, 120), 500);
+        assert_eq!(at_tempo(Scale::Time, quarter, 70), 857);
+        assert_eq!(at_tempo(Scale::Time, 11, 122), 369, "a dotted eighth");
+        assert_eq!(at_tempo(Scale::Time, 13, 120), 667, "a half-note triplet");
+        assert_eq!(at_tempo(Scale::Time, 15, 70), LAST_MS, "a half at 70, cut");
+        assert_eq!(at_tempo(Scale::LongTime, 15, 70), 1714);
+        assert_eq!(at_tempo(Scale::Rate, 9, 120), 80, "an eighth at 120: 4 Hz");
+        assert_eq!(at_tempo(Scale::Rate, 21, 60), 3, "two bars at 60: 0.125 Hz");
+        assert_eq!(at_tempo(Scale::Rate, 21, 20), 1, "at 20: the slowest");
+        assert_eq!(at_tempo(Scale::Rate, 0, 250), LAST_HZ, "the fastest");
     }
 
     #[test]
@@ -2160,10 +2220,13 @@ mod tests {
     /// The parameters with each setting's value by its place in the
     /// type's list, as the Parameter Guide lists them.
     fn by_index(kind: &EffectType, value: impl Fn(usize) -> i16) -> [i16; PARAMETERS] {
-        kind.parameters(|param| {
-            let index = kind.settings.iter().position(|p| core::ptr::eq(p, param));
-            value(index.unwrap())
-        })
+        kind.parameters(
+            |param| {
+                let index = kind.settings.iter().position(|p| core::ptr::eq(p, param));
+                value(index.unwrap())
+            },
+            120,
+        )
     }
 
     fn defaults(kind: &EffectType) -> [i16; PARAMETERS] {
@@ -2192,10 +2255,11 @@ mod tests {
         assert_eq!(parameters[7..10], [0, 128, 0], "in Hz: switch 0");
         let with_note = [2, 2, 60, 20, 0, 0, 0, rate_note(18), 127, 0, 127];
         parameters = by_index(filter, |index| with_note[index]);
-        assert_eq!(parameters[7..10], [1, RATE_WHILE_NOTE, 18]);
+        // 1/1 at 120: half a hertz, 10 steps of 0.05, the switch off.
+        assert_eq!(parameters[7..10], [0, 10, 18]);
         assert_eq!(
             parameters[..13],
-            [2, 2, 60, 20, 0, 0, 0, 1, RATE_WHILE_NOTE, 18, 127, 0, 127]
+            [2, 2, 60, 20, 0, 0, 0, 0, 10, 18, 127, 0, 127]
         );
     }
 
@@ -2207,7 +2271,11 @@ mod tests {
             1 => LAST_MS + 1 + 12, // a quarter note
             other => delay.settings[other].default,
         });
-        assert_eq!(parameters[..6], [0, 450, 0, 1, TIME_WHILE_NOTE, 12]);
+        assert_eq!(
+            parameters[..6],
+            [0, 450, 0, 0, 500, 12],
+            "1/4 at 120: 500 ms"
+        );
         assert_eq!(delay.settings[1].text(LAST_MS + 13), "1/4");
         assert_eq!(delay.settings[0].text(450), "450 ms");
     }
@@ -2217,7 +2285,7 @@ mod tests {
     fn read_value(param: &Param, read: &[i16]) -> i16 {
         let slot = usize::from(param.slot);
         match param.scale.free() {
-            Some((last, _)) if read[slot - 1] == 1 => last + 1 + read[slot + 1],
+            Some(last) if read[slot - 1] == 1 => last + 1 + read[slot + 1],
             _ => read[slot],
         }
     }
@@ -2331,8 +2399,8 @@ mod tests {
     #[test]
     fn the_added_types_write_back_what_factory_sounds_hold() {
         // Each read from a GO:KEYS (tools/probes/mfx.py scan): written back
-        // as read, but for the half of a rate or time the keyboard ignores:
-        // its own value while it's on a note, its note while it isn't.
+        // as read, but for a rate or time on a note, written as its own
+        // value (the switch off, D-72), and its note while it isn't.
         for (number, sound, read) in FACTORY {
             let kind = find(number).unwrap_or_else(|| panic!("type {number}"));
             let written = by_index(kind, |index| read_value(&kind.settings[index], read));
@@ -2340,7 +2408,7 @@ mod tests {
                 let ignored = kind.settings.iter().any(|param| {
                     let own = usize::from(param.slot);
                     param.scale.free().is_some()
-                        && (own == slot && read[own - 1] == 1
+                        && ((own - 1..=own).contains(&slot) && read[own - 1] == 1
                             || own + 1 == slot && read[own - 1] == 0)
                 });
                 if !ignored {

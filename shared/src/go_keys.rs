@@ -972,6 +972,31 @@ pub fn effect(
     .concat()
 }
 
+/// Writes effect `unit`'s rates and times again, for a new tempo (D-72).
+///
+/// Of its 32 `parameters`, the two from each of `firsts`: a rate's or
+/// time's switch and own value. Its type isn't written, so it plays on.
+#[must_use]
+pub fn effect_times(
+    unit: Unit,
+    parameters: &[i16; mfx::PARAMETERS],
+    firsts: impl IntoIterator<Item = usize>,
+) -> Vec<u8> {
+    let start = linear(at(EFFECTS[usize::from(unit.index())], 0x11));
+    firsts
+        .into_iter()
+        .filter_map(|first| {
+            let pair = parameters.get(first..first + 2)?;
+            let offset = u32::try_from(first * 4).ok()?;
+            Some(write_u7(
+                seven_bit(start + offset),
+                &effect_parameters(pair),
+            ))
+        })
+        .flatten()
+        .collect()
+}
+
 /// Makes effect `unit` play the effect of keyboard part `part`'s sound.
 #[must_use]
 pub fn effect_source(unit: Unit, part: u8) -> Vec<u8> {

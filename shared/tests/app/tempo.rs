@@ -141,3 +141,84 @@ fn a_keyboard_connected_again_is_brought_to_the_tempo_aimed_at() {
     shell.answer_panel();
     assert_eq!(shell.keyboard.panel_tempo, 110);
 }
+
+/// Effect 1 set to Delay, both its times at `time` (a note value past
+/// 1300).
+pub fn delay(shell: &mut Shell, time: i16) {
+    let kind = crate::effects::type_value(shell, Unit::One, "Delay");
+    for (control, value) in [
+        (Control::EffectType(Unit::One), kind),
+        (Control::EffectSetting(Unit::One, mfx::Slot(1)), time),
+        (Control::EffectSetting(Unit::One, mfx::Slot(4)), time),
+    ] {
+        shell.send(Event::SetControl { control, value });
+    }
+}
+
+/// A quarter note, as a delay's time holds it.
+pub const QUARTER: i16 = 1300 + 1 + 12;
+
+/// Effect 1's parameter `slot` (from 0) on the simulated keyboard.
+pub fn effect_1(shell: &Shell, slot: u32) -> i16 {
+    // MFX1's parameters from `10 00 02 11`, four nibbles each, plus 32768.
+    let start = (0x10 << 21 | 0x02 << 7 | 0x11) + 4 * slot;
+    let nibbles = (0..4).map(|n| u16::from(shell.keyboard.get(start + n).unwrap_or_default()));
+    let value = nibbles.fold(0_u16, |value, nibble| value << 4 | nibble);
+    (value ^ 0x8000).cast_signed()
+}
+
+#[test]
+fn an_effect_s_note_value_is_written_as_its_time_at_the_tempo() {
+    let mut shell = at(120);
+    delay(&mut shell, QUARTER);
+    assert_eq!(
+        [
+            effect_1(&shell, 0),
+            effect_1(&shell, 1),
+            effect_1(&shell, 2)
+        ],
+        [0, 500, 12],
+        "a quarter at 120: 500 ms, the switch off, the note kept"
+    );
+    set_tempo(&mut shell, 70);
+    assert_eq!(effect_1(&shell, 1), 857, "at 70");
+    assert_eq!(effect_1(&shell, 4), 857, "both sides");
+    assert_eq!(effect_1(&shell, 0), 0);
+}
+
+#[test]
+fn a_new_tempo_rewrites_only_the_note_values_so_the_effect_plays_on() {
+    let mut shell = at(120);
+    delay(&mut shell, QUARTER);
+    shell.sent.clear();
+    set_tempo(&mut shell, 70);
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let writes = go_keys::writes(&sent);
+    let effect = |address: &[u8; 4]| address[..3] == [0x10, 0x00, 0x02];
+    let mut written: Vec<[u8; 4]> = writes
+        .iter()
+        .map(|(address, _)| *address)
+        .filter(effect)
+        .collect();
+    written.sort_unstable();
+    assert_eq!(
+        written,
+        [[0x10, 0x00, 0x02, 0x11], [0x10, 0x00, 0x02, 0x1D]],
+        "each time's switch and value, not the type"
+    );
+}
+
+#[test]
+fn an_effect_in_ms_isn_t_written_again_for_a_new_tempo() {
+    let mut shell = at(120);
+    delay(&mut shell, 450);
+    shell.sent.clear();
+    set_tempo(&mut shell, 70);
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    assert!(
+        go_keys::writes(&sent)
+            .iter()
+            .all(|(address, _)| address[..3] != [0x10, 0x00, 0x02])
+    );
+    assert_eq!(effect_1(&shell, 1), 450);
+}
