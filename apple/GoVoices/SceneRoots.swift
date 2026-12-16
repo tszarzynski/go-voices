@@ -78,16 +78,7 @@ struct AppCommands: Commands {
         // File: the preset, not documents or windows. ⌘N starts a new
         // preset; the core asks first if there's anything to save.
         CommandGroup(replacing: .newItem) {
-            Button(Wording.MenuBar.newPreset) { store.send(.newPreset(nil)) }
-                .keyboardShortcut("n", modifiers: .command)
-            Divider()
-            // The core decides how: an update, or a name asked for first.
-            // (Not in `.saveItem`, which holds Close too.)
-            Button(Wording.MenuBar.savePreset) { store.send(.save) }
-                .keyboardShortcut("s", modifiers: .command)
-            Button(Wording.MenuBar.saveAsNewPreset) { store.send(.namePreset(true)) }
-                .keyboardShortcut("s", modifiers: [.command, .shift])
-            Divider()
+            PresetItems(send: store.send)
         }
         CommandGroup(replacing: .undoRedo) {
             UndoButtons(store: store, field: field)
@@ -130,25 +121,52 @@ struct AppCommands: Commands {
     }
 }
 
-/// Edit ▸ Search Sounds: the main window's search field, while it's in
-/// front.
-private struct SearchSoundsButton: View {
-    @FocusedValue(\.searchSounds) private var search
+/// File ▸ the preset: ⌘N starts a new one (the core asks first if there's
+/// anything to save), ⌘S saves it (the core decides how: an update, or a
+/// name asked for first). Only the main window's: its questions show there.
+private struct PresetItems: View {
+    let send: (Event) -> Void
+    @FocusedValue(\.mainWindow) private var main
 
     var body: some View {
-        Button(Wording.MenuBar.searchSounds) { search?() }
+        Group {
+            Button(Wording.MenuBar.newPreset) { send(.newPreset(nil)) }
+                .keyboardShortcut("n", modifiers: .command)
+            Divider()
+            Button(Wording.MenuBar.savePreset) { send(.save) }
+                .keyboardShortcut("s", modifiers: .command)
+            Button(Wording.MenuBar.saveAsNewPreset) { send(.namePreset(true)) }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+        }
+        .disabled(main == nil)
+    }
+}
+
+/// Edit ▸ Search Sounds: the main window's search field.
+private struct SearchSoundsButton: View {
+    @FocusedValue(\.mainWindow) private var main
+
+    var body: some View {
+        Button(Wording.MenuBar.searchSounds) { main?.searchSounds() }
             .keyboardShortcut("f", modifiers: .command)
-            .disabled(search == nil)
+            .disabled(main == nil)
     }
 }
 
 /// The Part menu: pick a part (⌘1 to ⌘7), mute one (⌥⌘1 to ⌥⌘7), step the
 /// picked part's sound, open its Edit panel. Reads only the parts' names,
-/// sounds, and which is picked or muted.
+/// sounds, and which is picked or muted. Only the main window's: in an
+/// editor they'd end a layer's solo and swap the part it shows.
 private struct PartItems: View {
     let store: ViewStore
+    @FocusedValue(\.mainWindow) private var main
 
     var body: some View {
+        Group { items }.disabled(main == nil)
+    }
+
+    @ViewBuilder private var items: some View {
         ForEach(store.parts) { item in
             Toggle(Wording.MenuBar.part(item.title, sound: item.sound), isOn: Binding(
                 get: { item.editing },
@@ -184,7 +202,7 @@ private struct PartItems: View {
     /// ⌘→ before a field sees them, so they go back to it as the line's
     /// ends.
     private func step(_ event: Event, else move: Selector) {
-        if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {
+        if let text = NSApp.keyWindow?.firstResponder as? NSText, text.isEditable {
             text.doCommand(by: move)
         } else {
             store.send(event)

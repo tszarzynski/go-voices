@@ -248,7 +248,10 @@ ones the user has had to repeat:
   File holds the preset (New, Save, Save as New), Edit has Search Sounds
   instead of macOS's Find, Spelling and text submenus, and a Part menu picks,
   mutes (a submenu), steps sounds and opens Edit; window tabs off. A
-  shortcut on a hidden button can't be found and works only in its window.
+  shortcut on a hidden button can't be found. Those items act only in the
+  main window, with no sheet or question over it ("only main window should
+  have all options"): its questions show there, and in an editor they'd end
+  a layer's solo.
   (D-70, not D-64: `presets` holds D-64 to D-69.)
 
 ## Docs

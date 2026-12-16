@@ -21,6 +21,8 @@ struct BrowserScreen: View {
     /// The search field has the keyboard: ↑ and ↓ reach the list through
     /// its own key handling then, and ⌘← and ⌘→ move its cursor.
     @FocusState private var searching: Bool
+    /// What the menu bar does in this window.
+    @State private var commands = MainWindowCommands()
     /// iPhone and iPad: the screen's width, for its layout.
     @State private var width: CGFloat = 0
 
@@ -128,8 +130,14 @@ struct BrowserScreen: View {
         // Under the Mac's hidden title bar too: the traffic lights sit on
         // the frame.
         .goKeysWindow(on: GoKeys.look.frame)
-        // Edit ▸ Search Sounds, while this window is in front.
-        .focusedSceneValue(\.searchSounds) { searching = true }
+        // The menu bar's preset, search and part items, while this window
+        // is in front with no sheet or name asked for over it. The same
+        // object each render, so the menus aren't rebuilt (invariant 33).
+        .focusedSceneValue(\.mainWindow, view.keyboard == nil && !view.naming && !view.unsaved ? commands : nil)
+        .onAppear {
+            let searching = $searching
+            commands.searchSounds = { searching.wrappedValue = true }
+        }
         .onChange(of: view.query) { _, query in
             // Typing on the tree shows what it finds.
             if !query.isEmpty { showingList = true }
@@ -191,8 +199,21 @@ extension DeviceState {
     }
 }
 
+/// The main window, for the menu bar: its File, Edit ▸ Search Sounds and
+/// Part items act only while it's in front (D-70). The same object for the
+/// window's life, compared by identity, so publishing it again after a
+/// render changes nothing.
+@MainActor
+final class MainWindowCommands: Equatable {
+    /// Puts the keyboard in the search field.
+    var searchSounds: () -> Void = {}
+
+    nonisolated static func == (lhs: MainWindowCommands, rhs: MainWindowCommands) -> Bool {
+        lhs === rhs
+    }
+}
+
 extension FocusedValues {
-    /// Puts the keyboard in the main window's search field: Edit ▸ Search
-    /// Sounds, greyed out while another window is in front.
-    @Entry var searchSounds: (() -> Void)?
+    /// The main window, in front with nothing over it.
+    @Entry var mainWindow: MainWindowCommands?
 }
