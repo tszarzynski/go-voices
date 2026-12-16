@@ -34,11 +34,16 @@ fn all() -> Vec<(String, Preset)> {
 /// id, so renaming one doesn't add it again), so one deleted stays deleted.
 /// Nor one by a name already there: recorded instead. A song (one with
 /// loops) only while the Looper's on: until then it's neither added nor
-/// recorded (D-64). Whether any was added, or recorded.
+/// recorded (D-64). A Draft mark kept from before is taken off unless a
+/// draft by that name is still in the list: published since, removed, or
+/// opened by a release (invariant 34). Whether any was added, recorded or
+/// unmarked.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
+    let classics = all();
+    let unmarked = unmark_drafts(model, &classics);
     let mut new = Vec::new();
-    for (id, classic) in all() {
+    for (id, classic) in classics {
         let song = !classic.setup.song.tracks.is_empty();
         if model.added.contains(&id) || song && !model.looper_on {
             continue;
@@ -62,7 +67,31 @@ pub fn add(model: &mut Model) -> bool {
             .map_or(1, |id| id + 1);
         model.presets_mut().push(classic);
     }
-    model.added.len() != recorded
+    unmarked || model.added.len() != recorded
+}
+
+/// Takes the Draft mark off presets that no draft in `classics` is named
+/// as: whether any was.
+fn unmark_drafts(model: &mut Model, classics: &[(String, Preset)]) -> bool {
+    let still = |name: &str| {
+        classics.iter().any(|(_, classic)| {
+            classic.name == name && classic.factory.is_some_and(|factory| factory.draft)
+        })
+    };
+    let stale = |preset: &Preset| {
+        preset.factory.is_some_and(|factory| factory.draft) && !still(&preset.name)
+    };
+    if !model.presets.iter().any(stale) {
+        return false;
+    }
+    for preset in model.presets_mut() {
+        if stale(preset)
+            && let Some(factory) = &mut preset.factory
+        {
+            factory.draft = false;
+        }
+    }
+    true
 }
 
 #[cfg(test)]

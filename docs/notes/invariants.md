@@ -308,7 +308,9 @@ written 0; D-71). Never the user patches, kits or performances.
 - **Enforced by:** the core: every message for the GO:KEYS leaves through
   `go_keys::outgoing` or `may_send`, which refuse a data set outside that
   list (`go_keys::WRITABLE`), so a mistake in a write's address sends
-  nothing (D-55); `go_keys::tests::a_write_to_the_keyboard_s_stored_memory_is_never_sent`.
+  nothing (D-55), and any Roland message to another device or model ID;
+  `go_keys::tests::a_write_to_the_keyboard_s_stored_memory_is_never_sent`,
+  `roland_messages_to_another_device_or_model_are_refused`.
   Second, the tests: the refusal stops a test where it happens, and the
   tests' shell checks every data set against its own copy of the list
   (`shell.rs`, `WRITABLE`), so all of the app tests hold it;

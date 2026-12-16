@@ -21,11 +21,11 @@ struct PlaceTree: View {
                 }
                 // All of them, then each group: Yours, Sound Presets,
                 // Backing Tracks, Demo Songs, Drafts (a build from source).
-                heading("Presets")
+                heading(Wording.Tree.presets)
                 ForEach(view.presetGroups, id: \.place) { group in
                     TreeRow(place: group, icon: group.place.icon) { open(group) }
                 }
-                heading("Banks")
+                heading(Wording.Tree.banks)
                 ForEach(view.banks, id: \.bank.place) { node in
                     let bank = node.bank.place
                     let isOpen = expanded.contains(bank)
@@ -42,7 +42,7 @@ struct PlaceTree: View {
                     }
                 }
                 // What sounds are built from: machines, then kinds of wave.
-                heading("Tags")
+                heading(Wording.Tree.tags)
                 ForEach(view.tags, id: \.place) { tag in
                     TreeRow(place: tag, icon: Symbol.tag) { open(tag) }
                 }

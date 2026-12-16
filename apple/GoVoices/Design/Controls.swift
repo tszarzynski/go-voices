@@ -242,7 +242,7 @@ struct EditedMark: View {
 /// from source has them. Dim, beside the name, as Edited.
 struct DraftMark: View {
     var body: some View {
-        Text(caps: "Draft").goKeys(.label, color: GoKeys.dim)
+        Text(caps: Wording.draft).goKeys(.label, color: GoKeys.dim)
     }
 }
 

@@ -98,6 +98,21 @@ pub fn may_send(bytes: &[u8]) -> bool {
 
 /// Whether this one whole message may go to the keyboard: [`may_send`].
 fn allowed(message: &[u8]) -> bool {
+    // Roland's own: only reads and writes to this keyboard, by its device
+    // and model IDs, so no other ID can reach its memory.
+    let Some(roland) = message.strip_prefix(&[0xF0, 0x41]) else {
+        return true;
+    };
+    let Some((model, command)) = roland
+        .strip_prefix(&HEADER[2..])
+        .and_then(|rest| rest.split_first_chunk::<4>())
+        .and_then(|(model, rest)| Some((*model, *rest.first()?)))
+    else {
+        return false;
+    };
+    if command == RQ1 {
+        return model == MODEL_ID || model == PANEL_MODEL;
+    }
     // Under the second model ID, only a press of a tempo button.
     if let Some(body) = message
         .strip_prefix(&HEADER)
@@ -110,7 +125,7 @@ fn allowed(message: &[u8]) -> bool {
         });
     }
     let Some(body) = dt1_body(message) else {
-        return true;
+        return false;
     };
     let Some((address, rest)) = body.split_first_chunk::<4>() else {
         return false;
@@ -1256,6 +1271,29 @@ mod tests {
         assert!(!may_send(&write([0x01, 0x00, 0x05, 0x04], &[1])));
         assert!(!may_send(&write([0x01, 0x00, 0x05, 0x04], &[0, 0])));
         assert!(may_send(&write([0x01, 0x00, 0x05, 0x04], &[0])));
+    }
+
+    #[test]
+    fn roland_messages_to_another_device_or_model_are_refused() {
+        // A write to the temporary performance, allowed as the app's own.
+        let at = |header: &[u8]| {
+            let address = [0x10, 0x00, 0x20, 0x07];
+            let mut bytes = header.to_vec();
+            bytes.extend(address);
+            bytes.push(1);
+            bytes.push(checksum(address.into_iter().chain([1])));
+            bytes.push(0xF7);
+            bytes
+        };
+        assert!(may_send(&at(&[0xF0, 0x41, 0x10, 0, 0, 0, 0x3C, 0x12])));
+        // Broadcast, another device, another model, a 3-byte model ID.
+        assert!(!may_send(&at(&[0xF0, 0x41, 0x7F, 0, 0, 0, 0x3C, 0x12])));
+        assert!(!may_send(&at(&[0xF0, 0x41, 0x11, 0, 0, 0, 0x3C, 0x12])));
+        assert!(!may_send(&at(&[0xF0, 0x41, 0x10, 0, 0, 0, 0x29, 0x12])));
+        assert!(!may_send(&at(&[0xF0, 0x41, 0x10, 0, 0, 0x3C, 0x12])));
+        // Reads of the two models still go; other makers' messages too.
+        assert!(may_send(&rq1([0x10, 0x00, 0x20, 0x00], 4)));
+        assert!(may_send(&[0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7]));
     }
 
     #[test]

@@ -580,3 +580,31 @@ fn kept<'a>(
         .iter()
         .filter_map(move |kept| Some((kept["setting"].get(name)?, &kept["value"])))
 }
+
+#[test]
+fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
+    let shell = Shell::first_launch();
+    let mut kept = shell.saved.unwrap();
+    // One kept as a draft, since published or removed (as a release finds
+    // every one): no draft in the list has its name.
+    let stab = kept
+        .presets
+        .iter_mut()
+        .find(|p| p.name == "Good Life Stab")
+        .unwrap();
+    stab.name = "Old Stab".into();
+    let shell = Shell::with_settings(Some(kept));
+    let saved = shell.saved.unwrap();
+    let draft = |name: &str| {
+        saved
+            .presets
+            .iter()
+            .find(|p| p.name == name)
+            .unwrap()
+            .factory
+            .unwrap()
+            .draft
+    };
+    assert!(!draft("Old Stab"), "unmarked, and kept so");
+    assert!(draft("Bossa Split"), "a draft still in the list stays one");
+}

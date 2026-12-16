@@ -19,6 +19,15 @@ enum Wording {
     static let keyboard = "Keyboard"
     /// The sheet for both: the GO:KEYS and the P-6.
     static let devices = "Devices"
+    /// Beside a preset that came with the app but isn't published yet.
+    static let draft = "Draft"
+
+    /// The sidebar's headings, over its places.
+    enum Tree {
+        static let presets = "Presets"
+        static let banks = "Banks"
+        static let tags = "Tags"
+    }
 
     /// The windows' names, in their title bars and wherever they're
     /// opened from.
