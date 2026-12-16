@@ -145,9 +145,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Rip Groove C. Never heard: the released genre sounds (House Organ Bass
   to Warbly Tape Pad, ~25), All I Need's Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft (D-61):
   only marked published, at the user's word, does it ship. Before
-  merging: D-63's "factory" mark is in format 2, so a build without it
-  (main, 1.2.0) saves it away: on 15 Dec main's build turned every app
-  preset into Yours (marks put back by name, 16 Dec). Format 3, or not?
+  merging: D-63's "factory" mark is in format 2, so main's build (not
+  1.2.0: format 1) saves it away: on 15 Dec it turned every app preset
+  into Yours (put back by name, 16 Dec). Gone once this merges.
 
 ## The Looper (behind its switch)
 
