@@ -13,6 +13,8 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
       crux-midi 0.3.1.
+- [ ] The main window reads the whole view model, redrawing on every
+      render (D-63): give its views only their pieces, as the others have.
 
 ## Mutation testing
 
@@ -186,9 +188,7 @@ What's left before it's released; history in `looper-backlog.md`.
 - **Quieter scroll bars** (`visual-review.md`, "Open: quieter scroll
   bars").
 
-## Not doing
-
-Decided against; see `decisions.md` for why.
+## Not doing (decided against; `decisions.md` says why)
 
 - The app playing notes itself: Local Off, an arpeggiator, a stepped glide.
 - Master EQ (no address in the map).
