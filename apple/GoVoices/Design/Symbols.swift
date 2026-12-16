@@ -51,7 +51,7 @@ enum Symbol {
     static let once = "1.circle"
     /// Add: a part.
     static let add = "plus"
-    /// Settings: Help's topic on editing a part.
+    /// Settings: Help's topic on editing a part; Edit on a narrow lane.
     static let settings = "slider.horizontal.3"
     /// Put back: a changed setting.
     static let reset = "arrow.uturn.backward"

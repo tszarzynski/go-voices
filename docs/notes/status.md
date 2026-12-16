@@ -93,6 +93,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
+- **Narrow part lanes, star in the list only** (D-73): branch
+  `narrow-lane`, one commit, `just` passing; to merge at the user's word,
+  after a review.
 - **Built-in classic presets** (`plans/classic-sounds.md`): branch
   `presets`, worktree `~/Sites/go-voices-presets`, 65 commits not merged
   (Inner City's Big Fun and Good Life, as heard). Its decisions are

@@ -23,6 +23,7 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- The selected part no longer has a star. Star sounds in the sound list.
 - **The menu bar has every shortcut.** File has New Preset, Save Preset
   and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
   part, mutes one, steps through sounds and opens the Edit panel. Find and
@@ -57,6 +58,10 @@ described in `docs/releases/`.
   their old value.
 - A drum key's dry level tooltip gives Roland's name for it, Tone Dry
   Send Level.
+- A selected part that plays only a few keys shows its whole name. Its
+  keys and buttons move to a second line, under the name, and the
+  buttons become small icons. Before, they squeezed the name down to a
+  couple of letters.
 
 ## 1.2.0 (11 December 2026)
 

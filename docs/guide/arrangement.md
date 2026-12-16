@@ -2,7 +2,7 @@
 
 The arrangement runs across the top of the window. It holds up to seven parts, each playing its own sound on its own range of keys, with one lane per part.
 
-The selected part is lit amber like the keyboard's display and drawn twice as tall, with the sound's star and an EDIT button. The other parts are silver.
+The selected part is lit amber like the keyboard's display and drawn twice as tall, with an EDIT button. Star a sound in the sound list. The other parts are silver.
 
 ![The lanes of the Femme Split preset: Snug Bass on part 2 up to B2, and Vintage EP on part 1, lit, from C3, side by side above the keyboard ruler](../images/crops/split-lanes.png)
 

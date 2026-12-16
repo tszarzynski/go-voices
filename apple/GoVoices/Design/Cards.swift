@@ -312,7 +312,8 @@ struct PartHeading<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-            Text(Wording.number(Int(part))).goKeys(.readout, color: dim)
+            // Never wrapped, however narrow: the sound gives way first.
+            Text(Wording.number(Int(part))).goKeys(.readout, color: dim).fixedSize()
             Text(sound)
                 .goKeys(large ? .part : .name, color: faded ? dim : text)
                 .lineLimit(1)

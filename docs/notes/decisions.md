@@ -253,6 +253,10 @@ ones the user has had to repeat:
   have all options"): its questions show there, and in an editor they'd end
   a layer's solo.
   (D-70, not D-64: `presets` holds D-64 to D-69.)
+- **D-73** · **The favourite star is the sound list's alone** (16 Dec 2026, "we
+  remove fav buttons from part … and only keep in browser"): the lanes
+  have none. A selected part too narrow for its round buttons puts its
+  keys and bare buttons under its name. (D-73: `presets` holds D-71, D-72.)
 
 ## Docs
 

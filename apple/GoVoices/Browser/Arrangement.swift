@@ -21,7 +21,7 @@ struct Arrangement: View {
                     .help(tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them."))
                 KeyboardButton(connection: view.connection, looper: view.looper.on, open: openDevices)
             }
-            ZoneMap(layout: view.layout, current: view.current, editorOpen: view.editor != nil, send: send)
+            ZoneMap(layout: view.layout, editorOpen: view.editor != nil, send: send)
         }
         .padding(GoKeys.page)
     }
