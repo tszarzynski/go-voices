@@ -34,13 +34,15 @@ fn all() -> Vec<(String, Preset)> {
 /// id, so renaming one doesn't add it again), so one deleted stays deleted.
 /// Nor one by a name already there: recorded instead. A song (one with
 /// loops) only while the Looper's on: until then it's neither added nor
-/// recorded (D-64). A Draft mark kept from before is taken off unless a
+/// recorded (D-64). The app's presets that lost their mark get it back by
+/// name ([`mark_again`]). A Draft mark kept from before is taken off unless a
 /// draft by that name is still in the list: published since, removed, or
 /// opened by a release (invariant 34). Whether any was added, recorded or
 /// unmarked.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let classics = all();
+    let marked = mark_again(model, &classics);
     let unmarked = unmark_drafts(model, &classics);
     let mut new = Vec::new();
     for (id, classic) in classics {
@@ -67,7 +69,40 @@ pub fn add(model: &mut Model) -> bool {
             .map_or(1, |id| id + 1);
         model.presets_mut().push(classic);
     }
-    unmarked || model.added.len() != recorded
+    marked || unmarked || model.added.len() != recorded
+}
+
+/// Marks again, by name, the app's presets that lost their mark (D-69): a
+/// build without marks (`main`'s before `presets` merges, or 1.2.0) drops
+/// it when it saves the same settings. One unmarked, named as one the app
+/// has added, is taken as that one, as the 1.2.0 settings are. Whether
+/// any was.
+fn mark_again(model: &mut Model, classics: &[(String, Preset)]) -> bool {
+    let added = &model.added;
+    let factory = |preset: &Preset| {
+        classics
+            .iter()
+            .find(|(id, classic)| classic.name == preset.name && added.contains(id))
+            .and_then(|(_, classic)| classic.factory)
+    };
+    let lost: Vec<usize> = model
+        .presets
+        .iter()
+        .enumerate()
+        .filter(|(_, preset)| preset.factory.is_none() && factory(preset).is_some())
+        .map(|(index, _)| index)
+        .collect();
+    if lost.is_empty() {
+        return false;
+    }
+    let marks: Vec<_> = lost
+        .iter()
+        .map(|&index| factory(&model.presets[index]))
+        .collect();
+    for (index, mark) in lost.into_iter().zip(marks) {
+        model.presets_mut()[index].factory = mark;
+    }
+    true
 }
 
 /// Takes the Draft mark off presets that no draft in `classics` is named

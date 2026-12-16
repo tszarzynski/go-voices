@@ -628,3 +628,29 @@ fn a_demo_song_kept_from_before_is_the_person_s_own() {
     );
     assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&name));
 }
+
+#[test]
+fn the_app_s_presets_saved_without_their_mark_get_it_back_by_name() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    // Saved by a build that doesn't know the mark (main's before presets
+    // merges): every preset unmarked.
+    let json = shell.saved.unwrap().to_json();
+    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    for preset in value["presets"].as_array_mut().unwrap() {
+        preset.as_object_mut().unwrap().remove("factory");
+    }
+    let mut shell = Shell::with_json(Some(value.to_string()));
+    assert_eq!(
+        listed(&mut shell, Place::Group(PresetGroup::Yours)),
+        ["Gig"],
+        "only the person's own"
+    );
+    assert!(
+        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Hoover".into()),
+        "the app's marked again"
+    );
+    assert!(
+        listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"Good Life Stab".into())
+    );
+}

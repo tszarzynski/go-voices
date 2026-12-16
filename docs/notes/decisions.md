@@ -179,12 +179,12 @@ D-20 to D-29: in `decisions-archive.md`.
   really"; "do not put behaviour in name"): one library, as before; each
   preset says plainly what it is ("all presets have clear attributes":
   factory or mine, published or draft): one that came with the app is
-  marked `"factory": {"kind": "sound" | "backing", "draft":
-  true}` (draft left out once published); none, the person's own. A copy
+  marked `"factory": {"kind": "sound" | "backing", "draft": true}`
+  (draft left out once published); none, the person's own. A copy
   saved as new is theirs alone, no kind, no draft ("that's mine and mine
-  only"), and no link to where it came from. The app's own carry their
-  kind in `classics.json`, the song tool marking each song by the list
-  it's made from; songs named "Ride, 139 bpm", no "Backing:" or "Song".
+  only"), no link to where it came from; a mark lost (main's build drops
+  it) comes back by name at each launch. The app's own carry their
+  kind in `classics.json`, songs named "Ride, 139 bpm", no "Backing:".
   The sidebar's own Presets section ("go with a", 15 Dec 2026): All
   Presets, Yours, Sound Presets, Backing Tracks, Drafts (each draft also in its kind's
   list, with a Draft label), each with an icon; one with none left out,
