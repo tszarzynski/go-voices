@@ -85,17 +85,11 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **Help on the web (D-74):** branch `help-on-web`, not merged. The Help
-  window is gone; ⌘? opens the guide, which has everything Help said
-  (the Looper's in its unpublished page, D-43). Looked at by the user;
-  merged when the review is clean, then the site's deploy with the next push (until then the new
-  guide text isn't live).
-
-- **`main` not pushed** (16 Dec 2026): 73 commits ahead of GitHub: Safe
+- **`main` not pushed** (16 Dec 2026): 79 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
   against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
-  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73); pushed at the user's
+  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed); pushed at the user's
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
