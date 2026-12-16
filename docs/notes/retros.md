@@ -37,6 +37,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-15 | "Always separate please if we have multiple sessions running": I'd edited a note in the folder another session was working in | | CLAUDE.md, "Another session in the repo: always a worktree of your own" |
 | 2026-12-16 | "Rebuild": asked to rebuild from `main`, I skipped it as notes-only, citing the skip-the-build rule | related to 10 Dec's "Why a Mac build?", the other way round | CLAUDE.md, "Mac build only when it can matter": one the user asks for is always done |
 | 2026-12-16 | (Found by an audit of the notes, at the user's word) Parallel branches took the same numbers: `presets` had its own D-58 to D-63 and invariant 32, all used on `main` for other things; status.md had gone stale in places (commit counts, a done item, a finished section) | | `presets` renumbered (D-64 to D-69, invariant 34) on `presets-renumber`; `tools/checks/numbers.sh` in `just` fails a branch whose numbers mean something else on `main`; status.md tidied, mutation testing's history in `plans/` |
+| 2026-12-16 | "Remove that looper help button": I added a Looper Help menu item, a thing the user sees, and reported it as decided without them | | Nothing yet: CLAUDE.md already puts what the user sees in their column; proposing it first was the rule |
 
 ## Retros
 

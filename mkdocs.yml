@@ -11,9 +11,9 @@ docs_dir: docs
 # the repo but not published.
 exclude_docs: |
   notes/
-# The Looper, experimental, is published but unlisted (D-43): the app's
-# Help menu links to it while the Looper is on. Its page keeps itself out
-# of search; it goes in the nav when the Looper is released.
+# The Looper, experimental, is published but unlisted (D-43): nothing
+# links to it. Its page keeps itself out of search; it goes in the nav
+# when the Looper is released.
 not_in_nav: |
   guide/looper.md
 

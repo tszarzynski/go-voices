@@ -8,7 +8,7 @@ search:
 <!--
 Experimental, switched on in About (D-43). This page is published but
 unlisted: `not_in_nav` in `mkdocs.yml`, out of search by the front matter
-above, and linked only from the app's Help menu while the Looper is on.
+above; nothing links to it (the app's Help menu has no Looper item).
 When the Looper is released:
 
 - take it out of `not_in_nav` and drop the front matter; move

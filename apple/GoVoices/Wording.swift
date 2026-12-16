@@ -10,8 +10,6 @@ enum Wording {
     static let repository = "https://github.com/tszarzynski/go-voices"
     /// The user guide, the docs site.
     static let guide = "https://tszarzynski.github.io/go-voices/"
-    /// The Looper's page of it: unlisted while the Looper is experimental.
-    static let looperGuide = guide + "guide/looper/"
     /// The app's name.
     static let appName = "Go:Voices"
 
@@ -37,8 +35,6 @@ enum Wording {
     enum MenuBar {
         /// Opens the guide on the web.
         static let help = "Go:Voices Help"
-        /// Opens the Looper's page of the guide.
-        static let looperHelp = "Looper Help"
         static let newPreset = "New Preset"
         static let savePreset = "Save Preset"
         /// It asks for a name.
