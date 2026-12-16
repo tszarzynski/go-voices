@@ -42,12 +42,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] **Effect delays and the keyboard's tempo (D-71):** do delays set to
-      note values follow the panel tempo as layer LFOs do? Not heard on
-      Good Life Stab's short echoes (16 Dec); try a long one (a quarter,
-      high feedback) at 70 and 170. Heard 16 Dec, "yes": a recall (Hide
-      Groove 92, Dub Techno 120) and the Devices knob (to 140) move the
-      display and the grooves, every press counted at the queue's 10 ms.
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
       or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
@@ -157,6 +151,10 @@ What's left before it's released; history in `looper-backlog.md`.
 
 ## Parked (each needs the user's word to start)
 
+- **What an effect's note-value delay follows** (16 Dec): neither the
+  panel tempo nor the performance tempo moves it (`go-keys-midi.md`). A
+  probe could find its source; till then effect echoes in presets are in
+  note values at a tempo nobody sets.
 - **Mobile performance app:** Android first (the user's phone), iOS later.
   Browse and arrange sounds, light effects, the Looper; no layer or kit
   editing. One core: the looper already lives in the shared Rust core. Mac

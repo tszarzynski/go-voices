@@ -115,7 +115,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   tempo moves it too ("make sure the bpm knob in devices and p6 can also
   use this mechanism"; "yes do it"), by the same target: its tempo held to
   whole numbers and passed on at bar lines, as before; unplugged, the
-  app's own again (heard 16 Dec: "works", "it went back"; the grooves follow it too). Invariant 16 widened to the two buttons.
+  app's own again (heard 16 Dec: "works", "it went back"; the grooves follow it too); an effect's delay in note values follows neither tempo (heard 16 Dec). Invariant 16 widened to the two buttons.
 
 ## Sounds, parts and presets
 
