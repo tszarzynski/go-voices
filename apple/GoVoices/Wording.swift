@@ -32,6 +32,25 @@ enum Wording {
         static let kitEditor = "Drum Kit Editor"
     }
 
+    /// The menu bar's own items and menus.
+    enum MenuBar {
+        static let newPreset = "New Preset"
+        static let savePreset = "Save Preset"
+        /// It asks for a name.
+        static let saveAsNewPreset = "Save as New Preset…"
+        static let searchSounds = "Search Sounds"
+        static let part = "Part"
+        static let previousSound = "Previous Sound"
+        static let nextSound = "Next Sound"
+        static let editPart = "Edit Part"
+
+        /// A part, with what it plays: "Part 1 — Grand Piano"; the title
+        /// alone while it plays nothing (the core's `—`).
+        static func part(_ title: String, sound: String) -> String {
+            sound == "—" ? title : "\(title) — \(sound)"
+        }
+    }
+
     /// The menus' items: one word for each thing done, the same in every
     /// menu.
     enum Item {

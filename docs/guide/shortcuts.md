@@ -1,5 +1,7 @@
 # Keyboard shortcuts
 
+Most of these are in the menu bar too: New Preset and Save in File, Search Sounds in Edit, and the parts and their sounds in the Part menu.
+
 | Shortcut | What it does |
 |---|---|
 | ↑ / ↓, or ⌘← / ⌘→ | Previous / next sound or preset in the list |

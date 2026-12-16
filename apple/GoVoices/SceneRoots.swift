@@ -1,5 +1,8 @@
 import App
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // Each scene's root and the menu bar: the only views that read the store,
 // each only the fields it shows, passing values down (D-63). A render then
@@ -72,10 +75,31 @@ struct AppCommands: Commands {
     @Bindable var appearance: Appearance
 
     var body: some Commands {
-        // One window, one keyboard: ⌘N starts a new preset instead.
-        CommandGroup(replacing: .newItem) {}
+        // File: the preset, not documents or windows. ⌘N starts a new
+        // preset; the core asks first if there's anything to save.
+        CommandGroup(replacing: .newItem) {
+            Button(Wording.MenuBar.newPreset) { store.send(.newPreset(nil)) }
+                .keyboardShortcut("n", modifiers: .command)
+            Divider()
+            // The core decides how: an update, or a name asked for first.
+            // (Not in `.saveItem`, which holds Close too.)
+            Button(Wording.MenuBar.savePreset) { store.send(.save) }
+                .keyboardShortcut("s", modifiers: .command)
+            Button(Wording.MenuBar.saveAsNewPreset) { store.send(.namePreset(true)) }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+        }
         CommandGroup(replacing: .undoRedo) {
             UndoButtons(store: store, field: field)
+        }
+        // Edit: the text fields hold a name or a search, so Find,
+        // Spelling, Substitutions, Transformations and Speech make way for
+        // the one search there is.
+        CommandGroup(replacing: .textEditing) {
+            SearchSoundsButton()
+        }
+        CommandMenu(Wording.MenuBar.part) {
+            PartItems(store: store)
         }
         CommandGroup(after: .toolbar) {
             Picker("Text Size", selection: $appearance.size) {
@@ -102,6 +126,68 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .help) {
             OpenWindowButton(title: Wording.Window.help, id: "help")
                 .keyboardShortcut("?", modifiers: .command)
+        }
+    }
+}
+
+/// Edit ▸ Search Sounds: the main window's search field, while it's in
+/// front.
+private struct SearchSoundsButton: View {
+    @FocusedValue(\.searchSounds) private var search
+
+    var body: some View {
+        Button(Wording.MenuBar.searchSounds) { search?() }
+            .keyboardShortcut("f", modifiers: .command)
+            .disabled(search == nil)
+    }
+}
+
+/// The Part menu: pick a part (⌘1 to ⌘7), mute one (⌥⌘1 to ⌥⌘7), step the
+/// picked part's sound, open its Edit panel. Reads only the parts' names,
+/// sounds, and which is picked or muted.
+private struct PartItems: View {
+    let store: ViewStore
+
+    var body: some View {
+        ForEach(store.parts) { item in
+            Toggle(Wording.MenuBar.part(item.title, sound: item.sound), isOn: Binding(
+                get: { item.editing },
+                set: { _ in store.send(.editPart(item.part)) }
+            ))
+            .keyboardShortcut(Self.key(item.part, .command))
+        }
+        Menu(Wording.Item.mute) {
+            ForEach(store.parts) { item in
+                Toggle(item.title, isOn: Binding(
+                    get: { item.muted },
+                    set: { _ in store.send(.mutePart(item.part)) }
+                ))
+                .keyboardShortcut(Self.key(item.part, [.command, .option]))
+            }
+        }
+        Divider()
+        Button(Wording.MenuBar.previousSound) { step(.previous, else: #selector(NSResponder.moveToLeftEndOfLine(_:))) }
+            .keyboardShortcut(.leftArrow, modifiers: .command)
+        Button(Wording.MenuBar.nextSound) { step(.next, else: #selector(NSResponder.moveToRightEndOfLine(_:))) }
+            .keyboardShortcut(.rightArrow, modifiers: .command)
+        Divider()
+        Button(Wording.MenuBar.editPart) { store.send(.toggleEditor) }
+            .keyboardShortcut("e", modifiers: .command)
+    }
+
+    /// ⌘1 for the first part; none past the ninth.
+    private static func key(_ part: UInt8, _ modifiers: EventModifiers) -> KeyboardShortcut? {
+        part < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(part + 1)")), modifiers: modifiers) : nil
+    }
+
+    /// Steps the sound, unless text is being typed: the menu takes ⌘← and
+    /// ⌘→ before a field sees them, so they go back to it as the line's
+    /// ends.
+    private func step(_ event: Event, else move: Selector) {
+        if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable {
+            text.doCommand(by: move)
+        } else {
+            store.send(event)
         }
     }
 }

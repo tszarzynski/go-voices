@@ -18,8 +18,8 @@ struct BrowserScreen: View {
     @State private var editorIsSheet = false
     /// Narrow screens: the list is showing, rather than the tree.
     @State private var showingList = false
-    /// The search field has the keyboard: ⌘← and ⌘→ move its cursor then,
-    /// rather than stepping sounds.
+    /// The search field has the keyboard: ↑ and ↓ reach the list through
+    /// its own key handling then, and ⌘← and ⌘→ move its cursor.
     @FocusState private var searching: Bool
     /// iPhone and iPad: the screen's width, for its layout.
     @State private var width: CGFloat = 0
@@ -128,6 +128,8 @@ struct BrowserScreen: View {
         // Under the Mac's hidden title bar too: the traffic lights sit on
         // the frame.
         .goKeysWindow(on: GoKeys.look.frame)
+        // Edit ▸ Search Sounds, while this window is in front.
+        .focusedSceneValue(\.searchSounds) { searching = true }
         .onChange(of: view.query) { _, query in
             // Typing on the tree shows what it finds.
             if !query.isEmpty { showingList = true }
@@ -187,4 +189,10 @@ extension DeviceState {
         case .disconnected: GoKeys.red
         }
     }
+}
+
+extension FocusedValues {
+    /// Puts the keyboard in the main window's search field: Edit ▸ Search
+    /// Sounds, greyed out while another window is in front.
+    @Entry var searchSounds: (() -> Void)?
 }

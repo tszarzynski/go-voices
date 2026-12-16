@@ -52,6 +52,10 @@ final class ViewStore {
     /// only this.
     private(set) var looperOn: Bool
 
+    /// The parts, as the Part menu shows them, apart from the rest of
+    /// `layout`, which changes as keys are played (its ticks).
+    private(set) var parts: [PartItem]
+
     @ObservationIgnored private var core: Core?
 
     /// A store of one view model, for tests and previews.
@@ -90,6 +94,7 @@ final class ViewStore {
         status = view.status
         looper = view.looper
         looperOn = view.looper.on
+        parts = PartItem.items(view.layout)
     }
 
     /// The core's store: follows its renders from now on.
@@ -185,6 +190,8 @@ final class ViewStore {
         if view.status != status { status = view.status }
         if view.looper != looper { looper = view.looper }
         if view.looper.on != looperOn { looperOn = view.looper.on }
+        let parts = PartItem.items(view.layout)
+        if parts != self.parts { self.parts = parts }
     }
 
     /// Renders the core starts itself (MIDI answers, timers, the Looper's
@@ -200,6 +207,23 @@ final class ViewStore {
                 take(core.view)
                 follow()
             }
+        }
+    }
+}
+
+/// A part as the Part menu shows it: picked, muted, its sound.
+struct PartItem: Equatable, Identifiable {
+    let part: UInt8
+    let title: String
+    let sound: String
+    let editing: Bool
+    let muted: Bool
+
+    var id: UInt8 { part }
+
+    static func items(_ layout: LayoutView) -> [Self] {
+        layout.zones.map {
+            Self(part: $0.part, title: $0.title, sound: $0.sound, editing: $0.editing, muted: $0.muted)
         }
     }
 }

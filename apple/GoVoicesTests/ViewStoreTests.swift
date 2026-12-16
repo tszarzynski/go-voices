@@ -33,6 +33,7 @@ struct ViewStoreTests {
             _ = store.redo
             _ = store.editingKit
             _ = store.looperOn
+            _ = store.parts
         }
         var view = store.view
         view.count = view.count + " more"
@@ -42,6 +43,22 @@ struct ViewStoreTests {
         view.undo = "Pick Sound"
         store.take(view)
         #expect(menus.raised)
+    }
+
+    @Test("A key played leaves the Part menu alone; a mute changes it")
+    func partMenuReadsOnlyItsParts() throws {
+        let store = ViewStore(try Self.firstView())
+        let menu = Self.watch { _ = store.parts }
+        var view = store.view
+        #expect(!view.layout.zones.isEmpty)
+        view.layout.ticks.append(NoteTick(note: 60, label: "C4"))
+        view.count = view.count + " more"
+        store.take(view)
+        #expect(!menu.raised)
+        view.layout.zones[0].muted.toggle()
+        store.take(view)
+        #expect(menu.raised)
+        #expect(store.parts[0].muted == view.layout.zones[0].muted)
     }
 
     @Test("A render of the same model changes nothing")

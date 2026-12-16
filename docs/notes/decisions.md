@@ -244,6 +244,12 @@ ones the user has had to repeat:
   propose hiding it as noise.
 - **D-41** · Window names say what they are (Layers Editor, Drum Kit Editor), never
   generic ("Sound window").
+- **D-70** · **Every shortcut has a menu item** (16 Dec 2026, "looks good"):
+  File holds the preset (New, Save, Save as New), Edit has Search Sounds
+  instead of macOS's Find, Spelling and text submenus, and a Part menu picks,
+  mutes (a submenu), steps sounds and opens Edit; window tabs off. A
+  shortcut on a hidden button can't be found and works only in its window.
+  (D-70, not D-64: `presets` holds D-64 to D-69.)
 
 ## Docs
 

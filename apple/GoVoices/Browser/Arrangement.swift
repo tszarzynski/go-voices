@@ -42,7 +42,7 @@ struct ArrangementBar: View {
                 // A clean slate; the core asks first if there's anything to save.
                 Button(Wording.Item.new) { send(.newPreset(nil)) }
                 Divider()
-                Button("Save as New Preset…") { send(.namePreset(true)) }
+                Button(Wording.MenuBar.saveAsNewPreset) { send(.namePreset(true)) }
                 if let loaded = view.loaded {
                     Button(Wording.Item.rename) {
                         name = loaded.name
@@ -79,20 +79,6 @@ struct ArrangementBar: View {
                     .accessibilityHint("Updates \(loaded.name)")
             }
             Spacer(minLength: 0)
-        }
-        // The shortcuts, kept out of the menu, where they'd only work while
-        // it's open: ⌘N starts a new one, ⌘S saves (the core decides how),
-        // ⌘⇧S always a new one.
-        .background {
-            Group {
-                Button(Wording.Item.new) { send(.newPreset(nil)) }
-                    .keyboardShortcut("n", modifiers: .command)
-                Button(Wording.Item.save) { send(.save) }
-                    .keyboardShortcut("s", modifiers: .command)
-                Button("Save as New Preset") { send(.namePreset(true)) }
-                    .keyboardShortcut("s", modifiers: [.command, .shift])
-            }
-            .hiddenShortcut()
         }
         // A new preset's name, while the core asks for one: its sounds'
         // names to start from.
@@ -165,11 +151,12 @@ extension View {
 // MARK: - Target
 
 /// Over the list: an error, if there is one, and the search. With no
-/// buttons: ↑ and ↓ (or ⌘← and ⌘→) step the selected part's sound, ⌘1 to
-/// ⌘7 select a part.
+/// buttons: ↑ and ↓ step the selected part's sound (the Part menu has the
+/// rest).
 struct TargetBar: View {
     let view: ViewModel
-    /// The search field has the keyboard: ⌘← and ⌘→ are its, then.
+    /// The search field has the keyboard: ↑ and ↓ reach the list through
+    /// the field's own key handling, then.
     var searching: FocusState<Bool>.Binding
     let send: (Event) -> Void
     /// A knob has the keyboard: ↑ and ↓ are its, then.
@@ -203,34 +190,20 @@ struct TargetBar: View {
                 return .handled
             }
             .background {
-                // ↑ and ↓, or ⌘← and ⌘→, step the selected part's sound
-                // through the list; ⌘1 to ⌘7 pick a part, ⌥⌘1 to ⌥⌘7 mute
-                // or unmute it. No buttons.
+                // ↑ and ↓ step the selected part's sound through the list,
+                // unless a knob has them. ⌘← and ⌘→, the parts' ⌘1 to ⌘7 and
+                // ⌥⌘1 to ⌥⌘7 are the Part menu's.
                 ZStack {
-                    step(.previous, key: .upArrow, modifiers: [])
-                    step(.next, key: .downArrow, modifiers: [])
-                    step(.previous, key: .leftArrow, modifiers: .command)
-                    step(.next, key: .rightArrow, modifiers: .command)
-                    // ⌘1 to ⌘7 select that part, searching or not.
-                    ForEach(view.layout.zones, id: \.part) { zone in
-                        Button(zone.title) { send(.editPart(zone.part)) }
-                            .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: .command)
-                            .hiddenShortcut()
-                        Button(zone.muted ? "Unmute \(zone.title)" : "Mute \(zone.title)") {
-                            send(.mutePart(zone.part))
-                        }
-                        .keyboardShortcut(KeyEquivalent(Character("\(zone.part + 1)")), modifiers: [.command, .option])
-                        .hiddenShortcut()
-                    }
+                    step(.previous, key: .upArrow)
+                    step(.next, key: .downArrow)
                 }
             }
     }
 
-    /// Off while searching: the keys move the field's cursor then.
-    private func step(_ event: Event, key: KeyEquivalent, modifiers: EventModifiers) -> some View {
-        Button(event == .next ? "Next sound" : "Previous sound") { send(event) }
-            .keyboardShortcut(searching.wrappedValue || (knob == true && modifiers.isEmpty)
-                ? nil : KeyboardShortcut(key, modifiers: modifiers))
+    /// Off while searching or on a knob: the keys are theirs then.
+    private func step(_ event: Event, key: KeyEquivalent) -> some View {
+        Button(event == .next ? Wording.MenuBar.nextSound : Wording.MenuBar.previousSound) { send(event) }
+            .keyboardShortcut(searching.wrappedValue || knob == true ? nil : KeyboardShortcut(key, modifiers: []))
             .hiddenShortcut()
     }
 }

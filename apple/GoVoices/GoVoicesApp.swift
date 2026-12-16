@@ -28,6 +28,9 @@ struct GoVoicesApp: App {
         _store = State(initialValue: store)
         _pairing = State(initialValue: pairing)
         #if os(macOS)
+        // One main window: no tabs, so View and Window lose Show Tab Bar,
+        // Show All Tabs and Merge All Windows.
+        NSWindow.allowsAutomaticWindowTabbing = false
         // Changes are written a moment after they're made: what waits is
         // written now, before the app goes. On the main thread, at once.
         NotificationCenter.default.addObserver(

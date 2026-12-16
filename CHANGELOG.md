@@ -23,6 +23,12 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **The menu bar has every shortcut.** File has New Preset, Save Preset
+  and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
+  part, mutes one, steps through sounds and opens the Edit panel. Find and
+  Replace, Spelling, Substitutions and the window tab items are gone, as
+  nothing here used them. ⌘N, ⌘S and the parts' shortcuts now work from
+  any of the app's windows.
 - The Octave tooltip now gives Roland's name for where it's set, Zone
   Octave Shift (it said Part Octave Shift). The reverb and chorus
   switches' tooltips give theirs too.
