@@ -130,8 +130,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   genre sounds (House Organ Bass to Warbly Tape Pad, ~25), All I Need's
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
   (D-67): only marked published, at the user's word, does it ship. Kept
-  off releases until the user says. Before merging: the review of
-  16 Dec answered (status of each in the commit after the merge).
+  off releases until the user says. The review of 16 Dec answered:
+  each finding fixed, but the 1.2.0 upgrade by name alone (D-69).
 
 ## The Looper (behind its switch)
 

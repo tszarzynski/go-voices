@@ -126,7 +126,6 @@ pub struct Note {
 /// copies them first if anything else holds them.
 pub type Notes = Arc<Vec<Note>>;
 
-/// A clip: a loop of notes on one part.
 /// What a clip does when it's launched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Once {
@@ -138,6 +137,7 @@ enum Once {
     Stops,
 }
 
+/// A clip: a loop of notes on one part.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Clip {
     bars: u8,
@@ -395,11 +395,14 @@ impl Clip {
     /// if nothing changed.
     pub fn set_once(&mut self, once: bool) -> bool {
         let was = self.once();
-        self.once = if once && self.has_loop() {
-            Once::GoesBack
-        } else {
-            Once::Loops
-        };
+        // Already one, it's left as it is: an ending stays one.
+        if once != was {
+            self.once = if once && self.has_loop() {
+                Once::GoesBack
+            } else {
+                Once::Loops
+            };
+        }
         self.once() != was
     }
 

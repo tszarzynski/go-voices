@@ -26,9 +26,6 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
-<<<<<<< HEAD
-- **Effect controls follow the keys.** An effect's controls now hear the red pad even when every part through it is MIDI only, as in a backing track the Looper plays. Before, the pad couldn't reach them.
-=======
 - **The menu bar has every shortcut.** File has New Preset, Save Preset
   and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
   part, mutes one, steps through sounds and opens the Edit panel. Find and
@@ -38,7 +35,9 @@ described in `docs/releases/`.
 - The Octave tooltip now gives Roland's name for where it's set, Zone
   Octave Shift (it said Part Octave Shift). The reverb and chorus
   switches' tooltips give theirs too.
->>>>>>> main
+- **Effect controls follow the keys.** The red pad now reaches an effect's
+  controls even when every part through it is MIDI only. Before, it
+  couldn't.
 - **Undo takes back one drag at a time:** turning a knob twice, or dragging
   a range or a part's keys twice, is two steps. A stroke across the step
   LFO's or an effect pattern's bars is one.
@@ -114,9 +113,10 @@ Notes: `docs/releases/v1.2.0.md`.
 - **The Looper** (About › Experimental, off by default): clips per part and
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
-<<<<<<< HEAD
-  and Undo for clips and tracks. A one-shot can stop its part when it ends
-  (Then Stop, in the clip's menu), for endings. A scene made only of fills
+  and Undo for clips and tracks. Recalling a preset disarms every track,
+  so the P-6 plays none of the new preset's parts until one is armed. A
+  one-shot can stop its part when it ends (Then Stop, in the clip's menu),
+  for endings, and can be switched while it plays. A scene made only of fills
   plays over the band instead of stopping the other parts.
 - **Song presets** for the Looper, added the first time it's switched on
   and hidden while it's off (a copy you save stays): two Detroit techno
@@ -133,7 +133,3 @@ Notes: `docs/releases/v1.2.0.md`.
   back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
   chords it plays.
-=======
-  and Undo for clips and tracks. Recalling a preset disarms every track,
-  so the P-6 plays none of the new preset's parts until one is armed.
->>>>>>> main

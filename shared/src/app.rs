@@ -968,9 +968,6 @@ impl Model {
             .is_some_and(|preset| preset.setup != *setup);
     }
 
-    /// The presets the list shows: the place's group's, or all, group by
-    /// group (Yours first), each group's in the order added; those whose
-    /// name matches the search.
     /// The presets the browser shows: the app's backing tracks and demo
     /// songs only while the Looper's on, kept meanwhile (D-64).
     pub(crate) fn shown_presets(&self) -> impl Iterator<Item = &Preset> {
@@ -979,6 +976,9 @@ impl Model {
             .filter(|preset| self.looper_on || !preset.for_looper())
     }
 
+    /// The presets the list shows: the place's group's, or all, group by
+    /// group (Yours first), each group's in the order added; those whose
+    /// name matches the search.
     pub(crate) fn listed_presets(&self) -> Vec<&Preset> {
         let query = self.filters.query.trim().to_lowercase();
         let group = self.filters.place.group();

@@ -338,8 +338,6 @@ pub(crate) fn setup(model: &Model) -> Setup {
     }
 }
 
-/// The clean slate New starts from, playing `sound` (with none,
-/// [`DEFAULT_SOUND`]'s).
 /// A preset that came with the app (D-69): attributes of its own, no
 /// link to the app's list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -401,6 +399,8 @@ impl Preset {
     }
 }
 
+/// The clean slate New starts from, playing `sound` (with none,
+/// [`DEFAULT_SOUND`]'s).
 pub(crate) fn clean(model: &Model, sound: Option<usize>) -> Setup {
     let mut setup = Setup::clean();
     if let Some(patch) = sound.and_then(|id| model.patch(id)) {

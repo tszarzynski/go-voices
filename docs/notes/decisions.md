@@ -175,8 +175,10 @@ D-20 to D-29: in `decisions-archive.md`.
   lists them group by group, each under its name, as sounds are by
   category. Saved as new: Yours, and the list follows; saved over
   or renamed: where it was. 1.2.0's settings, converted: a preset still by
-  the name 1.2.0 recorded it added under is a sound. No link to the app's
-  preset a copy came from.
+  the name 1.2.0 recorded it added under is a sound, by name alone (16 Dec
+  2026, "keep it simple and stick to name"): one of the person's own saved
+  under an app preset's name before 1.2.0 added that one is taken for the
+  app's, a risk accepted. No link to the app's preset a copy came from.
 - **D-68** · **The library's first cleanup** (14 Dec 2026, "yes remove
   what we agreed to remove"): Rip Groove C kept, to be worked on; Rip
   Groove A, B and Bass and Flanged MS Lead out of new libraries (people

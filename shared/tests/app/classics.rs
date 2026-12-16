@@ -279,6 +279,19 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
 }
 
 #[test]
+fn a_group_open_as_its_last_preset_goes_stays_in_the_tree() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::Open(Place::Group(PresetGroup::Drafts)));
+    for preset in shell.view().presets.unwrap() {
+        shell.send(Event::DeletePreset(preset.id));
+    }
+    assert_eq!(shell.view().presets.unwrap().len(), 0);
+    assert!(groups(&shell).contains(&"Drafts".into()), "still open");
+    shell.send(Event::Open(Place::Presets));
+    assert!(!groups(&shell).contains(&"Drafts".into()), "then gone");
+}
+
+#[test]
 fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_stays() {
     let mut shell = Shell::first_launch();
     shell.send(Event::SwitchLooper(true));

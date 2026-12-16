@@ -667,7 +667,7 @@ impl Looper {
     /// armed, else stops the track; armed, that's cancelled; recording, it
     /// ends at the next bar line and plays. A one-shot plays through once,
     /// then the track goes back to the clip that played (or was about to),
-    /// if any, unless it stops.
+    /// if any, unless it stops by then.
     pub fn launch(&mut self, track: usize, scene: usize) {
         let back = self.clips.get(track).and_then(|clips| {
             let playing = || {
@@ -677,7 +677,7 @@ impl Looper {
             };
             clips
                 .get(scene)
-                .filter(|c| c.once() && !c.stops())
+                .filter(|c| c.once())
                 .and_then(|_| self.back_to[track].or_else(playing))
                 .filter(|&back| back != scene)
         });
@@ -1045,7 +1045,7 @@ impl Looper {
             self.horizon_us = self.horizon_us.max(at);
             for (track, clips) in self.clips.iter_mut().enumerate() {
                 due.clear();
-                let mut done = false;
+                let (mut done, mut stops) = (false, false);
                 for clip in clips.iter_mut() {
                     match clip.play(ahead, self.quantum, &mut due) {
                         Played::Notes => {}
@@ -1059,12 +1059,18 @@ impl Looper {
                                 clip.record(ahead, key, velocity);
                             }
                         }
-                        Played::Done => done = true,
+                        Played::Done => {
+                            done = true;
+                            stops |= clip.stops();
+                        }
                     }
                 }
-                // A one-shot played: its track goes back, on the beat.
+                // A one-shot played: its track goes back, on the beat, unless
+                // it stops (Then Stop, as it's set now: it can change while
+                // the clip's queued or playing).
                 if done
                     && let Some(back) = self.back_to[track].take()
+                    && !stops
                     && let Some(clip) = clips.get_mut(back)
                 {
                     clip.start(ahead);
@@ -1542,6 +1548,31 @@ mod tests {
     }
 
     #[test]
+    fn then_stop_set_as_a_one_shot_plays_decides_its_end() {
+        // Set while it plays: it stops.
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.launch(1, 1);
+        rig.to(382);
+        rig.keys();
+        rig.looper.set_stops(1, 1, true);
+        rig.to(700);
+        rig.keys();
+        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()), "stopped");
+        // Unset while it plays: it goes back.
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.set_stops(1, 1, true);
+        rig.looper.launch(1, 1);
+        rig.to(382);
+        rig.keys();
+        rig.looper.set_stops(1, 1, false);
+        rig.to(478);
+        rig.keys();
+        assert_eq!(rig.looper.clips()[1][0].state(), State::Playing, "back");
+    }
+
+    #[test]
     fn only_a_one_shot_stops_and_a_loop_again_no_longer_does() {
         let mut rig = two_clips();
         rig.looper.set_stops(1, 1, true);
@@ -1555,6 +1586,17 @@ mod tests {
             !rig.looper.clips()[1][1].stops(),
             "made a one-shot again, it goes back"
         );
+    }
+
+    #[test]
+    fn an_ending_set_to_play_once_again_stays_an_ending() {
+        let mut rig = two_clips();
+        rig.looper.set_once(1, 1, true);
+        rig.looper.set_stops(1, 1, true);
+        let revision = rig.looper.revision();
+        rig.looper.set_once(1, 1, true);
+        assert!(rig.looper.clips()[1][1].stops());
+        assert_eq!(rig.looper.revision(), revision, "nothing changed");
     }
 
     #[test]
@@ -2070,9 +2112,11 @@ mod tests {
         assert_eq!(rig.looper.clips()[1][0].state(), State::Stopped);
     }
 
-    /// A band of two tracks loaded: drums (track 0) a loop in scene 0,
-    /// a one-shot in scene 1 (`then_stops` or going back) and a one-shot
-    /// that stops in scene 2; bass (track 1) a loop in scene 0 only.
+    /// A band of three tracks loaded: drums (track 0) a loop in scene 0,
+    /// a one-shot in scene 1 (`then_stops` or going back), a one-shot
+    /// that stops in scene 2 and a loop in scene 3; bass (track 1) a loop
+    /// in scene 0 only; keys (track 2) a loop in scene 0 and the same
+    /// one-shot as the drums' in scene 3.
     fn band(then_stops: bool) -> Rig {
         let mut rig = Rig::new();
         let mut fill = Clip::with_notes(1, [(0, 38, 100), (12, 38, 0)]);
@@ -2091,10 +2135,17 @@ mod tests {
             [
                 kept(vec![
                     Clip::with_notes(1, [(0, 36, 100), (12, 36, 0)]),
-                    fill,
+                    fill.clone(),
                     ending,
+                    Clip::with_notes(1, [(0, 35, 100), (12, 35, 0)]),
                 ]),
                 kept(vec![Clip::with_notes(1, [(0, 33, 100), (12, 33, 0)])]),
+                kept(vec![
+                    Clip::with_notes(1, [(0, 60, 100), (12, 60, 0)]),
+                    Clip::default(),
+                    Clip::default(),
+                    fill,
+                ]),
             ],
             rig.now,
             &mut rig.out,
@@ -2133,11 +2184,17 @@ mod tests {
             rig.looper.clips()[1].iter().all(|c| !c.active()),
             "the bass stopped"
         );
-        // And a scene with a loop in it stops the tracks without one, as ever.
+        // And a scene of a loop and a fill stops the tracks without one,
+        // as ever.
         let mut rig = band(false);
         rig.looper.launch_scene(3);
-        rig.to(400);
-        assert!(rig.looper.clips()[1].iter().all(|c| !c.active()));
+        rig.to(250);
+        assert_eq!(rig.looper.clips()[0][3].state(), State::Playing, "the loop");
+        assert_eq!(rig.looper.clips()[2][3].state(), State::Playing, "the fill");
+        assert!(
+            rig.looper.clips()[1].iter().all(|c| !c.active()),
+            "the bass stopped"
+        );
     }
 
     #[test]

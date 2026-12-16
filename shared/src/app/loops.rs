@@ -796,8 +796,6 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
     led.and(send(model, &zones)).and(keep(model)).and(render())
 }
 
-/// A looper control, while it's on. What it sends goes now: a time of 0 is
-/// past.
 /// Turns a clip's setting (`is`, set by `set`) the other way.
 fn flip(
     looper: &mut Looper,
@@ -815,6 +813,8 @@ fn flip(
     set(looper, track, scene, !on);
 }
 
+/// A looper control, while it's on. What it sends goes now: a time of 0 is
+/// past.
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
     if !model.looper_on {
         return Command::done();

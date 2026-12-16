@@ -101,7 +101,8 @@ pub fn view_model(model: &Model) -> ViewModel {
         .map(|(place, count)| place_view(model, place, count))
         .collect(),
         // A group with none shown left out (so the Looper's, while it's
-        // off), but Yours, where the person's own go.
+        // off), but Yours, where the person's own go, and the one open, so
+        // the list's place stays in the tree as its last preset goes.
         preset_groups: iter::once(place_view(
             model,
             Place::Presets,
@@ -114,7 +115,9 @@ pub fn view_model(model: &Model) -> ViewModel {
                     let count = model.shown_presets().filter(|p| p.in_group(group)).count();
                     (group, count)
                 })
-                .filter(|&(group, count)| count > 0 || group == PresetGroup::Yours)
+                .filter(|&(group, count)| {
+                    count > 0 || group == PresetGroup::Yours || filters.place == Place::Group(group)
+                })
                 .map(|(group, count)| place_view(model, Place::Group(group), count)),
         )
         .collect(),
