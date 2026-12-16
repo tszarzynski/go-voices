@@ -140,14 +140,14 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   vibe"): the best sounds kept and polished (to hear with the user), a
   split to play and a downtempo backing track (drafted 15 Dec, then made
   more Air: Moon Safari Split, Backing: Downtempo; All I Need Split
-  out, 15 Dec),
-  none removed unheard; then the gaps; names
-  in a final cleanup at the end (15 Dec: no "Backing:" or "Song", each
-  song with its tempo). To work on:
-  Rip Groove C. No record of being heard: the released genre sounds
-  (House Organ Bass to Warbly Tape Pad, about 25), All I Need's Strings,
-  Moog, Guitar and Layer, Hide Lead. Everything new is a draft (D-61):
-  only marked published, at the user's word, does it ship.
+  out, 15 Dec), none removed unheard; then the gaps; names in a final
+  cleanup (no "Backing:" or "Song", each song with its tempo). To work on:
+  Rip Groove C. Never heard: the released genre sounds (House Organ Bass
+  to Warbly Tape Pad, ~25), All I Need's Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft (D-61):
+  only marked published, at the user's word, does it ship. Before
+  merging: D-63's "factory" mark is in format 2, so a build without it
+  (main, 1.2.0) saves it away: on 15 Dec main's build turned every app
+  preset into Yours (marks put back by name, 16 Dec). Format 3, or not?
 
 ## The Looper (behind its switch)
 
