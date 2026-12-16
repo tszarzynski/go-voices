@@ -260,21 +260,15 @@ ones the user has had to repeat:
 
 ## Docs
 
-- **D-74** · **Help is the guide on the web** (16 Dec 2026, "link straight
-  to the github pages … everything should be covered on github help
-  pages"): no Help window. Help › Go:Voices Help (⌘?) opens the docs site;
-  Looper Help, while the Looper is on, its unlisted page (D-43). Whatever
-  the window said is in the guide first; the guide is the one place to
-  keep up to date.
-
+- **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should
+  be covered on github help pages"): no Help window; ⌘? opens the docs site,
+  Looper Help (Looper on) its unlisted page (D-43). The guide says it all.
 - **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
 - **D-43** · Nothing about the Looper or the P-6 on the published site or in Help shown
   while the Looper is off (10 Dec 2026). Its text goes in
-  `docs/guide/looper.md`: since D-74 published but unlisted (not in the
-  menu or search, no other page links it), opened only from the Help menu
-  while the Looper is on ("behind feature flags when necessary", 16 Dec
-  2026).
+  `docs/guide/looper.md`: since D-74 published but unlisted (no menu, search
+  or link), opened from the Help menu while the Looper is on (16 Dec 2026).
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
 - **D-51** · How the sound is made (a note from key to output, with diagrams) is a docs
