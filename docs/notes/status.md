@@ -85,9 +85,6 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **The menu bar** (D-70): branch `menu-bar`, worktree
-  `~/Sites/go-voices-menus`. The user looks at the menus before it's
-  merged; ⌘← and ⌘→ in the search field must still move its cursor.
 
 - **`main` not pushed** (16 Dec 2026): 66 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
