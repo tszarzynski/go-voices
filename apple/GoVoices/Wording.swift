@@ -4,12 +4,14 @@ import Foundation
 /// The shell's words for what the core sends as values: errors, states and
 /// hints. The core works in values; the chrome is worded here.
 enum Wording {
-    /// What the app is, in one line: About and Help both lead with it.
+    /// What the app is, in one line: About leads with it.
     static let tagline = "Browse, arrange and shape the sounds and effects of a Roland GO:KEYS."
     /// Where its code and its full acknowledgements are.
     static let repository = "https://github.com/tszarzynski/go-voices"
     /// The user guide, the docs site.
     static let guide = "https://tszarzynski.github.io/go-voices/"
+    /// The Looper's page of it: unlisted while the Looper is experimental.
+    static let looperGuide = guide + "guide/looper/"
     /// The app's name.
     static let appName = "Go:Voices"
 
@@ -23,7 +25,6 @@ enum Wording {
     /// The windows' names, in their title bars and wherever they're
     /// opened from.
     enum Window {
-        static let help = "Go:Voices Help"
         static let effects = "Effects"
         static let layers = "Layers"
         static let kit = "Drum Kit"
@@ -34,6 +35,10 @@ enum Wording {
 
     /// The menu bar's own items and menus.
     enum MenuBar {
+        /// Opens the guide on the web.
+        static let help = "Go:Voices Help"
+        /// Opens the Looper's page of the guide.
+        static let looperHelp = "Looper Help"
         static let newPreset = "New Preset"
         static let savePreset = "Save Preset"
         /// It asks for a name.

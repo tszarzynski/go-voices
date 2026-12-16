@@ -1,7 +1,7 @@
 import App
 import SwiftUI
 
-/// Devices: in cards, as Help is. The GO:KEYS first: connecting and
+/// Devices: in cards. The GO:KEYS first: connecting and
 /// pairing it, what's played (the channel), its tempo and keys; then the
 /// P-6: its connection and timing. The effects have their own sheet.
 struct DevicesSheet: View {
@@ -11,11 +11,11 @@ struct DevicesSheet: View {
 
     #if os(iOS)
     private enum Page: Identifiable {
-        case help, about
+        case about
         var id: Self { self }
     }
 
-    /// Help or About, over the sheet.
+    /// About, over the sheet.
     @State private var showing: Page?
     #endif
 
@@ -41,7 +41,9 @@ struct DevicesSheet: View {
                     Card(title: Wording.appName, icon: Symbol.about) {
                         Rows {
                             CardRow(title: "How it works") {
-                                Button("Help") { showing = .help }.buttonStyle(QuietButtonStyle())
+                                if let guide = URL(string: Wording.guide) {
+                                    Link("Help", destination: guide).buttonStyle(QuietButtonStyle())
+                                }
                             }
                             CardRow(title: "Version and credits") {
                                 Button("About") { showing = .about }.buttonStyle(QuietButtonStyle())
@@ -61,7 +63,6 @@ struct DevicesSheet: View {
         #else
         .sheet(item: $showing) { page in
             switch page {
-            case .help: HelpView(looper: view.looper.on)
             case .about: AboutView(looperOn: view.looper.on, send: send)
             }
         }

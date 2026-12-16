@@ -23,6 +23,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **Help opens the guide on the web.** Help › Go:Voices Help (⌘?) opens
+  the docs site in your browser instead of a Help window, and the guide
+  now covers everything the window said.
 - The selected part no longer has a star. Star sounds in the sound list.
 - **The menu bar has every shortcut.** File has New Preset, Save Preset
   and Save as New Preset; Edit has Search Sounds; a new Part menu picks a

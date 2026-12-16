@@ -124,7 +124,7 @@ struct PadFace: ViewModifier {
 }
 
 /// A quiet button, for getting about: switching what's shown (tabs),
-/// opening a window, Help, About, Done, scanning. A grey well with its
+/// opening a window, About, Done, scanning. A grey well with its
 /// words as they are, not in caps; silver when `on`. What changes the
 /// sound or the song, or saves it, is a pad.
 struct QuietButtonStyle: ButtonStyle {

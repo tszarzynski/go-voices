@@ -20,7 +20,7 @@ Pick a tag in the sidebar to see its sounds. Each sound in the list shows its fi
 
 ## Search
 
-Search looks at names and categories first, then at the waves a sound uses and its tags. Type "303" and you'll find every sound built on TB-303 waves, whatever it's called.
+Search looks through whatever is listed, at names and categories first, then at the waves a sound uses and its tags. Type "303" and you'll find every sound built on TB-303 waves, whatever it's called.
 
 ## More Like This
 

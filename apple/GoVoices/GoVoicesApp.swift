@@ -111,15 +111,6 @@ struct GoVoicesApp: App {
         .defaultSize(WindowSize.looper)
         // Opened from its own menu item only, not a second one SwiftUI adds.
         .commandsRemoved()
-
-        Window(Wording.Window.help, id: "help") {
-            HelpRoot(store: store)
-                // Opens as wide as its cards and their margins, at the text
-                // size in use.
-                .toolWindow(WindowSize.Tool(minWidth: WindowSize.helpMinWidth, width: HelpView.width))
-                .closeButtonOnly()
-        }
-        .commandsRemoved()
         #endif
     }
 }
@@ -127,7 +118,7 @@ struct GoVoicesApp: App {
 #if os(macOS)
 extension View {
     /// Its window's minimise and zoom buttons greyed out, close alone
-    /// working, as for a panel (Help, About). Its edges still resize it.
+    /// working, as for a panel (About). Its edges still resize it.
     func closeButtonOnly() -> some View {
         background(WindowButtons())
     }

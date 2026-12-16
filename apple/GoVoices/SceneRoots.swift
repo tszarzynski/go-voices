@@ -46,15 +46,6 @@ struct LooperRoot: View {
     }
 }
 
-/// Help: its Looper topic only while the Looper is on.
-struct HelpRoot: View {
-    let store: ViewStore
-
-    var body: some View {
-        HelpView(looper: store.looperOn)
-    }
-}
-
 /// About, with the Looper's switch.
 struct AboutRoot: View {
     let store: ViewStore
@@ -114,10 +105,7 @@ struct AppCommands: Commands {
             Divider()
         }
         CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
-        CommandGroup(replacing: .help) {
-            OpenWindowButton(title: Wording.Window.help, id: "help")
-                .keyboardShortcut("?", modifiers: .command)
-        }
+        CommandGroup(replacing: .help) { HelpItems(store: store) }
     }
 }
 
@@ -223,6 +211,23 @@ private struct WindowItems: View {
         if store.looperOn {
             OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
+        }
+    }
+}
+
+/// Help ▸ the guide on the web, and the Looper's page while it's switched
+/// on (unlisted on the site, as it's experimental: D-43).
+private struct HelpItems: View {
+    let store: ViewStore
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let guide = URL(string: Wording.guide) {
+            Button(Wording.MenuBar.help) { openURL(guide) }
+                .keyboardShortcut("?", modifiers: .command)
+        }
+        if store.looperOn, let looper = URL(string: Wording.looperGuide) {
+            Button(Wording.MenuBar.looperHelp) { openURL(looper) }
         }
     }
 }

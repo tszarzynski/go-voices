@@ -155,7 +155,7 @@ The GO:KEYS runs the JUNO-DS performance's three multi-effects (MIDI Implementat
   - **MFX3 is after MFX1:** only zone 1 was on, part 1 going to MFX1. Toggling part 3's output changed nothing, but switching MFX3's type between DISTORTION and THRU did. So with structure TYPE08, MFX3 processes what comes out of MFX1, and likely MFX2's too.
 - **Found since (3–4 December 2026, `tools/probes/mfx.py`):**
   - **The Setup switches matter:** an MFX whose switch is off isn't heard.
-  - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Effect 3 is MFX3, so the pads change it unseen (said in Help and on its card).
+  - **Func + the red pads use MFX3:** they switch it on and off (Setup `0C`) and write its third parameter, without sending anything. The app's Effect 3 is MFX3, so the pads change it unseen (said in the guide and on its card).
   - **The sends:** a part's chorus and reverb sends take the part before its MFX; an MFX's own sends (`02`/`03`) take what comes out of it. Both count, and they add up.
   - **The layouts:** a scan of every factory sound's MFX (`mfx scan`, 1,383 sounds) matches the Parameter Guide's lists, slot for slot, with the hidden switch-and-note slots above. A time that can be a note takes 3 slots as a rate does (switch, ms, note).
 - **Structure TYPE11, effects in a row (heard, 4 December 2026, `tools/probes/mfx.py chain`):** `37` = 10, a distortion in one unit and THRU in the others, part 1 into one unit (its Output MFX Select), three 20 s runs, which one hidden from the listener:

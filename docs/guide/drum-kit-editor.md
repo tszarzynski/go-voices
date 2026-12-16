@@ -41,7 +41,7 @@ Two cards to a row:
 
 ## Copy, reset and compare
 
-- **Copy and paste** a whole key, within a kit or into another one.
+- **Copy and paste** a whole key (its waves, envelopes and name), within a kit or into another one. Right-click a key for the same.
 - **Reset** a key or the whole kit.
 - Hold **Compare** to hear the kit as it was made.
 
@@ -54,6 +54,6 @@ Some kits have gaps, because the GO:KEYS lacks some of their waves. Presets fill
 - **808 Kit Whole**
 - **909 Kit Rebuilt**, with its toms, clap, rim and hi-hats rebuilt the way the 909 made them
 - **808 Kit Long**, the 808 drums with a long 808 bass from C4 to C6
-- **Lo-fi Kit**
+- **Lo-fi Kit**, darker and shorter, through Lo-fi compress
 - **EDM Kit 1 Whole**
 - **Drum&Bs Kit Whole**

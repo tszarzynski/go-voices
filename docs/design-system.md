@@ -113,7 +113,6 @@ Every window's size is set in one place.
 |---|---|---|
 | Main | the tree, list and Edit panel (`GoKeys.windowMin`) × 600 | 1320 × 880 |
 | Effects, Editor (Layers and Kit) | 980 × 520 | 1100 × 780 |
-| Help | 480 × 520 | as wide as its cards × 780 |
 | About, Devices, a wave's picker | 400, 520 and 420 wide | |
 
 Tool windows share their sizes: at least 980 × 520, opening at 1100 wide
@@ -126,7 +125,7 @@ its scene.
 | Component | Use |
 |---|---|
 | `PadButtonStyle` | Whatever changes the sound or the song, or saves it: an action, a choice or a switch (silver while on), as the keyboard's pads. Wine; `pad: .silver` where it heads silver items |
-| `QuietButtonStyle` | Getting about, nothing more: tabs, opening a window, Help, About, Done, scanning |
+| `QuietButtonStyle` | Getting about, nothing more: tabs, opening a window, About, Done, scanning |
 | `RoundButtonStyle` | A round icon button: the selected lane's switches; on the page (`page`) |
 | `IconButtonStyle`, `LaneButton` | A bare icon on a lane; round on the selected lane |
 | `StarButton`, `LedDot`, `StatusLine` | Favourite, a status LED, a device's state |

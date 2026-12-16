@@ -22,7 +22,7 @@ xattr -dr com.apple.quarantine /Applications/GoVoices.app
 
 Pair the GO:KEYS in Audio MIDI Setup: choose Window › Show MIDI Studio, then Configure Bluetooth. After that, the app connects to it on its own, and connects again whenever the keyboard comes back.
 
-The Devices button, top right, shows the connection: its light turns green once the keyboard's connected, and its tooltip names it. Click it for the Devices sheet, where **Open MIDI Setup** takes you straight to Audio MIDI Setup.
+The Devices button, top right, shows the connection: its light is green once the keyboard's connected, amber while it connects and red when it isn't, and its tooltip names it. Click it for the Devices sheet, where **Open MIDI Setup** takes you straight to Audio MIDI Setup.
 
 ![The Devices sheet's GO:KEYS card: the keyboard connected over Bluetooth, with Disconnect; Bluetooth, with Open MIDI Setup](../images/crops/keyboard-bluetooth.png)
 
@@ -35,7 +35,7 @@ Notes you're holding keep their old sound until you let go, so you can change so
 Everything you set up is remembered between launches, and sent to the keyboard again when it connects.
 
 !!! tip
-    Hover over a tab or a knob in the app to see what it changes. **Help › Go:Voices Help** (⌘?) has a short guide too.
+    Hover over a tab or a knob in the app to see what it changes. **Help › Go:Voices Help** (⌘?) opens this guide.
 
 ## Make it yours
 

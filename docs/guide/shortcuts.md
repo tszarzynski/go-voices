@@ -17,4 +17,4 @@ Most of these are in the menu bar too: New Preset and Save in File, Search Sound
 | ⌘S | Save the preset |
 | ⌘⇧S | Save as a new preset |
 | ⌘− / ⌘= | Smaller / larger text (⌘+ works too) |
-| ⌘? | Help |
+| ⌘? | Open this guide |

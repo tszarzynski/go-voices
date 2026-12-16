@@ -6,7 +6,7 @@ Presets are in the sidebar, each with a small map of its parts, and you can step
 
 ![The presets in the list, each with a small map of its parts; Femme Split is selected, its map showing a split](../images/crops/presets-list.png)
 
-- **Save** (⌘S) saves the preset; **Save as New Preset** (⌘⇧S) always makes a new one.
+- **Save** (⌘S), in the menu on the preset's name at the top left, saves the preset; once it's been saved, Save updates it. **Save as New Preset** (⌘⇧S) always makes a new one.
 - **New** (⌘N) starts fresh, with one part playing 88StageGrand and the keyboard's own settings.
 - **New with This Sound**, in a sound's menu, starts a new preset with that sound.
 - **Revert to Saved** throws away a preset's changes.
