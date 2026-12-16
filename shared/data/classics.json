@@ -12977,7 +12977,7 @@
   },
   {
    "id": "dub-techno-groove",
-   "name": "Dub Techno Groove",
+   "name": "Dub Techno Groove, 120 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13293,7 +13293,7 @@
   },
   {
    "id": "funk-groove",
-   "name": "Funk Groove",
+   "name": "Funk Groove, 100 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13650,7 +13650,7 @@
   },
   {
    "id": "house-groove",
-   "name": "House Groove",
+   "name": "House Groove, 124 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14030,7 +14030,7 @@
   },
   {
    "id": "synthwave-arp",
-   "name": "Synthwave Arp",
+   "name": "Synthwave Arp, 100 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14380,7 +14380,7 @@
   },
   {
    "id": "drum-and-bass-groove",
-   "name": "Drum & Bass Groove",
+   "name": "Drum & Bass Groove, 172 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14623,7 +14623,7 @@
   },
   {
    "id": "trip-hop-groove",
-   "name": "Trip-Hop Groove",
+   "name": "Trip-Hop Groove, 76 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15086,7 +15086,7 @@
   },
   {
    "id": "phaser-chop-groove",
-   "name": "Phaser Chop Groove",
+   "name": "Phaser Chop Groove, 118 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15421,7 +15421,7 @@
   },
   {
    "id": "hide-groove",
-   "name": "Hide Groove",
+   "name": "Hide Groove, 92 bpm",
    "kind": "sound",
    "setup": {
     "keyboard": [

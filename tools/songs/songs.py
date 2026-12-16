@@ -2792,6 +2792,11 @@ def check(preset):
                     assert note in keys, f"{name}: key {note} is silent on {sound}"
 
 
+# The one-key grooves: a bar that plays itself from the note held, at a tempo.
+GROOVES = {dub_techno_groove, funk_groove, house_groove, synthwave_arp, phaser_chop_groove, drum_and_bass_groove,
+           trip_hop_groove, hide_groove}
+
+
 def main():
     layout = kits_tool().layout
     text = CLASSICS.read_text()
@@ -2834,6 +2839,9 @@ def main():
         print(f"{preset['name']}: {len(preset['setup']['parts'])} parts, {clips} clips")
     for make in SOUNDS:
         preset = make(presets)
+        if make in GROOVES:  # named with its tempo, as a song is
+            [tempo] = [v["value"] for v in preset["setup"]["keyboard"] if v["setting"] == "tempo"]
+            preset["name"] = f"{preset['name']}, {tempo} bpm"
         preset = {"id": preset["id"], "name": preset["name"], "kind": "sound", "setup": preset["setup"]}
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
