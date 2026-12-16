@@ -2452,36 +2452,18 @@ def warped_tape_synth(presets):
 
 
 def dub_techno_groove(presets):
-    """Dub techno, one key: the groove plays itself from the note held, in
-    time with the keyboard's tempo, built as its Beats and Grooves sounds
-    are (ElectroDisco's layers rewritten). Drums: a Sine far down, a 16-step
-    LFO on its level hitting on every beat, LFO1 (saw down, sixteenths)
-    dropping its pitch and level each hit, a kick; White Noise high-passed
-    on the offbeats, the hats. Chord: four saws at the root, minor third,
-    fifth and minor seventh, low-passed, stabbing on two offbeats a bar,
-    each hit decaying in a sixteenth, through a slowly swept band-pass into
-    a long tape echo (Effect 3) that carries it; the drums dry. Both parts
-    restart from each note struck; play one note at a time. The red pad
-    held, more repeats."""
+    """Dub techno, one key, 120 bpm: Auto Trance2's kick on every beat, its
+    hats moved to the offbeats. JUNO Poly, three of its saws a minor chord,
+    stabbing on a syncopated rhythm through a band-pass swept slowly (Super
+    Filter) into a tape echo repeating long; Sub Sonic held under it."""
     keys = base(presets, 120, (HALL_1, 90, 45))
     fx(keys, "effect-1", SUPER_FILTER, {0: 1, 2: 70, 3: 70, 4: 12, 10: 60})  # +12 dB: the band-pass is quiet
     fx(keys, "keyboard-effect", TAPE_ECHO, {1: 60, 2: 80, 11: 80}, pad=[(2, 35)])
-    hit, rest = 36, -36
-
-    def steps(pattern):
-        return {STEP_FIRST + n: hit if on == "x" else rest for n, on in enumerate(pattern)}
-    bar = {LFO2_WAVE: STEP_WAVE, LFO2_RATE: lfo_note("1/1"), LFO2_TRIGGER: 1, LFO1_TRIGGER: 1}
-    drums = edit_layers(play(presets, "87.72.45", level=127, mono=0, reverb_send=10), "87.72.45", {
-        "mix": {LAYER_SWITCH: 0, LAYER_SWITCH + 9: 0},
-        3: {**bar, COARSE: -12, **steps("x...x...x...x...")},  # an octave down: heard on the speakers
-        4: {**bar, **steps("..x...x...x...x.")}})
-    saw = {WAVE_LEFT: 591, WAVE_RIGHT: 0, FILTER_TYPE: 1, CUTOFF_: 60, RESONANCE_: 35, LFO1_PITCH: 0,
-           LFO1_FILTER: 15, LFO1_RATE: lfo_note("1/16"), LFO2_PITCH: 0, LFO2_FILTER: 0, LFO2_AMP: 63, 0x00: 127,
-           **bar, **steps("..x....x..x.....")}
-    chord = edit_layers(play(presets, "87.72.45", effect=EFFECT_1, level=127, mono=0, reverb_send=40), "87.72.45", {
-        tone: {**saw, COARSE: step, PAN_: pan}
-        for tone, (step, pan) in enumerate(((0, 44), (3, 84), (7, 54), (10, 74)), 1)})
-    return made("dub-techno-groove", "Dub Techno Groove", keys, [drums, chord])
+    drums = roland_drums(presets, AUTO_TRANCE_2, (3, 4), {4: "..X...X...X...X."}, reverb_send=10)
+    chord = stock(presets, JUNO_POLY, "..X....x..x.....", "1/8", tones=(1, 2, 3),
+                  layers={2: {COARSE: 3}, 3: {COARSE: 7}}, effect=EFFECT_1, reverb_send=40)
+    sub = play(presets, SUB_SONIC, level=90, reverb_send=0)
+    return made("dub-techno-groove", "Dub Techno Groove", keys, [drums, chord, sub])
 
 
 GROOVE_BASE = "87.72.45"  # ElectroDisco: four layers built to step, each rewritten
@@ -2490,7 +2472,7 @@ NOISE, SINE_WAVE, MG_BASS, JP8_SAW, TIGHT_CLAV, PIANO_L, PIANO_R = 636, 625, 328
 LPF, BPF, HPF = 1, 2, 3
 
 
-LEVELS = {"X": 36, "x": 18, "g": -14, ".": -36}  # an accent, a hit, a ghost note, silent
+LEVELS = {"X": 36, "x": 18, "o": 0, "g": -14, ".": -36}  # an accent, a hit, as set, a ghost note, silent
 
 
 def step_levels(pattern):
@@ -2565,31 +2547,37 @@ def rhythm(pattern, decay="1/16", rate="1/1", pluck=0):
             **(step_line(pattern) if line else step_levels(pattern))}
 
 
-def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, **settings):
+def stock(presets, sound, pattern, decay="1/16", tones=None, pluck=0, layers=None, **settings):
     """A part playing `sound` (one read from the GO:KEYS) with its own
-    layers, `tones` (all that are on, if None) playing `pattern`; the
+    layers, `tones` (all that are on, if None) playing `pattern`, or each
+    its own ({tone: pattern}); `layers` {tone: {offset: value}} more; the
     others switched off."""
     mix = json.loads(SOUND_DUMPS.read_text())[sound]["mix"]
     on = [tone for tone in range(1, 5) if mix[LAYER_SWITCH + 9 * (tone - 1)]]
-    tones = tones or on
-    off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in on if tone not in tones}
-    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound,
-                       {**({"mix": off} if off else {}), **{tone: rhythm(pattern, decay, pluck=pluck) for tone in tones}})
+    each = pattern if isinstance(pattern, dict) else {tone: pattern for tone in tones or on}
+    off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in on if tone not in each}
+    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound, {
+        **({"mix": off} if off else {}),
+        **{tone: {**rhythm(line, decay, pluck=pluck), **(layers or {}).get(tone, {})} for tone, line in each.items()}})
 
 
-def roland_drums(presets, sound, drums, **settings):
+def roland_drums(presets, sound, drums, patterns=None, **settings):
     """The drum layers (`drums`) of one of Roland's grooves (Beats &
-    Grooves) as Roland made them, its other layers switched off."""
+    Grooves) as Roland made them, but for `patterns` {tone: LEVELS
+    pattern} played instead; its other layers switched off."""
     mix = json.loads(SOUND_DUMPS.read_text())[sound]["mix"]
     off = {LAYER_SWITCH + 9 * (tone - 1): 0 for tone in range(1, 5)
            if mix[LAYER_SWITCH + 9 * (tone - 1)] and tone not in drums}
-    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound, {"mix": off})
+    return edit_layers(play(presets, sound, level=127, mono=0, **settings), sound,
+                       {"mix": off, **{tone: step_levels(steps) for tone, steps in (patterns or {}).items()}})
 
 
 GROOVE_007, AUTO_TRANCE_2, SWEET_80S = "87.72.46", "87.72.49", "87.72.48"
 CLAVI_1, SLAP_BASS, PERC_ORGAN_1, HOUSECHORD, SOFT_SYNBASS, POP_ORGAN_1 = (
     "87.65.33", "87.66.53", "87.64.116", "87.67.92", "87.66.95", "87.64.122")
 JUNO_106_BASS, SAWS_80S = "87.66.96", "87.69.51"
+ELECTRO_DISCO, COMPUSONIC_1, JUNO_POLY, SQUARE_BASS, SAW_MG_BASS_1, SUB_SONIC, HARPSICHORD = (
+    "87.72.45", "87.72.51", "87.69.43", "87.66.84", "87.66.83", "87.67.1", "121.0.7")
 
 
 def funk_groove(presets):
@@ -2642,6 +2630,48 @@ def synthwave_arp(presets):
     return made("synthwave-arp", "Synthwave Arp", keys, [drums, bass, arp, pad])
 
 
+def disco_groove(presets):
+    """Disco, one key, 118 bpm: ElectroDisco's own drums, four on the floor
+    with an open hat on every offbeat. Square Bass jumping the octave in
+    eighths (its triangle layer an octave over its square). JUNO Poly, a
+    minor seventh's third and seventh over the bass, chopped on the
+    offbeats through a phaser."""
+    keys = base(presets, 118, (ROOM_2, 70, 40))
+    fx(keys, "effect-1", PHASER_, {0: 2, 3: 4, 5: 100, 7: 80})
+    drums = roland_drums(presets, ELECTRO_DISCO, (3, 4), {3: "X.X.X.X.X.X.X.X.", 4: "..X...X...X...X."},
+                         reverb_send=15)
+    bass = stock(presets, SQUARE_BASS, {1: "X...X...X...X...", 2: "..x...x...x...x."}, "1/16", pluck=25,
+                 layers={2: {COARSE: 0}}, reverb_send=0)
+    chops = stock(presets, JUNO_POLY, "..x...x...x...x.", "1/32", tones=(1, 2),
+                  layers={1: {COARSE: 3}, 2: {COARSE: 10}}, effect=EFFECT_1, reverb_send=35)
+    return made("disco-groove", "Disco Groove", keys, [drums, bass, chops])
+
+
+def drum_and_bass_groove(presets):
+    """Drum and bass, one key, 172 bpm: Compusonic 1's snare and hats, its
+    kick moved to a two-step (one and the and-of-three). A Reese bass held
+    under it: Saw&MG Bass1's detuned saws over Sub Sonic."""
+    keys = base(presets, 172, (ROOM_2, 60, 35))
+    drums = roland_drums(presets, COMPUSONIC_1, (1, 2, 3), {2: "o.........o....."}, reverb_send=15)
+    reese = play(presets, SAW_MG_BASS_1, level=100, reverb_send=10)
+    sub = play(presets, SUB_SONIC, level=110, reverb_send=0)
+    return made("drum-and-bass-groove", "Drum & Bass Groove", keys, [drums, reese, sub])
+
+
+def trip_hop_groove(presets):
+    """Trip-hop, one key, 84 bpm: Groove 007's kick, slowed to a boom-bap
+    (one, the and-of-two, three's and), and its snare. A Harpsichord riff
+    in the minor, with rests; Sub Sonic held under it; all of it on worn
+    vinyl (Lo-fi Noise)."""
+    keys = base(presets, 84, (ROOM_2, 70, 45))
+    fx(keys, "effect-1", LO_FI_NOISE, {0: 1, 1: 1, 2: 10, 5: 15, 6: 0, 8: 60})
+    drums = roland_drums(presets, GROOVE_007, (3, 4), {3: "X......X..X....."}, effect=EFFECT_1, reverb_send=20)
+    harpsi = stock(presets, HARPSICHORD, [0, None, 3, None, 7, None, 3, 2, 0, None, None, -2, 0, None, None, None],
+                   "1/8", effect=EFFECT_1, reverb_send=40)
+    sub = play(presets, SUB_SONIC, level=95, effect=EFFECT_1, reverb_send=0)
+    return made("trip-hop-groove", "Trip-Hop Groove", keys, [drums, harpsi, sub])
+
+
 def with_red_pad(presets, preset, change):
     """A copy of one of the app's presets with the red pad on an effect,
     a draft to hear before the preset itself changes."""
@@ -2667,7 +2697,8 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
           beat_and_bass, ballad_ep, choir_and_strings, kalimba_drops, gated_saw_pad, talking_lead, dub_split,
           flash_light_split, g_funk_split, chameleon_bass, ob_brass, axel_f_split, nightcall_split,
           da_funk_lead, dub_techno_chord, the_bells, oxygene_strings, ascent_pad, theremin_lead,
-          teardrop_split, warped_tape_synth, dubstep_wobble, dub_techno_groove, funk_groove, house_groove, synthwave_arp, wobble_bass_pad, supersaw_lead_pad]
+          teardrop_split, warped_tape_synth, dubstep_wobble, dub_techno_groove, funk_groove, house_groove, synthwave_arp, disco_groove, drum_and_bass_groove,
+    trip_hop_groove, wobble_bass_pad, supersaw_lead_pad]
 
 
 # Checks and writing --------------------------------------------------------
