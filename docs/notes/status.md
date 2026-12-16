@@ -52,7 +52,7 @@ One ~20 s step per message; see CLAUDE.md.
 
 - [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
       253 over five parts of one sound; restart needed); is it the count,
-      or one sound's layers rewritten five times? Paced as checked (10 ms).
+      or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
