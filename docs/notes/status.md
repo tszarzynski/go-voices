@@ -36,8 +36,10 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
       are as the sources give them. Ship them
       so, or rewrite them in the same style, and their names with them?
 - [ ] **Tempo:** synced rates follow only the keyboard's tempo buttons, not the
-      app's, a preset's or the P-6's, nor MIDI clock, with Start or without
-      (`go-keys-midi.md`, 16 Dec). Find GO:Plus's way, or hide it?
+      app's, a preset's or the P-6's, nor MIDI clock. The buttons can be
+      pressed over MIDI, a bpm a press (`go-keys-midi.md`, heard 16 Dec):
+      should the app set the keyboard's tempo so (a write outside
+      invariant 16's list), or hide its own?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
