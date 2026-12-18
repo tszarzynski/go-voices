@@ -35,8 +35,6 @@ enum Symbol {
     static let tempo = "metronome"
     /// The P-6, a sampler of pads: its card in Devices.
     static let p6 = "square.grid.2x2"
-    /// Connecting a keyboard.
-    static let connect = "link"
     /// The keyboard's output.
     static let output = "speaker.wave.2"
     /// Plays: a scene, a clip.
@@ -45,8 +43,6 @@ enum Symbol {
     static let stop = "stop.fill"
     // The looper's, as DAWs draw them: plain glyphs, the round button
     // their circle.
-    /// The Looper: Help's topic on it.
-    static let looper = "repeat"
     /// Record, and a recording clip.
     static let record = "circle.fill"
     /// Arm: what it hears is recorded.
@@ -62,7 +58,7 @@ enum Symbol {
     static let onceThenStop = "1.square"
     /// Add: a part.
     static let add = "plus"
-    /// Settings: Help's topic on editing a part.
+    /// Settings: Edit on a narrow lane.
     static let settings = "slider.horizontal.3"
     /// Put back: a changed setting.
     static let reset = "arrow.uturn.backward"
@@ -82,20 +78,12 @@ enum Symbol {
     static let tag = "tag"
     /// What the app is: About.
     static let about = "info.circle"
-    /// Keyboard shortcuts.
-    static let shortcuts = "command"
-    /// The Devices button, its settings.
-    static let keyboardSettings = "gearshape"
-    /// The look: text size and theme.
-    static let look = "textformat.size"
     /// A menu's value, that opens its choices.
     static let menu = "chevron.up.chevron.down"
     /// Clears a search.
     static let clear = "xmark.circle.fill"
     /// What a block moves, at its foot.
     static let moves = "arrow.turn.down.right"
-    /// Flows on, between a diagram's boxes.
-    static let next = "arrow.right"
     /// A curve that couldn't be drawn.
     static let curve = "chart.line.uptrend.xyaxis"
 }

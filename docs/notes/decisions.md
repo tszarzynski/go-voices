@@ -163,18 +163,8 @@ D-20 to D-29: in `decisions-archive.md`.
 
 ## The Looper (behind its switch)
 
-- **D-30** · Familiar to Ableton users without copying everything (8 Dec 2026): clip
-  names yes, clip colours no; Capture; arming separate from selecting.
-- **D-31** · Live effects dropped (8 Dec 2026): the GO:KEYS goes through the P-6's mix
-  in, so its filter and effects already do this. The P-6's pads and CTRL
-  knobs aren't used.
-- **D-32** · Generates MIDI, which goes against the scope above: that's why it stays
-  experimental until the user says otherwise.
-- **D-33** · **The count-in rule is decided** (confirmed 10 Dec 2026) and stays as
-  built: Record pressed under half a launch interval before a launch point
-  waits for the next one (Ableton always starts at the next).
-- **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
-  app only, after UX research; the Mac Looper doesn't get it.
+- **D-30 to D-34** (the Looper's start, 8 to 10 Dec 2026): in
+  `decisions-archive.md`.
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): one library, as before; each
   preset says plainly what it is ("all presets have clear attributes":
@@ -265,14 +255,22 @@ ones the user has had to repeat:
   have all options"): its questions show there, and in an editor they'd end
   a layer's solo.
   (D-70, not D-64: `presets` holds D-64 to D-69.)
+- **D-73** · **The favourite star is the sound list's alone** (16 Dec 2026, "we
+  remove fav buttons from part … and only keep in browser"): the lanes
+  have none. A selected part too narrow for its round buttons puts its
+  keys and bare buttons under its name. (D-73: `presets` holds D-71, D-72.)
 
 ## Docs
 
+- **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should
+  be covered on github help pages"): no Help window; ⌘? opens the docs site. No
+  Looper item ("remove that looper help button"); its page stays off (D-43).
 - **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
 - **D-43** · Nothing about the Looper or the P-6 on the published site or in Help shown
   while the Looper is off (10 Dec 2026). Its text goes in
-  `docs/guide/looper.md` and Help's Looper topic.
+  `docs/guide/looper.md`, unpublished; it holds all of Help's Looper text
+  since D-74 (16 Dec 2026: published unlisted, then off again, "fix it with 1").
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
 - **D-51** · How the sound is made (a note from key to output, with diagrams) is a docs

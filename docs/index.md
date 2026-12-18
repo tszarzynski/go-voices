@@ -6,11 +6,9 @@ hide:
 
 <div class="gv-hero" markdown>
 
-# Go:Voices
+# The synth hidden inside GO:KEYS
 
-<p class="gv-hero__tagline">The synth hidden inside GO:KEYS</p>
-
-<p class="gv-hero__lead">A Mac app for the Roland GO:KEYS. Browse, search and play about 1,408 sounds hidden inside the keyboard, then split, layer and edit them down to their waves.</p>
+<p class="gv-hero__lead">The Roland GO:KEYS's panel reaches only a fraction of what's inside it. Go:Voices plays all of it over Bluetooth MIDI: 1,408 sounds, from the JUNO-DS patches to the full GM2 set, and 33 drum kits. Browse and search them, then split, layer and edit them down to their waves.</p>
 
 <div class="gv-hero__buttons" markdown>
 [Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest){ .md-button .md-button--primary }
@@ -21,8 +19,6 @@ hide:
 <a class="gv-video" href="https://youtu.be/HaONUq2P1Rg" data-video="HaONUq2P1Rg" aria-label="Play the 30-second video: browsing sounds, seven parts, the Layers Editor, drum kits and effects"><img class="gv-hero__shot" src="images/go-voices-mac.png" alt="Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it"><span class="gv-video__play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch (0:30)</span></a>
 
 </div>
-
-The keyboard's panel reaches only a fraction of what's inside it: over MIDI it can play its JUNO-DS patches, the full GM2 set and 33 drum kits. Go:Voices lets you browse and search them all. Pick one and the keyboard switches to it over Bluetooth MIDI.
 
 
 ## What you can do
@@ -37,6 +33,4 @@ The keyboard's panel reaches only a fraction of what's inside it: over MIDI it c
 <a class="gv-tile" href="guide/presets/"><div class="gv-tile__crop" style="background-image: url(images/tiles/presets.png)"></div><span class="gv-tile__title">Presets</span><span class="gv-tile__text">Save the whole arrangement and step through it like a setlist.</span></a>
 </div>
 
-New to it? The [how-to guides](how-to/index.md) walk through common things step by step, like splitting the keyboard or building a setlist. And [What we found about the GO:KEYS](hardware.md) explains what the app relies on, and how we checked it.
-
-It runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now. A version for another platform, such as Windows, Linux or Android, can be built on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.
+Go:Voices runs on Macs with Apple silicon or Intel and macOS 15 or later. The iPhone and iPad versions are on hold for now. A version for another platform, such as Windows, Linux or Android, can be built on request: [open an issue](https://github.com/tszarzynski/go-voices/issues) to ask.

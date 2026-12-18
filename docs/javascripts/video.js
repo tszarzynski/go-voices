@@ -1,6 +1,6 @@
 // A link over a picture (`.gv-video`) plays its YouTube video in the
-// picture's place, at the picture's size; nothing loads from YouTube until
-// it's clicked. Without scripts, the link opens the video on YouTube.
+// picture's place, as wide as it and 16:9 as the video is (the picture is
+// taller); nothing loads from YouTube until it's clicked. Without scripts, the link opens the video on YouTube.
 document.addEventListener("click", (event) => {
   const link = event.target.closest(".gv-video");
   if (!link) return;
@@ -11,7 +11,6 @@ document.addEventListener("click", (event) => {
   frame.title = link.getAttribute("aria-label");
   frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   frame.allowFullscreen = true;
-  frame.style.height = `${link.offsetHeight}px`;
   link.replaceWith(frame);
   frame.focus();
 });

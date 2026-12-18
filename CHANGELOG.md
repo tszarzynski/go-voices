@@ -31,6 +31,12 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **Help opens the guide on the web.** Help › Go:Voices Help (⌘?) opens
+  the docs site in your browser instead of a Help window, and the guide
+  now covers everything the window said.
+- The docs' home page leads with what the app does and no longer says it
+  twice, and its video plays in a 16:9 player instead of a taller one.
+- The selected part no longer has a star. Star sounds in the sound list.
 - **Another app's virtual MIDI port is no longer listed.** The app had to
   guess where to send to such a port, by finding one with the same name,
   and two ports can share a name. The GO:KEYS is listed and connects as
@@ -81,6 +87,10 @@ described in `docs/releases/`.
   their old value.
 - A drum key's dry level tooltip gives Roland's name for it, Tone Dry
   Send Level.
+- A selected part that plays only a few keys shows its whole name. Its
+  keys and buttons move to a second line, under the name, and the
+  buttons become small icons. Before, they squeezed the name down to a
+  couple of letters.
 
 ### Removed
 - Eight presets the app came with: Rip Groove Bass, Rip Groove A and B

@@ -91,3 +91,18 @@ force unless marked otherwise. Numbers as there.
   and looked at the screen, so a byte written to the wrong place or not
   at all could pass. Checked now after every test step, and against
   Roland's own address table.
+
+## The Looper's start (8 to 10 December 2026)
+
+- **D-30** · Familiar to Ableton users without copying everything (8 Dec 2026): clip
+  names yes, clip colours no; Capture; arming separate from selecting.
+- **D-31** · Live effects dropped (8 Dec 2026): the GO:KEYS goes through the P-6's mix
+  in, so its filter and effects already do this. The P-6's pads and CTRL
+  knobs aren't used.
+- **D-32** · Generates MIDI, which goes against the scope above: that's why it stays
+  experimental until the user says otherwise.
+- **D-33** · **The count-in rule is decided** (confirmed 10 Dec 2026) and stays as
+  built: Record pressed under half a launch interval before a launch point
+  waits for the next one (Ableton always starts at the next).
+- **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
+  app only, after UX research; the Mac Looper doesn't get it.

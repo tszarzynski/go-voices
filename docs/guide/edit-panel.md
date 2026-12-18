@@ -4,7 +4,7 @@ The Edit panel sits beside the sound list and edits the selected part. ⌘E show
 
 On the Mac it has two tabs, **Part** and **Changes**. The sound's layers and drum kits are edited in windows of their own: the [Layers Editor](layers-editor.md) and the [Drum Kit Editor](drum-kit-editor.md). The Part tab has a button to open the right one, and so does ⌘L.
 
-Hover over a tab or a knob to see what it does.
+Hover over a tab or a knob to see what it does to the sound, and Roland's name for it. A setting you've changed has a red ring.
 
 ## Part
 
@@ -40,5 +40,5 @@ The Changes tab lists every setting you've changed: on the part, on each layer a
 
 ## Reset and Compare
 
-- **Reset**, in each tab, puts a whole group back: Reset Part, Reset Layers, Reset Changes.
+- **Reset**, in each tab, puts a whole group back. Reset Part puts back the part's settings, Reset Layers the sound's layers, mix and modulation, and Reset Changes both.
 - **Compare**, beside Reset: hold it to hear the sound as it was made, and let go to hear your changes again.

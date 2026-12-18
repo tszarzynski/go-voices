@@ -49,7 +49,7 @@ final class ViewStore {
     private(set) var looper: LooperView
 
     /// Whether the Looper is switched on (About), apart from the rest of
-    /// `looper`, which changes as it plays: the menus, Help and About read
+    /// `looper`, which changes as it plays: the menus and About read
     /// only this.
     private(set) var looperOn: Bool
 

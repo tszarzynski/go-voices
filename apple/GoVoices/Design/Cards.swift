@@ -144,7 +144,7 @@ struct Rows<Content: View>: View {
 }
 
 /// A group in a sheet: its heading, with a small icon, over a well of
-/// rows. Help and the keyboard sheet are made of these.
+/// rows. The Devices sheet is made of these.
 struct Card<Content: View>: View {
     let title: String
     var icon: String?
@@ -312,7 +312,8 @@ struct PartHeading<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.gap) {
-            Text(Wording.number(Int(part))).goKeys(.readout, color: dim)
+            // Never wrapped, however narrow: the sound gives way first.
+            Text(Wording.number(Int(part))).goKeys(.readout, color: dim).fixedSize()
             Text(sound)
                 .goKeys(large ? .part : .name, color: faded ? dim : text)
                 .lineLimit(1)
@@ -387,8 +388,7 @@ struct WindowCard<Opener: View>: View {
 }
 
 /// Every window's size, in one place. The tool windows (Effects, Editor,
-/// Looper) share their widths and heights, least and opening; Help its
-/// heights, its widths its cards'.
+/// Looper) share their widths and heights, least and opening.
 enum WindowSize {
     /// A tool window's least width and the width it opens at.
     struct Tool {
@@ -416,8 +416,6 @@ enum WindowSize {
     static let editor = Tool()
     /// It opens short: its tracks are a fixed seven rows.
     static let looper = Tool(height: 620)
-    /// Opens as wide as its cards and their margins (`HelpView.width`).
-    static let helpMinWidth: CGFloat = 480
 
     /// The fixed-width windows and sheets: About, Devices, a wave's picker.
     static let about: CGFloat = 400

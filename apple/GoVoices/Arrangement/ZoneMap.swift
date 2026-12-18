@@ -9,8 +9,6 @@ import SwiftUI
 /// move on their own: overlapping bands are layered.
 struct ZoneMap: View {
     let layout: LayoutView
-    /// The selected part's sound.
-    let current: CurrentView?
     /// The Edit panel is open.
     let editorOpen: Bool
     let send: (Event) -> Void
@@ -22,7 +20,7 @@ struct ZoneMap: View {
     var body: some View {
         VStack(spacing: GoKeys.gap) {
             ForEach(layout.zones, id: \.part) { zone in
-                ZoneLane(zone: zone, current: zone.editing ? current : nil, others: layout.zones.filter { $0.part != zone.part },
+                ZoneLane(zone: zone, others: layout.zones.filter { $0.part != zone.part },
                          canAdd: layout.canAdd, editorOpen: editorOpen, keyboard: keyboard, send: send)
             }
             if layout.canAdd {
@@ -101,8 +99,6 @@ struct KeyRuler: View {
 /// One part's lane: its band, over the keys it plays.
 struct ZoneLane: View {
     let zone: ZoneView
-    /// Its sound, if it's the selected part's.
-    let current: CurrentView?
     /// The other parts, to copy its settings to.
     let others: [ZoneView]
     /// Room for another part, to duplicate this one.
@@ -188,11 +184,6 @@ struct ZoneLane: View {
             ForEach(others, id: \.part) { other in
                 Button("Copy Settings to \(name(other))") { copy(to: other) }
             }
-            if let current {
-                Button(current.favourite ? "Remove from Favourites" : "Add to Favourites") {
-                    send(.toggleFavourite(current.id))
-                }
-            }
         }
     }
 
@@ -247,42 +238,74 @@ struct ZoneLane: View {
         .offset(x: from)
     }
 
-    /// The selected part: its sound, category and star over its keys; Edit
-    /// at its end.
+    /// The selected part: its sound and category over its keys; Edit
+    /// and its switches, round, at its end. On a band too narrow for that,
+    /// its sound across the band, its keys and the switches, bare, below.
     private func selected(_ pad: Pad) -> some View {
-        HStack(spacing: GoKeys.gap) {
-            VStack(alignment: .leading, spacing: GoKeys.tight) {
-                PartHeading(part: zone.part, sound: zone.sound, category: zone.category, large: true, pad: pad) {
-                    if let current {
-                        StarButton(on: current.favourite, color: current.favourite ? pad.text : pad.dim) {
-                            send(.toggleFavourite(current.id))
-                        }
-                    }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: GoKeys.gap) {
+                VStack(alignment: .leading, spacing: GoKeys.tight) {
+                    heading(pad, category: zone.category)
+                    selectedKeys(pad)
                 }
-                Text(keys)
-                    .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
-                    .lineLimit(1)
+                Spacer(minLength: 0)
+                switches(pad, round: true)
             }
-            Spacer(minLength: 0)
-            Button { send(.toggleEditor) } label: {
-                Text(caps: "Edit").goKeysType(.label)
+            .padding(.leading, GoKeys.page)
+            // Clear of the end's grip.
+            .padding(.trailing, GoKeys.page + GoKeys.tight)
+            VStack(alignment: .leading, spacing: GoKeys.tight) {
+                heading(pad, category: "")
+                HStack(spacing: GoKeys.gap) {
+                    selectedKeys(pad)
+                    Spacer(minLength: 0)
+                    switches(pad, round: false)
+                }
             }
-            .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
-            .help(editorOpen
-                ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
-                : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))
-            .accessibilityLabel(Wording.Item.edit)
-            .accessibilityAddTraits(editorOpen ? .isSelected : [])
-            if soloable {
-                midi(pad, round: true)
-                solo(pad, round: true)
-            }
-            mute(pad, round: true)
+            .padding(.leading, GoKeys.gap)
+            // Clear of the end's grip.
+            .padding(.trailing, GoKeys.gap + GoKeys.tight)
         }
-        .padding(.leading, GoKeys.page)
-        // Clear of the end's grip.
-        .padding(.trailing, GoKeys.page + GoKeys.tight)
     }
+
+    /// The selected part's sound, large. Its star is the sound list's
+    /// alone.
+    private func heading(_ pad: Pad, category: String) -> some View {
+        PartHeading(part: zone.part, sound: zone.sound, category: category, large: true, pad: pad)
+    }
+
+    /// The selected part's keys, lit while they're dragged.
+    private func selectedKeys(_ pad: Pad) -> some View {
+        Text(keys)
+            .goKeys(.readout, color: dragging == nil ? pad.dim : pad.text)
+            .lineLimit(1)
+    }
+
+    /// The selected part's Edit and switches: round, or bare on a narrow
+    /// band.
+    @ViewBuilder
+    private func switches(_ pad: Pad, round: Bool) -> some View {
+        Group {
+            if round {
+                Button { send(.toggleEditor) } label: { Text(caps: "Edit").goKeysType(.label) }
+                    .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
+            } else {
+                Button { send(.toggleEditor) } label: { Image(systemName: Symbol.settings) }
+                    .buttonStyle(IconButtonStyle(pad: pad, on: editorOpen))
+            }
+        }
+        .help(editorOpen
+            ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
+            : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))
+        .accessibilityLabel(Wording.Item.edit)
+        .accessibilityAddTraits(editorOpen ? .isSelected : [])
+        if soloable {
+            midi(pad, round: round)
+            solo(pad, round: round)
+        }
+        mute(pad, round: round)
+    }
+
 
     /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
     /// Played only from MIDI, the channel that plays it instead.
