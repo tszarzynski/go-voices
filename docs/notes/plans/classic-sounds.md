@@ -248,3 +248,15 @@ The person: "recreate a few famous electronic music tracks using our app. one te
 - Heard 16 Dec: "hide sounds good, but we need more happening with this synth line … dorian usually plays fast, more notes; love phase chopper; trip hop better but … think portishead, tricky, massive attack; dnb still lacks classic broken beat drum line, that is the key part … more jungle". Hide's lead now fast runs: sixteen notes in three beats (LFO2 1/2D, a step a dotted 32nd, LFO1 decaying each in sync), two octaves (`wide`: its level not moved by the line), turning over against the bar. Jungle: the break louder and busier, the kick full and its pitch still, a snare roll and ghosts with a sine under it for crack, ghosted sixteenth hats. Trip-hop: Sub Sonic a slow moving line, a dark theremin-like SH-2 Lead gliding with deep vibrato (Portishead), ghost notes in the break.
 - Heard 16 Dec: "i love Hide and all other ones now, i think trip hop could be a little bit more ambient in its feel … great job". Trip-Hop: a long hall (Hall 2, time 75), DarknessSide held under it all, the harpsichord ringing longer, the theremin further back.
 - Heard 16 Dec: "yeah like it all now": the eight one-key grooves (Dub Techno, Funk, House, Synthwave Arp, Phaser Chop, Drum & Bass, Trip-Hop, Hide) liked as they are; names still to rework.
+
+## For docs/guide/preset-recipes.md once a groove is published (18 Dec 2026)
+
+The user's word: "just cover groove for now". Held back: every groove is a draft, and House Groove hung the keyboard (status.md). Check the settings against `classics.json` again before it goes in.
+
+## Dub Techno Groove: a groove from one key
+
+Hold one key and a whole groove plays, at 120 bpm. It's built by layer edits in the Layers Editor, as Roland's own Beats and Grooves sounds are (how a layer plays its pattern: to check in the data before publishing).
+
+- **Kick and hats:** Auto Trance2's kick on every beat, its hats moved to the offbeats.
+- **Chord:** JUNO Poly's saws as a minor chord, stabbing a syncopated rhythm, through a slowly swept band-pass (a Super filter) into a long Tape echo.
+- **Bass:** Sub Sonic, held under it.

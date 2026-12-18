@@ -126,7 +126,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   off releases until the user says. The review of 16 Dec answered:
   each finding fixed, but the 1.2.0 upgrade by name alone (D-69). Renamed
   for their sound (D-75, branch `renames`), each one's source in its
-  `about`. Next: a docs tutorial on how some were modelled; the
+  `about`. "How some presets were made" in the guide, six published
+  ones; its groove section waits in `plans/classic-sounds.md` until a
+  groove is published (after the House Groove hang). Next: the
   screenshots that show old names retaken (README, presets, split,
   arrangement).
 

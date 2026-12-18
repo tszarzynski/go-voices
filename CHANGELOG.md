@@ -9,6 +9,10 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **How some presets were made**, a new page in the guide: Phaser Rhodes,
+  Bass and Rhodes Split, Acid Line, Hoover, Wobble Bass and 909 Kit
+  Rebuilt, each with the record it comes from and the settings that make
+  it.
 - **The app sets the keyboard's tempo.** Recalling a preset or changing
   Tempo in Devices now sets the GO:KEYS's own tempo, so synced LFOs and
   layer delays play at the speed they were made for. Until now only the

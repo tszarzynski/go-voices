@@ -70,6 +70,7 @@ nav:
       - Drum Kit Editor: guide/drum-kit-editor.md
       - Effects: guide/effects.md
       - Presets: guide/presets.md
+      - How some presets were made: guide/preset-recipes.md
       - Keyboard and app settings: guide/settings.md
       - Keyboard shortcuts: guide/shortcuts.md
   - How-to guides:
