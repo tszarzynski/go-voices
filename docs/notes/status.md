@@ -130,14 +130,18 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   tutorial.
 - **Nothing by name** (review of 18 Dec, "never reference anything by
   name"): presets' marks done on `presets`; waves, the kit tool, the sound
-  import's guards, the reply port, tooltips and lists on `by-id`. Left: the
-  GO:KEYS and P-6 known by their macOS name (proposal for the user:
-  Identity Reply). Effect cards stay grouped by title: a card is its
-  heading, two the same would read as one.
+  import's guards, the reply port, tooltips and lists on `by-id`. Effect
+  cards stay grouped by title: a card is its heading.
 
 ## The Looper (behind its switch)
 
 What's left before it's released; history in `looper-backlog.md`.
+
+- [ ] Parked (18 Dec, "park it"): the GO:KEYS and P-6 are known by their
+      macOS name (`is_go_keys`, `is_p6_name`). Renamed in Audio MIDI
+      Setup, the keyboard isn't auto-connected (connecting by hand works)
+      and gets none of the Looper's notes. Before release: send the
+      Looper's notes to the connected keyboard, not a name.
 
 - [ ] Publish it, at the user's word: the steps are at the top of
       `docs/guide/looper.md`.
