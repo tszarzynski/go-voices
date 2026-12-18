@@ -105,17 +105,16 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (16 Dec 2026): 79 commits ahead of GitHub: Safe
+- **`main` not pushed** (18 Dec 2026): 182 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
   against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
-  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed); pushed at the user's
+  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec); pushed at the user's
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
-- **Built-in classic presets** (`plans/classic-sounds.md`): branch
-  `presets`, worktree `~/Sites/go-voices-presets`, main merged in
-  (16 Dec); its decisions D-64 to D-69 and invariant 34. First cleanup
+- **Built-in classic presets** (`plans/classic-sounds.md`): merged into
+  `main` (18 Dec, "ok merge"); its decisions D-64 to D-69 and invariant 34. First cleanup
   done (D-68); presets in groups (D-69). The plan, agreed 14 Dec 2026:
   the songs made backing tracks where they fit (done 15 Dec); the Air
   presets made into good work, gently, none removed unheard; then the
@@ -128,10 +127,6 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   each finding fixed, but the 1.2.0 upgrade by name alone (D-69). Then
   the renames (parked), each preset's source kept in a note, and a docs
   tutorial.
-- **Nothing by name** (review of 18 Dec, "never reference anything by
-  name"): presets' marks done on `presets`; waves, the kit tool, the sound
-  import's guards, the reply port, tooltips and lists on `by-id`. Effect
-  cards stay grouped by title: a card is its heading.
 
 ## The Looper (behind its switch)
 
