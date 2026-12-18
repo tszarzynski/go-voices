@@ -40,9 +40,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
-      253 over five parts of one sound; restart needed); is it the count,
-      or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
@@ -156,6 +153,10 @@ What's left before it's released; history in `looper-backlog.md`.
 
 ## Parked (each needs the user's word to start)
 
+- **The GO:KEYS hung on a preset** (16 Dec: House Groove, 253 layer edits
+  over five parts of one sound; restart needed). Set aside 18 Dec: the
+  user thinks it was their own mistake. If it comes back: is it the count,
+  or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
 - **Mobile performance app:** Android first (the user's phone), iOS later.
   Browse and arrange sounds, light effects, the Looper; no layer or kit
   editing. One core: the looper already lives in the shared Rust core. Mac
