@@ -90,6 +90,17 @@ pub struct Shell {
 }
 
 impl Shell {
+    /// The library's preset that is the app's `id` (`hoover`), found by its
+    /// mark, never by name; `None` if there's none.
+    pub fn app_preset(&self, id: &str) -> Option<u32> {
+        self.saved
+            .as_ref()?
+            .presets
+            .iter()
+            .find(|p| p.factory.as_ref().is_some_and(|f| f.id == id))
+            .map(|p| p.id)
+    }
+
     pub fn start() -> Self {
         Self::start_on(Platform::Ios)
     }

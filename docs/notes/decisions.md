@@ -182,7 +182,7 @@ D-20 to D-29: in `decisions-archive.md`.
   marked `"factory": {"kind", "id", "draft": true}` (draft out once
   published): matched by its id only, never by name ("we
   never fucking ever reference anything by name!"), kind and draft
-  following the list; none, the person's own, whatever its name. A copy
+  following the list; none, or one without an id, the person's own. A copy
   saved as new: no mark ("that's mine and mine only"). The app's own carry their
   kind in `classics.json`, songs named "Ride, 139 bpm", no "Backing:".
   The sidebar's own Presets section ("go with a", 15 Dec 2026): All

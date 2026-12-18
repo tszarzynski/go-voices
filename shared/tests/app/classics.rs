@@ -63,15 +63,7 @@ fn they_come_after_the_person_s_own_once() {
 #[test]
 fn one_deleted_stays_deleted() {
     let mut shell = Shell::first_launch();
-    let hoover = shell
-        .saved
-        .as_ref()
-        .unwrap()
-        .presets
-        .iter()
-        .find(|p| p.name == "Hoover")
-        .unwrap()
-        .id;
+    let hoover = shell.app_preset("hoover").unwrap();
     shell.send(Event::DeletePreset(hoover));
     let relaunched = Shell::with_settings(shell.saved.clone());
     let names = relaunched
@@ -101,15 +93,7 @@ fn one_from_an_older_build_deleted_stays_deleted() {
     let mut older = shell.saved.unwrap();
     older.added.clear();
     let mut relaunched = Shell::with_settings(Some(older));
-    let hoover = relaunched
-        .saved
-        .as_ref()
-        .unwrap()
-        .presets
-        .iter()
-        .find(|p| p.name == "Hoover")
-        .unwrap()
-        .id;
+    let hoover = relaunched.app_preset("hoover").unwrap();
     relaunched.send(Event::DeletePreset(hoover));
     let again = Shell::with_settings(relaunched.saved.clone());
     let names = again
@@ -154,20 +138,11 @@ fn the_songs_come_once_the_looper_is_on_after_the_rest_once() {
 fn a_song_deleted_stays_deleted() {
     let mut shell = Shell::first_launch();
     shell.send(Event::SwitchLooper(true));
-    let song = song_names()[0].clone();
-    let id = shell
-        .saved
-        .as_ref()
-        .unwrap()
-        .presets
-        .iter()
-        .find(|p| p.name == song)
-        .unwrap()
-        .id;
+    let id = shell.app_preset("backing-trap").unwrap();
     shell.send(Event::DeletePreset(id));
     shell.send(Event::SwitchLooper(false));
     shell.send(Event::SwitchLooper(true));
-    assert!(!names(&shell).contains(&song));
+    assert_eq!(shell.app_preset("backing-trap"), None);
 }
 
 #[test]
@@ -306,14 +281,7 @@ fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_st
         .collect();
     assert!(songs.len() > 25, "{songs:?}");
     // A copy of a backing track is the person's own.
-    let track = shell
-        .view()
-        .presets
-        .unwrap()
-        .into_iter()
-        .find(|preset| preset.name == "Trap, 140 bpm")
-        .unwrap()
-        .id;
+    let track = shell.app_preset("backing-trap").unwrap();
     shell.send(Event::RecallPreset(track));
     shell.send(Event::SavePreset {
         name: "My Trap".into(),
@@ -403,14 +371,7 @@ fn each_group_lists_its_own_in_the_order_added() {
 fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() {
     let mut shell = Shell::first_launch();
     shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
-    let hoover = shell
-        .view()
-        .presets
-        .unwrap()
-        .into_iter()
-        .find(|preset| preset.name == "Hoover")
-        .unwrap()
-        .id;
+    let hoover = shell.app_preset("hoover").unwrap();
     shell.send(Event::RecallPreset(hoover));
     shell.send(Event::SetControl {
         control: Control::Level,
@@ -510,15 +471,14 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
         shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
         shell.view().presets.unwrap()
     };
-    let marked = |name: &str| sounds.iter().find(|p| p.name == name).unwrap().draft;
-    assert!(marked("Good Life Stab"));
-    assert!(!marked("Hoover"));
+    let marked = |id: &str| {
+        let id = shell.app_preset(id).unwrap();
+        sounds.iter().find(|p| p.id == id).unwrap().draft
+    };
+    assert!(marked("good-life-stab"));
+    assert!(!marked("hoover"));
     // Saved as new, a copy of a draft is the person's, no draft.
-    let stab = sounds
-        .iter()
-        .find(|p| p.name == "Good Life Stab")
-        .unwrap()
-        .id;
+    let stab = shell.app_preset("good-life-stab").unwrap();
     shell.send(Event::RecallPreset(stab));
     shell.send(Event::SavePreset {
         name: "My Stab".into(),
@@ -587,25 +547,22 @@ fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
     let stab = kept
         .presets
         .iter_mut()
-        .find(|p| p.name == "Good Life Stab")
+        .find(|p| p.factory.as_ref().is_some_and(|f| f.id == "good-life-stab"))
         .unwrap();
     stab.name = "Old Stab".into();
     stab.factory.as_mut().unwrap().id = "since-removed".into();
     let shell = Shell::with_settings(Some(kept));
     let saved = shell.saved.unwrap();
-    let draft = |name: &str| {
+    let draft = |id: &str| {
         saved
             .presets
             .iter()
-            .find(|p| p.name == name)
-            .unwrap()
-            .factory
-            .as_ref()
+            .find_map(|p| p.factory.as_ref().filter(|f| f.id == id))
             .unwrap()
             .draft
     };
-    assert!(!draft("Old Stab"), "unmarked, and kept so");
-    assert!(draft("Bossa Split"), "a draft still in the list stays one");
+    assert!(!draft("since-removed"), "unmarked, and kept so");
+    assert!(draft("bossa-split"), "a draft still in the list stays one");
 }
 
 #[test]
@@ -621,7 +578,7 @@ fn a_demo_song_kept_from_before_is_the_person_s_own() {
         .find(|p| p["id"] == own)
         .unwrap();
     let name = preset["name"].as_str().unwrap().to_owned();
-    preset["factory"] = serde_json::json!({ "kind": "demo", "draft": true });
+    preset["factory"] = serde_json::json!({ "kind": "demo", "id": "a-song", "draft": true });
     let mut shell = Shell::with_json(Some(value.to_string()));
     shell.send(Event::SwitchLooper(true));
     assert!(
@@ -654,7 +611,7 @@ fn the_app_s_presets_carry_their_id_and_keep_their_place_renamed() {
     );
     // Renamed by the person: still the app's, still a draft.
     let mut shell = with_marks(shell, |preset| {
-        if preset["name"] == "Good Life Stab" {
+        if preset["factory"]["id"] == "good-life-stab" {
             preset["name"] = "My Stab".into();
         }
     });
@@ -663,29 +620,20 @@ fn the_app_s_presets_carry_their_id_and_keep_their_place_renamed() {
 }
 
 #[test]
-fn a_mark_kept_without_its_id_gets_it_once() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SavePreset { name: "Gig".into() });
-    // Kept before marks had ids.
+fn a_mark_kept_without_its_id_is_the_person_s_never_guessed_by_name() {
+    let shell = Shell::first_launch();
+    // Kept before marks had ids: which of the app's it is, unknown.
     let mut shell = with_marks(shell, |preset| {
         if let Some(factory) = preset.get_mut("factory") {
             factory.as_object_mut().unwrap().remove("id");
         }
     });
+    let yours = listed(&mut shell, Place::Group(PresetGroup::Yours));
+    assert!(yours.contains(&"Good Life Stab".into()), "{yours:?}");
     assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        ["Gig"]
+        listed(&mut shell, Place::Group(PresetGroup::Drafts)),
+        Vec::<String>::new()
     );
-    assert!(
-        listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"Good Life Stab".into())
-    );
-    let saved = shell.saved.unwrap();
-    let stab = saved
-        .presets
-        .iter()
-        .find(|p| p.name == "Good Life Stab")
-        .unwrap();
-    assert_eq!(stab.factory.as_ref().unwrap().id, "good-life-stab");
 }
 
 #[test]
@@ -693,7 +641,7 @@ fn a_preset_without_a_mark_stays_the_person_s_whatever_its_name() {
     let shell = Shell::first_launch();
     // Unmarked, by one of the app's names: the person's own.
     let mut shell = with_marks(shell, |preset| {
-        if preset["name"] == "Hoover" {
+        if preset["factory"]["id"] == "hoover" {
             preset.as_object_mut().unwrap().remove("factory");
         }
     });

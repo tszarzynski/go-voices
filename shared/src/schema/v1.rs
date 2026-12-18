@@ -287,26 +287,37 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
         recents: settings.recents,
         channel: settings.channel,
         setup: setup(&tables, settings.setup),
-        presets: settings
-            .presets
-            .into_iter()
-            .map(|preset| v2::Preset {
-                id: preset.id,
-                // Format 1 recorded the app's presets added by name: one
-                // still by that name came with the app, a published sound,
-                // as all of them were (D-69).
-                factory: CLASSIC_IDS
-                    .iter()
-                    .find(|(name, _)| *name == preset.name && settings.added.contains(&preset.name))
-                    .map(|(_, id)| v2::Factory {
-                        kind: v2::Kind::Sound,
-                        id: (*id).into(),
-                        draft: false,
-                    }),
-                name: preset.name,
-                setup: setup(&tables, preset.setup),
-            })
-            .collect(),
+        presets: {
+            // Format 1 recorded the app's presets added by name alone, the
+            // one data that holds no id (D-69): the first preset still by
+            // that name came with the app, a published sound, as all of
+            // them were; any other by it is the person's.
+            let mut claimed: Vec<&str> = Vec::new();
+            settings
+                .presets
+                .into_iter()
+                .map(|preset| v2::Preset {
+                    id: preset.id,
+                    factory: CLASSIC_IDS
+                        .iter()
+                        .find(|(name, _)| {
+                            *name == preset.name
+                                && settings.added.contains(&preset.name)
+                                && !claimed.contains(name)
+                        })
+                        .map(|(name, id)| {
+                            claimed.push(name);
+                            v2::Factory {
+                                kind: v2::Kind::Sound,
+                                id: (*id).into(),
+                                draft: false,
+                            }
+                        }),
+                    name: preset.name,
+                    setup: setup(&tables, preset.setup),
+                })
+                .collect()
+        },
         loaded: settings.loaded,
         added: settings
             .added

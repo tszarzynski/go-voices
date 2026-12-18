@@ -335,11 +335,11 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
 fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
     // 1.2.0 recorded the app's presets added by name: one still so named
     // is one of the app's sounds; the person's own, and one they renamed,
-    // theirs (D-69).
+    // theirs (D-69); a second by the same name, theirs too.
     let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
     let presets = older["presets"].as_array_mut().unwrap();
     let gig = presets[0].clone();
-    for (id, name) in [(2, "Hoover"), (3, "Hoover 2")] {
+    for (id, name) in [(2, "Hoover"), (3, "Hoover 2"), (4, "Hoover")] {
         let mut copy = gig.clone();
         copy["id"] = id.into();
         copy["name"] = name.into();
@@ -355,11 +355,13 @@ fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
         .collect();
     let sound = serde_json::json!({"kind": "sound", "id": "hoover"});
     assert_eq!(
-        factory[..3],
+        factory[..4],
         [
             ("Gig", &serde_json::Value::Null),
             ("Hoover", &sound),
-            ("Hoover 2", &serde_json::Value::Null)
-        ]
+            ("Hoover 2", &serde_json::Value::Null),
+            ("Hoover", &serde_json::Value::Null),
+        ],
+        "one of the app's at most once: a second by its name the person's"
     );
 }

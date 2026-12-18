@@ -75,35 +75,18 @@ pub fn add(model: &mut Model) -> bool {
 /// Brings the marks of the app's presets in the library in line with the
 /// list, by id: each its kind and whether a draft as the list has it now;
 /// one the list doesn't have (removed, or a draft a release doesn't add,
-/// invariant 34) no longer a draft. A mark kept before marks had ids (16
-/// Dec 2026) gets its id first: the one data that holds no id, matched
-/// once by the name it was added under. Whether any changed.
+/// invariant 34) no longer a draft. Never by name. Whether any changed.
 fn follow(model: &mut Model, classics: &[(String, Preset)]) -> bool {
     let wanted = |preset: &Preset| -> Option<Factory> {
         let mark = preset.factory.as_ref()?;
-        let id = if mark.id.is_empty() {
-            classics
-                .iter()
-                .find(|(id, classic)| classic.name == preset.name && model.added.contains(id))
-                .map_or_else(String::new, |(id, _)| id.clone())
-        } else {
-            mark.id.clone()
-        };
         let listed = classics
             .iter()
-            .find(|(classic, _)| *classic == id)
-            .and_then(|(_, classic)| classic.factory.as_ref());
-        Some(listed.map_or_else(
-            || Factory {
-                id: id.clone(),
-                draft: false,
-                ..mark.clone()
-            },
-            |listed| Factory {
-                id: id.clone(),
-                ..listed.clone()
-            },
-        ))
+            .find(|(id, _)| *id == mark.id)
+            .and_then(|(_, classic)| classic.factory.clone());
+        Some(listed.unwrap_or_else(|| Factory {
+            draft: false,
+            ..mark.clone()
+        }))
     };
     let changes: Vec<(usize, Factory)> = model
         .presets

@@ -553,9 +553,14 @@ fn factory_to_v2(factory: Factory) -> v2::Factory {
     }
 }
 
-/// A preset that came with the app, as format 2 kept it; a demo song,
-/// which the app no longer has, is the person's own (16 Dec 2026).
+/// A preset that came with the app, as format 2 kept it. The person's own,
+/// unmarked: a demo song, which the app no longer has (16 Dec 2026), and a
+/// mark without the id that says which of the app's it is (kept only by
+/// builds from source before 16 Dec 2026): never guessed by name.
 pub(super) fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
+    if factory.id.is_empty() {
+        return None;
+    }
     let kind = match factory.kind {
         v2::Kind::Sound => Kind::Sound,
         v2::Kind::Backing => Kind::Backing,

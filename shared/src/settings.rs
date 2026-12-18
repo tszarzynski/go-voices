@@ -344,8 +344,8 @@ pub(crate) fn setup(model: &Model) -> Setup {
 pub struct Factory {
     /// What it is.
     pub kind: Kind,
-    /// Its id in the app's list (`stab-good-life`); empty in a mark kept
-    /// before ids were (16 Dec 2026), never one released.
+    /// Its id in the app's list (`good-life-stab`), never empty: a mark
+    /// kept without one is read as none, the person's own.
     pub id: String,
     /// Not published yet (D-67): only a build from source has drafts.
     pub draft: bool,
