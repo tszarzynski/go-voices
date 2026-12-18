@@ -79,7 +79,7 @@ fn every_setting_s_words_as_snapshotted() {
         writeln!(
             out,
             "block {}: {}",
-            block.name,
+            block.section.title(),
             block.what.replace('\n', " / ")
         )
         .unwrap();

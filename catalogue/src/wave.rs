@@ -2,7 +2,9 @@
 //!
 //! The names come from GO Tone Bridge's `go-wave-names.json`
 //! (<https://github.com/madbadware/go-tone-bridge>, MIT), converted into
-//! `data/waves.tsv`: group, number (from 1), name.
+//! `data/waves.tsv`: group, number (from 1), name, and for the left wave
+//! of a stereo pair its right wave's number. A pair is known by that
+//! number, never by its names.
 
 use alloc::vec::Vec;
 
@@ -16,22 +18,41 @@ pub struct Wave {
     pub group: u16,
     /// Its number in the group, from 1.
     pub number: u16,
-    /// e.g. `Fng.EB1 mf A`. A stereo pair is two waves, `… L` and `… R`.
+    /// e.g. `Fng.EB1 mf A`.
     pub name: &'static str,
+    /// Its part in a stereo pair, if it's in one.
+    pub pair: Pair,
+}
+
+/// A wave's part in a stereo pair: two waves, left and right, that play
+/// together.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Pair {
+    /// A wave of its own.
+    #[default]
+    None,
+    /// The left wave, standing for the pair: its right wave's number, in
+    /// the same group.
+    Left(u16),
+    /// The right wave, which goes with its left one.
+    Right,
 }
 
 impl Wave {
     /// Its name as shown: a stereo pair's left wave stands for the pair,
-    /// without its ` L`.
+    /// without the ` L` its name ends in.
     #[must_use]
     pub fn shown_name(&self) -> &'static str {
-        self.name.trim_end_matches(" L")
+        match self.pair {
+            Pair::Left(_) => self.name.strip_suffix(" L").unwrap_or(self.name),
+            Pair::None | Pair::Right => self.name,
+        }
     }
 
     /// The right wave of a stereo pair, which goes with its left one.
     #[must_use]
-    pub fn is_right(&self) -> bool {
-        self.name.ends_with(" R")
+    pub const fn is_right(&self) -> bool {
+        matches!(self.pair, Pair::Right)
     }
 }
 
@@ -51,27 +72,43 @@ impl Waves {
         reason = "built-in data, checked by its tests: not input from outside"
     )]
     pub fn builtin() -> Self {
-        Self(
-            WAVES_TSV
-                .lines()
-                .filter(|line| !line.is_empty())
-                .map(|line| {
-                    let mut fields = line.splitn(3, '\t');
-                    let mut number = || {
-                        fields
-                            .next()
-                            .and_then(|f| f.parse().ok())
-                            .expect("a number")
-                    };
-                    let (group, number) = (number(), number());
-                    Wave {
-                        group,
-                        number,
-                        name: fields.next().expect("a name"),
-                    }
-                })
-                .collect(),
-        )
+        let mut waves: Vec<Wave> = WAVES_TSV
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(|line| {
+                let mut fields = line.split('\t');
+                let mut number = || {
+                    fields
+                        .next()
+                        .and_then(|f| f.parse().ok())
+                        .expect("a number")
+                };
+                let (group, number) = (number(), number());
+                let name = fields.next().expect("a name");
+                let pair = fields.next().map_or(Pair::None, |right| {
+                    Pair::Left(right.parse().expect("a number"))
+                });
+                Wave {
+                    group,
+                    number,
+                    name,
+                    pair,
+                }
+            })
+            .collect();
+        let rights: Vec<(u16, u16)> = waves
+            .iter()
+            .filter_map(|wave| match wave.pair {
+                Pair::Left(right) => Some((wave.group, right)),
+                Pair::None | Pair::Right => None,
+            })
+            .collect();
+        for wave in &mut waves {
+            if rights.contains(&(wave.group, wave.number)) {
+                wave.pair = Pair::Right;
+            }
+        }
+        Self(waves)
     }
 
     /// Every wave.
@@ -93,9 +130,10 @@ impl Waves {
     /// For a left wave, the right one that goes with it.
     #[must_use]
     pub fn right_of(&self, wave: &Wave) -> Option<&Wave> {
-        let stem = wave.name.strip_suffix(" L")?;
-        let right = self.get(wave.group, wave.number + 1)?;
-        (right.name.strip_suffix(" R") == Some(stem)).then_some(right)
+        match wave.pair {
+            Pair::Left(right) => self.get(wave.group, right),
+            Pair::None | Pair::Right => None,
+        }
     }
 }
 
@@ -124,5 +162,29 @@ mod tests {
         assert_eq!(waves.right_of(left).unwrap().number, 2);
         assert_eq!(waves.right_of(waves.get(1, 291).unwrap()), None);
         assert_eq!(waves.get(2, 1).unwrap().name, "GrandP* 1 mp");
+    }
+
+    #[test]
+    fn a_pair_is_known_by_number_not_by_the_names_l_and_r() {
+        let waves = Waves::builtin();
+        // "L" for low here, not left: no right wave goes with it.
+        let wood = waves.get(1, 802).unwrap();
+        assert_eq!(wood.name, "Wood Block L");
+        assert_eq!(waves.right_of(wood), None);
+        assert_eq!(wood.shown_name(), "Wood Block L");
+        assert_eq!(waves.get(1, 645).unwrap().shown_name(), "Metal Vox L");
+        // A real pair: the left stands for both, the right is its own.
+        let piano = waves.get(1, 1).unwrap();
+        assert_eq!(piano.shown_name(), "Ac.Pno*p A");
+        assert!(waves.get(1, 2).unwrap().is_right());
+        assert!(!piano.is_right());
+        let pairs = waves.all().iter().filter(|w| w.is_right()).count();
+        assert_eq!(pairs, 64);
+        // Each right is the next number, as the keyboard lays them out.
+        for wave in waves.all() {
+            if let Pair::Left(right) = wave.pair {
+                assert_eq!(right, wave.number + 1, "{wave:?}");
+            }
+        }
     }
 }

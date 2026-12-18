@@ -1025,7 +1025,7 @@ pub enum ControlKind {
 pub struct ShowTexts {
     /// Each setting's.
     pub settings: Vec<SettingText>,
-    /// Each block's, by its name (`Filter`).
+    /// Each block's, by its section, never its name.
     pub blocks: Vec<BlockText>,
 }
 
@@ -1041,8 +1041,8 @@ pub struct SettingText {
 /// What a block of the Layers diagram is.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct BlockText {
-    /// Its name, as its `BlockView`'s.
-    pub name: String,
+    /// Which, as its `BlockView`'s.
+    pub section: Section,
     /// What it does to the sound.
     pub what: String,
 }

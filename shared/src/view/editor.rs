@@ -40,7 +40,7 @@ pub fn texts() -> ShowTexts {
         settings: part.chain(layer).chain(key).collect(),
         blocks: Section::iter()
             .map(|section| BlockText {
-                name: section.title().into(),
+                section,
                 what: section.what().into(),
             })
             .collect(),

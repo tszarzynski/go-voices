@@ -11,11 +11,11 @@ final class Texts {
 
     /// What each setting does to the sound.
     private(set) var settings: [Setting: String] = [:]
-    /// What each block is, by its name.
-    private(set) var blocks: [String: String] = [:]
+    /// What each block is, by its section.
+    private(set) var blocks: [Section: String] = [:]
 
     func take(_ texts: ShowTexts) {
         settings = Dictionary(texts.settings.map { ($0.setting, $0.help) }, uniquingKeysWith: { first, _ in first })
-        blocks = Dictionary(texts.blocks.map { ($0.name, $0.what) }, uniquingKeysWith: { first, _ in first })
+        blocks = Dictionary(texts.blocks.map { ($0.section, $0.what) }, uniquingKeysWith: { first, _ in first })
     }
 }

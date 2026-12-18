@@ -824,7 +824,7 @@ private struct EffectBlockButton: View {
     @ViewBuilder private var menu: some View {
         if case let .unit(from) = block.block {
             Menu(Wording.Item.copyTo) {
-                ForEach(others, id: \.name) { other in
+                ForEach(others, id: \.block) { other in
                     if case let .unit(to) = other.block {
                         Button(other.name) { send(.copyEffect(from: from, to: to)) }
                     }

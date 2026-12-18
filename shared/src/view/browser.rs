@@ -289,18 +289,21 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
         }]);
     }
     let mut sections: Vec<SectionView> = Vec::new();
-    // Each row with its own patch's category.
-    for (row, title) in model.results.iter().filter_map(|&id| {
+    // Each row under its own patch's category: a new one, a new section
+    // (by the category, not its heading).
+    let mut last = None;
+    for (row, category) in model.results.iter().filter_map(|&id| {
         let patch = model.patch(id)?;
-        Some((row(id, patch), patch.category.name()))
+        Some((row(id, patch), patch.category))
     }) {
         match sections.last_mut() {
-            Some(section) if section.title == title => section.rows.push(row),
+            Some(section) if last == Some(category) => section.rows.push(row),
             _ => sections.push(SectionView {
-                title: title.into(),
+                title: category.name().into(),
                 rows: Vec::from([row]),
             }),
         }
+        last = Some(category);
     }
     sections
 }

@@ -308,17 +308,17 @@ final class MidiShell: EffectHandler {
         sources().first { Self.uniqueId($0) == uid }
     }
 
-    /// Where to send to a device: its entity's first destination, or for a
-    /// source without an entity, the destination with the same name.
+    /// Where to send to a device: its entity's first destination. A source
+    /// without an entity (another app's virtual port) has none: nothing
+    /// links it to a destination but a name, and two ports can share one,
+    /// so it isn't guessed.
     private func destination(for source: MIDIEndpointRef) -> MIDIEndpointRef? {
         var entity = MIDIEntityRef()
-        if MIDIEndpointGetEntity(source, &entity) == noErr, MIDIEntityGetNumberOfDestinations(entity) > 0 {
-            let destination = MIDIEntityGetDestination(entity, 0)
-            return destination == 0 ? nil : destination
+        guard MIDIEndpointGetEntity(source, &entity) == noErr, MIDIEntityGetNumberOfDestinations(entity) > 0 else {
+            return nil
         }
-        let name = Self.string(source, kMIDIPropertyDisplayName)
-        return (0..<MIDIGetNumberOfDestinations()).map(MIDIGetDestination)
-            .first { $0 != 0 && Self.string($0, kMIDIPropertyDisplayName) == name }
+        let destination = MIDIEntityGetDestination(entity, 0)
+        return destination == 0 ? nil : destination
     }
 
     private static func uniqueId(_ object: MIDIObjectRef) -> MIDIUniqueID {

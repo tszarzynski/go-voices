@@ -124,8 +124,8 @@ struct KeySettings: View {
             // Two to a row, in order: an envelope pairs as any card does.
             ForEach(Array(stride(from: 0, to: kit.groups.count, by: 2)), id: \.self) { first in
                 HStack(alignment: .top, spacing: GoKeys.page) {
-                    ForEach(kit.groups[first ..< min(first + 2, kit.groups.count)], id: \.title) { group in
-                        ControlGrid(groups: [group], send: send)
+                    ForEach(first ..< min(first + 2, kit.groups.count), id: \.self) { index in
+                        ControlGrid(groups: [kit.groups[index]], send: send)
                             .frame(maxWidth: .infinity, alignment: .top)
                     }
                     if first + 1 == kit.groups.count {

@@ -721,7 +721,7 @@ fn every_setting_explains_itself() {
         texts
             .blocks
             .iter()
-            .any(|block| block.name == "Filter" && !block.what.is_empty())
+            .any(|block| block.section == Section::Filter && !block.what.is_empty())
     );
 }
 

@@ -31,6 +31,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **Another app's virtual MIDI port can no longer be connected.** The app
+  had to guess where to send to such a port, by finding one with the same
+  name, and two ports can share a name. The GO:KEYS connects as before.
 - **The menu bar has every shortcut.** File has New Preset, Save Preset
   and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
   part, mutes one, steps through sounds and opens the Edit panel. Find and
@@ -60,6 +63,10 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- **Two waves keep their full names.** The wave picker showed "Wood Block L"
+  and "Metal Vox L" (L for low) as "Wood Block" and "Metal Vox", as if each
+  were half of a stereo pair. The app now tells stereo pairs apart by their
+  wave numbers.
 - **Effects set to a note value follow Tempo.** A delay at 1/4 or a
   tremolo at 1/8 now plays at the app's Tempo and changes with it. The
   GO:KEYS played them at 120 whatever its tempo, so the app now sends each

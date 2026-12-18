@@ -2,7 +2,7 @@
 """Writes the presets that make the JUNO-DS's gapped kits whole on the
 GO:KEYS: each silent key (on a wave past the 1,045 the GO:KEYS has) given
 the nearest wave it has. Into `shared/data/classics.json` (format 2): each
-preset's kit bytes, and the settings below, in the preset of that name
+preset's kit bytes, and the settings below, in the preset of that id
 already there; the rest are left as they are. A new preset is added in the
 app first, so the file has its every value.
 
@@ -18,9 +18,34 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSICS = ROOT / "shared/data/classics.json"
-WAVES = ROOT / "catalogue/data/waves.tsv"
 WAVE_FIRST, WAVE_SIZE = 0x21, 0x1D
 GROUP_TYPE, GROUP, LEFT, RIGHT = 0x01, 0x02, 0x06, 0x0A
+
+# The waves the kits are built from, group 1, by number (as in
+# `catalogue/data/waves.tsv`): never looked up by name.
+SYN_TRIANGLE = 621  # Syn Triangle
+SINE = 625  # Sine
+WHITE_NOISE = 636  # White Noise
+TR909_KICK_1 = 740  # TR909 Kick 1
+TR909_KICK_2 = 741  # TR909 Kick 2
+TR808_KICK = 743  # TR808 Kick
+SH32_KICK = 744  # SH32 Kick
+ANALOG_SNR = 758  # Analog Snr
+TR909_SNR_1 = 759  # TR909 Snr 1
+TR909_SNR_2 = 760  # TR909 Snr 2
+TR808_SNR_1 = 761  # TR808 Snr 1
+TR808_SNR_2 = 762  # TR808 Snr 2
+TR808_RIM = 766  # TR808 Rim
+TR808_TOM = 776  # TR808 Tom
+DEEP_TOM = 777  # Deep Tom
+TR808_CHH = 784  # TR808 CHH
+NOISE_CHH = 785  # Noise CHH
+TR808_OHH = 786  # TR808 OHH
+TR606_OHH = 787  # TR606 OHH
+ROCK_CRASH = 788  # Rock Crash
+RIDE_CYMBAL = 791  # Ride Cymbal
+TR808_CLAP_1 = 797  # TR808 Clap 1
+TR808_CLAP_2 = 798  # TR808 Clap 2
 
 # The 808 Kit's drums whole, its percussion above (C4 to C6) a long 808.
 LONG = {key: None for key in range(60, 85)}
@@ -42,7 +67,7 @@ def lofi(tone):
 # as Lo-fi compress (Roland's MFX type 57), its settings by Roland's slot.
 EFFECT_1 = {"unit": "effect-1"}
 SETTINGS = {
-    "Lo-fi Kit": [
+    "lo-fi-kit": [
         ({"effect-type": EFFECT_1}, 57),
         ({"effect-setting": {**EFFECT_1, "slot": 0}}, 3),   # pre-filter 4
         ({"effect-setting": {**EFFECT_1, "slot": 1}}, 3),   # Lo-fi 4
@@ -51,32 +76,32 @@ SETTINGS = {
     ],
 }
 
-# Each kit's silent keys and the wave each is given (TR808, TR909 … by name).
+# Each kit's silent keys and the wave each is given, by the preset's id.
 REPAIRS = {
-    "808 Kit Whole": ("86/65/4", {
-        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
-        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH",
+    "808-kit-whole": ("86/65/4", {
+        35: TR808_KICK, 36: TR808_KICK, 38: TR808_SNR_1, 40: TR808_SNR_2,
+        42: TR808_CHH, 44: TR808_CHH, 46: TR808_OHH,
     }),
     # The GO:KEYS has only the 909's kicks and snares: the rest the nearest.
-    "909 Kit Rebuilt": ("86/65/5", {
-        33: "TR909 Kick 1", 35: "TR909 Kick 1", 36: "TR909 Kick 2", 37: "TR808 Rim",
-        38: "TR909 Snr 1", 39: "TR808 Clap 1", 40: "TR909 Snr 2", 41: "Deep Tom",
-        42: "Noise CHH", 43: "TR808 Tom", 44: "Noise CHH", 45: "Deep Tom",
-        46: "TR606 OHH", 47: "TR808 Tom", 48: "Deep Tom", 49: "Rock Crash",
-        50: "TR808 Tom", 51: "Ride Cymbal",
+    "909-kit-rebuilt": ("86/65/5", {
+        33: TR909_KICK_1, 35: TR909_KICK_1, 36: TR909_KICK_2, 37: TR808_RIM,
+        38: TR909_SNR_1, 39: TR808_CLAP_1, 40: TR909_SNR_2, 41: DEEP_TOM,
+        42: NOISE_CHH, 43: TR808_TOM, 44: NOISE_CHH, 45: DEEP_TOM,
+        46: TR606_OHH, 47: TR808_TOM, 48: DEEP_TOM, 49: ROCK_CRASH,
+        50: TR808_TOM, 51: RIDE_CYMBAL,
     }),
-    "808 Kit Long": ("86/65/4", {
-        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
-        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH", **LONG,
+    "808-kit-long": ("86/65/4", {
+        35: TR808_KICK, 36: TR808_KICK, 38: TR808_SNR_1, 40: TR808_SNR_2,
+        42: TR808_CHH, 44: TR808_CHH, 46: TR808_OHH, **LONG,
     }),
-    "Lo-fi Kit": ("86/65/4", {
-        35: "TR808 Kick", 36: "TR808 Kick", 38: "TR808 Snr 1", 40: "TR808 Snr 2",
-        42: "TR808 CHH", 44: "TR808 CHH", 46: "TR808 OHH",
+    "lo-fi-kit": ("86/65/4", {
+        35: TR808_KICK, 36: TR808_KICK, 38: TR808_SNR_1, 40: TR808_SNR_2,
+        42: TR808_CHH, 44: TR808_CHH, 46: TR808_OHH,
     }),
-    "EDM Kit 1 Whole": ("86/65/6", {
-        36: "TR909 Kick 1", 38: "Analog Snr", 40: "TR808 Snr 2", 51: "Ride Cymbal",
+    "edm-kit-1-whole": ("86/65/6", {
+        36: TR909_KICK_1, 38: ANALOG_SNR, 40: TR808_SNR_2, 51: RIDE_CYMBAL,
     }),
-    "Drum&Bs Kit Whole": ("86/65/8", {36: "SH32 Kick", 40: "TR909 Snr 2"}),
+    "drum-and-bs-kit-whole": ("86/65/8", {36: SH32_KICK, 40: TR909_SNR_2}),
 }
 NAMED = 861  # group 1's last wave the GO:KEYS has
 
@@ -100,13 +125,13 @@ FILTERS = {"off": 0, "low": 1, "band": 2, "high": 3}
 COARSE, FINE, PAN, LEVEL = 0x13, 0x14, 0x15, 0x18
 
 # Keys built afresh, as the 909 made its sounds (see docs/notes/plans/drums.md):
-# each its waves (name, coarse, level) and its own settings. A tom is two
+# each its waves (number, coarse, level) and its own settings. A tom is two
 # triangles a fifth apart, the fifth quieter, with a breath of noise,
 # through a low cutoff, its pitch falling fast; a clap the 808's, band
 # passed; hats and cymbals metallic noise, high passed with resonance.
 def tom(note):
     return {
-        "waves": [("Syn Triangle", 0, 127), ("Syn Triangle", 7, 90), ("White Noise", 0, 30)],
+        "waves": [(SYN_TRIANGLE, 0, 127), (SYN_TRIANGLE, 7, 90), (WHITE_NOISE, 0, 30)],
         "pitch": note, "filter": "low", "cutoff": 70, "resonance": 10,
         "pitch_depth": 5, "pitch_times": [0, 40, 0, 0], "pitch_levels": [63, 63, 0, 0, 0],
         "amp_times": [0, 70, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0, "one_shot": 1,
@@ -120,7 +145,7 @@ def bass(key):
     pitch drops a little at the start; a new note cuts the last one."""
     return {
         "name": "808 Bass",
-        "waves": [("Sine", -24, 127), ("TR808 Kick", 60 - key, 100)],
+        "waves": [(SINE, -24, 127), (TR808_KICK, 60 - key, 100)],
         "pitch": key, "filter": "off", "assign": 1, "mute_group": 7, "one_shot": 0,
         "pitch_depth": 2, "pitch_times": [0, 20, 0, 0], "pitch_levels": [63, 63, 0, 0, 0],
         "env_mode": 1, "amp_times": [0, 90, 110, 45], "amp_levels": [127, 90, 40],
@@ -128,24 +153,24 @@ def bass(key):
 
 
 BUILT = {
-    "808 Kit Long": {key: bass(key) for key in LONG},
-    "909 Kit Rebuilt": {
+    "808-kit-long": {key: bass(key) for key in LONG},
+    "909-kit-rebuilt": {
         41: tom(43), 43: tom(45), 45: tom(49), 47: tom(52), 48: tom(55), 50: tom(58),
-        37: {"waves": [("TR808 Rim", 3, 127), ("Sine", 24, 60)],
+        37: {"waves": [(TR808_RIM, 3, 127), (SINE, 24, 60)],
              "amp_times": [0, 20, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
-        39: {"waves": [("TR808 Clap 1", 0, 127), ("TR808 Clap 2", 2, 80)],
+        39: {"waves": [(TR808_CLAP_1, 0, 127), (TR808_CLAP_2, 2, 80)],
              "filter": "band", "cutoff": 92, "resonance": 20},
-        42: {"waves": [("TR808 CHH", 0, 110), ("Noise CHH", 0, 90)],
+        42: {"waves": [(TR808_CHH, 0, 110), (NOISE_CHH, 0, 90)],
              "filter": "high", "cutoff": 95, "resonance": 40,
              "amp_times": [0, 25, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
-        44: {"waves": [("TR808 CHH", -2, 100), ("Noise CHH", 0, 80)],
+        44: {"waves": [(TR808_CHH, -2, 100), (NOISE_CHH, 0, 80)],
              "filter": "high", "cutoff": 92, "resonance": 40,
              "amp_times": [0, 18, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
-        46: {"waves": [("TR606 OHH", 0, 120), ("White Noise", 0, 40)],
+        46: {"waves": [(TR606_OHH, 0, 120), (WHITE_NOISE, 0, 40)],
              "filter": "high", "cutoff": 90, "resonance": 35,
              "amp_times": [0, 70, 0, 0], "amp_levels": [127, 0, 0], "env_mode": 0},
-        49: {"waves": [("Rock Crash", 2, 127)], "filter": "high", "cutoff": 70, "resonance": 15},
-        51: {"waves": [("Ride Cymbal", 1, 127)], "filter": "high", "cutoff": 65, "resonance": 15},
+        49: {"waves": [(ROCK_CRASH, 2, 127)], "filter": "high", "cutoff": 70, "resonance": 15},
+        51: {"waves": [(RIDE_CYMBAL, 1, 127)], "filter": "high", "cutoff": 65, "resonance": 15},
     },
 }
 
@@ -156,14 +181,6 @@ def nibbles(value):
 
 def word(tone, at):
     return sum(n << shift for n, shift in zip(tone[at:at + 4], (12, 8, 4, 0)))
-
-
-def waves():
-    named = {}
-    for line in WAVES.read_text().splitlines():
-        group, number, name = line.split("\t")[:3]
-        named[(int(group), name)] = int(number)
-    return named
 
 
 def edits(tone, key, wave):
@@ -183,7 +200,7 @@ def edits(tone, key, wave):
     return out
 
 
-def built(tone, key, recipe, named):
+def built(tone, key, recipe):
     """The changes that build key `key` from `recipe`: its waves in order
     (the rest switched off), then its own settings. Every byte of a wave's
     number is written, as the keyboard takes it only whole; a byte already
@@ -194,10 +211,10 @@ def built(tone, key, recipe, named):
         if slot >= len(recipe["waves"]):
             new[first] = 0
             continue
-        name, coarse, level = recipe["waves"][slot]
+        wave, coarse, level = recipe["waves"][slot]
         whole = {first: 1, first + GROUP_TYPE: 0, first + COARSE: 64 + coarse,
                  first + FINE: 64, first + PAN: 64, first + LEVEL: level}
-        for at, value in ((GROUP, 1), (LEFT, named[(1, name)]), (RIGHT, 0)):
+        for at, value in ((GROUP, 1), (LEFT, wave), (RIGHT, 0)):
             whole.update(zip(range(first + at, first + at + 4), nibbles(value)))
         new.update(whole)
     for setting, value in recipe.items():
@@ -242,44 +259,43 @@ def layout(value, depth=0):
 
 def main():
     dumps = json.loads(Path(sys.argv[1]).read_text())
-    named = waves()
     classics = json.loads(CLASSICS.read_text())
     assert classics["format"] == "2", "classics.json isn't format 2"
-    by_name = {preset["name"]: preset for preset in classics["presets"]}
-    for name, (address, repairs) in REPAIRS.items():
+    by_id = {preset["id"]: preset for preset in classics["presets"]}
+    for id_, (address, repairs) in REPAIRS.items():
         keys = dumps[address]["keys"]
         kit = []
         for key, wave in repairs.items():
-            recipe = BUILT.get(name, {}).get(key)
+            recipe = BUILT.get(id_, {}).get(key)
             if recipe:
-                kit += built(keys[str(key)], key, recipe, named)
+                kit += built(keys[str(key)], key, recipe)
                 continue
-            found = edits(keys[str(key)], key, named[(1, wave)])
+            found = edits(keys[str(key)], key, wave)
             if not found:
-                sys.exit(f"{name}: key {key} has no silent wave")
+                sys.exit(f"{id_}: key {key} has no silent wave")
             kit += found
-        if name == "Lo-fi Kit":
+        if id_ == "lo-fi-kit":
             for key in LOFI_KEYS:
                 tone = keys[str(key)]
                 if bytes(tone[:12]).strip(b" \0"):
                     ours = {(e["block"], e["index"]) for e in kit}
-                    kit += [e for e in built(tone, key, {"waves": None, **lofi(tone)}, named)
+                    kit += [e for e in built(tone, key, {"waves": None, **lofi(tone)})
                             if (e["block"], e["index"]) not in ours]
         kit.sort(key=lambda edit: (edit["block"], edit["index"]))  # as the app keeps them
-        preset = by_name.get(name)
+        preset = by_id.get(id_)
         if preset is None:
-            sys.exit(f"{name}: not in classics.json; add it in the app first")
+            sys.exit(f"{id_}: not in classics.json; add it in the app first")
         part = preset["setup"]["parts"][0]
         if part["sound"] != address.replace("/", "."):
-            sys.exit(f"{name}: plays {part['sound']}, not {address}")
+            sys.exit(f"{id_}: plays {part['sound']}, not {address}")
         part["kit"] = [{**edit, "block": {"key": edit["block"]}} for edit in kit]
         keyboard = preset["setup"]["keyboard"]
-        for setting, value in SETTINGS.get(name, []):
+        for setting, value in SETTINGS.get(id_, []):
             found = [kept for kept in keyboard if kept["setting"] == setting]
             if not found:
-                sys.exit(f"{name}: no {setting} kept")
+                sys.exit(f"{id_}: no {setting} kept")
             found[0]["value"] = value
-        print(f"{name}: {len(repairs)} keys, {len(kit)} bytes")
+        print(f"{id_}: {len(repairs)} keys, {len(kit)} bytes")
     CLASSICS.write_text(layout(classics) + "\n")
 
 

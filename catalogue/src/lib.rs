@@ -30,7 +30,7 @@ pub use category::Category;
 pub use patch::{Bank, Patch, PatchError};
 pub use search::Query;
 pub use tag::Tag;
-pub use wave::{Wave, Waves};
+pub use wave::{Pair, Wave, Waves};
 
 use alloc::{
     collections::{BTreeMap, BTreeSet},

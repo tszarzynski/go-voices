@@ -1,91 +1,91 @@
-1	1	Ac.Pno*p A L
+1	1	Ac.Pno*p A L	2
 1	2	Ac.Pno*p A R
 1	3	Ac.Pno*p A M
-1	4	Ac.Pno*p B L
+1	4	Ac.Pno*p B L	5
 1	5	Ac.Pno*p B R
 1	6	Ac.Pno*p B M
-1	7	Ac.Pno*p C L
+1	7	Ac.Pno*p C L	8
 1	8	Ac.Pno*p C R
 1	9	Ac.Pno*p C M
-1	10	Ac.Pno*f A L
+1	10	Ac.Pno*f A L	11
 1	11	Ac.Pno*f A R
 1	12	Ac.Pno*f A M
-1	13	Ac.Pno*f B L
+1	13	Ac.Pno*f B L	14
 1	14	Ac.Pno*f B R
 1	15	Ac.Pno*f B M
-1	16	Ac.Pno*f C L
+1	16	Ac.Pno*f C L	17
 1	17	Ac.Pno*f C R
 1	18	Ac.Pno*f C M
-1	19	Ac.Pno p A L
+1	19	Ac.Pno p A L	20
 1	20	Ac.Pno p A R
 1	21	Ac.Pno p A M
-1	22	Ac.Pno p B L
+1	22	Ac.Pno p B L	23
 1	23	Ac.Pno p B R
 1	24	Ac.Pno p B M
-1	25	Ac.Pno p C L
+1	25	Ac.Pno p C L	26
 1	26	Ac.Pno p C R
 1	27	Ac.Pno p C M
-1	28	Ac.Pno f A L
+1	28	Ac.Pno f A L	29
 1	29	Ac.Pno f A R
 1	30	Ac.Pno f A M
-1	31	Ac.Pno f B L
+1	31	Ac.Pno f B L	32
 1	32	Ac.Pno f B R
 1	33	Ac.Pno f B M
-1	34	Ac.Pno f C L
+1	34	Ac.Pno f C L	35
 1	35	Ac.Pno f C R
 1	36	Ac.Pno f C M
-1	37	XPr.P*mp A L
+1	37	XPr.P*mp A L	38
 1	38	XPr.P*mp A R
 1	39	XPr.P*mp A M
-1	40	XPr.P*mp B L
+1	40	XPr.P*mp B L	41
 1	41	XPr.P*mp B R
 1	42	XPr.P*mp B M
-1	43	XPr.P*mp C L
+1	43	XPr.P*mp C L	44
 1	44	XPr.P*mp C R
 1	45	XPr.P*mp C M
-1	46	XPr.P*ff A L
+1	46	XPr.P*ff A L	47
 1	47	XPr.P*ff A R
 1	48	XPr.P*ff A M
-1	49	XPr.P*ff B L
+1	49	XPr.P*ff B L	50
 1	50	XPr.P*ff B R
 1	51	XPr.P*ff B M
-1	52	XPr.P*ff C L
+1	52	XPr.P*ff C L	53
 1	53	XPr.P*ff C R
 1	54	XPr.P*ff C M
-1	55	XPr.P mp A L
+1	55	XPr.P mp A L	56
 1	56	XPr.P mp A R
 1	57	XPr.P mp A M
-1	58	XPr.P mp B L
+1	58	XPr.P mp B L	59
 1	59	XPr.P mp B R
 1	60	XPr.P mp B M
-1	61	XPr.P mp C L
+1	61	XPr.P mp C L	62
 1	62	XPr.P mp C R
 1	63	XPr.P mp C M
-1	64	XPr.P ff A L
+1	64	XPr.P ff A L	65
 1	65	XPr.P ff A R
 1	66	XPr.P ff A M
-1	67	XPr.P ff B L
+1	67	XPr.P ff B L	68
 1	68	XPr.P ff B R
 1	69	XPr.P ff B M
-1	70	XPr.P ff C L
+1	70	XPr.P ff C L	71
 1	71	XPr.P ff C R
 1	72	XPr.P ff C M
-1	73	HM-Pno* A L
+1	73	HM-Pno* A L	74
 1	74	HM-Pno* A R
 1	75	HM-Pno* A M
-1	76	HM-Pno* B L
+1	76	HM-Pno* B L	77
 1	77	HM-Pno* B R
 1	78	HM-Pno* B M
-1	79	HM-Pno* C L
+1	79	HM-Pno* C L	80
 1	80	HM-Pno* C R
 1	81	HM-Pno* C M
-1	82	HM-Pno A L
+1	82	HM-Pno A L	83
 1	83	HM-Pno A R
 1	84	HM-Pno A M
-1	85	HM-Pno B L
+1	85	HM-Pno B L	86
 1	86	HM-Pno B R
 1	87	HM-Pno B M
-1	88	HM-Pno C L
+1	88	HM-Pno C L	89
 1	89	HM-Pno C R
 1	90	HM-Pno C M
 1	91	HM-Pno L+
@@ -171,9 +171,9 @@
 1	171	Harpsi A
 1	172	Harpsi B
 1	173	Harpsi C
-1	174	JLOrg Slow L
+1	174	JLOrg Slow L	175
 1	175	JLOrg Slow R
-1	176	JLOrg Fast L
+1	176	JLOrg Fast L	177
 1	177	JLOrg Fast R
 1	178	GT Organ
 1	179	JD Full Draw
@@ -185,11 +185,11 @@
 1	185	Rock Organ A
 1	186	Rock Organ B
 1	187	Rock Organ C
-1	188	Rtry Org A L
+1	188	Rtry Org A L	189
 1	189	Rtry Org A R
-1	190	Rtry Org B L
+1	190	Rtry Org B L	191
 1	191	Rtry Org B R
-1	192	Rtry Org C L
+1	192	Rtry Org C L	193
 1	193	Rtry Org C R
 1	194	LoFi RtryOrg
 1	195	Vint.Org 1
@@ -416,18 +416,18 @@
 1	416	Tp Section A
 1	417	Tp Section B
 1	418	Tp Section C
-1	419	OctBrass A L
+1	419	OctBrass A L	420
 1	420	OctBrass A R
-1	421	OctBrass B L
+1	421	OctBrass B L	422
 1	422	OctBrass B R
-1	423	OctBrass C L
+1	423	OctBrass C L	424
 1	424	OctBrass C R
 1	425	XP Brass
-1	426	OrchUnis A L
+1	426	OrchUnis A L	427
 1	427	OrchUnis A R
-1	428	OrchUnis B L
+1	428	OrchUnis B L	429
 1	429	OrchUnis B R
-1	430	OrchUnis C L
+1	430	OrchUnis C L	431
 1	431	OrchUnis C R
 1	432	Violin A
 1	433	Violin B
@@ -435,41 +435,41 @@
 1	435	Cello A
 1	436	Cello B
 1	437	Cello C
-1	438	Vl Sect. A L
+1	438	Vl Sect. A L	439
 1	439	Vl Sect. A R
-1	440	Vl Sect. B L
+1	440	Vl Sect. B L	441
 1	441	Vl Sect. B R
-1	442	Vl Sect. C L
+1	442	Vl Sect. C L	443
 1	443	Vl Sect. C R
-1	444	Vc Sect. A L
+1	444	Vc Sect. A L	445
 1	445	Vc Sect. A R
-1	446	Vc Sect. B L
+1	446	Vc Sect. B L	447
 1	447	Vc Sect. B R
-1	448	Vc Sect. C L
+1	448	Vc Sect. C L	449
 1	449	Vc Sect. C R
-1	450	Full Str A L
+1	450	Full Str A L	451
 1	451	Full Str A R
-1	452	Full Str B L
+1	452	Full Str B L	453
 1	453	Full Str B R
-1	454	Full Str C L
+1	454	Full Str C L	455
 1	455	Full Str C R
-1	456	JV Strings L
+1	456	JV Strings L	457
 1	457	JV Strings R
 1	458	JV Strings A
 1	459	JV Strings C
-1	460	F.Str A L
+1	460	F.Str A L	461
 1	461	F.Str A R
-1	462	F.Str B L
+1	462	F.Str B L	463
 1	463	F.Str B R
-1	464	F.Str C L
+1	464	F.Str C L	465
 1	465	F.Str C R
 1	466	F.Str LpL
 1	467	F.Str LpR
-1	468	F.StrStacA L
+1	468	F.StrStacA L	469
 1	469	F.StrStacA R
-1	470	F.StrStacB L
+1	470	F.StrStacB L	471
 1	471	F.StrStacB R
-1	472	F.StrStacC L
+1	472	F.StrStacC L	473
 1	473	F.StrStacC R
 1	474	ChmbrStrAtkA
 1	475	ChmbrStrAtkB
@@ -731,9 +731,9 @@
 1	731	Syn Swt Atk2
 1	732	Syn Swt Atk3
 1	733	Syn Swt Atk4
-1	734	SF Kick L
+1	734	SF Kick L	735
 1	735	SF Kick R
-1	736	Reg.Kick L
+1	736	Reg.Kick L	737
 1	737	Reg.Kick R
 1	738	Jazz Kick
 1	739	Jz Dry Kick
@@ -742,13 +742,13 @@
 1	742	Analog Kick
 1	743	TR808 Kick
 1	744	SH32 Kick
-1	745	SF Snr L
+1	745	SF Snr L	746
 1	746	SF Snr R
-1	747	SF Rim L
+1	747	SF Rim L	748
 1	748	SF Rim R
-1	749	Reg.Snr L
+1	749	Reg.Snr L	750
 1	750	Reg.Snr R
-1	751	Reg.SnrGst L
+1	751	Reg.SnrGst L	752
 1	752	Reg.SnrGst R
 1	753	Sft Snr Gst
 1	754	Jz Brsh Slap
@@ -760,7 +760,7 @@
 1	760	TR909 Snr 2
 1	761	TR808 Snr 1
 1	762	TR808 Snr 2
-1	763	SF Crs Stk L
+1	763	SF Crs Stk L	764
 1	764	SF Crs Stk R
 1	765	Soft Stick
 1	766	TR808 Rim

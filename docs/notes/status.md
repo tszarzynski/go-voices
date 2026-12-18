@@ -129,13 +129,11 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   the renames (parked), each preset's source kept in a note, and a docs
   tutorial.
 - **Nothing by name** (review of 18 Dec, "never reference anything by
-  name"): the presets' marks done on `presets`. Still matched by name, to
-  fix on a branch of their own: stereo wave pairs by " L"/" R"
-  (`wave.rs`); `tools/kits/repair.py` (presets and waves); the GO:KEYS and
-  P-6 by their macOS name (asks the user first: Identity Reply instead);
-  the shell's reply port by display name (`MidiShell.swift`);
-  `import-sounds` corrections by sound name; then block tooltips and lists
-  keyed by title (Swift) and effect cards by title (`mfx.rs`).
+  name"): presets' marks done on `presets`; waves, the kit tool, the sound
+  import's guards, the reply port, tooltips and lists on `by-id`. Left: the
+  GO:KEYS and P-6 known by their macOS name (proposal for the user:
+  Identity Reply). Effect cards stay grouped by title: a card is its
+  heading, two the same would read as one.
 
 ## The Looper (behind its switch)
 

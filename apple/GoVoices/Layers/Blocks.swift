@@ -22,7 +22,7 @@ struct LayerFrame: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FlowGrid.rows) {
             HStack(spacing: 0) {
-                ForEach(Array(layers.path.enumerated()), id: \.element.name) { index, block in
+                ForEach(Array(layers.path.enumerated()), id: \.element.section) { index, block in
                     if index > 0 { Wire() }
                     BlockButton(block: block, send: send)
                 }
@@ -33,7 +33,7 @@ struct LayerFrame: View {
             // wide, the columns past the movers left empty.
             HStack(spacing: 0) {
                 HStack(spacing: FlowGrid.gap) {
-                    ForEach(layers.movers, id: \.name) { block in
+                    ForEach(layers.movers, id: \.section) { block in
                         BlockButton(block: block, send: send)
                     }
                     ForEach(layers.movers.count ..< max(layers.path.count, layers.movers.count), id: \.self) { _ in
@@ -318,7 +318,7 @@ struct BlockButton: View {
             Button(Wording.Item.reset) { send(.resetSection(block.section)) }
                 .disabled(!block.edited)
         }
-        .help(tip("\(block.name): \(Texts.shared.blocks[block.name] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
+        .help(tip("\(block.name): \(Texts.shared.blocks[block.section] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
         .accessibilityLabel(block.name)
         .accessibilityValue(
             [block.summary, block.detail, block.link, block.edited ? Wording.changed : ""]
