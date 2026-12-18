@@ -31,6 +31,11 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **The app's presets are named for what they sound like.** Femme Rhodes
+  is now Phaser Rhodes and Gypsy House Organ is 90s House Organ; the kits
+  are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit. Presets the
+  app added to your library get the new names too, unless you've renamed
+  one yourself.
 - **Help opens the guide on the web.** Help › Go:Voices Help (⌘?) opens
   the docs site in your browser instead of a Help window, and the guide
   now covers everything the window said.

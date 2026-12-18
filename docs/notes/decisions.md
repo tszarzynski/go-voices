@@ -186,14 +186,12 @@ D-20 to D-29: in `decisions-archive.md`.
   2026, "keep it simple and stick to name"): one of the person's own saved
   under an app preset's name before 1.2.0 added that one is taken for the
   app's, a risk accepted. No link to the app's preset a copy came from.
-- **D-68** · **The library's first cleanup** (14 Dec 2026, "yes remove
-  what we agreed to remove"): Rip Groove C kept, to be worked on; Rip
-  Groove A, B and Bass and Flanged MS Lead out of new libraries (people
-  who have them keep them). Of the drafts, Big Fun Brutal Chord and Good
-  Life Stab A and A2 kept, and Good Life Own added (the person's own
-  preset); Big Fun Stab A, B, C, Saw Stab and Agoria, Good Life, Stab A1,
-  A3 and B removed. 15 Dec: All I Need Guitar, Strings, Wurly, Split,
-  Dreamy Rhodes, Good Life Bass, Stab A2 out; Stab A, Own one, Good Life Stab.
+- **D-75** · **The app's presets named for their sound** (18 Dec 2026,
+  "looks good", "option 1. go"): no record or artist in a name; the source
+  kept in each preset's `about` (never shown). Backing tracks name key and
+  tempo. Its presets in a library take the new name, by id, unless renamed
+  by the person (still by an earlier name, `was`).
+- **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
   accidentally"): each preset the app comes with is a draft unless it's

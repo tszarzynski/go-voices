@@ -162,6 +162,28 @@ fn tagged<T: Serialize>(kept: &T) -> String {
     .unwrap_or_default()
 }
 
+/// The names the app's own presets went by before, from
+/// `data/classics.json`: each one's id and its earlier names.
+#[must_use]
+pub fn earlier_names(json: &str) -> alloc::vec::Vec<(String, alloc::vec::Vec<String>)> {
+    let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
+        return alloc::vec::Vec::new();
+    };
+    if fields.remove("format") != Some(Value::String(FORMAT.into())) {
+        return alloc::vec::Vec::new();
+    }
+    serde_json::from_value::<v2::Classics>(Value::Object(fields))
+        .map(|classics| {
+            classics
+                .presets
+                .into_iter()
+                .filter(|classic| !classic.was.is_empty())
+                .map(|classic| (classic.id, classic.was))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// The app's own presets, from `data/classics.json` (format 2): each one's
 /// id and preset; drafts (none published) only with `drafts`.
 #[must_use]

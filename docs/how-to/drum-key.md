@@ -12,4 +12,4 @@ Say you like a kit but want a punchier kick.
 Save the arrangement as a preset (⌘S) to keep the changed kit.
 
 !!! note
-    Some JUNO-DS kits use waves the GO:KEYS doesn't have, so a few of their keys are silent. The editor marks those waves as missing. The presets **808 Kit Whole**, **909 Kit Rebuilt**, **EDM Kit 1 Whole** and **Drum&Bs Kit Whole** have them filled in already.
+    Some JUNO-DS kits use waves the GO:KEYS doesn't have, so a few of their keys are silent. The editor marks those waves as missing. The presets **808 Kit, Full**, **909 Kit Rebuilt**, **EDM Kit, Full** and **Drum and Bass Kit** have them filled in already.

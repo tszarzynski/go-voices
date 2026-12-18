@@ -106,3 +106,14 @@ force unless marked otherwise. Numbers as there.
   waits for the next one (Ableton always starts at the next).
 - **D-34** · Picking each part's sound from the Looper's own screen is for the mobile
   app only, after UX research; the Mac Looper doesn't get it.
+
+## The library's first cleanup (14 to 15 December 2026)
+
+- **D-68** · **The library's first cleanup** (14 Dec 2026, "yes remove
+  what we agreed to remove"): Rip Groove C kept, to be worked on; Rip
+  Groove A, B and Bass and Flanged MS Lead out of new libraries (people
+  who have them keep them). Of the drafts, Big Fun Brutal Chord and Good
+  Life Stab A and A2 kept, and Good Life Own added (the person's own
+  preset); Big Fun Stab A, B, C, Saw Stab and Agoria, Good Life, Stab A1,
+  A3 and B removed. 15 Dec: All I Need Guitar, Strings, Wurly, Split,
+  Dreamy Rhodes, Good Life Bass, Stab A2 out; Stab A, Own one, Good Life Stab.

@@ -3,7 +3,11 @@
  "presets": [
   {
    "id": "gypsy-house-organ",
-   "name": "Gypsy House Organ",
+   "name": "90s House Organ",
+   "was": [
+    "Gypsy House Organ"
+   ],
+   "about": "Recreates the organ line of Crystal Waters' \"Gypsy Woman (She's Homeless)\" (1991), played by the Basement Boys on a Korg M1 organ (most likely its \"Organ 2\" preset, though no source names it) with M1 piano on top and the M1's own hall reverb. Made from Pop Organ 1, heard as the closest organ, with 88StageGrand layered quieter, both short, through Chorus and a Hall 1 reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -168,7 +172,11 @@
   },
   {
    "id": "hide-lead",
-   "name": "Hide Lead",
+   "name": "Wonky Mono Lead",
+   "was": [
+    "Hide Lead"
+   ],
+   "about": "After Dorian Concept's \"Hide\", whose demo was \"Fooling around on Yamaha CS01\", a small mono synth with one saw or pulse oscillator and one low-pass filter. Made from SH-2 Lead, mono and legato with glide, a little vibrato, a warmer cutoff and a bend range of an octave.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -282,7 +290,11 @@
   },
   {
    "id": "rip-groove-c",
-   "name": "Rip Groove C",
+   "name": "UK Garage Organ",
+   "was": [
+    "Rip Groove C"
+   ],
+   "about": "After the bass of Double 99's \"RipGroove\" (1997), a jungle-style Reese bass that sounds played backwards as a low-pass filter opens on each note. Made from Doze Bass 1, the closest of the bases heard, mono and dry with a slower attack, a little brighter, widened with the Juno chorus and a slow vibrato (the third of three versions, \"wide\").",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -396,7 +408,11 @@
   },
   {
    "id": "femme-rhodes",
-   "name": "Femme Rhodes",
+   "name": "Phaser Rhodes",
+   "was": [
+    "Femme Rhodes"
+   ],
+   "about": "After the Fender Rhodes on Air's \"La Femme d'Argent\" (Moon Safari), Godin's favourite instrument; a remake by Ali Jamieson gives it phasing, chorus and tremolo. Made from Vintage EP, a little darker, through Tremolo then Phaser, the Juno chorus and a stage reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -527,7 +543,11 @@
   },
   {
    "id": "femme-bass",
-   "name": "Femme Bass",
+   "name": "Amp Bass",
+   "was": [
+    "Femme Bass"
+   ],
+   "about": "After the bass of Air's \"La Femme d'Argent\" (Moon Safari), reported as a 1960s Höfner violin bass through a Peavey Classic 50 amp (Gearnews; MusicRadar puts the Höfner on \"Sexy Boy\" instead). Made from Snug Bass, mono, short and dry, through the Guitar amp effect.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -658,7 +678,11 @@
   },
   {
    "id": "femme-strings",
-   "name": "Femme Strings",
+   "name": "Downtempo Strings",
+   "was": [
+    "Femme Strings"
+   ],
+   "about": "After the string machine on Air's \"La Femme d'Argent\" (Moon Safari), as a remake by Ali Jamieson plays it: low-passed, slow attack and release. Made from String Ens, much darker, with a slow attack and release, the Juno chorus and plenty of reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -772,7 +796,11 @@
   },
   {
    "id": "femme-organ",
-   "name": "Femme Organ",
+   "name": "Driven Organ",
+   "was": [
+    "Femme Organ"
+   ],
+   "about": "After the organ in a live video of Air's \"La Femme d'Argent\", played through a distortion pedal (Vintage Synth forum). Made from Smoky Organ through Overdrive, with some reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -892,7 +920,11 @@
   },
   {
    "id": "femme-ms-20-lead",
-   "name": "Femme MS-20 Lead",
+   "name": "Flanged MS-20 Lead",
+   "was": [
+    "Femme MS-20 Lead"
+   ],
+   "about": "After the Korg MS-20 played through a flanger in a live video of Air's \"La Femme d'Argent\" (Vintage Synth forum); Godin says the flanging on their records was done by hand. Made from Mini Growl, mono with glide and some resonance, through Flanger.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1017,7 +1049,11 @@
   },
   {
    "id": "femme-split",
-   "name": "Femme Split",
+   "name": "Bass and Rhodes Split",
+   "was": [
+    "Femme Split"
+   ],
+   "about": "Air's \"La Femme d'Argent\" (Moon Safari) for two hands: the bass riff below C3 and the Rhodes above. Snug Bass, mono, short and dry, on the left; Vintage EP through Tremolo then Phaser with the Juno chorus on the right.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1189,7 +1225,11 @@
   },
   {
    "id": "all-i-need-moog",
-   "name": "All I Need Moog",
+   "name": "Soft Moog Lead",
+   "was": [
+    "All I Need Moog"
+   ],
+   "about": "After the Minimoog on Air's \"All I Need\" (with Beth Hirsch, Moon Safari), credited to Godin in the liner notes. Made from Mini Like!, mono with glide, a little vibrato and a darker cutoff.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1303,7 +1343,11 @@
   },
   {
    "id": "all-i-need-layer",
-   "name": "All I Need Layer",
+   "name": "Wurly and Strings",
+   "was": [
+    "All I Need Layer"
+   ],
+   "about": "After the Wurlitzer and Solina String Ensemble on Air's \"All I Need\" (with Beth Hirsch, Moon Safari), from the liner notes' credits. Made from Pure Wurly 1 through Tremolo, with String Ens layered quieter and slow in the Juno chorus, in a hall.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1465,6 +1509,7 @@
   {
    "id": "house-organ-bass",
    "name": "House Organ Bass",
+   "about": "After the organ bass of Robin S, \"Show Me Love\" (1993 remix), the Korg M1's \"Organ 2\" preset. Made from Perc Organ 1, short decay and little release, a little brighter, through Overdrive and nearly dry.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1585,6 +1630,7 @@
   {
    "id": "house-piano",
    "name": "House Piano",
+   "about": "The Korg M1 piano heard on countless 90s piano house tracks; no single record. Made from 88StageGrand, brighter, with a short release, chorus and a short room.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1699,6 +1745,7 @@
   {
    "id": "fm-deep-bass",
    "name": "FM Deep Bass",
+   "about": "After the Yamaha TX81Z \"Lately Bass\" preset heard across 90s deep house and garage. Made from Beef FM Bass, mono, a short decay, low-passed a touch and dry.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1813,6 +1860,7 @@
   {
    "id": "deep-house-chord",
    "name": "Deep House Chord",
+   "about": "The chord stab of late 80s and 90s deep house, made on Juno and Korg synths with chord memory; no single record. Made from Housechord, which plays a chord from one key, short, through a tempo-synced Delay and a reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -1938,6 +1986,7 @@
   {
    "id": "acid-line",
    "name": "Acid Line",
+   "about": "The Roland TB-303 acid line, as on Phuture's \"Acid Tracks\" (1987). Made from SC-303, mono and legato with glide, high resonance and a darker cutoff to sweep by hand, through Overdrive and dry.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2058,6 +2107,7 @@
   {
    "id": "reese-bass",
    "name": "Reese Bass",
+   "about": "After Kevin Saunderson's bass as Reese, \"Just Want Another Chance\" (1988): two detuned saws. Made from Detune Bass, mono, darker, short release and dry.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2172,6 +2222,7 @@
   {
    "id": "detroit-strings",
    "name": "Detroit Strings",
+   "about": "The string pads and stabs of Detroit techno, from string machines and Juno pads; no single record. Made from JUNO-106 Str with a slower attack and release, the Juno chorus and a long reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2286,6 +2337,7 @@
   {
    "id": "hoover",
    "name": "Hoover",
+   "about": "The hoover of Joey Beltram's \"Mentasm\" (1991) and The Prodigy's \"Charly\", the Roland Alpha Juno's \"What the\" patch. Made from Hoover Again, with glide, a bend range of an octave for the dive down, and more chorus.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2400,6 +2452,7 @@
   {
    "id": "rave-stab",
    "name": "Rave Stab",
+   "about": "The piano and organ stabs of early 90s rave, from samplers and the Korg M1; no single record. Made from Ravers Awake, short decay and release, in a lot of reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2514,6 +2567,7 @@
   {
    "id": "supersaw-lead",
    "name": "Supersaw Lead",
+   "about": "The Roland JP-8000 supersaw of late 90s trance anthems; no single record. Made from Super Saw through a tempo-synced Delay and a big reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2639,6 +2693,7 @@
   {
    "id": "gated-trance-pad",
    "name": "Gated Trance Pad",
+   "about": "The gated pad of trance breakdowns, a synth pad through a gate in time; no single record. Made from Auto Trance1, whose own pattern gates it, with some reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2753,6 +2808,7 @@
   {
    "id": "filter-house-chords",
    "name": "Filter House Chords",
+   "about": "The filtered disco chords of late 90s French touch (Daft Punk, Stardust, Paris), sampled disco through a filter. Made from Sweet House, darker with a little resonance so the cutoff can be swept by hand, through Phaser.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2878,6 +2934,7 @@
   {
    "id": "funk-acid-lead",
    "name": "Funk Acid Lead",
+   "about": "After the lead of Daft Punk's \"Da Funk\", reported to be a TB-303. Made from Acid Lead, mono with a short glide and some resonance, through Overdrive.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -2998,6 +3055,7 @@
   {
    "id": "solina-strings",
    "name": "Solina Strings",
+   "about": "The Eminent Solina String Ensemble as heard on Air's Moon Safari. Made from String Ens, a slower attack and release, through Phaser, with the Juno chorus and reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3123,6 +3181,7 @@
   {
    "id": "moog-bass",
    "name": "Moog Bass",
+   "about": "The Minimoog bass as heard on Air's Moon Safari. Made from Big Mini 2, mono, a rounder darker filter, short release and dry.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3237,6 +3296,7 @@
   {
    "id": "robot-voice",
    "name": "Robot Voice",
+   "about": "An approximation of the vocoder on Air's \"Kelly Watch the Stars\" and \"Sexy Boy\" (reported a Korg VC-10, Roland VP-330 and Korg DVP-1); the GO:KEYS has no vocoder or mic input. Made from Analog Voice with chorus and reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3351,6 +3411,7 @@
   {
    "id": "growl-lead",
    "name": "Growl Lead",
+   "about": "After Dorian Concept's microKORG lead on \"Draft Culture\" (Joined Ends, 2014), played mono and legato. Made from Mini Growl, mono and legato with a fast glide, a bend range of an octave, through Overdrive.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3471,6 +3532,7 @@
   {
    "id": "wobbly-keys",
    "name": "Wobbly Keys",
+   "about": "After Dorian Concept's live microKORG playing, chords bent and wobbled with the wheels. Made from JUNO Poly with a bend range of an octave, vibrato and a short reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3585,6 +3647,7 @@
   {
    "id": "cs-80-brass",
    "name": "CS-80 Brass",
+   "about": "After the Yamaha CS-80 brass of Vangelis's \"Blade Runner\". Made from 80s Brass 1, a slower attack and release, with vibrato that comes in late.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3699,6 +3762,7 @@
   {
    "id": "model-lead",
    "name": "Model Lead",
+   "about": "After the saw lead of Kraftwerk's \"The Model\", an analogue mono synth with an LFO on its filter. Made from Saw Lead 1, mono, with a little reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3813,6 +3877,7 @@
   {
    "id": "warbly-tape-pad",
    "name": "Warbly Tape Pad",
+   "about": "After the pads of Boards of Canada, detuned analogue synths on worn tape. Made from Soft OB Pad, darker, with a slow deep vibrato for the warble, chorus and reverb.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -3927,6 +3992,7 @@
   {
    "id": "wobble-bass",
    "name": "Wobble Bass",
+   "about": "The dubstep wobble bass, an LFO on the filter in time with the tempo; no single record. Made from Saw&MG Bass1, mono with some resonance, through the Super filter.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -4052,6 +4118,7 @@
   {
    "id": "garage-organ-bass",
    "name": "Garage Organ Bass",
+   "about": "The organ and FM bass of UK garage and 2-step; no single record. Made from Garage Bass1, a shorter decay, through Overdrive.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -4171,7 +4238,11 @@
   },
   {
    "id": "808-kit-whole",
-   "name": "808 Kit Whole",
+   "name": "808 Kit, Full",
+   "was": [
+    "808 Kit Whole"
+   ],
+   "about": "The JUNO-DS 808 Kit, which plays some waves the GO:KEYS lacks, made whole: each silent key given the nearest wave the GO:KEYS has (tools/kits/repair.py).",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -4378,6 +4449,7 @@
   {
    "id": "909-kit-rebuilt",
    "name": "909 Kit Rebuilt",
+   "about": "The JUNO-DS 909 Kit, of which the GO:KEYS has only the TR909 kicks and snares, rebuilt the way the TR-909 made its sounds (Sound On Sound and emulations). Toms of two oscillators a fifth apart with a falling pitch, the clap a noise burst through a band-pass with a tail, the rim three short pitched layers, and the hats and cymbals, samples on the 909, approximated with high-passed metallic noise.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -4862,6 +4934,7 @@
   {
    "id": "808-kit-long",
    "name": "808 Kit Long",
+   "about": "The 808 Kit made whole, with a long 808 bass from C4 to C6: a sine two octaves down for the note, the 808 kick on top for the hit, a small pitch drop, held while the key is, one note at a time.",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -5958,6 +6031,7 @@
   {
    "id": "lo-fi-kit",
    "name": "Lo-fi Kit",
+   "about": "The 808 Kit made whole (C1 to B3) and made lo-fi: every drum darker, its decay at 70 percent, a little random pitch, through Lo-fi compress (Lo-fi noise's crackle got tiring).",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -6287,7 +6361,11 @@
   },
   {
    "id": "edm-kit-1-whole",
-   "name": "EDM Kit 1 Whole",
+   "name": "EDM Kit, Full",
+   "was": [
+    "EDM Kit 1 Whole"
+   ],
+   "about": "The JUNO-DS EDM Kit 1, which plays some waves the GO:KEYS lacks, made whole: each silent key given the nearest wave the GO:KEYS has (tools/kits/repair.py).",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -6454,7 +6532,11 @@
   },
   {
    "id": "drum-and-bs-kit-whole",
-   "name": "Drum&Bs Kit Whole",
+   "name": "Drum and Bass Kit",
+   "was": [
+    "Drum&Bs Kit Whole"
+   ],
+   "about": "The JUNO-DS Drum&Bs Kit, which plays some waves the GO:KEYS lacks, made whole: each silent key given the nearest wave the GO:KEYS has (tools/kits/repair.py).",
    "published": "1.0.1",
    "kind": "sound",
    "setup": {
@@ -6595,7 +6677,11 @@
   },
   {
    "id": "big-fun-brutal-chord",
-   "name": "Big Fun Brutal Chord",
+   "name": "Detroit Chord Stab",
+   "was": [
+    "Big Fun Brutal Chord"
+   ],
+   "about": "After the chord stab of Inner City's \"Big Fun\" (Kevin Saunderson, 1988), which Saunderson confirmed in 2020 he sampled from Nitro Deluxe's \"Let's Get Brutal\" (1986); the synth behind that stab is unknown. Made from Saw Lead 4 in four parts, root, minor third, fifth and an octave down, so one key plays the minor chord as the sample did, each short through a sixteenth-note echo, at 122 bpm.",
    "kind": "sound",
    "setup": {
     "parts": [
@@ -6842,7 +6928,11 @@
   },
   {
    "id": "moon-safari-split",
-   "name": "Moon Safari Split",
+   "name": "French Downtempo Split",
+   "was": [
+    "Moon Safari Split"
+   ],
+   "about": "Air's Moon Safari instruments across three zones, built from the app's Air presets. Moog Bass gliding below C3; Femme Rhodes through its phaser with Solina strings swelling under it from C3 to B4; Femme MS-20 Lead, flanged and an octave down, from C5; at 84 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -7100,7 +7190,11 @@
   },
   {
    "id": "good-life-stab",
-   "name": "Good Life Stab",
+   "name": "Detuned Piano Stab",
+   "was": [
+    "Good Life Stab"
+   ],
+   "about": "After the stab of Inner City's \"Good Life\": Saunderson said it \"started out from a sampled chord\" that he resampled and layered with strings on an Akai S900; the user described it as \"more based on detuned piano and some pluck plus bass\". Made from one key: Honky-tonk as a minor chord (root, third, fifth) through a tempo delay, Housechord on the root quiet in the Juno chorus, SH-101 Bs 1 an octave down, with Spectrum on the keyboard effect, at 121 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -7399,6 +7493,7 @@
   {
    "id": "bossa-split",
    "name": "Bossa Split",
+   "about": "Bossa nova in three zones; no single record. Ac Bass 2 below C3, Nylon Gtr from C3 to B4 with a little chorus, and a flute from C5 for the tune, at 130 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -7604,6 +7699,7 @@
   {
    "id": "lo-fi-keys",
    "name": "Lo-fi Keys",
+   "about": "Lo-fi hip hop on a worn tape; no single record. Wurly Trem 1 with a quiet, slightly flat copy an octave up and Soft Pad wavering under it, all through Lo-fi compress into a tape echo that wows and flutters.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -7821,6 +7917,7 @@
   {
    "id": "beat-and-bass",
    "name": "Beat and Bass",
+   "about": "Hip hop finger drumming; no single record. The Lo-fi Kit below C4 with a kick on C2, and Big Mini 2 two octaves down and mono from C4, at 90 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -8191,6 +8288,7 @@
   {
    "id": "80s-ballad-ep",
    "name": "80s Ballad EP",
+   "about": "The bell piano of 80s pop ballads; no single record. FM EP 1 with its fourth layer's wave changed to D-50 Bell A, through Chorus then Delay, a quiet Strings Pad swelling under it, in a hall.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -8358,6 +8456,7 @@
   {
    "id": "choir-and-strings",
    "name": "Choir and Strings",
+   "about": "A film score texture; no single record. Choir Aahs 1 turning slowly through Infinite phaser over Full Strings, both slow, with a quiet Celesta an octave up for sparkle, in a long hall.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -8561,6 +8660,7 @@
   {
    "id": "kalimba-drops",
    "name": "Kalimba Drops",
+   "about": "World and ambient; no single record. The GM2 Kalimba on the left, Koto an octave up on the right and a quiet Music Box in the middle, all through a Shuffle delay bouncing between the sides.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -8769,6 +8869,7 @@
   {
    "id": "talking-lead",
    "name": "Talking Lead",
+   "about": "After Zapp's talk box (funk, French house). Syn Brass 1 with its octave below, mono and gliding with bends of a fifth, through the Humanizer driven, its vowel moving once from each note, then an eighth-note echo.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -8947,6 +9048,7 @@
   {
    "id": "wobble-bass-red-pad",
    "name": "Wobble Bass, Red Pad",
+   "about": "Wobble Bass (Saw&MG Bass1 through the Super filter) with the red pad speeding up the filter's wobble, a draft copy to hear before the preset itself changes.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9071,6 +9173,7 @@
   {
    "id": "supersaw-lead-red-pad",
    "name": "Supersaw Lead, Red Pad",
+   "about": "Supersaw Lead (Super Saw through a tempo Delay) with the red pad closing a Super filter after the delay, a build-up's sweep, a draft copy to hear before the preset itself changes.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9206,6 +9309,7 @@
   {
    "id": "organ-trio",
    "name": "Organ Trio",
+   "about": "A jazz and gospel organ trio's left and right hands, a Hammond into a Leslie; no single record. Bs Pedal below C3 for the pedals' bass; FullDraw Org above with Perc Organ 1 under it for the key click, through Overdrive into VK rotary, the red pad held for the fast rotor.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9424,6 +9528,7 @@
   {
    "id": "clav-and-slap",
    "name": "Clav and Slap",
+   "about": "Funk, after the clavinet through an envelope filter on Stevie Wonder's \"Superstition\". Slap Bass below C3; Clavi 1 above, loud, through an Auto wah that follows how hard each note is struck, then a little Overdrive, at 105 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9595,6 +9700,7 @@
   {
    "id": "gated-saw-pad",
    "name": "Gated Saw Pad",
+   "about": "The trance gate; no single record. Organic Pad with Super Saw an octave up, cut by the Slicer in a pattern of the app's own in time, then a dotted-eighth delay so the gaps fill with repeats, at 128 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9783,6 +9889,7 @@
   {
    "id": "dub-split",
    "name": "Dub Split",
+   "about": "Reggae and dub, a sound system's bass and a melodica; no single record. MG+SubOsc Bs with Sub Sonic under it below C3; the GM2 Harmonica above through a Tape echo always heard, the red pad held running its repeats away as a dub mix's throw, at 75 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -9991,7 +10098,11 @@
   },
   {
    "id": "flash-light-split",
-   "name": "Flash Light Split",
+   "name": "P-Funk Bass Split",
+   "was": [
+    "Flash Light Split"
+   ],
+   "about": "P-funk, after Bernie Worrell's stacked Minimoogs on Parliament's \"Flash Light\". Big Mini 1 and Big Mini 2 an octave under it below C3, mono and sliding; Solina strings (String Ens) above through Phaser.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -10197,7 +10308,11 @@
   },
   {
    "id": "g-funk-split",
-   "name": "G-Funk Split",
+   "name": "G-Funk Whine Split",
+   "was": [
+    "G-Funk Split"
+   ],
+   "about": "G-funk, after the high whine of Dr. Dre's \"Nuthin' but a 'G' Thang\". Sine Lead 1 an octave up from C4, mono with a short glide, vibrato coming in late and a little echo; Big Mini 3 below for a round bass.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -10362,7 +10477,11 @@
   },
   {
    "id": "chameleon-bass",
-   "name": "Chameleon Bass",
+   "name": "Jazz-Funk Quack Bass",
+   "was": [
+    "Chameleon Bass"
+   ],
+   "about": "Jazz-funk, after the ARP Odyssey bass of Herbie Hancock's \"Chameleon\". Alpha ResoBs's resonant quack with Big Mini 1 under it for weight, mono and sliding, through Overdrive.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -10523,6 +10642,7 @@
   {
    "id": "ob-brass",
    "name": "OB Brass",
+   "about": "80s Oberheim brass, after Van Halen's \"Jump\" and Prince's \"1999\". Ox Brass and JP8000 Brass a little apart, the second blooming later, both with a slow vibrato through Chorus.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -10686,7 +10806,11 @@
   },
   {
    "id": "axel-f-split",
-   "name": "Axel F Split",
+   "name": "80s Synth Split",
+   "was": [
+    "Axel F Split"
+   ],
+   "about": "Synthwave, after Harold Faltermeyer's \"Axel F\". JupiterLead1 above C3, mono and snappy with an eighth-note echo; Big Mini 1 below for the bass.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -10851,7 +10975,11 @@
   },
   {
    "id": "nightcall-split",
-   "name": "Nightcall Split",
+   "name": "Synthwave Pluck Split",
+   "was": [
+    "Nightcall Split"
+   ],
+   "about": "Synthwave, after Kavinsky's \"Nightcall\". Unison Bass below C3, dark, resonant and mono; above, three JP Saw Leads a little apart, short as plucks, wide in the Juno chorus.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -11087,7 +11215,11 @@
   },
   {
    "id": "da-funk-lead",
-   "name": "Da Funk Lead",
+   "name": "French House Lead",
+   "was": [
+    "Da Funk Lead"
+   ],
+   "about": "French house, after Daft Punk's \"Da Funk\". Saw Lead 2, mono with its octave below, through an Auto wah band-pass that opens with how hard it is played, then Overdrive.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -11259,6 +11391,7 @@
   {
    "id": "dub-techno-chord",
    "name": "Dub Techno Chord",
+   "about": "Dub techno, after Basic Channel. A minor chord from one key on three JUNO Poly parts, short, through a slowly swept band-pass (Super filter) into a Tape echo repeating long; the red pad held adds repeats.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -11478,7 +11611,11 @@
   },
   {
    "id": "the-bells",
-   "name": "The Bells",
+   "name": "Detroit Techno Bells",
+   "was": [
+    "The Bells"
+   ],
+   "about": "Techno, after Jeff Mills's \"The Bells\". JUNO Bell ringing long with FM Syn Bell an octave up, short and a little sharp, lightly driven, at 135 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -11638,7 +11775,11 @@
   },
   {
    "id": "oxygene-strings",
-   "name": "Oxygène Strings",
+   "name": "Space Synth Strings",
+   "was": [
+    "Oxygène Strings"
+   ],
+   "about": "Ambient, after Jean-Michel Jarre's \"Oxygène\". Stringz 101 and JUNO-106 Str a little apart below C5 through a slow deep Phaser into a Tape echo with the Juno chorus wide; Sine Lead 2 gliding from C5 for the tune.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -11859,6 +12000,7 @@
   {
    "id": "ascent-pad",
    "name": "Ascent Pad",
+   "about": "Ambient, after Brian Eno's \"An Ending (Ascent)\". Soft Pad swelling slowly, a dry copy two octaves down and OB Aaahs an octave up all in reverb, in a long hall.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -12054,6 +12196,7 @@
   {
    "id": "theremin-lead",
    "name": "Theremin Lead",
+   "about": "Trip-hop, after Portishead's \"Mysterons\", where an SH-101 was made to sound like a theremin. Sine Lead 1, mono, with a long glide and a slow vibrato into a dark Tape echo.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -12180,7 +12323,11 @@
   },
   {
    "id": "teardrop-split",
-   "name": "Teardrop Split",
+   "name": "Trip-Hop Harpsichord Split",
+   "was": [
+    "Teardrop Split"
+   ],
+   "about": "Trip-hop, after Massive Attack's \"Teardrop\" (77 bpm, in A), as Neil Davidge described it to Sound On Sound: a Kurzweil harpsichord and an upright piano with its low notes in octaves through a Leslie. Below C3 Piano 1, Honky-tonk a little flat and Piano 1 an octave down through a slow Rotary; from C3 Harpsichord and CoupleHarpsi a little sharp and panned apart with Piano 1 far back; all through Lo-fi noise for worn vinyl, in a short dark room.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -12548,6 +12695,7 @@
   {
    "id": "warped-tape-synth",
    "name": "Warped Tape Synth",
+   "about": "Downtempo, after Boards of Canada. 80s Saws 1 and Pure Square a little apart, swelling slowly and dark with the pitch wavering as worn tape does, through Lo-fi noise into a Tape echo that wows.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -12732,6 +12880,7 @@
   {
    "id": "dubstep-wobble",
    "name": "Dubstep Wobble",
+   "about": "The classic dubstep wobble, researched in Sound On Sound, MusicRadar and Attack: a saw through a low-pass filter swept by an LFO in time, the sub apart and dry, little or no drive. Made inside the sound by layer edits: Saw&MG Bass2's saw layers each answer a range of velocity with a synced triangle LFO on filter and level, so the softest notes wobble in quarters and the hardest in thirty-seconds; Sub Sonic dry under it, no drive, at 140 bpm.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -12978,6 +13127,7 @@
   {
    "id": "dub-techno-groove",
    "name": "Dub Techno Groove, 120 bpm",
+   "about": "A one-key groove in dub techno style, 120 bpm, built by layer edits as Roland's own Beats and Grooves sounds are. Auto Trance2's kick on every beat with its hats moved to the offbeats; JUNO Poly's saws as a minor chord stabbing a syncopated rhythm through a slowly swept band-pass (Super filter) into a long Tape echo; Sub Sonic held under it.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13294,6 +13444,7 @@
   {
    "id": "funk-groove",
    "name": "Funk Groove, 100 bpm",
+   "about": "A one-key funk groove, 100 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Groove 007's syncopated kick and snare, dry; a Slap Bass line with rests; a Clavi 1 sixteenth riff through an Auto wah; Perc Organ 1 held under it.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13651,6 +13802,7 @@
   {
    "id": "house-groove",
    "name": "House Groove, 124 bpm",
+   "about": "A one-key house groove, 124 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Auto Trance2's kick on every beat and its hats; Housechord's minor stab on a syncopated rhythm into a dotted-eighth Delay; Soft SynBass bouncing on the offbeats; Pop Organ 1 held quietly under it.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14031,6 +14183,7 @@
   {
    "id": "synthwave-arp",
    "name": "Synthwave Arp, 100 bpm",
+   "about": "A one-key synthwave groove, 100 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Sweet 80s's kick and snare; JUNO-106 Bs pumping eighths; 80s Saws 1 running a minor arpeggio in sixteenths through Chorus then delay; Soft OB Pad held under it.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14380,7 +14533,11 @@
   },
   {
    "id": "drum-and-bass-groove",
-   "name": "Drum & Bass Groove, 172 bpm",
+   "name": "Drum and Bass Groove, 172 bpm",
+   "was": [
+    "Drum & Bass Groove, 172 bpm"
+   ],
+   "about": "A one-key jungle groove, 172 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Compusonic 1's kick, snare and hats played as a break in the Amen's shape, with a snare roll and ghosts; a Reese bass held under it, Saw&MG Bass1's detuned saws over Sub Sonic.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14624,6 +14781,7 @@
   {
    "id": "trip-hop-groove",
    "name": "Trip-Hop Groove, 76 bpm",
+   "about": "A one-key trip-hop groove, 76 bpm, after Massive Attack and Portishead, built by layer edits as Roland's Beats and Grooves sounds are. A slow heavy break from Groove 007's kick and snare with Compusonic 1's hats; a sparse minor Harpsichord riff, Sub Sonic a slow line, a dark theremin-like SH-2 Lead gliding far back and DarknessSide held under it all, through Lo-fi noise in a long hall.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15087,6 +15245,7 @@
   {
    "id": "phaser-chop-groove",
    "name": "Phaser Chop Groove, 118 bpm",
+   "about": "A one-key four-on-the-floor groove, 118 bpm, first meant as disco and renamed when it \"sounds nice but not like disco\"; built by layer edits as Roland's Beats and Grooves sounds are. ElectroDisco's drums with an open hat on every offbeat; Square Bass jumping the octave in eighths; JUNO Poly's minor seventh chopped on the offbeats through Phaser.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15421,7 +15580,11 @@
   },
   {
    "id": "hide-groove",
-   "name": "Hide Groove, 92 bpm",
+   "name": "Wonky Synth Groove, 92 bpm",
+   "was": [
+    "Hide Groove, 92 bpm"
+   ],
+   "about": "A one-key groove, 92 bpm, after Dorian Concept's \"Hide\" (its demo \"Fooling around on Yamaha CS01\"), built by layer edits as Roland's Beats and Grooves sounds are. SH-2 Lead, the Hide Lead's stand-in for the CS-01, playing fast Dorian runs of sixteen notes in three beats that turn over against the bar; Pure Wurly 1 stabbing a minor ninth's third and seventh; ElectroDisco's kick broken off the grid; Sub Sonic held under it.",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15774,6 +15937,7 @@
   {
    "id": "backing-modal-jazz",
    "name": "Modal Jazz in D, 132 bpm",
+   "about": "Modal jazz backing track in D Dorian, 132 bpm: eight bars of Dm7 and eight of E flat m7, the form of \"So What\" and \"Impressions\" (a form, no one's tune). Jazz Kit with a swung ride, a walking Ulti Ac Bass and a Rhodes comping now and then; Fat TenorSax on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -17109,7 +17273,11 @@
   },
   {
    "id": "backing-two-five-one",
-   "name": "ii–V–I Jazz, 120 bpm",
+   "name": "ii–V–I Jazz in four keys, 120 bpm",
+   "was": [
+    "ii–V–I Jazz, 120 bpm"
+   ],
+   "about": "Jazz backing track of ii-V-I loops, 120 bpm, four bars each in C, F and B flat major and C minor, each in its own scene. Brush Kit, a walking Ulti Ac Bass and a piano's shells on 1 and the and of 2; Pure Vibe on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -18845,7 +19013,11 @@
   },
   {
    "id": "backing-bossa-nova",
-   "name": "Bossa Nova, 130 bpm",
+   "name": "Bossa Nova in C, 130 bpm",
+   "was": [
+    "Bossa Nova, 130 bpm"
+   ],
+   "about": "Bossa nova backing track, 130 bpm, straight eighths over Am7 D7 Dm7 G7 Cmaj7. The bossa clave on the Brush Jz Kit's side stick, the bass on roots and fifths, a Nylon Gtr in one scene; Harmon Mute on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -20128,7 +20300,11 @@
   },
   {
    "id": "backing-neo-soul",
-   "name": "Neo-Soul, 85 bpm",
+   "name": "Neo-Soul in B♭, 85 bpm",
+   "was": [
+    "Neo-Soul, 85 bpm"
+   ],
+   "about": "Neo-soul backing track, 85 bpm, over E flat maj7 Dm7 Cm7 F7, the sixteenths swung a triplet's and the snare a tick late. HipHop Kit, RichFretless bass and a Rhodes holding the chords in one scene; Pure Wurly 1 on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -21118,7 +21294,11 @@
   },
   {
    "id": "backing-deep-house",
-   "name": "Deep House, 122 bpm",
+   "name": "Deep House in A minor, 122 bpm",
+   "was": [
+    "Deep House, 122 bpm"
+   ],
+   "about": "Deep house backing track, 122 bpm, Am9 and Dm9 two bars each, round and soft as Larry Heard's. A 909 with quiet clap and hats and a rim, Soft SynBass and a Rhodes's ninths on the offbeat eighths, a DJ's Super filter on the red pad; Deep House Chord (Housechord) on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -22936,7 +23116,11 @@
   },
   {
    "id": "backing-techno",
-   "name": "Techno, 130 bpm",
+   "name": "Techno in F minor, 130 bpm",
+   "was": [
+    "Techno, 130 bpm"
+   ],
+   "about": "Techno backing track in F minor, 130 bpm, on one chord. A driving 909 through a Compressor, a two-bar acid line on SC-303 (Acid Line), Detroit Strings held in one scene, a DJ's Super filter on the red pad; Rave Stab (Ravers Awake) on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -24931,7 +25115,11 @@
   },
   {
    "id": "backing-trance",
-   "name": "Trance, 138 bpm",
+   "name": "Trance in A minor, 138 bpm",
+   "was": [
+    "Trance, 138 bpm"
+   ],
+   "about": "Trance backing track in A minor, 138 bpm, Am F C G a bar each. EDM Kit 1, a JUNO-106 Bs bass rolling off the kick, Gated Trance Pad in some scenes and a build without the kick; Supersaw Lead on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -26307,7 +26495,11 @@
   },
   {
    "id": "backing-synthwave",
-   "name": "Synthwave, 100 bpm",
+   "name": "Synthwave in A minor, 100 bpm",
+   "was": [
+    "Synthwave, 100 bpm"
+   ],
+   "about": "Synthwave backing track in A minor, 100 bpm, Am F C G two bars each. Dance Kit 1 with a big snare on 2 and 4, Moog Bass in eighths jumping the octave, Warbly Tape Pad through the Juno chorus in some scenes; Model Lead on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -27487,7 +27679,11 @@
   },
   {
    "id": "backing-boom-bap",
-   "name": "Boom Bap, 90 bpm",
+   "name": "Boom Bap in C minor, 90 bpm",
+   "was": [
+    "Boom Bap, 90 bpm"
+   ],
+   "about": "Boom bap hip hop backing track, 90 bpm, Cm9 and A flat maj7 two bars each. A dusty HipHop Kit through Lo-fi compress, only the hats' sixteenths swung as an MPC's, Finger Bs 1 and a Rhodes held in one scene; Flugel Horn on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -28390,7 +28586,11 @@
   },
   {
    "id": "backing-trap",
-   "name": "Trap, 140 bpm",
+   "name": "Trap in F minor, 140 bpm",
+   "was": [
+    "Trap, 140 bpm"
+   ],
+   "about": "Trap backing track, 140 bpm in half time, over Fm Fm D flat C. The 808 Kit's kick, a clap on beat 3, sixteenth hats with thirty-second rolls, a gliding Sub Sonic on the kicks and Warm Pad in one scene; JUNO Bell on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -29719,7 +29919,11 @@
   },
   {
    "id": "backing-funk",
-   "name": "Funk, 105 bpm",
+   "name": "Funk in E, 105 bpm",
+   "was": [
+    "Funk, 105 bpm"
+   ],
+   "about": "Funk backing track, 105 bpm: one chord, E9, and a bridge on A9, as James Brown's band did. Pop Kit 1 with ghost snares, Slap Bass, Funk Gtr's sixteenth scratches and a drums-only break; Horny Sax on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -31639,7 +31843,11 @@
   },
   {
    "id": "backing-disco-funk",
-   "name": "Disco Funk, 118 bpm",
+   "name": "Disco Funk in A minor, 118 bpm",
+   "was": [
+    "Disco Funk, 118 bpm"
+   ],
+   "about": "Disco funk backing track, 118 bpm, Am7 and D7 a bar each. Four on the floor with open hats off the beat on Pop Kit 1, Finger Bs 1 jumping octaves, a Muted Gt. on the offbeats and Solina strings held in one scene; Brass Sect 1 on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -33063,7 +33271,11 @@
   },
   {
    "id": "backing-reggae",
-   "name": "Reggae, 75 bpm",
+   "name": "Reggae in A minor, 75 bpm",
+   "was": [
+    "Reggae, 75 bpm"
+   ],
+   "about": "Reggae one drop backing track, 75 bpm, Am and D a bar each. Kick and side stick together on beat 3 only, Finger Bs 1 leaving the one, a Muted Gt. skank on 2 and 4 through a Delay the red pad throws, R&B Organ 1's bubble in one scene; Smoky Organ (Femme Organ) on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -34067,7 +34279,11 @@
   },
   {
    "id": "backing-reggaeton",
-   "name": "Reggaeton, 95 bpm",
+   "name": "Reggaeton in A minor, 95 bpm",
+   "was": [
+    "Reggaeton, 95 bpm"
+   ],
+   "about": "Reggaeton backing track, 95 bpm, Am F C G a bar each. The dembow on the 808 Kit (kick on every beat, the snare's 3-3-2 against it) through a Compressor, Sub Sonic with the snare and Warm Pad in one scene; Nylon Gtr on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -35169,6 +35385,7 @@
   {
    "id": "backing-blues-shuffle",
    "name": "Blues Shuffle in A, 100 bpm",
+   "about": "Blues shuffle backing track in A, 100 bpm: an 8-bar blues, A7 E7 D7 D7 A7 E7 A7 E7, the form of \"Key to the Highway\". Room Kit with the shuffle on the hats, a boogie bass in swung eighths and a piano's shells now and then; Blues harp on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -36309,7 +36526,11 @@
   },
   {
    "id": "backing-motown",
-   "name": "Motown, 110 bpm",
+   "name": "Motown in C, 110 bpm",
+   "was": [
+    "Motown, 110 bpm"
+   ],
+   "about": "Motown soul backing track, 110 bpm, C Am F G a bar each. A tambourine on every beat over the backbeat on Pop Kit 1, a busy melodic Finger Bs 1 in the Funk Brothers' manner and piano chops on 2 and 4 in one scene; Brass Sect 2 on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -37510,7 +37731,11 @@
   },
   {
    "id": "backing-rock",
-   "name": "Rock, 120 bpm",
+   "name": "Rock in E, 120 bpm",
+   "was": [
+    "Rock, 120 bpm"
+   ],
+   "about": "Rock backing track, 120 bpm, E G A A a bar each. The Rock Kit with a crash at the top and a fill, Finger Bs 2 in straight eighths on the root and Crunch Twin power chords in one scene; LP Dist on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -38704,6 +38929,7 @@
   {
    "id": "backing-hard-bop",
    "name": "Hard Bop Shuffle in F minor, 130 bpm",
+   "about": "Hard bop backing track, 130 bpm, after Art Blakey's Jazz Messengers: an 8-bar minor blues in F. Jazz Kit with the hi-hat hard on 2 and 4, a swung ride and a quiet triplet pickup into each top, a walking Ulti Ac Bass and a piano's shells on the Charleston in one scene; Dark Trumpet on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -40270,7 +40496,11 @@
   },
   {
    "id": "backing-coltrane-pedal",
-   "name": "Coltrane Pedal, 112 bpm",
+   "name": "Spiritual Jazz Pedal in F, 112 bpm",
+   "was": [
+    "Coltrane Pedal, 112 bpm"
+   ],
+   "about": "Jazz backing track on a pedal point, 112 bpm, after the John Coltrane quartet. The bass holds a low F then A flat while a piano's fourths move above it as McCoy Tyner's, the drums in triplets as Elvin Jones's 6/8 over four; Solo Sop Sax on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -41616,7 +41846,11 @@
   },
   {
    "id": "backing-poinciana",
-   "name": "Poinciana Groove, 120 bpm",
+   "name": "Tom-Tom Trio Groove in F, 120 bpm",
+   "was": [
+    "Poinciana Groove, 120 bpm"
+   ],
+   "about": "A rolling jazz groove, 120 bpm, after Ahmad Jamal's trio with Vernel Fournier. Toms and a rim click turning under a straight cymbal, a bass of a few notes and a lot of space, the piano's chords sparse; Vibraphone on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -42722,6 +42956,7 @@
   {
    "id": "backing-brush-ballad",
    "name": "Brush Ballad in E♭, 64 bpm",
+   "about": "Jazz ballad backing track in E flat, 64 bpm, after the Bill Evans trio. Brush Kit swirling, the bass in two, the piano's rootless chords held a bar each; XP TnrBrethy, a breathy tenor, on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -43738,7 +43973,11 @@
   },
   {
    "id": "backing-jazz-boogaloo",
-   "name": "Jazz Boogaloo, 120 bpm",
+   "name": "Jazz Boogaloo in F, 120 bpm",
+   "was": [
+    "Jazz Boogaloo, 120 bpm"
+   ],
+   "about": "Jazz boogaloo backing track, 120 bpm, after the Blue Note records of Lee Morgan and Horace Silver: F7 and B flat 7 in straight eighths with a backbeat. Room Kit, a bass that repeats a bar and the piano's stabs off the beat; Fat TenorSax on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -44835,7 +45074,11 @@
   },
   {
    "id": "backing-afro-cuban",
-   "name": "Afro-Cuban Jazz, 180 bpm",
+   "name": "Afro-Cuban Jazz in C minor, 180 bpm",
+   "was": [
+    "Afro-Cuban Jazz, 180 bpm"
+   ],
+   "about": "Afro-Cuban jazz backing track, 180 bpm, after Dizzy Gillespie and Machito. The 2-3 clave, a cascara on the side stick and congas, the bass's tumbao with nothing on the one, a vibraphone montuno (Pure Vibe, as Cal Tjader's) and a swung bridge with a walking bass; Trumpet on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -46210,6 +46453,7 @@
   {
    "id": "backing-organ-soul-jazz",
    "name": "Organ Soul Jazz in B♭, 110 bpm",
+   "about": "Organ soul jazz backing track in B flat, 110 bpm, after Jimmy Smith: an 8-bar blues. FullDraw Org walking the bass and FullDrawSlow on a slow rotary comping as Jimmy Smith did (13ths, smears from a semitone below, shouts, held chords) over a swung ride; Jazz Guitar1 on the keys, as Grant Green's or Wes Montgomery's.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -47707,7 +47951,11 @@
   },
   {
    "id": "backing-bebop",
-   "name": "Bebop Rhythm Changes, 220 bpm",
+   "name": "Bebop Rhythm Changes in B♭, 220 bpm",
+   "was": [
+    "Bebop Rhythm Changes, 220 bpm"
+   ],
+   "about": "Bebop backing track, 220 bpm, after Max Roach with Charlie Parker: the first eight bars of rhythm changes in B flat, two chords a bar. Jazz Kit with a swung ride, snare comping and bombs on the bass drum, a fast walking Ulti Ac Bass; AltoLead Sax on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -48859,7 +49107,11 @@
   },
   {
    "id": "backing-drum-and-bass",
-   "name": "Drum and Bass, 172 bpm",
+   "name": "Drum and Bass in F minor, 172 bpm",
+   "was": [
+    "Drum and Bass, 172 bpm"
+   ],
+   "about": "Liquid drum and bass backing track in F minor, 172 bpm, the app's own (once the song Amen Roller). The Amen break's shape on the Drum&Bs Kit from Ethan Hein's and MusicRadar's step charts, Fm9 D flat maj9 E flat 6/9 Cm9 two bars each on quiet Rhodes stabs over a string pad, Reese Bass on the roots; Model Lead on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -50608,7 +50860,11 @@
   },
   {
    "id": "backing-piano-house",
-   "name": "Piano House, 124 bpm",
+   "name": "Piano House in A minor, 124 bpm",
+   "was": [
+    "Piano House, 124 bpm"
+   ],
+   "about": "90s piano house backing track in A minor, 124 bpm, the app's own (once the song Piano House Groove). House Piano stabs in a two-bar riff over Am7 Dm7 G7 Cmaj7, House Organ Bass on the offbeats jumping the octave, strings holding the chords, a 909 with claps, open hats, shaker and tambourine; House Piano on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -52970,7 +53226,11 @@
   },
   {
    "id": "backing-downtempo",
-   "name": "Downtempo, 84 bpm",
+   "name": "Downtempo in A minor, 84 bpm",
+   "was": [
+    "Downtempo, 84 bpm"
+   ],
+   "about": "Downtempo backing track, 84 bpm, the app's own in Air's way (Moon Safari): a minor line cliché from the 60s French film music Air drew on (Am, Am(maj7), Am7, Am6), then Fmaj7 Dm7 Bm7b5 E7b9. A lazy swung break on the Lo-fi Kit, Femme Bass in a melodic riff as Air's violin bass, Femme Rhodes through its phaser, Solina strings swelling, All I Need Moog gliding down in one scene; Femme MS-20 Lead, flanged, on the keys.",
    "kind": "backing",
    "setup": {
     "parts": [

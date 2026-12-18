@@ -21,7 +21,7 @@ fn a_first_launch_comes_with_them_the_person_s_picks_first() {
     assert_eq!(names, classic_names());
     assert_eq!(
         names[..3],
-        ["Gypsy House Organ", "Hide Lead", "Rip Groove C"]
+        ["90s House Organ", "Wonky Mono Lead", "UK Garage Organ"]
     );
 }
 
@@ -360,7 +360,7 @@ fn each_group_lists_its_own_in_the_order_added() {
     assert!(sounds.contains(&"Hoover".into()));
     assert!(sounds.iter().all(|name| classic_names().contains(name)));
     let backing = listed(&mut shell, Place::Group(PresetGroup::Backing));
-    assert!(backing.contains(&"Trap, 140 bpm".into()));
+    assert!(backing.contains(&"Trap in F minor, 140 bpm".into()));
     assert_eq!(
         listed(&mut shell, Place::Group(PresetGroup::Yours)),
         Vec::<String>::new()
@@ -428,7 +428,7 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
         headings,
         [
             ("Yours", "Gig"),
-            ("Sound Presets", "Gypsy House Organ"),
+            ("Sound Presets", "90s House Organ"),
             ("Backing Tracks", "Modal Jazz in D, 132 bpm"),
         ]
     );
@@ -437,7 +437,7 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
     let id = |name: &str| listed.iter().find(|preset| preset.name == name).unwrap().id;
     shell.send(Event::RecallPreset(id("Gig")));
     shell.send(Event::Next);
-    assert_eq!(names[1], "Gypsy House Organ");
+    assert_eq!(names[1], "90s House Organ");
     assert_eq!(shell.view().loaded.unwrap().name, names[1]);
     // A group's own list, no headings.
     shell.send(Event::Open(Place::Group(PresetGroup::Backing)));
@@ -459,8 +459,8 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     let drafts = shell.view().presets.unwrap();
     let names: Vec<&str> = drafts.iter().map(|preset| preset.name.as_str()).collect();
     // A build from source has them: each the app's, not published.
-    assert!(names.contains(&"Good Life Stab"));
-    assert!(names.contains(&"Trap, 140 bpm"));
+    assert!(names.contains(&"Detuned Piano Stab"));
+    assert!(names.contains(&"Trap in F minor, 140 bpm"));
     assert!(!names.contains(&"Hoover"), "published");
     assert!(
         drafts.iter().all(|preset| !preset.draft),
@@ -629,7 +629,7 @@ fn a_mark_kept_without_its_id_is_the_person_s_never_guessed_by_name() {
         }
     });
     let yours = listed(&mut shell, Place::Group(PresetGroup::Yours));
-    assert!(yours.contains(&"Good Life Stab".into()), "{yours:?}");
+    assert!(yours.contains(&"Detuned Piano Stab".into()), "{yours:?}");
     assert_eq!(
         listed(&mut shell, Place::Group(PresetGroup::Drafts)),
         Vec::<String>::new()
@@ -683,4 +683,39 @@ fn the_app_s_presets_kind_and_draft_follow_the_list_by_id() {
     };
     assert_eq!(factory(trap).kind, shared::settings::Kind::Backing);
     assert!(factory(stab).draft, "a draft again, as the list has it");
+}
+
+#[test]
+fn the_app_s_presets_take_the_list_s_new_names_by_id_but_one_the_person_renamed() {
+    let shell = Shell::first_launch();
+    // Kept from before the renames: the old names, one renamed by the
+    // person.
+    let shell = with_marks(shell, |preset| {
+        let id = preset["factory"]["id"].clone();
+        if id == "femme-rhodes" {
+            preset["name"] = "Femme Rhodes".into();
+        }
+        if id == "good-life-stab" {
+            preset["name"] = "My Stab".into();
+        }
+    });
+    let name = |shell: &Shell, id: &str| {
+        let id = shell.app_preset(id).unwrap();
+        shell
+            .saved
+            .as_ref()
+            .unwrap()
+            .presets
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .name
+            .clone()
+    };
+    assert_eq!(name(&shell, "femme-rhodes"), "Phaser Rhodes");
+    assert_eq!(
+        name(&shell, "good-life-stab"),
+        "My Stab",
+        "the person's name kept"
+    );
 }

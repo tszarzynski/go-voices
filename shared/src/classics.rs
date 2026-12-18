@@ -43,7 +43,7 @@ fn all() -> Vec<(String, Preset)> {
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let classics = all();
-    let changed = follow(model, &classics);
+    let changed = follow(model, &classics) | rename(model, &classics);
     let mut new = Vec::new();
     for (id, classic) in classics {
         let song = !classic.setup.song.tracks.is_empty();
@@ -70,6 +70,30 @@ pub fn add(model: &mut Model) -> bool {
         model.presets_mut().push(classic);
     }
     changed || model.added.len() != recorded
+}
+
+/// Gives the app's presets in the library the name the list has for them,
+/// found by id: each still by a name the app gave it before (one the
+/// person renamed keeps theirs). Whether any was.
+fn rename(model: &mut Model, classics: &[(String, Preset)]) -> bool {
+    let earlier = schema::earlier_names(CLASSICS);
+    let renames: Vec<(usize, String)> = model
+        .presets
+        .iter()
+        .enumerate()
+        .filter_map(|(index, preset)| {
+            let id = &preset.factory.as_ref()?.id;
+            let (_, was) = earlier.iter().find(|(earlier, _)| earlier == id)?;
+            let (_, classic) = classics.iter().find(|(classic, _)| classic == id)?;
+            (was.contains(&preset.name) && preset.name != classic.name)
+                .then(|| (index, classic.name.clone()))
+        })
+        .collect();
+    let any = !renames.is_empty();
+    for (index, name) in renames {
+        model.presets_mut()[index].name = name;
+    }
+    any
 }
 
 /// Brings the marks of the app's presets in the library in line with the
@@ -151,11 +175,7 @@ mod tests {
 
     #[test]
     fn every_one_reads() {
-        assert!(
-            all()
-                .iter()
-                .any(|(_, classic)| classic.name == "Gypsy House Organ")
-        );
+        assert!(all().iter().any(|(id, _)| id == "gypsy-house-organ"));
         assert!(
             all()
                 .iter()
@@ -190,24 +210,28 @@ mod tests {
     fn the_whole_kits_come_with_their_silent_keys_given_waves() {
         let kits: Vec<(String, usize)> = all()
             .into_iter()
-            .map(|(_, classic)| classic)
-            .filter(|classic| {
-                classic.name.ends_with(" Whole")
-                    || classic.name.ends_with(" Rebuilt")
-                    || classic.name.ends_with(" Long")
-                    || classic.name == "Lo-fi Kit"
+            .filter(|(id, _)| {
+                [
+                    "808-kit-whole",
+                    "909-kit-rebuilt",
+                    "808-kit-long",
+                    "lo-fi-kit",
+                    "edm-kit-1-whole",
+                    "drum-and-bs-kit-whole",
+                ]
+                .contains(&id.as_str())
             })
-            .map(|classic| (classic.name, classic.setup.parts[0].kit.len()))
+            .map(|(id, classic)| (id, classic.setup.parts[0].kit.len()))
             .collect();
         assert_eq!(
             kits,
             [
-                ("808 Kit Whole".into(), 91),
-                ("909 Kit Rebuilt".into(), 369),
-                ("808 Kit Long".into(), 981),
-                ("Lo-fi Kit".into(), 207),
-                ("EDM Kit 1 Whole".into(), 52),
-                ("Drum&Bs Kit Whole".into(), 26),
+                ("808-kit-whole".into(), 91),
+                ("909-kit-rebuilt".into(), 369),
+                ("808-kit-long".into(), 981),
+                ("lo-fi-kit".into(), 207),
+                ("edm-kit-1-whole".into(), 52),
+                ("drum-and-bs-kit-whole".into(), 26),
             ],
             "every byte read: none dropped as corrupt"
         );

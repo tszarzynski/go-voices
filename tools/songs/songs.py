@@ -1621,7 +1621,7 @@ def split_moon_safari(presets):
     setting(keys, "effect-chain", 7)  # side by side (Femme Split's in a row)
     borrow(keys, presets, "femme-rhodes", "effect-2", "effect-1")
     borrow(keys, presets, "femme-ms-20-lead", "effect-1", "effect-2")
-    return {"id": "moon-safari-split", "name": "Moon Safari Split", "setup": {"keyboard": keys, "parts": [
+    return {"id": "moon-safari-split", "name": "French Downtempo Split", "setup": {"keyboard": keys, "parts": [
         zone(presets, "moog-bass", 0, C3 - 1, effect=NONE, glide=1, glide_time=12),
         zone(presets, "femme-rhodes", C3, C5 - 1, effect=EFFECT_1),
         zone(presets, "solina-strings", C3, C5 - 1, effect=NONE, level=42, attack=45, release=30,
@@ -1639,7 +1639,7 @@ def stab_good_life(presets):
     it). Own's delay and its tone shaper (Effect 3, a spectrum) kept."""
     keys = keyboard(presets, "good-life-own", 121)
     honky = [part(presets, "good-life-stab-a", index, keys=True, level=80) for index in range(3)]
-    return {"id": "good-life-stab", "name": "Good Life Stab", "setup": {"keyboard": keys, "parts": [
+    return {"id": "good-life-stab", "name": "Detuned Piano Stab", "setup": {"keyboard": keys, "parts": [
         *honky,
         part(presets, "good-life-own", 0, keys=True, level=50, pan=48),
         part(presets, "good-life-stab-a", 3, keys=True)]}}
@@ -1978,7 +1978,7 @@ def flash_light_split(presets):
     sliding; Solina strings above, through their phaser."""
     keys = base(presets, 108, (ROOM_2, 60, 40), juno=True)
     borrow(keys, presets, "solina-strings", "effect-1", "effect-1")
-    return made("flash-light-split", "Flash Light Split", keys, [
+    return made("flash-light-split", "P-Funk Bass Split", keys, [
         play(presets, "87.66.67", 0, C3 - 1, level=110, reverb_send=5, glide_time=15, **MONO_GLIDE),
         play(presets, "87.66.68", 0, C3 - 1, octave=-1, level=85, reverb_send=0, glide_time=15, **MONO_GLIDE),
         zone(presets, "solina-strings", C3, 127, effect=EFFECT_1)])
@@ -1991,7 +1991,7 @@ def g_funk_split(presets):
     keys = base(presets, 92, (ROOM_2, 60, 35))
     time = ms(0.75, 92)
     fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 25, 13: 15})
-    return made("g-funk-split", "G-Funk Split", keys, [
+    return made("g-funk-split", "G-Funk Whine Split", keys, [
         play(presets, "87.67.14", 0, 59, level=110, reverb_send=5, mono=0, legato=1),
         play(presets, "87.68.118", 60, 127, effect=EFFECT_1, octave=1, glide_time=10, vibrato_depth=18,
              vibrato_delay=40, reverb_send=25, **MONO_GLIDE)])
@@ -2003,7 +2003,7 @@ def chameleon_bass(presets):
     and sliding, through an overdrive."""
     keys = base(presets, 96, (ROOM_1, 40, 30))
     fx(keys, "effect-1", OVERDRIVE, {0: 40, 5: 85})
-    return made("chameleon-bass", "Chameleon Bass", keys, [
+    return made("chameleon-bass", "Jazz-Funk Quack Bass", keys, [
         play(presets, "87.67.21", effect=EFFECT_1, resonance=20, glide_time=8, reverb_send=5, **MONO_GLIDE),
         play(presets, "87.66.67", effect=EFFECT_1, level=55, glide_time=8, reverb_send=0, **MONO_GLIDE)])
 
@@ -2026,7 +2026,7 @@ def axel_f_split(presets):
     keys = base(presets, 118, (ROOM_2, 60, 35))
     time = ms(0.5, 118)
     fx(keys, "effect-1", DELAY_, {1: time, 4: time, 9: 25, 13: 18})
-    return made("axel-f-split", "Axel F Split", keys, [
+    return made("axel-f-split", "80s Synth Split", keys, [
         play(presets, "87.66.67", 0, C3 - 1, level=110, reverb_send=5, mono=0, legato=1),
         play(presets, "87.68.49", C3, 127, effect=EFFECT_1, reverb_send=25, glide_time=5, **MONO_GLIDE)])
 
@@ -2039,7 +2039,7 @@ def nightcall_split(presets):
     saws = [play(presets, "87.69.25", C3, 127, fine_tune=tune, decay=-25, release=-15, level=80,
                  pan=pan, chorus_send=110, reverb_send=40, mono=1)
             for tune, pan in ((-10, 40), (0, 64), (10, 88))]
-    return made("nightcall-split", "Nightcall Split", keys, [
+    return made("nightcall-split", "Synthwave Pluck Split", keys, [
         play(presets, "87.66.125", 0, C3 - 1, cutoff=-30, resonance=25, level=110, reverb_send=5, mono=0),
         *saws])
 
@@ -2051,7 +2051,7 @@ def da_funk_lead(presets):
     keys = base(presets, 112, (ROOM_1, 40, 30))
     fx(keys, "effect-1", AUTO_WAH, {0: 1, 1: 50, 2: 80, 3: 90, 8: 0})
     fx(keys, "keyboard-effect", OVERDRIVE, {0: 70, 5: 70})
-    return made("da-funk-lead", "Da Funk Lead", keys, [
+    return made("da-funk-lead", "French House Lead", keys, [
         play(presets, "87.68.53", effect=EFFECT_1, reverb_send=15, glide_time=10, **MONO_GLIDE),
         play(presets, "87.68.53", effect=EFFECT_1, octave=-1, level=55, reverb_send=5, glide_time=10, **MONO_GLIDE)])
 
@@ -2073,7 +2073,7 @@ def the_bells(presets):
     Syn Bell an octave up, short and a little sharp, driven lightly."""
     keys = base(presets, 135, (ROOM_2, 60, 35))
     fx(keys, "effect-1", OVERDRIVE, {0: 30, 5: 85})
-    return made("the-bells", "The Bells", keys, [
+    return made("the-bells", "Detroit Techno Bells", keys, [
         play(presets, "87.65.75", effect=EFFECT_1, release=10, reverb_send=30),
         play(presets, "87.65.61", effect=EFFECT_1, octave=1, decay=-30, release=-30, fine_tune=7, level=75,
              reverb_send=30)])
@@ -2087,7 +2087,7 @@ def oxygene_strings(presets):
     keys = base(presets, 100, (HALL_2, 100, 50), juno=True)
     fx(keys, "effect-1", PHASER_, {0: 2, 3: 4, 5: 100, 7: 80})
     fx(keys, "keyboard-effect", TAPE_ECHO, {2: 55, 11: 55})
-    return made("oxygene-strings", "Oxygène Strings", keys, [
+    return made("oxygene-strings", "Space Synth Strings", keys, [
         play(presets, "87.67.45", 0, C5 - 1, effect=EFFECT_1, chorus_send=100, reverb_send=50),
         play(presets, "87.71.123", 0, C5 - 1, effect=EFFECT_1, fine_tune=-8, level=80, chorus_send=100,
              reverb_send=50),
@@ -2133,7 +2133,7 @@ def teardrop_split(presets):
     vinyl = {0: 1, 1: 1, 2: 10, 5: 15, 6: 0, 8: 60}
     fx(keys, "effect-2", LO_FI_NOISE, vinyl)
     fx(keys, "keyboard-effect", LO_FI_NOISE, vinyl)
-    return made("teardrop-split", "Teardrop Split", keys, [
+    return made("teardrop-split", "Trip-Hop Harpsichord Split", keys, [
         play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, level=110, reverb_send=30),
         play(presets, "121.0.4", 0, C3 - 1, effect=EFFECT_1, level=85, fine_tune=-8, reverb_send=30),
         play(presets, "121.0.1", 0, C3 - 1, effect=EFFECT_1, octave=-1, level=60, reverb_send=20),
@@ -2413,7 +2413,7 @@ def drum_and_bass_groove(presets):
         reverb_send=15)
     reese = play(presets, SAW_MG_BASS_1, level=100, reverb_send=10)
     sub = play(presets, SUB_SONIC, level=110, reverb_send=0)
-    return made("drum-and-bass-groove", "Drum & Bass Groove", keys, [drums, reese, sub])
+    return made("drum-and-bass-groove", "Drum and Bass Groove", keys, [drums, reese, sub])
 
 
 def trip_hop_groove(presets):
@@ -2466,7 +2466,7 @@ wurly, PURE_WURLY_1, {"mix": {VELOCITY_LOW + 9 * (tone - 1): 1 for tone in (1, 2
     lead = stock(presets, SH_2_LEAD, line, "1/32D", tones=(1,), wide=True, pluck=20, layers={1: {
         LFO2_RATE: lfo_note("1/2D")}}, effect=EFFECT_1, reverb_send=45)
     sub = play(presets, SUB_SONIC, level=80, reverb_send=0)
-    return made("hide-groove", "Hide Groove", keys, [drums, wurly, lead, sub])
+    return made("hide-groove", "Wonky Synth Groove", keys, [drums, wurly, lead, sub])
 
 
 def with_red_pad(presets, preset, change):
@@ -2535,6 +2535,19 @@ GROOVES = {dub_techno_groove, funk_groove, house_groove, synthwave_arp, phaser_c
            trip_hop_groove, hide_groove}
 
 
+# What classics.json keeps of a preset this tool writes again: its name,
+# the names it had, where it comes from and whether it's published (a
+# draft until marked, by hand). Its name is classics.json's once it's
+# there; the tool's only names a new one.
+KEPT = ("name", "was", "about", "published")
+
+
+def kept(there, preset):
+    """`preset` as written now, with what classics.json keeps of it."""
+    head = {"id": preset["id"], **{k: there[k] for k in KEPT if k in there}}
+    return head | {k: v for k, v in preset.items() if k not in head}
+
+
 def main():
     layout = kits_tool().layout
     text = CLASSICS.read_text()
@@ -2563,10 +2576,7 @@ def main():
         check(preset)
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
-            # Published stays published (a draft until marked, by hand).
-            if published := classics["presets"][found[0]].get("published"):
-                preset = {"id": preset["id"], "name": preset["name"], "published": published,
-                          **{k: v for k, v in preset.items() if k not in ("id", "name", "published")}}
+            preset = kept(classics["presets"][found[0]], preset)
             classics["presets"][found[0]] = preset
         else:
             classics["presets"].append(preset)
@@ -2580,9 +2590,7 @@ def main():
         preset = {"id": preset["id"], "name": preset["name"], "kind": "sound", "setup": preset["setup"]}
         found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
         if found:
-            if published := classics["presets"][found[0]].get("published"):
-                preset = {"id": preset["id"], "name": preset["name"], "published": published,
-                          **{k: v for k, v in preset.items() if k not in ("id", "name")}}
+            preset = kept(classics["presets"][found[0]], preset)
             classics["presets"][found[0]] = preset
         else:
             # After the last sound preset: the sounds stay together.

@@ -976,7 +976,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 2,
-      "name": "Big Fun Brutal Chord",
+      "name": "Detroit Chord Stab",
       "setup": {
         "keyboard": [
           {
@@ -2074,7 +2074,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 3,
-      "name": "Moon Safari Split",
+      "name": "French Downtempo Split",
       "setup": {
         "keyboard": [
           {
@@ -3271,7 +3271,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 4,
-      "name": "Good Life Stab",
+      "name": "Detuned Piano Stab",
       "setup": {
         "keyboard": [
           {
@@ -18306,7 +18306,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 18,
-      "name": "Flash Light Split",
+      "name": "P-Funk Bass Split",
       "setup": {
         "keyboard": [
           {
@@ -19273,7 +19273,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 19,
-      "name": "G-Funk Split",
+      "name": "G-Funk Whine Split",
       "setup": {
         "keyboard": [
           {
@@ -20109,7 +20109,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 20,
-      "name": "Chameleon Bass",
+      "name": "Jazz-Funk Quack Bass",
       "setup": {
         "keyboard": [
           {
@@ -21727,7 +21727,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 22,
-      "name": "Axel F Split",
+      "name": "80s Synth Split",
       "setup": {
         "keyboard": [
           {
@@ -22563,7 +22563,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 23,
-      "name": "Nightcall Split",
+      "name": "Synthwave Pluck Split",
       "setup": {
         "keyboard": [
           {
@@ -23562,7 +23562,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 24,
-      "name": "Da Funk Lead",
+      "name": "French House Lead",
       "setup": {
         "keyboard": [
           {
@@ -25545,7 +25545,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 26,
-      "name": "The Bells",
+      "name": "Detroit Techno Bells",
       "setup": {
         "keyboard": [
           {
@@ -26336,7 +26336,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 27,
-      "name": "Oxygène Strings",
+      "name": "Space Synth Strings",
       "setup": {
         "keyboard": [
           {
@@ -29029,7 +29029,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 30,
-      "name": "Teardrop Split",
+      "name": "Trip-Hop Harpsichord Split",
       "setup": {
         "keyboard": [
           {
@@ -39880,7 +39880,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 37,
-      "name": "Drum & Bass Groove, 172 bpm",
+      "name": "Drum and Bass Groove, 172 bpm",
       "setup": {
         "keyboard": [
           {
@@ -44911,7 +44911,7 @@ expression: pretty
         "kind": "sound"
       },
       "id": 40,
-      "name": "Hide Groove, 92 bpm",
+      "name": "Wonky Synth Groove, 92 bpm",
       "setup": {
         "keyboard": [
           {

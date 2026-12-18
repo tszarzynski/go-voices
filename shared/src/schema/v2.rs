@@ -435,6 +435,14 @@ pub struct Classic {
     pub id: String,
     /// What it's called.
     pub name: String,
+    /// The names the app gave it before (`Femme Rhodes`): one in a library
+    /// still so named, the person not having renamed it, takes its name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub was: Vec<String>,
+    /// Where it comes from (the record, the gear, how it was made), kept
+    /// for the docs and never shown in the app.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub about: String,
     /// The release it first came with (`1.0.1`); none, a draft, which only
     /// a build from source adds, never a release (invariant 34, D-67).
     #[serde(skip_serializing_if = "String::is_empty")]
