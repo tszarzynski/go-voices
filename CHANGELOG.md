@@ -31,9 +31,10 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
-- **Another app's virtual MIDI port can no longer be connected.** The app
-  had to guess where to send to such a port, by finding one with the same
-  name, and two ports can share a name. The GO:KEYS connects as before.
+- **Another app's virtual MIDI port is no longer listed.** The app had to
+  guess where to send to such a port, by finding one with the same name,
+  and two ports can share a name. The GO:KEYS is listed and connects as
+  before.
 - **The menu bar has every shortcut.** File has New Preset, Save Preset
   and Save as New Preset; Edit has Search Sounds; a new Part menu picks a
   part, mutes one, steps through sounds and opens the Edit panel. Find and
@@ -81,6 +82,35 @@ described in `docs/releases/`.
 - A drum key's dry level tooltip gives Roland's name for it, Tone Dry
   Send Level.
 
+### Removed
+- Eight presets the app came with: Rip Groove Bass, Rip Groove A and B
+  (Rip Groove C stays); Flanged MS Lead, which was Femme MS-20 Lead with
+  less reverb; All I Need Guitar and Strings; All I Need Wurly, which is
+  All I Need Layer without its strings; and Dreamy Rhodes, close to Femme
+  Rhodes. Anyone who has them keeps them; they're no longer added to a new
+  library.
+
+### Behind the Experimental switch (not in release notes)
+- **The Looper:** recalling a preset disarms every track, so the P-6 plays
+  none of the new preset's parts until one is armed. A one-shot can stop
+  its part when it ends (Then Stop, in the clip's menu), for endings, and
+  can be switched while it plays. The GO:KEYS's own tempo follows the
+  P-6's, so synced LFOs and delays keep time with it. A scene made only of
+  fills plays over the band instead of stopping the other parts.
+- **Backing tracks** for the Looper, added the first time it's switched on
+  and hidden while it's off (a copy you save stays), each named with its
+  tempo and its clips set out in scenes from intro to breakdown: modal
+  jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
+  house, techno, trance, drum and bass, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
+  8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
+  great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
+  rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
+  bebop), each named with its tempo. Their drums play 4-bar phrases with a crash
+  and a fill at the end, and a last scene, Fill, plays a fill once and goes
+  back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
+  scenes and a solo sound on the keys. Each bass clip is named after the
+  chords it plays.
+
 ## 1.2.0 (11 December 2026)
 
 Notes: `docs/releases/v1.2.0.md`.
@@ -119,33 +149,9 @@ Notes: `docs/releases/v1.2.0.md`.
 ### Removed
 - **Back to One Sound,** in the preset's menu: Remove (on a lane) and New
   with This Sound do it more safely, and Undo brings anything back.
-- Eight presets the app came with: Rip Groove Bass, Rip Groove A and B
-  (Rip Groove C stays); Flanged MS Lead, which was Femme MS-20 Lead with
-  less reverb; All I Need Guitar and Strings; All I Need Wurly, which is
-  All I Need Layer without its strings; and Dreamy Rhodes, close to Femme
-  Rhodes. Anyone who has them keeps them; they're no longer added to a new
-  library.
 
 ### Behind the Experimental switch (not in release notes)
 - **The Looper** (About › Experimental, off by default): clips per part and
   scenes, recording from the P-6 or the keys, Capture, overdub, one-shots,
   quantise and double, songs kept in presets, its own clock without a P-6,
-  and Undo for clips and tracks. Recalling a preset disarms every track,
-  so the P-6 plays none of the new preset's parts until one is armed. A
-  one-shot can stop its part when it ends (Then Stop, in the clip's menu),
-  for endings, and can be switched while it plays. The GO:KEYS's own tempo
-  follows the P-6's, so synced LFOs and delays keep time with it. A scene made only of fills
-  plays over the band instead of stopping the other parts.
-- **Backing tracks** for the Looper, added the first time it's switched on
-  and hidden while it's off (a copy you save stays), each named with its
-  tempo and its clips set out in scenes from intro to breakdown: modal
-  jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
-  house, techno, trance, drum and bass, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
-  8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
-  great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
-  rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
-  bebop), each named with its tempo. Their drums play 4-bar phrases with a crash
-  and a fill at the end, and a last scene, Fill, plays a fill once and goes
-  back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
-  scenes and a solo sound on the keys. Each bass clip is named after the
-  chords it plays.
+  and Undo for clips and tracks.

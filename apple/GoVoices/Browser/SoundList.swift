@@ -207,9 +207,9 @@ struct PatchList: View, @MainActor Equatable {
 }
 
 extension SectionView {
-    /// Which run of the list it is: a category can come in several runs,
-    /// so its title and first sound.
-    var key: String { "\(title)·\(rows.first?.id ?? 0)" }
+    /// Which run of the list it is: by its first sound, which is in no
+    /// other run (a category can come in several), never by its title.
+    var key: String { "\(rows.first?.id ?? 0)" }
 }
 
 /// One sound on one line: tap to send it, star to keep it; its menu starts

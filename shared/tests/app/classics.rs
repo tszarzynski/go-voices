@@ -650,3 +650,37 @@ fn a_preset_without_a_mark_stays_the_person_s_whatever_its_name() {
         ["Hoover"]
     );
 }
+
+#[test]
+fn the_app_s_presets_kind_and_draft_follow_the_list_by_id() {
+    let mut shell = Shell::first_launch();
+    shell.send(Event::SwitchLooper(true));
+    // Kept with a kind and a draft the list no longer says.
+    let mut shell = with_marks(shell, |preset| {
+        let id = preset["factory"]["id"].clone();
+        if id == "backing-trap" {
+            preset["factory"]["kind"] = "sound".into();
+        }
+        if id == "good-life-stab" {
+            preset["factory"].as_object_mut().unwrap().remove("draft");
+        }
+    });
+    shell.send(Event::SwitchLooper(true));
+    let trap = shell.app_preset("backing-trap").unwrap();
+    let stab = shell.app_preset("good-life-stab").unwrap();
+    let factory = |id: u32| {
+        shell
+            .saved
+            .as_ref()
+            .unwrap()
+            .presets
+            .iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .factory
+            .clone()
+            .unwrap()
+    };
+    assert_eq!(factory(trap).kind, shared::settings::Kind::Backing);
+    assert!(factory(stab).draft, "a draft again, as the list has it");
+}

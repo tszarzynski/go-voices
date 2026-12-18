@@ -243,8 +243,10 @@ final class MidiShell: EffectHandler {
 
     // MARK: - Private
 
+    /// The devices the app can talk to: a source with somewhere to reply
+    /// (another app's virtual port has none, so it isn't listed).
     private func devices() -> [MidiDevice] {
-        sources().map { source in
+        sources().filter { destination(for: $0) != nil }.map { source in
             MidiDevice(
                 id: String(Self.uniqueId(source)),
                 name: Self.string(source, kMIDIPropertyDisplayName) ?? "MIDI device",
