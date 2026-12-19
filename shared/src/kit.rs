@@ -560,8 +560,8 @@ impl KeyControl {
                 words::BAND_PASS,
                 words::HIGH_PASS,
                 words::PEAKING,
-                "Low pass 2",
-                "Low pass 3",
+                words::LOW_PASS_2,
+                words::LOW_PASS_3,
             ]),
             Self::Level
             | Self::Pitch
@@ -640,13 +640,13 @@ impl KeyControl {
             Self::PitchDepth | Self::FilterDepth => words::DEPTH,
             Self::PitchAttack | Self::FilterAttack | Self::AmpAttack => words::ATTACK,
             Self::PitchDecay | Self::FilterDecay | Self::AmpDecay => words::DECAY,
-            Self::AmpTime3 | Self::FilterTime3 | Self::PitchTime3 => "Decay 2",
-            Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => "Sustain",
+            Self::AmpTime3 | Self::FilterTime3 | Self::PitchTime3 => words::DECAY_2,
+            Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => words::SUSTAIN,
             Self::FilterRelease | Self::AmpRelease | Self::PitchRelease => words::RELEASE,
-            Self::FilterLevel0 | Self::PitchLevel0 => "Start",
+            Self::FilterLevel0 | Self::PitchLevel0 => words::START,
             Self::AmpLevel1 | Self::FilterLevel1 | Self::PitchLevel1 => words::PEAK,
-            Self::AmpLevel2 | Self::FilterLevel2 | Self::PitchLevel2 => "Break",
-            Self::FilterLevel4 | Self::PitchLevel4 => "End",
+            Self::AmpLevel2 | Self::FilterLevel2 | Self::PitchLevel2 => words::BREAK,
+            Self::FilterLevel4 | Self::PitchLevel4 => words::END,
             Self::FilterType => words::TYPE,
             Self::Cutoff => words::CUTOFF,
             Self::Resonance => words::RESONANCE,
@@ -677,7 +677,7 @@ impl KeyControl {
         match self {
             Self::Pitch => go_keys::note_name(u8::try_from(value).unwrap_or_default()),
             Self::Pan | Self::WavePan => codec::pan(value),
-            Self::MuteGroup if value == 0 => "None".into(),
+            Self::MuteGroup if value == 0 => words::NONE.into(),
             // Worded as a layer's.
             Self::RandomPitch => crate::layer::random_pitch(value),
             Self::AlternatePan => codec::pan_offset(value),

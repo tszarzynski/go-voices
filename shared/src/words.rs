@@ -3,6 +3,8 @@
 
 /// "Acceleration".
 pub const ACCELERATION: &str = "Acceleration";
+/// "Always".
+pub const ALWAYS: &str = "Always";
 /// "Amount".
 pub const AMOUNT: &str = "Amount";
 /// "Amp".
@@ -13,6 +15,8 @@ pub const AMP_ENVELOPE: &str = "Amp envelope";
 pub const AMP_ON: &str = "Amp on";
 /// "Analog delay".
 pub const ANALOG_DELAY: &str = "Analog delay";
+/// "Analog feel".
+pub const ANALOG_FEEL: &str = "Analog feel";
 /// "Analog long delay".
 pub const ANALOG_LONG_DELAY: &str = "Analog long delay";
 /// "Attack".
@@ -31,6 +35,8 @@ pub const BEND_BOTH_PADS: &str = "Bend (both pads)";
 pub const BOOST: &str = "Boost";
 /// "Brake".
 pub const BRAKE: &str = "Brake";
+/// "Break".
+pub const BREAK: &str = "Break";
 /// "Bypass".
 pub const BYPASS: &str = "Bypass";
 /// "Cabinet".
@@ -55,6 +61,8 @@ pub const DAMPER: &str = "Damper";
 pub const DAMPING: &str = "Damping";
 /// "Decay".
 pub const DECAY: &str = "Decay";
+/// "Decay 2".
+pub const DECAY_2: &str = "Decay 2";
 /// "Delay".
 pub const DELAY: &str = "Delay";
 /// "Delay balance".
@@ -77,6 +85,8 @@ pub const ECHO_LEVEL: &str = "Echo level";
 pub const EFFECT_1: &str = "Effect 1";
 /// "Effect 2".
 pub const EFFECT_2: &str = "Effect 2";
+/// "End".
+pub const END: &str = "End";
 /// "Enhancer".
 pub const ENHANCER: &str = "Enhancer";
 /// "Envelope".
@@ -101,12 +111,22 @@ pub const FINE: &str = "Fine";
 pub const FREQUENCY: &str = "Frequency";
 /// "From sound".
 pub const FROM_SOUND: &str = "From sound";
+/// "FXM".
+pub const FXM: &str = "FXM";
 /// "Gain".
 pub const GAIN: &str = "Gain";
+/// "Glide by".
+pub const GLIDE_BY: &str = "Glide by";
+/// "Glide from".
+pub const GLIDE_FROM: &str = "Glide from";
 /// "Glide when".
 pub const GLIDE_WHEN: &str = "Glide when";
 /// "Guitar amp".
 pub const GUITAR_AMP: &str = "Guitar amp";
+/// "Hall 1".
+pub const HALL_1: &str = "Hall 1";
+/// "Hall 2".
+pub const HALL_2: &str = "Hall 2";
 /// "Hardest".
 pub const HARDEST: &str = "Hardest";
 /// "Heads".
@@ -131,6 +151,10 @@ pub const LEFT: &str = "Left";
 pub const LEGATO: &str = "Legato";
 /// "Level".
 pub const LEVEL: &str = "Level";
+/// "LFO 1".
+pub const LFO_1: &str = "LFO 1";
+/// "LFO 2".
+pub const LFO_2: &str = "LFO 2";
 /// "Limiter".
 pub const LIMITER: &str = "Limiter";
 /// "Long delay".
@@ -143,6 +167,10 @@ pub const LOW_BOOST: &str = "Low boost";
 pub const LOW_GAIN: &str = "Low gain";
 /// "Low pass".
 pub const LOW_PASS: &str = "Low pass";
+/// "Low pass 2".
+pub const LOW_PASS_2: &str = "Low pass 2";
+/// "Low pass 3".
+pub const LOW_PASS_3: &str = "Low pass 3";
 /// "Lo-fi".
 pub const LO_FI: &str = "Lo-fi";
 /// "Lo-fi compress".
@@ -175,8 +203,12 @@ pub const N2_VOICE_PITCH_SHIFTER: &str = "2-voice pitch shifter";
 pub const N3D_DELAY: &str = "3D delay";
 /// "3-tap delay".
 pub const N3_TAP_DELAY: &str = "3-tap delay";
+/// "None".
+pub const NONE: &str = "None";
 /// "Normal".
 pub const NORMAL: &str = "Normal";
+/// "Note".
+pub const NOTE: &str = "Note";
 /// "Off".
 pub const OFF: &str = "Off";
 /// "On".
@@ -235,6 +267,10 @@ pub const REVERSE: &str = "Reverse";
 pub const REVERSE_DELAY: &str = "Reverse delay";
 /// "Right".
 pub const RIGHT: &str = "Right";
+/// "Room 1".
+pub const ROOM_1: &str = "Room 1";
+/// "Room 2".
+pub const ROOM_2: &str = "Room 2";
 /// "Room & hall".
 pub const ROOM_HALL: &str = "Room & hall";
 /// "Saw down".
@@ -271,12 +307,20 @@ pub const SPEED: &str = "Speed";
 pub const SPREAD: &str = "Spread";
 /// "Square".
 pub const SQUARE: &str = "Square";
+/// "Stage 1".
+pub const STAGE_1: &str = "Stage 1";
+/// "Stage 2".
+pub const STAGE_2: &str = "Stage 2";
+/// "Start".
+pub const START: &str = "Start";
 /// "Step filter".
 pub const STEP_FILTER: &str = "Step filter";
 /// "Step pan".
 pub const STEP_PAN: &str = "Step pan";
 /// "Stretch tuning".
 pub const STRETCH_TUNING: &str = "Stretch tuning";
+/// "Sustain".
+pub const SUSTAIN: &str = "Sustain";
 /// "Sustains".
 pub const SUSTAINS: &str = "Sustains";
 /// "Sympathetic reso".
@@ -285,6 +329,8 @@ pub const SYMPATHETIC_RESO: &str = "Sympathetic reso";
 pub const SYNC_TO_NOTES: &str = "Sync to notes";
 /// "Tape echo".
 pub const TAPE_ECHO: &str = "Tape echo";
+/// "Tempo".
+pub const TEMPO: &str = "Tempo";
 /// "Threshold".
 pub const THRESHOLD: &str = "Threshold";
 /// "Time".
@@ -293,17 +339,23 @@ pub const TIME: &str = "Time";
 pub const TONE: &str = "Tone";
 /// "Treble".
 pub const TREBLE: &str = "Treble";
+/// "Tremolo".
+pub const TREMOLO: &str = "Tremolo";
 /// "Triangle".
 pub const TRIANGLE: &str = "Triangle";
 /// "Type".
 pub const TYPE: &str = "Type";
 /// "Velocity".
 pub const VELOCITY: &str = "Velocity";
+/// "Vibrato".
+pub const VIBRATO: &str = "Vibrato";
 /// "VK rotary".
 pub const VK_ROTARY: &str = "VK rotary";
 /// "VS distortion".
 pub const VS_DISTORTION: &str = "VS distortion";
 /// "VS overdrive".
 pub const VS_OVERDRIVE: &str = "VS overdrive";
+/// "Wah".
+pub const WAH: &str = "Wah";
 /// "Wave".
 pub const WAVE: &str = "Wave";

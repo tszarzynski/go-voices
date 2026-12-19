@@ -542,7 +542,7 @@ const MOD_TARGETS: [&str; 34] = [
     "Amp decay",
     "Amp release",
     "Layer switch",
-    "FXM",
+    words::FXM,
     // The JUNO-DS's multi-effect, which the GO:KEYS doesn't have.
     "Not on GO:KEYS",
     "Not on GO:KEYS",
@@ -1191,8 +1191,8 @@ impl LayerControl {
                 words::BAND_PASS,
                 words::HIGH_PASS,
                 words::PEAKING,
-                "Low pass 2",
-                "Low pass 3",
+                words::LOW_PASS_2,
+                words::LOW_PASS_3,
             ]),
             Self::Lfo1Wave | Self::Lfo2Wave => Named(&LFO_WAVES),
             Self::FollowsModulation => Choices::Switch(&["Ignores", "Follows"]),
@@ -1208,9 +1208,9 @@ impl LayerControl {
             Self::StretchTune => Named(&[words::OFF, "1", "2", "3"]),
             Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
             Self::LegatoRetrigger => Choices::Switch(&[words::OFF, words::ON]),
-            Self::PortamentoMode => Named(&["Always", words::LEGATO]),
+            Self::PortamentoMode => Named(&[words::ALWAYS, words::LEGATO]),
             Self::PortamentoType => Named(&[words::RATE, words::TIME]),
-            Self::PortamentoStart => Named(&[words::PITCH, "Note"]),
+            Self::PortamentoStart => Named(&[words::PITCH, words::NOTE]),
             Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
             Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
                 Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])
@@ -1348,9 +1348,9 @@ impl LayerControl {
     pub fn short_text(self, value: i16) -> String {
         let structure = || entry(&STRUCTURES, value).map(|&(_, short)| short);
         let target = || match value {
-            9 => Some("Vibrato"),
-            11 => Some("Wah"),
-            13 => Some("Tremolo"),
+            9 => Some(words::VIBRATO),
+            11 => Some(words::WAH),
+            13 => Some(words::TREMOLO),
             15 => Some("Auto-pan"),
             _ => None,
         };

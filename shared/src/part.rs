@@ -313,12 +313,12 @@ fn type_choice(n: usize, first: &'static str) -> (i16, &'static str) {
 pub const REVERB_TYPES: [(i16, &str); 10] = [
     (0, "Keyboard's"),
     // Roland's REVERB character + 1.
-    (1, "Room 1"),
-    (2, "Room 2"),
-    (3, "Stage 1"),
-    (4, "Stage 2"),
-    (5, "Hall 1"),
-    (6, "Hall 2"),
+    (1, words::ROOM_1),
+    (2, words::ROOM_2),
+    (3, words::STAGE_1),
+    (4, words::STAGE_2),
+    (5, words::HALL_1),
+    (6, words::HALL_2),
     (REVERB_DELAY, words::DELAY),
     (REVERB_PAN_DELAY, "Pan delay"),
     (SOUND_S_REVERB, words::FROM_SOUND),
@@ -594,7 +594,7 @@ const OFF_ON_SOUND: Choices = Choices::Valued(&[
 ]);
 const GLIDE_WHEN: Choices = Choices::Valued(&[
     (SOUND_SWITCH, words::FROM_SOUND),
-    (0, "Always"),
+    (0, words::ALWAYS),
     (1, words::LEGATO),
 ]);
 const GLIDE_BY: Choices = Choices::Valued(&[
@@ -605,7 +605,7 @@ const GLIDE_BY: Choices = Choices::Valued(&[
 const GLIDE_FROM: Choices = Choices::Valued(&[
     (SOUND_SWITCH, words::FROM_SOUND),
     (0, words::PITCH),
-    (1, "Note"),
+    (1, words::NOTE),
 ]);
 const STRETCH: Choices = Choices::Valued(&[
     (SOUND_S_STRETCH, words::FROM_SOUND),
@@ -633,7 +633,7 @@ const SWITCH: Choices = Choices::Switch(&[words::OFF, words::ON]);
 // Fixed by music: C is 0, B 11.
 const KEYS: Choices = Choices::Named(&NOTE_NAMES);
 // Fixed by Roland: Output MFX Select, MFX1–3.
-const ROUTES: Choices = Choices::Named(&[words::EFFECT_1, words::EFFECT_2, "None"]);
+const ROUTES: Choices = Choices::Named(&[words::EFFECT_1, words::EFFECT_2, words::NONE]);
 
 impl Control {
     /// It does something on a part playing a drum kit. Heard (5 Dec 2026):
@@ -752,7 +752,7 @@ impl Control {
             GroupName::Tune => ("Tune", "", &[]),
             GroupName::FilterOffset => ("Filter offset", "", &[]),
             GroupName::EnvelopeOffset => ("Envelope offset", "", &[]),
-            GroupName::Vibrato => ("Vibrato", "", &[]),
+            GroupName::Vibrato => (words::VIBRATO, "", &[]),
             GroupName::EffectSends => ("Effect sends", "", &[]),
             GroupName::Reverb => (
                 words::REVERB,
@@ -765,7 +765,7 @@ impl Control {
                 &[],
             ),
             GroupName::Tempo => (
-                "Tempo",
+                words::TEMPO,
                 "For LFO rates and layer delays set to note values.",
                 &[],
             ),
@@ -1471,12 +1471,12 @@ impl Control {
             Self::Tempo => "BPM",
             Self::Temperament => "Scale", // Roland's "Scale Tune Type"
             Self::TuningKey => "Key",
-            Self::AnalogFeel => "Analog feel",
+            Self::AnalogFeel => words::ANALOG_FEEL,
             Self::StretchTune => words::STRETCH_TUNING,
             Self::LegatoRetrigger => words::RETRIGGER,
             Self::GlideMode => words::GLIDE_WHEN,
-            Self::GlideType => "Glide by",
-            Self::GlideStart => "Glide from",
+            Self::GlideType => words::GLIDE_BY,
+            Self::GlideStart => words::GLIDE_FROM,
             Self::Effect => "Effect",
             Self::EffectSetting(..) => "Setting",
             Self::EffectControlSource(..) => "From",

@@ -538,7 +538,7 @@ pub const TYPES: [EffectType; 56] = [
     },
     EffectType {
         number: 17,
-        name: "Tremolo",
+        name: words::TREMOLO,
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::DEPTH],
@@ -921,11 +921,11 @@ pub const TYPES: [EffectType; 56] = [
                 Scale::Named(&[words::LOW_PASS, words::BAND_PASS]),
                 1,
             )
-            .on(Card::Named("Wah")),
-            param(words::MANUAL, 1, Scale::Plain(0, 127), 60).on(Card::Named("Wah")),
-            param(words::PEAK, 2, Scale::Plain(0, 127), 50).on(Card::Named("Wah")),
-            param(words::SENSITIVITY, 3, Scale::Plain(0, 127), 0).on(Card::Named("Wah")),
-            param(words::POLARITY, 4, Scale::Named(&["Up", "Down"]), 0).on(Card::Named("Wah")),
+            .on(Card::Named(words::WAH)),
+            param(words::MANUAL, 1, Scale::Plain(0, 127), 60).on(Card::Named(words::WAH)),
+            param(words::PEAK, 2, Scale::Plain(0, 127), 50).on(Card::Named(words::WAH)),
+            param(words::SENSITIVITY, 3, Scale::Plain(0, 127), 0).on(Card::Named(words::WAH)),
+            param(words::POLARITY, 4, Scale::Named(&["Up", "Down"]), 0).on(Card::Named(words::WAH)),
             param(words::RATE, 6, Scale::Rate, 40).on(Card::Named(words::MODULATION)),
             param(words::DEPTH, 8, Scale::Plain(0, 127), 60).on(Card::Named(words::MODULATION)),
             param(words::PHASE, 9, Scale::Phase, 0).on(Card::Named(words::MODULATION)),
@@ -1093,7 +1093,14 @@ pub const TYPES: [EffectType; 56] = [
             param(
                 "Room",
                 0,
-                Scale::Named(&["Room 1", "Room 2", "Stage 1", "Stage 2", "Hall 1", "Hall 2"]),
+                Scale::Named(&[
+                    words::ROOM_1,
+                    words::ROOM_2,
+                    words::STAGE_1,
+                    words::STAGE_2,
+                    words::HALL_1,
+                    words::HALL_2,
+                ]),
                 4,
             )
             .on(Card::Named(words::REVERB)),
