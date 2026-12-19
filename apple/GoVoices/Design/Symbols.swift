@@ -15,6 +15,8 @@ enum Symbol {
     static let forward = "chevron.right"
     /// A menu's value that opens.
     static let opens = "chevron.down"
+    /// A section shown, that closes.
+    static let closes = "chevron.up"
     /// The effects: their window, card and blocks.
     static let effects = "wand.and.rays"
     /// A part, the keyboard.

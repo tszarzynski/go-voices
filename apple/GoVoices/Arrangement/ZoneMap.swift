@@ -283,7 +283,7 @@ struct ZoneLane: View {
     private func switches(_ pad: Pad, round: Bool) -> some View {
         Group {
             if round {
-                Button { send(.toggleEditor) } label: { Text(caps: "Edit").goKeysType(.label) }
+                Button { send(.toggleEditor) } label: { Text(caps: Wording.Item.edit).goKeysType(.label) }
                     .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
             } else {
                 Button { send(.toggleEditor) } label: { Image(systemName: Symbol.settings) }

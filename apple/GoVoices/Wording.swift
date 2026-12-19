@@ -22,6 +22,16 @@ enum Wording {
     /// Beside a preset that came with the app but isn't published yet.
     static let draft = "Draft"
 
+    /// About's own words.
+    enum About {
+        static let credits = "Credits"
+        static let userGuide = "User Guide"
+        static let source = "Source"
+        static let experimental = "Experimental"
+        /// Credits' state, for VoiceOver.
+        static func shown(_ shown: Bool) -> String { shown ? "Shown" : "Hidden" }
+    }
+
     /// The sidebar's headings, over its places.
     enum Tree {
         static let presets = "Presets"
@@ -38,6 +48,9 @@ enum Wording {
         static let looper = "Looper"
         static let layersEditor = "Layers Editor"
         static let kitEditor = "Drum Kit Editor"
+        /// The editor window's name before it knows which it is.
+        static let editor = "Editor"
+        static let about = "About Go:Voices"
     }
 
     /// The menu bar's own items and menus.
@@ -53,6 +66,12 @@ enum Wording {
         static let previousSound = "Previous Sound"
         static let nextSound = "Next Sound"
         static let editPart = "Edit Part"
+        static let textSize = "Text Size"
+        /// The smaller text size (⌘−).
+        static let smaller = "Smaller"
+        /// The bigger text size (⌘=).
+        static let bigger = "Bigger"
+        static let theme = "Theme"
 
         /// A part, with what it plays: "Part 1 — Grand Piano"; the title
         /// alone while it plays nothing.

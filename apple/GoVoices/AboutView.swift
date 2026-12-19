@@ -35,6 +35,8 @@ private struct DoneButton: View {
 /// About Go:Voices: what it is, its version, and (opened) whose work it
 /// builds on. As tall as what it shows: opening Credits grows it.
 struct AboutView: View {
+    static let id = "about"
+
     /// Whether the Looper is switched on.
     let looperOn: Bool
     let send: (Event) -> Void
@@ -82,20 +84,20 @@ struct AboutView: View {
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) { showingCredits.toggle() }
                 } label: {
-                    Label("Credits", systemImage: showingCredits ? "chevron.up" : Symbol.opens)
+                    Label(Wording.About.credits, systemImage: showingCredits ? Symbol.closes : Symbol.opens)
                 }
                 .buttonStyle(QuietButtonStyle(on: showingCredits))
-                .accessibilityValue(showingCredits ? "Shown" : "Hidden")
+                .accessibilityValue(Wording.About.shown(showingCredits))
                 if let guide = URL(string: Wording.guide) {
                     Link(destination: guide) {
-                        Label("User Guide", systemImage: Symbol.link)
+                        Label(Wording.About.userGuide, systemImage: Symbol.link)
                     }
                     .buttonStyle(QuietButtonStyle())
                     .help(tip("The full guide, with pictures, on the web.", Wording.guide))
                 }
                 if let source = URL(string: Wording.repository) {
                     Link(destination: source) {
-                        Label("Source", systemImage: Symbol.link)
+                        Label(Wording.About.source, systemImage: Symbol.link)
                     }
                     .buttonStyle(QuietButtonStyle())
                     .help(Wording.repository)
@@ -130,7 +132,7 @@ struct AboutView: View {
     private var experimental: some View {
         let on = looperOn
         return VStack(alignment: .leading, spacing: GoKeys.tight) {
-            CellLabel(text: "Experimental")
+            CellLabel(text: Wording.About.experimental)
             Well {
                 Rows {
                     CardRow(title: Wording.Window.looper, hint: Self.looperHint) {

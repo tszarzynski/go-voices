@@ -84,18 +84,18 @@ struct AppCommands: Commands {
             PartItems(store: store)
         }
         CommandGroup(after: .toolbar) {
-            Picker("Text Size", selection: $appearance.size) {
+            Picker(Wording.MenuBar.textSize, selection: $appearance.size) {
                 ForEach(TextSize.allCases) { Text($0.label).tag($0) }
             }
-            Button("Smaller") { appearance.size = .compact }
+            Button(Wording.MenuBar.smaller) { appearance.size = .compact }
                 .keyboardShortcut("-", modifiers: .command)
                 .disabled(appearance.size == .compact)
-            Button("Bigger") { appearance.size = .comfortable }
+            Button(Wording.MenuBar.bigger) { appearance.size = .comfortable }
                 // ⌘= and ⌘+ alike, as in other Mac apps.
                 .keyboardShortcut("=", modifiers: .command)
                 .disabled(appearance.size == .comfortable)
             Divider()
-            Picker("Theme", selection: $appearance.look) {
+            Picker(Wording.MenuBar.theme, selection: $appearance.look) {
                 ForEach(Look.allCases) { Text($0.label).tag($0) }
             }
             Divider()
@@ -104,7 +104,7 @@ struct AppCommands: Commands {
             WindowItems(store: store)
             Divider()
         }
-        CommandGroup(replacing: .appInfo) { OpenWindowButton(title: "About Go:Voices", id: "about") }
+        CommandGroup(replacing: .appInfo) { OpenWindowButton(title: Wording.Window.about, id: AboutView.id) }
         CommandGroup(replacing: .help) { HelpItems() }
     }
 }
