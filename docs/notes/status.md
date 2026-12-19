@@ -105,17 +105,11 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`review-fixes`** (19 Dec): the design review's findings since 1.2.0
-  (anti-patterns, SOLID, DRY), every one worth doing, at the user's word:
-  part settings in one `spec()` table, the effect table's repeated rows,
-  `Scale`/`Slot`/`U7` carried through, one DT1 builder, one preset id
-  rule, one save at launch, Undo's step names as values, a clip's
-  playback as one value, ~400 shell words into `Wording`, one drag-end
-  modifier, `ViewStore.take` checked (a source check under invariant 33:
-  the user to confirm), test helpers. Only change heard or seen: a layer's
-  route sources read "Bend (both pads)" and "Pedal" (D-7). `just`,
-  `check-nostd`, the Mac build and its tests pass. To do: `/code-review`,
-  a look in the app (drag ends), then merge at the user's word.
+- **`review-fixes`** (19 Dec): every worthwhile finding of the design
+  review since 1.2.0, at the user's word; heard or seen, only "Bend (both
+  pads)" and "Pedal" in a layer's routes (D-7). Checks pass. To do:
+  `/code-review`, the drag ends seen in the app, the user's word on the
+  `ViewStore.take` check under invariant 33, then merge.
 - **`main` not pushed** (18 Dec 2026): 182 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
