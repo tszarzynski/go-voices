@@ -917,6 +917,18 @@ pub fn octave(shell: &mut Shell) -> String {
     .text
 }
 
+/// Fails unless each item comes once, wherever its repeat stands (a
+/// `dedup` on an unsorted list misses one that isn't next to it).
+#[track_caller]
+pub fn assert_unique<T: Eq + std::hash::Hash + std::fmt::Debug>(
+    items: impl IntoIterator<Item = T>,
+    what: &str,
+) {
+    let items: Vec<T> = items.into_iter().collect();
+    let unique: std::collections::HashSet<&T> = items.iter().collect();
+    assert_eq!(unique.len(), items.len(), "{what}: {items:?}");
+}
+
 /// The ids of the app's own presets: read once, as nearly every shell
 /// launched asks.
 pub fn classic_ids() -> Vec<String> {

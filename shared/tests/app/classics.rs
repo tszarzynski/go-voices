@@ -55,9 +55,10 @@ fn they_come_after_the_person_s_own_once() {
     let saved = shell.saved.unwrap();
     assert_eq!(saved.presets[0].id, own, "theirs first");
     assert_eq!(saved.presets.len(), 1 + classic_names().len());
-    let mut ids: Vec<u32> = saved.presets.iter().map(|preset| preset.id).collect();
-    ids.dedup();
-    assert_eq!(ids.len(), saved.presets.len(), "each its own id");
+    assert_unique(
+        saved.presets.iter().map(|preset| preset.id),
+        "each its own id",
+    );
 }
 
 #[test]
@@ -182,10 +183,10 @@ fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
         song_names().iter().all(|song| names.contains(song)),
         "{names:?}"
     );
-    let mut ids: Vec<u32> = shell.saved.unwrap().presets.iter().map(|p| p.id).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    assert_eq!(ids.len(), names.len(), "each its own id");
+    assert_unique(
+        shell.saved.unwrap().presets.iter().map(|p| p.id),
+        "each its own id",
+    );
 }
 
 /// What a release comes with: each published preset's id, the release it

@@ -242,10 +242,7 @@ fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
         .collect();
     assert_eq!(ids.len(), 3);
     assert!(!ids.contains(&0), "{ids:?}");
-    let mut unique = ids.clone();
-    unique.sort_unstable();
-    unique.dedup();
-    assert_eq!(unique.len(), 3, "each its own: {ids:?}");
+    assert_unique(&ids, "each its own");
 }
 
 #[test]
