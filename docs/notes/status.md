@@ -16,14 +16,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 - [ ] The main window reads the whole view model, redrawing on every
       render (D-63): give its views only their pieces, as the others have.
 
-## Mutation testing
-
-- [ ] Running (18 Dec): `--in-diff` over every Rust line changed since
-      v1.2.0, at the user's word ("only in diff"): 919 changes in the core,
-      34 in the looper, 8 in the catalogue; ~2.5 min of tests each. Its
-      misses to be answered with tests, or known not to change behaviour,
-      in `plans/mutation-testing.md`. Note the run predates `review-fixes`.
-
 ## To decide with the user
 
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
@@ -36,6 +28,12 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
       long apart. Keep, or a step per pause?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
+
+- [ ] **The keyboard's tempo after a reconnect** (D-71; found 19 Dec by the
+      mutation tests): a preset at 120 recalled, then the GO:KEYS
+      disconnected and reconnected: the app doesn't set its tempo again (the
+      disconnect forgets what it aimed at); it does when Tempo was set by
+      hand. Fix (a change heard) at the user's word.
 
 ## To check on the GO:KEYS
 
