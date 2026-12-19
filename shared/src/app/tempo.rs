@@ -27,11 +27,14 @@ use crate::{
 /// Where the keyboard's tempo is being brought.
 #[derive(Debug, Default)]
 pub struct PanelTempo {
-    /// The tempo last aimed at.
+    /// The keyboard's tempo is the app's to set: a preset recalled, or the
+    /// Tempo set or loaded off the default. Till then the keyboard keeps
+    /// its own; from then on, every keyboard that connects is brought to it.
+    owned: bool,
+    /// The tempo last aimed at, on the keyboard connected now; none since
+    /// it connected, or since a preset was recalled (the panel may have
+    /// moved since, so it's read afresh).
     aimed: Option<i16>,
-    /// A preset was recalled: its tempo is aimed at, even the one aimed
-    /// at last or the default, as the panel may have moved since.
-    again: bool,
     /// Reads sent, the last one's number: its answer drives the next
     /// presses.
     reads: u32,
@@ -64,16 +67,16 @@ const MOST_RETRIES: u8 = 3;
 
 /// Aims at the preset recalled's tempo, whatever was aimed at before.
 pub(super) const fn recalled(model: &mut Model) {
-    model.panel_tempo.again = true;
+    model.panel_tempo.owned = true;
+    model.panel_tempo.aimed = None;
 }
 
-/// A keyboard connected or let go: nothing's out, and what was aimed at is
-/// aimed at again (if the app set it).
+/// A keyboard connected or let go: nothing's out or aimed at, so the
+/// app's tempo is aimed at afresh (if it's the app's to set).
 pub(super) fn reset(model: &mut Model) {
-    let again = model.panel_tempo.aimed.is_some();
-    let reads = model.panel_tempo.reads;
+    let PanelTempo { owned, reads, .. } = model.panel_tempo;
     model.panel_tempo = PanelTempo {
-        again,
+        owned,
         reads,
         heard: reads,
         ..PanelTempo::default()
@@ -140,20 +143,17 @@ impl PanelTempo {
     }
 }
 
-/// After every event: if the app's Tempo isn't what the keyboard was last
-/// brought to, it's aimed at. Not the default left alone since launch (the
-/// keyboard keeps its own). While the P-6 leads, its tempo as passed on
+/// After every event: if the app's Tempo is its to set and isn't what the
+/// keyboard connected was last brought to, it's aimed at. Not the default
+/// left alone since launch (the keyboard keeps its own). While the P-6 leads, its tempo as passed on
 /// at the last bar line (`Model::keyboard_tempo`), so the keyboard's
 /// follows it without chasing its drift.
 pub(super) fn follow(model: &mut Model) -> Command<Effect, Event> {
     let tempo = model.keyboard_tempo();
-    let set = model.panel_tempo.again
-        || model.panel_tempo.aimed.is_some()
-        || model.touched.contains(&Control::Tempo)
-        || tempo != model.default_value(Control::Tempo);
-    let wanted =
-        !core::mem::take(&mut model.panel_tempo.again) && model.panel_tempo.aimed == Some(tempo);
-    if !set || wanted || model.keyboards().next().is_none() {
+    model.panel_tempo.owned |=
+        model.touched.contains(&Control::Tempo) || tempo != model.default_value(Control::Tempo);
+    let panel = &model.panel_tempo;
+    if !panel.owned || panel.aimed == Some(tempo) || model.keyboards().next().is_none() {
         return Command::done();
     }
     if model.panel_tempo.aim(tempo) {

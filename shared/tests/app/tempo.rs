@@ -193,6 +193,38 @@ fn a_keyboard_connected_again_is_brought_to_the_tempo_aimed_at() {
     assert_eq!(shell.keyboard.panel_tempo, 110);
 }
 
+/// A preset at the default tempo saved, as `A`: its id.
+fn preset_at_the_default(shell: &mut Shell) -> u32 {
+    shell.send(Event::SavePreset { name: "A".into() });
+    shell.send(Event::Open(Place::Presets));
+    shell.view().presets.unwrap()[0].id
+}
+
+#[test]
+fn a_preset_s_tempo_is_brought_back_when_the_keyboard_connects_again() {
+    let mut shell = at(100);
+    let a = preset_at_the_default(&mut shell);
+    shell.send(Event::RecallPreset(a));
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120);
+    // Off and on: its panel back at its own.
+    shell.keyboard.panel_tempo = 97;
+    shell.reconnect_keyboard();
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120, "the preset's, not its own");
+}
+
+#[test]
+fn a_preset_recalled_with_no_keyboard_sets_its_tempo_once_one_connects() {
+    let mut shell = Shell::with_settings(None);
+    let a = preset_at_the_default(&mut shell);
+    shell.send(Event::RecallPreset(a));
+    shell.keyboard.panel_tempo = 97;
+    shell.connect_keyboard();
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120);
+}
+
 #[test]
 fn a_second_link_dropped_reads_the_tempo_aimed_at_again_over_the_first() {
     let mut shell = Shell::with_settings(None);

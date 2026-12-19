@@ -29,16 +29,13 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
-- [ ] **The keyboard's tempo after a reconnect** (D-71; found 19 Dec by the
-      mutation tests): a preset at 120 recalled, then the GO:KEYS
-      disconnected and reconnected: the app doesn't set its tempo again (the
-      disconnect forgets what it aimed at); it does when Tempo was set by
-      hand. Fix (a change heard) at the user's word.
-
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] A preset at 120 with a synced LFO recalled, the keyboard's tempo
+      turned to 90 by hand, the GO:KEYS switched off and on: on reconnect
+      it's back at 120 (fixed 19 Dec, D-71).
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
