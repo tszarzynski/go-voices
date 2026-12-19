@@ -783,11 +783,52 @@ pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
 /// The setting shown among these groups.
 #[track_caller]
 pub fn find_control(groups: impl IntoIterator<Item = GroupView>, setting: Setting) -> ControlView {
+    control(&groups.into_iter().collect::<Vec<_>>(), setting).clone()
+}
+
+/// The control shown for `setting`, found by what it changes rather than
+/// its words.
+#[track_caller]
+pub fn control(groups: &[GroupView], setting: Setting) -> &ControlView {
     groups
-        .into_iter()
-        .flat_map(|group| group.controls)
-        .find(|c| c.setting == setting)
-        .unwrap()
+        .iter()
+        .flat_map(|group| &group.controls)
+        .find(|control| control.setting == setting)
+        .unwrap_or_else(|| panic!("no control for {setting:?}"))
+}
+
+/// The card holding `setting`, among its controls or its steps, found by
+/// what it changes rather than its title.
+#[track_caller]
+pub fn group_with(groups: &[GroupView], setting: Setting) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| {
+            group
+                .controls
+                .iter()
+                .chain(&group.steps)
+                .any(|control| control.setting == setting)
+        })
+        .unwrap_or_else(|| panic!("no card with {setting:?}"))
+}
+
+/// The card drawn as steps, the one a pattern shows.
+#[track_caller]
+pub fn steps_group(groups: &[GroupView]) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| !group.steps.is_empty())
+        .expect("a card of steps")
+}
+
+/// The card drawn as an envelope.
+#[track_caller]
+pub fn envelope_group(groups: &[GroupView]) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| !group.envelope.is_empty())
+        .expect("a card with an envelope")
 }
 
 /// The Effects sheet's settings for `block`, picked: a part's makes it
@@ -826,6 +867,7 @@ pub fn modulation(shell: &Shell) -> LayersView {
 }
 
 pub fn modulation_group(shell: &Shell) -> GroupView {
+    // By its title: with every route used it has no controls to find it by.
     modulation(shell)
         .groups
         .into_iter()

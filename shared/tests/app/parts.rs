@@ -425,7 +425,7 @@ fn a_temperament_tunes_the_part_in_its_key() {
         ]
     );
     let groups = shell.view().editor.unwrap().groups;
-    let tune = groups.iter().find(|group| group.title == "Tune").unwrap();
+    let tune = group_with(&groups, Setting::Part(Control::Temperament));
     assert_eq!(tune.title, "Tune");
     let texts: Vec<&str> = tune.controls.iter().map(|c| c.text.as_str()).collect();
     assert_eq!(

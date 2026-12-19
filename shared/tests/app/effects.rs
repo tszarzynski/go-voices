@@ -354,11 +354,8 @@ fn an_effect_s_own_sound_reaches_the_reverb_and_chorus_by_its_sends() {
     let mut shell = Shell::connected();
     distortion(&mut shell, Unit::One);
     shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
-    let output = sheet(&mut shell)
-        .groups
-        .into_iter()
-        .find(|group| group.title == "Output")
-        .unwrap();
+    let groups = sheet(&mut shell).groups;
+    let output = group_with(&groups, Setting::Part(Control::EffectReverb(Unit::One)));
     let controls: Vec<(&str, &str)> = output
         .controls
         .iter()
@@ -414,8 +411,8 @@ fn the_type_menu_lists_the_types_in_groups() {
         "each group in one run, in order"
     );
     assert_eq!(choices.len(), mfx::TYPES.len() + 1);
-    let distortion = choices.iter().find(|c| c.label == "Distortion").unwrap();
-    assert_eq!(distortion.value, 36, "Roland's DISTORTION");
+    let distortion = choices.iter().find(|c| c.value == 36).unwrap();
+    assert_eq!(distortion.label, "Distortion", "Roland's DISTORTION");
     assert_eq!(distortion.group, "Drive & amp");
 }
 
@@ -493,10 +490,7 @@ fn the_slicer_s_steps_are_bars_to_draw() {
     let value = type_value(&mut shell, Unit::One, "Slicer");
     set(&mut shell, Control::EffectType(Unit::One), value);
     let groups = sheet(&mut shell).groups;
-    let pattern = groups
-        .iter()
-        .find(|group| group.title == "Pattern")
-        .unwrap();
+    let pattern = steps_group(&groups);
     assert_eq!(pattern.controls, []);
     assert_eq!((pattern.steps.len(), pattern.steps_from), (16, 0));
     assert_eq!(
@@ -515,10 +509,7 @@ fn a_step_pan_s_bars_go_either_way_from_the_middle() {
     let value = type_value(&mut shell, Unit::One, "Step pan");
     set(&mut shell, Control::EffectType(Unit::One), value);
     let groups = sheet(&mut shell).groups;
-    let pattern = groups
-        .iter()
-        .find(|group| group.title == "Pattern")
-        .unwrap();
+    let pattern = steps_group(&groups);
     assert_eq!((pattern.steps.len(), pattern.steps_from), (16, 64));
     assert_eq!(pattern.steps[0].text, "L64");
 }
@@ -791,11 +782,11 @@ fn a_preset_brings_an_effect_s_controls_back() {
 /// `unit`'s Controls card.
 fn controls_card(shell: &mut Shell, unit: Unit) -> GroupView {
     shell.send(Event::ShowEffectBlock(EffectBlock::Unit(unit)));
-    sheet(shell)
-        .groups
-        .into_iter()
-        .find(|group| group.title == "Controls")
-        .unwrap()
+    group_with(
+        &sheet(shell).groups,
+        Setting::Part(Control::EffectControlSource(unit, 0)),
+    )
+    .clone()
 }
 
 #[test]
@@ -1079,14 +1070,7 @@ fn a_stroke_across_a_pattern_s_bars_is_one_step() {
     let slicer = type_value(&mut shell, Unit::One, "Slicer");
     set(&mut shell, Control::EffectType(Unit::One), slicer);
     shell.send(Event::ShowEffectBlock(EffectBlock::Unit(Unit::One)));
-    let pattern = |shell: &mut Shell| {
-        sheet(shell)
-            .groups
-            .into_iter()
-            .find(|group| group.title == "Pattern")
-            .unwrap()
-            .steps
-    };
+    let pattern = |shell: &mut Shell| steps_group(&sheet(shell).groups).steps.clone();
     let bars: Vec<Control> = pattern(&mut shell)
         .iter()
         .take(3)

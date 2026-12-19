@@ -30,11 +30,11 @@ fn sheet(shell: &mut Shell) -> Vec<ControlView> {
         .collect()
 }
 
-fn shown(shell: &mut Shell, label: &str) -> ControlView {
+fn shown(shell: &mut Shell, control: Control) -> ControlView {
     sheet(shell)
         .into_iter()
-        .find(|control| control.label == label)
-        .unwrap_or_else(|| panic!("{label}"))
+        .find(|shown| shown.setting == Setting::Part(control))
+        .unwrap_or_else(|| panic!("{control:?}"))
 }
 
 /// The keyboard's answers: tune +12.5 cents, transpose −3, velocity real,
@@ -53,10 +53,10 @@ fn connecting_asks_the_keyboard_and_shows_what_it_has() {
     }
     let mut shell = shell;
     shell.receive(answers());
-    assert_eq!(shown(&mut shell, "Master tune").text, "+12.5 ¢");
-    assert_eq!(shown(&mut shell, "Transpose").text, "−3");
-    assert_eq!(shown(&mut shell, "Velocity").text, "Real");
-    assert_eq!(shown(&mut shell, "Curve").text, "Heavy");
+    assert_eq!(shown(&mut shell, Control::MasterTune).text, "+12.5 ¢");
+    assert_eq!(shown(&mut shell, Control::Transpose).text, "−3");
+    assert_eq!(shown(&mut shell, Control::KeyVelocity).text, "Real");
+    assert_eq!(shown(&mut shell, Control::KeyCurve).text, "Heavy");
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn a_change_is_written_alone_and_never_again() {
         value: 100,
     });
     shell.assert_sent(dt1(TOUCH, &[100]));
-    assert_eq!(shown(&mut shell, "Velocity").text, "Fixed 100");
+    assert_eq!(shown(&mut shell, Control::KeyVelocity).text, "Fixed 100");
 
     // Not kept: a relaunch asks the keyboard again, and writes none.
     let mut relaunched = Shell::with_settings(shell.saved.clone());
@@ -109,7 +109,7 @@ fn opening_the_sheet_asks_again_for_what_the_menu_may_have_changed() {
     assert!(sent_contains(&shell, &go_keys::rq1(TOUCH, 2)));
     // The keyboard's transpose moved to +2 from its own buttons.
     shell.receive(dt1(TUNE, &[0, 4, 7, 13, 66]));
-    assert_eq!(shown(&mut shell, "Transpose").text, "+2");
+    assert_eq!(shown(&mut shell, Control::Transpose).text, "+2");
 }
 
 #[test]
@@ -121,8 +121,8 @@ fn an_answer_older_than_a_change_here_is_ignored() {
     });
     // The answer to the connect's ask, from before: Medium.
     shell.receive(dt1(TOUCH, &[0, 2]));
-    assert_eq!(shown(&mut shell, "Curve").text, "Heavy");
+    assert_eq!(shown(&mut shell, Control::KeyCurve).text, "Heavy");
     // Out of range: kept within it.
     shell.receive(dt1(TUNE, &[0, 4, 7, 13, 120]));
-    assert_eq!(shown(&mut shell, "Transpose").text, "+24");
+    assert_eq!(shown(&mut shell, Control::Transpose).text, "+24");
 }

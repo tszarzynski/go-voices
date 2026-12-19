@@ -1075,11 +1075,9 @@ fn the_tempos_note_names_the_looper_only_while_its_on() {
     let tempo_note = |shell: &mut Shell| {
         shell.send(Event::ShowKeyboard(true));
         let groups = shell.view().keyboard.unwrap();
-        groups
-            .into_iter()
-            .find(|group| group.title == "Tempo")
-            .map(|group| group.note)
-            .unwrap()
+        group_with(&groups, Setting::Part(Control::Tempo))
+            .note
+            .clone()
     };
     let mut shell = rig_with(&["go"], false);
     assert!(!tempo_note(&mut shell).contains("Looper"));

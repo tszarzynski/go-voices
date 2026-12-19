@@ -142,7 +142,7 @@ fn the_layers_tab_shows_the_layer_as_the_sound_flows() {
     assert!(amp.wave.is_none(), "the wave shows with the Wave part");
     shell.send(Event::ShowSection(Section::Pitch));
     let pitch = layers(&shell);
-    let envelope = pitch.groups.iter().find(|g| g.title == "Envelope").unwrap();
+    let envelope = envelope_group(&pitch.groups);
     assert_eq!(envelope.envelope.len(), 6, "the pitch envelope drawn too");
     assert!(amp.path[3].selected);
     shell.send(Event::ShowSection(Section::Wave));
@@ -171,12 +171,8 @@ fn the_layers_tab_reads_the_sound_and_edits_it() {
     assert_eq!(view.wave.unwrap().detail, "Group 1 · 291");
     assert_eq!(layer_control(&mut shell, LayerControl::Cutoff).text, "40");
     shell.send(Event::ShowSection(Section::Amp));
-    let amp = layers(&shell)
-        .groups
-        .into_iter()
-        .find(|g| g.title == "Envelope")
-        .unwrap();
-    assert_eq!(amp.envelope.len(), 6);
+    let groups = layers(&shell).groups;
+    assert_eq!(envelope_group(&groups).envelope.len(), 6);
 
     // Layer 2's cutoff: written to tone 2, shown as changed.
     shell.send(Event::SelectLayer(1));
@@ -675,11 +671,8 @@ fn the_whole_sound_and_the_step_lfo() {
     });
     assert_eq!(step(&shell), "played by LFO 1");
     shell.send(Event::ShowSection(Section::Step));
-    let group = layers(&shell)
-        .groups
-        .into_iter()
-        .find(|g| g.title == "Steps")
-        .unwrap();
+    let groups = layers(&shell).groups;
+    let group = group_with(&groups, Setting::Layer(LayerControl::StepType));
     assert_eq!(group.steps.len(), 16);
     assert_eq!(group.controls.len(), 1, "the step type");
     shell.sent.clear();
