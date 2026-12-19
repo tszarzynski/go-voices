@@ -1,7 +1,8 @@
 //! The looper: a P-6 on USB, stamped by the shell, plays GO:KEYS parts.
 
+use looper::clip::Playback;
 use shared::{
-    Answer, LoopEvent, TrackState,
+    Answer, ClipPlayback, LoopEvent, TrackState,
     settings::{ClipSong, TrackSong},
 };
 
@@ -485,9 +486,12 @@ fn a_one_shot_is_kept_with_the_song() {
     };
     let before = onces(&shell);
     shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
-    assert!(shell.view().looper.tracks[1].clips[0].once);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::GoesBack
+    );
     let song = shell.saved.clone().unwrap().setup.song;
-    assert!(song.tracks[1].clips[0].once);
+    assert_eq!(song.tracks[1].clips[0].playback, Playback::GoesBack);
     shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
     assert_eq!(onces(&shell), before, "left out unless set");
 }
@@ -507,27 +511,46 @@ fn a_one_shot_that_stops_is_kept_with_the_song_read_back_and_undone() {
     };
     let before = stops(&shell);
     shell.send(Event::Loop(LoopEvent::ThenStop { track: 1, scene: 0 }));
-    assert!(
-        !shell.view().looper.tracks[1].clips[0].stops,
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::Loops,
         "only a one-shot"
     );
     shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
     shell.send(Event::Loop(LoopEvent::ThenStop { track: 1, scene: 0 }));
-    assert!(shell.view().looper.tracks[1].clips[0].stops);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::Stops
+    );
     assert_eq!(shell.view().undo.as_deref(), Some("Then Stop"));
     let saved = shell.saved.clone().unwrap();
-    assert!(saved.setup.song.tracks[1].clips[0].stops);
+    assert_eq!(
+        saved.setup.song.tracks[1].clips[0].playback,
+        Playback::Stops
+    );
     assert_eq!(stops(&shell), before + 1);
     let read = Settings::from_json(&saved.to_json()).unwrap();
-    assert!(read.setup.song.tracks[1].clips[0].stops, "read back");
+    assert_eq!(
+        read.setup.song.tracks[1].clips[0].playback,
+        Playback::Stops,
+        "read back"
+    );
     shell.send(Event::Undo);
-    assert!(!shell.view().looper.tracks[1].clips[0].stops);
-    assert!(shell.view().looper.tracks[1].clips[0].once);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::GoesBack
+    );
     shell.send(Event::Redo);
-    assert!(shell.view().looper.tracks[1].clips[0].stops);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::Stops
+    );
     // A loop again: no longer stops, and left out.
     shell.send(Event::Loop(LoopEvent::PlayOnce { track: 1, scene: 0 }));
-    assert!(!shell.view().looper.tracks[1].clips[0].stops);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].playback,
+        ClipPlayback::Loops
+    );
     assert_eq!(stops(&shell), before, "left out unless set");
 }
 

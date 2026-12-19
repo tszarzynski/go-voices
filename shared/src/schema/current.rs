@@ -12,7 +12,7 @@
 
 use alloc::{sync::Arc, vec::Vec};
 
-use looper::clip::Note;
+use looper::clip::{Note, Playback};
 
 use super::v2;
 use crate::{
@@ -496,12 +496,22 @@ fn song_to_v2(song: &Song) -> v2::Song {
                             .iter()
                             .map(|note| (note.tick, note.note, note.velocity))
                             .collect(),
-                        once: clip.once,
-                        stops: clip.stops,
+                        once: clip.playback != Playback::Loops,
+                        stops: clip.playback == Playback::Stops,
                     })
                     .collect(),
             })
             .collect(),
+    }
+}
+
+/// What a clip kept as `once` and `stops` does when it's launched: only a
+/// one-shot stops; `stops` alone, as no build saves, loops.
+const fn playback(once: bool, stops: bool) -> Playback {
+    match (once, stops) {
+        (false, _) => Playback::Loops,
+        (true, false) => Playback::GoesBack,
+        (true, true) => Playback::Stops,
     }
 }
 
@@ -532,8 +542,7 @@ fn song_from_v2(song: v2::Song) -> Song {
                                 })
                                 .collect(),
                         ),
-                        once: clip.once,
-                        stops: clip.stops,
+                        playback: playback(clip.once, clip.stops),
                     })
                     .collect(),
             })
@@ -586,5 +595,32 @@ mod tests {
             slots.dedup();
             assert_eq!(slots.len(), kind.settings.len(), "{}", kind.name);
         }
+    }
+
+    #[test]
+    fn a_clip_s_playback_is_kept_as_once_and_stops() {
+        let kept = |playback| {
+            let clip = ClipSong {
+                playback,
+                ..ClipSong::default()
+            };
+            let song = song_to_v2(&Song {
+                tracks: vec![TrackSong {
+                    clips: vec![clip],
+                    ..TrackSong::default()
+                }],
+                ..Song::default()
+            });
+            let clip = &song.tracks[0].clips[0];
+            (clip.once, clip.stops)
+        };
+        assert_eq!(kept(Playback::Loops), (false, false));
+        assert_eq!(kept(Playback::GoesBack), (true, false));
+        assert_eq!(kept(Playback::Stops), (true, true));
+        assert_eq!(
+            playback(false, true),
+            Playback::Loops,
+            "only a one-shot stops"
+        );
     }
 }

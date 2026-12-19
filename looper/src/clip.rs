@@ -126,10 +126,12 @@ pub struct Note {
 /// copies them first if anything else holds them.
 pub type Notes = Arc<Vec<Note>>;
 
-/// What a clip does when it's launched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Once {
+/// What a clip does when it's launched: loops, or plays once and then its
+/// track goes back or stops.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Playback {
     /// Plays round and round.
+    #[default]
     Loops,
     /// Plays once, then its track goes back to what played: a fill.
     GoesBack,
@@ -149,7 +151,7 @@ pub struct Clip {
     /// Whether, playing, it takes the P-6's notes on top of its loop.
     overdub: bool,
     /// Whether, launched, it loops or plays through once.
-    once: Once,
+    playback: Playback,
     /// Its notes as played, while it's quantised and they haven't changed
     /// since: [`Clip::quantise`] again puts them back.
     unquantised: Option<Notes>,
@@ -192,7 +194,7 @@ impl Clip {
             state: State::Empty,
             muted: false,
             overdub: false,
-            once: Once::Loops,
+            playback: Playback::Loops,
             unquantised: None,
             from: 0,
             events: Notes::default(),
@@ -341,7 +343,7 @@ impl Clip {
     #[must_use]
     pub fn same_kept(&self, other: &Self) -> bool {
         self.bars == other.bars
-            && self.once == other.once
+            && self.playback == other.playback
             && self.name == other.name
             && self.shared_notes() == other.shared_notes()
     }
@@ -388,7 +390,7 @@ impl Clip {
     /// Whether, launched, it plays through once and stops: a fill.
     #[must_use]
     pub const fn once(&self) -> bool {
-        !matches!(self.once, Once::Loops)
+        !matches!(self.playback, Playback::Loops)
     }
 
     /// Makes it play once when launched, or loop; only a loop can. False
@@ -397,30 +399,52 @@ impl Clip {
         let was = self.once();
         // Already one, it's left as it is: an ending stays one.
         if once != was {
-            self.once = if once && self.has_loop() {
-                Once::GoesBack
+            self.playback = if once && self.has_loop() {
+                Playback::GoesBack
             } else {
-                Once::Loops
+                Playback::Loops
             };
         }
         self.once() != was
+    }
+
+    /// What it does when it's launched.
+    #[must_use]
+    pub const fn playback(&self) -> Playback {
+        self.playback
+    }
+
+    /// Makes it loop, or play once and then go back or stop; only a loop
+    /// can play once. False if nothing changed.
+    pub fn set_playback(&mut self, playback: Playback) -> bool {
+        let was = self.playback;
+        self.playback = if self.has_loop() {
+            playback
+        } else {
+            Playback::Loops
+        };
+        self.playback != was
     }
 
     /// Whether, a one-shot, its track stops when it's played, instead of
     /// going back: an ending.
     #[must_use]
     pub const fn stops(&self) -> bool {
-        matches!(self.once, Once::Stops)
+        matches!(self.playback, Playback::Stops)
     }
 
     /// Makes a one-shot stop its track when it's played, or go back; only
     /// a one-shot can. False if nothing changed.
     pub fn set_stops(&mut self, stops: bool) -> bool {
-        let was = self.once;
+        let was = self.playback;
         if self.once() {
-            self.once = if stops { Once::Stops } else { Once::GoesBack };
+            self.playback = if stops {
+                Playback::Stops
+            } else {
+                Playback::GoesBack
+            };
         }
-        self.once != was
+        self.playback != was
     }
 
     /// Plays its loop from its top at `position`, now: a one-shot's part
@@ -534,7 +558,7 @@ impl Clip {
     /// records `bars` bars, or with 0 until it's ended.
     pub fn arm(&mut self, position: Option<u32>, bars: u8) {
         self.end_overdub(position);
-        self.once = Once::Loops;
+        self.playback = Playback::Loops;
         let armed = |playing| State::Armed {
             playing,
             asked: position,
@@ -646,7 +670,7 @@ impl Clip {
         notes: impl IntoIterator<Item = (u32, u8, u8)>,
     ) {
         self.clear();
-        self.once = Once::Loops;
+        self.playback = Playback::Loops;
         self.bars = bars.clamp(1, MOST_BARS);
         self.bars_asked = self.bars;
         self.state = State::Recording {
@@ -826,7 +850,7 @@ impl Clip {
                 self.held = 0;
                 self.name.clear();
                 // A new recording loops, whatever its slot's last clip did.
-                self.once = Once::Loops;
+                self.playback = Playback::Loops;
                 // Free: as long as it's let run, till it's ended.
                 self.bars_asked = bars;
                 self.bars = if bars == 0 { MOST_BARS } else { bars };
