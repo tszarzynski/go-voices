@@ -83,6 +83,28 @@ fn a_new_tempo_mid_way_is_turned_to_not_started_over() {
 }
 
 #[test]
+fn a_read_after_presses_is_waited_for_as_long_as_they_take_to_go_and_more() {
+    let mut shell = at(100);
+    shell.set(Control::Tempo, 140);
+    shell.keyboard.panel_answered = shell.keyboard.panel_reads;
+    shell.receive(panel_answer(100));
+    // 40 presses, 10 ms apart, then 3 s for the answer.
+    let wait = std::time::Duration::from_millis(3_400).into();
+    assert!(
+        shell
+            .timers
+            .iter()
+            .any(|timer| timer.operation.duration == wait),
+        "{:?}",
+        shell
+            .timers
+            .iter()
+            .map(|t| t.operation.duration)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn presses_lost_are_made_up_once_read_back() {
     let mut shell = at(100);
     shell.set(Control::Tempo, 110);
@@ -171,6 +193,29 @@ fn a_keyboard_connected_again_is_brought_to_the_tempo_aimed_at() {
     assert_eq!(shell.keyboard.panel_tempo, 110);
 }
 
+#[test]
+fn a_second_link_dropped_reads_the_tempo_aimed_at_again_over_the_first() {
+    let mut shell = Shell::with_settings(None);
+    shell.keyboard.panel_tempo = 100;
+    shell.connect_keyboards(&["go", "go-usb"]);
+    // A preset at the default tempo recalled: it's aimed at though the
+    // Tempo wasn't set here. Dropped with its read out.
+    shell.send(Event::SavePreset { name: "A".into() });
+    shell.send(Event::Open(Place::Presets));
+    let a = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::RecallPreset(a));
+    let reads = shell.keyboard.panel_reads;
+    let mut usb = shell.connects.remove("go-usb").unwrap();
+    let effects = shell.core.resolve(&mut usb, Connection::Lost).unwrap();
+    shell.handle(effects);
+    assert!(
+        shell.keyboard.panel_reads > reads,
+        "read again over the first"
+    );
+    shell.answer_panel();
+    assert_eq!(shell.keyboard.panel_tempo, 120);
+}
+
 /// Effect 1 set to Delay, both its times at `time` (a note value past
 /// 1300).
 pub fn delay(shell: &mut Shell, time: i16) {
@@ -239,17 +284,21 @@ fn a_new_tempo_rewrites_only_the_note_values_so_the_effect_plays_on() {
 
 #[test]
 fn an_effect_in_ms_isn_t_written_again_for_a_new_tempo() {
-    let mut shell = at(120);
-    delay(&mut shell, 450);
-    shell.sent.clear();
-    shell.set(Control::Tempo, 70);
-    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
-    assert!(
-        go_keys::writes(&sent)
-            .iter()
-            .all(|(address, _)| address[..3] != [0x10, 0x00, 0x02])
-    );
-    assert_eq!(effect_1(&shell, 1), 450);
+    // 1300, the longest in ms, is still a time of its own.
+    for ms in [450, 1300] {
+        let mut shell = at(120);
+        delay(&mut shell, ms);
+        shell.sent.clear();
+        shell.set(Control::Tempo, 70);
+        let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+        assert!(
+            go_keys::writes(&sent)
+                .iter()
+                .all(|(address, _)| address[..3] != [0x10, 0x00, 0x02]),
+            "{ms}"
+        );
+        assert_eq!(effect_1(&shell, 1), ms);
+    }
 }
 
 #[test]

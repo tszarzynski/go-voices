@@ -949,6 +949,17 @@ fn a_key_is_pasted_only_onto_a_key_of_the_kit() {
 }
 
 #[test]
+fn a_key_is_pasted_only_once_the_key_is_back() {
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    // Another kit, its keys not read yet.
+    shell.send(Event::Select(shell.id_of("Analog Kit")));
+    shell.sent.clear();
+    shell.send(Event::PasteKey(38));
+    assert_eq!(shell.sent, []);
+}
+
+#[test]
 fn a_late_reply_for_a_replaced_kit_is_dropped() {
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));

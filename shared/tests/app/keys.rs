@@ -114,3 +114,17 @@ fn an_answer_older_than_a_change_here_is_ignored() {
     shell.receive(dt1(TUNE, &[0, 4, 7, 13, 120]));
     assert_eq!(shown(&mut shell, Control::Transpose).text, "+24");
 }
+
+#[test]
+fn the_keyboard_sheet_s_cards_wear_the_tempo_s_and_the_keys_icons() {
+    let mut shell = Shell::connected();
+    shell.send(Event::ShowKeyboard(true));
+    let icons: Vec<String> = shell
+        .view()
+        .keyboard
+        .unwrap()
+        .iter()
+        .map(|group| format!("{:?}", group.icon))
+        .collect();
+    assert_eq!(icons, ["Tempo", "Keys"]);
+}

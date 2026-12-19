@@ -268,12 +268,23 @@ fn the_effects_sheet_shows_where_each_part_goes() {
     assert_eq!((one.summary.as_str(), one.on), ("From sound", true));
     assert_eq!(one.detail, "JUNO Piano 1's own");
     assert!(one.selected, "Effect 1 picked to start with");
+    assert!(
+        effects.parts.iter().all(|part| !part.selected),
+        "nor a part"
+    );
     assert_eq!(
         (effects.keyboard.summary.as_str(), effects.keyboard.on),
         ("Off", false)
     );
     let names: Vec<&str> = effects.sends.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["Chorus", "Reverb"]);
+    let on = |effects: &EffectsView| effects.sends.iter().map(|s| s.on).collect::<Vec<_>>();
+    assert_eq!(on(&effects), [true, true]);
+    shell.set(Control::ChorusSwitch, 0);
+    let effects = sheet(&mut shell);
+    assert_eq!(on(&effects), [false, true]);
+    assert_eq!(effects.sends[0].summary, "Off");
+    shell.set(Control::ChorusSwitch, 1);
 
     // Part 2 straight to the keyboard effect: Effect 2 does nothing.
     shell.send(Event::ShowEffectBlock(EffectBlock::Part(1)));

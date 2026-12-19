@@ -77,6 +77,16 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     assert_eq!(sheet(&mut shell).flow, "Part 1 through Effect 2 and 3");
     shell.set(Control::Effect, 2);
     assert_eq!(sheet(&mut shell).flow, "Part 1 through Effect 3 only");
+    let effect_text = |shell: &mut Shell| {
+        sheet(shell)
+            .groups
+            .into_iter()
+            .flat_map(|group| group.controls)
+            .find(|control| control.setting == Setting::Part(Control::Effect))
+            .unwrap()
+            .text
+    };
+    assert_eq!(effect_text(&mut shell), "Effect 3 only");
 
     // Side by side again: still Effect 3, the keyboard's own, and no
     // effect.
@@ -85,6 +95,7 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     assert_eq!(view.keyboard.name, "Effect 3");
     assert_eq!(view.keyboard.detail, "Set on the keyboard");
     assert_eq!(view.flow, "Part 1 straight to Effect 3");
+    assert_eq!(effect_text(&mut shell), "None");
 }
 
 #[test]

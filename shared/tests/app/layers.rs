@@ -1389,3 +1389,40 @@ fn a_layer_s_wave_reads_no_wave_at_0_and_its_numbers_if_unknown() {
     assert_eq!(cards[0].wave, "No wave");
     assert_eq!(cards[1].wave, "Wave 1·65535");
 }
+
+#[test]
+fn a_velocity_curve_is_drawn_and_nothing_else_is() {
+    let mut shell = layers_read();
+    for curve in [
+        LayerControl::CutoffVelocityCurve,
+        LayerControl::FilterEnvVelocityCurve,
+        LayerControl::AmpVelocityCurve,
+    ] {
+        assert_eq!(layer_control(&mut shell, curve).kind, ControlKind::Curves);
+    }
+    assert_eq!(
+        layer_control(&mut shell, LayerControl::Cutoff).kind,
+        ControlKind::Knob
+    );
+}
+
+#[test]
+fn only_the_mix_and_modulation_reset_the_whole_sound() {
+    let shell = layers_read();
+    let view = layers(&shell);
+    let blocks: Vec<_> = [view.path, view.movers, view.shared].concat();
+    let whole: Vec<Section> = blocks
+        .iter()
+        .filter(|block| block.resets_whole_sound)
+        .map(|block| block.section)
+        .collect();
+    assert!(blocks.len() > whole.len());
+    assert!(whole.contains(&Section::Mix), "{whole:?}");
+    assert!(whole.contains(&Section::Modulation), "{whole:?}");
+    assert!(
+        whole
+            .iter()
+            .all(|section| matches!(section, Section::Mix | Section::Modulation)),
+        "{whole:?}"
+    );
+}

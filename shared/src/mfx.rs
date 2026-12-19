@@ -2173,7 +2173,9 @@ mod tests {
         parameters[9] = 5;
         rate.write(10, 120, &mut parameters);
         assert_eq!(parameters[7..=9], [0, 10, 5]);
-        // 1/32 at 120: 16 a second, past 10 Hz.
+        // 1/32 at 120: 16 a second, past 10 Hz. The switch off whatever
+        // it was.
+        parameters[7] = 1;
         rate.write(LAST_HZ + 1 + 3, 120, &mut parameters);
         assert_eq!(parameters[7..=9], [0, LAST_HZ, 3]);
     }
