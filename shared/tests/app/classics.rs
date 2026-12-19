@@ -200,10 +200,7 @@ fn a_launch_with_the_looper_already_on_adds_the_songs() {
 #[test]
 fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
     let mut shell = Shell::first_launch();
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.send(Event::SwitchLooper(true));
     assert_eq!(
         shell.view().undo.as_deref(),
@@ -408,10 +405,7 @@ fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() 
     shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
     let hoover = shell.app_preset("hoover").unwrap();
     shell.send(Event::RecallPreset(hoover));
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 30,
-    });
+    shell.set(Control::Level, 30);
     shell.send(Event::UpdatePreset(hoover));
     shell.send(Event::RenamePreset {
         id: hoover,

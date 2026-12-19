@@ -207,6 +207,11 @@ impl Shell {
         shell
     }
 
+    /// Sets a part's or the keyboard's `control` to `value`, as a knob does.
+    pub fn set(&mut self, control: Control, value: i16) {
+        self.send(Event::SetControl { control, value });
+    }
+
     pub fn send(&mut self, event: Event) {
         let effects = self.core.process_event(event);
         self.handle(effects);
@@ -618,10 +623,7 @@ pub fn with_a_preset() -> (Shell, u32) {
     let grand = shell.id_of("88StageGrand");
     shell.send(Event::Select(grand));
     shell.send(Event::EditPart(0));
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 80,
-    });
+    shell.set(Control::Level, 80);
     assert_eq!(shell.view().preset_name, "88StageGrand / JUNO Piano 1");
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.send(Event::Open(Place::Presets));

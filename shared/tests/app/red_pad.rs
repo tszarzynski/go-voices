@@ -214,10 +214,7 @@ fn a_free_route_s_layers_don_t_follow_until_it_has_a_source() {
 fn the_red_pad_block_edits_the_pad_s_route() {
     let mut shell = layers_read();
     // A part setting, which the Layers tab's Reset leaves alone.
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 100,
-    });
+    shell.set(Control::AnalogFeel, 100);
     show_red_pad(&mut shell);
     shell.sent.clear();
     let editor = shell.view().editor.unwrap();

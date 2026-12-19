@@ -808,10 +808,7 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
     shell.send(Event::ResetEditor);
     assert!(!shell.view().editor.unwrap().edited);
     shell.send(Event::ShowTab(Tab::Part));
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.send(Event::ResetEditor);
     assert!(!shell.view().editor.unwrap().edited);
 }
@@ -889,29 +886,17 @@ fn part_settings_that_do_nothing_are_marked() {
             .unwrap()
             .active
     };
-    shell.send(Event::SetControl {
-        control: Control::Glide,
-        value: 0,
-    });
+    shell.set(Control::Glide, 0);
     assert!(!active(&shell, Control::GlideTime));
-    shell.send(Event::SetControl {
-        control: Control::Mono,
-        value: 1,
-    });
+    shell.set(Control::Mono, 1);
     assert!(!active(&shell, Control::Legato), "Poly");
-    shell.send(Event::SetControl {
-        control: Control::Mono,
-        value: 0,
-    });
+    shell.set(Control::Mono, 0);
     assert!(active(&shell, Control::Legato), "Mono");
     assert!(
         !active(&shell, Control::TuningKey),
         "Equal: the same in every key"
     );
-    shell.send(Event::SetControl {
-        control: Control::Temperament,
-        value: 1,
-    });
+    shell.set(Control::Temperament, 1);
     assert!(active(&shell, Control::TuningKey));
 }
 

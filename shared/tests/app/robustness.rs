@@ -48,10 +48,7 @@ fn any_midi_from_a_keyboard_leaves_the_core_running() {
         // Still answering, and still sending.
         let _ = shell.view();
         shell.sent.clear();
-        shell.send(Event::SetControl {
-            control: Control::Cutoff,
-            value: 10,
-        });
+        shell.set(Control::Cutoff, 10);
         assert!(!shell.sent.is_empty(), "seed {seed}: still sends");
     }
 }
@@ -65,10 +62,7 @@ fn saved_json() -> String {
         value: 60,
     });
     split(&mut shell);
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: -20,
-    });
+    shell.set(Control::Cutoff, -20);
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.saved.clone().unwrap().to_json()
 }

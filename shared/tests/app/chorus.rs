@@ -5,10 +5,7 @@
 use crate::shell::*;
 
 fn set(shell: &mut Shell, value: i16) {
-    shell.send(Event::SetControl {
-        control: Control::ChorusSend,
-        value,
-    });
+    shell.set(Control::ChorusSend, value);
 }
 
 #[test]
@@ -106,10 +103,6 @@ fn chorus_card(shell: &mut Shell) -> Vec<ControlView> {
         .collect()
 }
 
-fn set_control(shell: &mut Shell, control: Control, value: i16) {
-    shell.send(Event::SetControl { control, value });
-}
-
 #[test]
 fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
     let mut shell = Shell::connected();
@@ -125,7 +118,7 @@ fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
 
     // Juno: as heard (2 ms, 0.5 Hz, full depth), each its own setting.
     shell.sent.clear();
-    set_control(&mut shell, Control::ChorusType, 1);
+    shell.set(Control::ChorusType, 1);
     let mut expected = juno(20, 10, 127);
     expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
@@ -146,13 +139,13 @@ fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
     assert_eq!(text(&card, Control::JunoDepth), "127");
 
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoDepth, 60);
+    shell.set(Control::JunoDepth, 60);
     shell.assert_sent(juno(20, 10, 60));
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoRate, 40);
+    shell.set(Control::JunoRate, 40);
     shell.assert_sent(juno(20, 40, 60));
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoPreDelay, 60);
+    shell.set(Control::JunoPreDelay, 60);
     shell.assert_sent(juno(60, 40, 60));
     assert_eq!(
         text(&chorus_card(&mut shell), Control::JunoPreDelay),
@@ -237,7 +230,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
 
     // From sound: the source is part 1, and no type or settings of its own.
     shell.sent.clear();
-    set_control(&mut shell, Control::ReverbType, 9);
+    shell.set(Control::ReverbType, 9);
     shell.assert_sent(go_keys::shared_sources(None, Some(1)));
     assert!(
         !effect_settings(&mut shell, EffectBlock::Reverb)
@@ -247,7 +240,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
     );
 
     shell.sent.clear();
-    set_control(&mut shell, Control::ChorusType, 2);
+    shell.set(Control::ChorusType, 2);
     shell.assert_sent(go_keys::shared_sources(Some(1), Some(1)));
     // Their levels the sounds' own: dimmed (heard, 5 December 2026).
     for block in [EffectBlock::Reverb, EffectBlock::Chorus] {
@@ -270,7 +263,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
     // A hall again: its own, written, and the source back to the
     // performance's.
     shell.sent.clear();
-    set_control(&mut shell, Control::ReverbType, 5);
+    shell.set(Control::ReverbType, 5);
     let bytes = &shell.sent[0].1;
     assert!(contains(bytes, &dt1([0x10, 0x00, 0x06, 0x00], &[1])));
     assert!(contains(bytes, &go_keys::shared_sources(Some(1), None)));

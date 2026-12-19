@@ -115,10 +115,7 @@ fn a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so() {
     let newer = r#"{"format":"3","setup":{"parts":[{"voice":"something new"}]}}"#;
     let mut shell = Shell::with_json(Some(newer.into()));
     assert_eq!(shell.view().kept, Kept::ByNewerBuild);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     assert_eq!(shell.kept[schema::KEY], newer, "never saved over");
     assert_eq!(shell.kept.len(), 1);
@@ -181,10 +178,7 @@ fn a_preset_keeps_its_own_looper_song_when_the_settings_load() {
         now["setup"]["song"] = serde_json::json!({"scenes": ["Playing now"]});
     });
     // Something kept, so the settings are saved again.
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     let now = kept(&shell, schema::KEY);
     assert_eq!(now["presets"][0]["setup"]["song"]["scenes"][0], "Verse");
@@ -213,10 +207,7 @@ fn a_preset_kept_with_a_byte_the_app_drops_is_unchanged_once_recalled() {
 
 /// Kept again after a change, as JSON.
 fn kept_again(mut shell: Shell) -> serde_json::Value {
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     kept(&shell, schema::KEY)
 }

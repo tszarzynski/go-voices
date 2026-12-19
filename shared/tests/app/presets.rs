@@ -15,14 +15,8 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 
     // Something else entirely, then the preset again.
     one_part(&mut shell);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 100,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Level, 100);
+    shell.set(Control::Pan, 30);
     let preset = &shell.view().presets.unwrap()[0];
     assert!(preset.current && preset.edited, "still loaded, now changed");
     assert!(shell.view().loaded.unwrap().edited);
@@ -108,23 +102,11 @@ fn a_preset_is_never_left_without_a_name() {
 fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
     let mut shell = Shell::connected();
     // A: a delay at 90 BPM; B: the keyboard's own.
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 90,
-    });
+    shell.set(Control::ReverbType, 7);
+    shell.set(Control::Tempo, 90);
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 0,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 120,
-    });
+    shell.set(Control::ReverbType, 0);
+    shell.set(Control::Tempo, 120);
     shell.send(Event::SavePreset { name: "B".into() });
     shell.send(Event::Open(Place::Presets));
     let presets = shell.view().presets.unwrap();
@@ -168,10 +150,7 @@ fn next_and_previous_step_through_the_presets() {
 #[test]
 fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     let (mut shell, id) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.send(Event::UpdatePreset(id));
     assert!(!shell.view().loaded.unwrap().edited, "saved");
 
@@ -289,10 +268,7 @@ fn save_updates_the_preset_loaded_or_asks_for_a_name() {
     assert_eq!(shell.saved, None, "nothing kept");
 
     // Changed: the preset updated.
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     assert!(shell.view().loaded.unwrap().edited);
     shell.send(Event::Save);
     let loaded = shell.view().loaded.unwrap();
@@ -366,10 +342,7 @@ fn grand_on_1() -> Vec<u8> {
 #[test]
 fn new_starts_from_a_clean_slate() {
     let (mut shell, _) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
+    shell.set(Control::ReverbType, 7);
     shell.send(Event::MutePart(1));
     shell.send(Event::UpdatePreset(shell.view().loaded.unwrap().id));
     let presets = shell.saved.clone().unwrap().presets;
@@ -451,10 +424,7 @@ fn new_asks_nothing_when_nothing_has_changed() {
 /// sent yet.
 fn edited_then_new() -> Shell {
     let (mut shell, _) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.sent.clear();
     shell.send(Event::NewPreset(None));
     assert!(shell.view().unsaved, "asked");
@@ -559,10 +529,7 @@ fn recalling_another_preset_asks_first() {
     shell.send(Event::SavePreset {
         name: "Solo".into(),
     });
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.sent.clear();
     shell.send(Event::RecallPreset(id));
     assert!(shell.view().unsaved);
@@ -618,15 +585,9 @@ fn revert_goes_back_to_the_preset_as_saved() {
 fn a_preset_after_one_with_sound_s_chorus_takes_its_own_again() {
     // A: the chorus left to the first part's sound; B: the keyboard's own.
     let mut shell = Shell::connected();
-    shell.send(Event::SetControl {
-        control: Control::ChorusType,
-        value: 2,
-    });
+    shell.set(Control::ChorusType, 2);
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::SetControl {
-        control: Control::ChorusType,
-        value: 0,
-    });
+    shell.set(Control::ChorusType, 0);
     shell.send(Event::SavePreset { name: "B".into() });
     // A relaunch: no type set since, only recalled.
     let mut shell = Shell::with_settings(shell.saved.clone());

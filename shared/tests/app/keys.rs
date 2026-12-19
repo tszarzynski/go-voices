@@ -64,22 +64,13 @@ fn a_change_is_written_alone_and_never_again() {
     let mut shell = Shell::connected();
     shell.receive(answers());
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Transpose,
-        value: 2,
-    });
+    shell.set(Control::Transpose, 2);
     shell.assert_sent(dt1(SHIFT, &[66]));
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::MasterTune,
-        value: -50,
-    });
+    shell.set(Control::MasterTune, -50);
     shell.assert_sent(dt1(TUNE, &[0, 3, 12, 14]));
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::KeyVelocity,
-        value: 100,
-    });
+    shell.set(Control::KeyVelocity, 100);
     shell.assert_sent(dt1(TOUCH, &[100]));
     assert_eq!(shown(&mut shell, Control::KeyVelocity).text, "Fixed 100");
 
@@ -115,10 +106,7 @@ fn opening_the_sheet_asks_again_for_what_the_menu_may_have_changed() {
 #[test]
 fn an_answer_older_than_a_change_here_is_ignored() {
     let mut shell = Shell::connected();
-    shell.send(Event::SetControl {
-        control: Control::KeyCurve,
-        value: 3,
-    });
+    shell.set(Control::KeyCurve, 3);
     // The answer to the connect's ask, from before: Medium.
     shell.receive(dt1(TOUCH, &[0, 2]));
     assert_eq!(shown(&mut shell, Control::KeyCurve).text, "Heavy");
