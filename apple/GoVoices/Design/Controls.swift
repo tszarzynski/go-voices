@@ -21,7 +21,6 @@ struct Knob: View {
     /// when the drag ends or the system cancels it.
     @GestureState private var turn: (at: Double, dragged: CGFloat)?
     @State private var throttle = Throttle()
-    @Environment(\.dragEnded) private var dragEnded
     /// Clicked or turned: ↑ and ↓ step it.
     @FocusState private var focused: Bool
 
@@ -40,12 +39,7 @@ struct Knob: View {
                 // Before the editor's scrolling, which would take the drag.
                 .highPriorityGesture(drag)
                 // Ended or cancelled by the system: the drag is a step.
-                .onChange(of: turn == nil) { _, ended in
-                    if ended {
-                        throttle.flush()
-                        dragEnded()
-                    }
-                }
+                .endsStep(while: turn != nil, throttle: throttle)
                 .onTapGesture(count: 2, perform: reset)
                 .simultaneousGesture(TapGesture().onEnded { focused = true })
                 .focusable()
@@ -741,6 +735,48 @@ struct DragEnded: Equatable {
 
 extension EnvironmentValues {
     @Entry var dragEnded = DragEnded {}
+}
+
+extension View {
+    /// A drag on a control as one Undo step: once `held` (a gesture state,
+    /// which the system puts back when the drag ends or is cancelled) goes
+    /// false, what `throttle` holds back is sent, then the core is told the
+    /// drag ended.
+    ///
+    /// With `letGo`, the end waits for the next turn of the main loop, so
+    /// the gesture's own `onEnded` has run, whether the drag ended or the
+    /// system cancelled it (then `onEnded` never runs); `letGo` lets go of
+    /// the drag and says whether there was one to end (a press that moved
+    /// nothing is no step).
+    func endsStep(while held: Bool, throttle: Throttle? = nil, letGo: (() -> Bool)? = nil) -> some View {
+        modifier(EndsStep(held: held, throttle: throttle, letGo: letGo))
+    }
+}
+
+/// `endsStep(while:throttle:letGo:)`: every drag's end, in one place.
+private struct EndsStep: ViewModifier {
+    let held: Bool
+    let throttle: Throttle?
+    let letGo: (() -> Bool)?
+    @Environment(\.dragEnded) private var dragEnded
+
+    func body(content: Content) -> some View {
+        content.onChange(of: held) { _, held in
+            guard !held else { return }
+            guard let letGo else {
+                end()
+                return
+            }
+            DispatchQueue.main.async {
+                if letGo() { end() }
+            }
+        }
+    }
+
+    private func end() {
+        throttle?.flush()
+        dragEnded()
+    }
 }
 
 extension FocusedValues {

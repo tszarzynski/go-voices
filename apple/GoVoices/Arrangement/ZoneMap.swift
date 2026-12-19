@@ -114,7 +114,6 @@ struct ZoneLane: View {
 
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
-    @Environment(\.dragEnded) private var dragEnded
     /// Pressed on the lane, a drag or a tap.
     @GestureState private var pressed = false
     /// When the band was last tapped, for a double tap.
@@ -133,15 +132,12 @@ struct ZoneLane: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(in: size))
-            // Cancelled by the system mid-drag, the drag never ends: once
-            // the end would have run, let go of it and make it a step.
-            .onChange(of: pressed) { _, pressed in
-                guard !pressed else { return }
-                DispatchQueue.main.async {
-                    guard dragging != nil else { return }
-                    dragging = nil
-                    dragEnded()
-                }
+            // Let go, or cancelled by the system mid-drag (the gesture's end
+            // never runs then): a drag that moved the part is a step.
+            .endsStep(while: pressed) {
+                guard dragging != nil else { return false }
+                dragging = nil
+                return true
             }
             .rangeCursor { range.grab(at: $0, width: size.width) }
         }
@@ -386,11 +382,8 @@ struct ZoneLane: View {
                 send(.setKeys(part: zone.part, low: UInt8(low), high: UInt8(high)))
             }
             .onEnded { _ in
-                defer { dragging = nil }
-                guard dragging == nil else {
-                    dragEnded()
-                    return
-                }
+                // A drag: `endsStep` ends it.
+                guard dragging == nil else { return }
                 if let tapped, Date().timeIntervalSince(tapped) < Self.doubleTap {
                     self.tapped = nil
                     send(.openEditor(zone.part))

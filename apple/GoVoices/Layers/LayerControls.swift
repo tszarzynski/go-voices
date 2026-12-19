@@ -13,7 +13,6 @@ struct StepBars: View {
     let send: (Event) -> Void
 
     @State private var throttle = Throttle()
-    @Environment(\.dragEnded) private var dragEnded
     /// Pressed on the bars: drawing.
     @GestureState private var drawing = false
 
@@ -96,12 +95,7 @@ struct StepBars: View {
                 }
                 .onEnded { _ in throttle.flush() })
             // Ended or cancelled by the system: the stroke is a step.
-            .onChange(of: drawing) { _, drawing in
-                if !drawing {
-                    throttle.flush()
-                    dragEnded()
-                }
-            }
+            .endsStep(while: drawing, throttle: throttle)
         }
         .padding(GoKeys.gap)
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
@@ -524,7 +518,6 @@ private struct RangeBand: View {
     /// What's held and where it's got to, while dragging; put back when
     /// the drag ends or the system cancels it.
     @GestureState private var dragging: (grip: RangeGrip.Grip, at: Int)?
-    @Environment(\.dragEnded) private var dragEnded
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
 
     var body: some View {
@@ -539,9 +532,7 @@ private struct RangeBand: View {
             .gesture(drag(grip: grip, width: width))
             // Moved, then ended or cancelled by the system: a step. A click
             // moves nothing.
-            .onChange(of: dragging == nil) { _, ended in
-                if ended { dragEnded() }
-            }
+            .endsStep(while: dragging != nil)
             .simultaneousGesture(TapGesture(count: 2).onEnded { reset?() })
             .rangeCursor { grip.grab(at: $0, width: width) }
         }
