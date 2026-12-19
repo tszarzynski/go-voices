@@ -112,10 +112,7 @@ fn every_effect_type_as_snapshotted() {
     }
     for (value, name) in types {
         shell.sent.clear();
-        shell.send(Event::SetControl {
-            control: Control::EffectType(Unit::One),
-            value,
-        });
+        shell.set(Control::EffectType(Unit::One), value);
         writeln!(out, "# {value} {name}\nsent: {}", sent(&shell)).unwrap();
         let shown = groups(&mut shell);
         cards(&mut out, &shown);
@@ -137,10 +134,7 @@ fn every_effect_type_as_snapshotted() {
                 unreachable!()
             };
             shell.sent.clear();
-            shell.send(Event::SetControl {
-                control,
-                value: setting.max,
-            });
+            shell.set(control, setting.max);
             let after = groups(&mut shell);
             let text = after
                 .iter()
@@ -164,10 +158,7 @@ fn every_effect_type_as_snapshotted() {
                 inactive.join(", ")
             )
             .unwrap();
-            shell.send(Event::SetControl {
-                control,
-                value: setting.value,
-            });
+            shell.set(control, setting.value);
         }
     }
     insta::assert_snapshot!(out);
@@ -192,16 +183,13 @@ fn a_preset_with_an_added_type_keeps_it_through_a_relaunch() {
     for number in ADDED {
         let kind = mfx::find(number).unwrap();
         let (mut shell, first) = with_a_preset();
-        shell.send(Event::SetControl {
-            control: Control::EffectType(Unit::One),
-            value: i16::from(number),
-        });
+        shell.set(Control::EffectType(Unit::One), i16::from(number));
         // Every setting off its default, at its top.
         for param in kind.settings {
-            shell.send(Event::SetControl {
-                control: Control::EffectSetting(Unit::One, param.slot),
-                value: param.range().1,
-            });
+            shell.set(
+                Control::EffectSetting(Unit::One, param.slot),
+                param.range().1,
+            );
         }
         let set = shown(&mut shell);
         shell.send(Event::SavePreset {

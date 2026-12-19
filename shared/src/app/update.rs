@@ -533,8 +533,9 @@ pub enum Held {
     Everything,
 }
 
-/// The time after a sound is sent before the next can go. Each sound
-/// otherwise queues its own messages: held down, ↓ would make the keyboard
+/// The time after a sound is sent before the next can go.
+///
+/// Each sound otherwise queues its own messages: held down, ↓ would make the keyboard
 /// play every sound passed, falling behind, and with the Layers tab open,
 /// read each back, flooding Bluetooth.
 pub const SOUND_PACE: Duration = Duration::from_millis(100);

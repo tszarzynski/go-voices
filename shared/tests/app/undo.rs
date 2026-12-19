@@ -28,10 +28,7 @@ fn names(shell: &Shell) -> (Option<String>, Option<String>) {
 fn a_knob_turned_is_one_step_and_undoing_it_sends_that_setting_alone() {
     let mut shell = editing_piano();
     for value in [5, 10, 20, 30] {
-        shell.send(Event::SetControl {
-            control: Control::Cutoff,
-            value,
-        });
+        shell.set(Control::Cutoff, value);
     }
     assert_eq!(names(&shell), (Some("Change Cutoff".into()), None));
     shell.sent.clear();
@@ -58,10 +55,7 @@ fn two_drags_of_one_knob_are_two_steps() {
     let mut shell = editing_piano();
     let turn = |shell: &mut Shell, values: [i16; 2]| {
         for value in values {
-            shell.send(Event::SetControl {
-                control: Control::Cutoff,
-                value,
-            });
+            shell.set(Control::Cutoff, value);
         }
         shell.send(Event::DragEnded);
     };
@@ -134,10 +128,7 @@ fn a_new_change_clears_redo() {
 #[test]
 fn undoing_a_mute_sends_the_level_back() {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 90,
-    });
+    shell.set(Control::Level, 90);
     shell.send(Event::MutePart(0));
     shell.sent.clear();
     shell.send(Event::Undo);
@@ -277,14 +268,8 @@ fn favourites_recents_and_solo_stay_as_they_are() {
 #[test]
 fn undo_ends_a_compare_first() {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 10,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Resonance,
-        value: 10,
-    });
+    shell.set(Control::Cutoff, 10);
+    shell.set(Control::Resonance, 10);
     shell.send(Event::Compare(true));
     shell.send(Event::Undo);
     let editor = shell.view().editor.unwrap();
@@ -408,10 +393,7 @@ fn a_solo_ends_rather_than_land_on_another_part_when_undo_moves_parts() {
 fn a_layer_solo_doesn_t_make_undo_write_the_part_again() {
     let mut shell = layers_read();
     shell.send(Event::SoloLayer(Some(1)));
-    shell.send(Event::SetControl {
-        control: Control::ReverbLevel,
-        value: 30,
-    });
+    shell.set(Control::ReverbLevel, 30);
     shell.sent.clear();
     shell.send(Event::Undo);
     let bytes = sent(&shell);
@@ -499,10 +481,7 @@ fn saving_then_recalling_from_one_answer_is_one_step() {
     shell.send(Event::SavePreset {
         name: "Solo".into(),
     });
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     let before = shell.saved.clone().unwrap();
     shell.send(Event::RecallPreset(gig));
     assert!(shell.view().unsaved);
@@ -527,10 +506,7 @@ fn a_layer_s_keys_and_its_velocities_are_steps_of_their_own() {
 #[test]
 fn undoing_a_setting_back_to_from_sound_writes_the_part_whole() {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::StretchTune,
-        value: 1,
-    });
+    shell.set(Control::StretchTune, 1);
     let one_setting = go_keys::setting(Scope::Part(1), Control::StretchTune, 1).len();
     shell.sent.clear();
     shell.send(Event::Undo);

@@ -148,7 +148,10 @@ impl Shell {
     pub fn with_settings(stored: Option<Settings>) -> Self {
         Self::answered(stored.or_else(|| {
             Some(Settings {
-                added: classic_ids(),
+                added: classics()
+                    .iter()
+                    .map(|classic| classic.id.clone())
+                    .collect(),
                 ..Settings::default()
             })
         }))
@@ -204,6 +207,11 @@ impl Shell {
         shell
     }
 
+    /// Sets a part's or the keyboard's `control` to `value`, as a knob does.
+    pub fn set(&mut self, control: Control, value: i16) {
+        self.send(Event::SetControl { control, value });
+    }
+
     pub fn send(&mut self, event: Event) {
         let effects = self.core.process_event(event);
         self.handle(effects);
@@ -221,13 +229,8 @@ impl Shell {
     /// written but not shown, fails whichever test it happens in.
     #[track_caller]
     pub fn assert_shown_is_held(&self) {
-        // A sound waiting to be sent (the core's SOUND_PACE): not yet.
-        let pace = crux_time::Duration::from_millis(100);
-        if self
-            .timers
-            .iter()
-            .any(|timer| timer.operation.duration == pace)
-        {
+        // A sound waiting to be sent: not yet.
+        if self.timers.iter().any(paces_a_sound) {
             return;
         }
         let view = self.core.view();
@@ -385,8 +388,7 @@ impl Shell {
                 Effect::NotifyAfter(mut request) => {
                     let gap = request.operation.duration == crux_time::Duration::from_millis(10);
                     self.gaps += usize::from(gap);
-                    // The core's SOUND_PACE.
-                    let pace = request.operation.duration == crux_time::Duration::from_millis(100);
+                    let pace = paces_a_sound(&request);
                     // The core's SAVE_DELAY: written at once, unless a test
                     // watches the wait.
                     let save = request.operation.duration == crux_time::Duration::from_millis(500);
@@ -621,10 +623,7 @@ pub fn with_a_preset() -> (Shell, u32) {
     let grand = shell.id_of("88StageGrand");
     shell.send(Event::Select(grand));
     shell.send(Event::EditPart(0));
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 80,
-    });
+    shell.set(Control::Level, 80);
     assert_eq!(shell.view().preset_name, "88StageGrand / JUNO Piano 1");
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.send(Event::Open(Place::Presets));
@@ -789,11 +788,52 @@ pub fn layer_control(shell: &mut Shell, control: LayerControl) -> ControlView {
 /// The setting shown among these groups.
 #[track_caller]
 pub fn find_control(groups: impl IntoIterator<Item = GroupView>, setting: Setting) -> ControlView {
+    control(&groups.into_iter().collect::<Vec<_>>(), setting).clone()
+}
+
+/// The control shown for `setting`, found by what it changes rather than
+/// its words.
+#[track_caller]
+pub fn control(groups: &[GroupView], setting: Setting) -> &ControlView {
     groups
-        .into_iter()
-        .flat_map(|group| group.controls)
-        .find(|c| c.setting == setting)
-        .unwrap()
+        .iter()
+        .flat_map(|group| &group.controls)
+        .find(|control| control.setting == setting)
+        .unwrap_or_else(|| panic!("no control for {setting:?}"))
+}
+
+/// The card holding `setting`, among its controls or its steps, found by
+/// what it changes rather than its title.
+#[track_caller]
+pub fn group_with(groups: &[GroupView], setting: Setting) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| {
+            group
+                .controls
+                .iter()
+                .chain(&group.steps)
+                .any(|control| control.setting == setting)
+        })
+        .unwrap_or_else(|| panic!("no card with {setting:?}"))
+}
+
+/// The card drawn as steps, the one a pattern shows.
+#[track_caller]
+pub fn steps_group(groups: &[GroupView]) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| !group.steps.is_empty())
+        .expect("a card of steps")
+}
+
+/// The card drawn as an envelope.
+#[track_caller]
+pub fn envelope_group(groups: &[GroupView]) -> &GroupView {
+    groups
+        .iter()
+        .find(|group| !group.envelope.is_empty())
+        .expect("a card with an envelope")
 }
 
 /// The Effects sheet's settings for `block`, picked: a part's makes it
@@ -832,6 +872,7 @@ pub fn modulation(shell: &Shell) -> LayersView {
 }
 
 pub fn modulation_group(shell: &Shell) -> GroupView {
+    // By its title: with every route used it has no controls to find it by.
     modulation(shell)
         .groups
         .into_iter()
@@ -917,60 +958,69 @@ pub fn octave(shell: &mut Shell) -> String {
     .text
 }
 
-/// The ids of the app's own presets: read once, as nearly every shell
-/// launched asks.
-pub fn classic_ids() -> Vec<String> {
-    classics().iter().map(|(id, ..)| id.clone()).collect()
+/// Whether `timer` is the wait after a sound is sent: the core's
+/// [`SOUND_PACE`](shared::SOUND_PACE).
+pub fn paces_a_sound(timer: &Request<crux_time::operation::NotifyAfter>) -> bool {
+    timer.operation.duration == shared::SOUND_PACE.into()
 }
 
-/// The names of the app's own presets without loops: those every launch
-/// adds.
-pub fn classic_names() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| !song)
-        .map(|(_, name, _)| name.clone())
-        .collect()
+/// Fails unless each item comes once, wherever its repeat stands (a
+/// `dedup` on an unsorted list misses one that isn't next to it).
+#[track_caller]
+pub fn assert_unique<T: Eq + std::hash::Hash + std::fmt::Debug>(
+    items: impl IntoIterator<Item = T>,
+    what: &str,
+) {
+    let items: Vec<T> = items.into_iter().collect();
+    let unique: std::collections::HashSet<&T> = items.iter().collect();
+    assert_eq!(unique.len(), items.len(), "{what}: {items:?}");
 }
 
-/// The names of the app's own presets with loops (songs): added once the
-/// Looper is on.
-pub fn song_names() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| *song)
-        .map(|(_, name, _)| name.clone())
-        .collect()
+/// One of the app's own presets, as `classics.json` lists it.
+pub struct Classic {
+    /// Its id, the mark it's kept with (`hoover`).
+    pub id: String,
+    pub name: String,
+    /// It carries a song: added only once the Looper is on.
+    pub song: bool,
+    /// The release it first came with; empty for a draft.
+    pub published: String,
 }
 
-/// The ids of the classics that carry a song.
-pub fn song_ids() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| *song)
-        .map(|(id, ..)| id.clone())
-        .collect()
+/// `classics.json` as written, parsed once.
+pub fn classics_json() -> &'static serde_json::Value {
+    static JSON: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    JSON.get_or_init(|| serde_json::from_str(include_str!("../../data/classics.json")).unwrap())
 }
 
-/// Each one's id, name and whether it's a song.
-fn classics() -> &'static [(String, String, bool)] {
-    static CLASSICS: std::sync::OnceLock<Vec<(String, String, bool)>> = std::sync::OnceLock::new();
+/// The app's own presets in the file's order, read once, as nearly every
+/// shell launched asks.
+pub fn classics() -> &'static [Classic] {
+    static CLASSICS: std::sync::OnceLock<Vec<Classic>> = std::sync::OnceLock::new();
     CLASSICS.get_or_init(|| {
-        let file: schema::v2::Classics = serde_json::from_value({
-            let mut value: serde_json::Value =
-                serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
-            value.as_object_mut().unwrap().remove("format");
-            value
-        })
-        .unwrap();
+        let mut value = classics_json().clone();
+        value.as_object_mut().unwrap().remove("format");
+        let file: schema::v2::Classics = serde_json::from_value(value).unwrap();
         file.presets
             .into_iter()
-            .map(|classic| {
-                let song = !classic.setup.song.is_empty();
-                (classic.id, classic.name, song)
+            .map(|classic| Classic {
+                song: !classic.setup.song.is_empty(),
+                id: classic.id,
+                name: classic.name,
+                published: classic.published,
             })
             .collect()
     })
+}
+
+/// The ids of the app's own presets with a song (`true`) or without: those
+/// added once the Looper is on, or at every launch.
+pub fn classic_ids(songs: bool) -> Vec<String> {
+    classics()
+        .iter()
+        .filter(|classic| classic.song == songs)
+        .map(|classic| classic.id.clone())
+        .collect()
 }
 
 /// Two parts side by side: a copy of the part edited added, the first

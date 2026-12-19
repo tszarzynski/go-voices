@@ -37,6 +37,10 @@ pub mod settings;
 mod view;
 pub mod words;
 
+/// The wait after a sound is sent: the tests' fake shell tells a sound
+/// waiting by it.
+#[doc(hidden)]
+pub use app::SOUND_PACE;
 pub use app::{
     Answer, AskNow, ClipView, ClockView, DEFAULT_SOUND, DropClicks, Effect, Event, GoVoices,
     LOOP_DELAY_MS, LoopEvent, LooperView, MOST_DELAY_MS, Micros, Model, Place, Platform, PlayClick,

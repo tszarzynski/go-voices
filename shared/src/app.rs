@@ -58,6 +58,7 @@ pub use loops::{load as load_song, song as loops_song};
 use outgoing::*;
 pub use places::*;
 pub use undo::can_undo;
+pub use update::SOUND_PACE;
 use update::*;
 
 /// How many picks the Recent tab keeps.

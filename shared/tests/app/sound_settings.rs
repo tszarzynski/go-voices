@@ -62,10 +62,7 @@ fn they_are_the_part_s_and_start_as_the_sound_s() {
 #[test]
 fn a_value_set_is_kept_with_each_new_sound() {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 40,
-    });
+    shell.set(Control::AnalogFeel, 40);
     shell.assert_sent(common(1, 0x15, 40));
     let view = part_control(&shell, Control::AnalogFeel);
     assert_eq!(view.text, "40");
@@ -91,17 +88,11 @@ fn a_value_set_is_kept_with_each_new_sound() {
 #[test]
 fn back_to_the_sound_s_writes_the_sound_again() {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::StretchTune,
-        value: 2,
-    });
+    shell.set(Control::StretchTune, 2);
     shell.sent.clear();
     // The keyboard has no "sound's" for it: the sound is written again, its
     // own value with it, and the part's settings after.
-    shell.send(Event::SetControl {
-        control: Control::StretchTune,
-        value: 4,
-    });
+    shell.set(Control::StretchTune, 4);
     assert_ne!(shell.sent.len(), 0, "something written");
     assert!(!wrote(&shell, 0x14));
     let view = part_control(&shell, Control::StretchTune);
@@ -109,10 +100,7 @@ fn back_to_the_sound_s_writes_the_sound_again() {
     assert!(!view.edited);
 
     // So does the Part tab's Reset, when one was set.
-    shell.send(Event::SetControl {
-        control: Control::GlideType,
-        value: 1,
-    });
+    shell.set(Control::GlideType, 1);
     shell.sent.clear();
     shell.send(Event::ResetEditor);
     assert_ne!(shell.sent.len(), 0, "something written");
@@ -124,29 +112,14 @@ fn back_to_the_sound_s_writes_the_sound_again() {
 fn they_do_nothing_without_mono_legato_or_glide() {
     let shell = &mut editing_piano();
     let active = |shell: &Shell, control| part_control(shell, control).active;
-    shell.send(Event::SetControl {
-        control: Control::Mono,
-        value: 1,
-    });
+    shell.set(Control::Mono, 1);
     assert!(!active(shell, Control::LegatoRetrigger), "Poly");
-    shell.send(Event::SetControl {
-        control: Control::Mono,
-        value: 0,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Legato,
-        value: 1,
-    });
+    shell.set(Control::Mono, 0);
+    shell.set(Control::Legato, 1);
     assert!(active(shell, Control::LegatoRetrigger));
-    shell.send(Event::SetControl {
-        control: Control::Glide,
-        value: 0,
-    });
+    shell.set(Control::Glide, 0);
     assert!(!active(shell, Control::GlideMode));
-    shell.send(Event::SetControl {
-        control: Control::Glide,
-        value: 1,
-    });
+    shell.set(Control::Glide, 1);
     assert!(active(shell, Control::GlideStart));
 }
 
@@ -161,15 +134,9 @@ fn writing_the_sound_again_keeps_the_part_s_edits_and_mute() {
     });
     shell.send(Event::MutePart(0));
     shell.send(Event::ShowTab(Tab::Part));
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 40,
-    });
+    shell.set(Control::AnalogFeel, 40);
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 128,
-    });
+    shell.set(Control::AnalogFeel, 128);
     let bytes: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
     let at = |wanted: &[u8]| bytes.windows(wanted.len()).position(|w| w == wanted);
     let cutoff = go_keys::sound_bytes(1, &LayerControl::Cutoff.bytes(0, 100).into_iter().collect());
@@ -188,14 +155,8 @@ fn reset_writes_the_sound_again_with_the_part_s_octave() {
     // Octave lives in the part's zone, which writing the sound again leaves
     // alone: a reset must still put it back.
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::Octave,
-        value: -1,
-    });
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 50,
-    });
+    shell.set(Control::Octave, -1);
+    shell.set(Control::AnalogFeel, 50);
     shell.sent.clear();
     shell.send(Event::ResetEditor);
     let bytes: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
@@ -216,10 +177,7 @@ fn a_knob_s_sound_s_is_its_own_choice() {
         let view = part_control(&shell, control);
         assert_eq!(view.sound_value, Some(sound), "{control:?}");
         assert_eq!(view.max, sound - 1, "the knob's last value is a real one");
-        shell.send(Event::SetControl {
-            control,
-            value: sound,
-        });
+        shell.set(control, sound);
         assert_eq!(part_control(&shell, control).text, "From sound");
     }
 }
@@ -233,10 +191,7 @@ fn without_a_sound_picked_they_stay_the_sound_s() {
     shell.sent.clear();
     let view = part_control(&shell, Control::AnalogFeel);
     assert!(!view.active);
-    shell.send(Event::SetControl {
-        control: Control::AnalogFeel,
-        value: 50,
-    });
+    shell.set(Control::AnalogFeel, 50);
     assert_eq!(shell.sent, []);
     assert_eq!(part_control(&shell, Control::AnalogFeel).text, "From sound");
 }
@@ -276,10 +231,7 @@ fn each_setting_says_how_it_is_set() {
         reverb(&mut shell),
         ControlKind::Toggle { on: true, next: 0 }
     );
-    shell.send(Event::SetControl {
-        control: Control::ReverbSwitch,
-        value: 0,
-    });
+    shell.set(Control::ReverbSwitch, 0);
     assert_eq!(
         reverb(&mut shell),
         ControlKind::Toggle { on: false, next: 1 }
@@ -312,13 +264,10 @@ fn the_changed_tab_lists_the_part_s_settings_and_resets_one() {
         (Control::Level, 80),
         (Control::AnalogFeel, 40),
     ] {
-        shell.send(Event::SetControl { control, value });
+        shell.set(control, value);
     }
     // The keyboard's own settings aren't the part's.
-    shell.send(Event::SetControl {
-        control: Control::ReverbSwitch,
-        value: 0,
-    });
+    shell.set(Control::ReverbSwitch, 0);
     let row = |label: &str, text: &str| (label.to_string(), text.to_string());
     assert_eq!(
         changed(&shell),

@@ -667,10 +667,7 @@ fn a_p6_back_sets_its_tempo_though_the_last_it_set_was_the_same() {
     at_120(&mut shell);
     shell.list(&["go"]);
     // Set here while it was gone.
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 100,
-    });
+    shell.set(Control::Tempo, 100);
     shell.list(&["go", "p6"]);
     shell.sent.clear();
     at_120(&mut shell);
@@ -688,10 +685,7 @@ fn while_the_p6_leads_the_tempo_isnt_set_here() {
     at_ninety(&mut shell);
     shell.send(Event::ShowKeyboard(true));
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 100,
-    });
+    shell.set(Control::Tempo, 100);
     assert!(
         !shell
             .sent
@@ -1075,11 +1069,9 @@ fn the_tempos_note_names_the_looper_only_while_its_on() {
     let tempo_note = |shell: &mut Shell| {
         shell.send(Event::ShowKeyboard(true));
         let groups = shell.view().keyboard.unwrap();
-        groups
-            .into_iter()
-            .find(|group| group.title == "Tempo")
-            .map(|group| group.note)
-            .unwrap()
+        group_with(&groups, Setting::Part(Control::Tempo))
+            .note
+            .clone()
     };
     let mut shell = rig_with(&["go"], false);
     assert!(!tempo_note(&mut shell).contains("Looper"));
@@ -1156,10 +1148,7 @@ fn an_overdub_is_a_step_of_its_own_after_a_change_made_meanwhile() {
     shell.record_a_bar();
     shell.ticks(101, 110);
     shell.send(Event::Loop(LoopEvent::Overdub(1)));
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 10,
-    });
+    shell.set(Control::Cutoff, 10);
     shell.p6_sends(at(150), &[0x93, 67, 100]);
     shell.p6_sends(at(160), &[0x83, 67, 64]);
     shell.ticks(111, 170);

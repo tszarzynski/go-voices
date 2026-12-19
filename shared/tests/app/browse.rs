@@ -21,11 +21,10 @@ fn each_category_is_one_group_in_a_bank() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::Open(Place::Bank(Bank::JunoDs)));
     let view = shell.view();
-    let mut titles: Vec<&str> = view.sections.iter().map(|s| s.title.as_str()).collect();
-    let count = titles.len();
-    titles.sort_unstable();
-    titles.dedup();
-    assert_eq!(titles.len(), count, "a heading once each");
+    assert_unique(
+        view.sections.iter().map(|s| &s.title),
+        "a heading once each",
+    );
     let trombone = view
         .sections
         .iter()

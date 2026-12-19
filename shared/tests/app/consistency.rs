@@ -39,7 +39,7 @@ fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32], undo: bool) {
             let (low, high) = control.range();
             let span = usize::try_from(high - low).unwrap() + 1;
             let value = low + i16::try_from(dice.below(span)).unwrap();
-            shell.send(Event::SetControl { control, value });
+            shell.set(control, value);
         }
         4 => shell.send(Event::ResetControl(dice.pick(&controls))),
         5 => shell.send(Event::AddPart),
@@ -120,7 +120,7 @@ fn effect_change(shell: &mut Shell, dice: &mut Dice) {
             } else {
                 view.choices[dice.below(view.choices.len())].value
             };
-            shell.send(Event::SetControl { control, value });
+            shell.set(control, value);
         }
     }
 }
