@@ -42,3 +42,28 @@ the kit's reads, older saved settings and the red pad; a key pasted outside
 the kit refused; only the user ends a Compare (D-62). The 38 left can't
 change anything (bits apart, `editing()`'s clamp, the Undo guard, reads).
 
+
+The changes since 1.2.0 (`--in-diff` v1.2.0..main, 19 Dec 2026, branch
+`mutation-misses`): the core, 919 changes, 42 missed and 3 timed out,
+run on `main` before review-fixes; the looper, run on review-fixes, 10
+missed. Of the core's 45, 18 now have a test (a key pasted only once it's
+back, the velocity curves drawn, the Mix and Modulation resetting the
+whole sound, a part's effect named by the chain, the keyboard sheet's
+icons, a part and a send shown selected and on, only a switch a toggle,
+an effect at 1300 ms left alone by a new tempo, a rate's note switch
+written off, the tempo read again when one of two links drops, and its
+answer waited for as long as the presses take); 6 were already caught
+by tests review-fixes added (preset ids, a lost read, the browser's
+words); 11 went with review-fixes' rewrites (`span`, now the `span!`
+macro; `ask`'s count of presses; `edit_part`'s clamp, now
+`Model::part_index`); one arm went as unused (an effect setting's two
+choices, which the general rule already shows as a menu); the two in
+`effects_follow` time out, so are caught. Known not to change behaviour:
+the Undo guard, `panel_tempo`'s `|`/`^` (bits apart), a layer rate's
+`v > 127` (twice), the looper's `may_send` guard (it sends only notes
+and controllers), `ask`'s `presses > 0` (no presses, none of either
+way) and `nothing`'s `vec![]`. The looper's 10 each have a test in the
+looper (a clip kept the same, `set_playback` and `set_stops` saying
+whether they changed, the granular level kept through a load). Run again
+over what was answered (42 changes, the looper 44): only the 7 known
+above missed, the two in `effects_follow` timed out, the rest caught.
