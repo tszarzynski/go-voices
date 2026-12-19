@@ -559,7 +559,7 @@ pub struct Model {
     pub(crate) asked: u32,
     /// What the looper's taking in is called as a step: as the control
     /// that started it (Record, Overdub, Capture).
-    pub(crate) take: &'static str,
+    pub(crate) take: crate::history::StepName,
     /// Undo or Redo is putting a step back: what's kept after isn't a
     /// change to undo.
     pub(crate) undoing: bool,
@@ -680,9 +680,9 @@ impl Default for Model {
             stored: Stored::Loading,
             save_waiting: false,
             history: crate::history::History::default(),
-            cause: crate::history::Cause::new("Change"),
+            cause: crate::history::Cause::new(crate::history::StepName::Change),
             asked: 0,
-            take: undo::RECORD,
+            take: crate::history::StepName::Record,
             undoing: false,
             notice: None,
             tab: Tab::Part,

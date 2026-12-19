@@ -368,7 +368,7 @@ pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     model.note_preset_edited(&setup);
     let kept = undo::kept(model, setup);
     if undo::is_step(model, &kept) {
-        let cause = model.cause.clone();
+        let cause = model.cause;
         model.history.note(kept, cause);
     } else {
         model.history.settle(kept);

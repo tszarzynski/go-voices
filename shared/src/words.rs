@@ -171,8 +171,6 @@ pub const OUTPUT: &str = "Output";
 pub const OUTPUT_MODE: &str = "Output mode";
 /// "Pan".
 pub const PAN: &str = "Pan";
-/// "Change Steps": Undo's name for a stroke across steps' bars.
-pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Pattern": an effect's steps, drawn as bars.
 pub const PATTERN: &str = "Pattern";
 /// "Peak".
@@ -269,3 +267,71 @@ pub const VS_DISTORTION: &str = "VS distortion";
 pub const VS_OVERDRIVE: &str = "VS overdrive";
 /// "Wave".
 pub const WAVE: &str = "Wave";
+
+/// What the Edit menu calls step `name`, after "Undo" or "Redo": "Pick
+/// Sound", "Change Cutoff".
+#[must_use]
+pub fn step(name: crate::history::StepName) -> alloc::string::String {
+    use crate::history::StepName as S;
+    let fixed = match name {
+        S::ChangeSetting(control) => return alloc::format!("Change {}", control.name()),
+        S::ResetSetting(control) => return alloc::format!("Reset {}", control.name()),
+        S::ChangeKeySetting(control) => return alloc::format!("Change {}", control.label()),
+        S::ResetKeySetting(control) => return alloc::format!("Reset {}", control.label()),
+        S::ChangeLayerSetting(control) => return alloc::format!("Change {}", control.label()),
+        S::ResetLayerSetting(control) => return alloc::format!("Reset {}", control.label()),
+        S::Change => "Change",
+        S::PickSound => "Pick Sound",
+        S::AddPart => "Add Part",
+        S::RemovePart => "Remove Part",
+        S::DuplicatePart => "Duplicate Part",
+        S::MutePart => "Mute Part",
+        S::MidiOnly => "MIDI Only",
+        S::SetKeys => "Set Keys",
+        S::CopySettings => "Copy Settings",
+        S::SavePreset => "Save Preset",
+        S::RecallPreset => "Recall Preset",
+        S::NewPreset => "New Preset",
+        S::RevertToSaved => "Revert to Saved",
+        S::UpdatePreset => "Update Preset",
+        S::RenamePreset => "Rename Preset",
+        S::DeletePreset => "Delete Preset",
+        S::ChangeSteps => "Change Steps",
+        S::ResetKey => "Reset Key",
+        S::ResetKit => "Reset Kit",
+        S::ResetLayers => "Reset Layers",
+        S::PasteKey => "Paste Key",
+        S::ChangeWave => "Change Wave",
+        S::ResetLayer => "Reset Layer",
+        S::ResetSection => "Reset Section",
+        S::SwitchLayer => "Switch Layer",
+        S::ChangeModulation => "Change Modulation",
+        S::SetLayerKeys => "Set Layer Keys",
+        S::SetVelocities => "Set Velocities",
+        S::ResetLayerKeys => "Reset Layer Keys",
+        S::ResetModulation => "Reset Modulation",
+        S::AddModulation => "Add Modulation",
+        S::RemoveModulation => "Remove Modulation",
+        S::PasteLayer => "Paste Layer",
+        S::ResetEffect => "Reset Effect",
+        S::ResetEffects => "Reset Effects",
+        S::CopyEffect => "Copy Effect",
+        S::ResetChange => "Reset Change",
+        S::ResetChanges => "Reset Changes",
+        S::Record => "Record",
+        S::Overdub => "Overdub",
+        S::Capture => "Capture",
+        S::RenameClip => "Rename Clip",
+        S::MuteTrack => "Mute Track",
+        S::PlayOnce => "Play Once",
+        S::ThenStop => "Then Stop",
+        S::Quantise => "Quantise",
+        S::Double => "Double",
+        S::DeleteClip => "Delete Clip",
+        S::ChangeSource => "Change Source",
+        S::SetLength => "Set Length",
+        S::RenameScene => "Rename Scene",
+        S::LaunchQuantise => "Launch Quantise",
+    };
+    fixed.into()
+}

@@ -1,9 +1,9 @@
 //! Undo and Redo in the app: what made each change, what's kept after it,
 //! and putting back what was kept, sending the keyboard only what differs.
 
-use alloc::{collections::BTreeMap, format};
+use alloc::collections::BTreeMap;
 
-use crate::history::{Cause, Kept, Merge};
+use crate::history::{Cause, Kept, Merge, StepName, StepName as S};
 
 use super::*;
 
@@ -19,91 +19,89 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
     let layer = model.layer;
     let presets = model.filters.place.presets();
     match event {
-        Event::Next | Event::Previous if presets => Cause::merged("Recall Preset", Merge::Presets),
+        Event::Next | Event::Previous if presets => Cause::merged(S::RecallPreset, Merge::Presets),
         Event::Select(_) | Event::Next | Event::Previous => {
-            Cause::merged("Pick Sound", Merge::Sound(part))
+            Cause::merged(S::PickSound, Merge::Sound(part))
         }
-        Event::AddPart => Cause::new("Add Part"),
-        Event::RemovePart(_) => Cause::new("Remove Part"),
-        Event::DuplicatePart(_) => Cause::new("Duplicate Part"),
-        Event::MutePart(_) => Cause::new("Mute Part"),
-        Event::MidiOnlyPart(_) => Cause::new("MIDI Only"),
-        Event::SetKeys { part, .. } => Cause::merged("Set Keys", Merge::Keys(usize::from(*part))),
-        Event::CopyPartSettings { .. } => Cause::new("Copy Settings"),
-        Event::SavePreset { .. } | Event::Save => Cause::new("Save Preset"),
-        Event::RecallPreset(_) => Cause::new("Recall Preset"),
-        Event::NewPreset(_) => Cause::new("New Preset"),
+        Event::AddPart => Cause::new(S::AddPart),
+        Event::RemovePart(_) => Cause::new(S::RemovePart),
+        Event::DuplicatePart(_) => Cause::new(S::DuplicatePart),
+        Event::MutePart(_) => Cause::new(S::MutePart),
+        Event::MidiOnlyPart(_) => Cause::new(S::MidiOnly),
+        Event::SetKeys { part, .. } => Cause::merged(S::SetKeys, Merge::Keys(usize::from(*part))),
+        Event::CopyPartSettings { .. } => Cause::new(S::CopySettings),
+        Event::SavePreset { .. } | Event::Save => Cause::new(S::SavePreset),
+        Event::RecallPreset(_) => Cause::new(S::RecallPreset),
+        Event::NewPreset(_) => Cause::new(S::NewPreset),
         Event::Unsaved(_) => Cause::new(match model.pending {
-            Some(Pending::New(_)) => "New Preset",
-            _ => "Recall Preset",
+            Some(Pending::New(_)) => S::NewPreset,
+            _ => S::RecallPreset,
         }),
-        Event::Revert => Cause::new("Revert to Saved"),
-        Event::UpdatePreset(_) => Cause::new("Update Preset"),
-        Event::RenamePreset { .. } => Cause::new("Rename Preset"),
-        Event::DeletePreset(_) => Cause::new("Delete Preset"),
+        Event::Revert => Cause::new(S::RevertToSaved),
+        Event::UpdatePreset(_) => Cause::new(S::UpdatePreset),
+        Event::RenamePreset { .. } => Cause::new(S::RenamePreset),
+        Event::DeletePreset(_) => Cause::new(S::DeletePreset),
         // A stroke across the bars is one step, till the drag ends.
         Event::SetControl {
             control: Control::EffectSetting(unit, slot),
             ..
         } if is_pattern(model, *unit, *slot) => {
-            Cause::merged(crate::words::CHANGE_STEPS, Merge::Pattern(*unit))
+            Cause::merged(S::ChangeSteps, Merge::Pattern(*unit))
         }
         Event::SetLayerControl { control, .. } if control.is_step() => {
-            Cause::merged(crate::words::CHANGE_STEPS, Merge::Steps(part, layer))
+            Cause::merged(S::ChangeSteps, Merge::Steps(part, layer))
         }
         Event::SetControl { control, .. } => Cause::merged(
-            &format!("Change {}", control.name()),
+            S::ChangeSetting(*control),
             Merge::Setting(Some(part), *control),
         ),
-        Event::ResetControl(control) => Cause::new(&format!("Reset {}", control.name())),
+        Event::ResetControl(control) => Cause::new(S::ResetSetting(*control)),
         Event::SetKeyControl { wave, control, .. } => Cause::merged(
-            &format!("Change {}", control.label()),
+            S::ChangeKeySetting(*control),
             Merge::Key(part, model.key, *wave, *control),
         ),
-        Event::ResetKeyControl { control, .. } => Cause::new(&format!("Reset {}", control.label())),
-        Event::ResetKey(_) => Cause::new("Reset Key"),
-        Event::ResetKit => Cause::new("Reset Kit"),
-        Event::ResetLayers => Cause::new("Reset Layers"),
-        Event::PasteKey(_) => Cause::new("Paste Key"),
+        Event::ResetKeyControl { control, .. } => Cause::new(S::ResetKeySetting(*control)),
+        Event::ResetKey(_) => Cause::new(S::ResetKey),
+        Event::ResetKit => Cause::new(S::ResetKit),
+        Event::ResetLayers => Cause::new(S::ResetLayers),
+        Event::PasteKey(_) => Cause::new(S::PasteKey),
         Event::StepKeyWave { wave, .. } => {
-            Cause::merged("Change Wave", Merge::KeyWave(part, model.key, *wave))
+            Cause::merged(S::ChangeWave, Merge::KeyWave(part, model.key, *wave))
         }
         Event::SetLayerControl { control, .. } => Cause::merged(
-            &format!("Change {}", control.label()),
+            S::ChangeLayerSetting(*control),
             Merge::Layer(part, layer, *control),
         ),
-        Event::ResetLayerControl(control) => Cause::new(&format!("Reset {}", control.label())),
-        Event::ResetLayer(_) => Cause::new("Reset Layer"),
-        Event::ResetSection(_) => Cause::new("Reset Section"),
-        Event::ToggleLayer(_) => Cause::new("Switch Layer"),
-        Event::ToggleFollowsModulation(_) => Cause::new("Change Modulation"),
-        Event::SetLayerKeys { .. } => {
-            Cause::merged("Set Layer Keys", Merge::LayerKeys(part, layer))
-        }
+        Event::ResetLayerControl(control) => Cause::new(S::ResetLayerSetting(*control)),
+        Event::ResetLayer(_) => Cause::new(S::ResetLayer),
+        Event::ResetSection(_) => Cause::new(S::ResetSection),
+        Event::ToggleLayer(_) => Cause::new(S::SwitchLayer),
+        Event::ToggleFollowsModulation(_) => Cause::new(S::ChangeModulation),
+        Event::SetLayerKeys { .. } => Cause::merged(S::SetLayerKeys, Merge::LayerKeys(part, layer)),
         Event::SetLayerVelocities { .. } => {
-            Cause::merged("Set Velocities", Merge::Velocities(part, layer))
+            Cause::merged(S::SetVelocities, Merge::Velocities(part, layer))
         }
-        Event::ResetLayerKeys => Cause::new("Reset Layer Keys"),
+        Event::ResetLayerKeys => Cause::new(S::ResetLayerKeys),
         Event::SetRoute { route, .. } => {
-            Cause::merged("Change Modulation", Merge::Route(part, *route))
+            Cause::merged(S::ChangeModulation, Merge::Route(part, *route))
         }
-        Event::ResetRoutePart { .. } => Cause::new("Reset Modulation"),
-        Event::AddRoute => Cause::new("Add Modulation"),
-        Event::RemoveRoute(_) => Cause::new("Remove Modulation"),
-        Event::PasteLayer(_) => Cause::new("Paste Layer"),
+        Event::ResetRoutePart { .. } => Cause::new(S::ResetModulation),
+        Event::AddRoute => Cause::new(S::AddModulation),
+        Event::RemoveRoute(_) => Cause::new(S::RemoveModulation),
+        Event::PasteLayer(_) => Cause::new(S::PasteLayer),
         // The wave picker sets a kit key's wave while it's open for one.
         Event::SetWave { .. } if model.key_wave.is_some() => Cause::merged(
-            "Change Wave",
+            S::ChangeWave,
             Merge::KeyWave(part, model.key, model.key_wave.unwrap_or_default()),
         ),
         Event::StepWave(_) | Event::SetWave { .. } => {
-            Cause::merged("Change Wave", Merge::Wave(part, layer))
+            Cause::merged(S::ChangeWave, Merge::Wave(part, layer))
         }
-        Event::ResetEffect(_) => Cause::new("Reset Effect"),
-        Event::ResetEffects => Cause::new("Reset Effects"),
-        Event::CopyEffect { .. } => Cause::new("Copy Effect"),
-        Event::ResetChange(_) => Cause::new("Reset Change"),
-        Event::ResetEditor => Cause::new("Reset Changes"),
+        Event::ResetEffect(_) => Cause::new(S::ResetEffect),
+        Event::ResetEffects => Cause::new(S::ResetEffects),
+        Event::CopyEffect { .. } => Cause::new(S::CopyEffect),
+        Event::ResetChange(_) => Cause::new(S::ResetChange),
+        Event::ResetEditor => Cause::new(S::ResetChanges),
         Event::Loop(event) => loop_cause(event),
         // Nothing kept, or nothing named yet: a plain "Change".
         Event::Start { .. }
@@ -151,7 +149,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::LoadedLegacy { .. }
         | Event::Paced { .. }
         | Event::SoundPaced
-        | Event::OwnClock { .. } => Cause::new("Change"),
+        | Event::OwnClock { .. } => Cause::new(S::Change),
     }
 }
 
@@ -170,18 +168,18 @@ fn loop_cause(event: &LoopEvent) -> Cause {
         LoopEvent::Record(_)
         | LoopEvent::RecordClip { .. }
         | LoopEvent::Overdub(_)
-        | LoopEvent::Capture { .. } => take_name(event).unwrap_or(RECORD),
-        LoopEvent::NameClip { .. } => "Rename Clip",
-        LoopEvent::Mute(_) => "Mute Track",
-        LoopEvent::PlayOnce { .. } => "Play Once",
-        LoopEvent::ThenStop { .. } => "Then Stop",
-        LoopEvent::Quantise { .. } => "Quantise",
-        LoopEvent::Double { .. } => "Double",
-        LoopEvent::Clear { .. } => "Delete Clip",
-        LoopEvent::FromKeys(_) => "Change Source",
-        LoopEvent::SetLength { .. } => "Set Length",
-        LoopEvent::NameScene { .. } => "Rename Scene",
-        LoopEvent::SetQuantise(_) => "Launch Quantise",
+        | LoopEvent::Capture { .. } => take_name(event).unwrap_or(S::Record),
+        LoopEvent::NameClip { .. } => S::RenameClip,
+        LoopEvent::Mute(_) => S::MuteTrack,
+        LoopEvent::PlayOnce { .. } => S::PlayOnce,
+        LoopEvent::ThenStop { .. } => S::ThenStop,
+        LoopEvent::Quantise { .. } => S::Quantise,
+        LoopEvent::Double { .. } => S::Double,
+        LoopEvent::Clear { .. } => S::DeleteClip,
+        LoopEvent::FromKeys(_) => S::ChangeSource,
+        LoopEvent::SetLength { .. } => S::SetLength,
+        LoopEvent::NameScene { .. } => S::RenameScene,
+        LoopEvent::SetQuantise(_) => S::LaunchQuantise,
         // Nothing kept with the song, or nothing named yet.
         LoopEvent::Arm { .. }
         | LoopEvent::SetGranular(_)
@@ -192,17 +190,17 @@ fn loop_cause(event: &LoopEvent) -> Cause {
         | LoopEvent::SetDelay(_)
         | LoopEvent::SetInputDelay(_)
         | LoopEvent::Play(_)
-        | LoopEvent::Click(_) => "Change",
+        | LoopEvent::Click(_) => S::Change,
     })
 }
 
 /// What the notes a looper control starts taking in are called as a step:
 /// a recording's, an overdub's or a capture's. None for any other.
-pub(super) const fn take_name(event: &LoopEvent) -> Option<&'static str> {
+pub(super) const fn take_name(event: &LoopEvent) -> Option<StepName> {
     match event {
-        LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => Some(RECORD),
-        LoopEvent::Overdub(_) => Some("Overdub"),
-        LoopEvent::Capture { .. } => Some("Capture"),
+        LoopEvent::Record(_) | LoopEvent::RecordClip { .. } => Some(S::Record),
+        LoopEvent::Overdub(_) => Some(S::Overdub),
+        LoopEvent::Capture { .. } => Some(S::Capture),
         LoopEvent::Arm { .. }
         | LoopEvent::NameClip { .. }
         | LoopEvent::SetGranular(_)
@@ -227,13 +225,10 @@ pub(super) const fn take_name(event: &LoopEvent) -> Option<&'static str> {
     }
 }
 
-/// What a recording is called as a step, till a control names a take.
-pub(super) const RECORD: &str = "Record";
-
 /// What the looper takes in on the clock, between two things asked of it:
 /// a recording landing, an overdub's notes. Named as the control that
 /// started taking them; one step however many notes come.
-pub(super) fn take_cause(model: &Model) -> Cause {
+pub(super) const fn take_cause(model: &Model) -> Cause {
     Cause::merged(model.take, Merge::Take(model.asked))
 }
 
