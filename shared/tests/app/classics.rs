@@ -22,6 +22,16 @@ fn marks(shell: &Shell) -> Vec<String> {
         .collect()
 }
 
+/// The marks kept once `relaunched` started from what `before` kept:
+/// `before`'s if the relaunch had nothing new to write.
+fn kept_after(before: &Shell, relaunched: &Shell) -> Vec<String> {
+    marks(if relaunched.saved.is_some() {
+        relaunched
+    } else {
+        before
+    })
+}
+
 /// Whether `preset` is one of the app's songs, by its mark.
 fn is_song(preset: &Preset) -> bool {
     let songs = classic_ids(true);
@@ -95,10 +105,7 @@ fn one_deleted_stays_deleted() {
     let hoover = shell.app_preset("hoover").unwrap();
     shell.send(Event::DeletePreset(hoover));
     let relaunched = Shell::with_settings(shell.saved.clone());
-    let marks = relaunched
-        .saved
-        .as_ref()
-        .map_or_else(|| marks(&shell), |_| marks(&relaunched));
+    let marks = kept_after(&shell, &relaunched);
     assert!(!marks.contains(&"hoover".into()));
     assert_eq!(marks.len(), classic_ids(false).len() - 1);
 }
@@ -125,10 +132,7 @@ fn one_from_an_older_build_deleted_stays_deleted() {
     let hoover = relaunched.app_preset("hoover").unwrap();
     relaunched.send(Event::DeletePreset(hoover));
     let again = Shell::with_settings(relaunched.saved.clone());
-    let marks = again
-        .saved
-        .as_ref()
-        .map_or_else(|| marks(&relaunched), |_| marks(&again));
+    let marks = kept_after(&relaunched, &again);
     assert!(!marks.contains(&"hoover".into()));
 }
 
@@ -161,13 +165,7 @@ fn the_songs_come_once_the_looper_is_on_after_the_rest_once() {
     shell.send(Event::SwitchLooper(true));
     assert_eq!(marks(&shell), all);
     let relaunched = Shell::with_settings(shell.saved.clone());
-    assert_eq!(
-        relaunched
-            .saved
-            .as_ref()
-            .map_or_else(|| marks(&shell), |_| marks(&relaunched)),
-        all
-    );
+    assert_eq!(kept_after(&shell, &relaunched), all);
 }
 
 #[test]
