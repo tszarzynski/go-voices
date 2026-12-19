@@ -221,13 +221,8 @@ impl Shell {
     /// written but not shown, fails whichever test it happens in.
     #[track_caller]
     pub fn assert_shown_is_held(&self) {
-        // A sound waiting to be sent (the core's SOUND_PACE): not yet.
-        let pace = crux_time::Duration::from_millis(100);
-        if self
-            .timers
-            .iter()
-            .any(|timer| timer.operation.duration == pace)
-        {
+        // A sound waiting to be sent: not yet.
+        if self.timers.iter().any(paces_a_sound) {
             return;
         }
         let view = self.core.view();
@@ -385,8 +380,7 @@ impl Shell {
                 Effect::NotifyAfter(mut request) => {
                     let gap = request.operation.duration == crux_time::Duration::from_millis(10);
                     self.gaps += usize::from(gap);
-                    // The core's SOUND_PACE.
-                    let pace = request.operation.duration == crux_time::Duration::from_millis(100);
+                    let pace = paces_a_sound(&request);
                     // The core's SAVE_DELAY: written at once, unless a test
                     // watches the wait.
                     let save = request.operation.duration == crux_time::Duration::from_millis(500);
@@ -915,6 +909,12 @@ pub fn octave(shell: &mut Shell) -> String {
         Setting::Part(Control::Octave),
     )
     .text
+}
+
+/// Whether `timer` is the wait after a sound is sent: the core's
+/// [`SOUND_PACE`](shared::SOUND_PACE).
+pub fn paces_a_sound(timer: &Request<crux_time::operation::NotifyAfter>) -> bool {
+    timer.operation.duration == shared::SOUND_PACE.into()
 }
 
 /// Fails unless each item comes once, wherever its repeat stands (a
