@@ -72,13 +72,70 @@ struct ViewStoreTests {
     @Test("The store gives back the model it took, every field")
     func givesBackWhatItTook() throws {
         let store = ViewStore(try Self.firstView())
-        var view = store.view
-        view.undo = "Pick Sound"
+        let first = store.view
+        var view = first
+        view.connection.label += " more"
+        view.places = Array(first.places.dropFirst())
+        view.presetGroups = first.presetGroups.isEmpty ? first.places : []
+        view.banks = Array(first.banks.dropFirst())
+        view.tags = Array(first.tags.dropFirst())
+        view.placeTitle += " more"
         view.query = "piano"
-        view.looper.on.toggle()
+        view.searchPrompt += " more"
+        view.sections = Array(first.sections.dropFirst())
+        view.presets = first.presets == nil ? [] : nil
+        view.presetName += " more"
+        view.loaded = first.loaded == nil ? LoadedView(id: 1, name: "Mine", edited: true) : nil
+        view.naming.toggle()
+        view.unsaved.toggle()
+        view.kept = first.kept == .saved ? .byNewerBuild : .saved
+        view.notice = first.notice == nil ? "Notice" : nil
+        view.undo = "Pick Sound"
+        view.redo = "Pick Sound"
+        view.count += " more"
+        view.empty = first.empty == nil ? "Nothing" : nil
+        view.current = first.current == nil ? CurrentView(id: 1, favourite: true) : nil
+        view.layout.canAdd.toggle()
         view.editingKit.toggle()
+        // The sheets and windows, none at first: as the core draws them open.
+        let opened = try Self.opened()
+        view.editor = first.editor == nil ? opened.editor : nil
+        view.keyboard = first.keyboard == nil ? opened.keyboard : nil
+        view.effectsSheet = first.effectsSheet == nil ? opened.effectsSheet : nil
+        view.editorWindow = first.editorWindow == nil ? opened.editorWindow : nil
+        view.waves = first.waves == nil ? opened.waves : nil
+        view.channel += 1
+        view.channels = Array(first.channels.dropFirst())
+        view.devices = first.devices.isEmpty
+            ? [DeviceView(id: "1", name: "GO:KEYS", transport: .bluetooth, state: .connected)]
+            : []
+        view.bluetooth.scanning.toggle()
+        view.status = first.status == nil ? .notFound : nil
+        view.looper.on.toggle()
+
+        // A field the core adds fails here until it's changed above, and
+        // then below until `take` takes it.
+        let unchanged = zip(Mirror(reflecting: first).children, Mirror(reflecting: view).children)
+            .filter { String(describing: $0.value) == String(describing: $1.value) }
+            .compactMap(\.0.label)
+        #expect(unchanged.isEmpty, "fields left as they were: \(unchanged)")
+
         store.take(view)
         #expect(store.view == view)
         #expect(store.looperOn == view.looper.on)
+        #expect(store.parts == PartItem.items(view.layout))
+    }
+
+    /// A core's view model with the editor, the keyboard's sheet, the
+    /// effects, the editor window and the waves open.
+    private static func opened() throws -> ViewModel {
+        let bridge = FfiBridge()
+        let events: [Event] = [
+            .toggleEditor, .showKeyboard(true), .showEffects(true), .showEditorWindow(true), .searchWaves(""),
+        ]
+        for event in events {
+            _ = bridge.update(try event.bincodeSerialize())
+        }
+        return try ViewModel.bincodeDeserialize(input: bridge.view())
     }
 }

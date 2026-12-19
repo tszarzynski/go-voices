@@ -36,6 +36,8 @@ invariants:
     @! grep -rnE --include='*.swift' 'core\.view([^A-Za-z]|$)' apple/GoVoices --exclude=ViewStore.swift || (echo "invariant 33: core.view read outside ViewStore.swift" && false)
     @! grep -rlE --include='*.swift' 'ViewStore|store: store' apple/GoVoices | grep -vE '/(ViewStore|SceneRoots|UndoMenu|GoVoicesApp)\.swift$' || (echo "invariant 33: the store reached outside the scene roots and the menus" && false)
     @! grep -nE 'store\.[a-z]' apple/GoVoices/GoVoicesApp.swift | grep -v 'store\.send(' || (echo "invariant 33: the app's body reads the store" && false)
+    @# 33: every field the store keeps is written in `take` (the build catches one missing from `init` or `view`; one missing here would silently go stale)
+    @missing=$(for f in $(sed -nE 's/^ *private\(set\) var ([A-Za-z]+):.*/\1/p' apple/GoVoices/ViewStore.swift); do awk '/func take\(/,/^    }$/' apple/GoVoices/ViewStore.swift | grep -qE "[{ ]$f = " || echo $f; done); test -z "$missing" || (echo "invariant 33: ViewStore.take doesn't write: $missing" && false)
     @# 30: a snapshot not yet accepted (insta's .snap.new) is never committed
     @test -z "$(git ls-files '*.snap.new')" || (echo "invariant 30: snapshots not accepted are tracked:" && git ls-files '*.snap.new' && false)
     @# 6, 30: only the format's own code reads or writes the settings' JSON (the app's types know nothing of it)
