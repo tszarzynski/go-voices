@@ -734,6 +734,14 @@ impl Model {
         self.catalogue.get(id)
     }
 
+    /// An id for a new preset: above any kept now or at a step to undo or
+    /// redo, so none put back shares its id; from 1.
+    pub(crate) fn next_preset_id(&self) -> u32 {
+        let most = self.presets.iter().map(|preset| preset.id).max();
+        most.max(self.history.most_preset_id())
+            .map_or(1, |id| id + 1)
+    }
+
     /// The part picks and the Edit panel change.
     pub(crate) fn editing(&self) -> usize {
         self.editing.min(self.parts.len().saturating_sub(1))

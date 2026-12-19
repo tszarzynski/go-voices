@@ -62,11 +62,7 @@ pub fn add(model: &mut Model) -> bool {
         }
     }
     for mut classic in new {
-        // Above any a step to undo keeps too.
-        let most = model.presets.iter().map(|p| p.id).max();
-        classic.id = most
-            .max(model.history.most_preset_id())
-            .map_or(1, |id| id + 1);
+        classic.id = model.next_preset_id();
         model.presets_mut().push(classic);
     }
     changed || model.added.len() != recorded

@@ -624,7 +624,7 @@ fn played(model: &mut Model, id: usize) {
 /// new suggests); then carries on with what naming it was for, if anything.
 pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Event> {
     let setup = settings::setup(model);
-    let id = settings::next_id(&model.presets);
+    let id = model.next_preset_id();
     let name = match name.trim() {
         "" => view::preset_name(model),
         name => name.into(),

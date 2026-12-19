@@ -434,7 +434,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     model.presets = Arc::new(kept_presets(model, &settings.presets));
     let saved_early = !early.is_empty();
     for preset in early {
-        let id = next_id(&model.presets);
+        let id = model.next_preset_id();
         model.presets_mut().push(Preset { id, ..preset });
     }
     model.added.clone_from(&settings.added);
@@ -488,8 +488,9 @@ fn kept_presets(model: &mut Model, kept: &[Preset]) -> Vec<Preset> {
     presets
 }
 
-/// An id no preset has: one past the highest, from 1.
-pub(crate) fn next_id(presets: &[Preset]) -> u32 {
+/// An id none of `presets` has: one past the highest, from 1. For a list
+/// not yet the model's; the model's own take [`Model::next_preset_id`].
+fn next_id(presets: &[Preset]) -> u32 {
     presets
         .iter()
         .map(|preset| preset.id + 1)
