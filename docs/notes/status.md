@@ -100,16 +100,11 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`review-fixes`** (19 Dec): every worthwhile finding of the design
-  review since 1.2.0, at the user's word; heard or seen, only "Bend (both
-  pads)" and "Pedal" in a layer's routes (D-7). Checks pass. To do:
-  `/code-review`, the drag ends seen in the app, the user's word on the
-  `ViewStore.take` check under invariant 33, then merge.
-- **`main` not pushed** (18 Dec 2026): 182 commits ahead of GitHub: Safe
+- **`main` not pushed** (19 Dec 2026): 223 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
   against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
-  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec); pushed at the user's
+  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec), the design review's fixes and the tempo after a reconnect (`review-fixes`, merged 19 Dec, "merge"; the `ViewStore.take` check sits under invariant 33 unless the user says otherwise); pushed at the user's
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
