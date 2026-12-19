@@ -1208,6 +1208,16 @@ mod tests {
     }
 
     #[test]
+    fn a_session_loaded_keeps_the_level_last_set_on_the_p6() {
+        let mut rig = Rig::new();
+        rig.send(&[0xB3, 7, 64]);
+        rig.looper.arm_only(Some(0), 5, &mut rig.out);
+        rig.looper.load([], rig.now, &mut rig.out);
+        rig.looper.set_granular(true, 6, &mut rig.out);
+        assert_eq!(rig.out.last().map(|o| o.bytes), Some([0xB3, 7, 64]));
+    }
+
+    #[test]
     fn the_level_put_back_is_the_one_last_set_on_the_p6() {
         let mut rig = Rig::new();
         rig.send(&[0xB3, 7, 64]);

@@ -930,6 +930,44 @@ mod tests {
     }
 
     #[test]
+    fn a_clip_is_kept_the_same_only_if_its_bars_playback_name_and_notes_are() {
+        let clip = || Clip::with_notes(1, [(0, 60, 100), (10, 60, 0)]);
+        assert!(clip().same_kept(&clip()));
+
+        assert!(!Clip::with_notes(2, clip().notes()).same_kept(&clip()));
+        let mut fill = clip();
+        fill.set_playback(Playback::GoesBack);
+        assert!(!fill.same_kept(&clip()));
+        let mut named = clip();
+        named.set_name("Verse");
+        assert!(!named.same_kept(&clip()));
+        assert!(!Clip::with_notes(1, [(0, 62, 100)]).same_kept(&clip()));
+    }
+
+    #[test]
+    fn playback_set_says_whether_it_changed_and_only_a_loop_plays_once() {
+        let mut clip = Clip::with_notes(1, [(0, 60, 100)]);
+        assert!(clip.set_playback(Playback::Stops));
+        assert!(!clip.set_playback(Playback::Stops), "already");
+        assert!(clip.set_playback(Playback::Loops));
+
+        let mut empty = Clip::default();
+        assert!(!empty.set_playback(Playback::GoesBack));
+        assert_eq!(empty.playback(), Playback::Loops);
+    }
+
+    #[test]
+    fn stops_set_says_whether_it_changed_and_only_a_one_shot_stops() {
+        let mut clip = Clip::with_notes(1, [(0, 60, 100)]);
+        assert!(!clip.set_stops(true), "a loop doesn't");
+        clip.set_once(true);
+        assert!(clip.set_stops(true));
+        assert!(!clip.set_stops(true), "already");
+        assert!(clip.set_stops(false));
+        assert_eq!(clip.playback(), Playback::GoesBack);
+    }
+
+    #[test]
     fn notes_not_as_a_clip_keeps_them_are_made_so() {
         // Out of order, one past a bar's end.
         let notes: Notes = Arc::new(Vec::from([
