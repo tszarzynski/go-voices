@@ -10,9 +10,9 @@
 //! leaves out those still at today's default, so a default changed later
 //! leaves a kept value as it was.
 
-use alloc::{sync::Arc, vec::Vec};
+use alloc::{string::String, sync::Arc, vec::Vec};
 
-use looper::clip::Note;
+use looper::clip::{Note, Playback};
 
 use super::v2;
 use crate::{
@@ -496,12 +496,22 @@ fn song_to_v2(song: &Song) -> v2::Song {
                             .iter()
                             .map(|note| (note.tick, note.note, note.velocity))
                             .collect(),
-                        once: clip.once,
-                        stops: clip.stops,
+                        once: clip.playback != Playback::Loops,
+                        stops: clip.playback == Playback::Stops,
                     })
                     .collect(),
             })
             .collect(),
+    }
+}
+
+/// What a clip kept as `once` and `stops` does when it's launched: only a
+/// one-shot stops; `stops` alone, as no build saves, loops.
+const fn playback(once: bool, stops: bool) -> Playback {
+    match (once, stops) {
+        (false, _) => Playback::Loops,
+        (true, false) => Playback::GoesBack,
+        (true, true) => Playback::Stops,
     }
 }
 
@@ -532,8 +542,7 @@ fn song_from_v2(song: v2::Song) -> Song {
                                 })
                                 .collect(),
                         ),
-                        once: clip.once,
-                        stops: clip.stops,
+                        playback: playback(clip.once, clip.stops),
                     })
                     .collect(),
             })
@@ -558,19 +567,35 @@ fn factory_to_v2(factory: Factory) -> v2::Factory {
 /// mark without the id that says which of the app's it is (kept only by
 /// builds from source before 16 Dec 2026): never guessed by name.
 pub(super) fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
-    if factory.id.is_empty() {
+    factory_of(factory.kind, factory.id, factory.draft)
+}
+
+/// The mark of one of the app's own presets, of `kind`, by `id`: none
+/// without an id, nor for a demo.
+fn factory_of(kind: v2::Kind, id: String, draft: bool) -> Option<Factory> {
+    if id.is_empty() {
         return None;
     }
-    let kind = match factory.kind {
+    let kind = match kind {
         v2::Kind::Sound => Kind::Sound,
         v2::Kind::Backing => Kind::Backing,
         v2::Kind::Demo => return None,
     };
-    Some(Factory {
-        kind,
-        id: factory.id,
-        draft: factory.draft,
-    })
+    Some(Factory { kind, id, draft })
+}
+
+/// One of the app's own presets from `data/classics.json`: its id, and
+/// the preset as the app holds it, with no preset id till it's added; a
+/// draft if it isn't published.
+pub(super) fn classic_from_v2(classic: v2::Classic) -> (String, Preset) {
+    let draft = classic.published.is_empty();
+    let preset = Preset {
+        id: 0,
+        name: classic.name,
+        factory: factory_of(classic.kind, classic.id.clone(), draft),
+        setup: setup_from_v2(classic.setup),
+    };
+    (classic.id, preset)
 }
 
 #[cfg(test)]
@@ -586,5 +611,32 @@ mod tests {
             slots.dedup();
             assert_eq!(slots.len(), kind.settings.len(), "{}", kind.name);
         }
+    }
+
+    #[test]
+    fn a_clip_s_playback_is_kept_as_once_and_stops() {
+        let kept = |playback| {
+            let clip = ClipSong {
+                playback,
+                ..ClipSong::default()
+            };
+            let song = song_to_v2(&Song {
+                tracks: vec![TrackSong {
+                    clips: vec![clip],
+                    ..TrackSong::default()
+                }],
+                ..Song::default()
+            });
+            let clip = &song.tracks[0].clips[0];
+            (clip.once, clip.stops)
+        };
+        assert_eq!(kept(Playback::Loops), (false, false));
+        assert_eq!(kept(Playback::GoesBack), (true, false));
+        assert_eq!(kept(Playback::Stops), (true, true));
+        assert_eq!(
+            playback(false, true),
+            Playback::Loops,
+            "only a one-shot stops"
+        );
     }
 }

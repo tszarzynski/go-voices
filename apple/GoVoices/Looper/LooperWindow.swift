@@ -649,9 +649,9 @@ private struct ClipSlot: View {
                 Divider()
             }
             if clip.editable {
-                MenuToggle(Wording.Item.playOnce, on: clip.once) { send(.loop(.playOnce(track: part, scene: scene))) }
-                if clip.once {
-                    MenuToggle(Wording.Item.thenStop, on: clip.stops) { send(.loop(.thenStop(track: part, scene: scene))) }
+                MenuToggle(Wording.Item.playOnce, on: clip.playback != .loops) { send(.loop(.playOnce(track: part, scene: scene))) }
+                if clip.playback != .loops {
+                    MenuToggle(Wording.Item.thenStop, on: clip.playback == .stops) { send(.loop(.thenStop(track: part, scene: scene))) }
                 }
             }
             if clip.state == .playing {
@@ -737,9 +737,9 @@ private struct ClipSlot: View {
                         Text(clip.name).goKeys(.readout, color: ink).lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    if clip.once {
+                    if clip.playback != .loops {
                         // A one-shot: plays once, then goes back or stops.
-                        Image(systemName: clip.stops ? Symbol.onceThenStop : Symbol.once).icon(.mark).foregroundStyle(ink)
+                        Image(systemName: clip.playback == .stops ? Symbol.onceThenStop : Symbol.once).icon(.mark).foregroundStyle(ink)
                     }
                 }
                 Spacer(minLength: 0)

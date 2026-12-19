@@ -558,3 +558,32 @@ fn new_after_the_unsaved_question_is_named_new_preset() {
     shell.send(Event::Unsaved(Answer::Discard));
     assert_eq!(names(&shell).0, Some("New Preset".into()));
 }
+
+#[test]
+fn a_preset_saved_after_one_is_deleted_doesn_t_take_the_id_undo_puts_back() {
+    let (mut shell, first) = with_a_preset();
+    shell.send(Event::SavePreset {
+        name: "Second".into(),
+    });
+    let ids = |shell: &Shell| -> Vec<u32> {
+        shell
+            .saved
+            .clone()
+            .unwrap()
+            .presets
+            .iter()
+            .filter(|preset| preset.factory.is_none())
+            .map(|preset| preset.id)
+            .collect()
+    };
+    let second = *ids(&shell).iter().find(|&&id| id != first).unwrap();
+    shell.send(Event::DeletePreset(second));
+    shell.send(Event::SavePreset {
+        name: "Third".into(),
+    });
+    let third = *ids(&shell).iter().find(|&&id| id != first).unwrap();
+    assert_ne!(third, second, "a step to undo still holds {second}");
+    shell.send(Event::Undo);
+    shell.send(Event::Undo);
+    assert_eq!(ids(&shell), [first, second]);
+}
