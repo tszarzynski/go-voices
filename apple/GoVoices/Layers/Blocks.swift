@@ -210,14 +210,14 @@ extension BlockView {
     /// Its symbol in the diagram.
     var symbol: String {
         switch section {
-        case .wave: "waveform"
-        case .pitch: "arrow.up.and.down"
-        case .filter: "line.3.horizontal.decrease"
+        case .wave: Symbol.wave
+        case .pitch: Symbol.pitch
+        case .filter: Symbol.filter
         case .amp: Symbol.output
-        case .lfo1, .lfo2: "point.topleft.down.to.point.bottomright.curvepath"
-        case .step: "chart.bar"
-        case .mix: "arrow.triangle.merge"
-        case .modulation: "hand.point.up.left"
+        case .lfo1, .lfo2: Symbol.lfo
+        case .step: Symbol.stepLFO
+        case .mix: Symbol.mix
+        case .modulation: Symbol.modulation
         }
     }
 }
@@ -286,11 +286,6 @@ struct BlockButton: View {
     let block: BlockView
     let send: (Event) -> Void
 
-    /// What its reset puts back: the whole sound's blocks whole, a layer's
-    /// on the layers selected.
-    private var resetScope: String {
-        block.resetsWholeSound ? "it for the whole sound" : "it on the layer selected, or every one with All"
-    }
 
     var body: some View {
         Button { send(.showSection(block.section)) } label: {
@@ -318,7 +313,9 @@ struct BlockButton: View {
             Button(Wording.Item.reset) { send(.resetSection(block.section)) }
                 .disabled(!block.edited)
         }
-        .help(tip("\(block.name): \(Texts.shared.blocks[block.section] ?? "").", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(resetScope)."))
+        // What its reset puts back: the whole sound's blocks whole, a layer's
+        // on the layers selected.
+        .help(Wording.Layers.blockTip(block.name, about: Texts.shared.blocks[block.section] ?? "", wholeSound: block.resetsWholeSound))
         .accessibilityLabel(block.name)
         .accessibilityValue(
             [block.summary, block.detail, block.link, block.edited ? Wording.changed : ""]

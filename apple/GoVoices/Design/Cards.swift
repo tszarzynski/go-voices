@@ -13,7 +13,7 @@ struct SheetHeader: View {
         WindowHeader {
             Text(title).goKeys(.title)
         } trailing: {
-            Button("Done", action: done)
+            Button(Wording.Item.done, action: done)
                 .buttonStyle(QuietButtonStyle())
                 .keyboardShortcut(.defaultAction)
         }
@@ -55,7 +55,7 @@ struct SearchBox<Trailing: View>: View {
                     Image(systemName: Symbol.clear).foregroundStyle(GoKeys.dim)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .accessibilityLabel(Wording.Controls.clearSearch)
             }
         }
         .padding(.horizontal, GoKeys.gap)
@@ -83,7 +83,7 @@ struct EmptyMessage: View {
             if let connect {
                 Button(Wording.connect, action: connect)
                     .buttonStyle(QuietButtonStyle())
-                    .help(tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it."))
+                    .help(Wording.Controls.connectTip)
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
@@ -222,35 +222,21 @@ struct CardLabelStyle: LabelStyle {
 extension View {
     /// A mute button's tooltip and VoiceOver label.
     func mute(_ zone: ZoneView) -> some View {
-        help(zone.muted
-            ? tip("\(Wording.Item.mute): on. \(zone.title) is silent, its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1), to hear it again.")
-            : tip("\(Wording.Item.mute): silences \(zone.title), its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1)."))
+        help(Wording.Lane.muteTip(zone))
             .accessibilityLabel(Wording.Item.mute)
             .accessibilityAddTraits(zone.muted ? .isSelected : [])
     }
 
     /// A MIDI-only button's tooltip and VoiceOver label.
     func midiOnly(_ zone: ZoneView) -> some View {
-        // Armed or not, a change the keys rule refuses says so, below.
-        let settable = zone.midiOnly || zone.canMidiOnly
-        return help(zone.armed && settable
-            ? tip("\(Wording.Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. Its track is armed in the Looper, so the keys play \(zone.title) for now, and MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when the track's disarmed.")
-            : zone.offTheKeys && settable
-            ? tip("\(Wording.Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. A track armed in the Looper has the keys, so they don't play \(zone.title) for now; MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when that track's disarmed.")
-            : zone.midiOnly
-            ? tip("\(Wording.Item.midiOnly): on. \(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "\(Wording.tap) to play it from the keys again.")
-            : zone.canMidiOnly
-                ? tip("\(Wording.Item.midiOnly): plays \(zone.title) only from MIDI on channel \(zone.part + 1), from Live, say, while the keys play the other parts.", "\(Wording.tap) to take it off the keys.")
-                : tip("\(Wording.Item.midiOnly): \(zone.title) is the only part the keys play, so it stays on them.", "Put another part on the keys first."))
+        help(Wording.Lane.midiOnlyTip(zone))
             .accessibilityLabel(Wording.Item.midiOnly)
             .accessibilityAddTraits(zone.midiOnly ? .isSelected : [])
     }
 
     /// A solo button's tooltip and VoiceOver label.
     func solo(_ zone: ZoneView) -> some View {
-        help(zone.soloed
-            ? tip("\(Wording.Item.solo): on. Only \(zone.title) is heard.", "\(Wording.tap) to hear every part again.")
-            : tip("\(Wording.Item.solo): hear \(zone.title) alone.", "\(Wording.tap) to silence every other part; \(Wording.tap.lowercased()) again to hear them."))
+        help(Wording.Lane.soloTip(zone))
             .accessibilityLabel(Wording.Item.solo)
             .accessibilityAddTraits(zone.soloed ? .isSelected : [])
     }

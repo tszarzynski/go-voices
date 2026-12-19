@@ -36,7 +36,7 @@ struct LayersContent: View {
                 // The mix: every layer's keys and velocities at a
                 // glance, as Roland's Tone Mix Table lays them out.
                 if layers.section == .mix {
-                    Card(title: "Layers' ranges", minHeight: GoKeys.settingsHeight, padded: true) {
+                    Card(title: Wording.Layers.ranges, minHeight: GoKeys.settingsHeight, padded: true) {
                         LayerRanges(cards: layers.cards, keyboard: keyboard, ticks: ticks,
                                     velocityLayers: layers.velocityLayers, pairs: layers.pairs, part: layers.part, send: send)
                     }
@@ -53,9 +53,9 @@ struct LayersContent: View {
                         RouteCard(route: route, send: send)
                     }
                     if layers.routeFree {
-                        Button("Add Route") { send(.addRoute) }
+                        Button(Wording.Layers.addRoute) { send(.addRoute) }
                             .buttonStyle(PadButtonStyle())
-                            .help(tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "\(Wording.tap) to add one."))
+                            .help(Wording.Layers.addRouteTip)
                     }
                 }
             }

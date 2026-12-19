@@ -930,7 +930,7 @@ pub fn zone_for(shell: &mut Shell, sound: &str) -> ZoneView {
         .layout
         .zones
         .iter()
-        .find(|zone| zone.sound == sound)
+        .find(|zone| zone.sound.as_deref() == Some(sound))
         .map(|zone| zone.part)
         .expect("a part plays it");
     shell.send(Event::EditPart(part));

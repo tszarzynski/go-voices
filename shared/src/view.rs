@@ -64,7 +64,7 @@ fn part_name(model: &Model, index: usize) -> PartName {
     let sound = model.sound(index);
     PartName {
         part: u8::try_from(index).unwrap_or_default(),
-        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        sound: sound.map(|patch| patch.name.clone()),
         category: sound
             .map(|patch| patch.category.name().into())
             .unwrap_or_default(),

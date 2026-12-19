@@ -77,7 +77,7 @@ struct GoVoicesApp: App {
         #endif
 
         #if os(macOS)
-        Window("About Go:Voices", id: "about") {
+        Window(Wording.Window.about, id: AboutView.id) {
             AboutRoot(store: store)
                 .frame(width: WindowSize.about)
                 .fixedSize(horizontal: false, vertical: true)
@@ -96,7 +96,7 @@ struct GoVoicesApp: App {
         // Opened from its own menu item only, not a second one SwiftUI adds.
         .commandsRemoved()
 
-        Window("Editor", id: EditorWindow.id) {
+        Window(Wording.Window.editor, id: EditorWindow.id) {
             EditorRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }

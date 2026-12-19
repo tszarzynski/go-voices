@@ -257,8 +257,8 @@ pub struct ZoneView {
     pub title: String,
     /// Whether it can be removed: not the only part.
     pub removable: bool,
-    /// Its sound's name, or `—`.
-    pub sound: String,
+    /// Its sound's name; none while it plays nothing.
+    pub sound: Option<String>,
     /// Its sound's category, `Acoustic piano`, or empty.
     pub category: String,
     /// Its lowest key (0: every key down).
@@ -368,8 +368,8 @@ pub struct EffectPartView {
     pub part: u8,
     /// `Part 1`.
     pub title: String,
-    /// Its sound's name, or `—`.
-    pub sound: String,
+    /// Its sound's name; none while it plays nothing.
+    pub sound: Option<String>,
     /// The effect it goes through: Effect 1 or 2, or straight to the
     /// keyboard effect (None).
     pub route: Unit,
@@ -574,8 +574,8 @@ pub struct KitView {
 pub struct PartName {
     /// From 0.
     pub part: u8,
-    /// Its sound's name, or `—`.
-    pub sound: String,
+    /// Its sound's name; none while it plays nothing.
+    pub sound: Option<String>,
     /// Its sound's category, `Organ`, or empty.
     pub category: String,
 }

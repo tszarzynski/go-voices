@@ -26,7 +26,12 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 
     let view = shell.view();
     assert_eq!(view.layout.zones.len(), 2);
-    let mut sounds: Vec<&str> = view.layout.zones.iter().map(|z| z.sound.as_str()).collect();
+    let mut sounds: Vec<&str> = view
+        .layout
+        .zones
+        .iter()
+        .map(|z| z.sound.as_deref().unwrap_or_default())
+        .collect();
     sounds.sort_unstable();
     assert_eq!(sounds, ["88StageGrand", "JUNO Piano 1"]);
     assert!(!view.presets.unwrap()[0].edited);
@@ -356,7 +361,11 @@ fn new_starts_from_a_clean_slate() {
     assert_eq!(zones.len(), 1);
     let zone = &zones[0];
     assert_eq!((zone.part, zone.low, zone.high), (0, 0, 127));
-    assert_eq!(zone.sound, "88StageGrand", "the first sound");
+    assert_eq!(
+        zone.sound.as_deref(),
+        Some("88StageGrand"),
+        "the first sound"
+    );
     assert!(zone.editing && !zone.muted);
     let saved = shell.saved.clone().unwrap();
     assert_eq!(saved.setup, fresh(), "no settings or layers");
@@ -378,7 +387,11 @@ fn new_with_a_sound_plays_it_on_every_key() {
     let zones = &view.layout.zones;
     assert_eq!(zones.len(), 1);
     assert_eq!(
-        (zones[0].sound.as_str(), zones[0].low, zones[0].high),
+        (
+            zones[0].sound.as_deref().unwrap_or_default(),
+            zones[0].low,
+            zones[0].high
+        ),
         ("JUNO Piano 1", 0, 127)
     );
     let setup = shell.saved.clone().unwrap().setup;
@@ -489,14 +502,18 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
     shell.send(Event::Unsaved(Answer::Save));
     let view = shell.view();
     assert!(view.naming && !view.unsaved, "naming, not asking");
-    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "not yet");
+    assert_eq!(
+        view.layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1"),
+        "not yet"
+    );
     shell.send(Event::SavePreset {
         name: "Mine".into(),
     });
     let view = shell.view();
     assert!(!view.naming && !view.unsaved);
     assert_eq!(view.loaded, None);
-    assert_eq!(view.layout.zones[0].sound, "88StageGrand");
+    assert_eq!(view.layout.zones[0].sound.as_deref(), Some("88StageGrand"));
     let presets = shell.saved.clone().unwrap().presets;
     assert_eq!(presets.len(), 1);
     assert_eq!(presets[0].name, "Mine");
@@ -513,7 +530,11 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
     shell.send(Event::NamePreset(false));
     let view = shell.view();
     assert!(!view.naming && !view.unsaved);
-    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "still");
+    assert_eq!(
+        view.layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1"),
+        "still"
+    );
     assert_eq!(shell.saved.clone().unwrap().presets.len(), 1);
     // A later save is only a save.
     shell.send(Event::SavePreset {
@@ -578,7 +599,10 @@ fn revert_goes_back_to_the_preset_as_saved() {
     shell.sent.clear();
     shell.send(Event::Revert);
     assert_eq!(shell.sent, []);
-    assert_eq!(shell.view().layout.zones[0].sound, "JUNO Piano 1");
+    assert_eq!(
+        shell.view().layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
 }
 
 #[test]
@@ -655,7 +679,10 @@ fn new_with_a_sound_then_new_again_asks_nothing() {
     shell.send(Event::NewPreset(Some(piano)));
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved, "nothing changed since New");
-    assert_eq!(shell.view().layout.zones[0].sound, "88StageGrand");
+    assert_eq!(
+        shell.view().layout.zones[0].sound.as_deref(),
+        Some("88StageGrand")
+    );
 }
 
 #[test]

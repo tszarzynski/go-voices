@@ -15,6 +15,8 @@ enum Symbol {
     static let forward = "chevron.right"
     /// A menu's value that opens.
     static let opens = "chevron.down"
+    /// A section shown, that closes.
+    static let closes = "chevron.up"
     /// The effects: their window, card and blocks.
     static let effects = "wand.and.rays"
     /// A part, the keyboard.
@@ -86,4 +88,30 @@ enum Symbol {
     static let moves = "arrow.turn.down.right"
     /// A curve that couldn't be drawn.
     static let curve = "chart.line.uptrend.xyaxis"
+    /// A favourite: the star, filled while it's one; Favourites.
+    static func favourite(_ on: Bool) -> String { on ? "star.fill" : favourites }
+    static let favourites = "star"
+    // The voice diagram's blocks.
+    /// Wave.
+    static let wave = "waveform"
+    /// Pitch.
+    static let pitch = "arrow.up.and.down"
+    /// Filter.
+    static let filter = "line.3.horizontal.decrease"
+    /// An LFO.
+    static let lfo = "point.topleft.down.to.point.bottomright.curvepath"
+    /// The step LFO.
+    static let stepLFO = "chart.bar"
+    /// The mix of layers.
+    static let mix = "arrow.triangle.merge"
+    /// Modulation: the red pad.
+    static let modulation = "hand.point.up.left"
+    /// The chorus.
+    static let chorus = "water.waves"
+    /// The reverb.
+    static let reverb = "dot.radiowaves.right"
+    /// All sounds, in the sidebar.
+    static let allSounds = "music.note.list"
+    /// Recent sounds.
+    static let recent = "clock"
 }

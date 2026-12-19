@@ -58,24 +58,16 @@ private struct Wiring: View {
             // Its own width: two short choices fit as joined buttons.
             ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
                 .fixedSize(horizontal: true, vertical: false)
-            Note(chained ? Self.chain : Self.split)
+            Note(chained ? Wording.Effects.chain : Wording.Effects.split)
             Spacer(minLength: 0)
-            Button("Reset Effects") { if edited { send(.resetEffects) } }
+            Button(Wording.Effects.resetEffects) { if edited { send(.resetEffects) } }
                 .buttonStyle(PadButtonStyle())
                 // Faded, not disabled, so its tooltip still shows.
                 .inactive(!edited)
-                .help(tip(
-                    edited
-                        ? "Effect 1, 2 and 3, the chorus, the reverb and Split or Chain back as the keyboard has them."
-                        : "Nothing changed: the effects are as the keyboard has them.",
-                    "Each part's effect and sends stay: Reset Part puts those back. \(Wording.menuFirst) an effect to reset it alone."
-                ))
+                .help(Wording.Effects.resetEffectsTip(edited))
                 .fixedSize()
         }
     }
-
-    static let split = "Effect 1 and 2 side by side, each for the parts set to it; then Effect 3, on every part."
-    static let chain = "Effect 1, then 2, then 3: a part joins at the effect it's set to and goes on through the rest."
 }
 
 /// The settings of the block picked: an effect's type in one line, label
@@ -228,8 +220,8 @@ private struct EffectFlow: View {
                     blockButton(chorus)
                 }
                 Passage(
-                    label: "Dry", key: Self.dry, used: true,
-                    help: "The sound as it comes out of the effects, without the chorus or reverb."
+                    label: Wording.Effects.dry, key: Self.dry, used: true,
+                    help: Wording.Effects.dryHelp
                 )
                 if let reverb = effects.sends.last {
                     blockButton(reverb)
@@ -303,8 +295,8 @@ private struct EffectFlow: View {
                 blockButton(one)
             }
             Passage(
-                label: "No effect", key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
-                help: "Parts set to no effect go straight to Effect 3."
+                label: Wording.Effects.noEffect, key: Self.straight, used: effects.parts.contains { $0.route == .keyboard },
+                help: Wording.Effects.noEffectHelp
             )
             if let two = effects.units.last {
                 blockButton(two)
@@ -759,7 +751,7 @@ private struct PartBlock: View {
     var body: some View {
         Button { send(.showEffectBlock(.part(part.part))) } label: {
             BlockFace(
-                symbol: Symbol.keyboard, name: part.title, summary: part.sound, detail: part.sends,
+                symbol: Symbol.keyboard, name: part.title, summary: Wording.sound(part.sound), detail: part.sends,
                 selected: part.selected, edited: part.edited
             )
         }
@@ -769,7 +761,7 @@ private struct PartBlock: View {
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(part.part): $0] }
         // Its effect: one of three, ticked.
         .contextMenu {
-            Section("Effect") {
+            Section(Wording.Effects.effect) {
                 ForEach(routes, id: \.value) { choice in
                     MenuChoice(title: choice.label, selected: part.effect == choice.value) {
                         send(.showEffectBlock(.part(part.part)))
@@ -778,12 +770,9 @@ private struct PartBlock: View {
                 }
             }
         }
-        .help(tip(
-            "\(part.title): \(part.sound), \(part.sends).",
-            "\(Wording.tap) to set its effect and sends below; \(Wording.menu) to pick its effect."
-        ))
+        .help(Wording.Effects.partTip(part.title, sound: part.sound, sends: part.sends))
         .accessibilityLabel(part.title)
-        .accessibilityValue("\(part.sound), \(part.sends)\(part.edited ? ", changed" : "")")
+        .accessibilityValue(Wording.Effects.partValue(sound: part.sound, sends: part.sends, edited: part.edited))
         .accessibilityAddTraits(part.selected ? .isSelected : [])
     }
 }
@@ -809,8 +798,8 @@ private struct EffectBlockButton: View {
         switch block.block {
         case .unit(.keyboard): Symbol.keyboardEffect
         case .unit: Symbol.effects
-        case .chorus: "water.waves"
-        case .reverb: "dot.radiowaves.right"
+        case .chorus: Symbol.chorus
+        case .reverb: Symbol.reverb
         case .part: Symbol.keyboard
         }
     }
@@ -850,10 +839,7 @@ private struct EffectBlockButton: View {
         .opacity(block.on ? 1 : GoKeys.off)
         .anchorPreference(key: BlockBounds.self, value: .bounds) { [Self.key(block.block): $0] }
         .contextMenu { menu }
-        .help(tip(
-            "\(block.name): \(block.summary).",
-            "\(Wording.tap) to show its settings below; \(Wording.menu) to reset\(isEffect ? " or copy" : "") it."
-        ))
+        .help(Wording.Effects.blockTip(block.name, summary: block.summary, copyable: isEffect))
         .accessibilityLabel(block.name)
         .accessibilityValue(
             [block.summary, block.detail, block.edited ? Wording.changed : ""].filter { !$0.isEmpty }.joined(separator: ", ")
@@ -904,7 +890,7 @@ private struct Out: View {
         VStack(spacing: GoKeys.tight) {
             Image(systemName: Symbol.output)
                 .icon(.round)
-            CellLabel(text: "Out")
+            CellLabel(text: Wording.Effects.out)
         }
         .foregroundStyle(GoKeys.dim)
         .frame(maxWidth: .infinity, minHeight: GoKeys.s(48))
@@ -918,12 +904,10 @@ extension EffectTypeCard {
     /// Reset, as Reset Part is beside the Edit panel's tabs. Faded, not
     /// disabled, so its tooltip still says why.
     @ViewBuilder func actions(_ effect: EffectBlockView) -> some View {
-        Button("Reset \(effect.name)") { if effect.resettable { send(.resetEffect(effect.block)) } }
+        Button(Wording.Effects.reset(effect.name)) { if effect.resettable { send(.resetEffect(effect.block)) } }
             .buttonStyle(PadButtonStyle())
             .fixedSize()
             .inactive(!effect.resettable)
-            .help(effect.resettable
-                ? tip("\(effect.name)'s settings, controls and sends back to \(effect.summary)'s own. Its type stays.", Wording.resetThem)
-                : tip("\(effect.name)'s settings are \(effect.summary)'s own.", "Change one to reset it later. Reset Effects, at the top, puts the types back too."))
+            .help(Wording.Effects.resetTip(effect.name, type: effect.summary, resettable: effect.resettable))
     }
 }

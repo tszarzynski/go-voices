@@ -33,22 +33,22 @@ struct KitWindowContent: View {
     }
 
     private var notAKit: String {
-        "\(window.name.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
+        Wording.Kit.notAKit(window.name.sound)
     }
 
     /// The part and kit, then Compare and Reset Drum Kit, as the Edit panel's.
     private var header: some View {
         EditorWindowHeader(name: window.name) {
             if window.kit != nil {
-                Button("Follow Keys") { send(.followKeys(!window.follow)) }
+                Button(Wording.Kit.followKeys) { send(.followKeys(!window.follow)) }
                     .buttonStyle(PadButtonStyle(on: window.follow, choice: true))
-                    .help(tip(window.follow ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.", window.follow ? "\(Wording.tap) to keep the key shown." : "\(Wording.tap) to show each key you hit."))
+                    .help(Wording.Kit.followKeysTip(window.follow))
             }
-            CompareButton(compare: window.compare, what: "the kit", send: send)
+            CompareButton(compare: window.compare, what: Wording.Kit.compared, send: send)
             Button(Tab.layers.resetLabel(kit: true)) { if window.edited { send(.resetKit) } }
                 .buttonStyle(PadButtonStyle())
                 .inactive(!window.edited)
-                .help(window.edited ? tip("Puts every key back as the kit had it.", Wording.resetThem) : Wording.nothingChanged)
+                .help(window.edited ? Wording.Kit.resetTip : Wording.nothingChanged)
         }
     }
 }
@@ -99,18 +99,18 @@ struct KeySettings: View {
                 Text(kit.title).goKeys(.title)
                 Spacer(minLength: GoKeys.gap)
                 if let shown {
-                    Button("Copy \(shown.note)") { send(.copyKey(shown.key)) }
+                    Button(Wording.Layers.copy(shown.note)) { send(.copyKey(shown.key)) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip("Copies this key whole: its waves, envelopes, filter and name.", "\(Wording.tap) to copy it, then paste it on another key, in this kit or another."))
+                        .help(Wording.Kit.copyTip)
                         .disabled(kit.groups.isEmpty)
-                    Button(kit.copied.isEmpty ? Wording.Item.paste : "\(Wording.Item.paste) \(kit.copied)") { send(.pasteKey(shown.key)) }
+                    Button(Wording.Kit.paste(kit.copied)) { send(.pasteKey(shown.key)) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip(kit.copied.isEmpty ? "Copy a key first." : "Makes this key \(kit.copied), as copied. Reset puts it back.", "\(Wording.tap) to paste it here."))
+                        .help(Wording.Kit.pasteTip(kit.copied))
                         .disabled(kit.copied.isEmpty || kit.groups.isEmpty)
                         .inactive(kit.copied.isEmpty)
-                    Button("Reset \(shown.note)") { send(.resetKey(shown.key)) }
+                    Button(Wording.Kit.reset(shown.note)) { send(.resetKey(shown.key)) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip("Puts this key back as the kit had it.", "\(Wording.tap) to reset it."))
+                        .help(Wording.Kit.resetKeyTip)
                         .disabled(!shown.edited)
                         .inactive(!shown.edited)
                 }
@@ -148,7 +148,7 @@ private struct WaveCard: View {
     private var knobs: ArraySlice<ControlView> { wave.group.controls.dropFirst() }
 
     var body: some View {
-        Card(title: wave.edited ? "\(wave.title) · edited" : wave.title, minHeight: GoKeys.settingsHeight, padded: true) {
+        Card(title: Wording.Kit.edited(wave.title, wave.edited), minHeight: GoKeys.settingsHeight, padded: true) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.gap) {
                     if let power {
@@ -287,7 +287,7 @@ private struct KeyboardPads: View {
                 if let key { reveal(key) }
             }
             if !whole {
-                Text("Reading the rest of the kit…")
+                Text(Wording.Kit.reading)
                     .goKeys(.detail, color: GoKeys.dim)
                     .padding(.horizontal, GoKeys.page)
             }
@@ -329,9 +329,7 @@ private struct KeyboardKey: View {
     }
 
     private var summary: String {
-        guard pad.drum else { return "\(pad.note): no drum." }
-        let choke = pad.choke > 0 ? " Choke group \(pad.choke)." : ""
-        return "\(pad.note): \(pad.name).\(choke)"
+        Wording.Kit.keySummary(pad.note, drum: pad.drum ? pad.name : nil, choke: pad.choke)
     }
 
     /// On a white key, the room left of and right of the black keys beside
@@ -370,7 +368,7 @@ private struct KeyboardKey: View {
                     .padding(.horizontal, GoKeys.tight)
                     .background(pad.selected ? lit.dim.opacity(Self.chipLit) : GoKeys.panel.opacity(Self.chip), in: Capsule())
             }
-            Text(pad.edited ? "\(pad.note)·" : pad.note)
+            Text(Wording.Kit.edited(pad.note, pad.edited, spaced: false))
                 .goKeys(.readout, color: dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -381,7 +379,7 @@ private struct KeyboardKey: View {
         .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip(summary, "\(Wording.tap) to show it, or hit it on the keyboard. \(Wording.menuFirst) to copy, paste or reset it."))
+        .help(Wording.Kit.keyTip(summary))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
@@ -482,7 +480,7 @@ struct KeyPads: View {
                 }
             }
             if !whole {
-                Text("Reading the rest of the kit…").goKeys(.detail, color: GoKeys.dim)
+                Text(Wording.Kit.reading).goKeys(.detail, color: GoKeys.dim)
             }
         }
     }
@@ -497,7 +495,7 @@ private struct KeyPad: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(pad.edited ? "\(pad.note) · edited" : pad.note).goKeys(.readout, color: finish.dim)
+            Text(Wording.Kit.edited(pad.note, pad.edited)).goKeys(.readout, color: finish.dim)
             Text(pad.name)
                 .goKeys(.row, color: finish.text)
                 .lineLimit(1)
@@ -508,7 +506,7 @@ private struct KeyPad: View {
         .background(finish.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
         .onTapGesture { send(.selectKey(pad.key)) }
-        .help(tip("\(pad.note): \(pad.name).", "\(Wording.tap) to show it, or hit it on the keyboard. \(Wording.menuFirst) to copy, paste or reset it."))
+        .help(Wording.Kit.keyTip(Wording.Kit.keySummary(pad.note, drum: pad.name, choke: 0)))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
@@ -523,8 +521,8 @@ private struct KeyMenu: View {
     let send: (Event) -> Void
 
     var body: some View {
-        Button("Copy \(pad.note)") { send(.copyKey(pad.key)) }
-        Button(copied.isEmpty ? Wording.Item.paste : "\(Wording.Item.paste) \(copied) on \(pad.note)") { send(.pasteKey(pad.key)) }
+        Button(Wording.Layers.copy(pad.note)) { send(.copyKey(pad.key)) }
+        Button(Wording.Kit.paste(copied, on: pad.note)) { send(.pasteKey(pad.key)) }
             .disabled(copied.isEmpty)
         Divider()
         Button(Wording.Item.reset) { send(.resetKey(pad.key)) }

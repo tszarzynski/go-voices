@@ -256,7 +256,7 @@ fn the_effects_sheet_shows_where_each_part_goes() {
         .map(|part| (part.title.as_str(), part.route))
         .collect();
     assert_eq!(routes, [("Part 1", Unit::One), ("Part 2", Unit::Two)]);
-    assert_eq!(effects.parts[0].sound, "JUNO Piano 1");
+    assert_eq!(effects.parts[0].sound.as_deref(), Some("JUNO Piano 1"));
     assert_eq!(effects.parts[0].sends, "Reverb 50 · Chorus 0");
     assert_eq!(
         effects.flow,

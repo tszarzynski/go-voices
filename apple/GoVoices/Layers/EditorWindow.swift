@@ -67,7 +67,7 @@ struct LayersWindowContent: View {
             Button(Tab.layers.resetLabel(kit: false)) { if window.edited { send(.resetLayers) } }
                 .buttonStyle(PadButtonStyle())
                 .inactive(!window.edited)
-                .help(window.edited ? tip("Puts every layer back as the sound had it.", Wording.resetThem) : Wording.nothingChanged)
+                .help(window.edited ? Wording.Layers.resetTip : Wording.nothingChanged)
         }
     }
 }
@@ -80,7 +80,7 @@ struct EditorWindowButton: View {
 
     var body: some View {
         Button(title) { openWindow(id: EditorWindow.id) }
-            .help(tip("\(title.dropFirst(5)): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it."))
+            .help(Wording.Layers.openWindowTip(title.dropFirst(5)))
     }
 }
 
@@ -92,7 +92,7 @@ struct EditorWindowHeader<Buttons: View>: View {
 
     var body: some View {
         WindowHeader {
-            PartHeading(part: name.part, sound: name.sound, category: name.category, large: true)
+            PartHeading(part: name.part, sound: Wording.sound(name.sound), category: name.category, large: true)
         } trailing: {
             buttons
         }

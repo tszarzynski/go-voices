@@ -140,9 +140,7 @@ fn part_view(model: &Model, index: usize) -> EffectPartView {
     EffectPartView {
         part,
         title: part_label(index),
-        sound: model
-            .sound(index)
-            .map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        sound: model.sound(index).map(|patch| patch.name.clone()),
         route: route(model, index),
         effect: model.part_value(index, Control::Effect),
         through: through(route(model, index), model.chained()),

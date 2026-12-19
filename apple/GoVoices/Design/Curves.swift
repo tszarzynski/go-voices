@@ -34,18 +34,7 @@ struct CurveMenu: View {
 struct VelocityCurve: Shape {
     let curve: Int
 
-    static func name(_ curve: Int) -> String {
-        switch curve {
-        case 0: "Fixed"
-        case 1: "1  Linear"
-        case 2: "2  Exponential"
-        case 3: "3  Steep exponential"
-        case 4: "4  Logarithmic"
-        case 5: "5  Steep logarithmic"
-        case 6: "6  S-curve"
-        default: "7  Reverse S"
-        }
-    }
+    static func name(_ curve: Int) -> String { Wording.velocityCurve(curve) }
 
     /// The curve drawn small, in white (a template image takes the menu's
     /// grey).

@@ -24,7 +24,10 @@ fn settings_survive_a_relaunch() {
 
     // The sound playing comes back, and goes to the keyboard when it
     // connects.
-    assert_eq!(editing(&relaunched.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&relaunched.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
     relaunched.connect_keyboard();
     assert_eq!(relaunched.sent.len(), 1);
     assert!(
@@ -346,7 +349,10 @@ fn a_sound_picked_while_settings_load_drops_the_kept_sound_s_layers() {
         .resolve(&mut load, StoredSettings(Some(settings.to_json())))
         .unwrap();
     shell.handle(effects);
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
     shell.set(Control::Level, 90);
     let saved = shell.saved.clone().unwrap();
     assert_eq!(saved.setup.parts[0].layers, []);
@@ -401,7 +407,7 @@ fn a_kept_sound_since_removed_comes_back_as_the_default_muted() {
     // A sound the keyboard is told, so it doesn't keep the last one's; muted,
     // as silent as it was; the removed sound's layer edits left out.
     let zone = relaunched.view().layout.zones[0].clone();
-    assert_eq!(zone.sound, "88StageGrand");
+    assert_eq!(zone.sound.as_deref(), Some("88StageGrand"));
     assert!(zone.muted);
     assert!(sent_contains(
         &relaunched,
