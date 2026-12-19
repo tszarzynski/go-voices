@@ -469,3 +469,72 @@ fn stepping_fast_through_presets_sends_the_newest_once_and_reads_when_it_stops()
         "read once it stops"
     );
 }
+
+#[test]
+fn each_place_says_what_its_search_looks_through_and_what_an_empty_list_means() {
+    let mut shell = Shell::with_settings(None);
+    let kit = shell.id_of("Analog Kit");
+    let mut said = |place: Place| {
+        shell.send(Event::Open(place));
+        let view = shell.view();
+        (view.place_title, view.search_prompt, view.empty)
+    };
+    let some = |text: &str| Some(text.to_owned());
+    assert_eq!(
+        said(Place::Recent),
+        (
+            "Recent".into(),
+            "Search recent sounds".into(),
+            some("Sounds you pick show up here")
+        )
+    );
+    assert_eq!(
+        said(Place::Favourites),
+        (
+            "Favourites".into(),
+            "Search favourites".into(),
+            some("Star a sound to keep it here")
+        )
+    );
+    assert_eq!(
+        said(Place::Presets),
+        (
+            "All Presets".into(),
+            "Search presets".into(),
+            some("Save what you're playing to keep it here")
+        )
+    );
+    for (group, title, scope) in [
+        (PresetGroup::Yours, "Presets › Yours", "Search your presets"),
+        (
+            PresetGroup::Sounds,
+            "Presets › Sound Presets",
+            "Search sound presets",
+        ),
+        (
+            PresetGroup::Backing,
+            "Presets › Backing Tracks",
+            "Search backing tracks",
+        ),
+        (PresetGroup::Drafts, "Presets › Drafts", "Search drafts"),
+    ] {
+        let (shown, prompt, _) = said(Place::Group(group));
+        assert_eq!((shown.as_str(), prompt.as_str()), (title, scope));
+    }
+    assert_eq!(
+        said(Place::Like(kit)),
+        (
+            "More like Analog Kit".into(),
+            "Search similar sounds".into(),
+            some("A drum kit has no waves to compare")
+        )
+    );
+    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Search("zzzz".into()));
+    assert_eq!(shell.view().empty, some("No presets match “zzzz”"));
+    shell.send(Event::Open(Place::All));
+    shell.send(Event::Search("zzzz".into()));
+    let view = shell.view();
+    assert_eq!(view.empty, some("No sounds match “zzzz”"));
+    assert_eq!(view.place_title, "All sounds");
+}

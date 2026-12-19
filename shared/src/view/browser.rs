@@ -5,6 +5,7 @@
     reason = "the parent's imports and siblings, as one module"
 )]
 use super::*;
+use crate::words::browser as words;
 
 /// The selected part's sound.
 pub(super) fn current_view(model: &Model) -> Option<CurrentView> {
@@ -44,7 +45,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
                 // Said in every list but Drafts, where all are.
                 draft: !in_drafts && preset.factory.as_ref().is_some_and(|factory| factory.draft),
                 heading: if headed && first {
-                    group_label(preset.group()).into()
+                    words::group_name(preset.group()).into()
                 } else {
                     String::new()
                 },
@@ -138,7 +139,7 @@ pub(super) const fn row_id(id: usize) -> u32 {
 pub(super) fn place_view(model: &Model, place: Place, count: usize) -> PlaceView {
     PlaceView {
         place,
-        label: place_label(place).into(),
+        label: words::place(place).into(),
         count: thousands(count),
         selected: model.filters.place == place,
     }
@@ -162,70 +163,13 @@ pub(super) fn bank_nodes(model: &Model) -> Vec<BankNode> {
         .collect()
 }
 
-/// A place's name in the tree.
-pub(super) const fn place_label(place: Place) -> &'static str {
-    match place {
-        Place::All => "All sounds",
-        Place::Favourites => "Favourites",
-        Place::Recent => "Recent",
-        Place::Presets => "All Presets",
-        Place::Group(group) => group_label(group),
-        Place::Bank(bank) => bank.name(),
-        Place::Category { category, .. } => category.name(),
-        Place::Tag(tag) => tag.name(),
-        Place::Like(_) => "More like this",
-    }
-}
-
-/// A presets' group's name in the tree.
-const fn group_label(group: PresetGroup) -> &'static str {
-    match group {
-        PresetGroup::Yours => "Yours",
-        PresetGroup::Sounds => "Sound Presets",
-        PresetGroup::Backing => "Backing Tracks",
-        PresetGroup::Drafts => "Drafts",
-    }
-}
-
-/// What the search looks through in a presets' group.
-const fn group_scope(group: PresetGroup) -> &'static str {
-    match group {
-        PresetGroup::Yours => "your presets",
-        PresetGroup::Sounds => "sound presets",
-        PresetGroup::Backing => "backing tracks",
-        PresetGroup::Drafts => "drafts",
-    }
-}
-
 /// Where the list is: the place, with its bank in front for a category.
 pub(super) fn place_title(model: &Model, place: Place) -> String {
-    match place {
-        Place::Like(id) => format!(
-            "More like {}",
-            model
-                .patch(id as usize)
-                .map_or("this", |patch| patch.name.as_str())
-        ),
-        Place::Category { bank, category } => format!("{} › {}", bank.name(), category.name()),
-        Place::Tag(tag) => format!("Tags › {}", tag.name()),
-        Place::Group(group) => format!("Presets › {}", group_label(group)),
-        _ => place_label(place).into(),
-    }
-}
-
-/// What the search looks through, after `Search`.
-pub(super) const fn search_scope(place: Place) -> &'static str {
-    match place {
-        Place::All => "all sounds",
-        Place::Favourites => "favourites",
-        Place::Recent => "recent sounds",
-        Place::Presets => "presets",
-        Place::Group(group) => group_scope(group),
-        Place::Bank(bank) => bank.name(),
-        Place::Category { category, .. } => category.name(),
-        Place::Tag(tag) => tag.name(),
-        Place::Like(_) => "similar sounds",
-    }
+    let like = match place {
+        Place::Like(id) => model.patch(id as usize).map(|patch| patch.name.as_str()),
+        _ => None,
+    };
+    words::place_title(place, like.unwrap_or("this"))
 }
 
 /// The tags in the tree, machines first, each with how many sounds carry
@@ -264,11 +208,11 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
     };
     let title = if ungrouped {
         Some(if recent {
-            "Recent"
+            words::RECENT
         } else if alike && !model.filters.searching() {
-            "Most alike first"
+            words::MOST_ALIKE_FIRST
         } else {
-            "Best matches"
+            words::BEST_MATCHES
         })
     } else {
         // One category: the place says what it is, so no heading.
@@ -313,18 +257,16 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
 pub(super) fn empty_text(model: &Model) -> String {
     let query = model.filters.query.trim();
     let presets = model.filters.place.presets();
-    match (query.is_empty(), presets) {
-        (false, true) => format!("No presets match “{query}”"),
-        (false, false) => format!("No sounds match “{query}”"),
-        (true, true) => "Save what you're playing to keep it here".into(),
-        (true, false) => match model.filters.place {
-            Place::Favourites if model.favourites.is_empty() => {
-                "Star a sound to keep it here".into()
-            }
-            Place::Recent if model.recents.is_empty() => "Sounds you pick show up here".into(),
-            // A drum kit: no layers' waves read to compare.
-            Place::Like(_) => "A drum kit has no waves to compare".into(),
-            _ => "No sounds here".into(),
-        },
+    if !query.is_empty() {
+        return words::no_match(query, presets);
     }
+    let text = match model.filters.place {
+        _ if presets => words::NO_PRESETS_YET,
+        Place::Favourites if model.favourites.is_empty() => words::NO_FAVOURITES_YET,
+        Place::Recent if model.recents.is_empty() => words::NO_RECENTS_YET,
+        // A drum kit: no layers' waves read to compare.
+        Place::Like(_) => words::KIT_NOT_ALIKE,
+        _ => words::NO_SOUNDS,
+    };
+    text.into()
 }

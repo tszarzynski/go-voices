@@ -125,7 +125,10 @@ pub fn view_model(model: &Model) -> ViewModel {
         tags: tag_places(model),
         place_title: place_title(model, filters.place),
         query: filters.query.clone(),
-        search_prompt: format!("Search {}", search_scope(filters.place)),
+        search_prompt: format!(
+            "Search {}",
+            crate::words::browser::search_scope(filters.place)
+        ),
         sections: sections(model),
         presets,
         preset_name: preset_name(model),

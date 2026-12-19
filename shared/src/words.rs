@@ -335,3 +335,104 @@ pub fn step(name: crate::history::StepName) -> alloc::string::String {
     };
     fixed.into()
 }
+
+/// The sound browser's words: its places, its list's headings and what
+/// the list says when it's empty.
+pub mod browser {
+    use alloc::{format, string::String};
+
+    use crate::app::{Place, PresetGroup};
+
+    /// "Recent": the recent sounds' place, and their list's heading.
+    pub const RECENT: &str = "Recent";
+    /// "Most alike first": the heading of sounds like one.
+    pub const MOST_ALIKE_FIRST: &str = "Most alike first";
+    /// "Best matches": the heading of a search's results.
+    pub const BEST_MATCHES: &str = "Best matches";
+    /// What an empty presets list says.
+    pub const NO_PRESETS_YET: &str = "Save what you're playing to keep it here";
+    /// What an empty Favourites says.
+    pub const NO_FAVOURITES_YET: &str = "Star a sound to keep it here";
+    /// What an empty Recent says.
+    pub const NO_RECENTS_YET: &str = "Sounds you pick show up here";
+    /// What More like this says for a drum kit: no layers' waves to compare.
+    pub const KIT_NOT_ALIKE: &str = "A drum kit has no waves to compare";
+    /// What any other empty list of sounds says.
+    pub const NO_SOUNDS: &str = "No sounds here";
+
+    /// A place's name in the tree.
+    #[must_use]
+    pub const fn place(place: Place) -> &'static str {
+        match place {
+            Place::All => "All sounds",
+            Place::Favourites => "Favourites",
+            Place::Recent => RECENT,
+            Place::Presets => "All Presets",
+            Place::Group(group) => group_name(group),
+            Place::Bank(bank) => bank.name(),
+            Place::Category { category, .. } => category.name(),
+            Place::Tag(tag) => tag.name(),
+            Place::Like(_) => "More like this",
+        }
+    }
+
+    /// A presets' group's name: in the tree, and heading its presets.
+    #[must_use]
+    pub const fn group_name(group: PresetGroup) -> &'static str {
+        match group {
+            PresetGroup::Yours => "Yours",
+            PresetGroup::Sounds => "Sound Presets",
+            PresetGroup::Backing => "Backing Tracks",
+            PresetGroup::Drafts => "Drafts",
+        }
+    }
+
+    /// Where the list is: the place, with its bank in front for a
+    /// category; for More like this, `like`, the sound it's like.
+    #[must_use]
+    pub fn place_title(place: Place, like: &str) -> String {
+        match place {
+            Place::Like(_) => format!("More like {like}"),
+            Place::Category { bank, category } => {
+                format!("{} › {}", bank.name(), category.name())
+            }
+            Place::Tag(tag) => format!("Tags › {}", tag.name()),
+            Place::Group(group) => format!("Presets › {}", group_name(group)),
+            Place::All | Place::Favourites | Place::Recent | Place::Presets | Place::Bank(_) => {
+                self::place(place).into()
+            }
+        }
+    }
+
+    /// What the search looks through, after "Search".
+    #[must_use]
+    pub const fn search_scope(place: Place) -> &'static str {
+        match place {
+            Place::All => "all sounds",
+            Place::Favourites => "favourites",
+            Place::Recent => "recent sounds",
+            Place::Presets => "presets",
+            Place::Group(group) => match group {
+                PresetGroup::Yours => "your presets",
+                PresetGroup::Sounds => "sound presets",
+                PresetGroup::Backing => "backing tracks",
+                PresetGroup::Drafts => "drafts",
+            },
+            Place::Bank(bank) => bank.name(),
+            Place::Category { category, .. } => category.name(),
+            Place::Tag(tag) => tag.name(),
+            Place::Like(_) => "similar sounds",
+        }
+    }
+
+    /// What a list of presets (`presets`) or sounds says when nothing
+    /// matches `query`.
+    #[must_use]
+    pub fn no_match(query: &str, presets: bool) -> String {
+        if presets {
+            format!("No presets match “{query}”")
+        } else {
+            format!("No sounds match “{query}”")
+        }
+    }
+}
