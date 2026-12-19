@@ -1168,11 +1168,10 @@ impl App for GoVoices {
     type Effect = Effect;
 
     fn update(&self, event: Event, model: &mut Model) -> Command<Effect, Event> {
-        // Anything else from the shell ends a compare first, so the
-        // keyboard has the edits again before they change.
+        let origin = event.origin();
         // What this is as a step to undo: something asked, or what the
         // looper takes in on the clock.
-        match event.origin() {
+        match origin {
             Origin::Outside => model.cause = undo::take_cause(model),
             Origin::App => {}
             // Undo is what the notice offers: done, it goes.
@@ -1201,7 +1200,9 @@ impl App for GoVoices {
         if let Event::Compare(on) = event {
             return compare(model, on);
         }
-        let end = match event.origin() {
+        // Anything else from the shell ends a compare first, so the
+        // keyboard has the edits again before they change.
+        let end = match origin {
             // The looper's controls play on without ending it.
             Origin::User if matches!(event, Event::Loop(_)) => Command::done(),
             Origin::User => end_compare(model),
