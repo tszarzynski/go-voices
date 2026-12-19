@@ -25,6 +25,8 @@ pub const BALANCE: &str = "Balance";
 pub const BAND_PASS: &str = "Band pass";
 /// "Bass".
 pub const BASS: &str = "Bass";
+/// "Bend (both pads)".
+pub const BEND_BOTH_PADS: &str = "Bend (both pads)";
 /// "Boost".
 pub const BOOST: &str = "Boost";
 /// "Brake".
@@ -35,6 +37,8 @@ pub const BYPASS: &str = "Bypass";
 pub const CABINET: &str = "Cabinet";
 /// "Centre".
 pub const CENTRE: &str = "Centre";
+/// "Change Steps": Undo's name for a stroke across steps' bars.
+pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Chorus".
 pub const CHORUS: &str = "Chorus";
 /// "Chorus balance".
@@ -57,14 +61,22 @@ pub const DELAY: &str = "Delay";
 pub const DELAY_BALANCE: &str = "Delay balance";
 /// "Depth".
 pub const DEPTH: &str = "Depth";
+/// "Dies away".
+pub const DIES_AWAY: &str = "Dies away";
 /// "Direct level".
 pub const DIRECT_LEVEL: &str = "Direct level";
 /// "Distortion".
 pub const DISTORTION: &str = "Distortion";
 /// "Drive".
 pub const DRIVE: &str = "Drive";
+/// "Dry".
+pub const DRY: &str = "Dry";
 /// "Echo level".
 pub const ECHO_LEVEL: &str = "Echo level";
+/// "Effect 1".
+pub const EFFECT_1: &str = "Effect 1";
+/// "Effect 2".
+pub const EFFECT_2: &str = "Effect 2";
 /// "Enhancer".
 pub const ENHANCER: &str = "Enhancer";
 /// "Envelope".
@@ -91,8 +103,12 @@ pub const FREQUENCY: &str = "Frequency";
 pub const FROM_SOUND: &str = "From sound";
 /// "Gain".
 pub const GAIN: &str = "Gain";
+/// "Glide when".
+pub const GLIDE_WHEN: &str = "Glide when";
 /// "Guitar amp".
 pub const GUITAR_AMP: &str = "Guitar amp";
+/// "Hardest".
+pub const HARDEST: &str = "Hardest";
 /// "Heads".
 pub const HEADS: &str = "Heads";
 /// "High".
@@ -171,12 +187,14 @@ pub const OUTPUT: &str = "Output";
 pub const OUTPUT_MODE: &str = "Output mode";
 /// "Pan".
 pub const PAN: &str = "Pan";
-/// "Change Steps": Undo's name for a stroke across steps' bars.
-pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Pattern": an effect's steps, drawn as bars.
 pub const PATTERN: &str = "Pattern";
 /// "Peak".
 pub const PEAK: &str = "Peak";
+/// "Peaking".
+pub const PEAKING: &str = "Peaking";
+/// "Pedal".
+pub const PEDAL: &str = "Pedal";
 /// "Phase".
 pub const PHASE: &str = "Phase";
 /// "Phaser".
@@ -199,12 +217,16 @@ pub const PRE_DELAY: &str = "Pre-delay";
 pub const RANDOM: &str = "Random";
 /// "Rate".
 pub const RATE: &str = "Rate";
+/// "Red pad".
+pub const RED_PAD: &str = "Red pad";
 /// "Release".
 pub const RELEASE: &str = "Release";
 /// "Repeat rate".
 pub const REPEAT_RATE: &str = "Repeat rate";
 /// "Resonance".
 pub const RESONANCE: &str = "Resonance";
+/// "Retrigger".
+pub const RETRIGGER: &str = "Retrigger";
 /// "Reverb".
 pub const REVERB: &str = "Reverb";
 /// "Reverse".
@@ -215,6 +237,10 @@ pub const REVERSE_DELAY: &str = "Reverse delay";
 pub const RIGHT: &str = "Right";
 /// "Room & hall".
 pub const ROOM_HALL: &str = "Room & hall";
+/// "Saw down".
+pub const SAW_DOWN: &str = "Saw down";
+/// "Saw up".
+pub const SAW_UP: &str = "Saw up";
 /// "Sends".
 pub const SENDS: &str = "Sends";
 /// "Sensitivity".
@@ -223,10 +249,14 @@ pub const SENSITIVITY: &str = "Sensitivity";
 pub const SHUFFLE: &str = "Shuffle";
 /// "Shuffle delay".
 pub const SHUFFLE_DELAY: &str = "Shuffle delay";
+/// "Sine".
+pub const SINE: &str = "Sine";
 /// "Slicer".
 pub const SLICER: &str = "Slicer";
 /// "Slope".
 pub const SLOPE: &str = "Slope";
+/// "Softest".
+pub const SOFTEST: &str = "Softest";
 /// "Speaker".
 pub const SPEAKER: &str = "Speaker";
 /// "Speaker simulator".
@@ -239,10 +269,16 @@ pub const SPECTRUM: &str = "Spectrum";
 pub const SPEED: &str = "Speed";
 /// "Spread".
 pub const SPREAD: &str = "Spread";
+/// "Square".
+pub const SQUARE: &str = "Square";
 /// "Step filter".
 pub const STEP_FILTER: &str = "Step filter";
 /// "Step pan".
 pub const STEP_PAN: &str = "Step pan";
+/// "Stretch tuning".
+pub const STRETCH_TUNING: &str = "Stretch tuning";
+/// "Sustains".
+pub const SUSTAINS: &str = "Sustains";
 /// "Sympathetic reso".
 pub const SYMPATHETIC_RESO: &str = "Sympathetic reso";
 /// "Sync to notes".
@@ -257,6 +293,8 @@ pub const TIME: &str = "Time";
 pub const TONE: &str = "Tone";
 /// "Treble".
 pub const TREBLE: &str = "Treble";
+/// "Triangle".
+pub const TRIANGLE: &str = "Triangle";
 /// "Type".
 pub const TYPE: &str = "Type";
 /// "Velocity".

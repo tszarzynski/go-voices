@@ -426,7 +426,7 @@ fn the_sound_s_other_routes_are_shown_to_edit() {
             ),
             (
                 3,
-                "Pedal (CC 64)".into(),
+                "Pedal".into(),
                 vec![("Reverb".into(), 30, vec![0, 0, 0, 0])],
                 true
             ),

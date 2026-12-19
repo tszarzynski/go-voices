@@ -271,7 +271,13 @@ fn at_tempo(scale: Scale, index: i16, tempo: i16) -> i16 {
     i16::try_from(value).unwrap_or_default()
 }
 
-const WAVES: &[&str] = &["Triangle", "Square", "Sine", "Saw up", "Saw down"];
+const WAVES: &[&str] = &[
+    words::TRIANGLE,
+    words::SQUARE,
+    words::SINE,
+    words::SAW_UP,
+    words::SAW_DOWN,
+];
 const OFF_ON: &[&str] = &[words::OFF, words::ON];
 const VOWELS: &[&str] = &["a", "e", "i", "o", "u"];
 /// Nearest the speaker first.

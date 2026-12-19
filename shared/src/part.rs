@@ -199,9 +199,9 @@ pub const EFFECT_CONTROLS: u8 = 4;
 /// another keyboard sends, which nothing passes on to it.
 pub const CONTROL_SOURCES: [(i16, &str); 4] = [
     (0, words::OFF),
-    (1, "Red pad"),
-    (96, "Bend (both pads)"),
-    (64, "Pedal"),
+    (1, words::RED_PAD),
+    (96, words::BEND_BOTH_PADS),
+    (64, words::PEDAL),
 ];
 
 /// One of the keyboard's three multi-effects: two the parts choose
@@ -251,8 +251,8 @@ impl Unit {
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            Self::One => "Effect 1",
-            Self::Two => "Effect 2",
+            Self::One => words::EFFECT_1,
+            Self::Two => words::EFFECT_2,
             Self::Keyboard => "Effect 3",
         }
     }
@@ -376,39 +376,8 @@ pub const SOUND_S_REVERB: i16 = 9;
 /// The chorus type that's the first part's sound's own chorus.
 pub const SOUND_S_CHORUS: i16 = ChorusKind::FromSound.value();
 
-/// The lowest and highest of these choices' values.
-const fn span(choices: &[(i16, &str)]) -> (i16, i16) {
-    let (mut low, mut high) = (i16::MAX, i16::MIN);
-    let mut n = 0;
-    while n < choices.len() {
-        let value = choices[n].0;
-        if value < low {
-            low = value;
-        }
-        if value > high {
-            high = value;
-        }
-        n += 1;
-    }
-    (low, high)
-}
-
 /// The temperaments' lowest and highest values.
-const TEMPERAMENT_SPAN: (i16, i16) = {
-    let (mut low, mut high) = (i16::MAX, i16::MIN);
-    let mut n = 0;
-    while n < TEMPERAMENTS.len() {
-        let value = TEMPERAMENTS[n].0;
-        if value < low {
-            low = value;
-        }
-        if value > high {
-            high = value;
-        }
-        n += 1;
-    }
-    (low, high)
-};
+const TEMPERAMENT_SPAN: (i16, i16) = crate::span!(TEMPERAMENTS);
 
 /// The temperaments: value, name, and each note's offset in cents, C first.
 ///
@@ -522,6 +491,149 @@ pub enum Target {
     /// together, with where it takes them from.
     Effect(Unit),
 }
+
+/// What a setting is: one row of `Control::spec`.
+#[derive(Clone, Copy)]
+struct Spec {
+    target: Target,
+    encoding: Encoding,
+    range: (i16, i16),
+    /// Its keyboard's own value (every part's, but for `first_parts`).
+    default: i16,
+    /// Part 1's and part 2's own values, where they differ from the rest.
+    first_parts: Option<(i16, i16)>,
+    sound: FromSound,
+    choices: Choices,
+}
+
+/// Whether a setting has a value for "as the sound has it", and whose.
+#[derive(Clone, Copy)]
+enum FromSound {
+    /// None.
+    No,
+    /// Roland's (PAT): written, and the keyboard plays the sound's own.
+    Roland(i16),
+    /// The app's, one past the sound's own values: nothing written.
+    App(i16),
+}
+
+impl Spec {
+    /// A knob from `range.0` to `range.1`, `default` until set.
+    const fn knob(target: Target, encoding: Encoding, range: (i16, i16), default: i16) -> Self {
+        Self {
+            target,
+            encoding,
+            range,
+            default,
+            first_parts: None,
+            sound: FromSound::No,
+            choices: Choices::None,
+        }
+    }
+
+    /// A choice among `choices`, its range theirs. Only for choices whose
+    /// table says their span ([`Choices::span`]): another's range would be
+    /// 0 alone, which the tests stop at (use [`Self::with`]).
+    const fn chosen(target: Target, encoding: Encoding, choices: Choices, default: i16) -> Self {
+        let range = match choices.span() {
+            Some(range) => range,
+            None => (0, 0),
+        };
+        Self::knob(target, encoding, range, default).with(choices)
+    }
+
+    /// With these choices, its range kept.
+    const fn with(self, choices: Choices) -> Self {
+        Self { choices, ..self }
+    }
+
+    /// Roland's `value` (PAT) is the sound's own.
+    const fn pat(self, value: i16) -> Self {
+        Self {
+            sound: FromSound::Roland(value),
+            ..self
+        }
+    }
+
+    /// The app's `value` leaves it to the sound.
+    const fn sound_s(self, value: i16) -> Self {
+        Self {
+            sound: FromSound::App(value),
+            ..self
+        }
+    }
+
+    /// Part 1 and part 2 have their own values.
+    const fn first_parts(self, first: i16, second: i16) -> Self {
+        Self {
+            first_parts: Some((first, second)),
+            ..self
+        }
+    }
+}
+
+/// "From sound" for a choice of off, on or the sound's own: Roland's PAT
+/// for the part's, the app's for the sound's own settings (one past on).
+const SOUND_SWITCH: i16 = 2;
+/// Glide time's PAT.
+const PAT_GLIDE_TIME: i16 = 128;
+/// Bend range's PAT.
+const PAT_BEND: i16 = 25;
+/// Analog feel's "From sound", one past its own.
+const SOUND_S_ANALOG_FEEL: i16 = 128;
+/// Stretch tuning's "From sound", one past its own.
+const SOUND_S_STRETCH: i16 = 4;
+
+// The choices, in the panel's order; "From sound": as the sound has it.
+const MONO: Choices =
+    Choices::Valued(&[(SOUND_SWITCH, words::FROM_SOUND), (1, "Poly"), (0, "Mono")]);
+const OFF_ON_SOUND: Choices = Choices::Valued(&[
+    (SOUND_SWITCH, words::FROM_SOUND),
+    (0, words::OFF),
+    (1, words::ON),
+]);
+const GLIDE_WHEN: Choices = Choices::Valued(&[
+    (SOUND_SWITCH, words::FROM_SOUND),
+    (0, "Always"),
+    (1, words::LEGATO),
+]);
+const GLIDE_BY: Choices = Choices::Valued(&[
+    (SOUND_SWITCH, words::FROM_SOUND),
+    (0, words::RATE),
+    (1, words::TIME),
+]);
+const GLIDE_FROM: Choices = Choices::Valued(&[
+    (SOUND_SWITCH, words::FROM_SOUND),
+    (0, words::PITCH),
+    (1, "Note"),
+]);
+const STRETCH: Choices = Choices::Valued(&[
+    (SOUND_S_STRETCH, words::FROM_SOUND),
+    (0, words::OFF),
+    (1, "1"),
+    (2, "2"),
+    (3, "3"),
+]);
+const OCTAVES: Choices = Choices::Valued(&[
+    (-3, "−3"),
+    (-2, "−2"),
+    (-1, "−1"),
+    (0, "0"),
+    (1, "+1"),
+    (2, "+2"),
+    (3, "+3"),
+]);
+const CURVES: Choices = Choices::Valued(&[(1, "Light"), (2, "Medium"), (3, "Heavy")]);
+const WIRINGS: Choices = Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]);
+const TEMPERAMENT: Choices = Choices::Listed(TEMPERAMENTS.len(), |n| {
+    (TEMPERAMENTS[n].0, TEMPERAMENTS[n].1)
+});
+// Fixed by Roland: its switch, 0 off and 1 on.
+const SWITCH: Choices = Choices::Switch(&[words::OFF, words::ON]);
+// Fixed by music: C is 0, B 11.
+const KEYS: Choices = Choices::Named(&NOTE_NAMES);
+// Fixed by Roland: Output MFX Select, MFX1–3.
+const ROUTES: Choices = Choices::Named(&[words::EFFECT_1, words::EFFECT_2, "None"]);
 
 impl Control {
     /// It does something on a part playing a drum kit. Heard (5 Dec 2026):
@@ -859,74 +971,170 @@ impl Control {
         }
     }
 
+    /// What it is: where it lives, how it's written, its range, its
+    /// default, its "From sound" and its choices. The one table of them: a
+    /// new setting is one row.
+    #[expect(clippy::too_many_lines, reason = "a table: one row for each setting")]
+    const fn spec(self) -> Spec {
+        use Encoding::{Byte, Nibbles, Signed, Tune};
+        let knob = Spec::knob;
+        let chosen = Spec::chosen;
+        let to_127 = (0, 127);
+        let offset = (-64, 63);
+        match self {
+            Self::Level => knob(Target::Part(0x07), Byte, to_127, 100),
+            Self::Pan => knob(Target::Part(0x08), Byte, to_127, 64),
+            Self::Mono => chosen(Target::Part(0x0B), Byte, MONO, SOUND_SWITCH).pat(SOUND_SWITCH),
+            Self::Legato => {
+                chosen(Target::Part(0x0C), Byte, OFF_ON_SOUND, SOUND_SWITCH).pat(SOUND_SWITCH)
+            }
+            // Glide off.
+            Self::Glide => chosen(Target::Part(0x0E), Byte, OFF_ON_SOUND, 0).pat(SOUND_SWITCH),
+            Self::GlideTime => {
+                knob(Target::Part(0x0F), Nibbles, (0, PAT_GLIDE_TIME), 0).pat(PAT_GLIDE_TIME)
+            }
+            // No offset from the sound's own.
+            Self::VelocitySens => knob(Target::Part(0x16), Signed, (-63, 63), 0),
+            Self::Cutoff => knob(Target::Part(0x11), Signed, offset, 0),
+            Self::Resonance => knob(Target::Part(0x12), Signed, offset, 0),
+            Self::Attack => knob(Target::Part(0x13), Signed, offset, 0),
+            Self::Release => knob(Target::Part(0x14), Signed, offset, 0),
+            Self::Decay => knob(Target::Part(0x21), Signed, offset, 0),
+            Self::VibratoRate => knob(Target::Part(0x22), Signed, offset, 0),
+            Self::VibratoDepth => knob(Target::Part(0x23), Signed, offset, 0),
+            Self::VibratoDelay => knob(Target::Part(0x24), Signed, offset, 0),
+            Self::ChorusSend => knob(Target::Part(0x1D), Byte, to_127, 0),
+            Self::ReverbSend => knob(Target::Part(0x1E), Byte, to_127, 75).first_parts(50, 60),
+            Self::Octave => chosen(Target::Zone(0x00), Signed, OCTAVES, 0),
+            Self::CoarseTune => knob(Target::Part(0x09), Signed, (-48, 48), 0),
+            Self::FineTune => knob(Target::Part(0x0A), Signed, (-50, 50), 0),
+            // A bend of 2 semitones; 25, the sound's own: each layer's.
+            Self::BendRange => knob(Target::Part(0x0D), Byte, (0, PAT_BEND), 2).pat(PAT_BEND),
+            Self::Temperament => knob(Target::Scale, Byte, TEMPERAMENT_SPAN, 0).with(TEMPERAMENT),
+            Self::TuningKey => chosen(Target::Scale, Byte, KEYS, 0),
+            // The setup.
+            Self::ChorusSwitch => {
+                chosen(Target::Keyboard([0x01, 0x00, 0x00, 0x0D]), Byte, SWITCH, 1)
+            }
+            Self::ReverbSwitch => {
+                chosen(Target::Keyboard([0x01, 0x00, 0x00, 0x0E]), Byte, SWITCH, 1)
+            }
+            // The performance's chorus and reverb, as on the JUNO-DS: not in
+            // GO:Plus, read and written on a GO:KEYS.
+            Self::ChorusLevel => knob(
+                Target::Keyboard([0x10, 0x00, 0x04, 0x01]),
+                Byte,
+                to_127,
+                127,
+            ),
+            Self::ReverbLevel => knob(Target::Keyboard([0x10, 0x00, 0x06, 0x01]), Byte, to_127, 24),
+            Self::ReverbType => chosen(Target::Reverb, Byte, Choices::Valued(&REVERB_TYPES), 0),
+            // The keyboard's own reverb, as read from a GO:KEYS: SRV HALL,
+            // time 64.
+            Self::ReverbTime => knob(Target::Reverb, Byte, to_127, 64),
+            Self::ReverbFeedback => knob(Target::Reverb, Byte, to_127, 40),
+            // The performance's tempo (Performance Controller `54`): taken
+            // when written (checked).
+            Self::Tempo => knob(
+                Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
+                Nibbles,
+                (20, 250),
+                120,
+            ),
+            // Performance Common's MFX Structure.
+            Self::EffectChain => chosen(
+                Target::Keyboard([0x10, 0x00, 0x00, 0x37]),
+                Byte,
+                WIRINGS,
+                SPLIT,
+            ),
+            // System Common, System Controller; until read: no tuning or
+            // shift, real velocity, the keyboard's own curve (medium).
+            Self::MasterTune => knob(
+                Target::Keyboard([0x02, 0x00, 0x00, 0x00]),
+                Tune,
+                (-1000, 1000),
+                0,
+            ),
+            Self::Transpose => knob(
+                Target::Keyboard([0x02, 0x00, 0x00, 0x04]),
+                Signed,
+                (-24, 24),
+                0,
+            ),
+            Self::KeyVelocity => knob(Target::Keyboard([0x02, 0x00, 0x40, 0x02]), Byte, to_127, 0),
+            Self::KeyCurve => chosen(Target::Keyboard([0x02, 0x00, 0x40, 0x03]), Byte, CURVES, 2),
+            Self::ChorusType => chosen(Target::Chorus, Byte, Choices::Valued(&CHORUS_TYPES), 0),
+            // The keyboard's own chorus, as read from a GO:KEYS (GS/GM2's
+            // defaults).
+            Self::ChorusDepth => knob(Target::Chorus, Byte, to_127, 19),
+            Self::ChorusRate => knob(Target::Chorus, Byte, to_127, 3),
+            Self::ChorusFeedback => knob(Target::Chorus, Byte, to_127, 8),
+            // The Juno chorus as heard (4 December 2026): full depth (with
+            // the level), 0.5 Hz, 2 ms.
+            Self::JunoDepth => knob(Target::Chorus, Byte, to_127, 127),
+            Self::JunoRate => knob(Target::Chorus, Byte, JUNO_RATE.range(), 10),
+            Self::JunoPreDelay => knob(Target::Chorus, Byte, JUNO_PRE_DELAY.range(), 20),
+            // The sound's own, until set: nothing written.
+            Self::AnalogFeel => {
+                let own = SOUND_S_ANALOG_FEEL;
+                knob(Target::Sound(LayerControl::AnalogFeel), Byte, (0, own), own).sound_s(own)
+            }
+            Self::StretchTune => {
+                let own = SOUND_S_STRETCH;
+                chosen(Target::Sound(LayerControl::StretchTune), Byte, STRETCH, own).sound_s(own)
+            }
+            Self::LegatoRetrigger => {
+                let at = Target::Sound(LayerControl::LegatoRetrigger);
+                chosen(at, Byte, OFF_ON_SOUND, SOUND_SWITCH).sound_s(SOUND_SWITCH)
+            }
+            Self::GlideMode => {
+                let at = Target::Sound(LayerControl::PortamentoMode);
+                chosen(at, Byte, GLIDE_WHEN, SOUND_SWITCH).sound_s(SOUND_SWITCH)
+            }
+            Self::GlideType => {
+                let at = Target::Sound(LayerControl::PortamentoType);
+                chosen(at, Byte, GLIDE_BY, SOUND_SWITCH).sound_s(SOUND_SWITCH)
+            }
+            Self::GlideStart => {
+                let at = Target::Sound(LayerControl::PortamentoStart);
+                chosen(at, Byte, GLIDE_FROM, SOUND_SWITCH).sound_s(SOUND_SWITCH)
+            }
+            // Output MFX Select; Output Assign is MFX (0) on every part
+            // (read from a GO:KEYS), so this alone routes the part. As a
+            // GO:KEYS has it: part 1 through MFX1, part 2 MFX2, the rest
+            // MFX3 (switched off: none).
+            Self::Effect => chosen(Target::Part(0x20), Byte, ROUTES, 2).first_parts(0, 1),
+            // Roland's numbers; only those the app offers are kept.
+            Self::EffectType(unit) => {
+                let types = match unit {
+                    Unit::Keyboard => Choices::Listed(mfx::TYPES.len() + 1, type_with_off),
+                    Unit::One | Unit::Two => {
+                        Choices::Listed(mfx::TYPES.len() + 1, type_with_sound_s)
+                    }
+                };
+                knob(Target::Effect(unit), Byte, (0, mfx::LAST_NUMBER), 0).with(types)
+            }
+            // Its type's own range and default, which the model knows.
+            Self::EffectSetting(unit, _) | Self::EffectControlTarget(unit, _) => {
+                knob(Target::Effect(unit), Byte, (0, i16::MAX), 0)
+            }
+            // The keyboard's own: nothing of an effect sent on.
+            Self::EffectReverb(unit) | Self::EffectChorus(unit) => {
+                knob(Target::Effect(unit), Byte, to_127, 0)
+            }
+            // Off, CC 1–95, bend, aftertouch, SYS CTRL 1–4; the app offers
+            // fewer.
+            Self::EffectControlSource(unit, _) => knob(Target::Effect(unit), Byte, (0, 101), 0)
+                .with(Choices::Valued(&CONTROL_SOURCES)),
+            Self::EffectControlAmount(unit, _) => knob(Target::Effect(unit), Signed, (-63, 63), 0),
+        }
+    }
+
     /// Where it lives.
     #[must_use]
     pub const fn target(self) -> Target {
-        match self {
-            Self::Level => Target::Part(0x07),
-            Self::Pan => Target::Part(0x08),
-            Self::Mono => Target::Part(0x0B),
-            Self::Legato => Target::Part(0x0C),
-            Self::Glide => Target::Part(0x0E),
-            Self::GlideTime => Target::Part(0x0F),
-            Self::Cutoff => Target::Part(0x11),
-            Self::Resonance => Target::Part(0x12),
-            Self::Attack => Target::Part(0x13),
-            Self::Release => Target::Part(0x14),
-            Self::VelocitySens => Target::Part(0x16),
-            Self::ChorusSend => Target::Part(0x1D),
-            Self::ReverbSend => Target::Part(0x1E),
-            Self::Decay => Target::Part(0x21),
-            Self::VibratoRate => Target::Part(0x22),
-            Self::VibratoDepth => Target::Part(0x23),
-            Self::VibratoDelay => Target::Part(0x24),
-            Self::Octave => Target::Zone(0x00),
-            Self::CoarseTune => Target::Part(0x09),
-            Self::FineTune => Target::Part(0x0A),
-            Self::BendRange => Target::Part(0x0D),
-            Self::Temperament | Self::TuningKey => Target::Scale,
-            // The setup.
-            Self::ChorusSwitch => Target::Keyboard([0x01, 0x00, 0x00, 0x0D]),
-            Self::ReverbSwitch => Target::Keyboard([0x01, 0x00, 0x00, 0x0E]),
-            // The performance's chorus and reverb, as on the JUNO-DS: not in
-            // GO:Plus, read and written on a GO:KEYS.
-            Self::ChorusLevel => Target::Keyboard([0x10, 0x00, 0x04, 0x01]),
-            Self::ReverbLevel => Target::Keyboard([0x10, 0x00, 0x06, 0x01]),
-            Self::ReverbType | Self::ReverbTime | Self::ReverbFeedback => Target::Reverb,
-            // The performance's tempo (Performance Controller `54`): taken
-            // when written (checked).
-            Self::Tempo => Target::Keyboard([0x10, 0x00, 0x60, 0x54]),
-            // Performance Common's MFX Structure.
-            Self::EffectChain => Target::Keyboard([0x10, 0x00, 0x00, 0x37]),
-            // System Common, System Controller.
-            Self::MasterTune => Target::Keyboard([0x02, 0x00, 0x00, 0x00]),
-            Self::Transpose => Target::Keyboard([0x02, 0x00, 0x00, 0x04]),
-            Self::KeyVelocity => Target::Keyboard([0x02, 0x00, 0x40, 0x02]),
-            Self::KeyCurve => Target::Keyboard([0x02, 0x00, 0x40, 0x03]),
-            Self::ChorusType
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay => Target::Chorus,
-            Self::AnalogFeel => Target::Sound(LayerControl::AnalogFeel),
-            Self::StretchTune => Target::Sound(LayerControl::StretchTune),
-            Self::LegatoRetrigger => Target::Sound(LayerControl::LegatoRetrigger),
-            Self::GlideMode => Target::Sound(LayerControl::PortamentoMode),
-            Self::GlideType => Target::Sound(LayerControl::PortamentoType),
-            Self::GlideStart => Target::Sound(LayerControl::PortamentoStart),
-            // Output MFX Select; Output Assign is MFX (0) on every part
-            // (read from a GO:KEYS), so this alone routes the part.
-            Self::Effect => Target::Part(0x20),
-            Self::EffectType(unit)
-            | Self::EffectSetting(unit, _)
-            | Self::EffectReverb(unit)
-            | Self::EffectChorus(unit)
-            | Self::EffectControlSource(unit, _)
-            | Self::EffectControlTarget(unit, _)
-            | Self::EffectControlAmount(unit, _) => Target::Effect(unit),
-        }
+        self.spec().target
     }
 
     /// For a setting of the sound's own, the value that leaves it to the
@@ -934,61 +1142,9 @@ impl Control {
     /// sound plays as it's made. The keyboard has no such value for these.
     #[must_use]
     pub const fn sound_s(self) -> Option<i16> {
-        match self {
-            Self::AnalogFeel => Some(128),
-            Self::StretchTune => Some(4),
-            Self::LegatoRetrigger | Self::GlideMode | Self::GlideType | Self::GlideStart => Some(2),
-            Self::Level
-            | Self::Pan
-            | Self::Mono
-            | Self::Legato
-            | Self::Glide
-            | Self::GlideTime
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::ReverbSwitch
-            | Self::ChorusSwitch
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::Octave
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::BendRange
-            | Self::Temperament
-            | Self::TuningKey
-            | Self::ReverbType
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::Tempo
-            | Self::ChorusType
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::Effect
-            | Self::EffectType(..)
-            | Self::EffectSetting(..)
-            | Self::EffectReverb(..)
-            | Self::EffectChorus(..)
-            | Self::EffectControlSource(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..)
-            | Self::EffectChain
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay
-            | Self::KeyVelocity
-            | Self::KeyCurve
-            | Self::MasterTune
-            | Self::Transpose => None,
+        match self.spec().sound {
+            FromSound::App(value) => Some(value),
+            FromSound::Roland(_) | FromSound::No => None,
         }
     }
 
@@ -996,62 +1152,9 @@ impl Control {
     /// app's for the sound's own settings), if it has one.
     #[must_use]
     pub const fn sound_value(self) -> Option<i16> {
-        match self {
-            Self::Mono | Self::Legato | Self::Glide => Some(2),
-            Self::GlideTime => Some(128),
-            Self::BendRange => Some(25),
-            Self::Level
-            | Self::Pan
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::ReverbSwitch
-            | Self::ChorusSwitch
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::Octave
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::Temperament
-            | Self::TuningKey
-            | Self::ReverbType
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::Tempo
-            | Self::ChorusType
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::AnalogFeel
-            | Self::StretchTune
-            | Self::LegatoRetrigger
-            | Self::GlideMode
-            | Self::GlideType
-            | Self::GlideStart
-            | Self::Effect
-            | Self::EffectType(..)
-            | Self::EffectSetting(..)
-            | Self::EffectReverb(..)
-            | Self::EffectChorus(..)
-            | Self::EffectControlSource(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..)
-            | Self::EffectChain
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay
-            | Self::KeyVelocity
-            | Self::KeyCurve
-            | Self::MasterTune
-            | Self::Transpose => self.sound_s(),
+        match self.spec().sound {
+            FromSound::App(value) | FromSound::Roland(value) => Some(value),
+            FromSound::No => None,
         }
     }
 
@@ -1079,64 +1182,7 @@ impl Control {
     /// How it's written.
     #[must_use]
     pub const fn encoding(self) -> Encoding {
-        match self {
-            Self::GlideTime | Self::Tempo => Encoding::Nibbles,
-            Self::MasterTune => Encoding::Tune,
-            Self::Transpose
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::Octave
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::EffectControlAmount(..) => Encoding::Signed,
-            Self::Level
-            | Self::Pan
-            | Self::Mono
-            | Self::Legato
-            | Self::Glide
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::ReverbSwitch
-            | Self::ChorusSwitch
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::BendRange
-            | Self::Temperament
-            | Self::TuningKey
-            | Self::ReverbType
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::ChorusType
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::AnalogFeel
-            | Self::StretchTune
-            | Self::LegatoRetrigger
-            | Self::GlideMode
-            | Self::GlideType
-            | Self::GlideStart
-            | Self::Effect
-            | Self::EffectType(..)
-            | Self::EffectSetting(..)
-            | Self::EffectReverb(..)
-            | Self::EffectChorus(..)
-            | Self::EffectControlSource(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectChain
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay
-            | Self::KeyVelocity
-            | Self::KeyCurve => Encoding::Byte,
-        }
+        self.spec().encoding
     }
 
     /// Effect `unit`'s every setting, with those of `kind`, its type: the
@@ -1206,68 +1252,7 @@ impl Control {
     /// The lowest and highest values.
     #[must_use]
     pub const fn range(self) -> (i16, i16) {
-        match self {
-            Self::Level
-            | Self::Pan
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::EffectReverb(_)
-            | Self::EffectChorus(_)
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::JunoDepth
-            | Self::KeyVelocity => (0, 127),
-            Self::JunoRate => JUNO_RATE.range(),
-            Self::KeyCurve => (1, 3),
-            Self::MasterTune => (-1000, 1000),
-            Self::Transpose => (-24, 24),
-            Self::JunoPreDelay => JUNO_PRE_DELAY.range(),
-            Self::ReverbSwitch | Self::ChorusSwitch => (0, 1),
-            Self::ChorusType => span(&CHORUS_TYPES),
-            Self::ReverbType => span(&REVERB_TYPES),
-            Self::Tempo => (20, 250),
-            Self::EffectChain => (SPLIT, CHAIN),
-            Self::Octave => (-3, 3),
-            Self::CoarseTune => (-48, 48),
-            Self::FineTune => (-50, 50),
-            // 25: the sound's own, each layer's bend range.
-            Self::BendRange => (0, 25),
-            Self::Temperament => TEMPERAMENT_SPAN,
-
-            Self::TuningKey => (0, 11),
-            Self::VelocitySens | Self::EffectControlAmount(..) => (-63, 63),
-            Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay => (-64, 63),
-            // 2: the sound's own.
-            Self::Mono
-            | Self::Legato
-            | Self::Glide
-            | Self::LegatoRetrigger
-            | Self::GlideMode
-            | Self::GlideType
-            | Self::GlideStart
-            // Effect 1, Effect 2, none.
-            | Self::Effect => (0, 2),
-            Self::GlideTime | Self::AnalogFeel => (0, 128),
-            Self::StretchTune => (0, 4),
-            // Roland's numbers; only those the app offers are kept.
-            Self::EffectType(_) => (0, mfx::LAST_NUMBER),
-            // Its type's own range, which the model knows.
-            Self::EffectSetting(..) | Self::EffectControlTarget(..) => (0, i16::MAX),
-            // Off, CC 1–95, bend, aftertouch, SYS CTRL 1–4.
-            Self::EffectControlSource(..) => (0, 101),
-        }
+        self.spec().range
     }
 
     /// The keyboard's own value, for `scope`: what a reset goes back to.
@@ -1276,86 +1261,11 @@ impl Control {
     /// GO:Plus's `init`: glide is off, and each part has its own reverb send.
     #[must_use]
     pub const fn default(self, scope: Scope) -> i16 {
-        match self {
-            Self::Level => 100,
-            Self::Pan | Self::ReverbTime => 64,
-            // The sound's own setting (for the sound's settings, nothing
-            // written); a bend of 2 semitones.
-            Self::Mono
-            | Self::Legato
-            | Self::BendRange
-            | Self::LegatoRetrigger
-            | Self::GlideMode
-            | Self::GlideType
-            | Self::GlideStart
-            // Until read, the keyboard's own curve: medium.
-            | Self::KeyCurve => 2,
-            Self::ReverbSwitch | Self::ChorusSwitch => 1,
-            Self::ReverbLevel => 24,
-            // The keyboard's own reverb, as read from a GO:KEYS: SRV HALL,
-            // time 64.
-            Self::ReverbFeedback => 40,
-            // The keyboard's own chorus, as read from a GO:KEYS (GS/GM2's
-            // defaults).
-            Self::ChorusDepth => 19,
-            Self::ChorusRate => 3,
-            Self::ChorusFeedback => 8,
-            // The Juno chorus as heard (4 December 2026): 0.5 Hz, 2 ms, and
-            // full depth (with the level, below).
-            Self::JunoRate => 10,
-            Self::JunoPreDelay => 20,
-            Self::Tempo => 120,
-            Self::EffectChain => SPLIT,
-            Self::ChorusLevel | Self::JunoDepth => 127,
-            // The sound's own: nothing written.
-            Self::AnalogFeel => 128,
-            Self::StretchTune => 4,
-            Self::ReverbSend => match scope {
-                Scope::Part(1) => 50,
-                Scope::Part(2) => 60,
-                Scope::Part(_) | Scope::Keyboard => 75,
-            },
-            // Glide off; no offset from the sound's own; no chorus.
-            Self::Glide
-            | Self::GlideTime
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::ChorusSend
-            // The keyboard's own: nothing of an effect sent on.
-            | Self::EffectReverb(_)
-            | Self::EffectChorus(_)
-            | Self::Octave
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::Temperament
-            | Self::TuningKey
-            | Self::ReverbType
-            | Self::ChorusType
-            | Self::EffectType(_)
-            // Its type's own default, which the model knows.
-            | Self::EffectSetting(..)
-            // No control.
-            | Self::EffectControlSource(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..)
-            // Until read: real velocity, no tuning or shift.
-            | Self::KeyVelocity
-            | Self::MasterTune
-            | Self::Transpose => 0,
-            // As a GO:KEYS has it: part 1 through MFX1, part 2 MFX2, the
-            // rest MFX3 (switched off: none).
-            Self::Effect => match scope {
-                Scope::Part(1) => 0,
-                Scope::Part(2) => 1,
-                Scope::Part(_) | Scope::Keyboard => 2,
-            },
+        let spec = self.spec();
+        match (spec.first_parts, scope) {
+            (Some((first, _)), Scope::Part(1)) => first,
+            (Some((_, second)), Scope::Part(2)) => second,
+            (Some(_) | None, Scope::Part(_) | Scope::Keyboard) => spec.default,
         }
     }
 
@@ -1562,9 +1472,9 @@ impl Control {
             Self::Temperament => "Scale", // Roland's "Scale Tune Type"
             Self::TuningKey => "Key",
             Self::AnalogFeel => "Analog feel",
-            Self::StretchTune => "Stretch tuning",
-            Self::LegatoRetrigger => "Retrigger",
-            Self::GlideMode => "Glide when",
+            Self::StretchTune => words::STRETCH_TUNING,
+            Self::LegatoRetrigger => words::RETRIGGER,
+            Self::GlideMode => words::GLIDE_WHEN,
             Self::GlideType => "Glide by",
             Self::GlideStart => "Glide from",
             Self::Effect => "Effect",
@@ -1604,93 +1514,7 @@ impl Control {
     /// the panel's order.
     #[must_use]
     pub const fn choices(self) -> Choices {
-        match self {
-            Self::EffectChain => Choices::Valued(&[(SPLIT, "Split"), (CHAIN, "Chain")]),
-            Self::KeyCurve => Choices::Valued(&[(1, "Light"), (2, "Medium"), (3, "Heavy")]),
-            // "From sound": as the sound has it.
-            Self::Mono => Choices::Valued(&[(2, words::FROM_SOUND), (1, "Poly"), (0, "Mono")]),
-            Self::Legato | Self::Glide | Self::LegatoRetrigger => {
-                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::OFF), (1, words::ON)])
-            }
-            // Fixed by Roland: its switch, 0 off and 1 on.
-            Self::ReverbSwitch | Self::ChorusSwitch => Choices::Switch(&[words::OFF, words::ON]),
-            Self::ReverbType => Choices::Valued(&REVERB_TYPES),
-            Self::ChorusType => Choices::Valued(&CHORUS_TYPES),
-            Self::Octave => Choices::Valued(&[
-                (-3, "−3"),
-                (-2, "−2"),
-                (-1, "−1"),
-                (0, "0"),
-                (1, "+1"),
-                (2, "+2"),
-                (3, "+3"),
-            ]),
-            Self::Temperament => Choices::Listed(TEMPERAMENTS.len(), |n| {
-                (TEMPERAMENTS[n].0, TEMPERAMENTS[n].1)
-            }),
-            // Fixed by music: C is 0, B 11.
-            Self::TuningKey => Choices::Named(&NOTE_NAMES),
-            Self::StretchTune => Choices::Valued(&[
-                (4, words::FROM_SOUND),
-                (0, words::OFF),
-                (1, "1"),
-                (2, "2"),
-                (3, "3"),
-            ]),
-            Self::GlideMode => {
-                Choices::Valued(&[(2, words::FROM_SOUND), (0, "Always"), (1, words::LEGATO)])
-            }
-            Self::GlideType => {
-                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::RATE), (1, words::TIME)])
-            }
-            Self::GlideStart => {
-                Choices::Valued(&[(2, words::FROM_SOUND), (0, words::PITCH), (1, "Note")])
-            }
-            // Fixed by Roland: Output MFX Select, MFX1–3.
-            Self::Effect => Choices::Named(&["Effect 1", "Effect 2", "None"]),
-            Self::EffectType(Unit::Keyboard) => {
-                Choices::Listed(mfx::TYPES.len() + 1, type_with_off)
-            }
-            Self::EffectType(_) => Choices::Listed(mfx::TYPES.len() + 1, type_with_sound_s),
-            Self::EffectControlSource(..) => Choices::Valued(&CONTROL_SOURCES),
-            Self::Level
-            | Self::Pan
-            | Self::GlideTime
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::BendRange
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::Tempo
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::AnalogFeel
-            | Self::EffectSetting(..)
-            | Self::EffectReverb(..)
-            | Self::EffectChorus(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..)
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay
-            | Self::KeyVelocity
-            | Self::MasterTune
-            | Self::Transpose => Choices::None,
-        }
+        self.spec().choices
     }
 
     /// Its choices are a run of numbers, stepped through as the keyboard's
@@ -1705,6 +1529,9 @@ impl Control {
     pub fn text(self, value: i16) -> String {
         if let Some(name) = self.choices().name(value) {
             return name.into();
+        }
+        if Some(value) == self.sound_value() {
+            return words::FROM_SOUND.into();
         }
         match (self, value) {
             (Self::Pan, v) => codec::pan(v),
@@ -1721,9 +1548,6 @@ impl Control {
                 format!("{sign}{}.{} ¢", v.abs() / 10, v.abs() % 10)
             }
             (Self::JunoPreDelay, v) => JUNO_PRE_DELAY.text(v),
-            (Self::GlideTime | Self::AnalogFeel, 128) | (Self::BendRange, 25) => {
-                words::FROM_SOUND.into()
-            }
             (_, v) => codec::number(v, self.encoding() == Encoding::Signed),
         }
     }
@@ -1731,70 +1555,20 @@ impl Control {
     /// `value`, kept within the range.
     #[must_use]
     pub fn clamp(self, value: i16) -> i16 {
-        let (low, high) = self.range();
-        match self {
+        if self == Self::EffectChain {
             // Only the two: the nearer.
-            Self::EffectChain if i32::from(value) * 2 >= i32::from(SPLIT + CHAIN) => CHAIN,
-            Self::EffectChain => SPLIT,
-            // A type the app doesn't offer: the sound's own, or off.
-            Self::EffectType(_) if Unit::kind(value).is_none() => 0,
-            Self::Level
-            | Self::Pan
-            | Self::Mono
-            | Self::Legato
-            | Self::Glide
-            | Self::GlideTime
-            | Self::VelocitySens
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::Attack
-            | Self::Decay
-            | Self::Release
-            | Self::VibratoRate
-            | Self::VibratoDepth
-            | Self::VibratoDelay
-            | Self::ReverbSend
-            | Self::ChorusSend
-            | Self::ReverbSwitch
-            | Self::ChorusSwitch
-            | Self::ReverbLevel
-            | Self::ChorusLevel
-            | Self::Octave
-            | Self::CoarseTune
-            | Self::FineTune
-            | Self::BendRange
-            | Self::Temperament
-            | Self::TuningKey
-            | Self::ReverbType
-            | Self::ReverbTime
-            | Self::ReverbFeedback
-            | Self::Tempo
-            | Self::ChorusType
-            | Self::ChorusDepth
-            | Self::ChorusRate
-            | Self::ChorusFeedback
-            | Self::AnalogFeel
-            | Self::StretchTune
-            | Self::LegatoRetrigger
-            | Self::GlideMode
-            | Self::GlideType
-            | Self::GlideStart
-            | Self::Effect
-            | Self::EffectType(_)
-            | Self::EffectSetting(..)
-            | Self::EffectReverb(_)
-            | Self::EffectChorus(_)
-            | Self::EffectControlSource(..)
-            | Self::EffectControlTarget(..)
-            | Self::EffectControlAmount(..)
-            | Self::JunoDepth
-            | Self::JunoRate
-            | Self::JunoPreDelay
-            | Self::KeyVelocity
-            | Self::KeyCurve
-            | Self::MasterTune
-            | Self::Transpose => value.clamp(low, high),
+            return if i32::from(value) * 2 >= i32::from(SPLIT + CHAIN) {
+                CHAIN
+            } else {
+                SPLIT
+            };
         }
+        if matches!(self, Self::EffectType(_)) && Unit::kind(value).is_none() {
+            // A type the app doesn't offer: the sound's own, or off.
+            return 0;
+        }
+        let (low, high) = self.range();
+        value.clamp(low, high)
     }
 
     /// The bytes that write `value`, held in its range; none if its
@@ -2018,6 +1792,55 @@ mod tests {
             );
             for &(name, pinned) in pinned {
                 assert_eq!(value(control, name), Some(pinned), "{control:?} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn from_sound_is_one_value_its_choices_and_words_share() {
+        for control in Control::every() {
+            let choices = control.choices();
+            let listed = choices
+                .iter()
+                .find(|&(_, name)| name == words::FROM_SOUND)
+                .map(|(value, _)| value);
+            match control.sound_value() {
+                Some(value) => {
+                    assert_eq!(control.text(value), words::FROM_SOUND, "{control:?}");
+                    if !choices.is_empty() {
+                        assert_eq!(listed, Some(value), "{control:?}");
+                    }
+                }
+                // The effects' and the chorus's and reverb's own "From
+                // sound" is a type, the sound's effect: no setting left
+                // to the sound.
+                None => assert!(
+                    listed.is_none()
+                        || matches!(
+                            control,
+                            Control::ReverbType
+                                | Control::ChorusType
+                                | Control::EffectType(Unit::One | Unit::Two)
+                        ),
+                    "{control:?}"
+                ),
+            }
+        }
+    }
+
+    #[test]
+    fn a_choice_s_range_is_its_choices_span() {
+        for control in Control::every() {
+            let (low, high) = control.range();
+            for (value, name) in control.choices().iter() {
+                assert!((low..=high).contains(&value), "{control:?}: {name}");
+            }
+            // An effect control's source keeps every one Roland has; the
+            // app offers fewer.
+            if let Some(span) = control.choices().span()
+                && !matches!(control, Control::EffectControlSource(..))
+            {
+                assert_eq!(control.range(), span, "{control:?}");
             }
         }
     }

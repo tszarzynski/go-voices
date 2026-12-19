@@ -507,6 +507,10 @@ pub const RANDOM_CENTS: [u16; 31] = [
 /// Where a layer's step LFO steps start: `01 0A`.
 const STEP_FIRST: u8 = 128 + 0x0A;
 
+/// A layer's rate's or delay time's last value of its own: past it, the
+/// note values of [`crate::mfx::NOTES`], in order.
+const LAST_OWN_TIME: i16 = 127;
+
 /// What a modulation route can move, by Roland's destination number.
 const MOD_TARGETS: [&str; 34] = [
     words::OFF,
@@ -574,11 +578,11 @@ const CHAOS_WAVE: i16 = 10;
 
 /// The LFO waves, by value.
 const LFO_WAVES: [&str; 13] = [
-    "Sine",
-    "Triangle",
-    "Saw up",
-    "Saw down",
-    "Square",
+    words::SINE,
+    words::TRIANGLE,
+    words::SAW_UP,
+    words::SAW_DOWN,
+    words::SQUARE,
     words::RANDOM,
     "Bend up",
     "Bend down",
@@ -1186,7 +1190,7 @@ impl LayerControl {
                 words::LOW_PASS,
                 words::BAND_PASS,
                 words::HIGH_PASS,
-                "Peaking",
+                words::PEAKING,
                 "Low pass 2",
                 "Low pass 3",
             ]),
@@ -1202,7 +1206,7 @@ impl LayerControl {
             Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM, "Cycle"]),
             // Roland's depths, 1–3: no names that would add a meaning.
             Self::StretchTune => Named(&[words::OFF, "1", "2", "3"]),
-            Self::EnvMode => Named(&["Dies away", "Sustains"]),
+            Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
             Self::LegatoRetrigger => Choices::Switch(&[words::OFF, words::ON]),
             Self::PortamentoMode => Named(&["Always", words::LEGATO]),
             Self::PortamentoType => Named(&[words::RATE, words::TIME]),
@@ -1377,9 +1381,9 @@ impl LayerControl {
             ) => words::OFF.into(),
             (Self::Pan, v) => codec::pan(v),
             (Self::AlternatePan, v) => codec::pan_offset(v),
-            // Above 127, a note value of the tempo.
-            (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > 127 => {
-                entry(&crate::mfx::NOTES, v - 128)
+            // Past its own, a note value of the tempo.
+            (Self::Lfo1Rate | Self::Lfo2Rate | Self::DelayTime, v) if v > LAST_OWN_TIME => {
+                entry(&crate::mfx::NOTES, v - LAST_OWN_TIME - 1)
                     .map_or_else(|| v.to_string(), |&note| note.into())
             }
             (control, v) if control.target().is_some() => {
@@ -1665,7 +1669,7 @@ mod tests {
             LayerControl::Lfo2Rate,
             LayerControl::DelayTime,
         ] {
-            for (index, note) in (128..).zip(crate::mfx::NOTES) {
+            for (index, note) in (LAST_OWN_TIME + 1..).zip(crate::mfx::NOTES) {
                 assert_eq!(control.text(index), note, "{control:?} at {index}");
             }
         }

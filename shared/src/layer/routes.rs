@@ -91,11 +91,11 @@ pub fn in_modulation((block, index): Place) -> bool {
 pub fn source_name(source: u8) -> String {
     match source {
         0 => words::OFF.into(),
-        1 | 98 => "Red pad".into(),
+        1 | 98 => words::RED_PAD.into(),
         11 => "Expression (CC 11)".into(),
-        64 => "Pedal (CC 64)".into(),
+        64 => words::PEDAL.into(),
         2..=95 => format!("CC {source}"),
-        96 => "Bend (silver pad)".into(),
+        96 => words::BEND_BOTH_PADS.into(),
         97 | 99 => "Aftertouch".into(),
         100 => "CC 2".into(),
         101 => "CC 4".into(),

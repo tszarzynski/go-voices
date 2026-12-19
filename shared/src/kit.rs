@@ -551,7 +551,7 @@ impl KeyControl {
         match self {
             Self::AssignType => Named(&["Multi", "Single"]),
             Self::OneShot | Self::WaveSwitch => Choices::Switch(&[words::OFF, words::ON]),
-            Self::EnvMode => Named(&["Dies away", "Sustains"]),
+            Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
             Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM]),
             Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
             Self::FilterType => Named(&[
@@ -559,7 +559,7 @@ impl KeyControl {
                 words::LOW_PASS,
                 words::BAND_PASS,
                 words::HIGH_PASS,
-                "Peaking",
+                words::PEAKING,
                 "Low pass 2",
                 "Low pass 3",
             ]),
@@ -634,7 +634,7 @@ impl KeyControl {
             Self::OneShot => "One-shot",
             Self::EnvMode => "Held",
             Self::VelocityControl => "Waves by velocity",
-            Self::DryLevel => "Dry",
+            Self::DryLevel => words::DRY,
             Self::ChorusLevel => words::CHORUS,
             Self::ReverbLevel => words::REVERB,
             Self::PitchDepth | Self::FilterDepth => words::DEPTH,
@@ -658,8 +658,8 @@ impl KeyControl {
             Self::WaveGroupType => "Group type",
             Self::WaveGain => words::GAIN,
             Self::WaveCoarse => words::COARSE,
-            Self::WaveVelocityLow => "Softest",
-            Self::WaveVelocityHigh => "Hardest",
+            Self::WaveVelocityLow => words::SOFTEST,
+            Self::WaveVelocityHigh => words::HARDEST,
         }
     }
 
