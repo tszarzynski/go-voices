@@ -54,7 +54,8 @@ Settled ones moved out are in `decisions-archive.md`. Open work is in `status.md
   `shared/src/words.rs`, app words in `Wording`, symbols in `Symbol`, text
   and icon sizes in `GoKeysText`/`GoKeysIcon`; UI written twice becomes a
   component. The user called a narrow fix lazy: sweep the whole app.
-  **(invariant 11)**
+  One name for one thing: "Bend (both pads)" and "Pedal" wherever a
+  source is chosen (19 Dec 2026, the design review). **(invariant 11)**
 - **D-8** · **crux-midi is shared with other projects:** changes to it stay additive
   and tidy; it's used by tag.
 - **D-63** · **The shell redraws only what changed** (15 Dec 2026, "yes fix

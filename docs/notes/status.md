@@ -18,10 +18,11 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## Mutation testing
 
-- [ ] What a release runs again: `just mutants` covers Undo, its history,
-      what's sent and the settings' format; groups 1–3 covered the rest of
-      the core once (15 Dec, `plans/mutation-testing.md`, with the changes
-      known not to change behaviour). Rerun them, or only `--in-diff`?
+- [ ] Running (18 Dec): `--in-diff` over every Rust line changed since
+      v1.2.0, at the user's word ("only in diff"): 919 changes in the core,
+      34 in the looper, 8 in the catalogue; ~2.5 min of tests each. Its
+      misses to be answered with tests, or known not to change behaviour,
+      in `plans/mutation-testing.md`. Note the run predates `review-fixes`.
 
 ## To decide with the user
 
@@ -104,6 +105,17 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
+- **`review-fixes`** (19 Dec): the design review's findings since 1.2.0
+  (anti-patterns, SOLID, DRY), every one worth doing, at the user's word:
+  part settings in one `spec()` table, the effect table's repeated rows,
+  `Scale`/`Slot`/`U7` carried through, one DT1 builder, one preset id
+  rule, one save at launch, Undo's step names as values, a clip's
+  playback as one value, ~400 shell words into `Wording`, one drag-end
+  modifier, `ViewStore.take` checked (a source check under invariant 33:
+  the user to confirm), test helpers. Only change heard or seen: a layer's
+  route sources read "Bend (both pads)" and "Pedal" (D-7). `just`,
+  `check-nostd`, the Mac build and its tests pass. To do: `/code-review`,
+  a look in the app (drag ends), then merge at the user's word.
 - **`main` not pushed** (18 Dec 2026): 182 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked

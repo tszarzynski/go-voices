@@ -31,6 +31,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- A layer's routes now name their sources as a part's effect control
+  does: "Bend (both pads)" instead of "Bend (silver pad)", and "Pedal"
+  instead of "Pedal (CC 64)".
 - **Help opens the guide on the web.** Help › Go:Voices Help (⌘?) opens
   the docs site in your browser instead of a Help window, and the guide
   now covers everything the window said.
