@@ -10,7 +10,7 @@
 //! leaves out those still at today's default, so a default changed later
 //! leaves a kept value as it was.
 
-use alloc::{sync::Arc, vec::Vec};
+use alloc::{string::String, sync::Arc, vec::Vec};
 
 use looper::clip::{Note, Playback};
 
