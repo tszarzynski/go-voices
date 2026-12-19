@@ -190,7 +190,7 @@ pub fn remove(model: &mut Model, index: usize) -> bool {
     model.editing = if editing > index {
         editing - 1
     } else {
-        editing.min(model.parts.len() - 1)
+        model.part_index(editing)
     };
     for (part, own) in own.into_iter().enumerate() {
         keep_placed(model, part, own);

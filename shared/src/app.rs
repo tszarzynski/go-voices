@@ -744,7 +744,12 @@ impl Model {
 
     /// The part picks and the Edit panel change.
     pub(crate) fn editing(&self) -> usize {
-        self.editing.min(self.parts.len().saturating_sub(1))
+        self.part_index(self.editing)
+    }
+
+    /// `index`, or the last part if there are fewer.
+    pub(crate) fn part_index(&self, index: usize) -> usize {
+        index.min(self.parts.len().saturating_sub(1))
     }
 
     /// The part being edited.

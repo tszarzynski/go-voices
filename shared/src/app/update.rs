@@ -20,22 +20,22 @@ pub(super) fn toggle_favourite(model: &mut Model, id: usize) -> Command<Effect, 
 
 /// Adds a part on the zone map. A solo ends on the part it's on first.
 pub(super) fn add_part(model: &mut Model) -> Command<Effect, Event> {
-    let mut bytes = layers::end_solo(model);
-    if parts::add(model) {
-        bytes.extend(whole_part(model, model.editing()));
-        // The sound's own effect, if the new part is the first through
-        // one left to the sound: before its keys, for its first notes.
-        bytes.extend(effect_sources(model));
-        bytes.extend(parts::zones(model));
-    }
-    commit(model, bytes)
+    new_part(model, parts::add)
 }
 
 /// Copies part `part` as a new one. A solo ends on the part it's on first.
 pub(super) fn duplicate_part(model: &mut Model, part: usize) -> Command<Effect, Event> {
+    new_part(model, |model| parts::duplicate(model, part))
+}
+
+/// A part made by `make`, if it made one, sent whole and edited. A solo
+/// ends on the part it's on first.
+fn new_part(model: &mut Model, make: impl FnOnce(&mut Model) -> bool) -> Command<Effect, Event> {
     let mut bytes = layers::end_solo(model);
-    if parts::duplicate(model, part) {
+    if make(model) {
         bytes.extend(whole_part(model, model.editing()));
+        // The sound's own effect, if the new part is the first through
+        // one left to the sound: before its keys, for its first notes.
         bytes.extend(effect_sources(model));
         bytes.extend(parts::zones(model));
     }
@@ -976,7 +976,7 @@ pub(super) const fn nothing(_: &mut Model) -> Vec<u8> {
 
 /// Edits part `part`, opening the editor if `open`.
 pub(super) fn edit_part(model: &mut Model, part: usize, open: bool) {
-    model.editing = part.min(model.parts.len() - 1);
+    model.editing = model.part_index(part);
     model.editor |= open;
 }
 
@@ -993,7 +993,7 @@ pub(super) fn show_tab(model: &mut Model, tab: Tab) {
 /// Shows an effect block; a part's is edited.
 pub(super) fn show_effect_block(model: &mut Model, block: EffectBlock) {
     if let EffectBlock::Part(part) = block {
-        model.editing = usize::from(part).min(model.parts.len() - 1);
+        model.editing = model.part_index(usize::from(part));
     }
     model.effect_block = block;
 }
