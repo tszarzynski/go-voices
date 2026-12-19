@@ -20,6 +20,7 @@ use crate::{
     layer::{self, Bytes},
     mfx,
     part::{self, Control, Edits, Scope, Target, Unit},
+    u7,
 };
 
 /// The GO:KEYS model ID.
@@ -36,12 +37,17 @@ const RQ1: u8 = 0x11;
 /// takes it is [`may_send`]'s to say.
 #[must_use]
 pub fn dt1(address: [U7; 4], data: &[U7]) -> Vec<u8> {
+    dt1_of(MODEL_ID, address, data)
+}
+
+/// [`dt1`], to the model ID `model`.
+fn dt1_of(model: [u8; 4], address: [U7; 4], data: &[U7]) -> Vec<u8> {
     let address = address.map(U7::get);
     let data = data.iter().map(|byte| byte.get());
     let checksum = checksum(address.into_iter().chain(data.clone()));
     HEADER
         .into_iter()
-        .chain(MODEL_ID)
+        .chain(model)
         .chain([DT1])
         .chain(address)
         .chain(data)
@@ -64,12 +70,12 @@ fn write(address: [u8; 4], bytes: &[u8]) -> Vec<u8> {
     }
 }
 
-/// [`write`], of bytes already 7-bit.
+/// [`write`], of bytes already 7-bit: only the address is checked.
 fn write_u7(address: [u8; 4], data: &[U7]) -> Vec<u8> {
-    write(
-        address,
-        &data.iter().map(|byte| byte.get()).collect::<Vec<_>>(),
-    )
+    let at = U7::all(&address);
+    debug_assert!(at.is_some(), "not 7-bit: {address:02X?}");
+    at.map(|at| dt1([at[0], at[1], at[2], at[3]], data))
+        .unwrap_or_default()
 }
 
 /// Where the app may write: in the setup, the effect switches and their
@@ -114,13 +120,9 @@ fn allowed(message: &[u8]) -> bool {
         return model == MODEL_ID || model == PANEL_MODEL;
     }
     // Under the second model ID, only a press of a tempo button.
-    if let Some(body) = message
-        .strip_prefix(&HEADER)
-        .and_then(|rest| rest.strip_prefix(&PANEL_MODEL))
-        .and_then(|rest| rest.strip_prefix(&[DT1]))
-    {
+    if let Some(body) = dt1_body_of(PANEL_MODEL, message) {
         return [TEMPO_UP, TEMPO_DOWN].iter().any(|button| {
-            body.strip_prefix(button)
+            body.strip_prefix(&button.map(U7::get))
                 .is_some_and(|rest| rest.len() == 3 && rest[0] == 0)
         });
     }
@@ -240,11 +242,16 @@ fn rq1_of(model: [u8; 4], address: [u8; 4], size: usize) -> Vec<u8> {
 /// one's address and data.
 #[must_use]
 pub fn writes(bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
+    writes_of(MODEL_ID, bytes)
+}
+
+/// [`writes`], under the model ID `model`.
+fn writes_of(model: [u8; 4], bytes: &[u8]) -> Vec<([u8; 4], Vec<u8>)> {
     bytes
         .split(|&byte| byte == 0xF7)
         .filter_map(|message| {
             let start = message.iter().position(|&byte| byte == 0xF0)?;
-            let (&sum, body) = dt1_body(&message[start..])?.split_last()?;
+            let (&sum, body) = dt1_body_of(model, &message[start..])?.split_last()?;
             let (&address, data) = body.split_first_chunk::<4>()?;
             (!data.is_empty() && checksum(body.iter().copied()) == sum)
                 .then(|| (address, data.to_vec()))
@@ -273,9 +280,9 @@ const PANEL_MODEL: [u8; 4] = [0x00, 0x00, 0x00, 0x28];
 /// then low.
 const PANEL_TEMPO: [u8; 4] = [0x01, 0x00, 0x01, 0x08];
 /// The tempo up button: 0 written presses it, a bpm up.
-const TEMPO_UP: [u8; 4] = [0x01, 0x00, 0x05, 0x04];
+const TEMPO_UP: [U7; 4] = u7![0x01, 0x00, 0x05, 0x04];
 /// The tempo down button.
-const TEMPO_DOWN: [u8; 4] = [0x01, 0x00, 0x05, 0x03];
+const TEMPO_DOWN: [U7; 4] = u7![0x01, 0x00, 0x05, 0x03];
 
 /// Asks for the panel's tempo.
 #[must_use]
@@ -289,32 +296,18 @@ pub fn read_panel_tempo() -> Vec<u8> {
 #[must_use]
 pub fn tempo_press(up: bool) -> Vec<u8> {
     let button = if up { TEMPO_UP } else { TEMPO_DOWN };
-    HEADER
-        .into_iter()
-        .chain(PANEL_MODEL)
-        .chain([DT1])
-        .chain(button)
-        .chain([0, checksum(button.into_iter().chain([0])), 0xF7])
-        .collect()
+    dt1_of(PANEL_MODEL, button, &u7![0])
 }
 
 /// The panel's tempo in these bytes from the keyboard, if they hold its
 /// answer: the last one, with a good checksum.
 #[must_use]
 pub fn panel_tempo(bytes: &[u8]) -> Option<i16> {
-    bytes
-        .split(|&byte| byte == 0xF7)
-        .filter_map(|message| {
-            let start = message.iter().position(|&byte| byte == 0xF0)?;
-            let body = message[start..]
-                .strip_prefix(&HEADER)?
-                .strip_prefix(&PANEL_MODEL)?
-                .strip_prefix(&[DT1])?;
-            let (&sum, body) = body.split_last()?;
-            let [high, low] = *body.strip_prefix(&PANEL_TEMPO)? else {
-                return None;
-            };
-            (checksum(body.iter().copied()) == sum).then(|| i16::from(high) << 7 | i16::from(low))
+    writes_of(PANEL_MODEL, bytes)
+        .into_iter()
+        .filter_map(|(address, data)| match data[..] {
+            [high, low] if address == PANEL_TEMPO => Some(i16::from(high) << 7 | i16::from(low)),
+            _ => None,
         })
         .next_back()
 }
@@ -389,9 +382,14 @@ pub fn messages(bytes: &[u8]) -> Vec<Message> {
 /// address, data and checksum (and `F7`, if it's there). `None` for any
 /// other message.
 fn dt1_body(message: &[u8]) -> Option<&[u8]> {
+    dt1_body_of(MODEL_ID, message)
+}
+
+/// [`dt1_body`], under the model ID `model`.
+fn dt1_body_of(model: [u8; 4], message: &[u8]) -> Option<&[u8]> {
     message
         .strip_prefix(&HEADER)?
-        .strip_prefix(&MODEL_ID)?
+        .strip_prefix(&model)?
         .strip_prefix(&[DT1])
 }
 
@@ -612,10 +610,10 @@ pub fn layers_to_chorus(part: u8, layers: impl IntoIterator<Item = u8>) -> Vec<u
 /// sound's block, an address's first three bytes), where in it it starts
 /// and its data. Only writes in the same group join, so a run of a sound's
 /// bytes can cross into its next 128.
-fn runs<G: PartialEq, D: IntoIterator<Item = u8>>(
+fn runs<G: PartialEq, T, D: IntoIterator<Item = T>>(
     writes: impl IntoIterator<Item = (G, u8, D)>,
-) -> Vec<(G, u8, Vec<u8>)> {
-    let mut joined: Vec<(G, u8, Vec<u8>)> = Vec::new();
+) -> Vec<(G, u8, Vec<T>)> {
+    let mut joined: Vec<(G, u8, Vec<T>)> = Vec::new();
     for (group, start, data) in writes {
         match joined.last_mut() {
             Some((run_group, run_start, run))
@@ -740,24 +738,20 @@ fn written_settings(scope: Scope, edits: &Edits, joined: bool) -> Vec<u8> {
     };
     let any = |target: Target| edits.keys().any(|control| control.target() == target);
     // Settings side by side go as one data set: fewer messages to pace.
-    let mut writes: Vec<([u8; 3], u8, Vec<u8>)> = edits
+    let mut writes: Vec<([u8; 3], u8, Vec<U7>)> = edits
         .iter()
         // "From sound" leaves a sound's own setting alone.
         .filter(|&(control, &value)| !control.written_together() && control.written(value))
         .filter_map(|(&control, &value)| {
             let [a, b, c, d] = address(scope, control);
-            Some((
-                [a, b, c],
-                d,
-                control.data(value)?.into_iter().map(U7::get).collect(),
-            ))
+            Some(([a, b, c], d, control.data(value)?))
         })
         .collect();
     writes.sort_unstable_by_key(|&(group, start, _)| (group, start));
     let writes = if joined { runs(writes) } else { writes };
     let mut bytes: Vec<u8> = writes
         .into_iter()
-        .flat_map(|([a, b, c], d, data)| write([a, b, c, d], &data))
+        .flat_map(|([a, b, c], d, data)| write_u7([a, b, c, d], &data))
         .collect();
     if any(Target::Scale) {
         let Scope::Part(part) = scope else {
@@ -1171,10 +1165,12 @@ pub fn zone(part: u8, zone: Zone) -> Vec<u8> {
     let Some(shift) = Control::Octave.data(octave) else {
         return Vec::new();
     };
-    let mut data: Vec<u8> = shift.into_iter().map(U7::get).collect();
-    data.push(u8::from(zone.on));
+    let switch = if zone.on { u7![1] } else { u7![0] };
     [
-        write(zone_address(part, 0x00), &data),
+        write_u7(
+            zone_address(part, 0x00),
+            &[shift, Vec::from(switch)].concat(),
+        ),
         write(zone_address(part, 0x0C), &[zone.low, zone.high]),
     ]
     .concat()
