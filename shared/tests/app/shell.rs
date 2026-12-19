@@ -148,7 +148,10 @@ impl Shell {
     pub fn with_settings(stored: Option<Settings>) -> Self {
         Self::answered(stored.or_else(|| {
             Some(Settings {
-                added: classic_ids(),
+                added: classics()
+                    .iter()
+                    .map(|classic| classic.id.clone())
+                    .collect(),
                 ..Settings::default()
             })
         }))
@@ -971,60 +974,51 @@ pub fn assert_unique<T: Eq + std::hash::Hash + std::fmt::Debug>(
     assert_eq!(unique.len(), items.len(), "{what}: {items:?}");
 }
 
-/// The ids of the app's own presets: read once, as nearly every shell
-/// launched asks.
-pub fn classic_ids() -> Vec<String> {
-    classics().iter().map(|(id, ..)| id.clone()).collect()
+/// One of the app's own presets, as `classics.json` lists it.
+pub struct Classic {
+    /// Its id, the mark it's kept with (`hoover`).
+    pub id: String,
+    pub name: String,
+    /// It carries a song: added only once the Looper is on.
+    pub song: bool,
+    /// The release it first came with; empty for a draft.
+    pub published: String,
 }
 
-/// The names of the app's own presets without loops: those every launch
-/// adds.
-pub fn classic_names() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| !song)
-        .map(|(_, name, _)| name.clone())
-        .collect()
+/// `classics.json` as written, parsed once.
+pub fn classics_json() -> &'static serde_json::Value {
+    static JSON: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    JSON.get_or_init(|| serde_json::from_str(include_str!("../../data/classics.json")).unwrap())
 }
 
-/// The names of the app's own presets with loops (songs): added once the
-/// Looper is on.
-pub fn song_names() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| *song)
-        .map(|(_, name, _)| name.clone())
-        .collect()
-}
-
-/// The ids of the classics that carry a song.
-pub fn song_ids() -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|(.., song)| *song)
-        .map(|(id, ..)| id.clone())
-        .collect()
-}
-
-/// Each one's id, name and whether it's a song.
-fn classics() -> &'static [(String, String, bool)] {
-    static CLASSICS: std::sync::OnceLock<Vec<(String, String, bool)>> = std::sync::OnceLock::new();
+/// The app's own presets in the file's order, read once, as nearly every
+/// shell launched asks.
+pub fn classics() -> &'static [Classic] {
+    static CLASSICS: std::sync::OnceLock<Vec<Classic>> = std::sync::OnceLock::new();
     CLASSICS.get_or_init(|| {
-        let file: schema::v2::Classics = serde_json::from_value({
-            let mut value: serde_json::Value =
-                serde_json::from_str(include_str!("../../data/classics.json")).unwrap();
-            value.as_object_mut().unwrap().remove("format");
-            value
-        })
-        .unwrap();
+        let mut value = classics_json().clone();
+        value.as_object_mut().unwrap().remove("format");
+        let file: schema::v2::Classics = serde_json::from_value(value).unwrap();
         file.presets
             .into_iter()
-            .map(|classic| {
-                let song = !classic.setup.song.is_empty();
-                (classic.id, classic.name, song)
+            .map(|classic| Classic {
+                song: !classic.setup.song.is_empty(),
+                id: classic.id,
+                name: classic.name,
+                published: classic.published,
             })
             .collect()
     })
+}
+
+/// The ids of the app's own presets with a song (`true`) or without: those
+/// added once the Looper is on, or at every launch.
+pub fn classic_ids(songs: bool) -> Vec<String> {
+    classics()
+        .iter()
+        .filter(|classic| classic.song == songs)
+        .map(|classic| classic.id.clone())
+        .collect()
 }
 
 /// Two parts side by side: a copy of the part edited added, the first

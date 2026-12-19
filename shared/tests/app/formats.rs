@@ -84,7 +84,7 @@ fn settings_1_2_0_kept_play_the_same() {
     // since removed (D-68) stay recorded, so they never come back.
     assert_eq!(
         now["added"].as_array().unwrap().len(),
-        classic_names().len() + 8
+        classic_ids(false).len() + 8
     );
     assert!(
         now["added"]
@@ -232,12 +232,11 @@ fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
         presets.push(unnamed);
     }));
     // The app's own presets added since the fixture was kept aside.
-    let classics = classic_names();
     let ids: Vec<_> = now["presets"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|p| !classics.iter().any(|name| p["name"] == name.as_str()))
+        .filter(|p| p["factory"].is_null())
         .map(|p| p["id"].as_i64().unwrap())
         .collect();
     assert_eq!(ids.len(), 3);
