@@ -34,17 +34,14 @@ struct LayerTab: View {
         .blockSurface(pad, fade: fade)
         // The core leaves All for the layer picked.
         .onTapGesture { send(.selectLayer(card.layer)) }
-        .help(tip(
-            "\(card.label): its own wave, pitch, filter, amp, LFOs and keys.",
-            "\(Wording.tap) to show it below. \(Wording.menuFirst) to copy, paste or reset it."
-        ))
+        .help(Wording.Layers.cardTip(card.label))
         .contextMenu { menu }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(card.chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityValue(card.on ? "\(card.wave), \(card.detail)" : Wording.off)
         // Activating it picks it, as a click does.
         .accessibilityAction { send(.selectLayer(card.layer)) }
-        .accessibilityAction(named: card.on ? "Switch off" : "Switch on") { send(.toggleLayer(card.layer)) }
+        .accessibilityAction(named: Wording.Layers.switchAction(card.on)) { send(.toggleLayer(card.layer)) }
     }
 
     /// As a part lane: its number, then its wave.
@@ -63,7 +60,7 @@ struct LayerTab: View {
         Button { send(.toggleLayer(card.layer)) } label: { Image(systemName: Symbol.power) }
             .buttonStyle(IconButtonStyle(pad: pad, on: lit))
             .help(powerHelp)
-            .accessibilityLabel("\(card.label) on")
+            .accessibilityLabel(Wording.Layers.on(card.label))
             .accessibilityAddTraits(card.on ? .isSelected : [])
     }
 
@@ -73,14 +70,14 @@ struct LayerTab: View {
         } label: { Image(systemName: Symbol.solo) }
             .buttonStyle(IconButtonStyle(pad: pad, on: card.soloed))
             .help(soloHelp)
-            .accessibilityLabel(card.soloed ? "Stop playing \(card.label) alone" : "Play \(card.label) alone")
+            .accessibilityLabel(Wording.Layers.soloLabel(card.label, soloed: card.soloed))
     }
 
     @ViewBuilder
     private var menu: some View {
         MenuToggle(Wording.Item.on, on: card.on) { send(.toggleLayer(card.layer)) }
         Divider()
-        Button("Copy \(card.label)") { send(.copyLayer(card.layer)) }
+        Button(Wording.Layers.copy(card.label)) { send(.copyLayer(card.layer)) }
         Button(paste.map { "\(Wording.Item.paste) \($0.label)" } ?? Wording.Item.paste) { send(.pasteLayer(card.layer)) }
             .disabled(paste == nil)
         Divider()
@@ -88,20 +85,9 @@ struct LayerTab: View {
             .disabled(!card.edited)
     }
 
-    private var powerHelp: String {
-        if card.soloed && !card.on {
-            return tip("\(card.label) is off, but plays while soloed.", Wording.switchOn)
-        }
-        return card.on
-            ? tip("\(card.label) is on: it sounds.", "\(Wording.tap) to switch it off.")
-            : tip("\(card.label) is off: it's silent.", Wording.switchOn)
-    }
+    private var powerHelp: String { Wording.Layers.powerTip(card.label, on: card.on, soloed: card.soloed) }
 
-    private var soloHelp: String {
-        card.soloed
-            ? tip("\(card.label) plays alone.", "\(Wording.tap) to play every layer again.")
-            : tip("Solo: hear \(card.label) alone, without changing the sound.", "\(Wording.tap) to play it alone.")
-    }
+    private var soloHelp: String { Wording.Layers.soloTip(card.label, soloed: card.soloed) }
 }
 
 /// The picker's last pad: every playing layer at once, a knob moving each
@@ -115,9 +101,9 @@ struct AllTab: View {
         Button { send(.editAllLayers(!on)) } label: {
             // As a layer's pad: the name where the wave is, a line beneath.
             VStack(alignment: .leading, spacing: GoKeys.tight) {
-                Text("All").font(BlockType.summary).foregroundStyle(pad.text)
+                Text(Wording.Layers.all).font(BlockType.summary).foregroundStyle(pad.text)
                     .lineLimit(1)
-                Text("every layer").goKeys(.readout, color: pad.dim)
+                Text(Wording.Layers.everyLayer).goKeys(.readout, color: pad.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -125,11 +111,8 @@ struct AllTab: View {
             .blockSurface(pad)
         }
         .buttonStyle(.plain)
-        .help(tip(
-            "Every playing layer at once: a knob moves each by the same amount, a choice sets each alike; a setting that differs says varies.",
-            on ? "\(Wording.tap) a layer to edit it alone." : "\(Wording.tap) to edit them all."
-        ))
-        .accessibilityLabel("All layers")
+        .help(Wording.Layers.allTip(on))
+        .accessibilityLabel(Wording.Layers.allLayers)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

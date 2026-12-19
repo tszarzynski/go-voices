@@ -61,8 +61,8 @@ struct AboutView: View {
 
     private var version: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "–"
-        let build = info?["CFBundleVersion"] as? String ?? "–"
+        let short = info?["CFBundleShortVersionString"] as? String ?? Wording.About.unknown
+        let build = info?["CFBundleVersion"] as? String ?? Wording.About.unknown
         return "\(short) (\(build))"
     }
 
@@ -72,7 +72,7 @@ struct AboutView: View {
                 AppBadge(size: GoKeys.s(80))
                 VStack(spacing: GoKeys.tight) {
                     Text(Wording.appName).goKeys(.display)
-                    Text("Version \(version)").goKeys(.readout, color: GoKeys.dim)
+                    Text(Wording.About.version(version)).goKeys(.readout, color: GoKeys.dim)
                 }
                 Text(Wording.tagline)
                     .goKeys(.row, color: GoKeys.text)
@@ -93,7 +93,7 @@ struct AboutView: View {
                         Label(Wording.About.userGuide, systemImage: Symbol.link)
                     }
                     .buttonStyle(QuietButtonStyle())
-                    .help(tip("The full guide, with pictures, on the web.", Wording.guide))
+                    .help(Wording.About.guideTip)
                 }
                 if let source = URL(string: Wording.repository) {
                     Link(destination: source) {
@@ -109,12 +109,12 @@ struct AboutView: View {
                 Well {
                     Rows {
                         ForEach(credits) { row($0) }
-                        row(Credit(name: "Full acknowledgements", author: "in the README", url: Wording.repository))
+                        row(Credit(name: Wording.About.fullAcknowledgements, author: Wording.About.inTheReadme, url: Wording.repository))
                     }
                 }
                 .transition(.opacity)
             }
-            Text("Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland.")
+            Text(Wording.About.trademarks)
                 .goKeys(.detail, color: GoKeys.dim)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -135,26 +135,14 @@ struct AboutView: View {
             CellLabel(text: Wording.About.experimental)
             Well {
                 Rows {
-                    CardRow(title: Wording.Window.looper, hint: Self.looperHint) {
+                    CardRow(title: Wording.Window.looper, hint: Wording.About.looperHint) {
                         SwitchPad(name: Wording.Window.looper, on: on) { send(.switchLooper(!on)) }
                     }
                 }
             }
         }
-        .help(tip(
-            "\(Wording.Window.looper): \(on ? "on" : "off"). Still being tried: it may change, or go.",
-            "\(Wording.tap) to switch it \(on ? "off" : "on")."
-        ))
+        .help(Wording.About.looperTip(on))
     }
-
-    private static let looperHint: String = {
-        let what = "Records loops of what you play, from the keys or a P-6 on USB."
-        #if os(macOS)
-        return what + " In the Window menu (⇧⌘L)."
-        #else
-        return what
-        #endif
-    }()
 
     @ViewBuilder
     private func row(_ credit: Credit) -> some View {

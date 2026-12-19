@@ -15,7 +15,7 @@ final class Awake: @unchecked Sendable {
         if on, activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .latencyCritical],
-                reason: "The Looper's clock is running."
+                reason: Wording.Looper.keepsAwake
             )
         } else if !on, let held = activity {
             ProcessInfo.processInfo.endActivity(held)

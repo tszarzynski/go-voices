@@ -54,8 +54,8 @@ struct AddPartLane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(tip("A new part, on every key, over the others.", "\(Wording.tap) to add it."))
-        .accessibilityHint("Adds a part on every key, over the others")
+        .help(Wording.Zones.addTip)
+        .accessibilityHint(Wording.Zones.addHint)
     }
 }
 
@@ -163,22 +163,22 @@ struct ZoneLane: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(zone.title), \(Wording.sound(zone.sound))")
+        .accessibilityLabel(Wording.Zones.label(zone.title, sound: zone.sound))
         .accessibilityValue(zone.keys)
         .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: Wording.Item.edit) { send(.openEditor(zone.part)) }
-        .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
-        .accessibilityAction(named: zone.soloed ? "Unsolo" : "Solo") { send(.soloPart(zone.part)) }
-        .accessibilityAction(named: zone.midiOnly ? "Play from the keys" : "Play from MIDI only") {
+        .accessibilityAction(named: Wording.Zones.muteAction(zone.muted)) { send(.mutePart(zone.part)) }
+        .accessibilityAction(named: Wording.Zones.soloAction(zone.soloed)) { send(.soloPart(zone.part)) }
+        .accessibilityAction(named: Wording.Zones.midiOnlyAction(zone.midiOnly)) {
             send(.midiOnlyPart(zone.part))
         }
         .accessibilityActions {
             if canAdd {
-                Button("Duplicate \(zone.title)") { send(.duplicatePart(zone.part)) }
+                Button(Wording.Zones.duplicate(zone.title)) { send(.duplicatePart(zone.part)) }
             }
             ForEach(others, id: \.part) { other in
-                Button("Copy Settings to \(name(other))") { copy(to: other) }
+                Button(Wording.Zones.copySettings(to: name(other))) { copy(to: other) }
             }
         }
     }
@@ -188,7 +188,7 @@ struct ZoneLane: View {
     @ViewBuilder
     private var copyMenu: some View {
         if !others.isEmpty {
-            Menu("Copy Settings to") {
+            Menu(Wording.Zones.copySettingsTo) {
                 ForEach(others, id: \.part) { other in
                     Button(name(other)) { copy(to: other) }
                 }
@@ -202,7 +202,7 @@ struct ZoneLane: View {
 
     /// Another part by its number, as on its lane, and its sound's name.
     private func name(_ other: ZoneView) -> String {
-        "\(Wording.number(Int(other.part))) \(Wording.sound(other.sound))"
+        Wording.Zones.other(other.part, sound: other.sound)
     }
 
     private func band(in size: CGSize) -> some View {
@@ -215,10 +215,7 @@ struct ZoneLane: View {
             // The lane's tooltip on its fill, not around the lane: there it
             // would hide its buttons' own.
             PadFill(pad: pad)
-                .help(tip(
-                    "\(zone.title): \(Wording.sound(zone.sound)) · \(zone.keys).",
-                    "\(Wording.tap) to pick its sound; \(Wording.doubleTap.lowercased()) to edit it. Drag an end to set its keys, or the middle to move them."
-                ))
+                .help(Wording.Zones.laneTip(zone.title, sound: zone.sound, keys: zone.keys))
             if zone.editing {
                 selected(pad)
             } else {
@@ -290,9 +287,7 @@ struct ZoneLane: View {
                     .buttonStyle(IconButtonStyle(pad: pad, on: editorOpen))
             }
         }
-        .help(editorOpen
-            ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
-            : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))
+        .help(Wording.Zones.editTip(open: editorOpen))
         .accessibilityLabel(Wording.Item.edit)
         .accessibilityAddTraits(editorOpen ? .isSelected : [])
         if soloable {
@@ -305,13 +300,7 @@ struct ZoneLane: View {
 
     /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
     /// Played only from MIDI, the channel that plays it instead.
-    private var keys: String {
-        if zone.midiOnly { return "MIDI only · Channel \(zone.part + 1)" }
-        return switch zone.octave {
-        case 0: zone.keys
-        case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
-        }
-    }
+    private var keys: String { Wording.Zones.keys(zone) }
 
     /// Another part, on one line: its sound and category, and its keys.
     private func line(_ pad: Pad) -> some View {

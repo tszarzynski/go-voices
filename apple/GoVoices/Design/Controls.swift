@@ -63,14 +63,7 @@ struct Knob: View {
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .help(control.tooltip(isSound
-                ? "Drag up or down to set your own, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back."
-                : control.soundValue == nil
-                ? "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back."
-                : "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back; \(Wording.menu) for From Sound."))
+        .help(control.tooltip(Wording.Controls.knobHow(isSound: isSound, fromSound: control.soundValue != nil)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -228,7 +221,7 @@ struct Note: View {
 /// Said beside a preset changed since it was saved.
 struct EditedMark: View {
     var body: some View {
-        Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
+        Text(caps: Wording.Controls.edited).goKeys(.label, color: GoKeys.accent)
     }
 }
 
@@ -262,7 +255,7 @@ struct ChoiceCell: View {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
                 .buttonStyle(PadButtonStyle(on: on, choice: true))
-                .help(control.tooltip("\(Wording.tap) to switch."))
+                .help(control.tooltip(Wording.Controls.switchHow))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             case .curves:
@@ -333,7 +326,7 @@ struct ChoiceCell: View {
             down: next(-1).map { choice in { set(choice.value) } },
             up: next(1).map { choice in { set(choice.value) } }
         )
-        .help(control.tooltip("\(Wording.tap) − or + to step it."))
+        .help(control.tooltip(Wording.Controls.stepHow))
         .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
     }
 }
@@ -511,7 +504,7 @@ extension ControlView {
     func tooltip(_ how: String) -> String {
         let help = Texts.shared.settings[setting] ?? ""
         let what = help.isEmpty ? "\(label)." : "\(label): \(help)"
-        return tip(active ? what : "\(what)\n\nDoes nothing with the settings as they are now.", how)
+        return tip(active ? what : "\(what)\n\n\(Wording.Controls.inactive)", how)
     }
 
     /// How many grid cells it takes: a few short choices side by side (as

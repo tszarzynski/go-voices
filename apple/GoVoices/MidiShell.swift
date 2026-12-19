@@ -249,7 +249,7 @@ final class MidiShell: EffectHandler {
         sources().filter { destination(for: $0) != nil }.map { source in
             MidiDevice(
                 id: String(Self.uniqueId(source)),
-                name: Self.string(source, kMIDIPropertyDisplayName) ?? "MIDI device",
+                name: Self.string(source, kMIDIPropertyDisplayName) ?? Wording.Midi.device,
                 transport: Self.transport(source)
             )
         }
@@ -260,12 +260,12 @@ final class MidiShell: EffectHandler {
             return sink.send(.failed(.notFound))
         }
         guard let destination = destination(for: source) else {
-            return sink.send(.failed(.other("This device can't receive sounds")))
+            return sink.send(.failed(.other(Wording.Midi.cantReceive)))
         }
         let status = MIDIPortConnectSource(input, source, UnsafeMutableRawPointer(bitPattern: Int(uid)))
         midiLog.debug("connect \(id, privacy: .public) status \(status)")
         guard status == noErr else {
-            return sink.send(.failed(.other("Couldn't connect (\(status))")))
+            return sink.send(.failed(.other(Wording.Midi.couldntConnect(status))))
         }
         connections[uid] = sink
         destinations[uid] = destination

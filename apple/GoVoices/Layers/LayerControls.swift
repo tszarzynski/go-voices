@@ -101,19 +101,17 @@ struct StepBars: View {
         .background(GoKeys.inset, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .frame(height: GoKeys.s(110))
         .help(tip(
-            about.isEmpty
-                ? "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth."
-                : "The 16 steps, played at the rate. \(about)",
+            Wording.Layers.stepsTip(about: about),
             hint
         ))
         // For VoiceOver, a step each to swipe up or down.
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Steps")
+        .accessibilityLabel(Wording.Layers.steps)
         .accessibilityChildren {
             HStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.element.setting) { index, step in
                     Rectangle()
-                        .accessibilityLabel("Step \(index + 1)")
+                        .accessibilityLabel(Wording.Layers.step(index))
                         .accessibilityValue(step.text)
                         .accessibilityAdjustableAction { direction in
                             if let value = step.adjusted(direction) { send(step.set(value)) }
@@ -128,7 +126,7 @@ struct StepBars: View {
 /// from the list.
 struct WaveRow: View {
     let wave: WaveView
-    var title = "Waveform"
+    var title = Wording.Layers.waveform
     /// The next wave (true) or the one before.
     var step: (Bool) -> Event = { .stepWave($0) }
     /// Opens the picker.
@@ -160,12 +158,12 @@ struct WaveStepper: View {
             ToggleGroup {
                 Button { step(false) } label: { Image(systemName: Symbol.back) }
                     .buttonStyle(PadButtonStyle(size: .square))
-                    .help(tip("The wave before, in the list.", "\(Wording.tap) to use it."))
-                    .accessibilityLabel("Previous wave")
+                    .help(Wording.Layers.previousWaveTip)
+                    .accessibilityLabel(Wording.Layers.previousWave)
                 Button { step(true) } label: { Image(systemName: Symbol.forward) }
                     .buttonStyle(PadButtonStyle(size: .square))
-                    .help(tip("The next wave, in the list.", "\(Wording.tap) to use it."))
-                    .accessibilityLabel("Next wave")
+                    .help(Wording.Layers.nextWaveTip)
+                    .accessibilityLabel(Wording.Layers.nextWave)
             }
             .fixedSize()
             .inactive(!on)
@@ -175,9 +173,9 @@ struct WaveStepper: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .inactive(!on)
-            Button("Choose…", action: choose)
+            Button(Wording.Layers.choose, action: choose)
                 .buttonStyle(PadButtonStyle())
-                .help(tip("Every wave the keyboard has.", "\(Wording.tap) to search them by name and choose one."))
+                .help(Wording.Layers.chooseTip)
                 .fixedSize()
         }
     }
@@ -255,7 +253,7 @@ struct WavePicker: View {
     var body: some View {
         VStack(spacing: 0) {
             // As the keyboard sheet and the sound list's search field.
-            SheetHeader(title: "Waves") { send(.searchWaves(nil)) }
+            SheetHeader(title: Wording.Layers.waves) { send(.searchWaves(nil)) }
             SearchBox(text: $query, prompt: picker.prompt, focused: $focused) {}
                 .onChange(of: query) { _, query in send(.searchWaves(query)) }
                 .padding([.horizontal, .bottom], GoKeys.page)
@@ -381,14 +379,14 @@ struct LayerRanges: View {
                 Text(caps: "\(pair.layers.map { String($0 + 1) }.joined(separator: " & ")) · \(pair.label)")
                     .goKeys(.label, color: GoKeys.dim)
                 if pair.partlyApart {
-                    Text("Plays as Separate where only one of them sounds")
+                    Text(Wording.Layers.partlyApart)
                         .goKeys(.detail, color: GoKeys.dim)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(caps: first ? "Velocity" : "")
+            Text(caps: first ? Wording.Layers.velocity : "")
                 .goKeys(.label, color: GoKeys.dim)
                 .frame(width: Self.velocityWidth)
         }
@@ -470,7 +468,7 @@ private struct LayerLane: View {
                 send(.toggleLayer(card.layer))
             } label: { Image(systemName: Symbol.power) }
             .buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
-            .help(tip("\(card.label) is off.", Wording.switchOn))
+            .help(Wording.Layers.offTip(card.label))
             Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,15 +476,11 @@ private struct LayerLane: View {
     }
 
     private var keysHelp: String {
-        tip("The keys \(card.label) plays. Shaded keys are outside the part's: no layer sounds there.",
-            "Drag an end, or the middle to move both. \(Wording.doubleTap) to put them back.")
+        Wording.Layers.keysTip(card.label)
     }
 
     private var velocityHelp: String {
-        tip(velocityLayers
-            ? "How hard you play for \(card.label) to sound."
-            : "Velocities count only with Velocity layers On, in Combining below.",
-            "Drag an end, or the middle to move both.")
+        Wording.Layers.velocityTip(card.label, velocityLayers: velocityLayers)
     }
 
     /// Picks this layer, so a drag sets its ranges.
@@ -610,14 +604,14 @@ struct RouteCard: View {
         Card(title: route.title, minHeight: GoKeys.settingsHeight, padded: true) {
             VStack(alignment: .leading, spacing: GoKeys.page) {
                 HStack(spacing: GoKeys.page) {
-                    CellLabel(text: "From")
+                    CellLabel(text: Wording.Layers.from)
                         .frame(width: ModulationCard.labels, alignment: .leading)
                     ChoiceCell(control: route.source, labelled: false) { send(route.source.set($0)) }
                         .frame(maxWidth: GoKeys.s(220))
                     Spacer()
                     Button(Wording.Item.remove, role: .destructive) { send(.removeRoute(route.route)) }
                         .buttonStyle(PadButtonStyle())
-                        .help(tip("Takes this route away: nothing drives it and it moves nothing.", "\(Wording.tap) to remove it."))
+                        .help(Wording.Layers.removeRouteTip)
                 }
                 TargetTable(targets: route.targets, send: send)
                 if !route.note.isEmpty {
@@ -703,14 +697,14 @@ private struct TargetTable: View {
                 }
             }
             GridRow {
-                CellLabel(text: "Target")
+                CellLabel(text: Wording.Layers.target)
                 ForEach(columns) { column in
                     ChoiceCell(control: column.target, labelled: false) { send(column.target.set($0)) }
                         .inactive(!column.target.active)
                 }
             }
             GridRow {
-                CellLabel(text: "Amount")
+                CellLabel(text: Wording.Layers.amount)
                 ForEach(columns) { column in
                     Knob(control: column.amount, labelled: false) { send(column.amount.set($0)) } reset: { send(column.amount.reset) }
                         .inactive(!column.amount.active)
@@ -718,7 +712,7 @@ private struct TargetTable: View {
             }
             ForEach(0..<(columns.first?.layers.count ?? 0), id: \.self) { layer in
                 GridRow {
-                    CellLabel(text: "Layer \(layer + 1)")
+                    CellLabel(text: Wording.Layers.layer(layer))
                     ForEach(columns) { column in
                         // Off, On or Reverse: a choice, not one pad that
                         // steps through them.
@@ -740,7 +734,7 @@ private struct FollowingRow: View {
 
     var body: some View {
         HStack(spacing: GoKeys.page) {
-            CellLabel(text: "Following")
+            CellLabel(text: Wording.Layers.following)
                 .frame(width: ModulationCard.labels, alignment: .leading)
             ForEach(follows, id: \.layer) { follow in
                 pad(follow)
@@ -749,11 +743,9 @@ private struct FollowingRow: View {
     }
 
     private func pad(_ follow: FollowView) -> some View {
-        let name = follow.plays ? follow.wave : "off"
+        let name = follow.plays ? follow.wave : Wording.Layers.notPlaying
         let what = "\(follow.label) (\(follow.wave))"
-        let help = follow.on
-            ? tip("\(what) follows the red pad: pressing it moves this layer.", "\(Wording.tap) so it ignores it.")
-            : tip("\(what) ignores the red pad.", "\(Wording.tap) so it follows it.")
+        let help = Wording.Layers.followTip(what, on: follow.on)
         return Button {
             send(.toggleFollowsModulation(follow.layer))
         } label: {
@@ -766,6 +758,6 @@ private struct FollowingRow: View {
         .inactive(!follow.plays)
         .help(help)
         .accessibilityLabel(follow.label)
-        .accessibilityValue(follow.on ? "Follows the modulation" : "Ignores the modulation")
+        .accessibilityValue(Wording.Layers.follows(follow.on))
     }
 }

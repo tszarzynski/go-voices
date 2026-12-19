@@ -30,6 +30,33 @@ enum Wording {
         static let experimental = "Experimental"
         /// Credits' state, for VoiceOver.
         static func shown(_ shown: Bool) -> String { shown ? "Shown" : "Hidden" }
+        static func version(_ version: String) -> String { "Version \(version)" }
+        /// A version or build the bundle doesn't say.
+        static let unknown = "–"
+        static var guideTip: String { tip("The full guide, with pictures, on the web.", guide) }
+        static let fullAcknowledgements = "Full acknowledgements"
+        static let inTheReadme = "in the README"
+        static let trademarks = "Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland."
+        static func looperTip(_ on: Bool) -> String {
+            tip("\(Window.looper): \(on ? "on" : "off"). Still being tried: it may change, or go.",
+                "\(Wording.tap) to switch it \(on ? "off" : "on").")
+        }
+        static let looperHint: String = {
+            let what = "Records loops of what you play, from the keys or a P-6 on USB."
+            #if os(macOS)
+            return what + " In the Window menu (⇧⌘L)."
+            #else
+            return what
+            #endif
+        }()
+    }
+
+    /// What the Mac's MIDI says of a device, before the core words it.
+    enum Midi {
+        /// A device without a name of its own.
+        static let device = "MIDI device"
+        static let cantReceive = "This device can't receive sounds"
+        static func couldntConnect(_ status: Int32) -> String { "Couldn't connect (\(status))" }
     }
 
     /// The sidebar's headings, over its places.
@@ -232,6 +259,503 @@ enum Wording {
         #else
         "Pair keyboard…"
         #endif
+    }
+
+    /// The View menu's looks and text sizes.
+    enum Appearance {
+        static let red = "Red"
+        static let dark = "Dark"
+        static let compact = "Compact"
+        static let comfortable = "Comfortable"
+    }
+
+    /// A velocity curve's name: 0 Fixed, 1–7 Roland's.
+    static func velocityCurve(_ curve: Int) -> String {
+        switch curve {
+        case 0: "Fixed"
+        case 1: "1  Linear"
+        case 2: "2  Exponential"
+        case 3: "3  Steep exponential"
+        case 4: "4  Logarithmic"
+        case 5: "5  Steep logarithmic"
+        case 6: "6  S-curve"
+        default: "7  Reverse S"
+        }
+    }
+
+    /// Controls' words: knobs, choices, favourites, notices.
+    enum Controls {
+        static let favourite = "Favourite"
+        static let dismiss = "Dismiss"
+        static let clearSearch = "Clear search"
+        /// Beside a preset changed since it was saved.
+        static let edited = "Edited"
+        /// Undo beside a notice.
+        static let undoNoticeHint = "Brings back what was replaced (⌘Z)."
+        /// A favourite star's tooltip.
+        static func favouriteTip(_ on: Bool) -> String {
+            on
+                ? tip("In Favourites.", "\(Wording.tap) to take it out.")
+                : tip("Not in Favourites.", "\(Wording.tap) to keep it there.")
+        }
+        /// A choice's tooltip, without help of its own.
+        static func choiceTip(_ label: String) -> String { tip("\(label).", Wording.choose) }
+        /// A knob's how: left to the sound (`isSound`), with From Sound in its menu, or neither.
+        static func knobHow(isSound: Bool, fromSound: Bool) -> String {
+            let drag = "Drag up or down to \(isSound ? "set your own" : "change it"), with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
+            let back = "\(Wording.doubleTap) to put it back"
+            return drag + back + (!isSound && fromSound ? "; \(Wording.menu) for From Sound." : ".")
+        }
+        static var switchHow: String { "\(Wording.tap) to switch." }
+        static var stepHow: String { "\(Wording.tap) − or + to step it." }
+        /// Said of a control that does nothing as things are.
+        static let inactive = "Does nothing with the settings as they are now."
+        /// The empty list's Connect button.
+        static var connectTip: String {
+            tip("No keyboard is connected.", "\(Wording.tap) to open the keyboards: connect one or pair it.")
+        }
+    }
+
+    /// A part's lane buttons: Mute, MIDI Only, Solo.
+    enum Lane {
+        static func muteTip(_ zone: ZoneView) -> String {
+            zone.muted
+                ? tip("\(Item.mute): on. \(zone.title) is silent, its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1), to hear it again.")
+                : tip("\(Item.mute): silences \(zone.title), its level kept.", "\(Wording.tap), or press ⌥⌘\(zone.part + 1).")
+        }
+
+        static func midiOnlyTip(_ zone: ZoneView) -> String {
+            // Armed or not, a change the keys rule refuses says so, below.
+            let settable = zone.midiOnly || zone.canMidiOnly
+            return zone.armed && settable
+                ? tip("\(Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. Its track is armed in the Looper, so the keys play \(zone.title) for now, and MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when the track's disarmed.")
+                : zone.offTheKeys && settable
+                ? tip("\(Item.midiOnly): \(zone.midiOnly ? "on" : "off"), for after. A track armed in the Looper has the keys, so they don't play \(zone.title) for now; MIDI on channel \(zone.part + 1) still does.", "\(Wording.tap) to change it for when that track's disarmed.")
+                : zone.midiOnly
+                ? tip("\(Item.midiOnly): on. \(zone.title) plays only from MIDI on channel \(zone.part + 1), not the keys.", "\(Wording.tap) to play it from the keys again.")
+                : zone.canMidiOnly
+                    ? tip("\(Item.midiOnly): plays \(zone.title) only from MIDI on channel \(zone.part + 1), from Live, say, while the keys play the other parts.", "\(Wording.tap) to take it off the keys.")
+                    : tip("\(Item.midiOnly): \(zone.title) is the only part the keys play, so it stays on them.", "Put another part on the keys first.")
+        }
+
+        static func soloTip(_ zone: ZoneView) -> String {
+            zone.soloed
+                ? tip("\(Item.solo): on. Only \(zone.title) is heard.", "\(Wording.tap) to hear every part again.")
+                : tip("\(Item.solo): hear \(zone.title) alone.", "\(Wording.tap) to silence every other part; \(Wording.tap.lowercased()) again to hear them.")
+        }
+    }
+
+    /// The Layers tab and editor window: blocks, layers, waves, steps,
+    /// ranges, modulation.
+    enum Layers {
+        static func blockTip(_ name: String, about: String, wholeSound: Bool) -> String {
+            let scope = wholeSound ? "it for the whole sound" : "it on the layer selected, or every one with All"
+            return tip("\(name): \(about).", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(scope).")
+        }
+        static var resetTip: String { tip("Puts every layer back as the sound had it.", Wording.resetThem) }
+        /// An editor window's button: `window`, its name.
+        static func openWindowTip(_ window: some StringProtocol) -> String {
+            tip("\(window): a window to keep open beside this one while you play.", "\(Wording.tap), or press ⌘L, to open it.")
+        }
+        static let steps = "Steps"
+        static func step(_ index: Int) -> String { "Step \(index + 1)" }
+        /// The step graph's what: the step LFO's, or an effect's (`about`).
+        static func stepsTip(about: String) -> String {
+            about.isEmpty
+                ? "The step LFO's 16 steps. An LFO plays them when its wave is Step; how far they move the pitch, filter … is its depth."
+                : "The 16 steps, played at the rate. \(about)"
+        }
+        static let waveform = "Waveform"
+        static let waves = "Waves"
+        static let previousWave = "Previous wave"
+        static let nextWave = "Next wave"
+        static let choose = "Choose…"
+        static var previousWaveTip: String { tip("The wave before, in the list.", "\(Wording.tap) to use it.") }
+        static var nextWaveTip: String { tip("The next wave, in the list.", "\(Wording.tap) to use it.") }
+        static var chooseTip: String {
+            tip("Every wave the keyboard has.", "\(Wording.tap) to search them by name and choose one.")
+        }
+        static let ranges = "Layers' ranges"
+        static let partlyApart = "Plays as Separate where only one of them sounds"
+        static let velocity = "Velocity"
+        static func offTip(_ layer: String) -> String { tip("\(layer) is off.", Wording.switchOn) }
+        static func keysTip(_ layer: String) -> String {
+            tip("The keys \(layer) plays. Shaded keys are outside the part's: no layer sounds there.",
+                "Drag an end, or the middle to move both. \(Wording.doubleTap) to put them back.")
+        }
+        static func velocityTip(_ layer: String, velocityLayers: Bool) -> String {
+            tip(velocityLayers
+                ? "How hard you play for \(layer) to sound."
+                : "Velocities count only with Velocity layers On, in Combining below.",
+                "Drag an end, or the middle to move both.")
+        }
+        static let addRoute = "Add Route"
+        static var addRouteTip: String {
+            tip("Another route of the sound's own: velocity, key position, an LFO, an envelope or a pedal moving what you choose.", "\(Wording.tap) to add one.")
+        }
+        static var removeRouteTip: String {
+            tip("Takes this route away: nothing drives it and it moves nothing.", "\(Wording.tap) to remove it.")
+        }
+        static let from = "From"
+        static let target = "Target"
+        static let amount = "Amount"
+        static func layer(_ index: Int) -> String { "Layer \(index + 1)" }
+        static let following = "Following"
+        /// A layer's wave that doesn't play, on its Following pad.
+        static let notPlaying = "off"
+        static func followTip(_ what: String, on: Bool) -> String {
+            on
+                ? tip("\(what) follows the red pad: pressing it moves this layer.", "\(Wording.tap) so it ignores it.")
+                : tip("\(what) ignores the red pad.", "\(Wording.tap) so it follows it.")
+        }
+        static func follows(_ on: Bool) -> String { on ? "Follows the modulation" : "Ignores the modulation" }
+        static func cardTip(_ layer: String) -> String {
+            tip("\(layer): its own wave, pitch, filter, amp, LFOs and keys.",
+                "\(Wording.tap) to show it below. \(Wording.menuFirst) to copy, paste or reset it.")
+        }
+        static func switchAction(_ on: Bool) -> String { on ? "Switch off" : "Switch on" }
+        static func on(_ layer: String) -> String { "\(layer) on" }
+        static func soloLabel(_ layer: String, soloed: Bool) -> String {
+            soloed ? "Stop playing \(layer) alone" : "Play \(layer) alone"
+        }
+        static func copy(_ what: String) -> String { "Copy \(what)" }
+        static func powerTip(_ layer: String, on: Bool, soloed: Bool) -> String {
+            if soloed && !on { return tip("\(layer) is off, but plays while soloed.", Wording.switchOn) }
+            return on
+                ? tip("\(layer) is on: it sounds.", "\(Wording.tap) to switch it off.")
+                : tip("\(layer) is off: it's silent.", Wording.switchOn)
+        }
+        static func soloTip(_ layer: String, soloed: Bool) -> String {
+            soloed
+                ? tip("\(layer) plays alone.", "\(Wording.tap) to play every layer again.")
+                : tip("Solo: hear \(layer) alone, without changing the sound.", "\(Wording.tap) to play it alone.")
+        }
+        static let all = "All"
+        static let everyLayer = "every layer"
+        static let allLayers = "All layers"
+        static func allTip(_ on: Bool) -> String {
+            tip("Every playing layer at once: a knob moves each by the same amount, a choice sets each alike; a setting that differs says varies.",
+                on ? "\(Wording.tap) a layer to edit it alone." : "\(Wording.tap) to edit them all.")
+        }
+    }
+
+    /// The Drum Kit editor.
+    enum Kit {
+        static func notAKit(_ sound: String?) -> String {
+            "\(Wording.sound(sound)) isn't a drum kit. Pick a kit for this part to edit its drums here."
+        }
+        static let followKeys = "Follow Keys"
+        static func followKeysTip(_ on: Bool) -> String {
+            tip(on ? "Follow Keys: on, a key hit on the keyboard is shown." : "Follow Keys: off, the key shown stays while you play.",
+                on ? "\(Wording.tap) to keep the key shown." : "\(Wording.tap) to show each key you hit.")
+        }
+        /// What Compare plays as it was.
+        static let compared = "the kit"
+        static var resetTip: String { tip("Puts every key back as the kit had it.", Wording.resetThem) }
+        static func reset(_ key: String) -> String { "Reset \(key)" }
+        static var copyTip: String {
+            tip("Copies this key whole: its waves, envelopes, filter and name.", "\(Wording.tap) to copy it, then paste it on another key, in this kit or another.")
+        }
+        static func paste(_ copied: String) -> String { copied.isEmpty ? Item.paste : "\(Item.paste) \(copied)" }
+        static func paste(_ copied: String, on key: String) -> String {
+            copied.isEmpty ? Item.paste : "\(Item.paste) \(copied) on \(key)"
+        }
+        static func pasteTip(_ copied: String) -> String {
+            tip(copied.isEmpty ? "Copy a key first." : "Makes this key \(copied), as copied. Reset puts it back.", "\(Wording.tap) to paste it here.")
+        }
+        static var resetKeyTip: String { tip("Puts this key back as the kit had it.", "\(Wording.tap) to reset it.") }
+        /// A card's or key's title, marked while changed.
+        static func edited(_ title: String, _ edited: Bool, spaced: Bool = true) -> String {
+            edited ? (spaced ? "\(title) · edited" : "\(title)·") : title
+        }
+        static let reading = "Reading the rest of the kit…"
+        static func keySummary(_ key: String, drum: String?, choke: UInt8) -> String {
+            guard let drum else { return "\(key): no drum." }
+            return "\(key): \(drum)." + (choke > 0 ? " Choke group \(choke)." : "")
+        }
+        static func keyTip(_ summary: String) -> String {
+            tip(summary, "\(Wording.tap) to show it, or hit it on the keyboard. \(Wording.menuFirst) to copy, paste or reset it.")
+        }
+    }
+
+    /// The GO:KEYS and the P-6, by name.
+    static let goKeys = "GO:KEYS"
+    static let p6 = "P-6"
+
+    /// The Looper's window.
+    enum Looper {
+        static let keepsAwake = "The Looper's clock is running."
+        static let renameClip = "Rename Clip"
+        static let renameClipMessage = "Shown in its slot. Empty for none."
+        static let renameScene = "Rename Scene"
+        static let renameSceneMessage = "Empty for its number."
+        static func scene(_ index: Int) -> String { "Scene \(index + 1)" }
+        static let granular = "Granular"
+        static let click = "Click"
+        static let launch = "Launch"
+        static let scenes = "Scenes"
+        static let stopClips = "Stop Clips"
+        static let noPart = "No part"
+        static let source = "Source"
+        static let length = "Length"
+        static let anyLength = "Any length"
+        static let anyLengthItem = "Any Length (Press Record to End)"
+        static let halfBar = "½ bar"
+        static let quantise = "Quantise"
+        static let undoQuantise = "Undo Quantise"
+        static let double = "Double"
+        static let recordAgain = "Record Again"
+        static func state(playing: Bool) -> String { playing ? "Playing" : "Stopped" }
+        /// Play's name: what it does.
+        static func play(_ playing: Bool) -> String { playing ? "Stop" : "Play" }
+        static func keysSource(_ part: UInt8) -> String { "\(goKeys), part \(number(Int(part)))" }
+        /// A track's source and length: "From P-6 · Any length".
+        static func settings(fromKeys: Bool, length: UInt8) -> String {
+            "From \(fromKeys ? goKeys : p6) · \(length == 0 ? anyLength : "\(length)-bar loops")"
+        }
+
+        static func granularTip(_ on: Bool, connected: Bool) -> String {
+            tip(on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
+                connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Arming a track for the P-6 switches it off." : "Connect the P-6 first.")
+        }
+        static func playTip(_ on: Bool) -> String {
+            tip(on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo. A P-6 connected leads instead.",
+                "\(Wording.tap), or press Space, to \(on ? "stop" : "start").")
+        }
+        static var tempoTip: String {
+            tip("Tempo: the keyboard's, as in Devices, for the loops and its effects.", "\(Wording.tap) − or + for a beat a minute slower or faster.")
+        }
+        static func clickTip(_ on: Bool) -> String {
+            tip(on ? "Click: on. Each beat ticks on the Mac while the loops play, louder on a bar's first." : "Click: off. A tick on the Mac each beat, to play in time with.",
+                "\(Wording.tap) to switch it \(on ? "off" : "on").")
+        }
+        static var launchTip: String {
+            tip("When clips and scenes start: the next half bar, bar or two bars.", "\(Wording.tap) ½, 1 or 2.")
+        }
+        static func sceneTip(_ index: Int, title: String) -> String {
+            tip("Scene \(index + 1)\(title.isEmpty ? "" : ", \(title)"): its clip on every track.",
+                "\(Wording.tap), or press \(index + 1), to play them; tracks with none stop, unless all its clips are fills (play once and go back), which play over the rest. \(Wording.menuFirst) to rename it.")
+        }
+        static var stopClipsTip: String {
+            tip("Stops every track.", "\(Wording.tap), or press ⇧S, to stop them at the next bar.")
+        }
+        static func trackTip(_ part: UInt8, armed: Bool, selected: Bool) -> String {
+            tip("Part \(number(Int(part)))'s track" + (armed ? ": armed." : "."),
+                (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
+                    + " \(Wording.menuFirst) for its source and length.")
+        }
+        static func recordTip(recording: Bool, cursor: Bool) -> String {
+            if recording {
+                return tip("Record: recording, or waiting for the next bar.", cursor
+                    ? "\(Wording.tap), or press R, to end it at the next bar line and play it; pressed within a beat after one, it ends at that one. Before it starts, this cancels it."
+                    : "\(Wording.tap), or press R, to end it at the next bar line and play it; before it starts, to cancel it.")
+            }
+            return cursor
+                ? tip("Record: records into the slot under the cursor (the lighter one) from the next bar, over its clip if it has one, for its Length, or with Any length until you press Record again (up to 8 bars).",
+                      "\(Wording.tap), or press R. ← → move the cursor.")
+                : tip("Record: records into this part's first empty slot from the next bar, for its Length, or with Any length until you press Record again (up to 8 bars).",
+                      "\(Wording.tap), or press R. \(Wording.menuFirst) the part for its source and length.")
+        }
+        static func armTip(armed: Bool, fromKeys: Bool) -> String {
+            let does = fromKeys
+                ? "\(Wording.tapping) an empty slot records its part on the GO:KEYS"
+                : "the P-6 plays it live, and \(Wording.tapping) an empty slot records it"
+            return armed
+                ? tip("Arm: armed, so \(does).", "\(Wording.tap), or press A, to disarm it.")
+                : tip("Arm: \(does). Arming it disarms the other parts with the same source.",
+                      "\(Wording.tap), or press A. ⌘-\(Wording.tap.lowercased()), or ⇧A, to arm it as well as the others.")
+        }
+        static var captureTip: String {
+            tip("Capture MIDI: makes a clip of what you just played, without pressing Record. It runs from the bar line your phrase began on (after a bar or more of silence) to the nearest bar line, up to 8 bars, goes in the slot under the cursor (or the first empty one) and plays straight away, in time.",
+                "\(Wording.tap), or press C, just after the phrase.")
+        }
+        static var stopTip: String {
+            tip("Stop: stops this part's clip at the next launch point; a recording ends at the next bar line and is kept.", "\(Wording.tap), or press S.")
+        }
+        static func muteTip(_ muted: Bool) -> String {
+            muted
+                ? tip("Mute: muted. Its clips keep running in time, unheard.", "\(Wording.tap), or press M, to hear it again.")
+                : tip("Mute: silences this part's clips; they keep running in time.", "\(Wording.tap), or press M.")
+        }
+        static func overdubTip(_ overdubbing: Bool) -> String {
+            overdubbing
+                ? tip("Overdub: on. What you play is added to the playing clip, pass after pass.", "\(Wording.tap), or press O, to stop overdubbing.")
+                : tip("Overdub: adds what you play on top of the playing clip, pass after pass; its length stays.", "\(Wording.tap), or press O. Only while a clip plays.")
+        }
+        /// A slot's tooltip: its clip, on a part armed or not, a P-6's clip
+        /// ready for it to start.
+        static func slotTip(_ clip: ClipView, armed: Bool, ready: Bool) -> String {
+            switch clip.state {
+            case .empty where armed: tip("An empty slot, on an armed part.", "\(Wording.tap) to record here from the next bar.")
+            case .empty: tip("An empty slot: its part isn't armed.", "\(Wording.tap) to stop the part, at the next bar; arm it to record here.")
+            case .stopped where clip.stops: tip("A \(clip.bars)-bar ending: it plays once, then its part stops.", "\(Wording.tap) to play it from the next bar; \(Wording.menu) to make it go back to what played instead.")
+            case .stopped where clip.once: tip("A \(clip.bars)-bar one-shot: it plays once, then its part goes back to what it played.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it loop.")
+            case .stopped: tip((clip.name.isEmpty ? "" : "\(clip.name): ") + "a \(clip.bars)-bar loop.", "\(Wording.tap) to play it from the next bar. Press F, or \(Wording.menu), to make it play once; \(Wording.menu) to double or delete it.")
+            case .queued: tip("Plays from the next launch point, as its line fills.", "\(Wording.menuFirst) to delete it.")
+            case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "\(Wording.tap) to cancel.")
+            case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "\(Wording.tap), or press R, to end it at the next bar line and play it; S to end it and stop.")
+            case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
+            case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
+            case .playing where clip.stops: tip("Playing once, then its part stops.", "\(Wording.menuFirst) to make it go back to what played instead.")
+            case .playing where clip.once: tip("Playing once, then its part goes back to what it played.", "Press F, or \(Wording.menu), to keep it looping.")
+            case .playing: tip("Playing \(clip.bars) bars.", "Press O, or \(Wording.menu), to overdub; D, or \(Wording.menu), to double it; \(Wording.menu) to record again or delete it.")
+            case .ending: tip("Stops at the next bar.", "\(Wording.tap) to keep it playing.")
+            }
+        }
+    }
+
+    /// The Effects window.
+    enum Effects {
+        static let resetEffects = "Reset Effects"
+        static func resetEffectsTip(_ edited: Bool) -> String {
+            tip(edited
+                ? "Effect 1, 2 and 3, the chorus, the reverb and Split or Chain back as the keyboard has them."
+                : "Nothing changed: the effects are as the keyboard has them.",
+                "Each part's effect and sends stay: Reset Part puts those back. \(Wording.menuFirst) an effect to reset it alone.")
+        }
+        static let split = "Effect 1 and 2 side by side, each for the parts set to it; then Effect 3, on every part."
+        static let chain = "Effect 1, then 2, then 3: a part joins at the effect it's set to and goes on through the rest."
+        static let dry = "Dry"
+        static let dryHelp = "The sound as it comes out of the effects, without the chorus or reverb."
+        static let noEffect = "No effect"
+        static let noEffectHelp = "Parts set to no effect go straight to Effect 3."
+        static let effect = "Effect"
+        static let out = "Out"
+        static func partTip(_ title: String, sound: String?, sends: String) -> String {
+            tip("\(title): \(Wording.sound(sound)), \(sends).",
+                "\(Wording.tap) to set its effect and sends below; \(Wording.menu) to pick its effect.")
+        }
+        /// A part's block, for VoiceOver.
+        static func partValue(sound: String?, sends: String, edited: Bool) -> String {
+            "\(Wording.sound(sound)), \(sends)\(edited ? ", \(changed.lowercased())" : "")"
+        }
+        static func blockTip(_ name: String, summary: String, copyable: Bool) -> String {
+            tip("\(name): \(summary).",
+                "\(Wording.tap) to show its settings below; \(Wording.menu) to reset\(copyable ? " or copy" : "") it.")
+        }
+        static func reset(_ effect: String) -> String { "Reset \(effect)" }
+        static func resetTip(_ effect: String, type: String, resettable: Bool) -> String {
+            resettable
+                ? tip("\(effect)'s settings, controls and sends back to \(type)'s own. Its type stays.", Wording.resetThem)
+                : tip("\(effect)'s settings are \(type)'s own.", "Change one to reset it later. Reset Effects, at the top, puts the types back too.")
+        }
+    }
+
+    /// Presets: the arrangement's header, the naming and unsaved questions.
+    enum Presets {
+        static var effectsTip: String {
+            tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them.")
+        }
+        static let revertToSaved = "Revert to Saved"
+        static let notSaved = "Not saved"
+        static var presetTip: String {
+            tip("The preset playing.", "\(Wording.tap) to start a new one, save it as a new one, or rename it.")
+        }
+        static func presetLabel(_ name: String?) -> String { "Preset: \(name ?? notSaved.lowercased())" }
+        static func updateTip(_ name: String) -> String {
+            tip("\(name) is changed.", "\(Wording.tap), or press ⌘S, to update it with what's playing.")
+        }
+        static func updates(_ name: String) -> String { "Updates \(name)" }
+        static let saveAsNew = "Save as New Preset"
+        static let dontSave = "Don't Save"
+        static let unsavedMessage = "Your changes will be lost if you don't save them."
+        /// The unsaved question: to the preset loaded, or a setup never saved.
+        static func unsavedTitle(_ loaded: String?) -> String {
+            loaded.map { "Save changes to “\($0)”?" } ?? "Save this setup as a preset?"
+        }
+        static let rename = "Rename"
+        static let name = "Name"
+        static let renamePreset = "Rename Preset"
+        static let updateWithWhatsPlaying = "Update with What's Playing"
+        static let newWithThisSound = "New with This Sound"
+    }
+
+    /// The Edit panel: tabs, changes, Compare.
+    enum Editor {
+        static var tabHow: String { "\(Wording.tap) to show it." }
+        static func open(_ window: String) -> String { "Open \(window)" }
+        static let nothingChanged = "Nothing changed from the sound."
+        static let part = "Part"
+        static func changeTip(_ label: String, text: String) -> String {
+            tip("\(label): \(text).", "\(Wording.tap) to put it back.")
+        }
+        static func reset(_ label: String) -> String { "Reset \(label)" }
+        static let compare = "Compare"
+        /// What Compare plays as it was, by default.
+        static let compared = "the sound"
+        static func compareTip(_ what: String) -> String {
+            tip("Compare: hear \(what) as it was made.", "Hold to hear it without your changes; let go to hear them again.")
+        }
+    }
+
+    /// The sidebar.
+    enum Places {
+        static let places = "Places"
+        static func disclosure(_ place: String, open: Bool) -> String { open ? "Close \(place)" : "Open \(place)" }
+    }
+
+    /// The Devices button's tooltip.
+    static func devicesTip(_ connection: String, looper: Bool) -> String {
+        tip("\(keyboard): \(connection). The GO:KEYS' connection, channel, tempo and keys"
+                + (looper ? "; the P-6's connection and timing." : "."),
+            "\(Wording.tap) to open them.")
+    }
+
+    /// The Devices sheet.
+    enum DevicesSheet {
+        static let howItWorks = "How it works"
+        static let help = "Help"
+        static let versionAndCredits = "Version and credits"
+        static let about = "About"
+        static let bluetooth = "Bluetooth"
+        static let midiChannel = "MIDI channel"
+        static let stopSound = "Stop sound"
+        static let stop = "Stop"
+        static var stopTip: String {
+            tip("\(Item.stopSound): every note on every part stops now, held or not.", "\(Wording.tap) when notes hang.")
+        }
+        static let p6 = "Roland P-6"
+        static func p6State(connected: Bool) -> String {
+            connected ? "Connected · its clock leads the Looper" : "Connect it with a USB cable for the Looper."
+        }
+        static let loopsEarly = "Loops play early"
+        static let loopsEarlyHint = "Raise it if loops lag the P-6, lower it if they rush."
+        static let keysEarlier = "Keys record earlier"
+        static let keysEarlierHint = "Raise it if what you record from the keys plays back late, lower it if early."
+        static func ms(_ ms: some BinaryInteger) -> String { "\(ms) ms" }
+    }
+
+    /// The zone map's lanes.
+    enum Zones {
+        static var addTip: String { tip("A new part, on every key, over the others.", "\(Wording.tap) to add it.") }
+        static let addHint = "Adds a part on every key, over the others"
+        static func label(_ title: String, sound: String?) -> String { "\(title), \(Wording.sound(sound))" }
+        static func muteAction(_ muted: Bool) -> String { muted ? "Unmute" : "Mute" }
+        static func soloAction(_ soloed: Bool) -> String { soloed ? "Unsolo" : "Solo" }
+        static func midiOnlyAction(_ midiOnly: Bool) -> String { midiOnly ? "Play from the keys" : "Play from MIDI only" }
+        static func duplicate(_ part: String) -> String { "Duplicate \(part)" }
+        static let copySettingsTo = "Copy Settings to"
+        static func copySettings(to part: String) -> String { "\(copySettingsTo) \(part)" }
+        /// Another part, in a menu: `[2] JUNO Piano 1`.
+        static func other(_ part: UInt8, sound: String?) -> String { "\(number(Int(part))) \(Wording.sound(sound))" }
+        static func laneTip(_ title: String, sound: String?, keys: String) -> String {
+            tip("\(title): \(Wording.sound(sound)) · \(keys).",
+                "\(Wording.tap) to pick its sound; \(Wording.doubleTap.lowercased()) to edit it. Drag an end to set its keys, or the middle to move them.")
+        }
+        static func editTip(open: Bool) -> String {
+            open
+                ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
+                : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them.")
+        }
+        /// Its keys, or its channel while it plays from MIDI only, and its
+        /// octave shift: `From C4 · Oct +1`.
+        static func keys(_ zone: ZoneView) -> String {
+            if zone.midiOnly { return "MIDI only · \(channel(zone.part + 1))" }
+            return switch zone.octave {
+            case 0: zone.keys
+            case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
+            }
+        }
     }
 }
 

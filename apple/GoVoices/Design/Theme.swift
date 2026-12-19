@@ -231,8 +231,8 @@ enum Look: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .red: "Red"
-        case .dark: "Dark"
+        case .red: Wording.Appearance.red
+        case .dark: Wording.Appearance.dark
         }
     }
 
@@ -268,8 +268,8 @@ enum TextSize: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .compact: "Compact"
-        case .comfortable: "Comfortable"
+        case .compact: Wording.Appearance.compact
+        case .comfortable: Wording.Appearance.comfortable
         }
     }
 

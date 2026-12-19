@@ -126,9 +126,9 @@ struct PresetList: View {
                 renaming = preset.id
             }
             Divider()
-            Button("Update with What's Playing") { send(.updatePreset(preset.id)) }
+            Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(preset.id)) }
             if preset.current && preset.edited {
-                Button("Revert to Saved") { send(.revert) }
+                Button(Wording.Presets.revertToSaved) { send(.revert) }
             }
             Divider()
             Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(preset.id)) }
@@ -259,7 +259,7 @@ struct PatchRow: View {
         // Right-click, or long-press: a clean slate with this sound.
         .contextMenu {
             Button(Wording.Item.moreLikeThis) { send(.open(.like(row.id))) }
-            Button("New with This Sound") { send(.newPreset(row.id)) }
+            Button(Wording.Presets.newWithThisSound) { send(.newPreset(row.id)) }
         }
     }
 
