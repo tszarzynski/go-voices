@@ -17,6 +17,10 @@ described in `docs/releases/`.
 - **Presets in groups:** the sidebar's Presets section has All Presets,
   then Yours, the presets you've saved, and Sound Presets, the ones that
   come with the app. All Presets lists them group by group.
+- **Eight grooves** come with the app, in Sound Presets: Dub Techno,
+  Funk, House, Synthwave Arp, Drum & Bass, Trip-Hop, Phaser Chop and Hide.
+  Hold one key and each plays a whole groove (drums, bass and more) at its
+  own tempo, which the app sets on the keyboard.
 - **How the sound is made,** a docs page that follows a note from the key
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.

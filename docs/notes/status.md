@@ -33,6 +33,9 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Before 1.3.0: House Groove recalled once (the 16 Dec hang); Dub
+      Techno against House Groove, and Femme MS-20 Lead against Growl
+      Lead, heard side by side (alike on paper, 19 Dec).
 - [ ] A preset at 120 with a synced LFO recalled, the keyboard's tempo
       turned to 90 by hand, the GO:KEYS switched off and on: on reconnect
       it's back at 120 (fixed 19 Dec, D-71).
@@ -117,8 +120,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   with its tempo). To work on: Rip Groove C. Never heard: the released
   genre sounds (House Organ Bass to Warbly Tape Pad, ~25), All I Need's
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
-  (D-67): only marked published, at the user's word, does it ship. Kept
-  off releases until the user says. The review of 16 Dec answered:
+  (D-67): only marked published, at the user's word, does it ship. For
+  1.3.0 the eight one-key grooves only (19 Dec, "publish the grooves for
+  1.3.0"); the backing tracks wait for the Looper, the rest to be heard. The review of 16 Dec answered:
   each finding fixed, but the 1.2.0 upgrade by name alone (D-69). Then
   the renames (parked), each preset's source kept in a note, and a docs
   tutorial.

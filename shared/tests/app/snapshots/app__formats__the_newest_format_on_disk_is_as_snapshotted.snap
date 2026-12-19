@@ -32897,7 +32897,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "dub-techno-groove",
         "kind": "sound"
       },
@@ -34556,7 +34555,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "funk-groove",
         "kind": "sound"
       },
@@ -36299,7 +36297,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "house-groove",
         "kind": "sound"
       },
@@ -38180,7 +38177,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "synthwave-arp",
         "kind": "sound"
       },
@@ -39875,7 +39871,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "drum-and-bass-groove",
         "kind": "sound"
       },
@@ -41026,7 +41021,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "trip-hop-groove",
         "kind": "sound"
       },
@@ -43180,7 +43174,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "phaser-chop-groove",
         "kind": "sound"
       },
@@ -44906,7 +44899,6 @@ expression: pretty
     },
     {
       "factory": {
-        "draft": true,
         "id": "hide-groove",
         "kind": "sound"
       },
