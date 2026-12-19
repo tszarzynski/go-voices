@@ -621,4 +621,15 @@ mod tests {
         }
         assert!(listed[0].group.is_empty(), "the sound's own first");
     }
+
+    #[test]
+    fn only_a_switch_is_a_toggle_two_other_choices_are_both_shown() {
+        let off_on = Choices::Switch(&["Off", "On"]);
+        assert_eq!(
+            kind(off_on, 1, false),
+            ControlKind::Toggle { on: true, next: 0 }
+        );
+        let noise = Choices::Named(&["White", "Pink"]);
+        assert_eq!(kind(noise, 1, false), ControlKind::Choices);
+    }
 }

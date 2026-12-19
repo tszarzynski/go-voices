@@ -488,12 +488,6 @@ fn effect_setting_view(
         Scale::Switch => Choices::Switch(&[words::OFF, words::ON]),
         _ => Choices::Named(param.names()),
     };
-    // Two choices that aren't a switch (White, Pink): both shown, as one
-    // pad naming only the value picked doesn't say what else there is.
-    let kind = match param.scale {
-        Scale::Named([_, _]) => ControlKind::Choices,
-        _ => kind(named, value, false),
-    };
     ControlView {
         setting: Setting::Part(control),
         label: short_label(section, param.label),
@@ -505,7 +499,7 @@ fn effect_setting_view(
         active,
         sound_value: None,
         choices: choices(named),
-        kind,
+        kind: kind(named, value, false),
     }
 }
 
