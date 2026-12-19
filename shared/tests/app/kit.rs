@@ -457,7 +457,7 @@ fn the_editor_window_reads_and_shows_the_part_s_kit() {
     assert_eq!(
         (
             window.name.part,
-            window.name.sound.as_str(),
+            window.name.sound.as_deref().unwrap_or_default(),
             window.name.category.as_str()
         ),
         (0, "Pop Kit 1", "Drum kits")
@@ -490,7 +490,10 @@ fn the_editor_window_on_a_sound_shows_its_layers_alone() {
         panic!("not layers");
     };
     assert_eq!(
-        (window.name.part, window.name.sound.as_str()),
+        (
+            window.name.part,
+            window.name.sound.as_deref().unwrap_or_default()
+        ),
         (0, "JUNO Piano 1")
     );
     assert_eq!(window.layers.status, Some(LayersStatus::Reading));

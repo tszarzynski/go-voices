@@ -92,7 +92,7 @@ struct EditorWindowHeader<Buttons: View>: View {
 
     var body: some View {
         WindowHeader {
-            PartHeading(part: name.part, sound: name.sound, category: name.category, large: true)
+            PartHeading(part: name.part, sound: Wording.sound(name.sound), category: name.category, large: true)
         } trailing: {
             buttons
         }

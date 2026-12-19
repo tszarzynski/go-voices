@@ -759,7 +759,7 @@ private struct PartBlock: View {
     var body: some View {
         Button { send(.showEffectBlock(.part(part.part))) } label: {
             BlockFace(
-                symbol: Symbol.keyboard, name: part.title, summary: part.sound, detail: part.sends,
+                symbol: Symbol.keyboard, name: part.title, summary: Wording.sound(part.sound), detail: part.sends,
                 selected: part.selected, edited: part.edited
             )
         }
@@ -779,11 +779,11 @@ private struct PartBlock: View {
             }
         }
         .help(tip(
-            "\(part.title): \(part.sound), \(part.sends).",
+            "\(part.title): \(Wording.sound(part.sound)), \(part.sends).",
             "\(Wording.tap) to set its effect and sends below; \(Wording.menu) to pick its effect."
         ))
         .accessibilityLabel(part.title)
-        .accessibilityValue("\(part.sound), \(part.sends)\(part.edited ? ", changed" : "")")
+        .accessibilityValue("\(Wording.sound(part.sound)), \(part.sends)\(part.edited ? ", changed" : "")")
         .accessibilityAddTraits(part.selected ? .isSelected : [])
     }
 }

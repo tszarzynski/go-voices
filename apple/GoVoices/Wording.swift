@@ -55,9 +55,9 @@ enum Wording {
         static let editPart = "Edit Part"
 
         /// A part, with what it plays: "Part 1 — Grand Piano"; the title
-        /// alone while it plays nothing (the core's `—`).
-        static func part(_ title: String, sound: String) -> String {
-            sound == "—" ? title : "\(title) — \(sound)"
+        /// alone while it plays nothing.
+        static func part(_ title: String, sound: String?) -> String {
+            sound.map { "\(title) — \($0)" } ?? title
         }
     }
 
@@ -137,6 +137,10 @@ enum Wording {
         ""
         #endif
     }
+
+    /// A part's sound by name, or a dash while it plays nothing (the core
+    /// sends none).
+    static func sound(_ name: String?) -> String { name ?? "—" }
 
     /// `Channel 4`.
     static func channel(_ channel: UInt8) -> String { "Channel \(channel)" }

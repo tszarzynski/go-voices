@@ -167,7 +167,7 @@ struct ZoneLane: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(zone.title), \(zone.sound)")
+        .accessibilityLabel("\(zone.title), \(Wording.sound(zone.sound))")
         .accessibilityValue(zone.keys)
         .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.editPart(zone.part)) }
@@ -206,7 +206,7 @@ struct ZoneLane: View {
 
     /// Another part by its number, as on its lane, and its sound's name.
     private func name(_ other: ZoneView) -> String {
-        "\(Wording.number(Int(other.part))) \(other.sound)"
+        "\(Wording.number(Int(other.part))) \(Wording.sound(other.sound))"
     }
 
     private func band(in size: CGSize) -> some View {
@@ -220,7 +220,7 @@ struct ZoneLane: View {
             // would hide its buttons' own.
             PadFill(pad: pad)
                 .help(tip(
-                    "\(zone.title): \(zone.sound) · \(zone.keys).",
+                    "\(zone.title): \(Wording.sound(zone.sound)) · \(zone.keys).",
                     "\(Wording.tap) to pick its sound; \(Wording.doubleTap.lowercased()) to edit it. Drag an end to set its keys, or the middle to move them."
                 ))
             if zone.editing {
@@ -271,7 +271,7 @@ struct ZoneLane: View {
     /// The selected part's sound, large. Its star is the sound list's
     /// alone.
     private func heading(_ pad: Pad, category: String) -> some View {
-        PartHeading(part: zone.part, sound: zone.sound, category: category, large: true, pad: pad)
+        PartHeading(part: zone.part, sound: Wording.sound(zone.sound), category: category, large: true, pad: pad)
     }
 
     /// The selected part's keys, lit while they're dragged.
@@ -320,7 +320,7 @@ struct ZoneLane: View {
     /// Another part, on one line: its sound and category, and its keys.
     private func line(_ pad: Pad) -> some View {
         HStack(spacing: GoKeys.gap) {
-            PartHeading(part: zone.part, sound: zone.sound, category: zone.category, pad: pad)
+            PartHeading(part: zone.part, sound: Wording.sound(zone.sound), category: zone.category, pad: pad)
             Spacer(minLength: 0)
             // The core's words for its keys, updated as it moves.
             Text(keys)

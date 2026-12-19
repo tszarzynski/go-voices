@@ -38,7 +38,10 @@ fn a_split_picks_for_the_lower_part_then_the_upper_one() {
     let view = shell.view();
     let lower = editing(&view);
     assert_eq!(
-        (lower.sound.as_str(), lower.keys.as_str()),
+        (
+            lower.sound.as_deref().unwrap_or_default(),
+            lower.keys.as_str()
+        ),
         ("88StageGrand", "Up to B3")
     );
     let upper = zone_for(&mut shell, "JUNO Piano 1");
@@ -469,7 +472,7 @@ fn removing_an_earlier_part_keeps_editing_the_same_one() {
     shell.send(Event::RemovePart(0));
     let zones = shell.view().layout.zones;
     let editing = zones.iter().find(|z| z.editing).unwrap();
-    assert_eq!(editing.sound, "88StageGrand");
+    assert_eq!(editing.sound.as_deref(), Some("88StageGrand"));
     assert_eq!(editing.part, 0, "now part 1");
 }
 
@@ -1030,4 +1033,27 @@ fn a_part_removed_gives_its_keys_to_the_part_below_else_above() {
     // The lowest: none below, so the part above does.
     shell.send(Event::RemovePart(1));
     assert_eq!(ranges(&shell), [(0, 127)]);
+}
+
+#[test]
+fn a_part_playing_nothing_has_no_sound_for_the_shell_to_word() {
+    // Before the settings load, no sound is picked: the lane and the
+    // effects' block send none, never a placeholder the shell must know.
+    let mut shell = Shell::start();
+    assert_eq!(editing(&shell.view()).sound, None);
+    shell.send(Event::ShowEffects(true));
+    let effects = shell.view().effects_sheet.unwrap();
+    assert_eq!(effects.parts[0].sound, None);
+
+    // Once one is picked, its name.
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
+    shell.send(Event::ShowEffects(true));
+    let effects = shell.view().effects_sheet.unwrap();
+    assert_eq!(effects.parts[0].sound.as_deref(), Some("JUNO Piano 1"));
 }

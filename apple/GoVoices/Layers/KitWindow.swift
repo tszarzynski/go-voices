@@ -33,7 +33,7 @@ struct KitWindowContent: View {
     }
 
     private var notAKit: String {
-        "\(window.name.sound) isn't a drum kit. Pick a kit for this part to edit its drums here."
+        "\(Wording.sound(window.name.sound)) isn't a drum kit. Pick a kit for this part to edit its drums here."
     }
 
     /// The part and kit, then Compare and Reset Drum Kit, as the Edit panel's.

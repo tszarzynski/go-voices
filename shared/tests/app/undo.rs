@@ -189,7 +189,10 @@ fn a_sound_picked_over_layer_changes_comes_back_with_them() {
         contains(&bytes, &go_keys::sound_bytes(1, &level)),
         "the layer change written after it"
     );
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
 }
 
 #[test]
@@ -200,7 +203,10 @@ fn sounds_picked_one_after_another_are_one_step() {
     shell.send(Event::Next);
     shell.send(Event::Next);
     shell.send(Event::Undo);
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
     assert_eq!(names(&shell).0, Some("Mute Part".into()));
 }
 
@@ -322,7 +328,10 @@ fn a_sound_picked_over_layer_changes_says_so_and_undo_brings_them_back() {
     assert!(shell.view().notice.is_some());
     shell.send(Event::Undo);
     assert_eq!(shell.view().notice, None);
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
 
     // Read again, as any sound picked: each read answered in turn, its
     // edit on top.
@@ -435,7 +444,10 @@ fn a_layer_solo_ends_when_undo_changes_its_part_s_sound() {
     shell.send(Event::SoloLayer(Some(1)));
     assert!(layers(&shell).cards[1].soloed);
     shell.send(Event::Undo);
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
     assert!(layers(&shell).cards.iter().all(|card| !card.soloed));
 }
 

@@ -485,7 +485,7 @@ private struct TrackLane: View, Equatable {
     private var name: some View {
         VStack(alignment: .leading, spacing: 0) {
             PartHeading(
-                part: part, sound: zone?.sound ?? "No part", category: zone?.category ?? "",
+                part: part, sound: zone.map { Wording.sound($0.sound) } ?? "No part", category: zone?.category ?? "",
                 faded: zone == nil, pad: selected ? pad : nil
             )
             Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)

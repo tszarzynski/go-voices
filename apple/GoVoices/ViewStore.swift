@@ -219,7 +219,7 @@ final class ViewStore {
 struct PartItem: Equatable, Identifiable {
     let part: UInt8
     let title: String
-    let sound: String
+    let sound: String?
     let editing: Bool
     let muted: Bool
 

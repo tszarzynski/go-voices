@@ -15,7 +15,10 @@ fn selecting_sends_bank_select_and_program_change() {
     assert_eq!(view.current.as_ref().unwrap().id, piano);
     let zone = editing(&view);
     assert_eq!(
-        (zone.sound.as_str(), zone.category.as_str()),
+        (
+            zone.sound.as_deref().unwrap_or_default(),
+            zone.category.as_str()
+        ),
         ("JUNO Piano 1", "Acoustic piano")
     );
 }
