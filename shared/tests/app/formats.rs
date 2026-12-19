@@ -365,3 +365,47 @@ fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
         "one of the app's at most once: a second by its name the person's"
     );
 }
+
+#[test]
+fn a_launch_that_converts_adds_and_keeps_presets_saved_meanwhile_saves_once() {
+    // An older format under the newest's key, one of the app's presets not
+    // yet added, and a preset saved while they load: three reasons to save.
+    let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
+    older["added"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|name| name != "Hide Lead");
+    let older = older.to_string();
+    let mut shell = Shell::start();
+    shell.send(Event::SavePreset {
+        name: "Early".into(),
+    });
+    let mut load = shell.load.take().unwrap();
+    let effects = shell
+        .core
+        .resolve(&mut load, StoredSettings(Some(older.clone())))
+        .unwrap();
+    let saves: Vec<String> = effects
+        .iter()
+        .filter_map(|effect| {
+            let Effect::SaveSettings(request) = effect else {
+                return None;
+            };
+            Some(request.operation.key.clone())
+        })
+        .collect();
+    assert_eq!(saves, ["go-voices.settings.format-1", schema::KEY]);
+    shell.handle(effects);
+    // The backup is the text read, as it was.
+    assert_eq!(shell.kept["go-voices.settings.format-1"], older);
+    let now = kept(&shell, schema::KEY);
+    assert_eq!(now["format"], "2");
+    let names: Vec<&str> = now["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|preset| preset["name"].as_str())
+        .collect();
+    assert!(names.contains(&"Early"), "{names:?}");
+    assert!(names.contains(&"Hide Lead"), "{names:?}");
+}

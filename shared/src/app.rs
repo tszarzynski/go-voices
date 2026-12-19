@@ -1222,8 +1222,10 @@ impl GoVoices {
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform } => start(model, platform),
-            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), false),
-            Event::LoadedLegacy(StoredSettings(json)) => loaded(model, json.as_deref(), true),
+            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), Source::Current),
+            Event::LoadedLegacy(StoredSettings(json)) => {
+                loaded(model, json.as_deref(), Source::Legacy)
+            }
             Event::Search(query) => {
                 model.filters.query = query;
                 model.refresh();

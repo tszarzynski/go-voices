@@ -863,26 +863,37 @@ pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Ev
     ])
 }
 
-/// The settings kept, read at launch: under `schema::KEY`, else (`legacy`)
-/// those 1.2.0 and earlier kept; none the first time.
+/// Where the settings read at launch were kept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Source {
+    /// Under `schema::KEY`, where this build keeps them.
+    Current,
+    /// Where 1.2.0 and earlier kept them, asked for when there were none
+    /// under `schema::KEY`.
+    Legacy,
+}
+
+/// The settings kept, read at launch from `source`; none the first time.
 ///
 /// Settings of an older format are converted once: saved at once in the
 /// newest, their older copy kept (format 1's where it was, a later one's
 /// under `schema::backup_key`). Unreadable ones are left as they are, and
-/// a newer build's are never saved over: a later build reads them.
+/// a newer build's are never saved over: a later build reads them. Saved
+/// once, whatever made it: the app's own presets added, an older format
+/// converted, presets saved while they loaded.
 pub(super) fn loaded(
     model: &mut Model,
     json: Option<&str>,
-    legacy: bool,
+    source: Source,
 ) -> Command<Effect, Event> {
     let Some(json) = json else {
-        if !legacy {
+        if source == Source::Current {
             return settings::load(schema::LEGACY_KEY).then_send(Event::LoadedLegacy);
         }
         model.stored = Stored::Read;
-        let classics = with_classics(model);
+        let added = classics::add(model);
         start_history(model);
-        return classics.and(render());
+        return saved(model, added).and(render());
     };
     let (settings, from) = match schema::read(json) {
         schema::Read::Settings { settings, from } => (*settings, from),
@@ -897,28 +908,31 @@ pub(super) fn loaded(
     };
     model.stored = Stored::Read;
     let saved_early = settings::restore(model, &settings);
-    let classics = with_classics(model);
+    let added = classics::add(model);
     start_history(model);
-    // Converted from an older format: kept in the newest now, the older
-    // copy first kept too (format 1's stays where it is).
-    let classics = match from {
-        Some(format) if !legacy => classics
-            .and(settings::keep(&schema::backup_key(&format), json.into()).build())
-            .and(settings::save(&settings::snapshot(model)).build()),
-        Some(_) => classics.and(settings::save(&settings::snapshot(model)).build()),
-        None => classics,
+    // Converted from an older format: its copy kept first (format 1's
+    // stays where it is).
+    let backup = match (&from, source) {
+        (Some(format), Source::Current) => {
+            settings::keep(&schema::backup_key(format), json.into()).build()
+        }
+        (Some(_) | None, Source::Current | Source::Legacy) => Command::done(),
     };
-    // Presets saved while they loaded, kept now they can be.
-    let classics = if saved_early {
-        classics.and(settings::save(&settings::snapshot(model)).build())
-    } else {
-        classics
-    };
+    let save = saved(model, added || from.is_some() || saved_early);
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
-    classics.and(send(model, &bytes)).and(render())
+    backup.and(save).and(send(model, &bytes)).and(render())
+}
+
+/// The settings saved, if `changed`.
+fn saved(model: &Model, changed: bool) -> Command<Effect, Event> {
+    if changed {
+        settings::save(&settings::snapshot(model)).build()
+    } else {
+        Command::done()
+    }
 }
 
 /// Undo starts from what's kept once the settings are read and the app's
@@ -927,15 +941,6 @@ fn start_history(model: &mut Model) {
     let setup = settings::setup(model);
     model.note_preset_edited(&setup);
     model.history.start(undo::kept(model, setup));
-}
-
-/// Adds the app's own presets not added yet, and keeps them if any were.
-fn with_classics(model: &mut Model) -> Command<Effect, Event> {
-    if classics::add(model) {
-        settings::save(&settings::snapshot(model)).build()
-    } else {
-        Command::done()
-    }
 }
 
 /// Asks the keyboard for its own playing preferences: its answer shows
