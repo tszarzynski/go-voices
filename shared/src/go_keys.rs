@@ -881,8 +881,20 @@ fn chorus(kind: i16, value: impl Fn(Control) -> i16) -> Vec<u8> {
     .concat()
 }
 
-/// An effect's parameters as written: each 4 bytes of 4 bits, its value
-/// plus 32768 (the JUNO-DS MIDI Implementation).
+/// Where an effect's 32 parameters start in its block.
+const EFFECT_PARAMETERS: u8 = 0x11;
+
+/// How many bytes an effect's parameter takes: [`effect_parameters`].
+const PARAMETER_SIZE: u32 = 4;
+
+/// Where effect `unit`'s parameter `slot` is.
+fn effect_parameter(unit: Unit, slot: mfx::Slot) -> [u8; 4] {
+    let start = linear(at(EFFECTS[usize::from(unit.index())], EFFECT_PARAMETERS));
+    seven_bit(start + u32::from(slot.0) * PARAMETER_SIZE)
+}
+
+/// An effect's parameters as written: each [`PARAMETER_SIZE`] bytes of 4
+/// bits, its value plus 32768 (the JUNO-DS MIDI Implementation).
 fn effect_parameters(values: &[i16]) -> Vec<U7> {
     values
         .iter()
@@ -980,7 +992,10 @@ pub fn effect(
         write(switch, &[1]),
         write(at(EFFECT_SOURCES, FIRST_EFFECT_SOURCE + index), &[0]),
         write(at(block, 0x00), &[number]),
-        write_u7(at(block, 0x11), &effect_parameters(parameters)),
+        write_u7(
+            effect_parameter(unit, mfx::Slot(0)),
+            &effect_parameters(parameters),
+        ),
         write(at(block, 0x02), &[send(chorus), send(reverb)]),
         write(at(block, 0x05), &controls.data()),
     ]
@@ -995,16 +1010,14 @@ pub fn effect(
 pub fn effect_times(
     unit: Unit,
     parameters: &[i16; mfx::PARAMETERS],
-    firsts: impl IntoIterator<Item = usize>,
+    firsts: impl IntoIterator<Item = mfx::Slot>,
 ) -> Vec<u8> {
-    let start = linear(at(EFFECTS[usize::from(unit.index())], 0x11));
     firsts
         .into_iter()
         .filter_map(|first| {
-            let pair = parameters.get(first..first + 2)?;
-            let offset = u32::try_from(first * 4).ok()?;
+            let pair = parameters.get(first.index()..first.index() + 2)?;
             Some(write_u7(
-                seven_bit(start + offset),
+                effect_parameter(unit, first),
                 &effect_parameters(pair),
             ))
         })

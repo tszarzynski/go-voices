@@ -516,7 +516,7 @@ fn each_effect_setting_written_is_one_its_type_has() {
             if !kind
                 .settings
                 .iter()
-                .any(|param| u64::from(param.slot) == slot)
+                .any(|param| u64::from(param.slot.0) == slot)
             {
                 wrong.push(format!(
                     "{} {unit} {} slot {slot} = {value}",

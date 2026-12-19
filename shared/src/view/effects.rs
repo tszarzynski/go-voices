@@ -7,7 +7,7 @@ use super::*;
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
 )]
-use crate::{mfx::Slot, words};
+use crate::words;
 
 /// The part's settings the sheet shows: which effect it goes through, then
 /// its sends.
@@ -236,7 +236,7 @@ const fn effect_sends(unit: Unit) -> [(EffectBlock, Control); 2] {
 
 /// Effect `unit`'s setting `param`.
 const fn setting(unit: Unit, param: &Param) -> Control {
-    Control::EffectSetting(unit, Slot(param.slot))
+    Control::EffectSetting(unit, param.slot)
 }
 
 /// The chorus's or reverb's block.

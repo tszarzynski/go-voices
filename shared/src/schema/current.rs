@@ -194,12 +194,12 @@ fn keyboard_to_v2(edits: &[Edit]) -> Vec<v2::Value> {
         for param in kind.settings {
             let value = edits
                 .iter()
-                .find(|edit| edit.control == Control::EffectSetting(unit, Slot(param.slot)))
+                .find(|edit| edit.control == Control::EffectSetting(unit, param.slot))
                 .map_or(param.default, |edit| edit.value);
             values.push(v2::Value {
                 setting: v2::Setting::EffectSetting {
                     unit: unit_to_v2(unit),
-                    slot: param.slot,
+                    slot: param.slot.0,
                 },
                 value,
             });
@@ -582,7 +582,7 @@ mod tests {
     fn mfx_types_have_their_settings_by_slot() {
         // Each slot once in a type, so reading by slot is one setting.
         for kind in &mfx::TYPES {
-            let mut slots: Vec<u8> = kind.settings.iter().map(|param| param.slot).collect();
+            let mut slots: Vec<u8> = kind.settings.iter().map(|param| param.slot.0).collect();
             slots.dedup();
             assert_eq!(slots.len(), kind.settings.len(), "{}", kind.name);
         }

@@ -199,7 +199,7 @@ fn a_preset_with_an_added_type_keeps_it_through_a_relaunch() {
         // Every setting off its default, at its top.
         for param in kind.settings {
             shell.send(Event::SetControl {
-                control: Control::EffectSetting(Unit::One, mfx::Slot(param.slot)),
+                control: Control::EffectSetting(Unit::One, param.slot),
                 value: param.range().1,
             });
         }

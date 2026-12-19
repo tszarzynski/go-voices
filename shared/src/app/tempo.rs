@@ -20,7 +20,7 @@ use crux_core::Command;
 use super::{Effect, Event, Model, send};
 use crate::{
     go_keys,
-    mfx::{Param, Slot},
+    mfx::Param,
     part::{Control, Unit},
 };
 
@@ -136,7 +136,7 @@ pub(super) fn effects_follow(model: &mut Model) -> Command<Effect, Event> {
         .into_iter()
         .filter_map(|unit| {
             let kind = model.effect(unit)?;
-            let value = |param: &Param| model.value(Control::EffectSetting(unit, Slot(param.slot)));
+            let value = |param: &Param| model.value(Control::EffectSetting(unit, param.slot));
             let parameters = kind.parameters(value, tempo);
             Some(go_keys::effect_times(
                 unit,

@@ -175,23 +175,11 @@ pub enum Control {
     Transpose,
 }
 
-/// The Juno chorus's rate, as the MFX write theirs.
-const JUNO_RATE: mfx::Param = mfx::Param {
-    label: words::RATE,
-    slot: 0,
-    scale: mfx::Scale::Hz,
-    default: 10,
-    card: None,
-};
+/// The Juno chorus's rate, as the MFX write theirs: 0.05 Hz steps.
+const JUNO_RATE: mfx::Scale = mfx::Scale::Hz;
 
 /// The Juno chorus's pre-delay, as the MFX write theirs.
-const JUNO_PRE_DELAY: mfx::Param = mfx::Param {
-    label: words::PRE_DELAY,
-    slot: 0,
-    scale: mfx::Scale::PreDelay,
-    default: 20,
-    card: None,
-};
+const JUNO_PRE_DELAY: mfx::Scale = mfx::Scale::PreDelay;
 
 /// The effects side by side, both into the third (TYPE08): the keyboard's
 /// own.
@@ -1160,7 +1148,7 @@ impl Control {
             .chain(
                 settings
                     .iter()
-                    .map(move |param| Self::EffectSetting(unit, mfx::Slot(param.slot))),
+                    .map(move |param| Self::EffectSetting(unit, param.slot)),
             )
             .chain((0..EFFECT_CONTROLS).flat_map(move |n| {
                 [
@@ -1314,8 +1302,8 @@ impl Control {
             Self::ChorusFeedback => 8,
             // The Juno chorus as heard (4 December 2026): 0.5 Hz, 2 ms, and
             // full depth (with the level, below).
-            Self::JunoRate => JUNO_RATE.default,
-            Self::JunoPreDelay => JUNO_PRE_DELAY.default,
+            Self::JunoRate => 10,
+            Self::JunoPreDelay => 20,
             Self::Tempo => 120,
             Self::EffectChain => SPLIT,
             Self::ChorusLevel | Self::JunoDepth => 127,

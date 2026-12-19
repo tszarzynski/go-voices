@@ -123,7 +123,7 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
         return bytes;
     };
     let parameters = kind.parameters(
-        |param| model.value(Control::EffectSetting(unit, Slot(param.slot))),
+        |param| model.value(Control::EffectSetting(unit, param.slot)),
         model.keyboard_tempo(),
     );
     let sends = go_keys::Sends {
