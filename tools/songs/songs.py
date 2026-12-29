@@ -694,8 +694,9 @@ def backing_jungle(presets):
     and a tick late, a ride loudest on 2 and 4 with soft sixteenths a tick
     late between them, every hit light; every other bar's kick a little apart, a
     pickup and an open hat closing each four. Downright Bs, a plucked
-    upright, struck with the kick and never on the snare, a pickup on the
-    last sixteenth before each new bar pair, Gm two bars, E♭ two; Distant Sun's pad in
+    upright, with the kick on the one and in the gaps it leaves after,
+    never with another kick or a snare, a pickup on the last sixteenth
+    before each new bar pair, Gm two bars, E♭ two; Distant Sun's pad in
     the full scene and in the middle eight, bass and pad alone as in "Brown
     Paper Bag"; Ambi Shaku on the keys."""
     K, S, G, HAT, OPEN, RIDE, CRASH_ = 36, 40, 38, 42, 46, 51, 49
@@ -706,9 +707,11 @@ def backing_jungle(presets):
     # snare, late; the first kick the hardest, a sixteenth kick soft.
     # Delicate (29 Dec: "still too strong… roni size vibes. delicate"): the
     # same shapes, every hit lighter, a ride's quiet sixteenths for hats.
-    a_ = dict(kick=(K, "6.4.......5....."), snare=(S, "....6.......7..."), ghost=(G, ".......2.2.....2", 1),
+    # The kick rolling as a jungle groove places it (1, 7, 11; then 1, 3,
+    # 11, 15), wider gaps for the bass to answer in.
+    a_ = dict(kick=(K, "6.....4...5....."), snare=(S, "....6.......7..."), ghost=(G, ".......2.2.....2", 1),
               ride=(RIDE, "4.2.5.2.3.2.5.2."), ride16=(RIDE, ".1.2.1.2.1.2.1.2", 1))
-    b_ = a_ | dict(kick=(K, "6.4.......54...."), ghost=(G, ".......2.1.2...2", 1))
+    b_ = a_ | dict(kick=(K, "6.4.......5...4."), ghost=(G, ".......2.1.....2", 1))
     close = b_ | dict(snare=(S, "....6.......7.3."), ghost=(G, ".......2.2......", 1), open=(OPEN, "..............3."))
     bars = [a_ | dict(crash=(CRASH_, "4...............")), b_, a_, close,
             a_, b_ | dict(ghost=(G, "...1...2.2.....2", 1)), a_, close]
@@ -716,17 +719,24 @@ def backing_jungle(presets):
     intro = clip("Ride", 2, phrase(
         dict(ride=(RIDE, "4.2.5.2.3.2.5.2."), ghost=(G, ".......1.......2", 1)),
         dict(ride=(RIDE, "4.2.5.2.3.2.5.2."), ghost=(G, ".......1.1.1...2", 1))))
-    # The bass on the kick: each kick of a bar a plucked note, the root, its
-    # octave or fifth; a pickup on the scale note under the next pair's root.
+    # The bass and kick answering each other (29 Dec: "the bass and kick
+    # should work together not against each other"): the double bass lands
+    # with the kick on the one, then plays in the gaps the kick leaves, never
+    # with another kick or a snare; two riffs, one for each bar of the
+    # break, a pickup on the scale note under the next pair's root.
     roots = [43, 43, 39, 39, 43, 43, 39, 39]  # G2 G2 E♭2 E♭2
     below = {43: 41, 39: 38}  # F under G, D under E♭
+    third = {43: 3, 39: 4}  # B♭ over G, G over E♭: both in G minor
+    seventh = {43: -2, 39: -1}  # F under G, D under E♭
+    riffs = [[(0, "r", 2, 96), (3, "5", 1, 72), (7, "8", 1, 78), (8, "3", 2, 86), (13, "5", 1, 74), (14, "r", 1, 80)],
+             [(0, "r", 2, 96), (5, "5", 1, 72), (6, "7+", 2, 80), (8, "8", 2, 84), (11, "7+", 1, 70), (13, "5", 1, 76)]]
     bass = []
     for index, (bar, root) in enumerate(zip(bars, roots)):
-        kicks = [step for step, _ in steps(bar["kick"][1])]
-        for step in kicks:
-            shift, length, velocity = {0: (0, 3, 96), 2: (12, 2, 78), 11: (0, 3, 84)}.get(
-                step, (7, 1, 82) if step + 1 in kicks else (0, 4, 88))
-            bass.append((index * 16 + step, [root + shift], length, velocity))
+        shifts = {"r": 0, "3": third[root], "5": 7, "7": seventh[root], "7+": seventh[root] + 12, "8": 12}
+        busy = {step for name in ("kick", "snare") for step, _ in steps(bar[name][1])} - {0}
+        for step, degree, length, velocity in riffs[index % 2]:
+            assert step not in busy, f"Jungle: the bass with a kick or snare, bar {index + 1} step {step + 1}"
+            bass.append((index * 16 + step, [root + shifts[degree]], length, velocity))
         if index % 2:  # on the last sixteenth, clear of the closing snares
             bass.append((index * 16 + 15, [below[roots[(index + 1) % 8]]], 1, 70))
     pad = [(0, 0, [55, 58, 62], 32, 54), (2, 0, [55, 58, 63], 32, 54)]  # Gm, E♭
