@@ -31,6 +31,13 @@ pub const KEY: &str = "go-voices.settings";
 /// How many launches' settings are kept as they were read (invariant 6).
 pub const BACKUPS: u32 = 3;
 
+/// Where settings this build couldn't read are kept for good, each under a
+/// key of its own, before it saves its own (invariant 6).
+#[must_use]
+pub fn unreadable_key(uuid: &crate::preset_id::Uuid) -> String {
+    alloc::format!("go-voices.settings.unreadable.{uuid}")
+}
+
 /// Where the settings read at launch `launch` are kept as they were, before
 /// anything is saved: one of [`BACKUPS`], the oldest replaced.
 #[must_use]
@@ -62,13 +69,19 @@ pub fn read(json: &str) -> Read {
     let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
         return Read::Unreadable;
     };
-    match format_of(fields.remove("format").as_ref()) {
+    let Some(tag) = fields.remove("format") else {
+        return Read::Unreadable;
+    };
+    // A tag this build can't make out is a later build's, never saved over.
+    match format_of(Some(&tag)) {
         Some(format) if format > FORMAT => Read::Newer,
         Some(OLDEST..) => serde_json::from_value::<v2::Settings>(Value::Object(fields))
             .map_or(Read::Unreadable, |kept| {
                 Read::Settings(Box::new(current::from_v2(kept)))
             }),
-        Some(_) | None => Read::Unreadable,
+        // Before the oldest this build reads: an earlier build's, not read.
+        Some(_) => Read::Unreadable,
+        None => Read::Newer,
     }
 }
 
@@ -208,21 +221,46 @@ mod tests {
         at: &str,
         found: &mut Vec<String>,
     ) {
-        for (key, old) in old {
+        for (key, old) in old.iter().filter(|(key, _)| *key != "required") {
             let at = format!("{at}/{key}");
             match new.get(key) {
                 None => found.push(format!("{at}: gone")),
                 Some(new) => breaks(old, new, &at, found),
             }
         }
-        let required =
-            |fields: &Map<String, Value>| fields.get("required").cloned().unwrap_or_default();
-        if let (Value::Array(was), Value::Array(now)) = (required(old), required(new)) {
-            for field in now.iter().filter(|field| !was.contains(field)) {
-                found.push(format!("{at}: {field} newly required"));
-            }
+        // A restriction an earlier format didn't have refuses what it kept.
+        for key in RESTRICTS
+            .iter()
+            .filter(|key| new.contains_key(**key) && !old.contains_key(**key))
+        {
+            found.push(format!("{at}/{key}: new"));
+        }
+        // A field newly required: an earlier format's files lack it.
+        let required = |fields: &Map<String, Value>| match fields.get("required") {
+            Some(Value::Array(names)) => names.clone(),
+            _ => Vec::new(),
+        };
+        let was = required(old);
+        for field in required(new).iter().filter(|field| !was.contains(field)) {
+            found.push(format!("{at}: {field} newly required"));
         }
     }
+
+    /// The schema words that narrow what reads.
+    const RESTRICTS: [&str; 12] = [
+        "enum",
+        "const",
+        "maximum",
+        "minimum",
+        "exclusiveMaximum",
+        "exclusiveMinimum",
+        "maxLength",
+        "minLength",
+        "maxItems",
+        "pattern",
+        "additionalProperties",
+        "unevaluatedProperties",
+    ];
 
     fn frozen(json: &str) -> Value {
         serde_json::from_str(json).expect("a frozen schema")
@@ -301,6 +339,77 @@ mod tests {
             .is_empty(),
             "an addition is allowed"
         );
+        assert!(
+            !changed(|s| fields(s)["channel"]["maximum"] = 16.into()).is_empty(),
+            "a new restriction"
+        );
+        assert!(
+            !changed(|s| s["required"] = serde_json::json!(["channel"])).is_empty(),
+            "newly required"
+        );
+    }
+
+    /// Every field of the fixture, given a value of the wrong kind: the file
+    /// still reads, and every other top-level field reads as before. Only
+    /// the format tag and the presets list, if not one, make it unreadable.
+    #[test]
+    fn a_wrong_value_anywhere_loses_only_that_value() {
+        const FIXTURE: &str = include_str!("../../tests/fixtures/settings-format-2.json");
+        fn saved(json: &Value) -> Map<String, Value> {
+            let Read::Settings(settings) = read(&json.to_string()) else {
+                panic!("not read");
+            };
+            let Value::Object(fields) = serde_json::from_str(&save(&settings).unwrap()).unwrap()
+            else {
+                panic!("not an object");
+            };
+            fields
+        }
+        fn paths(value: &Value, at: &mut Vec<String>, all: &mut Vec<Vec<String>>) {
+            let children: Vec<(String, &Value)> = match value {
+                Value::Object(fields) => fields.iter().map(|(k, v)| (k.clone(), v)).collect(),
+                Value::Array(items) => items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| (i.to_string(), v))
+                    .collect(),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => return,
+            };
+            for (key, child) in children {
+                at.push(key);
+                all.push(at.clone());
+                paths(child, at, all);
+                at.pop();
+            }
+        }
+        let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
+        let before = saved(&fixture);
+        let mut all = Vec::new();
+        paths(&fixture, &mut Vec::new(), &mut all);
+        for path in all.iter().filter(
+            |path| !matches!(path.as_slice(), [only] if only == "format" || only == "presets"),
+        ) {
+            let mut changed = fixture.clone();
+            let field = path.iter().fold(&mut changed, |value, key| match value {
+                Value::Array(items) => &mut items[key.parse::<usize>().unwrap()],
+                value @ (Value::Null
+                | Value::Bool(_)
+                | Value::Number(_)
+                | Value::String(_)
+                | Value::Object(_)) => &mut value[key.as_str()],
+            });
+            *field = if field.is_string() {
+                7.into()
+            } else {
+                "wrong".into()
+            };
+            let after = saved(&changed);
+            for (key, value) in &before {
+                if *key != path[0] {
+                    assert_eq!(after.get(key), Some(value), "{path:?} lost {key}");
+                }
+            }
+        }
     }
 
     /// This build's schema, for `just freeze-schema`.

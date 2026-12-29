@@ -495,23 +495,11 @@ fn normalized(model: &mut Model, setup: &Setup) -> Setup {
     let parts = model.parts.clone();
     let (editing, system) = (model.editing, model.system.clone());
     apply(model, setup);
-    let mut normalized = Setup {
+    let normalized = Setup {
         song: setup.song.clone(),
         ..self::setup(model)
     };
     (model.parts, model.editing, model.system) = (parts, editing, system);
-    // A part whose sound this build doesn't have is kept as it was, its
-    // sound and edits too: it plays the default sound, muted, and a build
-    // that has the sound plays it again.
-    for (part, kept) in normalized.parts.iter_mut().zip(&setup.parts) {
-        if kept
-            .sound
-            .as_ref()
-            .is_some_and(|key| id(model, key).is_none())
-        {
-            part.clone_from(kept);
-        }
-    }
     normalized
 }
 
@@ -613,6 +601,15 @@ fn key(patch: &Patch) -> String {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct StoredSettings(pub Option<String>);
 
+/// Settings kept that couldn't be read, with the backups read after them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Unreadable {
+    /// What was kept, as it was.
+    pub text: String,
+    /// What each backup holds, if anything.
+    pub backups: Vec<Option<String>>,
+}
+
 /// Read what [`SaveSettings`] kept last under `key`.
 #[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[operation(request, output = StoredSettings)]
@@ -636,7 +633,7 @@ pub struct SaveSettings {
 #[must_use]
 pub fn load<Effect, Event>(
     key: &str,
-) -> RequestBuilder<Effect, Event, impl Future<Output = StoredSettings>>
+) -> RequestBuilder<Effect, Event, impl Future<Output = StoredSettings> + use<Effect, Event>>
 where
     Effect: From<Request<LoadSettings>> + Send + 'static,
     Event: Send + 'static,

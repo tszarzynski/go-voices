@@ -146,6 +146,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::SwitchLooper { .. }
         | Event::Midi { .. }
         | Event::Loaded { .. }
+        | Event::BackupsRead { .. }
         | Event::Paced { .. }
         | Event::SoundPaced
         | Event::OwnClock { .. } => Cause::new(S::Change),

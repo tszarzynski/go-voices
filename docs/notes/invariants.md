@@ -129,9 +129,11 @@ default), never saved before they're read, never saved as nothing. Kept in
 a format of their own (`shared/src/schema`), apart from the app's types and
 recording its number, under `go-voices.settings`, which never changes, as
 JSON text. Each launch that saves first keeps what it read, the last 3
-(`go-voices.settings.backup.0` to `.2`). Settings this build can't read
-(a presets list that isn't one included) are kept so too, and the app
-starts fresh and says so. A later format's are opened without saving, and
+(`go-voices.settings.backup.0` to `.2`), counting on from the newest
+backup's launch. Settings this build can't read (a presets list that
+isn't one included) are kept for good under a key of their own, and the
+app starts fresh and says so. A format tag that isn't a number this build
+knows is a newer build's. A later format's are opened without saving, and
 the app says so. Nothing is converted (D-76, D-77).
 
 - **Why:** the settings hold the user's presets and edits; a launch must
@@ -141,7 +143,8 @@ the app says so. Nothing is converted (D-76, D-77).
   `settings_that_can_t_be_read_are_kept_and_the_app_says_so`,
   `a_later_format_is_a_newer_build_s_and_an_earlier_one_this_build_s`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
-  `a_preset_whose_sound_is_gone_is_kept_with_it`;
+  `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`;
+  `just invariants`: no sound's address ever leaves the catalogue;
   `schema::tests::where_the_settings_are_kept_never_changes`;
   `settings::tests::a_field_or_setting_this_build_doesn_t_know_is_left_out`,
   `a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest`;

@@ -66,17 +66,33 @@ fn a_value_kept_wins_over_a_default_changed_since() {
     assert_eq!(rate, Some(today + 3));
 }
 
-#[test]
-fn the_settings_read_are_kept_as_they_were() {
-    // Saved by one launch, read and saved by the next: the same, but for
-    // the launches counted. Nothing kept is lost or changed by a launch.
-    let once = kept_again(Shell::with_json(Some(SETTINGS.into())));
-    let mut shell = Shell::with_json(Some(once.to_string()));
-    // A favourite added and taken away again: saved, nothing changed.
+/// A change saved that changes nothing: a favourite added and taken away.
+fn saved_unchanged(mut shell: Shell) -> serde_json::Value {
     shell.send(Event::ToggleFavourite(0));
     shell.send(Event::ToggleFavourite(0));
     shell.pass_time();
-    let mut again = kept(&shell, schema::KEY);
+    kept(&shell, schema::KEY)
+}
+
+#[test]
+fn the_settings_read_are_kept_as_they_were() {
+    // Read and saved, the file is as it was, but for what's meant to
+    // change: the launches counted, and the Looper's settings at their
+    // defaults kept as none (D-77).
+    let once = saved_unchanged(Shell::with_json(Some(SETTINGS.into())));
+    let mut was: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
+    was["launches"] = 1.into();
+    for default in [
+        "loop_click",
+        "loop_delay_ms",
+        "loop_input_delay_ms",
+        "looper_on",
+    ] {
+        was[default] = serde_json::Value::Null;
+    }
+    assert_eq!(once, was);
+    // And the next launch keeps it so.
+    let mut again = saved_unchanged(Shell::with_json(Some(once.to_string())));
     assert_eq!(again["launches"], 2);
     again["launches"] = 1.into();
     assert_eq!(again, once);
@@ -123,16 +139,26 @@ fn each_launch_keeps_what_it_read_the_last_three_kept() {
     }
 }
 
+/// What's kept for good as unreadable.
+fn unreadable(shell: &Shell) -> Vec<&str> {
+    shell
+        .kept
+        .iter()
+        .filter(|(key, _)| key.starts_with("go-voices.settings.unreadable."))
+        .map(|(_, text)| text.as_str())
+        .collect()
+}
+
 #[test]
 fn settings_that_can_t_be_read_are_kept_and_the_app_says_so() {
-    for unreadable in [
+    for text in [
         "{\"favourites\": [",
         r#"{"favourites": []}"#,
         r#"{"format": "2", "presets": {}}"#,
+        r#"{"format": "1"}"#,
     ] {
-        let mut shell = Shell::with_json(Some(unreadable.into()));
-        let kept_as_read: Vec<&str> = backups(&shell).into_iter().map(|(_, text)| text).collect();
-        assert_eq!(kept_as_read, [unreadable]);
+        let mut shell = Shell::with_json(Some(text.into()));
+        assert_eq!(unreadable(&shell), [text]);
         assert_eq!(kept(&shell, schema::KEY)["format"], "2", "saved afresh");
         assert_eq!(shell.view().kept, Kept::PutAside);
         // Changes made since are kept.
@@ -146,22 +172,62 @@ fn settings_that_can_t_be_read_are_kept_and_the_app_says_so() {
 }
 
 #[test]
-fn a_later_format_is_a_newer_build_s_and_an_earlier_one_this_build_s() {
-    let newer = SETTINGS.replace("\"format\": \"2\"", "\"format\": \"10\"");
-    assert_ne!(newer, SETTINGS);
-    let shell = Shell::with_json(Some(newer));
-    assert_eq!(
-        shell.view().kept,
-        Kept::ByNewerBuild,
-        "10 above 2, as numbers"
+fn an_unreadable_file_is_kept_for_good_and_the_backups_go_on() {
+    // Four launches that saved, the newest copy not in the first slot,
+    // then the file is damaged.
+    let mut shell = Shell::with_json(Some(SETTINGS.into()));
+    for level in [70, 71, 72, 73] {
+        shell.set(Control::Level, level);
+        shell.pass_time();
+        shell = shell.relaunched();
+    }
+    let good: Vec<String> = backups(&shell)
+        .iter()
+        .map(|(_, text)| (*text).into())
+        .collect();
+    shell.kept.insert(schema::KEY.into(), "{damaged".into());
+    // Damaged at the next launch, then three more that save.
+    shell = shell.relaunched();
+    for level in [80, 81] {
+        shell.set(Control::Level, level);
+        shell.pass_time();
+        shell = shell.relaunched();
+    }
+    assert_eq!(unreadable(&shell), ["{damaged"], "kept for good");
+    // Counting on from the newest backup: the oldest good ones replaced
+    // first, the newest still there.
+    let newest_good = good
+        .iter()
+        .max_by_key(|text| schema::launches(text))
+        .unwrap();
+    assert!(
+        backups(&shell).iter().any(|(_, text)| text == newest_good),
+        "the newest good copy kept"
     );
-    let older = SETTINGS.replace("\"format\": \"2\"", "\"format\": \"1\"");
-    let shell = Shell::with_json(Some(older));
-    assert_eq!(
-        shell.view().kept,
-        Kept::PutAside,
-        "before format 2: not read"
+}
+
+#[test]
+fn a_launch_count_that_can_t_go_higher_stays_so() {
+    let json = SETTINGS.replace("\"launches\"", "\"was\"").replacen(
+        '{',
+        r#"{"launches": 4294967295, "#,
+        1,
     );
+    let shell = Shell::with_json(Some(json));
+    assert_eq!(shell.view().kept, Kept::Saved, "read, no crash");
+}
+
+#[test]
+fn a_later_format_or_one_this_build_can_t_make_out_is_a_newer_build_s() {
+    for tag in ["\"10\"", "\"3.0\"", "3", "\"3-beta\""] {
+        let newer = SETTINGS.replace("\"format\": \"2\"", &format!("\"format\": {tag}"));
+        assert_ne!(newer, SETTINGS);
+        let mut shell = Shell::with_json(Some(newer.clone()));
+        assert_eq!(shell.view().kept, Kept::ByNewerBuild, "{tag}");
+        shell.set(Control::Level, 70);
+        shell.pass_time();
+        assert_eq!(shell.kept[schema::KEY], newer, "{tag}: never saved over");
+    }
 }
 /// [`SETTINGS`] changed by `change`, then loaded.
 fn loaded_with(change: impl FnOnce(&mut serde_json::Value)) -> Shell {
@@ -348,22 +414,5 @@ fn ids_given_to_presets_kept_without_their_own_are_saved_at_once() {
         now["presets"][0]["id"],
         mine(&given).to_string(),
         "saved, so it stays"
-    );
-}
-
-#[test]
-fn a_preset_whose_sound_is_gone_is_kept_with_it() {
-    // A sound this build doesn't have (one taken out, or a later build's).
-    let gone = serde_json::json!({"sound": "87.99.1", "low": 0, "high": 127,
-        "values": [{"setting": "level", "value": 90}]});
-    let now = kept_again(loaded_with(|now| {
-        now["presets"][0]["setup"]["parts"][0] = gone.clone();
-    }));
-    let part = &now["presets"][0]["setup"]["parts"][0];
-    assert_eq!(part["sound"], "87.99.1", "its sound kept");
-    assert_eq!(
-        value_of(&part["values"], &"level".into()),
-        Some(90),
-        "its edits too"
     );
 }

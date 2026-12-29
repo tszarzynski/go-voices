@@ -410,6 +410,11 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     Loaded(#[facet(opaque)] StoredSettings),
+    /// The settings kept couldn't be read: the backups, read to count on
+    /// from the newest.
+    #[serde(skip)]
+    #[facet(skip)]
+    BackupsRead(#[facet(opaque)] settings::Unreadable),
     /// A keyboard's gap after a message has passed: its next one.
     #[serde(skip)]
     #[facet(skip)]
@@ -1103,6 +1108,7 @@ impl Event {
             | Self::NoticeDue(..)
             | Self::DragEnded
             | Self::Loaded(..)
+            | Self::BackupsRead(..)
             | Self::Paced(..)
             | Self::SoundPaced => Origin::App,
             // Asked for by the user.
@@ -1266,6 +1272,7 @@ impl GoVoices {
         match event {
             Event::Start { platform, seed } => start(model, platform, &seed),
             Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref()),
+            Event::BackupsRead(unreadable) => backups_read(model, unreadable),
             Event::Search(query) => {
                 model.filters.query = query;
                 model.refresh();

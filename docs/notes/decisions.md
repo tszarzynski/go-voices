@@ -143,8 +143,9 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   (`schema/frozen/`, a test and `just` refuse anything else). A build reads
   every format up to its own; a later one opens read-only, said so. Each
   launch that saves keeps what it read: the last 3 (`backup.0` to `.2`); an
-  unreadable file too, the app starting fresh, said so. A preset's sound
-  this build lacks is kept in it. Looper settings kept only once changed.
+  unreadable file kept for good, the app starting fresh, said so. No sound
+  is ever taken out of the catalogue ("drop it, add the catalogue check"):
+  hidden instead. Looper settings kept only once changed.
 - **D-59** · **An effect type is one entry, its settings known by number**
   (14 Dec 2026, "make sure to do it in a clean way so we do not have
   issues like previously with array positional references"). Each

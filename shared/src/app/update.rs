@@ -881,10 +881,10 @@ pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Comma
 ///
 /// A newer build's are never saved over: a later build reads them.
 /// Otherwise what was read is kept as it was, in one of
-/// `schema::BACKUPS`, before anything is saved (invariant 6); unreadable
-/// ones are left there, and the app starts fresh and says so. Saved at
-/// once if loading changed them: the first launch, presets saved while
-/// they loaded, ids given to presets that had none of their own.
+/// `schema::BACKUPS`, before anything is saved (invariant 6). Unreadable
+/// ones go to [`backups_read`]. Saved at once if loading changed them: the
+/// first launch, presets saved while they loaded, ids given to presets
+/// that had none of their own.
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
         model.stored = Stored::Read;
@@ -892,22 +892,19 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
         start_history(model);
         return saved(model, true).and(render());
     };
-    let read = schema::read(json);
-    if matches!(read, schema::Read::Newer) {
-        model.stored = Stored::Newer;
-        return render();
-    }
+    let settings = match schema::read(json) {
+        schema::Read::Settings(settings) => settings,
+        schema::Read::Newer => {
+            model.stored = Stored::Newer;
+            return render();
+        }
+        schema::Read::Unreadable => return read_backups(json.into()),
+    };
     let launch = schema::launches(json);
     let backup = settings::keep(&schema::backup_key(launch), json.into()).build();
     model.stored = Stored::Read;
-    model.launches = launch + 1;
-    let changed = match read {
-        schema::Read::Settings(settings) => settings::restore(model, &settings),
-        schema::Read::Unreadable | schema::Read::Newer => {
-            model.put_aside = true;
-            true
-        }
-    };
+    model.launches = launch.saturating_add(1);
+    let changed = settings::restore(model, &settings);
     start_history(model);
     let save = saved(model, changed);
     // A keyboard may have connected while they loaded: it gets them, and
@@ -915,6 +912,42 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
     backup.and(save).and(send(model, &bytes)).and(render())
+}
+
+/// Settings kept that couldn't be read, `text`: the backups read first.
+fn read_backups(text: String) -> Command<Effect, Event> {
+    Command::new(|ctx| async move {
+        let mut backups = Vec::new();
+        for slot in 0..schema::BACKUPS {
+            let key = schema::backup_key(slot);
+            let StoredSettings(kept) = settings::load(&key).into_future(ctx.clone()).await;
+            backups.push(kept);
+        }
+        ctx.send_event(Event::BackupsRead(settings::Unreadable { text, backups }));
+    })
+}
+
+/// The settings kept couldn't be read: kept for good under a key of their
+/// own, and the app starts fresh, saying so. Its launches count on from
+/// the newest backup's, so the backups go on being replaced oldest first.
+pub(super) fn backups_read(
+    model: &mut Model,
+    unreadable: settings::Unreadable,
+) -> Command<Effect, Event> {
+    let newest = unreadable
+        .backups
+        .iter()
+        .flatten()
+        .map(|kept| schema::launches(kept))
+        .max()
+        .unwrap_or(0);
+    let key = schema::unreadable_key(&model.uuids.next());
+    let kept = settings::keep(&key, unreadable.text).build();
+    model.stored = Stored::Read;
+    model.put_aside = true;
+    model.launches = newest.saturating_add(1);
+    start_history(model);
+    kept.and(saved(model, true)).and(render())
 }
 
 /// The settings saved, if `changed`.

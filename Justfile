@@ -10,7 +10,15 @@ default: check test check-nostd
 
 # freezes this build's saved-format schema, for a new format number only (invariant 30)
 freeze-schema:
-    @n=$(sed -nE 's/^pub const FORMAT: u32 = ([0-9]+);/\1/p' shared/src/schema/mod.rs); f=shared/src/schema/frozen/format-$n.json; if test -e $f; then echo "$f is frozen: an addition is a new format number" && false; fi && cargo test -q -p shared --lib schema::tests::print_the_schema -- --ignored --nocapture --exact | sed -n '/^{/,/^}/p' > $f && echo "frozen: $f (list it in FROZEN)"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    n=$(sed -nE 's/^pub const FORMAT: u32 = ([0-9]+);/\1/p' shared/src/schema/mod.rs)
+    f=shared/src/schema/frozen/format-$n.json
+    if test -e "$f"; then echo "$f is frozen: an addition is a new format number"; exit 1; fi
+    out=$(cargo test -q -p shared --lib schema::tests::print_the_schema -- --ignored --nocapture --exact)
+    printf '%s\n' "$out" | sed -n '/^{/,/^}/p' > "$f.new"
+    python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$f.new" || { rm -f "$f.new"; echo "not a schema"; exit 1; }
+    mv "$f.new" "$f" && echo "frozen: $f (list it in FROZEN)"
 
 # format Rust code
 fix:
@@ -48,8 +56,10 @@ invariants:
     @test -z "$(grep -rl 'serde_json' shared/src | grep -v '^shared/src/schema/')" || (echo "invariants 6, 30: serde_json outside shared/src/schema:" && grep -rl 'serde_json' shared/src | grep -v '^shared/src/schema/' && false)
     @# 30, 31: no catch-all match on an enum where what's saved, written or sent is decided (clippy then refuses one)
     @missing=$(for f in shared/src/app.rs shared/src/app/update.rs shared/src/schema/mod.rs shared/src/go_keys.rs shared/src/codec.rs shared/src/app/outgoing.rs shared/src/part.rs shared/src/mfx.rs shared/src/layer.rs shared/src/kit.rs; do head -1 $f | grep -q '^#!\[deny(clippy::wildcard_enum_match_arm)\]' || echo $f; done); test -z "$missing" || (echo "invariants 30, 31: these must deny clippy::wildcard_enum_match_arm on their first line: $missing" && false)
-    @# 30: a format's frozen schema never changes once on main (an addition is a new format, frozen beside it)
-    @base=$(git merge-base main HEAD 2>/dev/null || git merge-base origin/main HEAD) || (echo "invariant 30: no main to compare the frozen schemas with" && false) && test -z "$(git diff --name-only --diff-filter=MDR "$base" -- shared/src/schema/frozen)" || (echo "invariant 30: a frozen format schema changed (an addition is a new format):" && git diff --name-only --diff-filter=MDR "$base" -- shared/src/schema/frozen && false)
+    @# 30: a format's frozen schema is only ever added, never changed, removed or renamed, in any commit or uncommitted
+    @test -z "$(git log --format=%h --diff-filter=MDR -- shared/src/schema/frozen)$(git status --porcelain -- shared/src/schema/frozen | grep -v '^??')" || (echo "invariant 30: a frozen format schema was changed (an addition is a new format, frozen beside it):" && git log --oneline --diff-filter=MDR -- shared/src/schema/frozen && git status --short -- shared/src/schema/frozen && false)
+    @# 6: no sound or kit released, or on main, ever leaves the catalogue: settings keep it by address (hide one instead)
+    @for ref in $(git tag -l 'v*') $(git merge-base main HEAD 2>/dev/null); do for f in patches kits; do git show "$ref:catalogue/data/$f.tsv" 2>/dev/null | cut -f3-5 | sort -u > "${TMPDIR:-/tmp}/gv-was.tsv"; cut -f3-5 catalogue/data/$f.tsv | sort -u > "${TMPDIR:-/tmp}/gv-now.tsv"; gone=$(comm -23 "${TMPDIR:-/tmp}/gv-was.tsv" "${TMPDIR:-/tmp}/gv-now.tsv"); test -z "$gone" || { echo "invariant 6: sounds in $ref no longer in $f.tsv: $gone"; exit 1; }; done; done
     @# 34: drafts stay out of a release, which is built without debug assertions: none turned on for it, and the release workflow builds optimised
     @! grep -rn 'debug-assertions *= *true' Cargo.toml */Cargo.toml || (echo "invariant 34: debug assertions on in a profile, so a release would add draft presets" && false)
     @grep -q 'boltffi pack apple --release' .github/workflows/mac-app.yml || (echo "invariant 34: the release workflow no longer builds the core optimised, so drafts would ship" && false)
