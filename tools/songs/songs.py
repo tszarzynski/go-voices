@@ -644,15 +644,15 @@ def backing_jungle(presets):
     """Atmospheric jungle, 165, G minor, in the way of LTJ Bukem's
     "Atlantis", Goldie's "Terminator" and Takuya Nakamura's "Liquid Nice"
     (29 Dec; the ragga version was "hardly audible" in the bass, the first
-    "too techy"), never their tunes: the Amen's shape on the HipHop Kit,
-    swung a little, and a chopped one; MG+SubOsc Bs an octave up and loud,
+    "too techy"), never their tunes: the Amen's shape,
+    swung a little, and a chopped one, on the Drum&Bs Kit; R&B Bass 3 an octave up,
     long notes sliding down the chords' roots; Distant Sun's pad swelling
     under jazzy ninths, Gm9 E♭maj9 Cm9 Dm9, two bars each; Tine EP's
     chords now and then, as the Rhodes in those records; Ambi Shaku on the
     keys, a breathy flute."""
     voicings = [[58, 62, 65, 69], [55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 64]]  # Gm9 E♭maj9 Cm9 Dm9
     roots = [31, 27, 24, 26]  # G1 E♭1 C1 D1, heard an octave up (the part's Octave)
-    kick, snare, ghost, ride, opened, crash = 36, 38, 40, 51, 46, 49
+    kick, snare, ghost, ride, opened, crash = 36, 40, 38, 51, 46, 49  # the Drum&Bs Kit's, as Drum and Bass has them
     amen = clip("Amen", 4, drums(
         kick=(kick, "x.x.......xx.... x.x.......xx.... x.x.......x..... ..x.......x....."),
         snare=(snare, "....X.......X... ....X.......X... ....X.........X. ....X.........X."),
@@ -678,11 +678,12 @@ def backing_jungle(presets):
     changes = "Gm9 E♭maj9 Cm9 Dm9"
     return backing(
         "backing-jungle", "Jungle in G minor",
-        [kit(presets, "86.64.4", reverb_send=15),
-         # MG+SubOsc Bs: Jungle Bass wasn't heard even an octave up and loud (29 Dec);
-         # this one was, in Dub Split, where Sub Sonic alone was "hardly audible".
-         voice(presets, "house-piano", "87.66.108", effect=NONE, chorus_send=0, reverb_send=0,
-               octave=1, level=127),
+        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),  # the jungle kit, not the HipHop Kit
+         # R&B Bass 3, an MC bass and a triangle, round and held. Jungle Bass is a
+         # wave with an 808 kick on it: a long note thumps and dies ("not audible",
+         # 29 Dec); MG+SubOsc Bs's saw didn't fit the pad and the Rhodes.
+         voice(presets, "house-piano", "87.66.73", effect=NONE, chorus_send=0, reverb_send=0,
+               octave=1, level=120),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=55),
          voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=45, level=60),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
