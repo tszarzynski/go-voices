@@ -18,7 +18,7 @@ struct Arrangement: View {
                     // Lit while its window's open, from here or the menu bar.
                     .buttonStyle(QuietButtonStyle(on: view.effectsSheet != nil, compact: true))
                     .fixedSize()
-                    .help(tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them."))
+                    .help(Wording.Presets.effectsTip)
                 KeyboardButton(connection: view.connection, looper: view.looper.on, open: openDevices)
             }
             ZoneMap(layout: view.layout, editorOpen: view.editor != nil, send: send)
@@ -49,13 +49,13 @@ struct ArrangementBar: View {
                         renaming = loaded.id
                     }
                     if loaded.edited {
-                        Button("Revert to Saved") { send(.revert) }
+                        Button(Wording.Presets.revertToSaved) { send(.revert) }
                     }
                 }
             } label: {
                 HStack(spacing: GoKeys.tight) {
                     Image(systemName: Symbol.presets).icon(.inline)
-                    Text(view.loaded?.name ?? "Not saved")
+                    Text(view.loaded?.name ?? Wording.Presets.notSaved)
                         .goKeys(.title, color: view.loaded == nil ? GoKeys.dim : GoKeys.text)
                         .lineLimit(1)
                     if view.loaded?.edited == true {
@@ -70,20 +70,20 @@ struct ArrangementBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(tip("The preset playing.", "\(Wording.tap) to start a new one, save it as a new one, or rename it."))
-            .accessibilityLabel("Preset: \(view.loaded?.name ?? "not saved")")
+            .help(Wording.Presets.presetTip)
+            .accessibilityLabel(Wording.Presets.presetLabel(view.loaded?.name))
             if let loaded = view.loaded, loaded.edited {
                 Button(Wording.Item.save) { send(.save) }
                     .buttonStyle(PadButtonStyle(size: .compact))
-                    .help(tip("\(loaded.name) is changed.", "\(Wording.tap), or press ⌘S, to update it with what's playing."))
-                    .accessibilityHint("Updates \(loaded.name)")
+                    .help(Wording.Presets.updateTip(loaded.name))
+                    .accessibilityHint(Wording.Presets.updates(loaded.name))
             }
             Spacer(minLength: 0)
         }
         // A new preset's name, while the core asks for one: its sounds'
         // names to start from.
         .nameAlert(
-            "Save as New Preset",
+            Wording.Presets.saveAsNew,
             item: Binding(get: { view.naming ? true : nil }, set: { if $0 == nil { send(.namePreset(false)) } }),
             name: $name,
             action: Wording.Item.save
@@ -92,10 +92,10 @@ struct ArrangementBar: View {
         // has unsaved changes. Each button answers; Escape is Cancel.
         .alert(unsavedTitle, isPresented: Binding(get: { view.unsaved }, set: { _ in })) {
             Button(Wording.Item.save) { send(.unsaved(.save)) }
-            Button("Don't Save", role: .destructive) { send(.unsaved(.discard)) }
+            Button(Wording.Presets.dontSave, role: .destructive) { send(.unsaved(.discard)) }
             Button(Wording.Item.cancel, role: .cancel) { send(.unsaved(.cancel)) }
         } message: {
-            Text("Your changes will be lost if you don't save them.")
+            Text(Wording.Presets.unsavedMessage)
         }
         .onChange(of: view.naming) { _, naming in
             if naming { name = view.presetName }
@@ -105,13 +105,7 @@ struct ArrangementBar: View {
 
     /// The question about unsaved changes: to the preset loaded, or to a
     /// setup never saved.
-    private var unsavedTitle: String {
-        if let loaded = view.loaded {
-            "Save changes to “\(loaded.name)”?"
-        } else {
-            "Save this setup as a preset?"
-        }
-    }
+    private var unsavedTitle: String { Wording.Presets.unsavedTitle(view.loaded?.name) }
 }
 
 extension View {
@@ -122,8 +116,8 @@ extension View {
         _ title: String,
         item: Binding<Item?>,
         name: Binding<String>,
-        action: String = "Rename",
-        placeholder: String = "Name",
+        action: String = Wording.Presets.rename,
+        placeholder: String = Wording.Presets.name,
         message: String? = nil,
         done: @escaping (Item, String) -> Void
     ) -> some View {
@@ -142,7 +136,7 @@ extension View {
 
     /// Rename Preset, while `renaming` holds a preset's id.
     func renamePresetAlert(renaming: Binding<UInt32?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
-        nameAlert("Rename Preset", item: renaming, name: name) { id, name in
+        nameAlert(Wording.Presets.renamePreset, item: renaming, name: name) { id, name in
             send(.renamePreset(id: id, name: name))
         }
     }

@@ -10,7 +10,7 @@ use crux_core::macros::Operation;
 use crux_midi::wire::{Midi1Parser, split};
 use looper::{
     Dest, Kept, Looper, Out, SCENES, TRACKS,
-    clip::{Clip, State},
+    clip::{Clip, Playback, State},
     status::CLOCK,
     transport::{TICKS_PER_BAR, TICKS_PER_BEAT},
 };
@@ -443,6 +443,29 @@ pub enum TrackState {
     Ending,
 }
 
+/// What a clip does when it's launched, as the view shows it.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum ClipPlayback {
+    /// Plays round and round.
+    #[default]
+    Loops,
+    /// Plays once, then its track goes back to what played: a fill.
+    GoesBack,
+    /// Plays once, then its track stops: an ending.
+    Stops,
+}
+
+impl From<Playback> for ClipPlayback {
+    fn from(playback: Playback) -> Self {
+        match playback {
+            Playback::Loops => Self::Loops,
+            Playback::GoesBack => Self::GoesBack,
+            Playback::Stops => Self::Stops,
+        }
+    }
+}
+
 /// A clip slot.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[expect(
@@ -468,10 +491,9 @@ pub struct ClipView {
     pub count_in: Option<CountIn>,
     /// Whether it can be doubled: a loop, shorter than the longest.
     pub can_double: bool,
-    /// Whether it's a one-shot: launched, it plays through once.
-    pub once: bool,
-    /// Whether, a one-shot, its track stops when it's played.
-    pub stops: bool,
+    /// Whether, launched, it loops, or plays through once and then its
+    /// track goes back or stops.
+    pub playback: ClipPlayback,
     /// Whether it's a loop that can be changed: not empty, armed or
     /// recording.
     pub editable: bool,
@@ -928,8 +950,7 @@ pub fn song(model: &Model) -> Song {
                 .iter()
                 .map(|c| ClipSong {
                     name: c.name().into(),
-                    once: c.once(),
-                    stops: c.stops(),
+                    playback: c.playback(),
                     bars: c.bars(),
                     notes: c.shared_notes(),
                 })
@@ -1017,8 +1038,7 @@ fn kept_tracks(song: &Song) -> Vec<Kept> {
                 .iter()
                 .map(|c| {
                     let mut clip = Clip::with_shared(c.bars, &c.notes);
-                    clip.set_once(c.once);
-                    clip.set_stops(c.stops);
+                    clip.set_playback(c.playback);
                     clip.set_name(&c.name);
                     clip
                 })
@@ -1090,8 +1110,7 @@ pub fn view(model: &Model) -> LooperView {
                         .count_in(looper.quantum())
                         .map(|(from, to)| CountIn { from, to }),
                     can_double: c.can_double(),
-                    once: c.once(),
-                    stops: c.stops(),
+                    playback: c.playback().into(),
                     editable: c.can_quantise(),
                     quantised: c.quantised(),
                 })

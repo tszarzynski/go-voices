@@ -32,7 +32,7 @@ struct EditorPanel: View {
                     ForEach(editor.tabs, id: \.tab) { tab in
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(QuietButtonStyle(on: tab.selected))
-                            .help(tip(tab.tab.help(kit: editor.kit), "\(Wording.tap) to show it."))
+                            .help(tip(tab.tab.help(kit: editor.kit), Wording.Editor.tabHow))
                             .accessibilityAddTraits(tab.selected ? .isSelected : [])
                     }
                 }
@@ -74,18 +74,18 @@ struct EditorPanel: View {
                             // window.
                             if !editor.layersLine.isEmpty {
                                 WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine, open: editorWindowOpen) {
-                                    EditorWindowButton(title: "Open \(Wording.Window.layersEditor)")
+                                    EditorWindowButton(title: Wording.Editor.open(Wording.Window.layersEditor))
                                 }
                             }
                             if !editor.kitLine.isEmpty {
                                 WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine, open: editorWindowOpen) {
-                                    EditorWindowButton(title: "Open \(Wording.Window.kitEditor)")
+                                    EditorWindowButton(title: Wording.Editor.open(Wording.Window.kitEditor))
                                 }
                             }
                             #endif
                             // Its effect and sends are set in Effects.
                             WindowCard(title: Wording.Window.effects, icon: Symbol.effects, line: editor.effects, open: effectsOpen) {
-                                EffectsButton(send: send) { Text("Open \(Wording.Window.effects)") }
+                                EffectsButton(send: send) { Text(Wording.Editor.open(Wording.Window.effects)) }
                             }
                         }
                         .settingsRule()
@@ -114,11 +114,11 @@ struct ChangedContent: View, Equatable {
         let lists = [changes.part, changes.layers, changes.kit].filter { !$0.isEmpty }.count
         let both = lists > 1
         if lists == 0 {
-            Text("Nothing changed from the sound.").goKeys(.detail, color: GoKeys.dim)
+            Text(Wording.Editor.nothingChanged).goKeys(.detail, color: GoKeys.dim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: GoKeys.section) {
-                ChangedList(title: both ? "Part" : nil, rows: changes.part, send: send)
+                ChangedList(title: both ? Wording.Editor.part : nil, rows: changes.part, send: send)
                 ChangedList(title: both ? Wording.Window.layers : nil, rows: changes.layers, send: send)
                 ChangedList(title: both ? Wording.Window.kit : nil, rows: changes.kit, send: send)
             }
@@ -171,8 +171,8 @@ private struct ChangedRow: View {
                     .icon(.control)
             }
             .buttonStyle(PadButtonStyle(size: .square))
-            .help(tip("\(row.label): \(row.text).", "\(Wording.tap) to put it back."))
-            .accessibilityLabel("Reset \(row.label)")
+            .help(Wording.Editor.changeTip(row.label, text: row.text))
+            .accessibilityLabel(Wording.Editor.reset(row.label))
         }
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.tight)
@@ -185,16 +185,16 @@ private struct ChangedRow: View {
 struct CompareButton: View {
     let compare: CompareView
     /// `the sound`, `the kit`.
-    var what = "the sound"
+    var what = Wording.Editor.compared
     let send: (Event) -> Void
 
     var body: some View {
-        Button("Compare") {}
+        Button(Wording.Editor.compare) {}
             .buttonStyle(ComparePadStyle(on: compare.held) { send(.compare($0)) })
-            .help(tip("Compare: hear \(what) as it was made.", "Hold to hear it without your changes; let go to hear them again."))
+            .help(Wording.Editor.compareTip(what))
             .disabled(!compare.available)
             .inactive(!compare.available)
-            .accessibilityLabel("Compare")
+            .accessibilityLabel(Wording.Editor.compare)
             .accessibilityAction { send(.compare(!compare.held)) }
     }
 }

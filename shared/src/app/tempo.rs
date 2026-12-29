@@ -20,18 +20,21 @@ use crux_core::Command;
 use super::{Effect, Event, Model, send};
 use crate::{
     go_keys,
-    mfx::{Param, Slot},
+    mfx::Param,
     part::{Control, Unit},
 };
 
 /// Where the keyboard's tempo is being brought.
 #[derive(Debug, Default)]
 pub struct PanelTempo {
-    /// The tempo last aimed at.
+    /// The keyboard's tempo is the app's to set: a preset recalled, or the
+    /// Tempo set or loaded off the default. Till then the keyboard keeps
+    /// its own; from then on, every keyboard that connects is brought to it.
+    owned: bool,
+    /// The tempo last aimed at, on the keyboard connected now; none since
+    /// it connected, or since a preset was recalled (the panel may have
+    /// moved since, so it's read afresh).
     aimed: Option<i16>,
-    /// A preset was recalled: its tempo is aimed at, even the one aimed
-    /// at last or the default, as the panel may have moved since.
-    again: bool,
     /// Reads sent, the last one's number: its answer drives the next
     /// presses.
     reads: u32,
@@ -64,16 +67,16 @@ const MOST_RETRIES: u8 = 3;
 
 /// Aims at the preset recalled's tempo, whatever was aimed at before.
 pub(super) const fn recalled(model: &mut Model) {
-    model.panel_tempo.again = true;
+    model.panel_tempo.owned = true;
+    model.panel_tempo.aimed = None;
 }
 
-/// A keyboard connected or let go: nothing's out, and what was aimed at is
-/// aimed at again (if the app set it).
+/// A keyboard connected or let go: nothing's out or aimed at, so the
+/// app's tempo is aimed at afresh (if it's the app's to set).
 pub(super) fn reset(model: &mut Model) {
-    let again = model.panel_tempo.aimed.is_some();
-    let reads = model.panel_tempo.reads;
+    let PanelTempo { owned, reads, .. } = model.panel_tempo;
     model.panel_tempo = PanelTempo {
-        again,
+        owned,
         reads,
         heard: reads,
         ..PanelTempo::default()
@@ -85,34 +88,79 @@ impl PanelTempo {
     const fn reading(&self) -> bool {
         self.heard != self.reads
     }
+
+    /// Aims at `tempo`, afresh. Whether to read the panel now: not while a
+    /// read is out, as the run under way turns to it at its answer.
+    const fn aim(&mut self, tempo: i16) -> bool {
+        self.aimed = Some(tempo);
+        self.stuck = 0;
+        self.before = None;
+        self.retries = 0;
+        !self.reading()
+    }
+
+    /// The panel's tempo read `now`: the presses to send before reading it
+    /// again (up if more than none, down if fewer), or none if it's there,
+    /// not asked for, an older read's, or stuck.
+    fn answered(&mut self, now: i16) -> Option<i16> {
+        if !self.reading() {
+            // Not asked for, or after the app gave up on it.
+            return None;
+        }
+        self.heard = self.heard.wrapping_add(1);
+        if self.reading() {
+            // An older read's: what the panel was before presses still out.
+            return None;
+        }
+        self.retries = 0;
+        let aimed = self.aimed.filter(|&aimed| aimed != now)?;
+        if self.before == Some(now) {
+            self.stuck += 1;
+            if self.stuck >= MOST_STUCK {
+                return None;
+            }
+        } else {
+            self.stuck = 0;
+        }
+        self.before = Some(now);
+        Some(aimed - now)
+    }
+
+    /// The read numbered `read` wasn't answered in time: whether to read
+    /// again. Not if it isn't the last or is answered; after
+    /// [`MOST_RETRIES`], given up, any answer still to come ignored.
+    const fn lost(&mut self, read: u32) -> bool {
+        if read != self.reads || !self.reading() {
+            return false;
+        }
+        self.retries += 1;
+        if self.retries > MOST_RETRIES {
+            self.heard = self.reads;
+            self.retries = 0;
+            return false;
+        }
+        true
+    }
 }
 
-/// After every event: if the app's Tempo isn't what the keyboard was last
-/// brought to, it's aimed at. Not the default left alone since launch (the
-/// keyboard keeps its own). While the P-6 leads, its tempo as passed on
+/// After every event: if the app's Tempo is its to set and isn't what the
+/// keyboard connected was last brought to, it's aimed at. Not the default
+/// left alone since launch (the keyboard keeps its own). While the P-6 leads, its tempo as passed on
 /// at the last bar line (`Model::keyboard_tempo`), so the keyboard's
 /// follows it without chasing its drift.
 pub(super) fn follow(model: &mut Model) -> Command<Effect, Event> {
     let tempo = model.keyboard_tempo();
-    let set = model.panel_tempo.again
-        || model.panel_tempo.aimed.is_some()
-        || model.touched.contains(&Control::Tempo)
-        || tempo != model.default_value(Control::Tempo);
-    let wanted =
-        !core::mem::take(&mut model.panel_tempo.again) && model.panel_tempo.aimed == Some(tempo);
-    if !set || wanted || model.keyboards().next().is_none() {
+    model.panel_tempo.owned |=
+        model.touched.contains(&Control::Tempo) || tempo != model.default_value(Control::Tempo);
+    let panel = &model.panel_tempo;
+    if !panel.owned || panel.aimed == Some(tempo) || model.keyboards().next().is_none() {
         return Command::done();
     }
-    let panel = &mut model.panel_tempo;
-    panel.aimed = Some(tempo);
-    panel.stuck = 0;
-    panel.before = None;
-    panel.retries = 0;
-    if panel.reading() {
-        // The run under way turns to it at its answer.
-        return Command::done();
+    if model.panel_tempo.aim(tempo) {
+        ask(model, 0)
+    } else {
+        Command::done()
     }
-    ask(model, Vec::new())
 }
 
 /// After every event: if the app's Tempo has moved since the effects' note
@@ -136,7 +184,7 @@ pub(super) fn effects_follow(model: &mut Model) -> Command<Effect, Event> {
         .into_iter()
         .filter_map(|unit| {
             let kind = model.effect(unit)?;
-            let value = |param: &Param| model.value(Control::EffectSetting(unit, Slot(param.slot)));
+            let value = |param: &Param| model.value(Control::EffectSetting(unit, param.slot));
             let parameters = kind.parameters(value, tempo);
             Some(go_keys::effect_times(
                 unit,
@@ -152,50 +200,28 @@ pub(super) fn effects_follow(model: &mut Model) -> Command<Effect, Event> {
     send(model, &bytes)
 }
 
-/// Sends `presses`, then a read of the panel's tempo, and waits for it.
-fn ask(model: &mut Model, mut bytes: Vec<u8>) -> Command<Effect, Event> {
+/// Sends `presses` (up if more than none, down if fewer), then a read of
+/// the panel's tempo, and waits for it.
+fn ask(model: &mut Model, presses: i16) -> Command<Effect, Event> {
     let panel = &mut model.panel_tempo;
     panel.reads = panel.reads.wrapping_add(1);
     let read = panel.reads;
-    let presses = u32::try_from(bytes.len() / go_keys::tempo_press(true).len()).unwrap_or(u32::MAX);
+    let count = presses.unsigned_abs();
+    let mut bytes = go_keys::tempo_press(presses > 0).repeat(usize::from(count));
     bytes.extend(go_keys::read_panel_tempo());
-    let (timer, _) =
-        crux_time::clock::Time::notify_after(WAIT + super::outgoing::GAP.saturating_mul(presses));
+    let (timer, _) = crux_time::clock::Time::notify_after(
+        WAIT + super::outgoing::GAP.saturating_mul(u32::from(count)),
+    );
     send(model, &bytes).and(timer.then_send(move |_| Event::PanelTempoLost(read)))
 }
 
 /// The panel's tempo read `now`: there, done; else the difference pressed,
 /// and read again.
 pub(super) fn answered(model: &mut Model, now: i16) -> Command<Effect, Event> {
-    let panel = &mut model.panel_tempo;
-    if !panel.reading() {
-        // Not asked for, or after the app gave up on it.
-        return Command::done();
-    }
-    panel.heard = panel.heard.wrapping_add(1);
-    if panel.reading() {
-        // An older read's: what the panel was before presses still out.
-        return Command::done();
-    }
-    panel.retries = 0;
-    let Some(aimed) = panel.aimed else {
-        return Command::done();
-    };
-    if now == aimed {
-        return Command::done();
-    }
-    if panel.before == Some(now) {
-        panel.stuck += 1;
-        if panel.stuck >= MOST_STUCK {
-            return Command::done();
-        }
-    } else {
-        panel.stuck = 0;
-    }
-    panel.before = Some(now);
-    let press = go_keys::tempo_press(aimed > now);
-    let bytes = press.repeat(usize::from((aimed - now).unsigned_abs()));
-    ask(model, bytes)
+    model
+        .panel_tempo
+        .answered(now)
+        .map_or_else(Command::done, |presses| ask(model, presses))
 }
 
 /// The read numbered `read` wasn't answered in time. If it's the last one
@@ -203,15 +229,62 @@ pub(super) fn answered(model: &mut Model, now: i16) -> Command<Effect, Event> {
 /// recall); after [`MOST_RETRIES`] the app gives up till the Tempo moves,
 /// and any answer still to come is ignored.
 pub(super) fn lost(model: &mut Model, read: u32) -> Command<Effect, Event> {
-    let panel = &mut model.panel_tempo;
-    if read != panel.reads || !panel.reading() {
-        return Command::done();
+    if model.panel_tempo.lost(read) {
+        ask(model, 0)
+    } else {
+        Command::done()
     }
-    panel.retries += 1;
-    if panel.retries > MOST_RETRIES {
-        panel.heard = panel.reads;
-        panel.retries = 0;
-        return Command::done();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Aimed at `tempo`, with a read out.
+    fn asked(tempo: i16) -> PanelTempo {
+        let mut panel = PanelTempo::default();
+        assert!(panel.aim(tempo));
+        panel.reads += 1;
+        panel
     }
-    ask(model, Vec::new())
+
+    #[test]
+    fn the_difference_is_pressed_till_the_panel_is_there() {
+        let mut panel = asked(100);
+        assert_eq!(panel.answered(90), Some(10));
+        panel.reads += 1;
+        assert_eq!(panel.answered(103), Some(-3));
+        panel.reads += 1;
+        assert_eq!(panel.answered(100), None);
+        assert_eq!(panel.answered(100), None, "not asked for");
+    }
+
+    #[test]
+    fn an_older_read_s_answer_presses_nothing() {
+        let mut panel = asked(100);
+        panel.reads += 1;
+        assert_eq!(panel.answered(90), None);
+        assert_eq!(panel.answered(95), Some(5));
+    }
+
+    #[test]
+    fn presses_that_don_t_move_it_give_up_after_a_while() {
+        let mut panel = asked(100);
+        for _ in 0..MOST_STUCK {
+            assert_eq!(panel.answered(90), Some(10));
+            panel.reads += 1;
+        }
+        assert_eq!(panel.answered(90), None);
+    }
+
+    #[test]
+    fn a_lost_read_is_asked_again_a_few_times_then_given_up() {
+        let mut panel = asked(100);
+        assert!(!panel.lost(panel.reads + 1), "not the last read");
+        for _ in 0..MOST_RETRIES {
+            assert!(panel.lost(panel.reads));
+        }
+        assert!(!panel.lost(panel.reads));
+        assert!(panel.aim(120), "nothing out: a new tempo reads at once");
+    }
 }

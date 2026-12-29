@@ -3,6 +3,8 @@
 
 /// "Acceleration".
 pub const ACCELERATION: &str = "Acceleration";
+/// "Always".
+pub const ALWAYS: &str = "Always";
 /// "Amount".
 pub const AMOUNT: &str = "Amount";
 /// "Amp".
@@ -13,6 +15,8 @@ pub const AMP_ENVELOPE: &str = "Amp envelope";
 pub const AMP_ON: &str = "Amp on";
 /// "Analog delay".
 pub const ANALOG_DELAY: &str = "Analog delay";
+/// "Analog feel".
+pub const ANALOG_FEEL: &str = "Analog feel";
 /// "Analog long delay".
 pub const ANALOG_LONG_DELAY: &str = "Analog long delay";
 /// "Attack".
@@ -25,16 +29,22 @@ pub const BALANCE: &str = "Balance";
 pub const BAND_PASS: &str = "Band pass";
 /// "Bass".
 pub const BASS: &str = "Bass";
+/// "Bend (both pads)".
+pub const BEND_BOTH_PADS: &str = "Bend (both pads)";
 /// "Boost".
 pub const BOOST: &str = "Boost";
 /// "Brake".
 pub const BRAKE: &str = "Brake";
+/// "Break".
+pub const BREAK: &str = "Break";
 /// "Bypass".
 pub const BYPASS: &str = "Bypass";
 /// "Cabinet".
 pub const CABINET: &str = "Cabinet";
 /// "Centre".
 pub const CENTRE: &str = "Centre";
+/// "Change Steps": Undo's name for a stroke across steps' bars.
+pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Chorus".
 pub const CHORUS: &str = "Chorus";
 /// "Chorus balance".
@@ -51,20 +61,32 @@ pub const DAMPER: &str = "Damper";
 pub const DAMPING: &str = "Damping";
 /// "Decay".
 pub const DECAY: &str = "Decay";
+/// "Decay 2".
+pub const DECAY_2: &str = "Decay 2";
 /// "Delay".
 pub const DELAY: &str = "Delay";
 /// "Delay balance".
 pub const DELAY_BALANCE: &str = "Delay balance";
 /// "Depth".
 pub const DEPTH: &str = "Depth";
+/// "Dies away".
+pub const DIES_AWAY: &str = "Dies away";
 /// "Direct level".
 pub const DIRECT_LEVEL: &str = "Direct level";
 /// "Distortion".
 pub const DISTORTION: &str = "Distortion";
 /// "Drive".
 pub const DRIVE: &str = "Drive";
+/// "Dry".
+pub const DRY: &str = "Dry";
 /// "Echo level".
 pub const ECHO_LEVEL: &str = "Echo level";
+/// "Effect 1".
+pub const EFFECT_1: &str = "Effect 1";
+/// "Effect 2".
+pub const EFFECT_2: &str = "Effect 2";
+/// "End".
+pub const END: &str = "End";
 /// "Enhancer".
 pub const ENHANCER: &str = "Enhancer";
 /// "Envelope".
@@ -89,10 +111,24 @@ pub const FINE: &str = "Fine";
 pub const FREQUENCY: &str = "Frequency";
 /// "From sound".
 pub const FROM_SOUND: &str = "From sound";
+/// "FXM".
+pub const FXM: &str = "FXM";
 /// "Gain".
 pub const GAIN: &str = "Gain";
+/// "Glide by".
+pub const GLIDE_BY: &str = "Glide by";
+/// "Glide from".
+pub const GLIDE_FROM: &str = "Glide from";
+/// "Glide when".
+pub const GLIDE_WHEN: &str = "Glide when";
 /// "Guitar amp".
 pub const GUITAR_AMP: &str = "Guitar amp";
+/// "Hall 1".
+pub const HALL_1: &str = "Hall 1";
+/// "Hall 2".
+pub const HALL_2: &str = "Hall 2";
+/// "Hardest".
+pub const HARDEST: &str = "Hardest";
 /// "Heads".
 pub const HEADS: &str = "Heads";
 /// "High".
@@ -115,6 +151,10 @@ pub const LEFT: &str = "Left";
 pub const LEGATO: &str = "Legato";
 /// "Level".
 pub const LEVEL: &str = "Level";
+/// "LFO 1".
+pub const LFO_1: &str = "LFO 1";
+/// "LFO 2".
+pub const LFO_2: &str = "LFO 2";
 /// "Limiter".
 pub const LIMITER: &str = "Limiter";
 /// "Long delay".
@@ -127,6 +167,10 @@ pub const LOW_BOOST: &str = "Low boost";
 pub const LOW_GAIN: &str = "Low gain";
 /// "Low pass".
 pub const LOW_PASS: &str = "Low pass";
+/// "Low pass 2".
+pub const LOW_PASS_2: &str = "Low pass 2";
+/// "Low pass 3".
+pub const LOW_PASS_3: &str = "Low pass 3";
 /// "Lo-fi".
 pub const LO_FI: &str = "Lo-fi";
 /// "Lo-fi compress".
@@ -159,8 +203,12 @@ pub const N2_VOICE_PITCH_SHIFTER: &str = "2-voice pitch shifter";
 pub const N3D_DELAY: &str = "3D delay";
 /// "3-tap delay".
 pub const N3_TAP_DELAY: &str = "3-tap delay";
+/// "None".
+pub const NONE: &str = "None";
 /// "Normal".
 pub const NORMAL: &str = "Normal";
+/// "Note".
+pub const NOTE: &str = "Note";
 /// "Off".
 pub const OFF: &str = "Off";
 /// "On".
@@ -171,12 +219,14 @@ pub const OUTPUT: &str = "Output";
 pub const OUTPUT_MODE: &str = "Output mode";
 /// "Pan".
 pub const PAN: &str = "Pan";
-/// "Change Steps": Undo's name for a stroke across steps' bars.
-pub const CHANGE_STEPS: &str = "Change Steps";
 /// "Pattern": an effect's steps, drawn as bars.
 pub const PATTERN: &str = "Pattern";
 /// "Peak".
 pub const PEAK: &str = "Peak";
+/// "Peaking".
+pub const PEAKING: &str = "Peaking";
+/// "Pedal".
+pub const PEDAL: &str = "Pedal";
 /// "Phase".
 pub const PHASE: &str = "Phase";
 /// "Phaser".
@@ -199,12 +249,16 @@ pub const PRE_DELAY: &str = "Pre-delay";
 pub const RANDOM: &str = "Random";
 /// "Rate".
 pub const RATE: &str = "Rate";
+/// "Red pad".
+pub const RED_PAD: &str = "Red pad";
 /// "Release".
 pub const RELEASE: &str = "Release";
 /// "Repeat rate".
 pub const REPEAT_RATE: &str = "Repeat rate";
 /// "Resonance".
 pub const RESONANCE: &str = "Resonance";
+/// "Retrigger".
+pub const RETRIGGER: &str = "Retrigger";
 /// "Reverb".
 pub const REVERB: &str = "Reverb";
 /// "Reverse".
@@ -213,8 +267,16 @@ pub const REVERSE: &str = "Reverse";
 pub const REVERSE_DELAY: &str = "Reverse delay";
 /// "Right".
 pub const RIGHT: &str = "Right";
+/// "Room 1".
+pub const ROOM_1: &str = "Room 1";
+/// "Room 2".
+pub const ROOM_2: &str = "Room 2";
 /// "Room & hall".
 pub const ROOM_HALL: &str = "Room & hall";
+/// "Saw down".
+pub const SAW_DOWN: &str = "Saw down";
+/// "Saw up".
+pub const SAW_UP: &str = "Saw up";
 /// "Sends".
 pub const SENDS: &str = "Sends";
 /// "Sensitivity".
@@ -223,10 +285,14 @@ pub const SENSITIVITY: &str = "Sensitivity";
 pub const SHUFFLE: &str = "Shuffle";
 /// "Shuffle delay".
 pub const SHUFFLE_DELAY: &str = "Shuffle delay";
+/// "Sine".
+pub const SINE: &str = "Sine";
 /// "Slicer".
 pub const SLICER: &str = "Slicer";
 /// "Slope".
 pub const SLOPE: &str = "Slope";
+/// "Softest".
+pub const SOFTEST: &str = "Softest";
 /// "Speaker".
 pub const SPEAKER: &str = "Speaker";
 /// "Speaker simulator".
@@ -239,16 +305,32 @@ pub const SPECTRUM: &str = "Spectrum";
 pub const SPEED: &str = "Speed";
 /// "Spread".
 pub const SPREAD: &str = "Spread";
+/// "Square".
+pub const SQUARE: &str = "Square";
+/// "Stage 1".
+pub const STAGE_1: &str = "Stage 1";
+/// "Stage 2".
+pub const STAGE_2: &str = "Stage 2";
+/// "Start".
+pub const START: &str = "Start";
 /// "Step filter".
 pub const STEP_FILTER: &str = "Step filter";
 /// "Step pan".
 pub const STEP_PAN: &str = "Step pan";
+/// "Stretch tuning".
+pub const STRETCH_TUNING: &str = "Stretch tuning";
+/// "Sustain".
+pub const SUSTAIN: &str = "Sustain";
+/// "Sustains".
+pub const SUSTAINS: &str = "Sustains";
 /// "Sympathetic reso".
 pub const SYMPATHETIC_RESO: &str = "Sympathetic reso";
 /// "Sync to notes".
 pub const SYNC_TO_NOTES: &str = "Sync to notes";
 /// "Tape echo".
 pub const TAPE_ECHO: &str = "Tape echo";
+/// "Tempo".
+pub const TEMPO: &str = "Tempo";
 /// "Threshold".
 pub const THRESHOLD: &str = "Threshold";
 /// "Time".
@@ -257,15 +339,192 @@ pub const TIME: &str = "Time";
 pub const TONE: &str = "Tone";
 /// "Treble".
 pub const TREBLE: &str = "Treble";
+/// "Tremolo".
+pub const TREMOLO: &str = "Tremolo";
+/// "Triangle".
+pub const TRIANGLE: &str = "Triangle";
 /// "Type".
 pub const TYPE: &str = "Type";
 /// "Velocity".
 pub const VELOCITY: &str = "Velocity";
+/// "Vibrato".
+pub const VIBRATO: &str = "Vibrato";
 /// "VK rotary".
 pub const VK_ROTARY: &str = "VK rotary";
 /// "VS distortion".
 pub const VS_DISTORTION: &str = "VS distortion";
 /// "VS overdrive".
 pub const VS_OVERDRIVE: &str = "VS overdrive";
+/// "Wah".
+pub const WAH: &str = "Wah";
 /// "Wave".
 pub const WAVE: &str = "Wave";
+
+/// What the Edit menu calls step `name`, after "Undo" or "Redo": "Pick
+/// Sound", "Change Cutoff".
+#[must_use]
+pub fn step(name: crate::history::StepName) -> alloc::string::String {
+    use crate::history::StepName as S;
+    let fixed = match name {
+        S::ChangeSetting(control) => return alloc::format!("Change {}", control.name()),
+        S::ResetSetting(control) => return alloc::format!("Reset {}", control.name()),
+        S::ChangeKeySetting(control) => return alloc::format!("Change {}", control.label()),
+        S::ResetKeySetting(control) => return alloc::format!("Reset {}", control.label()),
+        S::ChangeLayerSetting(control) => return alloc::format!("Change {}", control.label()),
+        S::ResetLayerSetting(control) => return alloc::format!("Reset {}", control.label()),
+        S::Change => "Change",
+        S::PickSound => "Pick Sound",
+        S::AddPart => "Add Part",
+        S::RemovePart => "Remove Part",
+        S::DuplicatePart => "Duplicate Part",
+        S::MutePart => "Mute Part",
+        S::MidiOnly => "MIDI Only",
+        S::SetKeys => "Set Keys",
+        S::CopySettings => "Copy Settings",
+        S::SavePreset => "Save Preset",
+        S::RecallPreset => "Recall Preset",
+        S::NewPreset => "New Preset",
+        S::RevertToSaved => "Revert to Saved",
+        S::UpdatePreset => "Update Preset",
+        S::RenamePreset => "Rename Preset",
+        S::DeletePreset => "Delete Preset",
+        S::ChangeSteps => "Change Steps",
+        S::ResetKey => "Reset Key",
+        S::ResetKit => "Reset Kit",
+        S::ResetLayers => "Reset Layers",
+        S::PasteKey => "Paste Key",
+        S::ChangeWave => "Change Wave",
+        S::ResetLayer => "Reset Layer",
+        S::ResetSection => "Reset Section",
+        S::SwitchLayer => "Switch Layer",
+        S::ChangeModulation => "Change Modulation",
+        S::SetLayerKeys => "Set Layer Keys",
+        S::SetVelocities => "Set Velocities",
+        S::ResetLayerKeys => "Reset Layer Keys",
+        S::ResetModulation => "Reset Modulation",
+        S::AddModulation => "Add Modulation",
+        S::RemoveModulation => "Remove Modulation",
+        S::PasteLayer => "Paste Layer",
+        S::ResetEffect => "Reset Effect",
+        S::ResetEffects => "Reset Effects",
+        S::CopyEffect => "Copy Effect",
+        S::ResetChange => "Reset Change",
+        S::ResetChanges => "Reset Changes",
+        S::Record => "Record",
+        S::Overdub => "Overdub",
+        S::Capture => "Capture",
+        S::RenameClip => "Rename Clip",
+        S::MuteTrack => "Mute Track",
+        S::PlayOnce => "Play Once",
+        S::ThenStop => "Then Stop",
+        S::Quantise => "Quantise",
+        S::Double => "Double",
+        S::DeleteClip => "Delete Clip",
+        S::ChangeSource => "Change Source",
+        S::SetLength => "Set Length",
+        S::RenameScene => "Rename Scene",
+        S::LaunchQuantise => "Launch Quantise",
+    };
+    fixed.into()
+}
+
+/// The sound browser's words: its places, its list's headings and what
+/// the list says when it's empty.
+pub mod browser {
+    use alloc::{format, string::String};
+
+    use crate::app::{Place, PresetGroup};
+
+    /// "Recent": the recent sounds' place, and their list's heading.
+    pub const RECENT: &str = "Recent";
+    /// "Most alike first": the heading of sounds like one.
+    pub const MOST_ALIKE_FIRST: &str = "Most alike first";
+    /// "Best matches": the heading of a search's results.
+    pub const BEST_MATCHES: &str = "Best matches";
+    /// What an empty presets list says.
+    pub const NO_PRESETS_YET: &str = "Save what you're playing to keep it here";
+    /// What an empty Favourites says.
+    pub const NO_FAVOURITES_YET: &str = "Star a sound to keep it here";
+    /// What an empty Recent says.
+    pub const NO_RECENTS_YET: &str = "Sounds you pick show up here";
+    /// What More like this says for a drum kit: no layers' waves to compare.
+    pub const KIT_NOT_ALIKE: &str = "A drum kit has no waves to compare";
+    /// What any other empty list of sounds says.
+    pub const NO_SOUNDS: &str = "No sounds here";
+
+    /// A place's name in the tree.
+    #[must_use]
+    pub const fn place(place: Place) -> &'static str {
+        match place {
+            Place::All => "All sounds",
+            Place::Favourites => "Favourites",
+            Place::Recent => RECENT,
+            Place::Presets => "All Presets",
+            Place::Group(group) => group_name(group),
+            Place::Bank(bank) => bank.name(),
+            Place::Category { category, .. } => category.name(),
+            Place::Tag(tag) => tag.name(),
+            Place::Like(_) => "More like this",
+        }
+    }
+
+    /// A presets' group's name: in the tree, and heading its presets.
+    #[must_use]
+    pub const fn group_name(group: PresetGroup) -> &'static str {
+        match group {
+            PresetGroup::Yours => "Yours",
+            PresetGroup::Sounds => "Sound Presets",
+            PresetGroup::Backing => "Backing Tracks",
+            PresetGroup::Drafts => "Drafts",
+        }
+    }
+
+    /// Where the list is: the place, with its bank in front for a
+    /// category; for More like this, `like`, the sound it's like.
+    #[must_use]
+    pub fn place_title(place: Place, like: &str) -> String {
+        match place {
+            Place::Like(_) => format!("More like {like}"),
+            Place::Category { bank, category } => {
+                format!("{} › {}", bank.name(), category.name())
+            }
+            Place::Tag(tag) => format!("Tags › {}", tag.name()),
+            Place::Group(group) => format!("Presets › {}", group_name(group)),
+            Place::All | Place::Favourites | Place::Recent | Place::Presets | Place::Bank(_) => {
+                self::place(place).into()
+            }
+        }
+    }
+
+    /// What the search looks through, after "Search".
+    #[must_use]
+    pub const fn search_scope(place: Place) -> &'static str {
+        match place {
+            Place::All => "all sounds",
+            Place::Favourites => "favourites",
+            Place::Recent => "recent sounds",
+            Place::Presets => "presets",
+            Place::Group(group) => match group {
+                PresetGroup::Yours => "your presets",
+                PresetGroup::Sounds => "sound presets",
+                PresetGroup::Backing => "backing tracks",
+                PresetGroup::Drafts => "drafts",
+            },
+            Place::Bank(bank) => bank.name(),
+            Place::Category { category, .. } => category.name(),
+            Place::Tag(tag) => tag.name(),
+            Place::Like(_) => "similar sounds",
+        }
+    }
+
+    /// What a list of presets (`presets`) or sounds says when nothing
+    /// matches `query`.
+    #[must_use]
+    pub fn no_match(query: &str, presets: bool) -> String {
+        if presets {
+            format!("No presets match “{query}”")
+        } else {
+            format!("No sounds match “{query}”")
+        }
+    }
+}

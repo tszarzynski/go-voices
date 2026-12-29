@@ -5,10 +5,7 @@
 use crate::shell::*;
 
 fn set(shell: &mut Shell, value: i16) {
-    shell.send(Event::SetControl {
-        control: Control::ChorusSend,
-        value,
-    });
+    shell.set(Control::ChorusSend, value);
 }
 
 #[test]
@@ -73,11 +70,10 @@ fn compare_plays_the_sound_as_made_and_ending_it_opens_the_layers_again() {
 #[test]
 fn the_chorus_types_are_named_for_what_they_are() {
     let mut shell = Shell::connected();
-    let types = effect_settings(&mut shell, EffectBlock::Chorus)
-        .into_iter()
-        .flat_map(|group| group.controls)
-        .find(|control| control.label == "Type")
-        .unwrap();
+    let types = find_control(
+        effect_settings(&mut shell, EffectBlock::Chorus),
+        Setting::Part(Control::ChorusType),
+    );
     let labels: Vec<&str> = types.choices.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(labels, ["GM2", "Juno", "From sound"]);
     // Not off and on: a menu, not a switch.
@@ -107,10 +103,6 @@ fn chorus_card(shell: &mut Shell) -> Vec<ControlView> {
         .collect()
 }
 
-fn set_control(shell: &mut Shell, control: Control, value: i16) {
-    shell.send(Event::SetControl { control, value });
-}
-
 #[test]
 fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
     let mut shell = Shell::connected();
@@ -126,7 +118,7 @@ fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
 
     // Juno: as heard (2 ms, 0.5 Hz, full depth), each its own setting.
     shell.sent.clear();
-    set_control(&mut shell, Control::ChorusType, 1);
+    shell.set(Control::ChorusType, 1);
     let mut expected = juno(20, 10, 127);
     expected.extend(go_keys::shared_sources(None, None));
     shell.assert_sent(expected);
@@ -135,27 +127,30 @@ fn the_juno_chorus_has_its_own_depth_rate_and_pre_delay() {
         labels(&card),
         ["Switch", "Type", "Level", "Depth", "Rate", "Pre-delay"]
     );
-    let text = |card: &[ControlView], label: &str| {
+    let text = |card: &[ControlView], control: Control| {
         card.iter()
-            .find(|control| control.label == label)
+            .find(|shown| shown.setting == Setting::Part(control))
             .unwrap()
             .text
             .clone()
     };
-    assert_eq!(text(&card, "Rate"), "0.50 Hz");
-    assert_eq!(text(&card, "Pre-delay"), "2.0 ms");
-    assert_eq!(text(&card, "Depth"), "127");
+    assert_eq!(text(&card, Control::JunoRate), "0.50 Hz");
+    assert_eq!(text(&card, Control::JunoPreDelay), "2.0 ms");
+    assert_eq!(text(&card, Control::JunoDepth), "127");
 
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoDepth, 60);
+    shell.set(Control::JunoDepth, 60);
     shell.assert_sent(juno(20, 10, 60));
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoRate, 40);
+    shell.set(Control::JunoRate, 40);
     shell.assert_sent(juno(20, 40, 60));
     shell.sent.clear();
-    set_control(&mut shell, Control::JunoPreDelay, 60);
+    shell.set(Control::JunoPreDelay, 60);
     shell.assert_sent(juno(60, 40, 60));
-    assert_eq!(text(&chorus_card(&mut shell), "Pre-delay"), "10.0 ms");
+    assert_eq!(
+        text(&chorus_card(&mut shell), Control::JunoPreDelay),
+        "10.0 ms"
+    );
 
     // Kept: a relaunch writes them again.
     let mut relaunched = Shell::with_settings(shell.saved.clone());
@@ -187,11 +182,8 @@ fn layer_value(shell: &mut Shell, layer: u8, control: LayerControl) -> i16 {
 #[test]
 fn each_layer_shows_and_sets_its_dry_chorus_and_reverb() {
     let mut shell = read_with_sends([[127, 0, 40], [100, 24, 60], [127, 0, 0], [127, 0, 0]]);
-    let sends = layers(&shell)
-        .groups
-        .into_iter()
-        .find(|group| group.title == "Sends")
-        .expect("a Sends card in Amp");
+    let groups = layers(&shell).groups;
+    let sends = group_with(&groups, Setting::Layer(LayerControl::DryLevel));
     let labels: Vec<&str> = sends.controls.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(labels, ["Dry", "Chorus", "Reverb"]);
     assert_eq!(layer_value(&mut shell, 1, LayerControl::DryLevel), 100);
@@ -238,25 +230,25 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
 
     // From sound: the source is part 1, and no type or settings of its own.
     shell.sent.clear();
-    set_control(&mut shell, Control::ReverbType, 9);
+    shell.set(Control::ReverbType, 9);
     shell.assert_sent(go_keys::shared_sources(None, Some(1)));
     assert!(
         !effect_settings(&mut shell, EffectBlock::Reverb)
             .into_iter()
             .flat_map(|group| group.controls)
-            .any(|control| control.label == "Time")
+            .any(|control| control.setting == Setting::Part(Control::ReverbTime))
     );
 
     shell.sent.clear();
-    set_control(&mut shell, Control::ChorusType, 2);
+    shell.set(Control::ChorusType, 2);
     shell.assert_sent(go_keys::shared_sources(Some(1), Some(1)));
     // Their levels the sounds' own: dimmed (heard, 5 December 2026).
     for block in [EffectBlock::Reverb, EffectBlock::Chorus] {
-        let level = effect_settings(&mut shell, block)
-            .into_iter()
-            .flat_map(|group| group.controls)
-            .find(|control| control.label == "Level")
-            .unwrap();
+        let level = match block {
+            EffectBlock::Reverb => Control::ReverbLevel,
+            _ => Control::ChorusLevel,
+        };
+        let level = find_control(effect_settings(&mut shell, block), Setting::Part(level));
         assert!(!level.active, "{block:?}");
     }
 
@@ -271,7 +263,7 @@ fn sound_s_chorus_and_reverb_are_the_first_part_s_sound_s_own() {
     // A hall again: its own, written, and the source back to the
     // performance's.
     shell.sent.clear();
-    set_control(&mut shell, Control::ReverbType, 5);
+    shell.set(Control::ReverbType, 5);
     let bytes = &shell.sent[0].1;
     assert!(contains(bytes, &dt1([0x10, 0x00, 0x06, 0x00], &[1])));
     assert!(contains(bytes, &go_keys::shared_sources(Some(1), None)));

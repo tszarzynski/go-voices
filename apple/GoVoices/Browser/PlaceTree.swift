@@ -100,7 +100,7 @@ struct TreeRow: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(GoKeys.dim)
-                .accessibilityLabel(disclosure ? "Close \(place.label)" : "Open \(place.label)")
+                .accessibilityLabel(Wording.Places.disclosure(place.label, open: disclosure))
             } else if let icon {
                 Image(systemName: icon)
                     .icon(.inline)
@@ -131,9 +131,9 @@ extension Place {
     /// The tree's icon for the top places.
     var icon: String? {
         switch self {
-        case .all: "music.note.list"
-        case .favourites: "star"
-        case .recent: "clock"
+        case .all: Symbol.allSounds
+        case .favourites: Symbol.favourites
+        case .recent: Symbol.recent
         case .presets: Symbol.presets
         case .group(.yours): Symbol.yourPresets
         case .group(.sounds): Symbol.soundPresets
@@ -153,7 +153,7 @@ struct PlaceHeader: View {
     var body: some View {
         HStack(spacing: GoKeys.tight) {
             Button(action: back) { Image(systemName: Symbol.back) }.buttonStyle(IconButtonStyle(on: true))
-                .accessibilityLabel("Places")
+                .accessibilityLabel(Wording.Places.places)
             Text(caps: view.placeTitle).goKeys(.label).lineLimit(1)
             Spacer(minLength: GoKeys.gap)
         }

@@ -7,7 +7,7 @@ use super::*;
     clippy::wildcard_imports,
     reason = "the parent's imports and siblings, as one module"
 )]
-use crate::{mfx::Slot, words};
+use crate::words;
 
 /// The part's settings the sheet shows: which effect it goes through, then
 /// its sends.
@@ -140,9 +140,7 @@ fn part_view(model: &Model, index: usize) -> EffectPartView {
     EffectPartView {
         part,
         title: part_label(index),
-        sound: model
-            .sound(index)
-            .map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        sound: model.sound(index).map(|patch| patch.name.clone()),
         route: route(model, index),
         effect: model.part_value(index, Control::Effect),
         through: through(route(model, index), model.chained()),
@@ -236,7 +234,7 @@ const fn effect_sends(unit: Unit) -> [(EffectBlock, Control); 2] {
 
 /// Effect `unit`'s setting `param`.
 const fn setting(unit: Unit, param: &Param) -> Control {
-    Control::EffectSetting(unit, Slot(param.slot))
+    Control::EffectSetting(unit, param.slot)
 }
 
 /// The chorus's or reverb's block.
@@ -490,12 +488,6 @@ fn effect_setting_view(
         Scale::Switch => Choices::Switch(&[words::OFF, words::ON]),
         _ => Choices::Named(param.names()),
     };
-    // Two choices that aren't a switch (White, Pink): both shown, as one
-    // pad naming only the value picked doesn't say what else there is.
-    let kind = match param.scale {
-        Scale::Named([_, _]) => ControlKind::Choices,
-        _ => kind(named, value, false),
-    };
     ControlView {
         setting: Setting::Part(control),
         label: short_label(section, param.label),
@@ -507,7 +499,7 @@ fn effect_setting_view(
         active,
         sound_value: None,
         choices: choices(named),
-        kind,
+        kind: kind(named, value, false),
     }
 }
 

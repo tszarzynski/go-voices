@@ -21,7 +21,6 @@ struct Knob: View {
     /// when the drag ends or the system cancels it.
     @GestureState private var turn: (at: Double, dragged: CGFloat)?
     @State private var throttle = Throttle()
-    @Environment(\.dragEnded) private var dragEnded
     /// Clicked or turned: ↑ and ↓ step it.
     @FocusState private var focused: Bool
 
@@ -40,12 +39,7 @@ struct Knob: View {
                 // Before the editor's scrolling, which would take the drag.
                 .highPriorityGesture(drag)
                 // Ended or cancelled by the system: the drag is a step.
-                .onChange(of: turn == nil) { _, ended in
-                    if ended {
-                        throttle.flush()
-                        dragEnded()
-                    }
-                }
+                .endsStep(while: turn != nil, throttle: throttle)
                 .onTapGesture(count: 2, perform: reset)
                 .simultaneousGesture(TapGesture().onEnded { focused = true })
                 .focusable()
@@ -69,14 +63,7 @@ struct Knob: View {
             Text(control.text).goKeys(.readout, color: control.edited ? GoKeys.text : GoKeys.dim)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .help(control.tooltip(isSound
-                ? "Drag up or down to set your own, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back."
-                : control.soundValue == nil
-                ? "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back."
-                : "Drag up or down to change it, with ⇧ for finer; or \(Wording.tap.lowercased()) it and use ↑ and ↓. "
-                    + "\(Wording.doubleTap) to put it back; \(Wording.menu) for From Sound."))
+        .help(control.tooltip(Wording.Controls.knobHow(isSound: isSound, fromSound: control.soundValue != nil)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
@@ -234,7 +221,7 @@ struct Note: View {
 /// Said beside a preset changed since it was saved.
 struct EditedMark: View {
     var body: some View {
-        Text(caps: "Edited").goKeys(.label, color: GoKeys.accent)
+        Text(caps: Wording.Controls.edited).goKeys(.label, color: GoKeys.accent)
     }
 }
 
@@ -268,7 +255,7 @@ struct ChoiceCell: View {
                     Text(control.text).minimumScaleFactor(0.8)
                 }
                 .buttonStyle(PadButtonStyle(on: on, choice: true))
-                .help(control.tooltip("\(Wording.tap) to switch."))
+                .help(control.tooltip(Wording.Controls.switchHow))
                 .accessibilityValue(control.text)
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             case .curves:
@@ -339,7 +326,7 @@ struct ChoiceCell: View {
             down: next(-1).map { choice in { set(choice.value) } },
             up: next(1).map { choice in { set(choice.value) } }
         )
-        .help(control.tooltip("\(Wording.tap) − or + to step it."))
+        .help(control.tooltip(Wording.Controls.stepHow))
         .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
     }
 }
@@ -517,7 +504,7 @@ extension ControlView {
     func tooltip(_ how: String) -> String {
         let help = Texts.shared.settings[setting] ?? ""
         let what = help.isEmpty ? "\(label)." : "\(label): \(help)"
-        return tip(active ? what : "\(what)\n\nDoes nothing with the settings as they are now.", how)
+        return tip(active ? what : "\(what)\n\n\(Wording.Controls.inactive)", how)
     }
 
     /// How many grid cells it takes: a few short choices side by side (as
@@ -741,6 +728,48 @@ struct DragEnded: Equatable {
 
 extension EnvironmentValues {
     @Entry var dragEnded = DragEnded {}
+}
+
+extension View {
+    /// A drag on a control as one Undo step: once `held` (a gesture state,
+    /// which the system puts back when the drag ends or is cancelled) goes
+    /// false, what `throttle` holds back is sent, then the core is told the
+    /// drag ended.
+    ///
+    /// With `letGo`, the end waits for the next turn of the main loop, so
+    /// the gesture's own `onEnded` has run, whether the drag ended or the
+    /// system cancelled it (then `onEnded` never runs); `letGo` lets go of
+    /// the drag and says whether there was one to end (a press that moved
+    /// nothing is no step).
+    func endsStep(while held: Bool, throttle: Throttle? = nil, letGo: (() -> Bool)? = nil) -> some View {
+        modifier(EndsStep(held: held, throttle: throttle, letGo: letGo))
+    }
+}
+
+/// `endsStep(while:throttle:letGo:)`: every drag's end, in one place.
+private struct EndsStep: ViewModifier {
+    let held: Bool
+    let throttle: Throttle?
+    let letGo: (() -> Bool)?
+    @Environment(\.dragEnded) private var dragEnded
+
+    func body(content: Content) -> some View {
+        content.onChange(of: held) { _, held in
+            guard !held else { return }
+            guard let letGo else {
+                end()
+                return
+            }
+            DispatchQueue.main.async {
+                if letGo() { end() }
+            }
+        }
+    }
+
+    private func end() {
+        throttle?.flush()
+        dragEnded()
+    }
 }
 
 extension FocusedValues {

@@ -38,7 +38,10 @@ fn a_split_picks_for_the_lower_part_then_the_upper_one() {
     let view = shell.view();
     let lower = editing(&view);
     assert_eq!(
-        (lower.sound.as_str(), lower.keys.as_str()),
+        (
+            lower.sound.as_deref().unwrap_or_default(),
+            lower.keys.as_str()
+        ),
         ("88StageGrand", "Up to B3")
     );
     let upper = zone_for(&mut shell, "JUNO Piano 1");
@@ -66,10 +69,7 @@ fn each_part_s_keys_move_on_their_own_and_octave_resends_them() {
         low: 0,
         high: 54,
     });
-    shell.send(Event::SetControl {
-        control: Control::Octave,
-        value: -1,
-    }); // the lower part, being edited
+    shell.set(Control::Octave, -1); // the lower part, being edited
     let mut keys = go_keys::zone(
         1,
         Zone {
@@ -148,10 +148,7 @@ fn the_split_survives_a_relaunch() {
         low: 0,
         high: 47,
     });
-    shell.send(Event::SetControl {
-        control: Control::Octave,
-        value: 1,
-    });
+    shell.set(Control::Octave, 1);
     let saved = shell.saved.clone().unwrap();
 
     let mut relaunched = Shell::with_settings(Some(saved));
@@ -168,10 +165,7 @@ fn octave_shifts_one_sound_too_and_stays_through_a_split() {
     let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::ToggleEditor);
-    shell.send(Event::SetControl {
-        control: Control::Octave,
-        value: -1,
-    });
+    shell.set(Control::Octave, -1);
     shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Octave, -1));
     assert_eq!(shell.view().layout.zones[0].octave, -1);
     assert_eq!(octave(&mut shell), "−1");
@@ -195,10 +189,7 @@ fn a_setting_is_sent_to_the_part_being_edited_and_kept_with_new_sounds() {
     let mut shell = Shell::connected();
     shell.sent.clear();
     shell.send(Event::ToggleEditor);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 80,
-    });
+    shell.set(Control::Level, 80);
     shell.assert_sent(go_keys::setting(Scope::Part(1), Control::Level, 80));
     let editor = shell.view().editor.unwrap();
     assert_eq!(editor.groups[0].title, "Level & pan");
@@ -220,14 +211,8 @@ fn each_part_has_its_own_settings() {
     let mut shell = Shell::connected();
     split(&mut shell); // editing the lower part
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 44,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Mono,
-        value: 0,
-    });
+    shell.set(Control::Pan, 44);
+    shell.set(Control::Mono, 0);
     assert_eq!(
         shell.sent,
         [
@@ -255,14 +240,8 @@ fn each_part_has_its_own_settings() {
 #[test]
 fn reset_puts_the_part_back() {
     let mut shell = Shell::connected();
-    shell.send(Event::SetControl {
-        control: Control::ReverbSend,
-        value: 20,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 90,
-    });
+    shell.set(Control::ReverbSend, 20);
+    shell.set(Control::Level, 90);
     shell.sent.clear();
 
     shell.send(Event::ResetControl(Control::Level));
@@ -299,10 +278,7 @@ fn each_part_resets_to_its_own_reverb() {
     // Copied from part 1 (50): a change from part 2's own (60).
     assert_eq!(reverb(&mut shell, 1).value, 50);
     assert!(reverb(&mut shell, 1).edited);
-    shell.send(Event::SetControl {
-        control: Control::ReverbSend,
-        value: 0,
-    });
+    shell.set(Control::ReverbSend, 0);
     shell.sent.clear();
     shell.send(Event::ResetControl(Control::ReverbSend));
     shell.assert_sent(go_keys::setting(Scope::Part(2), Control::ReverbSend, 60));
@@ -312,10 +288,7 @@ fn each_part_resets_to_its_own_reverb() {
 #[test]
 fn a_muted_part_stays_muted_after_a_relaunch() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.send(Event::MutePart(0));
     let mut relaunched = Shell::with_settings(shell.saved.clone());
     assert!(relaunched.view().layout.zones[0].muted);
@@ -342,10 +315,7 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 90,
-    });
+    shell.set(Control::Level, 90);
     shell.sent.clear();
 
     // The new part 2 plays every key, over part 1, with the same sound and
@@ -405,14 +375,8 @@ fn a_temperament_tunes_the_part_in_its_key() {
     let mut shell = Shell::connected();
     shell.send(Event::ToggleEditor);
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Temperament,
-        value: 1,
-    });
-    shell.send(Event::SetControl {
-        control: Control::TuningKey,
-        value: 2,
-    });
+    shell.set(Control::Temperament, 1);
+    shell.set(Control::TuningKey, 2);
     let in_d = Edits::from([(Control::Temperament, 1), (Control::TuningKey, 2)]);
     assert_eq!(
         shell.sent,
@@ -425,7 +389,7 @@ fn a_temperament_tunes_the_part_in_its_key() {
         ]
     );
     let groups = shell.view().editor.unwrap().groups;
-    let tune = groups.iter().find(|group| group.title == "Tune").unwrap();
+    let tune = group_with(&groups, Setting::Part(Control::Temperament));
     assert_eq!(tune.title, "Tune");
     let texts: Vec<&str> = tune.controls.iter().map(|c| c.text.as_str()).collect();
     assert_eq!(
@@ -469,7 +433,7 @@ fn removing_an_earlier_part_keeps_editing_the_same_one() {
     shell.send(Event::RemovePart(0));
     let zones = shell.view().layout.zones;
     let editing = zones.iter().find(|z| z.editing).unwrap();
-    assert_eq!(editing.sound, "88StageGrand");
+    assert_eq!(editing.sound.as_deref(), Some("88StageGrand"));
     assert_eq!(editing.part, 0, "now part 1");
 }
 
@@ -558,10 +522,7 @@ fn a_muted_part_stays_silent_until_unmuted_and_keeps_its_level() {
     // Its level changes, but the keyboard isn't told while it's muted.
     shell.sent.clear();
     shell.send(Event::ToggleEditor);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 80,
-    });
+    shell.set(Control::Level, 80);
     assert_eq!(shell.sent, []);
 
     // A new sound, then 0 again: the level the part has, written to the
@@ -625,7 +586,7 @@ fn a_part_s_settings_copy_to_another_and_nothing_else() {
         (Control::Cutoff, 10),
         (Control::AnalogFeel, 40),
     ] {
-        shell.send(Event::SetControl { control, value });
+        shell.set(control, value);
     }
     shell.sent.clear();
     shell.send(Event::CopyPartSettings { from: 0, to: 1 });
@@ -776,10 +737,7 @@ fn a_part_duplicates_whole_on_its_own_keys() {
         control: LayerControl::Lfo1Pitch,
         value: 10,
     });
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 80,
-    });
+    shell.set(Control::Level, 80);
     shell.send(Event::MutePart(1));
     shell.send(Event::EditPart(0));
     shell.sent.clear();
@@ -909,10 +867,7 @@ fn a_part_past_the_last_edits_the_last() {
         split(&mut shell);
         pick(&mut shell);
         shell.sent.clear();
-        shell.send(Event::SetControl {
-            control: Control::Level,
-            value: 50,
-        });
+        shell.set(Control::Level, 50);
         shell.sent.clone()
     };
     let last = written(&|shell| shell.send(Event::EditPart(1)));
@@ -931,10 +886,7 @@ fn settings_copied_onto_another_effect_route_the_part_there() {
         let mut shell = Shell::connected();
         split(&mut shell);
         shell.send(Event::EditPart(0));
-        shell.send(Event::SetControl {
-            control: Control::Effect,
-            value: 1,
-        });
+        shell.set(Control::Effect, 1);
         shell.sent.clear();
         shell
     };
@@ -942,10 +894,7 @@ fn settings_copied_onto_another_effect_route_the_part_there() {
         |shell: &Shell| -> Vec<u8> { shell.sent.iter().flat_map(|(_, b)| b.clone()).collect() };
     // Routed back by hand: the setting, then the effects' sources.
     let mut by_hand = start();
-    by_hand.send(Event::SetControl {
-        control: Control::Effect,
-        value: 0,
-    });
+    by_hand.set(Control::Effect, 0);
     let setting = go_keys::setting(Scope::Part(1), Control::Effect, 0);
     let routing: Vec<u8> = flat(&by_hand)[setting.len()..].to_vec();
     assert_ne!(routing, Vec::<u8>::new());
@@ -991,10 +940,7 @@ fn a_sound_held_back_on_one_part_leaves_another_s_compare_alone() {
     shell.send(Event::Next);
     shell.send(Event::Next);
     shell.send(Event::OpenEditor(0));
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 10,
-    });
+    shell.set(Control::Cutoff, 10);
     shell.send(Event::Compare(true));
     assert!(shell.view().editor.unwrap().compare.held);
     shell.sent.clear();
@@ -1030,4 +976,27 @@ fn a_part_removed_gives_its_keys_to_the_part_below_else_above() {
     // The lowest: none below, so the part above does.
     shell.send(Event::RemovePart(1));
     assert_eq!(ranges(&shell), [(0, 127)]);
+}
+
+#[test]
+fn a_part_playing_nothing_has_no_sound_for_the_shell_to_word() {
+    // Before the settings load, no sound is picked: the lane and the
+    // effects' block send none, never a placeholder the shell must know.
+    let mut shell = Shell::start();
+    assert_eq!(editing(&shell.view()).sound, None);
+    shell.send(Event::ShowEffects(true));
+    let effects = shell.view().effects_sheet.unwrap();
+    assert_eq!(effects.parts[0].sound, None);
+
+    // Once one is picked, its name.
+    let mut shell = Shell::connected();
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::Select(piano));
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
+    shell.send(Event::ShowEffects(true));
+    let effects = shell.view().effects_sheet.unwrap();
+    assert_eq!(effects.parts[0].sound.as_deref(), Some("JUNO Piano 1"));
 }

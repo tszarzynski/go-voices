@@ -178,11 +178,7 @@ struct KeyboardButton: View {
             }
         }
         .buttonStyle(QuietButtonStyle(compact: true))
-        .help(tip(
-            "\(Wording.keyboard): \(connection.label). The GO:KEYS' connection, channel, tempo and keys"
-                + (looper ? "; the P-6's connection and timing." : "."),
-            "\(Wording.tap) to open them."
-        ))
+        .help(Wording.devicesTip(connection.label, looper: looper))
         .accessibilityLabel(Wording.devices)
         .accessibilityValue(connection.label)
     }

@@ -24,7 +24,10 @@ fn settings_survive_a_relaunch() {
 
     // The sound playing comes back, and goes to the keyboard when it
     // connects.
-    assert_eq!(editing(&relaunched.view()).sound, "JUNO Piano 1");
+    assert_eq!(
+        editing(&relaunched.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
     relaunched.connect_keyboard();
     assert_eq!(relaunched.sent.len(), 1);
     assert!(
@@ -68,14 +71,8 @@ fn settings_that_load_after_a_keyboard_connects_are_sent_to_it() {
 fn keyboard_settings_are_shared_and_sent_when_it_connects() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::ToggleEditor);
-    shell.send(Event::SetControl {
-        control: Control::ChorusSwitch,
-        value: 0,
-    });
-    shell.send(Event::SetControl {
-        control: Control::ReverbLevel,
-        value: 80,
-    });
+    shell.set(Control::ChorusSwitch, 0);
+    shell.set(Control::ReverbLevel, 80);
     // Only built while the sheet is open.
     assert!(shell.view().keyboard.is_none());
     shell.send(Event::ShowKeyboard(true));
@@ -117,14 +114,8 @@ fn keyboard_settings_are_shared_and_sent_when_it_connects() {
 #[test]
 fn edits_survive_a_relaunch() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
-    shell.send(Event::SetControl {
-        control: Control::ReverbLevel,
-        value: 100,
-    });
+    shell.set(Control::Level, 70);
+    shell.set(Control::ReverbLevel, 100);
     let saved = shell.saved.clone().unwrap();
     let mut relaunched = Shell::with_settings(Some(saved));
     relaunched.send(Event::ToggleEditor);
@@ -358,11 +349,11 @@ fn a_sound_picked_while_settings_load_drops_the_kept_sound_s_layers() {
         .resolve(&mut load, StoredSettings(Some(settings.to_json())))
         .unwrap();
     shell.handle(effects);
-    assert_eq!(editing(&shell.view()).sound, "JUNO Piano 1");
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 90,
-    });
+    assert_eq!(
+        editing(&shell.view()).sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
+    shell.set(Control::Level, 90);
     let saved = shell.saved.clone().unwrap();
     assert_eq!(saved.setup.parts[0].layers, []);
 }
@@ -416,7 +407,7 @@ fn a_kept_sound_since_removed_comes_back_as_the_default_muted() {
     // A sound the keyboard is told, so it doesn't keep the last one's; muted,
     // as silent as it was; the removed sound's layer edits left out.
     let zone = relaunched.view().layout.zones[0].clone();
-    assert_eq!(zone.sound, "88StageGrand");
+    assert_eq!(zone.sound.as_deref(), Some("88StageGrand"));
     assert!(zone.muted);
     assert!(sent_contains(
         &relaunched,
@@ -433,10 +424,7 @@ fn a_run_of_changes_is_written_once_a_moment_after_the_first() {
     shell.saves_late = true;
     shell.saved = None;
     for value in [20, 30, 40] {
-        shell.send(Event::SetControl {
-            control: Control::Cutoff,
-            value,
-        });
+        shell.set(Control::Cutoff, value);
     }
     assert!(shell.saved.is_none(), "not on every step");
     assert_eq!(shell.timers.len(), 1, "one wait, for the whole run");
@@ -447,10 +435,7 @@ fn a_run_of_changes_is_written_once_a_moment_after_the_first() {
     assert!(shell.saved.is_none(), "nothing new to write");
 
     // Quitting writes what waits at once; then there's nothing to write.
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 50,
-    });
+    shell.set(Control::Cutoff, 50);
     shell.send(Event::SaveNow);
     let saved = shell.saved.take().unwrap();
     assert_eq!(cutoff(&saved), Some(50));
@@ -462,10 +447,7 @@ fn a_run_of_changes_is_written_once_a_moment_after_the_first() {
 fn the_save_s_wait_running_out_doesn_t_end_a_compare() {
     let mut shell = editing_piano();
     shell.saves_late = true;
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 10,
-    });
+    shell.set(Control::Cutoff, 10);
     shell.send(Event::Compare(true));
     shell.pass_time();
     assert!(shell.saved.is_some());

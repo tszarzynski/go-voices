@@ -64,7 +64,7 @@ fn part_name(model: &Model, index: usize) -> PartName {
     let sound = model.sound(index);
     PartName {
         part: u8::try_from(index).unwrap_or_default(),
-        sound: sound.map_or_else(|| "—".into(), |patch| patch.name.clone()),
+        sound: sound.map(|patch| patch.name.clone()),
         category: sound
             .map(|patch| patch.category.name().into())
             .unwrap_or_default(),
@@ -125,7 +125,10 @@ pub fn view_model(model: &Model) -> ViewModel {
         tags: tag_places(model),
         place_title: place_title(model, filters.place),
         query: filters.query.clone(),
-        search_prompt: format!("Search {}", search_scope(filters.place)),
+        search_prompt: format!(
+            "Search {}",
+            crate::words::browser::search_scope(filters.place)
+        ),
         sections: sections(model),
         presets,
         preset_name: preset_name(model),
@@ -143,10 +146,10 @@ pub fn view_model(model: &Model) -> ViewModel {
         },
         notice: model.notice.as_ref().map(|(text, _)| text.clone()),
         undo: crate::app::can_undo(model)
-            .then(|| model.history.undo_name().map(String::from))
+            .then(|| model.history.undo_name().map(crate::words::step))
             .flatten(),
         redo: crate::app::can_undo(model)
-            .then(|| model.history.redo_name().map(String::from))
+            .then(|| model.history.redo_name().map(crate::words::step))
             .flatten(),
         count: count(filters.searching(), listed, noun),
         empty: (listed == 0).then(|| empty_text(model)),

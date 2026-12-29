@@ -16,19 +16,14 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 - [ ] The main window reads the whole view model, redrawing on every
       render (D-63): give its views only their pieces, as the others have.
 
-## Mutation testing
-
-- [ ] What a release runs again: `just mutants` covers Undo, its history,
-      what's sent and the settings' format; groups 1–3 covered the rest of
-      the core once (15 Dec, `plans/mutation-testing.md`, with the changes
-      known not to change behaviour). Rerun them, or only `--in-diff`?
-
 ## To decide with the user
 
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it
-      starts (it rewrites its parts' sounds).
+      starts (it rewrites its parts' sounds). Kept as it is for the next
+      release (18 Dec, "keep it as it is for this release"); the check
+      waits for the next session at the keyboard.
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however
       long apart. Keep, or a step per pause?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
@@ -38,9 +33,12 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] A preset of many layer edits hung the GO:KEYS (16 Dec: House Groove,
-      253 over five parts of one sound; restart needed); is it the count,
-      or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
+- [ ] Before 1.3.0: House Groove recalled once (the 16 Dec hang); Dub
+      Techno against House Groove, and Flanged MS-20 Lead against Growl
+      Lead, heard side by side (alike on paper, 19 Dec).
+- [ ] A preset at 120 with a synced LFO recalled, the keyboard's tempo
+      turned to 90 by hand, the GO:KEYS switched off and on: on reconnect
+      it's back at 120 (fixed 19 Dec, D-71).
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
@@ -105,11 +103,11 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (18 Dec 2026): 182 commits ahead of GitHub: Safe
+- **`main` not pushed** (19 Dec 2026): 223 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
   against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
-  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec); pushed at the user's
+  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec), the design review's fixes and the tempo after a reconnect (`review-fixes`, merged 19 Dec, "merge"; the `ViewStore.take` check sits under invariant 33 unless the user says otherwise); pushed at the user's
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
@@ -122,15 +120,16 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   with its tempo). To work on: Rip Groove C. Never heard: the released
   genre sounds (House Organ Bass to Warbly Tape Pad, ~25), All I Need's
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
-  (D-67): only marked published, at the user's word, does it ship. Kept
-  off releases until the user says. The review of 16 Dec answered:
-  each finding fixed, but the 1.2.0 upgrade by name alone (D-69). Renamed
-  for their sound (D-75, branch `renames`), each one's source in its
-  `about`. "How some presets were made" in the guide, six published
-  ones; its groove section waits in `plans/classic-sounds.md` until a
-  groove is published (after the House Groove hang). Next: the
-  screenshots that show old names retaken (README, presets, split,
-  arrangement).
+  (D-67): only marked published, at the user's word, does it ship. For
+  1.3.0 the eight one-key grooves only (19 Dec, "publish the grooves for
+  1.3.0"); the backing tracks wait for the Looper, the rest to be heard.
+  The review of 16 Dec answered: each finding fixed, but the 1.2.0
+  upgrade by name alone (D-69). Renamed for their sound (D-75, branch
+  `renames`, `main` merged in 29 Dec), each one's source in its `about`.
+  "How some presets were made" in the guide, six published ones; its
+  groove section waits in `plans/classic-sounds.md`, now that the grooves
+  are published, for the user's word. Next: the screenshots that show old
+  names retaken (README, presets, split, arrangement).
 
 ## The Looper (behind its switch)
 
@@ -158,6 +157,10 @@ What's left before it's released; history in `looper-backlog.md`.
 
 ## Parked (each needs the user's word to start)
 
+- **The GO:KEYS hung on a preset** (16 Dec: House Groove, 253 layer edits
+  over five parts of one sound; restart needed). Set aside 18 Dec: the
+  user thinks it was their own mistake. If it comes back: is it the count,
+  or one sound's layers rewritten five times? At 130 (three sounds) it didn't.
 - **Mobile performance app:** Android first (the user's phone), iOS later.
   Browse and arrange sounds, light effects, the Looper; no layer or kit
   editing. One core: the looper already lives in the shared Rust core. Mac

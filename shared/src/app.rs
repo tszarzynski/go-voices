@@ -50,14 +50,15 @@ mod update;
 
 pub use loops::set_delays;
 pub use loops::{
-    AskNow, ClipView, ClockStep, ClockView, DropClicks, LOOP_DELAY_MS, LoopEvent, LooperView,
-    MOST_DELAY_MS, Micros, OwnClock, PlayClick, StayAwake, TrackState, TrackView,
+    AskNow, ClipPlayback, ClipView, ClockStep, ClockView, DropClicks, LOOP_DELAY_MS, LoopEvent,
+    LooperView, MOST_DELAY_MS, Micros, OwnClock, PlayClick, StayAwake, TrackState, TrackView,
 };
 pub use loops::{is_p6_name, view as looper_view};
 pub use loops::{load as load_song, song as loops_song};
 use outgoing::*;
 pub use places::*;
 pub use undo::can_undo;
+pub use update::SOUND_PACE;
 use update::*;
 
 /// How many picks the Recent tab keeps.
@@ -559,7 +560,7 @@ pub struct Model {
     pub(crate) asked: u32,
     /// What the looper's taking in is called as a step: as the control
     /// that started it (Record, Overdub, Capture).
-    pub(crate) take: &'static str,
+    pub(crate) take: crate::history::StepName,
     /// Undo or Redo is putting a step back: what's kept after isn't a
     /// change to undo.
     pub(crate) undoing: bool,
@@ -680,9 +681,9 @@ impl Default for Model {
             stored: Stored::Loading,
             save_waiting: false,
             history: crate::history::History::default(),
-            cause: crate::history::Cause::new("Change"),
+            cause: crate::history::Cause::new(crate::history::StepName::Change),
             asked: 0,
-            take: undo::RECORD,
+            take: crate::history::StepName::Record,
             undoing: false,
             notice: None,
             tab: Tab::Part,
@@ -734,9 +735,22 @@ impl Model {
         self.catalogue.get(id)
     }
 
+    /// An id for a new preset: above any kept now or at a step to undo or
+    /// redo, so none put back shares its id; from 1.
+    pub(crate) fn next_preset_id(&self) -> u32 {
+        let most = self.presets.iter().map(|preset| preset.id).max();
+        most.max(self.history.most_preset_id())
+            .map_or(1, |id| id + 1)
+    }
+
     /// The part picks and the Edit panel change.
     pub(crate) fn editing(&self) -> usize {
-        self.editing.min(self.parts.len().saturating_sub(1))
+        self.part_index(self.editing)
+    }
+
+    /// `index`, or the last part if there are fewer.
+    pub(crate) fn part_index(&self, index: usize) -> usize {
+        index.min(self.parts.len().saturating_sub(1))
     }
 
     /// The part being edited.
@@ -1155,11 +1169,10 @@ impl App for GoVoices {
     type Effect = Effect;
 
     fn update(&self, event: Event, model: &mut Model) -> Command<Effect, Event> {
-        // Anything else from the shell ends a compare first, so the
-        // keyboard has the edits again before they change.
+        let origin = event.origin();
         // What this is as a step to undo: something asked, or what the
         // looper takes in on the clock.
-        match event.origin() {
+        match origin {
             Origin::Outside => model.cause = undo::take_cause(model),
             Origin::App => {}
             // Undo is what the notice offers: done, it goes.
@@ -1188,7 +1201,9 @@ impl App for GoVoices {
         if let Event::Compare(on) = event {
             return compare(model, on);
         }
-        let end = match event.origin() {
+        // Anything else from the shell ends a compare first, so the
+        // keyboard has the edits again before they change.
+        let end = match origin {
             // The looper's controls play on without ending it.
             Origin::User if matches!(event, Event::Loop(_)) => Command::done(),
             Origin::User => end_compare(model),
@@ -1214,8 +1229,10 @@ impl GoVoices {
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform } => start(model, platform),
-            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), false),
-            Event::LoadedLegacy(StoredSettings(json)) => loaded(model, json.as_deref(), true),
+            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), Source::Current),
+            Event::LoadedLegacy(StoredSettings(json)) => {
+                loaded(model, json.as_deref(), Source::Legacy)
+            }
             Event::Search(query) => {
                 model.filters.query = query;
                 model.refresh();

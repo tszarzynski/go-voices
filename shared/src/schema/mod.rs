@@ -200,21 +200,7 @@ pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<(String, crate::set
                 .presets
                 .into_iter()
                 .filter(|classic| drafts || !classic.published.is_empty())
-                .map(|classic| {
-                    (
-                        classic.id.clone(),
-                        crate::settings::Preset {
-                            id: 0,
-                            name: classic.name,
-                            factory: current::factory_from_v2(v2::Factory {
-                                kind: classic.kind,
-                                id: classic.id.clone(),
-                                draft: classic.published.is_empty(),
-                            }),
-                            setup: current::setup_from_v2(classic.setup),
-                        },
-                    )
-                })
+                .map(current::classic_from_v2)
                 .collect()
         })
         .unwrap_or_default()

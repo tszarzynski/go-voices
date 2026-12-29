@@ -13128,6 +13128,7 @@
    "id": "dub-techno-groove",
    "name": "Dub Techno Groove, 120 bpm",
    "about": "A one-key groove in dub techno style, 120 bpm, built by layer edits as Roland's own Beats and Grooves sounds are. Auto Trance2's kick on every beat with its hats moved to the offbeats; JUNO Poly's saws as a minor chord stabbing a syncopated rhythm through a slowly swept band-pass (Super filter) into a long Tape echo; Sub Sonic held under it.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13445,6 +13446,7 @@
    "id": "funk-groove",
    "name": "Funk Groove, 100 bpm",
    "about": "A one-key funk groove, 100 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Groove 007's syncopated kick and snare, dry; a Slap Bass line with rests; a Clavi 1 sixteenth riff through an Auto wah; Perc Organ 1 held under it.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -13803,6 +13805,7 @@
    "id": "house-groove",
    "name": "House Groove, 124 bpm",
    "about": "A one-key house groove, 124 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Auto Trance2's kick on every beat and its hats; Housechord's minor stab on a syncopated rhythm into a dotted-eighth Delay; Soft SynBass bouncing on the offbeats; Pop Organ 1 held quietly under it.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14184,6 +14187,7 @@
    "id": "synthwave-arp",
    "name": "Synthwave Arp, 100 bpm",
    "about": "A one-key synthwave groove, 100 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Sweet 80s's kick and snare; JUNO-106 Bs pumping eighths; 80s Saws 1 running a minor arpeggio in sixteenths through Chorus then delay; Soft OB Pad held under it.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14538,6 +14542,7 @@
     "Drum & Bass Groove, 172 bpm"
    ],
    "about": "A one-key jungle groove, 172 bpm, built by layer edits as Roland's Beats and Grooves sounds are. Compusonic 1's kick, snare and hats played as a break in the Amen's shape, with a snare roll and ghosts; a Reese bass held under it, Saw&MG Bass1's detuned saws over Sub Sonic.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -14782,6 +14787,7 @@
    "id": "trip-hop-groove",
    "name": "Trip-Hop Groove, 76 bpm",
    "about": "A one-key trip-hop groove, 76 bpm, after Massive Attack and Portishead, built by layer edits as Roland's Beats and Grooves sounds are. A slow heavy break from Groove 007's kick and snare with Compusonic 1's hats; a sparse minor Harpsichord riff, Sub Sonic a slow line, a dark theremin-like SH-2 Lead gliding far back and DarknessSide held under it all, through Lo-fi noise in a long hall.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15246,6 +15252,7 @@
    "id": "phaser-chop-groove",
    "name": "Phaser Chop Groove, 118 bpm",
    "about": "A one-key four-on-the-floor groove, 118 bpm, first meant as disco and renamed when it \"sounds nice but not like disco\"; built by layer edits as Roland's Beats and Grooves sounds are. ElectroDisco's drums with an open hat on every offbeat; Square Bass jumping the octave in eighths; JUNO Poly's minor seventh chopped on the offbeats through Phaser.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [
@@ -15585,6 +15592,7 @@
     "Hide Groove, 92 bpm"
    ],
    "about": "A one-key groove, 92 bpm, after Dorian Concept's \"Hide\" (its demo \"Fooling around on Yamaha CS01\"), built by layer edits as Roland's Beats and Grooves sounds are. SH-2 Lead, the Hide Lead's stand-in for the CS-01, playing fast Dorian runs of sixteen notes in three beats that turn over against the bar; Pure Wurly 1 stabbing a minor ninth's third and seventh; ElectroDisco's kick broken off the grid; Sub Sonic held under it.",
+   "published": "1.3.0",
    "kind": "sound",
    "setup": {
     "keyboard": [

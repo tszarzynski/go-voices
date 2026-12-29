@@ -18,3 +18,6 @@ __pycache__/
 
 # insta: a snapshot not yet accepted (cargo insta review)
 *.snap.new
+
+# helpers' worktrees (Claude Code)
+.claude/worktrees/

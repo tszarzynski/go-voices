@@ -15,14 +15,8 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 
     // Something else entirely, then the preset again.
     one_part(&mut shell);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 100,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Level, 100);
+    shell.set(Control::Pan, 30);
     let preset = &shell.view().presets.unwrap()[0];
     assert!(preset.current && preset.edited, "still loaded, now changed");
     assert!(shell.view().loaded.unwrap().edited);
@@ -32,7 +26,12 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 
     let view = shell.view();
     assert_eq!(view.layout.zones.len(), 2);
-    let mut sounds: Vec<&str> = view.layout.zones.iter().map(|z| z.sound.as_str()).collect();
+    let mut sounds: Vec<&str> = view
+        .layout
+        .zones
+        .iter()
+        .map(|z| z.sound.as_deref().unwrap_or_default())
+        .collect();
     sounds.sort_unstable();
     assert_eq!(sounds, ["88StageGrand", "JUNO Piano 1"]);
     assert!(!view.presets.unwrap()[0].edited);
@@ -108,23 +107,11 @@ fn a_preset_is_never_left_without_a_name() {
 fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
     let mut shell = Shell::connected();
     // A: a delay at 90 BPM; B: the keyboard's own.
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 90,
-    });
+    shell.set(Control::ReverbType, 7);
+    shell.set(Control::Tempo, 90);
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 0,
-    });
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 120,
-    });
+    shell.set(Control::ReverbType, 0);
+    shell.set(Control::Tempo, 120);
     shell.send(Event::SavePreset { name: "B".into() });
     shell.send(Event::Open(Place::Presets));
     let presets = shell.view().presets.unwrap();
@@ -168,10 +155,7 @@ fn next_and_previous_step_through_the_presets() {
 #[test]
 fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     let (mut shell, id) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.send(Event::UpdatePreset(id));
     assert!(!shell.view().loaded.unwrap().edited, "saved");
 
@@ -289,10 +273,7 @@ fn save_updates_the_preset_loaded_or_asks_for_a_name() {
     assert_eq!(shell.saved, None, "nothing kept");
 
     // Changed: the preset updated.
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     assert!(shell.view().loaded.unwrap().edited);
     shell.send(Event::Save);
     let loaded = shell.view().loaded.unwrap();
@@ -366,10 +347,7 @@ fn grand_on_1() -> Vec<u8> {
 #[test]
 fn new_starts_from_a_clean_slate() {
     let (mut shell, _) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
+    shell.set(Control::ReverbType, 7);
     shell.send(Event::MutePart(1));
     shell.send(Event::UpdatePreset(shell.view().loaded.unwrap().id));
     let presets = shell.saved.clone().unwrap().presets;
@@ -383,7 +361,11 @@ fn new_starts_from_a_clean_slate() {
     assert_eq!(zones.len(), 1);
     let zone = &zones[0];
     assert_eq!((zone.part, zone.low, zone.high), (0, 0, 127));
-    assert_eq!(zone.sound, "88StageGrand", "the first sound");
+    assert_eq!(
+        zone.sound.as_deref(),
+        Some("88StageGrand"),
+        "the first sound"
+    );
     assert!(zone.editing && !zone.muted);
     let saved = shell.saved.clone().unwrap();
     assert_eq!(saved.setup, fresh(), "no settings or layers");
@@ -405,7 +387,11 @@ fn new_with_a_sound_plays_it_on_every_key() {
     let zones = &view.layout.zones;
     assert_eq!(zones.len(), 1);
     assert_eq!(
-        (zones[0].sound.as_str(), zones[0].low, zones[0].high),
+        (
+            zones[0].sound.as_deref().unwrap_or_default(),
+            zones[0].low,
+            zones[0].high
+        ),
         ("JUNO Piano 1", 0, 127)
     );
     let setup = shell.saved.clone().unwrap().setup;
@@ -451,10 +437,7 @@ fn new_asks_nothing_when_nothing_has_changed() {
 /// sent yet.
 fn edited_then_new() -> Shell {
     let (mut shell, _) = with_a_preset();
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.sent.clear();
     shell.send(Event::NewPreset(None));
     assert!(shell.view().unsaved, "asked");
@@ -519,14 +502,18 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
     shell.send(Event::Unsaved(Answer::Save));
     let view = shell.view();
     assert!(view.naming && !view.unsaved, "naming, not asking");
-    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "not yet");
+    assert_eq!(
+        view.layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1"),
+        "not yet"
+    );
     shell.send(Event::SavePreset {
         name: "Mine".into(),
     });
     let view = shell.view();
     assert!(!view.naming && !view.unsaved);
     assert_eq!(view.loaded, None);
-    assert_eq!(view.layout.zones[0].sound, "88StageGrand");
+    assert_eq!(view.layout.zones[0].sound.as_deref(), Some("88StageGrand"));
     let presets = shell.saved.clone().unwrap().presets;
     assert_eq!(presets.len(), 1);
     assert_eq!(presets[0].name, "Mine");
@@ -543,7 +530,11 @@ fn new_on_an_unsaved_setup_saves_it_under_a_name_first() {
     shell.send(Event::NamePreset(false));
     let view = shell.view();
     assert!(!view.naming && !view.unsaved);
-    assert_eq!(view.layout.zones[0].sound, "JUNO Piano 1", "still");
+    assert_eq!(
+        view.layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1"),
+        "still"
+    );
     assert_eq!(shell.saved.clone().unwrap().presets.len(), 1);
     // A later save is only a save.
     shell.send(Event::SavePreset {
@@ -559,10 +550,7 @@ fn recalling_another_preset_asks_first() {
     shell.send(Event::SavePreset {
         name: "Solo".into(),
     });
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.sent.clear();
     shell.send(Event::RecallPreset(id));
     assert!(shell.view().unsaved);
@@ -611,22 +599,19 @@ fn revert_goes_back_to_the_preset_as_saved() {
     shell.sent.clear();
     shell.send(Event::Revert);
     assert_eq!(shell.sent, []);
-    assert_eq!(shell.view().layout.zones[0].sound, "JUNO Piano 1");
+    assert_eq!(
+        shell.view().layout.zones[0].sound.as_deref(),
+        Some("JUNO Piano 1")
+    );
 }
 
 #[test]
 fn a_preset_after_one_with_sound_s_chorus_takes_its_own_again() {
     // A: the chorus left to the first part's sound; B: the keyboard's own.
     let mut shell = Shell::connected();
-    shell.send(Event::SetControl {
-        control: Control::ChorusType,
-        value: 2,
-    });
+    shell.set(Control::ChorusType, 2);
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::SetControl {
-        control: Control::ChorusType,
-        value: 0,
-    });
+    shell.set(Control::ChorusType, 0);
     shell.send(Event::SavePreset { name: "B".into() });
     // A relaunch: no type set since, only recalled.
     let mut shell = Shell::with_settings(shell.saved.clone());
@@ -694,7 +679,10 @@ fn new_with_a_sound_then_new_again_asks_nothing() {
     shell.send(Event::NewPreset(Some(piano)));
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved, "nothing changed since New");
-    assert_eq!(shell.view().layout.zones[0].sound, "88StageGrand");
+    assert_eq!(
+        shell.view().layout.zones[0].sound.as_deref(),
+        Some("88StageGrand")
+    );
 }
 
 #[test]

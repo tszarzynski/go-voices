@@ -243,7 +243,7 @@ struct FlatMenu<Content: View>: View {
         // At least wide enough to read, as wide as its cell; a very long
         // value shrinks, then is cut in the middle.
         .fixedSize(horizontal: false, vertical: true)
-        .help(help ?? tip("\(label).", Wording.choose))
+        .help(help ?? Wording.Controls.choiceTip(label))
         .accessibilityLabel(label)
         .accessibilityValue(title)
     }
@@ -289,17 +289,15 @@ struct StarButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: on ? "star.fill" : "star")
+            Image(systemName: Symbol.favourite(on))
                 .icon(.inline)
                 .foregroundStyle(color)
                 .frame(width: target, height: target)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(on
-            ? tip("In Favourites.", "\(Wording.tap) to take it out.")
-            : tip("Not in Favourites.", "\(Wording.tap) to keep it there."))
-        .accessibilityLabel("Favourite")
+        .help(Wording.Controls.favouriteTip(on))
+        .accessibilityLabel(Wording.Controls.favourite)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -325,7 +323,7 @@ struct StatusLine: View {
                         .foregroundStyle(Pad.wine.dim)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
+                .accessibilityLabel(Wording.Controls.dismiss)
             }
         }
         .padding(.horizontal, GoKeys.page)
@@ -350,14 +348,14 @@ struct NoticeLine: View {
             Spacer(minLength: GoKeys.tight)
             Button(Wording.Item.undo, action: undo)
                 .buttonStyle(PadButtonStyle(size: .compact))
-                .help("Brings back what was replaced (⌘Z).")
+                .help(Wording.Controls.undoNoticeHint)
             Button(action: dismiss) {
                 Image(systemName: Symbol.close)
                     .icon(.mark)
                     .foregroundStyle(GoKeys.dim)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
+            .accessibilityLabel(Wording.Controls.dismiss)
         }
         .padding(.horizontal, GoKeys.page)
         .padding(.vertical, GoKeys.gap)

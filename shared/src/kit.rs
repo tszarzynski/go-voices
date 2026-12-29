@@ -551,7 +551,7 @@ impl KeyControl {
         match self {
             Self::AssignType => Named(&["Multi", "Single"]),
             Self::OneShot | Self::WaveSwitch => Choices::Switch(&[words::OFF, words::ON]),
-            Self::EnvMode => Named(&["Dies away", "Sustains"]),
+            Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
             Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM]),
             Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
             Self::FilterType => Named(&[
@@ -559,9 +559,9 @@ impl KeyControl {
                 words::LOW_PASS,
                 words::BAND_PASS,
                 words::HIGH_PASS,
-                "Peaking",
-                "Low pass 2",
-                "Low pass 3",
+                words::PEAKING,
+                words::LOW_PASS_2,
+                words::LOW_PASS_3,
             ]),
             Self::Level
             | Self::Pitch
@@ -634,19 +634,19 @@ impl KeyControl {
             Self::OneShot => "One-shot",
             Self::EnvMode => "Held",
             Self::VelocityControl => "Waves by velocity",
-            Self::DryLevel => "Dry",
+            Self::DryLevel => words::DRY,
             Self::ChorusLevel => words::CHORUS,
             Self::ReverbLevel => words::REVERB,
             Self::PitchDepth | Self::FilterDepth => words::DEPTH,
             Self::PitchAttack | Self::FilterAttack | Self::AmpAttack => words::ATTACK,
             Self::PitchDecay | Self::FilterDecay | Self::AmpDecay => words::DECAY,
-            Self::AmpTime3 | Self::FilterTime3 | Self::PitchTime3 => "Decay 2",
-            Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => "Sustain",
+            Self::AmpTime3 | Self::FilterTime3 | Self::PitchTime3 => words::DECAY_2,
+            Self::FilterSustain | Self::AmpSustain | Self::PitchLevel3 => words::SUSTAIN,
             Self::FilterRelease | Self::AmpRelease | Self::PitchRelease => words::RELEASE,
-            Self::FilterLevel0 | Self::PitchLevel0 => "Start",
+            Self::FilterLevel0 | Self::PitchLevel0 => words::START,
             Self::AmpLevel1 | Self::FilterLevel1 | Self::PitchLevel1 => words::PEAK,
-            Self::AmpLevel2 | Self::FilterLevel2 | Self::PitchLevel2 => "Break",
-            Self::FilterLevel4 | Self::PitchLevel4 => "End",
+            Self::AmpLevel2 | Self::FilterLevel2 | Self::PitchLevel2 => words::BREAK,
+            Self::FilterLevel4 | Self::PitchLevel4 => words::END,
             Self::FilterType => words::TYPE,
             Self::Cutoff => words::CUTOFF,
             Self::Resonance => words::RESONANCE,
@@ -658,8 +658,8 @@ impl KeyControl {
             Self::WaveGroupType => "Group type",
             Self::WaveGain => words::GAIN,
             Self::WaveCoarse => words::COARSE,
-            Self::WaveVelocityLow => "Softest",
-            Self::WaveVelocityHigh => "Hardest",
+            Self::WaveVelocityLow => words::SOFTEST,
+            Self::WaveVelocityHigh => words::HARDEST,
         }
     }
 
@@ -677,7 +677,7 @@ impl KeyControl {
         match self {
             Self::Pitch => go_keys::note_name(u8::try_from(value).unwrap_or_default()),
             Self::Pan | Self::WavePan => codec::pan(value),
-            Self::MuteGroup if value == 0 => "None".into(),
+            Self::MuteGroup if value == 0 => words::NONE.into(),
             // Worded as a layer's.
             Self::RandomPitch => crate::layer::random_pitch(value),
             Self::AlternatePan => codec::pan_offset(value),

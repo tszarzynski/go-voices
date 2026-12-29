@@ -11,7 +11,7 @@ fn main() {
         for param in kind.settings {
             println!(
                 "{}\t{}\t{}\t{}\t{}",
-                kind.number, kind.name, param.slot, param.label, param.default
+                kind.number, kind.name, param.slot.0, param.label, param.default
             );
         }
     }

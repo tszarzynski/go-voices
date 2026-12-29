@@ -8,10 +8,6 @@ const STRUCTURE: [u8; 4] = [0x10, 0x00, 0x00, 0x37];
 const SPLIT: i16 = 7;
 const CHAIN: i16 = 10;
 
-fn set(shell: &mut Shell, control: Control, value: i16) {
-    shell.send(Event::SetControl { control, value });
-}
-
 fn sheet(shell: &mut Shell) -> EffectsView {
     shell.send(Event::ShowEffects(true));
     shell.view().effects_sheet.unwrap()
@@ -32,14 +28,14 @@ fn chain_writes_the_effects_in_a_row_and_split_puts_them_back() {
     assert_eq!(wiring.text, "Split");
     assert_eq!(labels(&wiring), ["Split", "Chain"]);
 
-    set(&mut shell, Control::EffectChain, CHAIN);
+    shell.set(Control::EffectChain, CHAIN);
     assert!(sent_contains(&shell, &dt1(STRUCTURE, &[10])));
     shell.sent.clear();
-    set(&mut shell, Control::EffectChain, SPLIT);
+    shell.set(Control::EffectChain, SPLIT);
     assert!(sent_contains(&shell, &dt1(STRUCTURE, &[7])));
 
     // Only the two: a value between is taken as the nearer.
-    set(&mut shell, Control::EffectChain, 9);
+    shell.set(Control::EffectChain, 9);
     assert_eq!(sheet(&mut shell).chain.value, CHAIN);
     assert!(sheet(&mut shell).chained, "the window draws a chain");
 }
@@ -47,7 +43,7 @@ fn chain_writes_the_effects_in_a_row_and_split_puts_them_back() {
 #[test]
 fn a_chain_is_kept_and_written_again_on_connect() {
     let mut shell = Shell::connected();
-    set(&mut shell, Control::EffectChain, CHAIN);
+    shell.set(Control::EffectChain, CHAIN);
     let mut relaunched = Shell::with_settings(shell.saved.clone());
     relaunched.connect_keyboard();
     assert!(sent_contains(&relaunched, &dt1(STRUCTURE, &[10])));
@@ -57,7 +53,7 @@ fn a_chain_is_kept_and_written_again_on_connect() {
 #[test]
 fn in_a_chain_a_part_s_effect_is_where_it_joins() {
     let mut shell = Shell::connected();
-    set(&mut shell, Control::EffectChain, CHAIN);
+    shell.set(Control::EffectChain, CHAIN);
     let view = sheet(&mut shell);
     assert_eq!(view.keyboard.name, "Effect 3");
     assert_eq!(view.flow, "Part 1 through Effect 1, 2 and 3");
@@ -76,19 +72,30 @@ fn in_a_chain_a_part_s_effect_is_where_it_joins() {
 
     // The same bytes as side by side: only what they mean changes.
     shell.sent.clear();
-    set(&mut shell, Control::Effect, 1);
+    shell.set(Control::Effect, 1);
     assert!(sent_contains(&shell, &[0x20, 0x01]), "Output MFX Select 1");
     assert_eq!(sheet(&mut shell).flow, "Part 1 through Effect 2 and 3");
-    set(&mut shell, Control::Effect, 2);
+    shell.set(Control::Effect, 2);
     assert_eq!(sheet(&mut shell).flow, "Part 1 through Effect 3 only");
+    let effect_text = |shell: &mut Shell| {
+        sheet(shell)
+            .groups
+            .into_iter()
+            .flat_map(|group| group.controls)
+            .find(|control| control.setting == Setting::Part(Control::Effect))
+            .unwrap()
+            .text
+    };
+    assert_eq!(effect_text(&mut shell), "Effect 3 only");
 
     // Side by side again: still Effect 3, the keyboard's own, and no
     // effect.
-    set(&mut shell, Control::EffectChain, SPLIT);
+    shell.set(Control::EffectChain, SPLIT);
     let view = sheet(&mut shell);
     assert_eq!(view.keyboard.name, "Effect 3");
     assert_eq!(view.keyboard.detail, "Set on the keyboard");
     assert_eq!(view.flow, "Part 1 straight to Effect 3");
+    assert_eq!(effect_text(&mut shell), "None");
 }
 
 #[test]
@@ -103,13 +110,13 @@ fn in_a_chain_effect_2_s_controls_hear_the_parts_that_join_before_it() {
         .find(|choice| choice.label == "Rotary")
         .unwrap()
         .value;
-    set(&mut shell, Control::EffectType(Unit::Two), rotary);
+    shell.set(Control::EffectType(Unit::Two), rotary);
     assert!(sent_contains(
         &shell,
         &go_keys::effect_channel(Unit::Two, None)
     ));
     shell.sent.clear();
-    set(&mut shell, Control::EffectChain, CHAIN);
+    shell.set(Control::EffectChain, CHAIN);
     assert!(sent_contains(
         &shell,
         &go_keys::effect_channel(Unit::Two, Some(1))

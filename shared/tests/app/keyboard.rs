@@ -15,7 +15,10 @@ fn selecting_sends_bank_select_and_program_change() {
     assert_eq!(view.current.as_ref().unwrap().id, piano);
     let zone = editing(&view);
     assert_eq!(
-        (zone.sound.as_str(), zone.category.as_str()),
+        (
+            zone.sound.as_deref().unwrap_or_default(),
+            zone.category.as_str()
+        ),
         ("JUNO Piano 1", "Acoustic piano")
     );
 }
@@ -101,10 +104,7 @@ fn only_the_go_keys_and_a_p6_connect_by_themselves() {
 fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     let mut shell = Shell::connected();
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
+    shell.set(Control::ReverbType, 7);
     // REVERB (type 1), then its parameters from 03: Delay (6), time 64,
     // HF damp 13, feedback 40, each 4 nibbles of value + 32768.
     let param = |v: u16| {
@@ -120,10 +120,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
 
     // Its feedback rewrites them together.
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::ReverbFeedback,
-        value: 90,
-    });
+    shell.set(Control::ReverbFeedback, 90);
     assert!(contains(
         &shell.sent[0].1,
         &dt1([0x10, 0x00, 0x06, 0x00], &[1])
@@ -131,10 +128,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
 
     // The keyboard's own again: SRV HALL (3) and its settings.
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 0,
-    });
+    shell.set(Control::ReverbType, 0);
     assert!(contains(
         &shell.sent[0].1,
         &dt1([0x10, 0x00, 0x06, 0x00], &[3])
@@ -143,10 +137,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     // The tempo: two 4-bit bytes at 10 00 60 54; then the panel's own
     // tempo read, to be brought there (D-71).
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Tempo,
-        value: 90,
-    });
+    shell.set(Control::Tempo, 90);
     let mut expected = dt1([0x10, 0x00, 0x60, 0x54], &[5, 10]);
     expected.extend(go_keys::read_panel_tempo());
     shell.assert_sent(expected);
@@ -155,10 +146,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     // GS/GM2 order (pre-LPF, level, feedback, pre-delay, rate, depth, send
     // to reverb), each 4 nibbles of value + 32768.
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::ChorusDepth,
-        value: 100,
-    });
+    shell.set(Control::ChorusDepth, 100);
     let mut expected = dt1([0x10, 0x00, 0x04, 0x00], &[3]);
     let data: Vec<u8> = [0, 64, 8, 80, 3, 100, 0]
         .into_iter()
@@ -171,10 +159,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     // the rate in Hz (a switch before it, heard 4 December 2026) at 0.5 Hz,
     // its note unused, depth 127, phase 90, feedback 0.
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::ChorusType,
-        value: 1,
-    });
+    shell.set(Control::ChorusType, 1);
     let mut expected = dt1([0x10, 0x00, 0x04, 0x00], &[1]);
     let data: Vec<u8> = [0, 8, 20, 0, 10, 0, 127, 90, 0]
         .into_iter()
@@ -185,10 +170,7 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
     shell.assert_sent(expected);
 
     // Sent again when the keyboard reconnects.
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 8,
-    });
+    shell.set(Control::ReverbType, 8);
     shell.sent.clear();
     shell.reconnect_keyboard();
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
@@ -199,14 +181,8 @@ fn the_reverb_can_be_a_delay_and_the_tempo_set() {
 #[test]
 fn a_reconnect_puts_back_an_effect_set_to_its_own_while_away() {
     let mut shell = Shell::connected();
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 7,
-    });
-    shell.send(Event::SetControl {
-        control: Control::ReverbType,
-        value: 0,
-    });
+    shell.set(Control::ReverbType, 7);
+    shell.set(Control::ReverbType, 0);
     shell.sent.clear();
     shell.reconnect_keyboard();
     let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
@@ -234,10 +210,7 @@ fn a_keyboard_that_reconnects_gets_every_edit_again() {
         value: 2,
     });
     shell.send(Event::ShowTab(Tab::Part));
-    shell.send(Event::SetControl {
-        control: Control::Pan,
-        value: 30,
-    });
+    shell.set(Control::Pan, 30);
     shell.send(Event::MutePart(0));
     shell.sent.clear();
     shell.reconnect_keyboard();
@@ -293,10 +266,7 @@ fn a_keyboard_that_connects_again_is_asked_for_the_sound_again() {
 #[test]
 fn a_keyboard_that_connects_gets_every_setting_even_back_at_default() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SetControl {
-        control: Control::ReverbSwitch,
-        value: 0,
-    });
+    shell.set(Control::ReverbSwitch, 0);
     shell.send(Event::ResetControl(Control::ReverbSwitch));
     shell.connect_keyboard();
     let bytes = &shell.sent[0].1;

@@ -457,7 +457,7 @@ fn the_editor_window_reads_and_shows_the_part_s_kit() {
     assert_eq!(
         (
             window.name.part,
-            window.name.sound.as_str(),
+            window.name.sound.as_deref().unwrap_or_default(),
             window.name.category.as_str()
         ),
         (0, "Pop Kit 1", "Drum kits")
@@ -490,7 +490,10 @@ fn the_editor_window_on_a_sound_shows_its_layers_alone() {
         panic!("not layers");
     };
     assert_eq!(
-        (window.name.part, window.name.sound.as_str()),
+        (
+            window.name.part,
+            window.name.sound.as_deref().unwrap_or_default()
+        ),
         (0, "JUNO Piano 1")
     );
     assert_eq!(window.layers.status, Some(LayersStatus::Reading));
@@ -511,14 +514,14 @@ fn a_kit_s_part_tab_shows_only_what_works_on_drums() {
     assert!(
         !titles.contains(&"Mono") && !titles.contains(&"Glide") && !titles.contains(&"Vibrato")
     );
-    let tune = editor.groups.iter().find(|g| g.title == "Tune").unwrap();
+    let tune = group_with(&editor.groups, Setting::Part(Control::CoarseTune));
     let labels: Vec<&str> = tune.controls.iter().map(|c| c.label.as_str()).collect();
     assert!(labels.contains(&"Coarse") || labels.iter().any(|l| l.contains("Coarse")));
     assert!(!labels.iter().any(|l| l.contains("Temperament")));
     // A sound that isn't a kit shows them all.
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     let editor = shell.view().editor.unwrap();
-    assert!(editor.groups.iter().any(|g| g.title == "Vibrato"));
+    group_with(&editor.groups, Setting::Part(Control::VibratoRate));
 }
 
 #[test]
@@ -650,11 +653,11 @@ fn pasting_onto_the_key_copied_changes_nothing() {
 fn a_choke_group_names_the_keys_in_it_and_marks_them() {
     let mut shell = kit_read();
     let hits = |shell: &Shell| {
-        kit(shell)
-            .groups
-            .into_iter()
-            .find(|group| group.title == "Hits")
-            .unwrap()
+        let mute_group = Setting::Key {
+            wave: 0,
+            control: KeyControl::MuteGroup,
+        };
+        group_with(&kit(shell).groups, mute_group).clone()
     };
     assert_eq!(hits(&shell).note, "", "in no group");
     set(&mut shell, KeyControl::MuteGroup, 1);
@@ -719,16 +722,13 @@ fn a_key_hit_while_choosing_a_wave_leaves_the_key_shown() {
 #[test]
 fn waves_by_velocity_is_in_the_hits_card() {
     let shell = kit_read();
-    let hits = kit(&shell)
-        .groups
-        .into_iter()
-        .find(|group| group.title == "Hits")
-        .unwrap();
-    assert!(
-        hits.controls
-            .iter()
-            .any(|control| control.label == "Waves by velocity")
-    );
+    let groups = kit(&shell).groups;
+    let by_velocity = Setting::Key {
+        wave: 0,
+        control: KeyControl::VelocityControl,
+    };
+    let hits = group_with(&groups, by_velocity);
+    assert_eq!(hits.title, "Hits");
 }
 
 #[test]
@@ -946,6 +946,17 @@ fn a_key_is_pasted_only_onto_a_key_of_the_kit() {
         shell.send(Event::PasteKey(key));
         assert_eq!(shell.sent, [], "key {key}");
     }
+}
+
+#[test]
+fn a_key_is_pasted_only_once_the_key_is_back() {
+    let mut shell = kit_read();
+    shell.send(Event::CopyKey(36));
+    // Another kit, its keys not read yet.
+    shell.send(Event::Select(shell.id_of("Analog Kit")));
+    shell.sent.clear();
+    shell.send(Event::PasteKey(38));
+    assert_eq!(shell.sent, []);
 }
 
 #[test]

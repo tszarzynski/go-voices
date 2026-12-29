@@ -8,10 +8,7 @@ use crate::shell::*;
 /// JUNO Piano 1 on part 1, its cutoff at +10, nothing sent yet.
 fn edited_piano() -> Shell {
     let mut shell = editing_piano();
-    shell.send(Event::SetControl {
-        control: Control::Cutoff,
-        value: 10,
-    });
+    shell.set(Control::Cutoff, 10);
     shell.sent.clear();
     shell
 }
@@ -102,10 +99,7 @@ fn an_edit_while_comparing_ends_the_compare() {
     let mut shell = edited_piano();
     shell.send(Event::Compare(true));
     shell.sent.clear();
-    shell.send(Event::SetControl {
-        control: Control::Resonance,
-        value: 5,
-    });
+    shell.set(Control::Resonance, 5);
     let mut expected = piano_edited();
     expected.extend(go_keys::setting(Scope::Part(1), Control::Resonance, 5));
     shell.assert_sent(expected);

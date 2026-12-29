@@ -21,6 +21,11 @@ described in `docs/releases/`.
 - **Presets in groups:** the sidebar's Presets section has All Presets,
   then Yours, the presets you've saved, and Sound Presets, the ones that
   come with the app. All Presets lists them group by group.
+- **Eight grooves** come with the app, in Sound Presets: Dub Techno,
+  Funk, House, Synthwave Arp, Drum and Bass, Trip-Hop, Phaser Chop and
+  Wonky Synth.
+  Hold one key and each plays a whole groove (drums, bass and more) at its
+  own tempo, which the app sets on the keyboard.
 - **How the sound is made,** a docs page that follows a note from the key
   to the speakers (parts, layers, what moves them, effects), with diagrams
   and a "No sound?" checklist.
@@ -40,6 +45,9 @@ described in `docs/releases/`.
   are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit. Presets the
   app added to your library get the new names too, unless you've renamed
   one yourself.
+- A layer's routes now name their sources as a part's effect control
+  does: "Bend (both pads)" instead of "Bend (silver pad)", and "Pedal"
+  instead of "Pedal (CC 64)".
 - **Help opens the guide on the web.** Help › Go:Voices Help (⌘?) opens
   the docs site in your browser instead of a Help window, and the guide
   now covers everything the window said.

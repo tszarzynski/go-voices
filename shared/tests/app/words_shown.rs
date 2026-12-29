@@ -149,7 +149,7 @@ fn every_setting_s_words_as_snapshotted() {
                 out,
                 "  {} (slot {}): {}",
                 param.label,
-                param.slot,
+                param.slot.0,
                 texts(range, |value| param.text(value))
             )
             .unwrap();

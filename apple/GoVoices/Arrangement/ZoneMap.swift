@@ -54,8 +54,8 @@ struct AddPartLane: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(tip("A new part, on every key, over the others.", "\(Wording.tap) to add it."))
-        .accessibilityHint("Adds a part on every key, over the others")
+        .help(Wording.Zones.addTip)
+        .accessibilityHint(Wording.Zones.addHint)
     }
 }
 
@@ -114,7 +114,6 @@ struct ZoneLane: View {
 
     /// What's being dragged, and the key it's on, while dragging.
     @State private var dragging: (grip: RangeGrip.Grip, at: Int)?
-    @Environment(\.dragEnded) private var dragEnded
     /// Pressed on the lane, a drag or a tap.
     @GestureState private var pressed = false
     /// When the band was last tapped, for a double tap.
@@ -133,15 +132,12 @@ struct ZoneLane: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(in: size))
-            // Cancelled by the system mid-drag, the drag never ends: once
-            // the end would have run, let go of it and make it a step.
-            .onChange(of: pressed) { _, pressed in
-                guard !pressed else { return }
-                DispatchQueue.main.async {
-                    guard dragging != nil else { return }
-                    dragging = nil
-                    dragEnded()
-                }
+            // Let go, or cancelled by the system mid-drag (the gesture's end
+            // never runs then): a drag that moved the part is a step.
+            .endsStep(while: pressed) {
+                guard dragging != nil else { return false }
+                dragging = nil
+                return true
             }
             .rangeCursor { range.grab(at: $0, width: size.width) }
         }
@@ -167,22 +163,22 @@ struct ZoneLane: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(zone.title), \(zone.sound)")
+        .accessibilityLabel(Wording.Zones.label(zone.title, sound: zone.sound))
         .accessibilityValue(zone.keys)
         .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: Wording.Item.edit) { send(.openEditor(zone.part)) }
-        .accessibilityAction(named: zone.muted ? "Unmute" : "Mute") { send(.mutePart(zone.part)) }
-        .accessibilityAction(named: zone.soloed ? "Unsolo" : "Solo") { send(.soloPart(zone.part)) }
-        .accessibilityAction(named: zone.midiOnly ? "Play from the keys" : "Play from MIDI only") {
+        .accessibilityAction(named: Wording.Zones.muteAction(zone.muted)) { send(.mutePart(zone.part)) }
+        .accessibilityAction(named: Wording.Zones.soloAction(zone.soloed)) { send(.soloPart(zone.part)) }
+        .accessibilityAction(named: Wording.Zones.midiOnlyAction(zone.midiOnly)) {
             send(.midiOnlyPart(zone.part))
         }
         .accessibilityActions {
             if canAdd {
-                Button("Duplicate \(zone.title)") { send(.duplicatePart(zone.part)) }
+                Button(Wording.Zones.duplicate(zone.title)) { send(.duplicatePart(zone.part)) }
             }
             ForEach(others, id: \.part) { other in
-                Button("Copy Settings to \(name(other))") { copy(to: other) }
+                Button(Wording.Zones.copySettings(to: name(other))) { copy(to: other) }
             }
         }
     }
@@ -192,7 +188,7 @@ struct ZoneLane: View {
     @ViewBuilder
     private var copyMenu: some View {
         if !others.isEmpty {
-            Menu("Copy Settings to") {
+            Menu(Wording.Zones.copySettingsTo) {
                 ForEach(others, id: \.part) { other in
                     Button(name(other)) { copy(to: other) }
                 }
@@ -206,7 +202,7 @@ struct ZoneLane: View {
 
     /// Another part by its number, as on its lane, and its sound's name.
     private func name(_ other: ZoneView) -> String {
-        "\(Wording.number(Int(other.part))) \(other.sound)"
+        Wording.Zones.other(other.part, sound: other.sound)
     }
 
     private func band(in size: CGSize) -> some View {
@@ -219,10 +215,7 @@ struct ZoneLane: View {
             // The lane's tooltip on its fill, not around the lane: there it
             // would hide its buttons' own.
             PadFill(pad: pad)
-                .help(tip(
-                    "\(zone.title): \(zone.sound) · \(zone.keys).",
-                    "\(Wording.tap) to pick its sound; \(Wording.doubleTap.lowercased()) to edit it. Drag an end to set its keys, or the middle to move them."
-                ))
+                .help(Wording.Zones.laneTip(zone.title, sound: zone.sound, keys: zone.keys))
             if zone.editing {
                 selected(pad)
             } else {
@@ -271,7 +264,7 @@ struct ZoneLane: View {
     /// The selected part's sound, large. Its star is the sound list's
     /// alone.
     private func heading(_ pad: Pad, category: String) -> some View {
-        PartHeading(part: zone.part, sound: zone.sound, category: category, large: true, pad: pad)
+        PartHeading(part: zone.part, sound: Wording.sound(zone.sound), category: category, large: true, pad: pad)
     }
 
     /// The selected part's keys, lit while they're dragged.
@@ -287,16 +280,14 @@ struct ZoneLane: View {
     private func switches(_ pad: Pad, round: Bool) -> some View {
         Group {
             if round {
-                Button { send(.toggleEditor) } label: { Text(caps: "Edit").goKeysType(.label) }
+                Button { send(.toggleEditor) } label: { Text(caps: Wording.Item.edit).goKeysType(.label) }
                     .buttonStyle(RoundButtonStyle(pad: pad, on: editorOpen))
             } else {
                 Button { send(.toggleEditor) } label: { Image(systemName: Symbol.settings) }
                     .buttonStyle(IconButtonStyle(pad: pad, on: editorOpen))
             }
         }
-        .help(editorOpen
-            ? tip("The Edit panel, open for this part.", "\(Wording.tap), or press ⌘E, to close it.")
-            : tip("This part's settings, its sound's and its layers'.", "\(Wording.tap), or press ⌘E, to edit them."))
+        .help(Wording.Zones.editTip(open: editorOpen))
         .accessibilityLabel(Wording.Item.edit)
         .accessibilityAddTraits(editorOpen ? .isSelected : [])
         if soloable {
@@ -309,18 +300,12 @@ struct ZoneLane: View {
 
     /// Its keys, and its octave shift if it has one: `From C4 · Oct +1`.
     /// Played only from MIDI, the channel that plays it instead.
-    private var keys: String {
-        if zone.midiOnly { return "MIDI only · Channel \(zone.part + 1)" }
-        return switch zone.octave {
-        case 0: zone.keys
-        case let shift: "\(zone.keys) · Oct \(shift > 0 ? "+" : "−")\(abs(shift))"
-        }
-    }
+    private var keys: String { Wording.Zones.keys(zone) }
 
     /// Another part, on one line: its sound and category, and its keys.
     private func line(_ pad: Pad) -> some View {
         HStack(spacing: GoKeys.gap) {
-            PartHeading(part: zone.part, sound: zone.sound, category: zone.category, pad: pad)
+            PartHeading(part: zone.part, sound: Wording.sound(zone.sound), category: zone.category, pad: pad)
             Spacer(minLength: 0)
             // The core's words for its keys, updated as it moves.
             Text(keys)
@@ -386,11 +371,8 @@ struct ZoneLane: View {
                 send(.setKeys(part: zone.part, low: UInt8(low), high: UInt8(high)))
             }
             .onEnded { _ in
-                defer { dragging = nil }
-                guard dragging == nil else {
-                    dragEnded()
-                    return
-                }
+                // A drag: `endsStep` ends it.
+                guard dragging == nil else { return }
                 if let tapped, Date().timeIntervalSince(tapped) < Self.doubleTap {
                     self.tapped = nil
                     send(.openEditor(zone.part))

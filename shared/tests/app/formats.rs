@@ -84,7 +84,7 @@ fn settings_1_2_0_kept_play_the_same() {
     // since removed (D-68) stay recorded, so they never come back.
     assert_eq!(
         now["added"].as_array().unwrap().len(),
-        classic_names().len() + 8
+        classic_ids(false).len() + 8
     );
     assert!(
         now["added"]
@@ -115,10 +115,7 @@ fn a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so() {
     let newer = r#"{"format":"3","setup":{"parts":[{"voice":"something new"}]}}"#;
     let mut shell = Shell::with_json(Some(newer.into()));
     assert_eq!(shell.view().kept, Kept::ByNewerBuild);
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     assert_eq!(shell.kept[schema::KEY], newer, "never saved over");
     assert_eq!(shell.kept.len(), 1);
@@ -181,10 +178,7 @@ fn a_preset_keeps_its_own_looper_song_when_the_settings_load() {
         now["setup"]["song"] = serde_json::json!({"scenes": ["Playing now"]});
     });
     // Something kept, so the settings are saved again.
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     let now = kept(&shell, schema::KEY);
     assert_eq!(now["presets"][0]["setup"]["song"]["scenes"][0], "Verse");
@@ -213,10 +207,7 @@ fn a_preset_kept_with_a_byte_the_app_drops_is_unchanged_once_recalled() {
 
 /// Kept again after a change, as JSON.
 fn kept_again(mut shell: Shell) -> serde_json::Value {
-    shell.send(Event::SetControl {
-        control: Control::Level,
-        value: 70,
-    });
+    shell.set(Control::Level, 70);
     shell.pass_time();
     kept(&shell, schema::KEY)
 }
@@ -232,20 +223,16 @@ fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
         presets.push(unnamed);
     }));
     // The app's own presets added since the fixture was kept aside.
-    let classics = classic_names();
     let ids: Vec<_> = now["presets"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|p| !classics.iter().any(|name| p["name"] == name.as_str()))
+        .filter(|p| p["factory"].is_null())
         .map(|p| p["id"].as_i64().unwrap())
         .collect();
     assert_eq!(ids.len(), 3);
     assert!(!ids.contains(&0), "{ids:?}");
-    let mut unique = ids.clone();
-    unique.sort_unstable();
-    unique.dedup();
-    assert_eq!(unique.len(), 3, "each its own: {ids:?}");
+    assert_unique(&ids, "each its own");
 }
 
 #[test]
@@ -364,4 +351,48 @@ fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
         ],
         "one of the app's at most once: a second by its name the person's"
     );
+}
+
+#[test]
+fn a_launch_that_converts_adds_and_keeps_presets_saved_meanwhile_saves_once() {
+    // An older format under the newest's key, one of the app's presets not
+    // yet added, and a preset saved while they load: three reasons to save.
+    let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
+    older["added"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|name| name != "Hide Lead");
+    let older = older.to_string();
+    let mut shell = Shell::start();
+    shell.send(Event::SavePreset {
+        name: "Early".into(),
+    });
+    let mut load = shell.load.take().unwrap();
+    let effects = shell
+        .core
+        .resolve(&mut load, StoredSettings(Some(older.clone())))
+        .unwrap();
+    let saves: Vec<String> = effects
+        .iter()
+        .filter_map(|effect| {
+            let Effect::SaveSettings(request) = effect else {
+                return None;
+            };
+            Some(request.operation.key.clone())
+        })
+        .collect();
+    assert_eq!(saves, ["go-voices.settings.format-1", schema::KEY]);
+    shell.handle(effects);
+    // The backup is the text read, as it was.
+    assert_eq!(shell.kept["go-voices.settings.format-1"], older);
+    let now = kept(&shell, schema::KEY);
+    assert_eq!(now["format"], "2");
+    let names: Vec<&str> = now["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|preset| preset["name"].as_str())
+        .collect();
+    assert!(names.contains(&"Early"), "{names:?}");
+    assert!(names.contains(&"Hide Lead"), "{names:?}");
 }

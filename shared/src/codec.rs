@@ -136,6 +136,38 @@ impl Encoding {
     }
 }
 
+/// The lowest and highest of a table's values, each row's first field:
+/// `span!(pairs)`, in a `const` too.
+#[macro_export]
+macro_rules! span {
+    ($table:expr) => {{
+        let table = $table;
+        let (mut low, mut high) = (i16::MAX, i16::MIN);
+        let mut n = 0;
+        while n < table.len() {
+            let value = table[n].0;
+            if value < low {
+                low = value;
+            }
+            if value > high {
+                high = value;
+            }
+            n += 1;
+        }
+        (low, high)
+    }};
+}
+
+/// The last of `len` values counted from 0.
+#[expect(
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    reason = "a short list"
+)]
+const fn last(len: usize) -> i16 {
+    len as i16 - 1
+}
+
 /// A setting's choices, each a value and its name, from tables that are
 /// there already: nothing built to look one up.
 #[derive(Clone, Copy)]
@@ -176,6 +208,18 @@ impl Choices {
     #[must_use]
     pub const fn is_empty(self) -> bool {
         self.len() == 0
+    }
+
+    /// Their lowest and highest values, where the table says them without
+    /// looking each up: none for a knob or a listed table.
+    #[must_use]
+    pub const fn span(self) -> Option<(i16, i16)> {
+        match self {
+            Self::None | Self::Listed(..) => None,
+            Self::Named(names) => Some((0, last(names.len()))),
+            Self::Switch(names) => Some((0, last(names.len()))),
+            Self::Valued(pairs) => Some(span!(pairs)),
+        }
     }
 
     /// The `n`th, in order.

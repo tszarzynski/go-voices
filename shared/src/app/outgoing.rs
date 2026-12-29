@@ -123,7 +123,7 @@ pub(super) fn effect_unit(model: &Model, unit: Unit) -> Vec<u8> {
         return bytes;
     };
     let parameters = kind.parameters(
-        |param| model.value(Control::EffectSetting(unit, Slot(param.slot))),
+        |param| model.value(Control::EffectSetting(unit, param.slot)),
         model.keyboard_tempo(),
     );
     let sends = go_keys::Sends {
@@ -368,7 +368,7 @@ pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     model.note_preset_edited(&setup);
     let kept = undo::kept(model, setup);
     if undo::is_step(model, &kept) {
-        let cause = model.cause.clone();
+        let cause = model.cause;
         model.history.note(kept, cause);
     } else {
         model.history.settle(kept);
