@@ -686,77 +686,83 @@ def phrase(*bars):
 
 
 def backing_jungle(presets):
-    """Jungle, 172, G minor, after Roni Size and Reprazent, never their
-    tunes: three grooves to pick between by ear (29 Dec, "three versions
-    to pick"), each a scene, the drums light (hats loudest on 2 and 4,
-    ghosts a third of the snare and late, as drummers play them) and
-    Downright Bs, a plucked upright, over Gm two bars, E♭ two.
-    A: a busy break, the Amen's shape, the bass walking in half time, a
-    note each half bar, as a jazz player over a fast break.
-    B: half time, the snare only on 3, a rolling ride and shaker, the bass
-    long and deep with the kick, dub's way.
-    C: a two-step with ghosts, the bass a short riff answering the kick in
-    its gaps, never with a snare.
-    Then a middle eight of bass and pad, as in "Brown Paper Bag"; Distant
-    Sun's pad quietly under all; Ambi Shaku on the keys."""
-    K, S, G, HAT, OPEN, RIDE, SHAKER, CRASH_ = 36, 40, 38, 42, 46, 51, 82, 49
-    crash = dict(crash=(CRASH_, "4..............."))
+    """Jungle, 165, G minor, after Roni Size and Reprazent's "Sounds Fresh"
+    (2017 re-edit) as measured from a clip the user gave on 29 Dec (its
+    tempo, where its kick, snare and cymbals fall and how loud, and when its
+    double bass plays against the kick; nothing of it kept), never its tune.
+    B (the closest, "b is the closest… the cowbell is too aggressive,
+    cymbals are better… more velocity changes and smoother rolling… more
+    muted"): a sparse kick, 1 and 3, then 1 and the and of 2; the snare on
+    2 and the and of 3; a ride and a real shaker on every sixteenth, the
+    in-between ones a little late, a shuffle; Downright Bs low (G1 to G2),
+    each note a sixteenth after a kick, never on one, held while the drums
+    go on, a three-note answer in the second bar. C ("option C was also
+    good"): a two-step, the bass a short riff in the kick's gaps. Each on
+    the Drum&Bs Kit and on the softer Jazz Kit, to pick between ("the sound
+    of drum kit makes a big difference"); then a middle eight of bass and
+    pad. Distant Sun's pad quietly under all; Ambi Shaku on the keys."""
+    DNB = dict(K=36, S=40, G=38, RIDE=51, SHAKER=94, OPEN=46, HAT=42, CRASH=49)  # 94 maracas: 82 is a cowbell here
+    JAZZ = dict(K=36, S=38, G=38, RIDE=51, SHAKER=82, OPEN=46, HAT=42, CRASH=49)
 
-    def eight(first, second, close):
-        return [first | crash, second, first, close, first, second, first, close]
+    def eight(first, second, close, k):
+        return [first | dict(crash=(k["CRASH"], "3...............")), second, first, close,
+                first, second, first, close]
 
-    # A: the break.
-    a1 = dict(kick=(K, "7.5.......64...."), snare=(S, "....7.......7..."), ghost=(G, ".......3.2.....3", 1),
-              hat=(HAT, "5.3.6.3.4.3.6.3."), hat16=(HAT, ".2.2.2.2.2.2.2.2", 1))
-    a2 = a1 | dict(kick=(K, "..5.......6....."), ghost=(G, ".3.....3.3.....3", 1))
-    break_ = eight(a1, a2, a2 | dict(snare=(S, "....7.......7.4."), open=(OPEN, "..............4.")))
-    # B: half time.
-    b1 = dict(kick=(K, "6.........4....."), snare=(S, "........7......."), ghost=(G, ".....2.......2..", 1),
-              ride=(RIDE, "4.2.5.2.4.2.5.2."), shaker=(SHAKER, ".2.2.2.2.2.2.2.2", 1))
-    b2 = b1 | dict(kick=(K, "6.....4........."))
-    half = eight(b1, b2, b2 | dict(ghost=(G, ".....2.....2.23.", 1)))
-    # C: the two-step.
-    c1 = dict(kick=(K, "6.........5....."), snare=(S, "....7.......7..."), ghost=(G, ".......2.2.....2", 1),
-              hat=(HAT, "4.2.5.2.3.2.5.2."), hat16=(HAT, ".1.2.1.2.1.2.1.2", 1))
-    two = eight(c1, c1 | dict(ghost=(G, ".2.....2.......2", 1)), c1 | dict(snare=(S, "....7.......7.4.")))
+    def groove_b(k):
+        b1 = dict(kick=(k["K"], "6.......5......."), snare=(k["S"], "....7.....6....."),
+                  ghost=(k["G"], "...........2.2..", 1),
+                  ride=(k["RIDE"], "4.2.5.2.4.2.5.2."), shaker=(k["SHAKER"], ".2.1.2.2.1.2.2.1", 2))
+        b2 = b1 | dict(kick=(k["K"], "6....5.........."), snare=(k["S"], "....5.....6....."),
+                       ghost=(k["G"], "......2........3", 1),
+                       ride=(k["RIDE"], "4.3.5.2.4.3.5.3."), shaker=(k["SHAKER"], ".2.2.1.2.2.1.2.3", 2))
+        close = b2 | dict(ghost=(k["G"], "......2....2.23.", 1))
+        return eight(b1, b2, close, k)
 
-    roots = [43, 43, 39, 39, 43, 43, 39, 39]  # G2 G2 E♭2 E♭2
+    def groove_c(k):
+        c1 = dict(kick=(k["K"], "6.........5....."), snare=(k["S"], "....7.......7..."),
+                  ghost=(k["G"], ".......2.2.....2", 1),
+                  hat=(k["HAT"], "4.2.5.2.3.2.5.2."), shaker=(k["SHAKER"], ".1.2.1.2.1.2.1.2", 2))
+        c2 = c1 | dict(ghost=(k["G"], ".2.....2.1.....2", 1), hat=(k["HAT"], "4.3.5.2.3.3.5.2."))
+        return eight(c1, c2, c2 | dict(snare=(k["S"], "....7.......7.4.")), k)
 
-    def bass_of(name, bars, per_bar, answer=False):
+    roots = [31, 31, 27, 27, 31, 31, 27, 27]  # G1 G1 E♭1 E♭1, the bass low as measured
+
+    def bass_of(name, bars, notes_of, avoid):
         notes = []
         for index, root in enumerate(roots):
-            for step, shift, length, velocity in per_bar(index, root):
-                if answer:
-                    busy = {s_ for line in ("kick", "snare") for s_, _ in steps(bars[index][line][1])} - {0}
-                    assert step not in busy, f"Jungle C: the bass with a kick or snare, bar {index + 1} step {step + 1}"
+            for step, shift, length, velocity in notes_of(index, root):
+                busy = {s_ for line in avoid for s_, _ in steps(bars[index][line][1])} - ({0} if "snare" in avoid else set())
+                assert step not in busy, f"Jungle {name}: the bass on a {'/'.join(avoid)}, bar {index + 1} step {step + 1}"
                 notes.append((index * 16 + step, [root + shift], length, velocity))
         return clip(name, 8, notes)
 
-    # A: walking, two notes a bar, to the next chord (D leads to G, F to E♭).
-    walk = {0: (0, 3), 1: (5, 7), 2: (0, 4), 3: (2, -1), 4: (0, 3), 5: (5, 7), 6: (0, 4), 7: (2, -1)}
-    bass_a = bass_of("Walking bass", break_, lambda i, r: [(0, walk[i][0], 7, 88), (8, walk[i][1], 7, 80)])
-    # B: long with the kick, an octave pickup.
-    bass_b = bass_of("Long bass", half, lambda i, r: [(0, 0, 9, 92), (10, 7 if i % 2 == 0 else 0, 4, 80),
-                                                      (14, 12, 2, 72)])
-    # C: a riff in the kick's gaps, a pickup closing each pair.
-    third = {43: 3, 39: 4}
+    seventh = {31: -2, 27: -1}  # F under G, D under E♭
+    # B: a sixteenth after each kick, held; the second bar a three-note answer.
+    held_ = lambda i, r: ([(1, 0, 7, 92), (10, seventh[r], 6, 80)] if i % 2 == 0 else
+                          [(2, 12, 5, 86), (8, 12, 4, 80), (13, 7, 3, 76)])
+    # C: the riff in the kick's gaps, a pickup on the scale note under the next root.
+    third, below = {31: 3, 27: 4}, {31: 29, 27: 26}
     riff = lambda i, r: [(0, 0, 2, 94), (3, 12, 1, 80), (6, 7, 1, 74), (7, 0, 2, 84), (9, third[r], 1, 76),
-                         (13, 7, 1, 74)] + ([(15, {43: 38, 39: 41}[roots[(i + 1) % 8]] - r, 1, 70)] if i % 2 else [])
-    bass_c = bass_of("Riff", two, riff, answer=True)
+                         (13, 7, 1, 74)] + ([(15, below[roots[(i + 1) % 8]] - r, 1, 70)] if i % 2 else [])
+    bass_b = bass_of("Held bass", groove_b(DNB), held_, ("kick",))
+    bass_c = bass_of("Riff", groove_c(DNB), riff, ("kick", "snare"))
 
     pad = [(0, 0, [55, 58, 62], 32, 50), (2, 0, [55, 58, 63], 32, 50)]  # Gm, E♭
+    drums = lambda name, bars: clip(name, 8, phrase(*bars))
     return backing(
         "backing-jungle", "Jungle in G minor",
         [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=25, level=85),
-         voice(presets, "house-piano", "87.66.30", effect=NONE, chorus_send=0, reverb_send=10, level=105),
+         voice(presets, "house-piano", "87.66.30", effect=NONE, chorus_send=0, reverb_send=10, level=112),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=46),
-         voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
-        keyboard(presets, "house-piano", 172),
-        ["A: break, walking bass", "B: half time, long bass", "C: two-step, bass riff", "Middle eight"],
-        [[clip("Break", 8, phrase(*break_)), clip("Half time", 8, phrase(*half)), clip("Two-step", 8, phrase(*two)),
-          EMPTY],
-         [bass_a, bass_b, bass_c, "same"],
-         [clip("Pad: Gm E♭", 4, chords(pad)), "same", "same", "same"]])
+         voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50),
+         kit(presets, "120.0.33", reverb_send=30, level=95)],
+        keyboard(presets, "house-piano", 165),
+        ["B: Drum&Bs Kit", "B: Jazz Kit", "C: Drum&Bs Kit", "C: Jazz Kit", "Middle eight"],
+        [[drums("Sparse break", groove_b(DNB)), EMPTY, drums("Two-step", groove_c(DNB)), EMPTY, EMPTY],
+         [bass_b, "same", bass_c, "same", bass_b],
+         [clip("Pad: Gm E♭", 4, chords(pad)), "same", "same", "same", "same"],
+         [],  # the keys' part plays from the keyboard
+         [EMPTY, drums("Sparse break", groove_b(JAZZ)), EMPTY, drums("Two-step", groove_c(JAZZ)), EMPTY]])
 
 
 def backing_liquid(presets):
@@ -778,7 +784,7 @@ def backing_liquid(presets):
     # tick late; each bar a little apart, a double snare closing the eight.
     # The kick the kit's acoustic one, rounder than its electronic 36
     # (29 Dec: "maybe different kick").
-    K, S, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 35, 38, 42, 46, 37, 82, 49, 51
+    K, S, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 35, 38, 42, 46, 37, 94, 49, 51  # 94 maracas: 82 is a cowbell here
     tops = dict(hat=(HAT, "5.3.6.3.4.3.6.3."),
                 shaker=(SHAKER, "2.2.2.2.2.2.2.2."), shaker_off=(SHAKER, ".3.2.3.2.3.2.3.3", 1))
     base = tops | dict(kick=(K, "7.........5....."), snare=(S, "....7.......8..."), ghost=(S, ".......3.2.....3", 1))
@@ -1698,7 +1704,7 @@ FILL_STYLES = {
                 70, {KICK, 42}),
     "soft": (12, dict(snare=(38, "............324.")),
              dict(snare=(38, "....5.......3245"), ghost=(38, ".2.....2.2......", 1), low=(43, "..............3.")),
-             50, {KICK, 35, 42, 51, 82}),
+             50, {KICK, 35, 42, 51, 82, 94}),
     "latin": (12, dict(hi=(50, "............o.o."), tom=(47, "...............x")),
               dict(hi=(50, "o.o.o.o........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
               80, {KICK}),
@@ -1777,6 +1783,11 @@ def phrased(each, style, swing, swing8):
     notes += [(on + last, off + last, note, velocity) for on, off, note, velocity in turn if on >= cut * STEP]
     notes.append((0, STEP - 1, CRASH, crash))
     return as_clip(each["name"], PHRASE, notes)
+
+
+# A second kit's lane, to pick a kit by ear: phrased and touched as lane 0
+# (29 Dec, Jungle on the Drum&Bs Kit and the Jazz Kit). Goes once one is picked.
+SECOND_KIT = {"backing-jungle": (4,)}
 
 
 def with_fills(preset, style, swing, swing8):
@@ -2928,13 +2939,19 @@ def main():
         settle(preset["setup"]["song"])
         if preset["id"] in FILLS:
             with_fills(preset, *FILLS[preset["id"]])
+            for track in SECOND_KIT.get(preset["id"], ()):  # phrased as the first kit's, before the ending
+                lane = preset["setup"]["song"]["tracks"][track]
+                lane["clips"] = [phrased(each, *FILLS[preset["id"]]) for each in lane["clips"]]
             with_ending(preset, FILLS[preset["id"]][0])
         if preset["id"] in TONE:
             toned(preset, TONE[preset["id"]])
         if preset["id"] in KITS:
             kit_edited(preset, KITS[preset["id"]])
         if preset["id"] != "backing-organ-soul-jazz":
-            touched(preset)
+            touched(preset, (0, 1, *SECOND_KIT.get(preset["id"], ())))
+        for lane in preset["setup"]["song"]["tracks"]:  # a lane with no notes kept as none, as the app keeps it
+            if not any(each["notes"] for each in lane["clips"]):
+                lane["clips"] = []
         check(preset)
         preset = put(classics["presets"], preset, len(classics["presets"]))
         clips = sum(len(t["clips"]) for t in preset["setup"]["song"]["tracks"])
