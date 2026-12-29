@@ -19,11 +19,11 @@ pub(super) fn current_view(model: &Model) -> Option<CurrentView> {
 
 /// `1 sound`, `1,383 sounds`, `3 presets`, `12 matches`.
 pub(super) fn count(searching: bool, listed: usize, noun: &str) -> String {
-    match (searching, listed) {
-        (true, 1) => "1 match".into(),
-        (true, n) => format!("{} matches", thousands(n)),
-        (false, 1) => format!("1 {noun}"),
-        (false, n) => format!("{} {noun}s", thousands(n)),
+    let n = thousands(listed);
+    if searching {
+        crate::words::browser::matches(&n, listed == 1)
+    } else {
+        crate::words::browser::counted(&n, listed == 1, noun)
     }
 }
 
@@ -85,14 +85,14 @@ pub(super) fn describe(model: &Model, setup: &Setup) -> String {
         .collect::<Vec<_>>()
         .join(" / ");
     let full = |part: &&PartSetup| part.low == 0 && part.high == 127;
-    match parts.as_slice() {
-        [_] => format!("Single · {names}"),
+    let split_at = match parts.as_slice() {
         [lower, upper] if u16::from(lower.high) + 1 == u16::from(upper.low) => {
-            format!("Split {} · {names}", go_keys::note_name(upper.low))
+            Some(go_keys::note_name(upper.low))
         }
-        [a, b] if full(a) && full(b) => format!("Layer · {names}"),
-        _ => format!("{} parts · {names}", parts.len()),
-    }
+        _ => None,
+    };
+    let layer = parts.iter().all(full);
+    crate::words::browser::arrangement(parts.len(), split_at.as_deref(), layer, &names)
 }
 
 /// The parts' indexes, lowest keys first, as on the keyboard.
@@ -108,8 +108,7 @@ pub(super) fn by_keys(model: &Model) -> Vec<usize> {
 /// What Save new suggests calling a preset: the app's preset's name if
 /// one of the app's is loaded; else its sounds, lowest keys first.
 pub fn preset_name(model: &Model) -> String {
-    // A copy of one of the app's goes by its name till the person gives
-    // it theirs (D-76).
+    // Saved from one of the app's, it starts with that one's name (D-76).
     if let Some((preset, _)) = model.loaded()
         && preset.id.mine().is_none()
     {
@@ -120,7 +119,7 @@ pub fn preset_name(model: &Model) -> String {
         .map(|index| model.sound(index).map(|patch| patch.name.clone()))
         .collect();
     names.map_or_else(
-        || format!("Preset {}", model.presets.len() + 1),
+        || crate::words::browser::numbered_preset(model.presets.len() + 1),
         |names| names.join(" / "),
     )
 }

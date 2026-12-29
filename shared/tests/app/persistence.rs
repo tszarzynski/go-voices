@@ -360,27 +360,12 @@ fn a_sound_picked_while_settings_load_drops_the_kept_sound_s_layers() {
 
 #[test]
 fn a_field_of_the_wrong_kind_doesn_t_lose_the_rest() {
-    let settings =
-        Settings::from_json(r#"{"favourites":null,"parts":{},"presets":[{"id":1,"name":"Gig"}]}"#)
-            .expect("the rest still reads");
+    let settings = Settings::from_json(
+        r#"{"format":"2","favourites":null,"setup":{"parts":{}},"presets":[{"id":1,"name":"Gig"}]}"#,
+    )
+    .expect("the rest still reads");
     assert_eq!(settings.favourites, Vec::<String>::new());
     assert_eq!(settings.presets.len(), 1);
-}
-
-#[test]
-fn settings_that_can_t_be_read_aren_t_saved_over() {
-    let mut shell = Shell::start();
-    let mut load = shell.load.take().unwrap();
-    let effects = shell
-        .core
-        .resolve(&mut load, StoredSettings(Some("{not json".into())))
-        .unwrap();
-    shell.handle(effects);
-    shell.send(Event::ToggleFavourite(0));
-    assert!(
-        shell.saved.is_none(),
-        "what was kept stays for a later build to read"
-    );
 }
 
 #[test]

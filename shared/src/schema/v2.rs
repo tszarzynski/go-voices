@@ -1,9 +1,7 @@
 //! Format 2: the settings as this build keeps them, `"format": "2"`.
 //!
-//! **Frozen once released.** These types are the file, not the app: the
-//! app's own types change freely and [`super::current`] maps between them.
-//! A change to what's kept is a format 3 beside this one, with a
-//! conversion from this, never an edit here (invariant 30).
+//! These types are the file, not the app: the app's own types change
+//! freely and [`super::current`] maps between them (invariant 30).
 //!
 //! What it keeps names things by what the keyboard or music defines or by
 //! a name of its own, never by a place in a list the app ordered:
@@ -44,8 +42,7 @@ pub struct Settings {
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
     /// The person's presets, in the order they were saved: never the
-    /// app's (D-76). Copies of the app's kept by an earlier build, with
-    /// their marks, are left out.
+    /// app's (D-76).
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub presets: Vec<Preset>,
     /// The preset recalled or saved last: the person's by its id, the
@@ -70,68 +67,14 @@ pub struct Settings {
 }
 
 /// Which preset was recalled or saved last: `{"mine": "3f2a…"}` or
-/// `{"app": "femme-rhodes"}`. Read also as builds before UUIDs kept it:
-/// a number, the person's, or a bare id, the app's.
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+/// `{"app": "femme-rhodes"}`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum Loaded {
     /// The person's.
-    Mine(Id),
+    Mine(Uuid),
     /// The app's, by its id in the app's list.
     App(String),
-}
-
-impl<'de> Deserialize<'de> for Loaded {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(rename_all = "kebab-case")]
-        enum Tagged {
-            Mine(Id),
-            App(String),
-        }
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Kept {
-            Tagged(Tagged),
-            Number(u32),
-            App(String),
-        }
-        Ok(match Kept::deserialize(deserializer)? {
-            Kept::Tagged(Tagged::Mine(id)) => Self::Mine(id),
-            Kept::Number(number) => Self::Mine(Id(Uuid::numbered(number))),
-            Kept::Tagged(Tagged::App(id)) | Kept::App(id) => Self::App(id),
-        })
-    }
-}
-
-/// One of the person's presets' ids, as kept: its UUID.
-///
-/// Read also as the number a build before UUIDs gave it, the same UUID each time; one
-/// unreadable as the one numbered 0, which none was, given a new one if
-/// another has it.
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
-#[serde(transparent)]
-pub struct Id(pub Uuid);
-
-impl Default for Id {
-    fn default() -> Self {
-        Self(Uuid::numbered(0))
-    }
-}
-
-impl<'de> Deserialize<'de> for Id {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Kept {
-            Number(u32),
-            Text(String),
-        }
-        Ok(match Kept::deserialize(deserializer)? {
-            Kept::Number(number) => Self(Uuid::numbered(number)),
-            Kept::Text(text) => Uuid::parse(&text).map_or_else(Self::default, Self),
-        })
-    }
 }
 
 /// A setup kept under a name.
@@ -139,25 +82,16 @@ impl<'de> Deserialize<'de> for Id {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Preset {
-    /// Never reused while it's kept.
+    /// Never reused while it's kept; nil if it couldn't be read, and given
+    /// a new one.
     #[serde_as(as = "DefaultOnError")]
-    pub id: Id,
+    pub id: Uuid,
     /// What the user called it.
     #[serde_as(as = "DefaultOnError")]
     pub name: String,
     /// What it plays.
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
-    /// Marked `factory` by a build that copied the app's presets into the
-    /// library: a copy of one of the app's, never the person's, ignored
-    /// when read (D-76). Never written.
-    #[serde(rename = "factory", deserialize_with = "present", skip_serializing)]
-    pub app_copy: bool,
-}
-
-/// Whether a field is there at all, whatever it holds.
-fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
-    serde::de::IgnoredAny::deserialize(deserializer).map(|_| true)
 }
 
 /// What a preset that came with the app is (D-69).

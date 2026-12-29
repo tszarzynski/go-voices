@@ -122,42 +122,6 @@ fn unsaved_changes_to_one_of_the_app_s_saved_first_go_to_a_new_one() {
 }
 
 #[test]
-fn copies_of_the_app_s_an_earlier_build_kept_are_ignored() {
-    // Kept by a build that copied the app's presets into the library,
-    // each marked with its id: the app's, never the person's (29 Dec,
-    // "yes ignore them").
-    let json = serde_json::json!({
-        "format": "2",
-        "presets": [
-            {"id": 3, "name": "Femme Rhodes",
-             "factory": {"kind": "sound", "id": "femme-rhodes"}, "setup": {}},
-            {"id": 4, "name": "Gig", "setup": {}}
-        ],
-        "added": ["femme-rhodes"],
-        "loaded": 4
-    });
-    let mut shell = Shell::with_json(Some(json.to_string()));
-    let yours: Vec<(PresetId, String)> =
-        shell.yours().into_iter().map(|p| (p.id, p.name)).collect();
-    assert_eq!(yours, [(PresetId::Mine(Uuid::numbered(4)), "Gig".into())]);
-    assert_eq!(
-        shell.view().loaded.unwrap().id,
-        PresetId::Mine(Uuid::numbered(4))
-    );
-    // The app's own still listed, by its name.
-    assert!(
-        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Phaser Rhodes".into())
-    );
-    // Gone from what's kept at the next save.
-    shell.send(Event::RenamePreset {
-        id: Uuid::numbered(4),
-        name: "Gig 2".into(),
-    });
-    let kept = shell.saved.clone().unwrap();
-    assert_eq!(kept.presets.len(), 1);
-}
-
-#[test]
 fn the_app_s_preset_last_recalled_is_still_loaded_after_a_relaunch() {
     let mut shell = Shell::with_settings(None);
     let rhodes = app_preset("femme-rhodes").unwrap();
@@ -339,4 +303,24 @@ fn the_view_says_which_are_the_person_s_to_change() {
     assert_eq!(shell.view().loaded.unwrap().mine, Some(mine(&gig)));
     shell.send(Event::RecallPreset(app_preset("femme-rhodes").unwrap()));
     assert_eq!(shell.view().loaded.unwrap().mine, None, "the app's");
+}
+
+#[test]
+fn each_of_the_app_s_presets_has_an_id_of_its_own() {
+    // The app finds its presets by id alone: one without, or two with the
+    // same, would be missing or recall the wrong one.
+    let json = include_str!("../../data/classics.json");
+    let raw: serde_json::Value = serde_json::from_str(json).unwrap();
+    let entries = raw["presets"].as_array().unwrap();
+    let ids: std::collections::BTreeSet<&str> = entries
+        .iter()
+        .filter_map(|entry| entry["id"].as_str())
+        .filter(|id| !id.is_empty())
+        .collect();
+    assert_eq!(ids.len(), entries.len(), "an id each, none twice");
+    assert_eq!(
+        schema::classics(json, true).len(),
+        entries.len(),
+        "every one read"
+    );
 }

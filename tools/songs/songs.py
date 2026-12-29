@@ -2547,6 +2547,18 @@ def kept(there, preset):
     return head | {k: v for k, v in preset.items() if k not in head}
 
 
+def put(presets, preset, at):
+    """`preset` in `presets`: in place of the one with its id, with what
+    classics.json keeps of it, else new, at `at`. Returns it as put."""
+    found = [i for i, p in enumerate(presets) if p["id"] == preset["id"]]
+    if found:
+        preset = kept(presets[found[0]], preset)
+        presets[found[0]] = preset
+    else:
+        presets.insert(at, preset)
+    return preset
+
+
 def main():
     layout = kits_tool().layout
     text = CLASSICS.read_text()
@@ -2557,8 +2569,7 @@ def main():
     for make in SONGS:
         preset = make(presets)
         # Its kind is its own attribute, kept with it (D-69).
-        kind = "backing"
-        preset = {"id": preset["id"], "name": preset["name"], "kind": kind,
+        preset = {"id": preset["id"], "name": preset["name"], "kind": "backing",
                   **{k: v for k, v in preset.items() if k not in ("id", "name")}}
         if preset["id"] in MIX:
             mix(preset, *MIX[preset["id"]])
@@ -2570,15 +2581,10 @@ def main():
             toned(preset, TONE[preset["id"]])
         if preset["id"] in KITS:
             kit_edited(preset, KITS[preset["id"]])
-        if kind == "backing" and preset["id"] != "backing-organ-soul-jazz":
+        if preset["id"] != "backing-organ-soul-jazz":
             touched(preset)
         check(preset)
-        found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
-        if found:
-            preset = kept(classics["presets"][found[0]], preset)
-            classics["presets"][found[0]] = preset
-        else:
-            classics["presets"].append(preset)
+        preset = put(classics["presets"], preset, len(classics["presets"]))
         clips = sum(len(t["clips"]) for t in preset["setup"]["song"]["tracks"])
         print(f"{preset['name']}: {len(preset['setup']['parts'])} parts, {clips} clips")
     for make in SOUNDS:
@@ -2587,14 +2593,9 @@ def main():
             [tempo] = [v["value"] for v in preset["setup"]["keyboard"] if v["setting"] == "tempo"]
             preset["name"] = f"{preset['name']}, {tempo} bpm"
         preset = {"id": preset["id"], "name": preset["name"], "kind": "sound", "setup": preset["setup"]}
-        found = [i for i, p in enumerate(classics["presets"]) if p["id"] == preset["id"]]
-        if found:
-            preset = kept(classics["presets"][found[0]], preset)
-            classics["presets"][found[0]] = preset
-        else:
-            # After the last sound preset: the sounds stay together.
-            last = max(i for i, p in enumerate(classics["presets"]) if p["kind"] == "sound")
-            classics["presets"].insert(last + 1, preset)
+        # A new one after the last sound preset: the sounds stay together.
+        last = max(i for i, p in enumerate(classics["presets"]) if p["kind"] == "sound")
+        preset = put(classics["presets"], preset, last + 1)
         print(f"{preset['name']}: {len(preset['setup']['parts'])} parts")
     CLASSICS.write_text(layout(classics) + "\n")
 

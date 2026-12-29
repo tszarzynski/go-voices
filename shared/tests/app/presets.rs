@@ -1,5 +1,7 @@
 //! Presets: saving, recalling, stepping through them.
 
+use std::sync::Arc;
+
 use crate::shell::*;
 
 #[test]
@@ -637,7 +639,10 @@ fn a_preset_holding_part_of_a_value_stays_unchanged_once_made_whole() {
     });
     // As saved before values were kept whole: only the changed byte.
     let mut saved = shell.saved.clone().unwrap();
-    for setup in [&mut saved.setup, &mut saved.presets[0].setup] {
+    for setup in [
+        &mut saved.setup,
+        &mut Arc::make_mut(&mut saved.presets)[0].setup,
+    ] {
         setup.parts[0]
             .layers
             .retain(|edit| (edit.block, edit.index) == (1, 0x2F));
@@ -658,7 +663,10 @@ fn a_preset_kept_by_an_older_build_isn_t_changed_by_loading() {
     let mut saved = shell.saved.unwrap();
     // An older build kept a setting at its default, which this one leaves
     // out.
-    for setup in [&mut saved.setup, &mut saved.presets[0].setup] {
+    for setup in [
+        &mut saved.setup,
+        &mut Arc::make_mut(&mut saved.presets)[0].setup,
+    ] {
         setup.parts[0].edits.push(shared::part::Edit {
             control: Control::Pan,
             value: 64,
@@ -690,7 +698,7 @@ fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     // A preset no longer there: asked about the changes first.
-    shell.send(Event::RecallPreset(PresetId::Mine(Uuid::numbered(999))));
+    shell.send(Event::RecallPreset(PresetId::Mine(Uuid::default())));
     shell.send(Event::Unsaved(Answer::Save));
     shell.saved = None;
     shell.send(Event::SavePreset {
@@ -706,9 +714,10 @@ fn presets_kept_without_ids_get_their_own() {
     let (mut shell, _) = with_a_preset();
     shell.send(Event::SavePreset { name: "Two".into() });
     let mut saved = shell.saved.clone().unwrap();
-    // Both by the same: another's.
-    for preset in &mut saved.presets {
-        preset.id = PresetId::Mine(Uuid::numbered(1));
+    // Both by the same.
+    let same = saved.presets[0].id.clone();
+    for preset in Arc::make_mut(&mut saved.presets) {
+        preset.id = same.clone();
     }
     saved.loaded = None;
     let mut relaunched = Shell::with_settings(Some(saved));

@@ -341,7 +341,9 @@ mod tests {
         Kept {
             setup: Setup::default(),
             presets: Arc::default(),
-            loaded: Some(PresetId::Mine(crate::preset_id::Uuid::numbered(n))),
+            loaded: Some(PresetId::Mine(
+                crate::preset_id::Uuids::seeded(&n.to_le_bytes()).next(),
+            )),
         }
     }
 

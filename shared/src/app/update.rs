@@ -527,9 +527,14 @@ fn replaced(model: &mut Model, index: usize) -> Command<Effect, Event> {
         (true, false) => "Drum kit edits",
         (false, false) => "Layer and drum kit edits",
     };
-    // Each notice its own: an older one's timer leaves it.
-    let n = model.asked;
     let text = alloc::format!("{what} on Part {} replaced", parts::number(index));
+    notify(model, text)
+}
+
+/// Shows `text` for [`NOTICE_TIME`]. Each notice its own: an older one's
+/// timer leaves it.
+fn notify(model: &mut Model, text: String) -> Command<Effect, Event> {
+    let n = model.asked;
     model.notice = Some((text, n));
     let (timer, _) = crux_time::clock::Time::notify_after(NOTICE_TIME);
     timer.then_send(move |_| Event::NoticeDue(n))
@@ -640,7 +645,7 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
         name => name.into(),
     };
     // A new one is the person's own, wherever the list is (D-69).
-    let preset = Preset::mine(model.new_uuid(), name, settings::setup(model));
+    let preset = Preset::mine(model.uuids.next(), name, settings::setup(model));
     model.loaded = Some(preset.id.clone());
     model.presets_mut().push(preset);
     // Listed where it went, if the list showed another group.
@@ -659,26 +664,36 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
 /// Keeps what's playing as the person's preset `id`.
 pub(super) fn update_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Event> {
     let setup = settings::setup(model);
-    if let Some(preset) = model.preset_mut(id) {
-        preset.setup = setup;
-        model.loaded = Some(preset.id.clone());
-    }
+    let Some(preset) = model.preset_mut(id) else {
+        return Command::done();
+    };
+    preset.setup = setup;
+    model.loaded = Some(preset.id.clone());
     commit(model, Vec::new())
 }
 
 /// Renames the person's preset `id`; an empty name leaves it as it was.
 pub(super) fn rename_preset(model: &mut Model, id: &Uuid, name: &str) -> Command<Effect, Event> {
     let name = name.trim();
-    if let Some(preset) = model.preset_mut(id)
-        && !name.is_empty()
-    {
-        preset.name = name.into();
+    if name.is_empty() {
+        return Command::done();
     }
+    let Some(preset) = model.preset_mut(id) else {
+        return Command::done();
+    };
+    preset.name = name.into();
     commit(model, Vec::new())
 }
 
 /// Deletes the person's preset `id`.
 pub(super) fn delete_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Event> {
+    if !model
+        .presets
+        .iter()
+        .any(|preset| preset.id.mine() == Some(id))
+    {
+        return Command::done();
+    }
     model
         .presets_mut()
         .retain(|preset| preset.id.mine() != Some(id));
@@ -715,13 +730,10 @@ pub(super) fn name_preset(model: &mut Model, naming: bool) -> Command<Effect, Ev
 /// Plays the next (or previous) preset listed, wrapping around; asks
 /// first, as a preset picked does.
 pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
-    let ids: Vec<PresetId> = model
-        .listed_presets()
-        .iter()
-        .map(|preset| preset.id.clone())
-        .collect();
-    browse::step(&ids, model.loaded.clone(), forward)
-        .map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
+    let listed = model.listed_presets();
+    let ids: Vec<&PresetId> = listed.iter().map(|preset| &preset.id).collect();
+    let next = browse::step(&ids, model.loaded.as_ref(), forward).cloned();
+    next.map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
 }
 
 /// Does `pending` at once, or with unsaved changes, keeps it and asks
@@ -873,65 +885,42 @@ pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Comma
     ])
 }
 
-/// Where the settings read at launch were kept.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Source {
-    /// Under `schema::KEY`, where this build keeps them.
-    Current,
-    /// Where 1.2.0 and earlier kept them, asked for when there were none
-    /// under `schema::KEY`.
-    Legacy,
-}
-
-/// The settings kept, read at launch from `source`; none the first time.
+/// The settings kept, read at launch; none the first time.
 ///
-/// Settings of an older format are converted once: saved at once in the
-/// newest, their older copy kept (format 1's where it was, a later one's
-/// under `schema::backup_key`). Unreadable ones are left as they are, and
-/// a newer build's are never saved over: a later build reads them. Saved
-/// once, whatever made it: an older format converted, presets saved while
-/// they loaded.
-pub(super) fn loaded(
-    model: &mut Model,
-    json: Option<&str>,
-    source: Source,
-) -> Command<Effect, Event> {
+/// A newer build's are never saved over: a later build reads them.
+/// Unreadable ones are put aside (`schema::UNREADABLE_KEY`) and the app
+/// starts fresh, saying so. Saved once if presets were saved while they
+/// loaded.
+pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
-        if source == Source::Current {
-            return settings::load(schema::LEGACY_KEY).then_send(Event::LoadedLegacy);
-        }
         model.stored = Stored::Read;
         start_history(model);
         return render();
     };
-    let (settings, from) = match schema::read(json) {
-        schema::Read::Settings { settings, from } => (*settings, from),
+    let settings = match schema::read(json) {
+        schema::Read::Settings(settings) => settings,
         schema::Read::Newer => {
             model.stored = Stored::Newer;
             return render();
         }
         schema::Read::Unreadable => {
-            model.stored = Stored::Unreadable;
-            return render();
+            model.stored = Stored::Read;
+            start_history(model);
+            let aside = settings::keep(schema::UNREADABLE_KEY, json.into()).build();
+            let shown = notify(model, crate::words::SETTINGS_UNREADABLE.into());
+            let save = saved(model, true);
+            return aside.and(save).and(shown).and(render());
         }
     };
     model.stored = Stored::Read;
-    let saved_early = settings::restore(model, &settings);
+    let changed = settings::restore(model, &settings);
     start_history(model);
-    // Converted from an older format: its copy kept first (format 1's
-    // stays where it is).
-    let backup = match (&from, source) {
-        (Some(format), Source::Current) => {
-            settings::keep(&schema::backup_key(format), json.into()).build()
-        }
-        (Some(_) | None, Source::Current | Source::Legacy) => Command::done(),
-    };
-    let save = saved(model, from.is_some() || saved_early);
+    let save = saved(model, changed);
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
-    backup.and(save).and(send(model, &bytes)).and(render())
+    save.and(send(model, &bytes)).and(render())
 }
 
 /// The settings saved, if `changed`.
@@ -1154,11 +1143,7 @@ fn keep_whole(model: &mut Model) {
         return;
     };
     let setup = settings::setup(model);
-    let list = match id {
-        PresetId::Mine(_) => model.presets_mut(),
-        PresetId::App(_) => alloc::sync::Arc::make_mut(&mut model.app_presets),
-    };
-    if let Some(preset) = list.iter_mut().find(|preset| preset.id == id) {
+    if let Some(preset) = model.preset_any_mut(&id) {
         preset.setup = setup;
     }
 }

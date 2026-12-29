@@ -27,10 +27,6 @@ Claude Code ask before `git push` and `git tag`.
    to change behaviour (`docs/notes/plans/mutation-testing.md`). It covers
    Undo, its history, what's sent and the settings' format only; the rest
    of the core is `status.md`'s open question, "Mutation testing".
-   Keep a file this release writes: the formats snapshot's JSON as
-   `shared/tests/fixtures/settings-format-N-from-X.Y.Z.json`, with a test
-   in `formats.rs` that loads it and finds every value (as the 1.2.0 ones
-   do). `just invariants` refuses a tag without one.
 5. **Show the user** the notes and the commits since the last tag, and
    the presets: those published since the last tag (the diff of
    `app__classics__the_published_presets_are_as_snapshotted.snap`) and the

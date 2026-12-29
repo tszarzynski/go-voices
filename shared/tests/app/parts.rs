@@ -409,7 +409,8 @@ fn a_temperament_tunes_the_part_in_its_key() {
 #[test]
 fn a_part_setting_kept_as_the_keyboard_s_is_dropped() {
     let settings = Settings::from_json(
-        r#"{"system_edits":[{"control":"Level","value":80},{"control":"ReverbLevel","value":90}]}"#,
+        r#"{"format":"2","setup":{"keyboard":[
+            {"setting":"level","value":80},{"setting":"reverb-level","value":90}]}}"#,
     );
     let mut shell = Shell::with_settings(settings);
     shell.connect_keyboard(); // would panic writing Level to the keyboard

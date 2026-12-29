@@ -1,6 +1,6 @@
 ---
 source: shared/tests/app/sent.rs
-expression: "recalled(Shell::with_legacy_json(SETTINGS_1_2_0))"
+expression: "recalled(Shell::with_json(Some(SETTINGS.into())))"
 ---
 # launch
 f0 41 10 00 00 00 3c 12 02 00 00 07 01 76 f7

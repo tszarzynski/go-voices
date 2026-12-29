@@ -430,6 +430,10 @@ pub fn step(name: crate::history::StepName) -> alloc::string::String {
 
 /// The sound browser's words: its places, its list's headings and what
 /// the list says when it's empty.
+/// The notice when the settings kept couldn't be read.
+pub const SETTINGS_UNREADABLE: &str =
+    "Your settings couldn't be read, so the app started fresh. The old copy is kept.";
+
 pub mod browser {
     use alloc::{format, string::String};
 
@@ -443,6 +447,44 @@ pub mod browser {
     pub const BEST_MATCHES: &str = "Best matches";
     /// What an empty presets list says.
     pub const NO_PRESETS_YET: &str = "Save what you're playing to keep it here";
+
+    /// `1 match`, `12 matches`: a search's count.
+    #[must_use]
+    pub fn matches(n: &str, one: bool) -> String {
+        if one {
+            "1 match".into()
+        } else {
+            format!("{n} matches")
+        }
+    }
+
+    /// `1 sound`, `1,383 sounds`: a list's count of `noun`.
+    #[must_use]
+    pub fn counted(n: &str, one: bool, noun: &str) -> String {
+        if one {
+            format!("1 {noun}")
+        } else {
+            format!("{n} {noun}s")
+        }
+    }
+
+    /// A preset's parts, before its sounds' `names`: `Single`, `Split C4`
+    /// (`at`, the upper part's lowest key), `Layer` or `3 parts`.
+    #[must_use]
+    pub fn arrangement(parts: usize, split_at: Option<&str>, layer: bool, names: &str) -> String {
+        match (parts, split_at) {
+            (1, _) => format!("Single · {names}"),
+            (_, Some(at)) => format!("Split {at} · {names}"),
+            (2, None) if layer => format!("Layer · {names}"),
+            (n, None) => format!("{n} parts · {names}"),
+        }
+    }
+
+    /// What a new preset is called when its sounds can't name it.
+    #[must_use]
+    pub fn numbered_preset(n: usize) -> String {
+        format!("Preset {n}")
+    }
     /// What an empty Favourites says.
     pub const NO_FAVOURITES_YET: &str = "Star a sound to keep it here";
     /// What an empty Recent says.

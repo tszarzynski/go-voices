@@ -1,5 +1,5 @@
-//! What the keyboard is sent for settings kept by a release: at launch,
-//! and for each preset recalled. A change here changes how a saved sound
+//! What the keyboard is sent for settings kept: at launch, and for each
+//! preset recalled. A change here changes how a saved sound
 //! plays, so it's accepted on purpose, never by the way (invariant 30;
 //! the commit says why: `Sounds-changed:`).
 
@@ -7,9 +7,10 @@ use std::fmt::Write as _;
 
 use crate::shell::*;
 
-const SETTINGS_1_2_0: &str = include_str!("../fixtures/settings-format-1-from-1.2.0.json");
-const LAYERS_AND_KITS_1_2_0: &str =
-    include_str!("../fixtures/settings-format-1-from-1.2.0-layers-and-kits.json");
+const SETTINGS: &str = include_str!("../fixtures/settings-format-2.json");
+/// As [`SETTINGS`], with layer bytes in each block and kit bytes in the
+/// common block and a key's, in part 1 and the first preset's part 1.
+const LAYERS_AND_KITS: &str = include_str!("../fixtures/settings-format-2-layers-and-kits.json");
 
 /// Each message on a line of its own, in hex.
 fn messages(sent: &[(String, Vec<u8>)]) -> String {
@@ -48,11 +49,11 @@ fn recalled(mut shell: Shell) -> String {
 }
 
 #[test]
-fn settings_1_2_0_send_as_snapshotted() {
-    insta::assert_snapshot!(recalled(Shell::with_legacy_json(SETTINGS_1_2_0)));
+fn settings_send_as_snapshotted() {
+    insta::assert_snapshot!(recalled(Shell::with_json(Some(SETTINGS.into()))));
 }
 
 #[test]
-fn layer_and_kit_bytes_kept_by_1_2_0_send_as_snapshotted() {
-    insta::assert_snapshot!(recalled(Shell::with_legacy_json(LAYERS_AND_KITS_1_2_0)));
+fn layer_and_kit_bytes_kept_send_as_snapshotted() {
+    insta::assert_snapshot!(recalled(Shell::with_json(Some(LAYERS_AND_KITS.into()))));
 }

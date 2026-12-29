@@ -39,15 +39,14 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
             .iter()
             .filter_map(|preset| {
                 Some(v2::Preset {
-                    id: v2::Id(preset.id.mine()?.clone()),
+                    id: preset.id.mine()?.clone(),
                     name: preset.name.clone(),
                     setup: setup_to_v2(&preset.setup),
-                    app_copy: false,
                 })
             })
             .collect(),
         loaded: settings.loaded.clone().map(|loaded| match loaded {
-            PresetId::Mine(id) => v2::Loaded::Mine(v2::Id(id)),
+            PresetId::Mine(id) => v2::Loaded::Mine(id),
             PresetId::App(id) => v2::Loaded::App(id),
         }),
         keys_still: settings.keys_still,
@@ -66,16 +65,14 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
         recents: kept.recents,
         channel: kept.channel,
         setup: setup_from_v2(kept.setup),
-        presets: kept
-            .presets
-            .into_iter()
-            // A copy of one of the app's an earlier build kept: the app's,
-            // listed from the app, never the person's (D-76).
-            .filter(|preset| !preset.app_copy)
-            .map(|preset| Preset::mine(preset.id.0, preset.name, setup_from_v2(preset.setup)))
-            .collect(),
+        presets: alloc::sync::Arc::new(
+            kept.presets
+                .into_iter()
+                .map(|preset| Preset::mine(preset.id, preset.name, setup_from_v2(preset.setup)))
+                .collect(),
+        ),
         loaded: kept.loaded.map(|loaded| match loaded {
-            v2::Loaded::Mine(id) => PresetId::Mine(id.0),
+            v2::Loaded::Mine(id) => PresetId::Mine(id),
             v2::Loaded::App(id) => PresetId::App(id),
         }),
         keys_still: kept.keys_still,

@@ -125,23 +125,21 @@ exception: it plays the sound as made, the changes still shown.
 ### 6. Saved settings are never lost
 
 Read leniently (fields added, removed or of the wrong kind), never saved
-before they're read, never saved over settings this build can't read. Kept
-in a format of their own (`shared/src/schema`), apart from the app's types
-and recording its own number: settings of an older format are converted
-once, as they're read, and kept in the newest at once, their older copy
-kept (1.2.0's under its own key, a later one's under a backup key). A newer
-build's settings are opened without saving, and the app says so.
+before they're read. Kept in a format of their own (`shared/src/schema`),
+apart from the app's types and recording its number. Settings this build
+can't read are put aside under a key of their own before it saves its
+own, and the app says so. A newer build's settings are opened without
+saving, and the app says so. Settings of an older format aren't converted
+(D-76, 29 Dec: "remove all migration code").
 
-- **Why:** the settings hold the user's presets and edits; an update must
+- **Why:** the settings hold the user's presets and edits; a launch must
   not wipe them, nor an older build opened after a newer one (D-54).
-- **Enforced by:** `formats::settings_1_2_0_kept_are_converted_once_and_their_copy_left_alone`,
-  `settings_1_2_0_kept_play_the_same` (a file 1.2.0's own code wrote,
-  `shared/tests/fixtures`), `settings_of_an_older_format_where_the_newest_is_kept_are_backed_up_first`,
+- **Enforced by:** `formats::the_settings_read_are_kept_as_they_were`,
+  `settings_that_can_t_be_read_are_put_aside_and_the_app_says_so`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`;
-  `settings::tests::older_or_newer_settings_still_load`,
+  `settings::tests::a_field_or_setting_this_build_doesn_t_know_is_left_out`,
   `a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest`;
   `persistence::a_field_of_the_wrong_kind_doesn_t_lose_the_rest`,
-  `settings_that_can_t_be_read_aren_t_saved_over`,
   `nothing_is_saved_before_the_settings_have_loaded`,
   `settings_survive_a_relaunch`.
 
@@ -156,9 +154,7 @@ code or retuning a default changes no saved preset.
 
 By design: the kept format (`schema/v2.rs`) is its own set of types, and
 `schema/current.rs` maps the app's to it in matches without a catch-all,
-so a setting added or renamed in the app stops the build there. A released
-format and the fixtures are never edited: a change is a new format with a
-conversion.
+so a setting added or renamed in the app stops the build there.
 
 - **Why:** effect types were kept as their place in the app's list, held
   only by a comment: reordering it would have made every saved preset
@@ -170,15 +166,13 @@ conversion.
   `just invariants` checks);
   `formats::every_setting_is_kept_with_its_value_defaults_too`,
   `a_value_kept_wins_over_a_default_changed_since`,
-  `the_newest_format_on_disk_is_as_snapshotted` (insta); what the keyboard
-  is sent for 1.2.0's settings, at launch and each preset
-  recalled: `sent::*_send_as_snapshotted` (insta, made from 1.2.0's code);
+  `the_format_on_disk_is_as_snapshotted` (insta); what the keyboard is
+  sent for kept settings, at launch and each preset recalled:
+  `sent::*_send_as_snapshotted` (insta);
   a commit changing the format, fixtures or either snapshot says
   why (`Saved-data:`, `Sounds-changed:`: the commit-msg hook and CI,
   `tools/checks/says-why.sh`);
-  `just invariants`: the fixtures and format 1's tables unchanged since
-  `main`, a file from each release since format 2 kept as a fixture; a
-  part setting's `Choices::Named`,
+  `just invariants`: a part setting's `Choices::Named`,
   whose values are places, only under a `Fixed by Roland` or `Fixed by
   music` comment); `part::tests::the_values_presets_keep_for_a_choice_never_change`;
   `mfx::tests::each_type_has_its_own_roland_number_which_settings_keep`;

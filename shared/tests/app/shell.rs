@@ -31,6 +31,9 @@ pub enum Checks {
     Asked,
 }
 
+/// The launches made so far, in this test: each its own seed.
+static LAUNCHES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// A shell that keeps every open request and records what was sent.
 pub struct Shell {
     pub core: Core<GoVoices>,
@@ -130,10 +133,12 @@ impl Shell {
             keyboard: crate::sim::Keyboard::default(),
             checks: Checks::EachStep,
         };
-        // A fixed seed: each run makes the same UUIDs.
+        // Each launch of a test its own seed: a run makes the same UUIDs
+        // each time, and a relaunch new ones, as the app's random seed does.
+        let launch = LAUNCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         shell.send(Event::Start {
             platform,
-            seed: vec![1],
+            seed: launch.to_le_bytes().to_vec(),
         });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
         assert!(shell.load.is_some(), "LoadSettings requested at start");
@@ -151,16 +156,9 @@ impl Shell {
         Self::with_json(stored.map(|s| s.to_json()))
     }
 
-    /// Started with this text as the settings kept, whatever it holds;
-    /// nothing kept by 1.2.0 or earlier.
+    /// Started with this text as the settings kept, whatever it holds.
     pub fn with_json(json: Option<String>) -> Self {
         Self::with_stored([(schema::KEY, json)])
-    }
-
-    /// Started with 1.2.0's settings, kept where it kept them, and nothing
-    /// kept since.
-    pub fn with_legacy_json(json: &str) -> Self {
-        Self::with_stored([(schema::LEGACY_KEY, Some(json.into()))])
     }
 
     /// Started with these texts kept under these keys: each load the core

@@ -76,10 +76,12 @@ struct ArrangementBar: View {
             .help(Wording.Presets.presetTip)
             .accessibilityLabel(Wording.Presets.presetLabel(view.loaded?.name))
             if let loaded = view.loaded, loaded.edited {
+                // Yours is updated; one of the app's is saved as a new one (D-76).
+                let yours = loaded.mine != nil
                 Button(Wording.Item.save) { send(.save) }
                     .buttonStyle(PadButtonStyle(size: .compact))
-                    .help(Wording.Presets.updateTip(loaded.name))
-                    .accessibilityHint(Wording.Presets.updates(loaded.name))
+                    .help(yours ? Wording.Presets.updateTip(loaded.name) : Wording.Presets.saveAsNewTip(loaded.name))
+                    .accessibilityHint(yours ? Wording.Presets.updates(loaded.name) : Wording.Presets.savesAsNew)
             }
             Spacer(minLength: 0)
         }
@@ -106,9 +108,11 @@ struct ArrangementBar: View {
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
     }
 
-    /// The question about unsaved changes: to the preset loaded, or to a
-    /// setup never saved.
-    private var unsavedTitle: String { Wording.Presets.unsavedTitle(view.loaded?.name) }
+    /// The question about unsaved changes: to your preset loaded, or to
+    /// save them as a new one.
+    private var unsavedTitle: String {
+        Wording.Presets.unsavedTitle(view.loaded.flatMap { $0.mine == nil ? nil : $0.name })
+    }
 }
 
 extension View {

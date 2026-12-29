@@ -1,7 +1,3 @@
----
-source: shared/tests/app/formats.rs
-expression: pretty
----
 {
   "channel": 1,
   "favourites": [

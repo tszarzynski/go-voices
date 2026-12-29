@@ -43,9 +43,7 @@ described in `docs/releases/`.
 - **The app's own presets can't be changed.** They're listed under Sound
   Presets as the app comes with them, and you can't rename, update or
   delete them. Changed and saved, one becomes a new preset of your own,
-  in Yours. Earlier versions copied them into your library; those copies
-  are gone now, and Yours keeps only the presets you saved. A copy you
-  changed but didn't rename goes too.
+  in Yours.
 - **The app's presets are named for what they sound like.** Femme Rhodes
   is now Phaser Rhodes and Gypsy House Organ is 90s House Organ; the kits
   are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit.
@@ -79,8 +77,12 @@ described in `docs/releases/`.
   LFO's or an effect pattern's bars is one.
 - Settings and presets are kept in a new format that later versions of
   the app can't misread: every value is kept, effects by the keyboard's own
-  numbers. Settings from 1.2.0 are converted the first time this version
-  opens, and 1.2.0's copy is left as it was.
+  numbers. Settings from 1.2.0 don't carry over, so this version starts
+  without your favourites, recent sounds or presets. 1.2.0's copy is left
+  as it was.
+- If the app can't read your settings, it puts them aside, starts fresh
+  and says so, then saves your changes as usual. Before, it said your
+  changes were saved but kept none of them.
 - Settings saved by a newer version of the app open without being saved
   over, and the app says so.
 - In the Effects sheet, a part's menu names its choices as its Effect

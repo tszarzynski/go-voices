@@ -410,11 +410,6 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     Loaded(#[facet(opaque)] StoredSettings),
-    /// The settings 1.2.0 and earlier kept, asked for when there were none
-    /// under `schema::KEY`.
-    #[serde(skip)]
-    #[facet(skip)]
-    LoadedLegacy(#[facet(opaque)] StoredSettings),
     /// A keyboard's gap after a message has passed: its next one.
     #[serde(skip)]
     #[facet(skip)]
@@ -984,26 +979,26 @@ impl Model {
 
     /// The preset `id`, the person's or the app's.
     pub(crate) fn preset(&self, id: &PresetId) -> Option<&Preset> {
-        let list = match id {
-            PresetId::Mine(_) => &self.presets,
-            PresetId::App(_) => &self.app_presets,
-        };
-        list.iter().find(|preset| preset.id == *id)
+        self.list(id).iter().find(|preset| preset.id == *id)
     }
 
-    /// A UUID for a new preset of the person's: none of theirs has it, even
-    /// from a seed used before (each test launch's).
-    pub(crate) fn new_uuid(&mut self) -> Uuid {
-        loop {
-            let uuid = self.uuids.next();
-            if !self
-                .presets
-                .iter()
-                .any(|preset| preset.id.mine() == Some(&uuid))
-            {
-                return uuid;
-            }
+    /// The list a preset of `id` is in: the person's or the app's.
+    const fn list(&self, id: &PresetId) -> &Arc<Vec<Preset>> {
+        match id {
+            PresetId::Mine(_) => &self.presets,
+            PresetId::App(_) => &self.app_presets,
         }
+    }
+
+    /// The preset of `id`, the app's too, to change: copied from what
+    /// Undo's steps share only if it's there.
+    pub(crate) fn preset_any_mut(&mut self, id: &PresetId) -> Option<&mut Preset> {
+        let at = self.list(id).iter().position(|preset| preset.id == *id)?;
+        let list = match id {
+            PresetId::Mine(_) => &mut self.presets,
+            PresetId::App(_) => &mut self.app_presets,
+        };
+        Arc::make_mut(list).get_mut(at)
     }
 
     /// The preset loaded, if it's the person's: what Save updates.
@@ -1015,9 +1010,11 @@ impl Model {
     /// The person's preset `id`, to change: the app's are never changed
     /// (D-76).
     pub(crate) fn preset_mut(&mut self, id: &Uuid) -> Option<&mut Preset> {
-        self.presets_mut()
-            .iter_mut()
-            .find(|preset| preset.id.mine() == Some(id))
+        let at = self
+            .presets
+            .iter()
+            .position(|preset| preset.id.mine() == Some(id))?;
+        self.presets_mut().get_mut(at)
     }
 
     /// The presets, to change: copied first if a step to undo holds them,
@@ -1099,7 +1096,6 @@ impl Event {
             | Self::NoticeDue(..)
             | Self::DragEnded
             | Self::Loaded(..)
-            | Self::LoadedLegacy(..)
             | Self::Paced(..)
             | Self::SoundPaced => Origin::App,
             // Asked for by the user.
@@ -1262,10 +1258,7 @@ impl GoVoices {
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
             Event::Start { platform, seed } => start(model, platform, &seed),
-            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), Source::Current),
-            Event::LoadedLegacy(StoredSettings(json)) => {
-                loaded(model, json.as_deref(), Source::Legacy)
-            }
+            Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref()),
             Event::Search(query) => {
                 model.filters.query = query;
                 model.refresh();

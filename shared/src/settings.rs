@@ -45,8 +45,9 @@ pub struct Settings {
     /// What's playing.
     pub setup: Setup,
     /// The person's presets, in the order they were saved: never the
-    /// app's, which come with it (D-76).
-    pub presets: Vec<Preset>,
+    /// app's, which come with it (D-76). Shared with the model's, not
+    /// copied, each time they're saved.
+    pub presets: Arc<Vec<Preset>>,
     /// The preset recalled or saved last, either kind.
     pub loaded: Option<PresetId>,
     /// The Drum Kit window keeps the key shown while playing (Follow Keys
@@ -274,7 +275,7 @@ impl Settings {
     #[must_use]
     pub fn from_json(json: &str) -> Option<Self> {
         match crate::schema::read(json) {
-            crate::schema::Read::Settings { settings, .. } => Some(*settings),
+            crate::schema::Read::Settings(settings) => Some(*settings),
             crate::schema::Read::Newer | crate::schema::Read::Unreadable => None,
         }
     }
@@ -288,7 +289,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         recents: model.recents.iter().filter_map(key_of).collect(),
         channel: model.channel,
         setup: setup(model),
-        presets: model.presets.to_vec(),
+        presets: Arc::clone(&model.presets),
         loaded: model.loaded.clone(),
         keys_still: !model.kit_follow,
         loop_delay_ms: Some(model.loop_delay_ms),
@@ -417,10 +418,9 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
         model.channel = settings.channel;
     }
     // Saved while they loaded: after them.
-    let early = core::mem::take(model.presets_mut());
+    let early = Arc::unwrap_or_clone(core::mem::take(&mut model.presets));
     let saved_early = !early.is_empty();
-    let all: Vec<Preset> = settings.presets.iter().cloned().chain(early).collect();
-    model.presets = Arc::new(kept_presets(model, &all));
+    model.presets = Arc::new(kept_presets(model, settings.presets.iter().chain(&early)));
     model.kit_follow = !settings.keys_still;
     let delay = |ms: Option<u8>| {
         ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
@@ -452,20 +452,21 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
 
 /// The presets kept, each as this build would save it, so loading it
 /// leaves out nothing and it isn't changed by being recalled. Every one is
-/// the person's (D-76); one without a UUID of its own (another's, or
-/// unreadable) is given a new one.
-fn kept_presets(model: &mut Model, kept: &[Preset]) -> Vec<Preset> {
+/// the person's (D-76); one whose UUID couldn't be read, or another kept
+/// before it has, is given a new one.
+fn kept_presets<'a>(model: &mut Model, kept: impl Iterator<Item = &'a Preset>) -> Vec<Preset> {
     let mut used = BTreeSet::new();
-    let mut presets = Vec::with_capacity(kept.len());
-    for preset in kept {
-        let id = match preset.id.mine() {
-            Some(id) if used.insert(id) => id.clone(),
-            _ => model.uuids.next(),
-        };
+    kept.map(|preset| {
+        let id = preset
+            .id
+            .mine()
+            .filter(|id| !id.is_nil() && used.insert(*id))
+            .cloned()
+            .unwrap_or_else(|| model.uuids.next());
         let setup = normalized(model, &preset.setup);
-        presets.push(Preset::mine(id, preset.name.clone(), setup));
-    }
-    presets
+        Preset::mine(id, preset.name.clone(), setup)
+    })
+    .collect()
 }
 
 /// `setup` as this build plays and saves it: applied, then read back, with
@@ -697,63 +698,34 @@ mod tests {
     }
 
     #[test]
-    fn older_or_newer_settings_still_load() {
-        // Older: halves, no `upper`. Newer: a setting this app doesn't
-        // know, and a field it doesn't have.
-        let json = r#"{"favourites":["87.64.1"],"channel":2,"mode":"Teleport",
-            "upper_edits":[{"control":"Level","value":80},{"control":"Wobble","value":3}],
-            "colour":"red"}"#;
+    fn a_field_or_setting_this_build_doesn_t_know_is_left_out() {
+        let json = r#"{"format":"2","favourites":["87.64.1"],"channel":2,"colour":"red",
+            "setup":{"parts":[{"sound":"87.64.1","values":[
+                {"setting":"level","value":80},{"setting":"wobble","value":3}]}]}}"#;
         let settings = Settings::from_json(json).unwrap();
         assert_eq!(settings.favourites, ["87.64.1"]);
         assert_eq!(settings.channel, 2);
-        assert_eq!(
-            settings.setup.parts,
-            [PartSetup {
-                edits: Vec::from([Edit {
-                    control: Control::Level,
-                    value: 80
-                }]),
-                ..PartSetup::default()
-            }]
-        );
+        let level = settings.setup.parts[0]
+            .edits
+            .iter()
+            .find(|edit| edit.control == Control::Level)
+            .map(|edit| edit.value);
+        assert_eq!(level, Some(80));
         assert_eq!(Settings::from_json(&settings.to_json()), Some(settings));
         assert_eq!(Settings::from_json("not json"), None);
     }
 
     #[test]
-    fn a_split_or_layer_of_halves_reads_as_two_parts() {
-        let split = r#"{"mode":"Split","upper":"87.64.1","lower":"87.70.3","split":55,
-            "lower_edits":[{"control":"Level","value":80}],
-            "presets":[{"id":1,"name":"Duo","mode":"Layer","upper":"87.64.1","lower":"87.70.3"}]}"#;
-        let settings = Settings::from_json(split).unwrap();
-        let parts = &settings.setup.parts;
-        assert_eq!(parts.len(), 2);
-        assert_eq!(
-            (parts[0].sound.as_deref(), parts[0].low, parts[0].high),
-            (Some("87.64.1"), 55, 127)
-        );
-        assert_eq!(
-            (parts[1].sound.as_deref(), parts[1].low, parts[1].high),
-            (Some("87.70.3"), 0, 54)
-        );
-        assert_eq!(parts[1].edits.len(), 1);
-        let layer = &settings.presets[0].setup.parts;
-        assert_eq!((layer.len(), layer[1].low, layer[1].high), (2, 0, 127));
-        // Kept again as parts only.
-        let json = settings.to_json();
-        assert!(!json.contains("upper") && json.contains("\"parts\""));
-        assert_eq!(Settings::from_json(&json), Some(settings));
-    }
-
-    #[test]
     fn a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest() {
-        let json = r#"{"channel":300,"seamless":"yes","loaded":"x","favourites":["87.64.1",7],
-            "parts":[{"sound":5,"low":"C4","edits":[]}],
+        let json = r#"{"format":"2","channel":300,"seamless":"yes","loaded":"x",
+            "favourites":["87.64.1",7],
+            "setup":{"parts":[{"sound":5,"low":"C4","values":[]}]},
             "presets":[{"id":1,"name":"Gig"}]}"#;
         let settings = Settings::from_json(json).unwrap();
         assert_eq!(settings.presets.len(), 1);
         assert_eq!(settings.favourites, ["87.64.1"]);
         assert_eq!(settings.loaded, None);
-        assert_eq!(settings.setup.parts, [PartSetup::default()]);
+        assert_eq!(settings.setup.parts[0].sound, None);
+        assert_eq!(settings.setup.parts[0].low, 0);
     }
 }

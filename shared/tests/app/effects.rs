@@ -1098,35 +1098,6 @@ fn the_settings_keep_an_effect_type_as_roland_s_number() {
 }
 
 #[test]
-fn settings_kept_with_an_effect_type_s_place_load_the_same_effect() {
-    // As kept before Roland's numbers: Lo-fi compress was the 24th type,
-    // Overdrive the 9th; 99 was never one.
-    let json = r#"{
-        "parts": [{"sound": "87.64.1"}],
-        "system_edits": [{"control": {"EffectType": "One"}, "value": 24}],
-        "presets": [
-            {"id": 1, "name": "Old",
-             "system_edits": [{"control": {"EffectType": "One"}, "value": 9}]},
-            {"id": 2, "name": "Odd",
-             "system_edits": [{"control": {"EffectType": "One"}, "value": 99}]}
-        ]
-    }"#;
-    let settings = Settings::from_json(json).unwrap();
-    assert_eq!(kept_type(&settings.setup), Some(57), "Lo-fi compress");
-    assert_eq!(kept_type(&settings.presets[0].setup), Some(35), "Overdrive");
-    assert_eq!(
-        kept_type(&settings.presets[1].setup),
-        None,
-        "no type: dropped"
-    );
-    let mut shell = Shell::with_json(Some(json.into()));
-    assert_eq!(
-        card(&mut shell, Unit::One).controls[0].text,
-        "Lo-fi compress"
-    );
-}
-
-#[test]
 fn a_type_the_app_doesn_t_offer_is_the_sound_s_own() {
     let mut shell = Shell::with_settings(None);
     // OD>CHORUS (66): Roland's, not the app's.

@@ -43,33 +43,50 @@ impl PresetId {
 }
 
 /// One of the person's presets: a random UUID (version 4), made once when
-/// it's saved and never reused. Held as its text (`3f2a9c1e-…`), as it's
-/// kept and as the shell sees it.
+/// it's saved and never reused.
+///
+/// Held as its text (`3f2a9c1e-…`), as it's kept and as the shell sees
+/// it; read only if it is one. The default is the nil UUID: none, a kept
+/// one that couldn't be read.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(transparent)]
+#[serde(try_from = "String", into = "String")]
 pub struct Uuid(String);
 
+/// The nil UUID, as text.
+const NIL: &str = "00000000-0000-0000-0000-000000000000";
+
+impl Default for Uuid {
+    fn default() -> Self {
+        Self(NIL.into())
+    }
+}
+
 impl Uuid {
-    /// These random bytes as a version 4 UUID.
-    fn from_random_bytes(bytes: [u8; 16]) -> Self {
-        let uuid = uuid::Builder::from_random_bytes(bytes).into_uuid();
-        Self(uuid.hyphenated().to_string())
-    }
-
-    /// The preset a build before UUIDs numbered `number`: the same UUID
-    /// every time, so what was loaded still finds it.
-    #[must_use]
-    pub fn numbered(number: u32) -> Self {
-        let mut bytes = [0; 16];
-        bytes[12..].copy_from_slice(&number.to_be_bytes());
-        Self::from_random_bytes(bytes)
-    }
-
     /// `text` if it's a UUID, in its usual form.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let uuid = uuid::Uuid::try_parse(text).ok()?;
         Some(Self(uuid.hyphenated().to_string()))
+    }
+
+    /// Whether it's none: the nil UUID, the default.
+    #[must_use]
+    pub fn is_nil(&self) -> bool {
+        self.0 == NIL
+    }
+}
+
+impl TryFrom<String> for Uuid {
+    type Error = &'static str;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        Self::parse(&text).ok_or("not a UUID")
+    }
+}
+
+impl From<Uuid> for String {
+    fn from(uuid: Uuid) -> Self {
+        uuid.0
     }
 }
 
@@ -99,7 +116,8 @@ impl Uuids {
     pub fn next(&mut self) -> Uuid {
         let mut bytes = [0; 16];
         self.0.fill_bytes(&mut bytes);
-        Uuid::from_random_bytes(bytes)
+        let uuid = uuid::Builder::from_random_bytes(bytes).into_uuid();
+        Uuid(uuid.hyphenated().to_string())
     }
 }
 
@@ -135,10 +153,15 @@ mod tests {
     }
 
     #[test]
-    fn a_number_kept_before_is_always_the_same_uuid_and_each_its_own() {
-        assert_eq!(Uuid::numbered(5), Uuid::numbered(5));
-        assert_ne!(Uuid::numbered(5), Uuid::numbered(6));
-        assert_eq!(Uuid::numbered(5).0, "00000000-0000-4000-8000-000000000005");
+    fn only_a_uuid_reads_and_none_is_nil() {
+        // As serde reads it.
+        let read = |text: &str| Uuid::try_from(String::from(text)).ok();
+        let text = "3f2a9c1e-0b4d-4e5f-8a6b-7c8d9e0f1a2b";
+        assert_eq!(read(text), Uuid::parse(text));
+        assert_eq!(read("4"), None);
+        assert_eq!(read("femme-rhodes"), None);
+        assert!(Uuid::default().is_nil());
+        assert!(!Uuid::parse(text).unwrap().is_nil());
     }
 
     #[test]

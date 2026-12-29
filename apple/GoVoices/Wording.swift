@@ -656,12 +656,18 @@ enum Wording {
             tip("\(name) is changed.", "\(Wording.tap), or press ⌘S, to update it with what's playing.")
         }
         static func updates(_ name: String) -> String { "Updates \(name)" }
+        /// One of the app's presets, changed: saving makes a new one of yours (D-76).
+        static func saveAsNewTip(_ name: String) -> String {
+            tip("\(name) comes with the app and stays as it is.", "\(Wording.tap), or press ⌘S, to save your changes as a new preset.")
+        }
+        static let savesAsNew = "Saves your changes as a new preset"
         static let saveAsNew = "Save as New Preset"
         static let dontSave = "Don't Save"
         static let unsavedMessage = "Your changes will be lost if you don't save them."
-        /// The unsaved question: to the preset loaded, or a setup never saved.
-        static func unsavedTitle(_ loaded: String?) -> String {
-            loaded.map { "Save changes to “\($0)”?" } ?? "Save this setup as a preset?"
+        /// The unsaved question: to your preset loaded, or, for one of the
+        /// app's or a setup never saved, as a new one.
+        static func unsavedTitle(_ yours: String?) -> String {
+            yours.map { "Save changes to “\($0)”?" } ?? "Save your changes as a new preset?"
         }
         static let rename = "Rename"
         static let name = "Name"

@@ -175,13 +175,13 @@ D-20 to D-29: in `decisions-archive.md`.
   at each launch, never copied into the library or saved; each known by
   its id there (`PresetId::App`), the person's by a random UUID made
   when it's saved, never reused (`Mine`; 29 Dec, "we should be using
-  some uuids"); numbers kept before read as fixed UUIDs.
+  some uuids").
   Recalled and stepped through like the person's; never renamed, updated
   or deleted. A change saved goes to Yours as a new preset, the app's
   name suggested; from then on separate, no link back. Settings keep
-  only the person's presets; a copy an earlier build kept with the app's
-  mark is ignored ("yes ignore them"). 1.2.0's: those its own list says
-  the app added are left out ("yes leave them out"); the rest are theirs.
+  only the person's presets. No conversion of older settings ("remove
+  all migration code"): 1.2.0's aren't read; unreadable ones are put
+  aside, and the app starts fresh and says so.
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): the sidebar's own Presets
   section ("go with a"): All Presets, Yours, Sound Presets, Backing
