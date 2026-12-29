@@ -447,3 +447,16 @@ fn cutoff(saved: &Settings) -> Option<i16> {
         .find(|edit| edit.control == Control::Cutoff)
         .map(|edit| edit.value)
 }
+
+#[test]
+fn a_preset_saved_before_a_first_launch_s_settings_load_is_kept() {
+    let mut shell = Shell::start();
+    shell.send(Event::SavePreset {
+        name: "Early".into(),
+    });
+    let mut load = shell.load.take().unwrap();
+    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
+    shell.handle(effects);
+    let saved = shell.saved.clone().expect("saved at once");
+    assert_eq!(saved.presets[0].name, "Early");
+}

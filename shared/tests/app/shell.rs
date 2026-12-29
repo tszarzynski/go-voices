@@ -31,8 +31,11 @@ pub enum Checks {
     Asked,
 }
 
-/// The launches made so far, in this test: each its own seed.
-static LAUNCHES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+std::thread_local! {
+    /// The launches this test has made: each its own seed, the same each
+    /// run, as each test runs on a thread of its own.
+    static LAUNCHES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 
 /// A shell that keeps every open request and records what was sent.
 pub struct Shell {
@@ -135,10 +138,12 @@ impl Shell {
         };
         // Each launch of a test its own seed: a run makes the same UUIDs
         // each time, and a relaunch new ones, as the app's random seed does.
-        let launch = LAUNCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let launch = LAUNCHES.replace(LAUNCHES.get() + 1);
+        let mut seed = [0; 32];
+        seed[..4].copy_from_slice(&launch.to_le_bytes());
         shell.send(Event::Start {
             platform,
-            seed: launch.to_le_bytes().to_vec(),
+            seed: seed.to_vec(),
         });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
         assert!(shell.load.is_some(), "LoadSettings requested at start");

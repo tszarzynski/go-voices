@@ -342,7 +342,7 @@ mod tests {
             setup: Setup::default(),
             presets: Arc::default(),
             loaded: Some(PresetId::Mine(
-                crate::preset_id::Uuids::seeded(&n.to_le_bytes()).next(),
+                crate::preset_id::Uuids::seeded(&[u8::try_from(n).unwrap(); 32]).next(),
             )),
         }
     }

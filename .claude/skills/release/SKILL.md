@@ -21,7 +21,7 @@ Claude Code ask before `git push` and `git tag`.
    `shared`, `catalogue` and `shared_ffi`'s `Cargo.toml` (then `Cargo.lock`
    follows), `MARKETING_VERSION` in `apple/project.yml`, and the "Release
    notes" link in `mkdocs.yml`'s nav to the new file.
-4. **Checks:** `just`, `just check-nostd`, `just apple build`. All must pass.
+4. **Checks:** `just`, `just check-nostd`, `just apple build`, `just apple test` (the Mac app's own tests, which nothing else builds). All must pass.
    Then `just mutants` (about 40 minutes): each change it lists in
    `target/mutants/mutants.out/missed.txt` gets a test, or is one known not
    to change behaviour (`docs/notes/plans/mutation-testing.md`). It covers

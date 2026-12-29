@@ -166,8 +166,10 @@ struct TargetBar: View {
 
     var body: some View {
         VStack(spacing: GoKeys.page) {
-            if view.kept == .byNewerBuild {
-                StatusLine(status: Wording.keptByNewer)
+            switch view.kept {
+            case .byNewerBuild: StatusLine(status: Wording.keptByNewer)
+            case .putAside: StatusLine(status: Wording.keptPutAside)
+            case .saved: EmptyView()
             }
             if let status = view.status {
                 StatusLine(status: status.message) { send(.dismissStatus) }

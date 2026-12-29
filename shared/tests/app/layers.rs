@@ -744,7 +744,7 @@ fn on_the_mac_layers_have_no_tab() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::Start {
         platform: Platform::Mac,
-        seed: vec![1],
+        seed: vec![1; 32],
     });
     shell.send(Event::ToggleEditor);
     let tabs: Vec<Tab> = shell

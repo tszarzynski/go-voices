@@ -7,14 +7,7 @@ use crate::shell::*;
 /// The app's presets as it comes with them, drafts included (a build from
 /// source), its settings in the app's order.
 fn the_app_s() -> Vec<shared::settings::Preset> {
-    let mut all = shared::schema::classics(include_str!("../../data/classics.json"), true);
-    for preset in &mut all {
-        for part in &mut preset.setup.parts {
-            part.edits.sort_by_key(|edit| edit.control);
-        }
-        preset.setup.system_edits.sort_by_key(|edit| edit.control);
-    }
-    all
+    shared::classics::read(true)
 }
 
 /// The names the list shows, in `place`.

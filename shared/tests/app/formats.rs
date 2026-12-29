@@ -88,16 +88,26 @@ fn the_format_on_disk_is_as_snapshotted() {
     insta::assert_snapshot!(pretty);
 }
 
+/// What's kept put aside, as unreadable: key and text.
+fn put_aside(shell: &Shell) -> Vec<(&String, &String)> {
+    shell
+        .kept
+        .iter()
+        .filter(|(key, _)| key.starts_with("go-voices.settings.unreadable."))
+        .collect()
+}
+
 #[test]
 fn settings_that_can_t_be_read_are_put_aside_and_the_app_says_so() {
     for unreadable in ["{\"favourites\": [", r#"{"favourites": []}"#] {
         let mut shell = Shell::with_json(Some(unreadable.into()));
-        assert_eq!(shell.kept[schema::UNREADABLE_KEY], unreadable);
+        let aside: Vec<&String> = put_aside(&shell)
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect();
+        assert_eq!(aside, [unreadable]);
         assert_eq!(kept(&shell, schema::KEY)["format"], "2", "saved afresh");
-        assert_eq!(
-            shell.view().notice.as_deref(),
-            Some(shared::words::SETTINGS_UNREADABLE)
-        );
+        assert_eq!(shell.view().kept, Kept::PutAside);
         // Changes made since are kept.
         shell.set(Control::Level, 70);
         shell.pass_time();
@@ -108,6 +118,22 @@ fn settings_that_can_t_be_read_are_put_aside_and_the_app_says_so() {
     }
 }
 
+#[test]
+fn settings_put_aside_before_are_never_written_over() {
+    let first = Shell::with_json(Some("{first".into()));
+    let (key, text) = put_aside(&first)[0];
+    // Unreadable again at a later launch.
+    let again = Shell::with_stored([
+        (schema::KEY, Some("{second".into())),
+        (key.as_str(), Some(text.clone())),
+    ]);
+    let mut aside: Vec<&str> = put_aside(&again)
+        .into_iter()
+        .map(|(_, t)| t.as_str())
+        .collect();
+    aside.sort_unstable();
+    assert_eq!(aside, ["{first", "{second"]);
+}
 /// [`SETTINGS`] changed by `change`, then loaded.
 fn loaded_with(change: impl FnOnce(&mut serde_json::Value)) -> Shell {
     let mut now: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
@@ -272,4 +298,26 @@ fn a_preset_saved_gets_a_random_uuid_it_keeps_through_a_relaunch() {
             .collect::<Vec<_>>()
     );
     assert_eq!(relaunched.view().loaded.unwrap().id, yours[1]);
+}
+
+#[test]
+fn ids_given_to_presets_kept_without_their_own_are_saved_at_once() {
+    let mut shell = Shell::start();
+    let json = serde_json::json!({
+        "format": "2",
+        "presets": [{"id": "not a uuid", "name": "Gig", "setup": {}}]
+    });
+    let mut load = shell.load.take().unwrap();
+    let effects = shell
+        .core
+        .resolve(&mut load, StoredSettings(Some(json.to_string())))
+        .unwrap();
+    shell.handle(effects);
+    let given = shell.yours()[0].id.clone();
+    let now = kept(&shell, schema::KEY);
+    assert_eq!(
+        now["presets"][0]["id"],
+        mine(&given).to_string(),
+        "saved, so it stays"
+    );
 }

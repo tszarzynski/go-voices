@@ -528,12 +528,6 @@ fn replaced(model: &mut Model, index: usize) -> Command<Effect, Event> {
         (false, false) => "Layer and drum kit edits",
     };
     let text = alloc::format!("{what} on Part {} replaced", parts::number(index));
-    notify(model, text)
-}
-
-/// Shows `text` for [`NOTICE_TIME`]. Each notice its own: an older one's
-/// timer leaves it.
-fn notify(model: &mut Model, text: String) -> Command<Effect, Event> {
     let n = model.asked;
     model.notice = Some((text, n));
     let (timer, _) = crux_time::clock::Time::notify_after(NOTICE_TIME);
@@ -687,16 +681,14 @@ pub(super) fn rename_preset(model: &mut Model, id: &Uuid, name: &str) -> Command
 
 /// Deletes the person's preset `id`.
 pub(super) fn delete_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Event> {
-    if !model
+    let Some(at) = model
         .presets
         .iter()
-        .any(|preset| preset.id.mine() == Some(id))
-    {
+        .position(|preset| preset.id.mine() == Some(id))
+    else {
         return Command::done();
-    }
-    model
-        .presets_mut()
-        .retain(|preset| preset.id.mine() != Some(id));
+    };
+    model.presets_mut().remove(at);
     if model.loaded.as_ref().and_then(PresetId::mine) == Some(id) {
         model.loaded = None;
     }
@@ -888,14 +880,16 @@ pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Comma
 /// The settings kept, read at launch; none the first time.
 ///
 /// A newer build's are never saved over: a later build reads them.
-/// Unreadable ones are put aside (`schema::UNREADABLE_KEY`) and the app
-/// starts fresh, saying so. Saved once if presets were saved while they
-/// loaded.
+/// Unreadable ones are put aside (`schema::unreadable_key`), each under a
+/// key of its own, and the app starts fresh, saying so. Saved once if
+/// loading changed them: the first launch, presets saved while they
+/// loaded, ids given to presets that had none of their own.
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
+        // The first launch: saved at once, with anything done meanwhile.
         model.stored = Stored::Read;
         start_history(model);
-        return render();
+        return saved(model, true).and(render());
     };
     let settings = match schema::read(json) {
         schema::Read::Settings(settings) => settings,
@@ -905,11 +899,12 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
         }
         schema::Read::Unreadable => {
             model.stored = Stored::Read;
+            model.put_aside = true;
             start_history(model);
-            let aside = settings::keep(schema::UNREADABLE_KEY, json.into()).build();
-            let shown = notify(model, crate::words::SETTINGS_UNREADABLE.into());
-            let save = saved(model, true);
-            return aside.and(save).and(shown).and(render());
+            // Under a key of its own: one put aside before is never written over.
+            let key = schema::unreadable_key(&model.uuids.next());
+            let aside = settings::keep(&key, json.into()).build();
+            return aside.and(saved(model, true)).and(render());
         }
     };
     model.stored = Stored::Read;

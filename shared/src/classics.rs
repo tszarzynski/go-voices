@@ -15,12 +15,20 @@ const CLASSICS: &str = include_str!("../data/classics.json");
 /// 34, D-67).
 const DRAFTS: bool = cfg!(debug_assertions);
 
-/// The app's own presets, in order, as this build comes with them (D-76):
-/// each known by its id in the list, its settings as the app holds them (in its
-/// order, none at the default), so it isn't edited as soon as recalled.
-/// Drafts only in a build from source.
+/// The app's own presets, in order, as this build comes with them (D-76).
+///
+/// Each known by its id in the list, its settings as the app holds them
+/// (in its order, none at the default), so it isn't edited as soon as
+/// recalled. Drafts only in a build from source.
+#[must_use]
 pub fn all() -> Vec<Preset> {
-    schema::classics(CLASSICS, DRAFTS)
+    read(DRAFTS)
+}
+
+/// The app's presets as [`all`] gives them, drafts only with `drafts`.
+#[must_use]
+pub fn read(drafts: bool) -> Vec<Preset> {
+    schema::classics(CLASSICS, drafts)
         .into_iter()
         .map(|mut classic| {
             for part in &mut classic.setup.parts {

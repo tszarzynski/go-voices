@@ -549,6 +549,8 @@ pub struct Model {
     /// Whether the settings kept have been read: until they are, or if
     /// they can't be, nothing is saved over them.
     pub(crate) stored: Stored,
+    /// The settings kept couldn't be read, and were put aside this launch.
+    pub(crate) put_aside: bool,
     /// A change not yet written to the settings kept: they're written
     /// [`SAVE_DELAY`] after the first, all at once.
     pub(crate) save_waiting: bool,
@@ -684,6 +686,7 @@ impl Default for Model {
             editor_window: false,
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
+            put_aside: false,
             save_waiting: false,
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),
@@ -990,15 +993,19 @@ impl Model {
         }
     }
 
+    /// The list a preset of `id` is in, to change.
+    const fn list_mut(&mut self, id: &PresetId) -> &mut Arc<Vec<Preset>> {
+        match id {
+            PresetId::Mine(_) => &mut self.presets,
+            PresetId::App(_) => &mut self.app_presets,
+        }
+    }
+
     /// The preset of `id`, the app's too, to change: copied from what
     /// Undo's steps share only if it's there.
     pub(crate) fn preset_any_mut(&mut self, id: &PresetId) -> Option<&mut Preset> {
         let at = self.list(id).iter().position(|preset| preset.id == *id)?;
-        let list = match id {
-            PresetId::Mine(_) => &mut self.presets,
-            PresetId::App(_) => &mut self.app_presets,
-        };
-        Arc::make_mut(list).get_mut(at)
+        Arc::make_mut(self.list_mut(id)).get_mut(at)
     }
 
     /// The preset loaded, if it's the person's: what Save updates.
@@ -1010,11 +1017,7 @@ impl Model {
     /// The person's preset `id`, to change: the app's are never changed
     /// (D-76).
     pub(crate) fn preset_mut(&mut self, id: &Uuid) -> Option<&mut Preset> {
-        let at = self
-            .presets
-            .iter()
-            .position(|preset| preset.id.mine() == Some(id))?;
-        self.presets_mut().get_mut(at)
+        self.preset_any_mut(&PresetId::Mine(id.clone()))
     }
 
     /// The presets, to change: copied first if a step to undo holds them,

@@ -430,10 +430,6 @@ pub fn step(name: crate::history::StepName) -> alloc::string::String {
 
 /// The sound browser's words: its places, its list's headings and what
 /// the list says when it's empty.
-/// The notice when the settings kept couldn't be read.
-pub const SETTINGS_UNREADABLE: &str =
-    "Your settings couldn't be read, so the app started fresh. The old copy is kept.";
-
 pub mod browser {
     use alloc::{format, string::String};
 

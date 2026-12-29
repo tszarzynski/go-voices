@@ -106,6 +106,8 @@ impl Uuids {
     /// From `seed`: its first 32 bytes, any short of that 0.
     #[must_use]
     pub fn seeded(seed: &[u8]) -> Self {
+        // Fewer would repeat UUIDs from launch to launch: a shell's bug.
+        debug_assert!(seed.len() >= 32, "a seed of {} bytes", seed.len());
         let mut bytes = [0; 32];
         let taken = seed.len().min(bytes.len());
         bytes[..taken].copy_from_slice(&seed[..taken]);
@@ -123,7 +125,7 @@ impl Uuids {
 
 impl Default for Uuids {
     fn default() -> Self {
-        Self::seeded(&[])
+        Self(ChaCha20Rng::from_seed([0; 32]))
     }
 }
 
@@ -135,7 +137,7 @@ mod tests {
 
     #[test]
     fn each_made_is_a_version_4_uuid_and_none_repeats() {
-        let mut uuids = Uuids::seeded(&[7]);
+        let mut uuids = Uuids::seeded(&[7; 32]);
         let made: BTreeSet<Uuid> = (0..1000).map(|_| uuids.next()).collect();
         assert_eq!(made.len(), 1000);
         for uuid in &made {
@@ -147,7 +149,7 @@ mod tests {
 
     #[test]
     fn a_seed_makes_its_own_and_the_same_each_time() {
-        let first = |seed: u8| Uuids::seeded(&[seed]).next();
+        let first = |seed: u8| Uuids::seeded(&[seed; 32]).next();
         assert_eq!(first(1), first(1));
         assert_ne!(first(1), first(2));
     }

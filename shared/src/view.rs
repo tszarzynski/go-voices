@@ -142,6 +142,8 @@ pub fn view_model(model: &Model) -> ViewModel {
         unsaved: model.pending.is_some() && !model.naming,
         kept: if model.stored == crate::app::Stored::Newer {
             Kept::ByNewerBuild
+        } else if model.put_aside {
+            Kept::PutAside
         } else {
             Kept::Saved
         },

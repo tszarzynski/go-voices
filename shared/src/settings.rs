@@ -400,8 +400,8 @@ pub(crate) fn clean(model: &Model, sound: Option<usize>) -> Setup {
 
 /// Puts kept settings back into the model, leaving out what's no longer
 /// valid. A sound picked while they loaded stays, and presets saved
-/// meanwhile come after the kept ones: true if there were any, to keep
-/// them.
+/// meanwhile come after the kept ones. True if they need saving: presets
+/// saved meanwhile, or ids given to presets kept without their own.
 pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     model.favourites = settings
         .favourites
@@ -420,7 +420,8 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     // Saved while they loaded: after them.
     let early = Arc::unwrap_or_clone(core::mem::take(&mut model.presets));
     let saved_early = !early.is_empty();
-    model.presets = Arc::new(kept_presets(model, settings.presets.iter().chain(&early)));
+    let (presets, ids_given) = kept_presets(model, settings.presets.iter().chain(&early));
+    model.presets = Arc::new(presets);
     model.kit_follow = !settings.keys_still;
     let delay = |ms: Option<u8>| {
         ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
@@ -447,26 +448,35 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
         model.parts[0].kit = Kit::default();
     }
     model.refresh();
-    saved_early
+    saved_early || ids_given
 }
 
 /// The presets kept, each as this build would save it, so loading it
 /// leaves out nothing and it isn't changed by being recalled. Every one is
 /// the person's (D-76); one whose UUID couldn't be read, or another kept
-/// before it has, is given a new one.
-fn kept_presets<'a>(model: &mut Model, kept: impl Iterator<Item = &'a Preset>) -> Vec<Preset> {
+/// before it has, is given a new one: true if any was.
+fn kept_presets<'a>(
+    model: &mut Model,
+    kept: impl Iterator<Item = &'a Preset>,
+) -> (Vec<Preset>, bool) {
     let mut used = BTreeSet::new();
-    kept.map(|preset| {
-        let id = preset
-            .id
-            .mine()
-            .filter(|id| !id.is_nil() && used.insert(*id))
-            .cloned()
-            .unwrap_or_else(|| model.uuids.next());
-        let setup = normalized(model, &preset.setup);
-        Preset::mine(id, preset.name.clone(), setup)
-    })
-    .collect()
+    let mut given = false;
+    let presets = kept
+        .map(|preset| {
+            let id = preset
+                .id
+                .mine()
+                .filter(|id| !id.is_nil() && used.insert(*id))
+                .cloned()
+                .unwrap_or_else(|| {
+                    given = true;
+                    model.uuids.next()
+                });
+            let setup = normalized(model, &preset.setup);
+            Preset::mine(id, preset.name.clone(), setup)
+        })
+        .collect();
+    (presets, given)
 }
 
 /// `setup` as this build plays and saves it: applied, then read back, with

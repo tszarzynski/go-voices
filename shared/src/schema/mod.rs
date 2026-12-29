@@ -25,8 +25,11 @@ use crate::settings::Settings;
 pub const KEY: &str = "go-voices.settings";
 
 /// Where settings this build couldn't read are put aside, before it saves
-/// its own: nothing kept is lost (invariant 6).
-pub const UNREADABLE_KEY: &str = "go-voices.settings.unreadable";
+/// its own: each under a key of its own, so none is lost (invariant 6).
+#[must_use]
+pub fn unreadable_key(uuid: &crate::preset_id::Uuid) -> String {
+    alloc::format!("go-voices.settings.unreadable.{uuid}")
+}
 
 /// The newest format, the one this build saves.
 pub const FORMAT: &str = "2";

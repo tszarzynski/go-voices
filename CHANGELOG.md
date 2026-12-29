@@ -124,7 +124,7 @@ described in `docs/releases/`.
   (Rip Groove C stays); Flanged MS Lead, which was Femme MS-20 Lead with
   less reverb; All I Need Guitar and Strings; All I Need Wurly, which is
   All I Need Layer without its strings; and Dreamy Rhodes, close to Femme
-  Rhodes. If you have them already, they stay in Yours.
+  Rhodes.
 
 ### Behind the Experimental switch (not in release notes)
 - **The Looper:** recalling a preset disarms every track, so the P-6 plays

@@ -100,6 +100,9 @@ pub enum Kept {
     /// The settings kept are a newer build's, in a format this one doesn't
     /// read: nothing changed is kept, so they aren't saved over.
     ByNewerBuild,
+    /// The settings kept couldn't be read: put aside, and the app started
+    /// fresh. Changes are saved.
+    PutAside,
 }
 
 /// Where a device's connection is.

@@ -85,7 +85,7 @@ struct ViewStoreTests {
         view.sections = Array(first.sections.dropFirst())
         view.presets = first.presets == nil ? [] : nil
         view.presetName += " more"
-        view.loaded = first.loaded == nil ? LoadedView(id: 1, name: "Mine", edited: true) : nil
+        view.loaded = first.loaded == nil ? LoadedView(id: .app("femme-rhodes"), mine: nil, name: "Mine", edited: true) : nil
         view.naming.toggle()
         view.unsaved.toggle()
         view.kept = first.kept == .saved ? .byNewerBuild : .saved

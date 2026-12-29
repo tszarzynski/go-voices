@@ -810,18 +810,3 @@ fn an_app_s_preset_made_whole_by_a_read_isn_t_edited() {
     // Nothing of the app's kept.
     assert_eq!(shell.saved.clone().unwrap().presets.len(), 0);
 }
-
-#[test]
-fn a_preset_saved_after_a_relaunch_from_the_same_seed_has_an_id_of_its_own() {
-    // Each test launch starts from the same seed: the first UUID made
-    // again is already in use, so another is drawn.
-    let (shell, first) = with_a_preset();
-    let mut relaunched = Shell::with_settings(shell.saved);
-    relaunched.send(Event::SavePreset {
-        name: "Second".into(),
-    });
-    let ids: Vec<PresetId> = relaunched.yours().into_iter().map(|p| p.id).collect();
-    assert_eq!(ids.len(), 2);
-    assert_eq!(ids[0], first);
-    assert_ne!(ids[1], first);
-}
