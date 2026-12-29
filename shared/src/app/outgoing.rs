@@ -364,6 +364,22 @@ pub const SAVE_DELAY: Duration = Duration::from_millis(500);
 /// loaded has changed. They're written [`SAVE_DELAY`] after the first
 /// change since they last were, or at [`Event::SaveNow`].
 pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
+    // Whose each is (D-76): the person's are sounds, never drafts; only
+    // the app's carry a kind and a draft. Checked at every change kept,
+    // so every test, the random runs too, holds to it.
+    debug_assert!(
+        model.presets.iter().all(|preset| preset.id.mine().is_some()
+            && preset.kind == settings::Kind::Sound
+            && !preset.draft),
+        "one of the person's presets marked as the app's"
+    );
+    debug_assert!(
+        model
+            .app_presets
+            .iter()
+            .all(|preset| preset.id.app().is_some()),
+        "one of the app's presets listed as the person's"
+    );
     let setup = settings::setup(model);
     model.note_preset_edited(&setup);
     let kept = undo::kept(model, setup);

@@ -60,6 +60,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-29 | "i still see 117": the build I opened for review (b0387c9) read the app's marked copies as the person's and saved them back without marks, so the fix after it found nothing to ignore; I'd checked the older 1.2.0 settings, not the newest the app reads | No | Before opening a build that changes what's kept on the user's own settings, back them up; check a fix against what the app actually reads (the newest key) |
 | 2026-12-29 | "plese remember in the future not to reimpllent things that can be used": I hand-wrote UUID formatting, parsing and a SplitMix64 generator for preset ids instead of using the `uuid` and `rand_chacha` crates | No | A general-purpose mechanism (ids, randomness, parsing, encoding) comes from a standard library or crate, proposed as a dependency, never hand-rolled |
 | 2026-12-29 | (found by the review, not the user) the cleanup of the user's settings removed their four demo songs, which D-64 had made theirs on 16 Dec ("my own presets"); restored from the backup | No | Before removing anything from the user's data, check decisions.md for what's theirs; a back-up first, every time |
+| 2026-12-29 | "when i say keep it simple i mean keep the code simple and clear, not ignore the review findings": I skipped three review findings (7, 10, 13) as "keeping it simple" | No | "Keep it simple" is about the code; a review finding is fixed or answered with a reason, never dropped for scope |
 
 ## Retros
 

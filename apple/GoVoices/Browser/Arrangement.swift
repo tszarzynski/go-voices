@@ -45,7 +45,7 @@ struct ArrangementBar: View {
                 Button(Wording.MenuBar.saveAsNewPreset) { send(.namePreset(true)) }
                 if let loaded = view.loaded {
                     // One of the app's is never renamed (D-76).
-                    if let mine = loaded.id.mine {
+                    if let mine = loaded.mine {
                         Button(Wording.Item.rename) {
                             name = loaded.name
                             renaming = mine
@@ -145,12 +145,6 @@ extension View {
     }
 }
 
-extension PresetId {
-    /// One of the person's presets; nil for one of the app's.
-    var mine: Uuid? {
-        if case let .mine(uuid) = self { uuid } else { nil }
-    }
-}
 
 // MARK: - Target
 

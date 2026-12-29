@@ -122,7 +122,7 @@ struct PresetList: View {
         // Rename — what it holds — Delete; one of the app's is never
         // changed, only reverted (D-76).
         .contextMenu {
-            if let mine = preset.id.mine {
+            if let mine = preset.mine {
                 Button(Wording.Item.rename) {
                     name = preset.name
                     renaming = mine
@@ -133,7 +133,7 @@ struct PresetList: View {
             if preset.current && preset.edited {
                 Button(Wording.Presets.revertToSaved) { send(.revert) }
             }
-            if let mine = preset.id.mine {
+            if let mine = preset.mine {
                 Divider()
                 Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(mine)) }
             }

@@ -42,6 +42,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
             let current = loaded.as_ref().is_some_and(|(loaded, _)| *loaded == id);
             let first = i == 0 || listed[i - 1].group() != preset.group();
             PresetView {
+                mine: preset.id.mine().cloned(),
                 id,
                 // Said in every list but Drafts, where all are.
                 draft: !in_drafts && preset.draft,

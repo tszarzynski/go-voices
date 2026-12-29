@@ -327,3 +327,16 @@ fn kept<'a>(
         .iter()
         .filter_map(move |kept| Some((kept["setting"].get(name)?, &kept["value"])))
 }
+
+#[test]
+fn the_view_says_which_are_the_person_s_to_change() {
+    let (mut shell, gig) = with_a_preset();
+    shell.send(Event::Open(Place::Presets));
+    for row in shell.view().presets.unwrap() {
+        let expected = (row.id == gig).then(|| mine(&gig));
+        assert_eq!(row.mine, expected, "{}", row.name);
+    }
+    assert_eq!(shell.view().loaded.unwrap().mine, Some(mine(&gig)));
+    shell.send(Event::RecallPreset(app_preset("femme-rhodes").unwrap()));
+    assert_eq!(shell.view().loaded.unwrap().mine, None, "the app's");
+}
