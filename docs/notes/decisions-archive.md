@@ -3,6 +3,12 @@
 Settled decisions moved out of `decisions.md` to keep it short; still in
 force unless marked otherwise. Numbers as there.
 
+## Scope (archived 29 Dec 2026)
+
+- **D-2** · **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
+  kept but not built. Mobile comes back as a performance app, Android first
+  (`status.md`, Parked).
+
 ## Sounds, parts and presets: safe to change (11 Dec 2026)
 
 - **D-53** · **Presets keep an effect's type by Roland's MFX number,** never by its

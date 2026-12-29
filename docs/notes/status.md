@@ -44,7 +44,10 @@ One ~20 s step per message; see CLAUDE.md.
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C); Piano House's lighter swing;
-      Drum and Bass, Piano House and Downtempo backing tracks (15 Dec);
+      Downtempo (15 Dec); round 1 of 29 Dec (D-78): new Detroit, Berlin,
+      Jungle, 90s House; Piano House, Drum and Bass, Deep House, Trap,
+      Reggaeton, Reggae, Motown, Disco Funk re-sounded (JUNO-D Maj7 a chord
+      from one key? Foundation's rumble?). Next: jazz, Blues, Boom Bap, Neo-Soul;
       the 34 sound drafts of 15-16 Dec (Organ Trio to Hide Groove) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's

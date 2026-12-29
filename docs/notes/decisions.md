@@ -29,9 +29,7 @@ Settled ones moved out are in `decisions-archive.md`. Open work is in `status.md
   the user can make exceptions (confirmed 10 Dec 2026), so not an invariant.
   - The Looper is the exception, built at the user's ask, and kept behind a
     feature switch (About › Experimental, off by default) until released.
-- **D-2** · **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
-  kept but not built. Mobile comes back as a performance app, Android first
-  (`status.md`, Parked).
+- **D-2** (Mac only for now): in `decisions-archive.md`.
 - **D-3** · **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
   10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
   run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
@@ -213,6 +211,10 @@ D-20 to D-29: in `decisions-archive.md`.
   marked with the release it first came with; drafts only in a build from
   source, never a release (invariant 34). The 48 released are marked
   1.0.1. Marking one published is a commit of its own, saying why.
+- **D-78** · **Each backing track its own band** (29 Dec 2026, "some of them
+  sound a bit samey", the spec: "sounds good"): no bass or chord sound in
+  two backing tracks; drums and the keys' sound may repeat. `songs.py`
+  refuses a clash (`distinct`); jazz, Blues, Boom Bap and Neo-Soul wait.
 - **D-64** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life, Gypsy Woman, Amen Roller; then Ride, Can You Feel It, Piano
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"

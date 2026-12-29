@@ -146,7 +146,8 @@ described in `docs/releases/`.
   and hidden while it's off (a copy you save stays), each named with its
   tempo and its clips set out in scenes from intro to breakdown: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
-  house, techno, trance, drum and bass, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
+  house, 90s house, acid, Detroit and Berlin techno, trance, drum and bass,
+  jungle, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
   8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
   great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
   rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
@@ -154,7 +155,8 @@ described in `docs/releases/`.
   and a fill at the end, and a last scene, Fill, plays a fill once and goes
   back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
   scenes and a solo sound on the keys. Each bass clip is named after the
-  chords it plays.
+  chords it plays. No two of them share their bass or chord sound, apart from the jazz
+  tracks, Blues Shuffle, Boom Bap and Neo-Soul.
 
 ## 1.2.0 (11 December 2026)
 
