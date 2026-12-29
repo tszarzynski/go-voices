@@ -264,7 +264,8 @@ MIX = {
     "backing-afro-cuban": (SOUND(2), SOUND(3), (STAGE_1, 64, 40), {2: 44, 3: 82}),
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
     "backing-drum-and-bass": (SOUND(2, 50), SOUND(3), (HALL_1, 80, 45), {3: 84}),
-    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), SOUND(3, 40), (HALL_1, 80, 45), {3: 70}, None, True),
+    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), SOUND(4, 40), (HALL_1, 80, 45), {3: 54, 4: 74},
+                       {2: 40, 3: 30}, True),
     "backing-detroit-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (STAGE_2, 80, 45), {2: 54, 3: 74},
                                {3: 40}, True),
     "backing-90s-house": ((0, COMPRESSOR, GLUE, 10), SOUND(1, 20), (STAGE_1, 64, 40), {2: 74}),
@@ -640,14 +641,17 @@ def backing_berlin_techno(presets):
 
 
 def backing_jungle(presets):
-    """Ragga jungle, 165, G minor (the first, a pad and a hit, sounded "too
-    techy, not very jungle"; 29 Dec, after the jungle in Human Traffic): the
-    Amen's shape on the HipHop Kit (moved here from Drum and Bass), swung a
-    little, and a chopped one, its snares doubled and rolled; Jungle Bass
-    as a sound system's bass, half time, sliding between notes; R&B Organ
-    2's reggae skank on the half-time backbeat; OrchestraHit on the keys,
-    the rave's stab."""
-    changes = ["Gm", "Gm", "Eb", "F"]
+    """Atmospheric jungle, 165, G minor, in the way of LTJ Bukem's
+    "Atlantis", Goldie's "Terminator" and Takuya Nakamura's "Liquid Nice"
+    (29 Dec; the ragga version was "hardly audible" in the bass, the first
+    "too techy"), never their tunes: the Amen's shape on the HipHop Kit,
+    swung a little, and a chopped one; Jungle Bass an octave up and loud,
+    long notes sliding down the chords' roots; Distant Sun's pad swelling
+    under jazzy ninths, Gm9 E♭maj9 Cm9 Dm9, two bars each; Tine EP's
+    chords now and then, as the Rhodes in those records; Ambi Shaku on the
+    keys, a breathy flute."""
+    voicings = [[58, 62, 65, 69], [55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 64]]  # Gm9 E♭maj9 Cm9 Dm9
+    roots = [31, 27, 24, 26]  # G1 E♭1 C1 D1, heard an octave up (the part's Octave)
     kick, snare, ghost, ride, opened, crash = 36, 38, 40, 51, 46, 49
     amen = clip("Amen", 4, drums(
         kick=(kick, "x.x.......xx.... x.x.......xx.... x.x.......x..... ..x.......x....."),
@@ -664,22 +668,28 @@ def backing_jungle(presets):
         opened=(opened, "................ ..............o.")), swing=1)
     intro = clip("Ride", 2, drums(ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
                                   ghost=(ghost, ".......q.q.....q .......q.q.....q")), swing=1)
-    # Half time: a bar of 165 is half a bar of the reggae under it.
-    figure = [[(0, "r", 6), (6, "r", 2), (10, "5d", 6)], [(0, "r", 4), (4, "3", 4), (8, "5", 6), (14, "r", 2)]]
-    skank = clip(f"Skank: {names(changes)}", 4, comp(changes, [(8, 2)], 72, voicing=triad))
+    bass = [(pair * 32 + step, [root + shift], length, velocity)
+            for pair, root in enumerate(roots)
+            for step, shift, length, velocity in [(0, 0, 12, 112), (12, 0, 4, 96), (20, 12, 4, 96), (26, 7, 6, 100)]]
+    pad = [(pair * 2, 0, notes, 32, 56) for pair, notes in enumerate(voicings)]
+    keys_ = [(pair * 2 + bar, step, notes, length, velocity)
+             for pair, notes in enumerate(voicings)
+             for bar, step, length, velocity in [(0, 0, 10, 66), (0, 10, 6, 56), (1, 6, 8, 60)]]
+    changes = "Gm9 E♭maj9 Cm9 Dm9"
     return backing(
         "backing-jungle", "Jungle in G minor",
         [kit(presets, "86.64.4", reverb_send=15),
-         # An octave up, loud and a little brighter: from G1 it was "hardly audible" (29 Dec).
          voice(presets, "house-piano", "87.67.2", effect=NONE, chorus_send=0, reverb_send=0,
                octave=1, level=127, cutoff=10),
-         voice(presets, "house-piano", "87.65.15", effect=NONE, chorus_send=0, reverb_send=40, level=60),
-         voice(presets, "house-piano", "121.0.56", keys=True, chorus_send=0, reverb_send=40)],
+         voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=55),
+         voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=45, level=60),
+         voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
         keyboard(presets, "house-piano", 165),
-        ["Intro", "Groove", "With skank", "Chopped", "Break"],
-        [[intro, amen, amen, chopped, intro],
-         [EMPTY, bass_clip("Sound system", changes, figure), "same", "same", "same"],
-         [skank, EMPTY, skank, "same", "same"]])
+        ["Intro", "Groove", "With keys", "Chopped", "Break"],
+        [[intro, amen, amen, chopped, EMPTY],
+         [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", "same", EMPTY],
+         [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same", "same"],
+         [EMPTY, EMPTY, clip(f"Keys: {changes}", 8, chords(keys_)), "same", "same"]])
 
 
 def backing_90s_house(presets):
@@ -978,7 +988,7 @@ def backing_trap(presets):
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.71.35", effect=NONE, chorus_send=0, reverb_send=40, level=50),
-         voice(presets, "house-piano", "121.0.74", keys=True, chorus_send=0, reverb_send=40)],  # a flute, trap's
+         voice(presets, "house-piano", "87.73.30", keys=True, chorus_send=0, reverb_send=40)],  # the GO:KEYS's own flute
         keyboard(presets, "house-piano", 140),
         ["Intro", "Groove", "With pad", "Break"],
         [[intro, groove, groove, intro],
@@ -1708,7 +1718,7 @@ TONE = {
     "backing-boom-bap": {2: dict(release=10)},
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: MONO, 2: SWELL},
-    "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: CHOP},
+    "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: SWELL, 3: dict(release=10)},
     "backing-detroit-techno": {1: MONO, 2: CHOP, 3: SWELL},
     "backing-berlin-techno": {1: MONO},
     "backing-90s-house": {1: CHOP},
