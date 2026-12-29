@@ -329,6 +329,9 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
                     .map(|(_, id)| (*id).to_string())
             })
             .collect(),
+        // 1.2.0 kept no names given: each still by an earlier one takes
+        // the list's.
+        named: BTreeMap::new(),
         keys_still: settings.keys_still,
         loop_delay_ms: settings.loop_delay_ms,
         loop_input_delay_ms: settings.loop_input_delay_ms,

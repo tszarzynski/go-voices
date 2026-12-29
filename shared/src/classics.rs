@@ -38,12 +38,16 @@ fn all() -> Vec<(String, Preset)> {
 /// id, so one deleted stays deleted and renaming one doesn't add it again.
 /// A song (one with loops) only while the Looper's on: until then it's
 /// neither added nor recorded (D-64). The marks of those already there
-/// follow the list, by id ([`follow`]). Whether any was added, recorded or
-/// changed.
+/// follow the list, by id ([`follow`]), and each takes the list's name
+/// once ([`rename`]). Whether any was added, recorded or changed.
 pub fn add(model: &mut Model) -> bool {
     let recorded = model.added.len();
     let classics = all();
-    let changed = follow(model, &classics) | rename(model, &classics);
+    let changed = follow(model, &classics);
+    let names: Vec<(String, String)> = classics
+        .iter()
+        .map(|(id, classic)| (id.clone(), classic.name.clone()))
+        .collect();
     let mut new = Vec::new();
     for (id, classic) in classics {
         let song = !classic.setup.song.tracks.is_empty();
@@ -65,30 +69,56 @@ pub fn add(model: &mut Model) -> bool {
         classic.id = model.next_preset_id();
         model.presets_mut().push(classic);
     }
-    changed || model.added.len() != recorded
+    let renamed = rename(model, &names);
+    changed || renamed || model.added.len() != recorded
 }
 
-/// Gives the app's presets in the library the name the list has for them,
-/// found by id: each still by a name the app gave it before (one the
-/// person renamed keeps theirs). Whether any was.
-fn rename(model: &mut Model, classics: &[(String, Preset)]) -> bool {
+/// Gives the app's presets in the library the name the list has for them
+/// (`names`, each id's), found by id, once: when the list's name isn't the one last given
+/// (`Model::named`), each still by that one, or with none given yet (kept
+/// before 1.3.0) by a name the app gave it before. One the person named
+/// keeps theirs, an earlier name of the app's included, at every launch
+/// and switch after. Then records the names given. Whether any changed.
+fn rename(model: &mut Model, names: &[(String, String)]) -> bool {
     let earlier = schema::earlier_names(CLASSICS);
-    let renames: Vec<(usize, String)> = model
-        .presets
-        .iter()
-        .enumerate()
-        .filter_map(|(index, preset)| {
-            let id = &preset.factory.as_ref()?.id;
-            let (_, was) = earlier.iter().find(|(earlier, _)| earlier == id)?;
-            let (_, classic) = classics.iter().find(|(classic, _)| classic == id)?;
-            (was.contains(&preset.name) && preset.name != classic.name)
-                .then(|| (index, classic.name.clone()))
-        })
-        .collect();
-    let any = !renames.is_empty();
+    let listed = |id: &str| {
+        names
+            .iter()
+            .find(|(classic, _)| classic == id)
+            .map(|(_, name)| name.clone())
+    };
+    let mut renames: Vec<(usize, String)> = Vec::new();
+    let mut given: Vec<(String, String)> = Vec::new();
+    for (index, preset) in model.presets.iter().enumerate() {
+        let Some(id) = preset.factory.as_ref().map(|factory| &factory.id) else {
+            continue;
+        };
+        let Some(name) = listed(id) else {
+            continue;
+        };
+        let last = model.named.get(id);
+        if last == Some(&name) {
+            continue;
+        }
+        let the_app_s = last.map_or_else(
+            || {
+                earlier
+                    .iter()
+                    .find(|(earlier, _)| earlier == id)
+                    .is_some_and(|(_, was)| was.contains(&preset.name))
+            },
+            |last| *last == preset.name,
+        );
+        if the_app_s && preset.name != name {
+            renames.push((index, name.clone()));
+        }
+        given.push((id.clone(), name));
+    }
+    let any = !renames.is_empty() || !given.is_empty();
     for (index, name) in renames {
         model.presets_mut()[index].name = name;
     }
+    model.named.extend(given);
     any
 }
 

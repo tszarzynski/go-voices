@@ -18,7 +18,7 @@
 //! Read leniently (invariant 6): a field of the wrong kind takes its
 //! default, an entry that can't be read is skipped.
 
-use alloc::{string::String, vec::Vec};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as Json;
@@ -50,6 +50,11 @@ pub struct Settings {
     /// The app's own presets added so far, by id (`lo-fi-kit`).
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub added: Vec<String>,
+    /// The name the app last gave each of its presets, by id; none kept
+    /// before 1.3.0, when each still by an earlier name takes the list's.
+    #[serde_as(as = "DefaultOnError")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub named: BTreeMap<String, String>,
     /// The Drum Kit window keeps the key shown while playing.
     #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,

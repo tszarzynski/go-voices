@@ -6,7 +6,12 @@
     reason = "one module, its parts in files: each sees the others as its own"
 )]
 
-use alloc::{collections::BTreeSet, string::String, sync::Arc, vec::Vec};
+use alloc::{
+    collections::{BTreeMap, BTreeSet},
+    string::String,
+    sync::Arc,
+    vec::Vec,
+};
 use core::ops::RangeInclusive;
 
 use catalogue::{Bank, Catalogue, Category, Patch, Tag, Waves};
@@ -603,6 +608,9 @@ pub struct Model {
     pub(crate) presets: Arc<Vec<Preset>>,
     /// The app's own presets added so far, by name.
     pub(crate) added: Vec<String>,
+    /// The name the app last gave each of its presets, by id: a new one
+    /// in the list is given once, so a name the person picks after stays.
+    pub(crate) named: BTreeMap<String, String>,
     /// The preset recalled or saved last, which Save updates.
     pub(crate) loaded: Option<u32>,
     /// The loaded preset differs from what's playing: worked out once a
@@ -702,6 +710,7 @@ impl Default for Model {
             reads: layers::Reads::default(),
             presets: Arc::default(),
             added: Vec::new(),
+            named: BTreeMap::new(),
             loaded: None,
             preset_edited: false,
             fresh: None,

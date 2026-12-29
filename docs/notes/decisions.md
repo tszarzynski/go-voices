@@ -190,8 +190,11 @@ D-20 to D-29: in `decisions-archive.md`.
 - **D-75** · **The app's presets named for their sound** (18 Dec 2026,
   "looks good", "option 1. go"): no record or artist in a name; the source
   kept in each preset's `about` (never shown). Backing tracks name key and
-  tempo. Its presets in a library take the new name, by id, unless renamed
-  by the person (still by an earlier name, `was`).
+  tempo, the tempo only a suggestion ("bpms are only suggestions", 29
+  Dec). Its presets in a library take the new name, by id, once, unless
+  renamed by the person: the settings keep the name last given to each
+  (`named`), so one the person names after, an earlier name included,
+  stays (review of 29 Dec; with none kept, still by an earlier name, `was`).
 - **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published

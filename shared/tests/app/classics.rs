@@ -711,12 +711,30 @@ fn the_app_s_presets_kind_and_draft_follow_the_list_by_id() {
     assert!(factory(stab).draft, "a draft again, as the list has it");
 }
 
+/// Settings kept by a build from before the renames (1.3.0): each preset
+/// changed by `change`, and no record of the names the app gave.
+fn before_renames(shell: Shell, change: impl Fn(&mut serde_json::Value)) -> Shell {
+    let json = shell.saved.unwrap().to_json();
+    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    value.as_object_mut().unwrap().remove("named");
+    for preset in value["presets"].as_array_mut().unwrap() {
+        change(preset);
+    }
+    Shell::with_json(Some(value.to_string()))
+}
+
+/// The name the presets list shows for the library's preset `id`.
+fn shown_name(shell: &mut Shell, id: u32) -> String {
+    shell.send(Event::Open(Place::Presets));
+    let presets = shell.view().presets.unwrap();
+    presets.into_iter().find(|p| p.id == id).unwrap().name
+}
+
 #[test]
 fn the_app_s_presets_take_the_list_s_new_names_by_id_but_one_the_person_renamed() {
-    let shell = Shell::first_launch();
     // Kept from before the renames: the old names, one renamed by the
     // person.
-    let shell = with_marks(shell, |preset| {
+    let mut shell = before_renames(Shell::first_launch(), |preset| {
         let id = preset["factory"]["id"].clone();
         if id == "femme-rhodes" {
             preset["name"] = "Femme Rhodes".into();
@@ -725,23 +743,45 @@ fn the_app_s_presets_take_the_list_s_new_names_by_id_but_one_the_person_renamed(
             preset["name"] = "My Stab".into();
         }
     });
-    let name = |shell: &Shell, id: &str| {
-        let id = shell.app_preset(id).unwrap();
-        shell
-            .saved
-            .as_ref()
-            .unwrap()
-            .presets
-            .iter()
-            .find(|p| p.id == id)
-            .unwrap()
-            .name
-            .clone()
-    };
-    assert_eq!(name(&shell, "femme-rhodes"), "Phaser Rhodes");
+    let rhodes = shell.app_preset("femme-rhodes").unwrap();
+    let stab = shell.app_preset("good-life-stab").unwrap();
+    assert_eq!(shown_name(&mut shell, rhodes), "Phaser Rhodes");
     assert_eq!(
-        name(&shell, "good-life-stab"),
+        shown_name(&mut shell, stab),
         "My Stab",
         "the person's name kept"
+    );
+}
+
+#[test]
+fn the_list_s_new_name_is_given_once_so_an_earlier_one_chosen_after_stays() {
+    let mut shell = before_renames(Shell::first_launch(), |preset| {
+        if preset["factory"]["id"] == "femme-rhodes" {
+            preset["name"] = "Femme Rhodes".into();
+        }
+    });
+    let id = shell.app_preset("femme-rhodes").unwrap();
+    assert_eq!(
+        shown_name(&mut shell, id),
+        "Phaser Rhodes",
+        "renamed at the first launch"
+    );
+    // The person gives it its earlier name back, then switches the Looper
+    // on, then launches again: theirs stays.
+    shell.send(Event::RenamePreset {
+        id,
+        name: "Femme Rhodes".into(),
+    });
+    shell.send(Event::SwitchLooper(true));
+    assert_eq!(
+        shown_name(&mut shell, id),
+        "Femme Rhodes",
+        "not at the Looper switched on"
+    );
+    let mut shell = Shell::with_json(Some(shell.saved.unwrap().to_json()));
+    assert_eq!(
+        shown_name(&mut shell, id),
+        "Femme Rhodes",
+        "nor at the next launch"
     );
 }

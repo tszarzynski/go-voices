@@ -5,7 +5,13 @@
 //! | [`LoadSettings`] | request | [`StoredSettings`] |
 //! | [`SaveSettings`] | notify  |                    |
 
-use alloc::{collections::BTreeSet, format, string::String, sync::Arc, vec::Vec};
+use alloc::{
+    collections::{BTreeMap, BTreeSet},
+    format,
+    string::String,
+    sync::Arc,
+    vec::Vec,
+};
 
 use crux_core::{
     Command, Request,
@@ -49,6 +55,9 @@ pub struct Settings {
     pub loaded: Option<u32>,
     /// The app's own presets added so far, by name: each added once.
     pub added: Vec<String>,
+    /// The name the app last gave each of its presets, by id
+    /// (`femme-rhodes`: `Phaser Rhodes`).
+    pub named: BTreeMap<String, String>,
     /// The Drum Kit window keeps the key shown while playing (Follow Keys
     /// off); by default it follows.
     pub keys_still: bool,
@@ -289,6 +298,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         presets: model.presets.to_vec(),
         loaded: model.loaded,
         added: model.added.clone(),
+        named: model.named.clone(),
         keys_still: !model.kit_follow,
         loop_delay_ms: Some(model.loop_delay_ms),
         loop_input_delay_ms: Some(model.loop_input_delay_ms),
@@ -435,6 +445,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
         model.presets_mut().push(Preset { id, ..preset });
     }
     model.added.clone_from(&settings.added);
+    model.named.clone_from(&settings.named);
     model.kit_follow = !settings.keys_still;
     let delay = |ms: Option<u8>| {
         ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
