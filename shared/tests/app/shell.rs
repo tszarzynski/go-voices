@@ -168,6 +168,14 @@ impl Shell {
 
     /// Started with these texts kept under these keys: each load the core
     /// asks for answered from them, nothing under any other key.
+    /// Launched again on the same Mac: everything this one kept, kept.
+    pub fn relaunched(&self) -> Self {
+        let mut shell = Self::start();
+        shell.kept.clone_from(&self.kept);
+        shell.answer_loads();
+        shell
+    }
+
     pub fn with_stored<const N: usize>(stored: [(&str, Option<String>); N]) -> Self {
         let mut shell = Self::start();
         for (key, json) in stored {

@@ -117,3 +117,19 @@ force unless marked otherwise. Numbers as there.
   preset); Big Fun Stab A, B, C, Saw Stab and Agoria, Good Life, Stab A1,
   A3 and B removed. 15 Dec: All I Need Guitar, Strings, Wurly, Split,
   Dreamy Rhodes, Good Life Bass, Stab A2 out; Stab A, Own one, Good Life Stab.
+
+## The Looper's arms and one-shots (14 December 2026)
+
+- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
+  "let's do 1"): an arm carried over sent whatever the P-6 played,
+  its own pattern included, to the new preset's part. New does the same;
+  Undo of either leaves the arms off.
+- **D-66** · **A one-shot can stop its part** (14 Dec 2026, "let's go
+  with a", option 1): a clip set to play once has a second tick, Then
+  Stop, under Play Once in its menu; when it's played its part stops
+  instead of going back. Undoable, kept with the song (`"stops"`, left
+  out unless set; a build without it goes back). Made a loop again, it no
+  longer stops. For endings: each backing track's last scene, Ending.
+  A scene whose clips are all fills (one-shots that go back) leaves the
+  tracks with none playing, so a fill plays over the band; any other
+  scene stops them, as before ("go with a", 14 Dec 2026).

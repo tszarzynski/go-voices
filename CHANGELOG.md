@@ -80,9 +80,14 @@ described in `docs/releases/`.
   numbers. Settings from 1.2.0 don't carry over, so this version starts
   without your favourites, recent sounds or presets. 1.2.0's copy is left
   as it was.
-- If the app can't read your settings, it puts them aside, starts fresh
-  and says so, then saves your changes as usual. Before, it said your
-  changes were saved but kept none of them.
+- The app keeps copies of your settings from your last three sessions, so
+  a problem with them can be undone. If it can't read your settings, it
+  keeps them the same way, starts fresh and says so, then saves your
+  changes as usual. Before, it said your changes were saved but kept none
+  of them.
+- A preset whose sound isn't in this version keeps that sound. It plays
+  the default sound, muted, and a version that has the sound plays it
+  again.
 - Settings saved by a newer version of the app open without being saved
   over, and the app says so.
 - In the Effects sheet, a part's menu names its choices as its Effect

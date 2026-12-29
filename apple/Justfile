@@ -78,9 +78,11 @@ build: generate
         -skipPackagePluginValidation \
         build
 
-# builds the Mac app and opens it, without the Xcode window (generates first)
+# builds the Mac app and opens it, without the Xcode window (generates first);
+# the settings on this Mac are copied first, to ~/Library/Application Support/Go:Voices backups
 run: generate
     @echo '{{ style("command") }}run:{{ NORMAL }}'
+    @dir="$HOME/Library/Application Support/Go:Voices backups"; mkdir -p "$dir" && ! defaults read com.tszarzynski.govoices >/dev/null 2>&1 || defaults export com.tszarzynski.govoices "$dir/settings-$(date +%Y-%m-%d-%H%M%S).plist"
     xcodebuild \
         -project GoVoices.xcodeproj \
         -scheme GoVoices-macOS \

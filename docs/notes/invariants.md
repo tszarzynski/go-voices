@@ -124,19 +124,25 @@ exception: it plays the sound as made, the changes still shown.
 
 ### 6. Saved settings are never lost
 
-Read leniently (fields added, removed or of the wrong kind), never saved
-before they're read. Kept in a format of their own (`shared/src/schema`),
-apart from the app's types and recording its number. Settings this build
-can't read are put aside under a key of their own before it saves its
-own, and the app says so. A newer build's settings are opened without
-saving, and the app says so. Settings of an older format aren't converted
-(D-76, 29 Dec: "remove all migration code").
+Read leniently (a field missing, or a value of the wrong kind, takes its
+default), never saved before they're read, never saved as nothing. Kept in
+a format of their own (`shared/src/schema`), apart from the app's types and
+recording its number, under `go-voices.settings`, which never changes, as
+JSON text. Each launch that saves first keeps what it read, the last 3
+(`go-voices.settings.backup.0` to `.2`). Settings this build can't read
+(a presets list that isn't one included) are kept so too, and the app
+starts fresh and says so. A later format's are opened without saving, and
+the app says so. Nothing is converted (D-76, D-77).
 
 - **Why:** the settings hold the user's presets and edits; a launch must
   not wipe them, nor an older build opened after a newer one (D-54).
 - **Enforced by:** `formats::the_settings_read_are_kept_as_they_were`,
-  `settings_that_can_t_be_read_are_put_aside_and_the_app_says_so`,
-  `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`;
+  `each_launch_keeps_what_it_read_the_last_three_kept`,
+  `settings_that_can_t_be_read_are_kept_and_the_app_says_so`,
+  `a_later_format_is_a_newer_build_s_and_an_earlier_one_this_build_s`,
+  `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
+  `a_preset_whose_sound_is_gone_is_kept_with_it`;
+  `schema::tests::where_the_settings_are_kept_never_changes`;
   `settings::tests::a_field_or_setting_this_build_doesn_t_know_is_left_out`,
   `a_value_the_app_can_t_read_takes_its_default_and_keeps_the_rest`;
   `persistence::a_field_of_the_wrong_kind_doesn_t_lose_the_rest`,
@@ -154,7 +160,13 @@ code or retuning a default changes no saved preset.
 
 By design: the kept format (`schema/v2.rs`) is its own set of types, and
 `schema/current.rs` maps the app's to it in matches without a catch-all,
-so a setting added or renamed in the app stops the build there.
+so a setting added or renamed in the app stops the build there. **It is
+only ever added to** (D-77): a field or case is never renamed, removed,
+retyped or given another default or meaning, and each addition is a new
+format number with its schema frozen beside the others
+(`schema/frozen/format-N.json`, written once by `just freeze-schema`). A build reads
+every format up to its own with the same types. The app's own presets
+(`classics.json`) ship with the code and may change with it.
 
 - **Why:** effect types were kept as their place in the app's list, held
   only by a comment: reordering it would have made every saved preset
@@ -164,6 +176,10 @@ so a setting added or renamed in the app stops the build there.
   groups; no catch-all match where data is decided: clippy's
   `wildcard_enum_match_arm` denied in the modules that decide it, which
   `just invariants` checks);
+  `schema::tests::the_format_is_its_number_s_frozen_schema` (any change
+  to what's saved, by name), `every_earlier_format_is_still_read`,
+  `the_check_refuses_a_rename_a_removal_a_retype_and_a_new_default`;
+  `just invariants`: a frozen schema unchanged once on `main`;
   `formats::every_setting_is_kept_with_its_value_defaults_too`,
   `a_value_kept_wins_over_a_default_changed_since`,
   `the_format_on_disk_is_as_snapshotted` (insta); what the keyboard is

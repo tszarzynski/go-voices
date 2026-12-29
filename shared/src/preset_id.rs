@@ -49,6 +49,7 @@ impl PresetId {
 /// it; read only if it is one. The default is the nil UUID: none, a kept
 /// one that couldn't be read.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(try_from = "String", into = "String")]
 pub struct Uuid(String);
 

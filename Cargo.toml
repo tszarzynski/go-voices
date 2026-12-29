@@ -21,6 +21,9 @@ unsafe_code = "forbid"
 [workspace.dependencies]
 # Snapshot tests (tests only): what each saved format looks like on disk.
 insta = "1.49.0"
+# The saved format's schema (tests only): a change that isn't an addition is
+# refused (invariant 30).
+schemars = { version = "1", default-features = false, features = ["derive"] }
 anyhow = "1.0.104"
 boltffi = "=0.30.1"
 # crux_core's no_std spike (redbadger/crux#627, branch spike/no-std).

@@ -50,6 +50,8 @@ pub struct Settings {
     pub presets: Arc<Vec<Preset>>,
     /// The preset recalled or saved last, either kind.
     pub loaded: Option<PresetId>,
+    /// How many launches they were saved after.
+    pub launches: u32,
     /// The Drum Kit window keeps the key shown while playing (Follow Keys
     /// off); by default it follows.
     pub keys_still: bool,
@@ -267,7 +269,7 @@ impl Settings {
     /// As kept, in the newest format ([`crate::schema`]).
     #[must_use]
     pub fn to_json(&self) -> String {
-        crate::schema::save(self)
+        crate::schema::save(self).unwrap_or_default()
     }
 
     /// Read from what was kept, in any format this build knows; `None` if
@@ -291,12 +293,20 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         setup: setup(model),
         presets: Arc::clone(&model.presets),
         loaded: model.loaded.clone(),
+        launches: model.launches,
         keys_still: !model.kit_follow,
-        loop_delay_ms: Some(model.loop_delay_ms),
-        loop_input_delay_ms: Some(model.loop_input_delay_ms),
-        loop_click: Some(model.loop_click),
-        looper_on: Some(model.looper_on),
+        // Kept only once changed, so a default retuned later reaches
+        // everyone who never changed it (D-77).
+        loop_delay_ms: changed(model.loop_delay_ms, &crate::app::LOOP_DELAY_MS),
+        loop_input_delay_ms: changed(model.loop_input_delay_ms, &crate::app::LOOP_DELAY_MS),
+        loop_click: changed(model.loop_click, &false),
+        looper_on: changed(model.looper_on, &false),
     }
+}
+
+/// `value`, unless it's the default.
+fn changed<T: PartialEq>(value: T, default: &T) -> Option<T> {
+    (value != *default).then_some(value)
 }
 
 /// What the model plays.
@@ -485,11 +495,23 @@ fn normalized(model: &mut Model, setup: &Setup) -> Setup {
     let parts = model.parts.clone();
     let (editing, system) = (model.editing, model.system.clone());
     apply(model, setup);
-    let normalized = Setup {
+    let mut normalized = Setup {
         song: setup.song.clone(),
         ..self::setup(model)
     };
     (model.parts, model.editing, model.system) = (parts, editing, system);
+    // A part whose sound this build doesn't have is kept as it was, its
+    // sound and edits too: it plays the default sound, muted, and a build
+    // that has the sound plays it again.
+    for (part, kept) in normalized.parts.iter_mut().zip(&setup.parts) {
+        if kept
+            .sound
+            .as_ref()
+            .is_some_and(|key| id(model, key).is_none())
+        {
+            part.clone_from(kept);
+        }
+    }
     normalized
 }
 
@@ -624,15 +646,14 @@ where
 
 /// Sends [`SaveSettings`]: the settings, in the newest format, under
 /// [`crate::schema::KEY`].
-#[must_use]
-pub fn save<Effect, Event>(
-    settings: &Settings,
-) -> NotificationBuilder<Effect, Event, impl Future<Output = ()> + use<Effect, Event>>
+pub fn save<Effect, Event>(settings: &Settings) -> Command<Effect, Event>
 where
     Effect: From<Request<SaveSettings>> + Send + 'static,
     Event: Send + 'static,
 {
-    keep(crate::schema::KEY, settings.to_json())
+    // None if they can't be written: what's kept stays.
+    crate::schema::save(settings)
+        .map_or_else(Command::done, |json| keep(crate::schema::KEY, json).build())
 }
 
 /// Sends [`SaveSettings`]: `value` under `key`.

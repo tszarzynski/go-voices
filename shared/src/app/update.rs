@@ -880,48 +880,47 @@ pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Comma
 /// The settings kept, read at launch; none the first time.
 ///
 /// A newer build's are never saved over: a later build reads them.
-/// Unreadable ones are put aside (`schema::unreadable_key`), each under a
-/// key of its own, and the app starts fresh, saying so. Saved once if
-/// loading changed them: the first launch, presets saved while they
-/// loaded, ids given to presets that had none of their own.
+/// Otherwise what was read is kept as it was, in one of
+/// `schema::BACKUPS`, before anything is saved (invariant 6); unreadable
+/// ones are left there, and the app starts fresh and says so. Saved at
+/// once if loading changed them: the first launch, presets saved while
+/// they loaded, ids given to presets that had none of their own.
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
-        // The first launch: saved at once, with anything done meanwhile.
         model.stored = Stored::Read;
+        model.launches = 1;
         start_history(model);
         return saved(model, true).and(render());
     };
-    let settings = match schema::read(json) {
-        schema::Read::Settings(settings) => settings,
-        schema::Read::Newer => {
-            model.stored = Stored::Newer;
-            return render();
-        }
-        schema::Read::Unreadable => {
-            model.stored = Stored::Read;
+    let read = schema::read(json);
+    if matches!(read, schema::Read::Newer) {
+        model.stored = Stored::Newer;
+        return render();
+    }
+    let launch = schema::launches(json);
+    let backup = settings::keep(&schema::backup_key(launch), json.into()).build();
+    model.stored = Stored::Read;
+    model.launches = launch + 1;
+    let changed = match read {
+        schema::Read::Settings(settings) => settings::restore(model, &settings),
+        schema::Read::Unreadable | schema::Read::Newer => {
             model.put_aside = true;
-            start_history(model);
-            // Under a key of its own: one put aside before is never written over.
-            let key = schema::unreadable_key(&model.uuids.next());
-            let aside = settings::keep(&key, json.into()).build();
-            return aside.and(saved(model, true)).and(render());
+            true
         }
     };
-    model.stored = Stored::Read;
-    let changed = settings::restore(model, &settings);
     start_history(model);
     let save = saved(model, changed);
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
-    save.and(send(model, &bytes)).and(render())
+    backup.and(save).and(send(model, &bytes)).and(render())
 }
 
 /// The settings saved, if `changed`.
 fn saved(model: &Model, changed: bool) -> Command<Effect, Event> {
     if changed {
-        settings::save(&settings::snapshot(model)).build()
+        settings::save(&settings::snapshot(model))
     } else {
         Command::done()
     }

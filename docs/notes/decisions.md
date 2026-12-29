@@ -136,6 +136,15 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   `shared/src/roland.rs`).
 - **D-19** · Mute is kept in presets; solo isn't.
 - **D-53 to D-57** (safe to change, 11 Dec 2026): in `decisions-archive.md`.
+- **D-77** · **Saved settings only ever added to; none lost** (29 Dec 2026,
+  "go with plan b but be careful", "3 backups enough"): no conversions
+  (D-76). A field or case is never renamed, removed, retyped or given
+  another meaning; each addition is a new format number, its schema frozen
+  (`schema/frozen/`, a test and `just` refuse anything else). A build reads
+  every format up to its own; a later one opens read-only, said so. Each
+  launch that saves keeps what it read: the last 3 (`backup.0` to `.2`); an
+  unreadable file too, the app starting fresh, said so. A preset's sound
+  this build lacks is kept in it. Looper settings kept only once changed.
 - **D-59** · **An effect type is one entry, its settings known by number**
   (14 Dec 2026, "make sure to do it in a clean way so we do not have
   issues like previously with array positional references"). Each
@@ -203,15 +212,6 @@ D-20 to D-29: in `decisions-archive.md`.
   marked with the release it first came with; drafts only in a build from
   source, never a release (invariant 34). The 48 released are marked
   1.0.1. Marking one published is a commit of its own, saying why.
-- **D-66** · **A one-shot can stop its part** (14 Dec 2026, "let's go
-  with a", option 1): a clip set to play once has a second tick, Then
-  Stop, under Play Once in its menu; when it's played its part stops
-  instead of going back. Undoable, kept with the song (`"stops"`, left
-  out unless set; a build without it goes back). Made a loop again, it no
-  longer stops. For endings: each backing track's last scene, Ending.
-  A scene whose clips are all fills (one-shots that go back) leaves the
-  tracks with none playing, so a fill plays over the band; any other
-  scene stops them, as before ("go with a", 14 Dec 2026).
 - **D-64** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life, Gypsy Woman, Amen Roller; then Ride, Can You Feel It, Piano
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"
@@ -221,10 +221,8 @@ D-20 to D-29: in `decisions-archive.md`.
   never kept; a copy saved is the person's, shown). The four with the records'
   hooks (Good Life, Gypsy Woman, Ride, Can You Feel It) don't ship (16 Dec
   2026, "my own presets"): no Demo Songs; a "demo" kept is the person's.
-- **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,
-  "let's do 1"): an arm carried over sent whatever the P-6 played,
-  its own pattern included, to the new preset's part. New does the same;
-  Undo of either leaves the arms off.
+- **D-58, D-66** (the Looper's arms and one-shots, 14 Dec 2026): in
+  `decisions-archive.md`.
 
 ## UI
 

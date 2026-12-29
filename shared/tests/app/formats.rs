@@ -68,16 +68,18 @@ fn a_value_kept_wins_over_a_default_changed_since() {
 
 #[test]
 fn the_settings_read_are_kept_as_they_were() {
-    // Read and saved again, the file is the same: nothing kept is lost or
-    // changed by a launch.
-    let mut shell = Shell::with_json(Some(SETTINGS.into()));
-    // A favourite added and taken away again: saved, and nothing changed.
-    let sound = 0;
-    shell.send(Event::ToggleFavourite(sound));
-    shell.send(Event::ToggleFavourite(sound));
+    // Saved by one launch, read and saved by the next: the same, but for
+    // the launches counted. Nothing kept is lost or changed by a launch.
+    let once = kept_again(Shell::with_json(Some(SETTINGS.into())));
+    let mut shell = Shell::with_json(Some(once.to_string()));
+    // A favourite added and taken away again: saved, nothing changed.
+    shell.send(Event::ToggleFavourite(0));
+    shell.send(Event::ToggleFavourite(0));
     shell.pass_time();
-    let was: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
-    assert_eq!(kept(&shell, schema::KEY), was);
+    let mut again = kept(&shell, schema::KEY);
+    assert_eq!(again["launches"], 2);
+    again["launches"] = 1.into();
+    assert_eq!(again, once);
 }
 
 #[test]
@@ -88,24 +90,49 @@ fn the_format_on_disk_is_as_snapshotted() {
     insta::assert_snapshot!(pretty);
 }
 
-/// What's kept put aside, as unreadable: key and text.
-fn put_aside(shell: &Shell) -> Vec<(&String, &String)> {
+/// The backups kept, as JSON text, by key.
+fn backups(shell: &Shell) -> Vec<(&str, &str)> {
     shell
         .kept
         .iter()
-        .filter(|(key, _)| key.starts_with("go-voices.settings.unreadable."))
+        .filter(|(key, _)| key.starts_with("go-voices.settings.backup."))
+        .map(|(key, text)| (key.as_str(), text.as_str()))
         .collect()
 }
 
 #[test]
-fn settings_that_can_t_be_read_are_put_aside_and_the_app_says_so() {
-    for unreadable in ["{\"favourites\": [", r#"{"favourites": []}"#] {
+fn each_launch_keeps_what_it_read_the_last_three_kept() {
+    let mut shell = Shell::with_json(Some(SETTINGS.into()));
+    assert_eq!(backups(&shell), [("go-voices.settings.backup.0", SETTINGS)]);
+    let mut read = Vec::new();
+    for level in [70, 71, 72, 73] {
+        shell.set(Control::Level, level);
+        shell.pass_time();
+        read.push(shell.kept[schema::KEY].clone());
+        shell = shell.relaunched();
+    }
+    // Each launch that saved moved to the next slot: the last three
+    // saved are kept, the oldest replaced.
+    let kept: Vec<&str> = backups(&shell).into_iter().map(|(_, text)| text).collect();
+    assert_eq!(kept.len(), 3);
+    for text in &read[1..] {
+        assert!(
+            kept.contains(&text.as_str()),
+            "the last three launches' settings kept"
+        );
+    }
+}
+
+#[test]
+fn settings_that_can_t_be_read_are_kept_and_the_app_says_so() {
+    for unreadable in [
+        "{\"favourites\": [",
+        r#"{"favourites": []}"#,
+        r#"{"format": "2", "presets": {}}"#,
+    ] {
         let mut shell = Shell::with_json(Some(unreadable.into()));
-        let aside: Vec<&String> = put_aside(&shell)
-            .into_iter()
-            .map(|(_, text)| text)
-            .collect();
-        assert_eq!(aside, [unreadable]);
+        let kept_as_read: Vec<&str> = backups(&shell).into_iter().map(|(_, text)| text).collect();
+        assert_eq!(kept_as_read, [unreadable]);
         assert_eq!(kept(&shell, schema::KEY)["format"], "2", "saved afresh");
         assert_eq!(shell.view().kept, Kept::PutAside);
         // Changes made since are kept.
@@ -119,20 +146,22 @@ fn settings_that_can_t_be_read_are_put_aside_and_the_app_says_so() {
 }
 
 #[test]
-fn settings_put_aside_before_are_never_written_over() {
-    let first = Shell::with_json(Some("{first".into()));
-    let (key, text) = put_aside(&first)[0];
-    // Unreadable again at a later launch.
-    let again = Shell::with_stored([
-        (schema::KEY, Some("{second".into())),
-        (key.as_str(), Some(text.clone())),
-    ]);
-    let mut aside: Vec<&str> = put_aside(&again)
-        .into_iter()
-        .map(|(_, t)| t.as_str())
-        .collect();
-    aside.sort_unstable();
-    assert_eq!(aside, ["{first", "{second"]);
+fn a_later_format_is_a_newer_build_s_and_an_earlier_one_this_build_s() {
+    let newer = SETTINGS.replace("\"format\": \"2\"", "\"format\": \"10\"");
+    assert_ne!(newer, SETTINGS);
+    let shell = Shell::with_json(Some(newer));
+    assert_eq!(
+        shell.view().kept,
+        Kept::ByNewerBuild,
+        "10 above 2, as numbers"
+    );
+    let older = SETTINGS.replace("\"format\": \"2\"", "\"format\": \"1\"");
+    let shell = Shell::with_json(Some(older));
+    assert_eq!(
+        shell.view().kept,
+        Kept::PutAside,
+        "before format 2: not read"
+    );
 }
 /// [`SETTINGS`] changed by `change`, then loaded.
 fn loaded_with(change: impl FnOnce(&mut serde_json::Value)) -> Shell {
@@ -256,7 +285,7 @@ fn a_launch_that_keeps_presets_saved_meanwhile_saves_once() {
             Some(request.operation.key.clone())
         })
         .collect();
-    assert_eq!(saves, [schema::KEY]);
+    assert_eq!(saves, ["go-voices.settings.backup.0", schema::KEY]);
     shell.handle(effects);
     let now = kept(&shell, schema::KEY);
     assert_eq!(now["format"], "2");
@@ -319,5 +348,22 @@ fn ids_given_to_presets_kept_without_their_own_are_saved_at_once() {
         now["presets"][0]["id"],
         mine(&given).to_string(),
         "saved, so it stays"
+    );
+}
+
+#[test]
+fn a_preset_whose_sound_is_gone_is_kept_with_it() {
+    // A sound this build doesn't have (one taken out, or a later build's).
+    let gone = serde_json::json!({"sound": "87.99.1", "low": 0, "high": 127,
+        "values": [{"setting": "level", "value": 90}]});
+    let now = kept_again(loaded_with(|now| {
+        now["presets"][0]["setup"]["parts"][0] = gone.clone();
+    }));
+    let part = &now["presets"][0]["setup"]["parts"][0];
+    assert_eq!(part["sound"], "87.99.1", "its sound kept");
+    assert_eq!(
+        value_of(&part["values"], &"level".into()),
+        Some(90),
+        "its edits too"
     );
 }

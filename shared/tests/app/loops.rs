@@ -1032,7 +1032,8 @@ fn with_no_p6_the_click_sounds_each_beat_louder_on_a_bars_first() {
     shell.send(Event::Loop(LoopEvent::Click(false)));
     shell.run_for(2 * BEAT);
     assert_eq!(shell.clicks.len(), 5);
-    assert_eq!(shell.saved.clone().unwrap().loop_click, Some(false));
+    // Off is its default: kept as none, so a later default reaches it.
+    assert_eq!(shell.saved.clone().unwrap().loop_click, None);
 }
 
 #[test]

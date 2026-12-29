@@ -402,7 +402,7 @@ pub(super) fn save_now(model: &mut Model) -> Command<Effect, Event> {
     if !core::mem::take(&mut model.save_waiting) || model.stored != Stored::Read {
         return Command::done();
     }
-    settings::save(&settings::snapshot(model)).build()
+    settings::save(&settings::snapshot(model))
 }
 
 /// After a change only of what's shown: sends these bytes (if any), asks

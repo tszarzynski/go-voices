@@ -32,3 +32,5 @@ rand_chacha.workspace = true
 [dev-dependencies]
 crux_core = { workspace = true, features = ["testing"] }
 insta.workspace = true
+schemars.workspace = true
+serde_with = { workspace = true, features = ["schemars_1"] }

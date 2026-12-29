@@ -549,8 +549,11 @@ pub struct Model {
     /// Whether the settings kept have been read: until they are, or if
     /// they can't be, nothing is saved over them.
     pub(crate) stored: Stored,
-    /// The settings kept couldn't be read, and were put aside this launch.
+    /// The settings kept couldn't be read this launch: kept as they were,
+    /// the app started fresh.
     pub(crate) put_aside: bool,
+    /// This launch's number, counted in the settings: which backup it keeps.
+    pub(crate) launches: u32,
     /// A change not yet written to the settings kept: they're written
     /// [`SAVE_DELAY`] after the first, all at once.
     pub(crate) save_waiting: bool,
@@ -687,6 +690,7 @@ impl Default for Model {
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             put_aside: false,
+            launches: 0,
             save_waiting: false,
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),

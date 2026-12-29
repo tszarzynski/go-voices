@@ -27,6 +27,7 @@ use crate::preset_id::Uuid;
 /// The settings.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Settings {
     /// Starred sounds, by address.
@@ -42,13 +43,18 @@ pub struct Settings {
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
     /// The person's presets, in the order they were saved: never the
-    /// app's (D-76).
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    /// app's (D-76). One that can't be read is skipped; a list that isn't
+    /// one makes the file unreadable, never an empty list saved over it.
+    #[serde_as(as = "VecSkipError<_>")]
     pub presets: Vec<Preset>,
     /// The preset recalled or saved last: the person's by its id, the
     /// app's by its id in the app's list.
     #[serde_as(as = "DefaultOnError")]
     pub loaded: Option<Loaded>,
+    /// How many launches they were saved after: which backup the next
+    /// one keeps.
+    #[serde_as(as = "DefaultOnError")]
+    pub launches: u32,
     /// The Drum Kit window keeps the key shown while playing.
     #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,
@@ -69,6 +75,7 @@ pub struct Settings {
 /// Which preset was recalled or saved last: `{"mine": "3f2a…"}` or
 /// `{"app": "femme-rhodes"}`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Loaded {
     /// The person's.
@@ -80,6 +87,7 @@ pub enum Loaded {
 /// A setup kept under a name.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Preset {
     /// Never reused while it's kept; nil if it couldn't be read, and given
@@ -96,6 +104,7 @@ pub struct Preset {
 
 /// What a preset that came with the app is (D-69).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     /// A sound to play.
@@ -108,6 +117,7 @@ pub enum Kind {
 /// What plays: the parts, the keyboard's settings and the looper's song.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Setup {
     /// The parts, part 1's first.
@@ -125,6 +135,7 @@ pub struct Setup {
 /// One part.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Part {
     /// Its sound, by address; none for the default.
@@ -176,6 +187,7 @@ fn or_high<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u8, D::Error> {
 
 /// A setting and its value.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Value {
     /// Which.
     pub setting: Setting,
@@ -186,6 +198,7 @@ pub struct Value {
 
 /// An effect.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Unit {
     /// Roland's MFX1.
@@ -200,6 +213,7 @@ pub enum Unit {
 
 /// Every setting format 2 keeps, by its own name.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Setting {
     Level,
@@ -281,6 +295,7 @@ pub enum Setting {
 
 /// A layer block, Roland's tone mix table, tones or common settings.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum LayerBlock {
     Mix,
@@ -297,6 +312,7 @@ pub enum LayerBlock {
 
 /// One changed byte of a sound's layers, at Roland's offset in its block.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct LayerByte {
     pub block: LayerBlock,
     pub index: u8,
@@ -307,6 +323,7 @@ pub struct LayerByte {
 
 /// A kit block: its common settings or a key's, by MIDI note.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum KitBlock {
     Common,
@@ -315,6 +332,7 @@ pub enum KitBlock {
 
 /// One changed byte of a kit, at Roland's offset in its block.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct KitByte {
     pub block: KitBlock,
     pub index: u8,
@@ -326,6 +344,7 @@ pub struct KitByte {
 /// The looper's session: what's recorded and how it's laid out.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Song {
     /// Launch quantise in beats (2, 4 or 8); 0 for a bar.
@@ -350,6 +369,7 @@ impl Song {
 /// A looper track.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Track {
     #[serde_as(as = "DefaultOnError")]
@@ -368,6 +388,7 @@ pub struct Track {
 /// A clip: its length and notes; with none, an empty slot.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Clip {
     #[serde_as(as = "DefaultOnError")]
@@ -406,6 +427,7 @@ impl Default for Clip {
 /// The app's own presets, as `data/classics.json` keeps them.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Classics {
     /// In the order they're added.
@@ -414,6 +436,7 @@ pub struct Classics {
 
 /// One of the app's own presets.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Classic {
     /// Its id, which the app knows it by (`lo-fi-kit`). Never changed:

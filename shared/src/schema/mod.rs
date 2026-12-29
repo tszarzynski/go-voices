@@ -7,9 +7,13 @@
 //! - [`current`]: the app's types to and from it: the one place the app's
 //!   types meet the file.
 //!
-//! **A newer build's settings are never saved over:** a format this build
-//! doesn't know is read as [`Read::Newer`], and the app keeps nothing
-//! while it runs (invariant 6).
+//! **Only ever added to** (invariant 30): a field or case is never
+//! renamed, removed, retyped or given another meaning, and each addition
+//! is a new format number. So a build reads every format up to its own
+//! with the same types, and one above its own is a newer build's: read
+//! as [`Read::Newer`], opened without saving (invariant 6). The schema
+//! test refuses a change that isn't an addition, and an addition without
+//! a new number.
 
 pub mod current;
 pub mod v2;
@@ -24,15 +28,22 @@ use crate::settings::Settings;
 /// Where the settings are kept.
 pub const KEY: &str = "go-voices.settings";
 
-/// Where settings this build couldn't read are put aside, before it saves
-/// its own: each under a key of its own, so none is lost (invariant 6).
+/// How many launches' settings are kept as they were read (invariant 6).
+pub const BACKUPS: u32 = 3;
+
+/// Where the settings read at launch `launch` are kept as they were, before
+/// anything is saved: one of [`BACKUPS`], the oldest replaced.
 #[must_use]
-pub fn unreadable_key(uuid: &crate::preset_id::Uuid) -> String {
-    alloc::format!("go-voices.settings.unreadable.{uuid}")
+pub fn backup_key(launch: u32) -> String {
+    alloc::format!("go-voices.settings.backup.{}", launch % BACKUPS)
 }
 
-/// The newest format, the one this build saves.
-pub const FORMAT: &str = "2";
+/// The format this build saves: it reads this one and every one before it
+/// back to [`OLDEST`].
+pub const FORMAT: u32 = 2;
+
+/// The oldest format this build reads.
+pub const OLDEST: u32 = 2;
 
 /// Settings as read.
 #[derive(Debug)]
@@ -45,43 +56,59 @@ pub enum Read {
     Unreadable,
 }
 
-/// Reads settings kept in this build's format.
+/// Reads settings kept in a format this build knows.
 #[must_use]
 pub fn read(json: &str) -> Read {
     let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
         return Read::Unreadable;
     };
-    match fields.remove("format") {
-        Some(Value::String(format)) if format == FORMAT => {
-            serde_json::from_value::<v2::Settings>(Value::Object(fields))
-                .map_or(Read::Unreadable, |kept| {
-                    Read::Settings(Box::new(current::from_v2(kept)))
-                })
-        }
-        Some(_) => Read::Newer,
-        None => Read::Unreadable,
+    match format_of(fields.remove("format").as_ref()) {
+        Some(format) if format > FORMAT => Read::Newer,
+        Some(OLDEST..) => serde_json::from_value::<v2::Settings>(Value::Object(fields))
+            .map_or(Read::Unreadable, |kept| {
+                Read::Settings(Box::new(current::from_v2(kept)))
+            }),
+        Some(_) | None => Read::Unreadable,
     }
 }
 
-/// The settings as kept, in the newest format.
+/// The format a file says it's in: its number, kept as text (`"2"`).
+fn format_of(tag: Option<&Value>) -> Option<u32> {
+    tag?.as_str()?.parse().ok()
+}
+
+/// How many launches the settings `json` were saved after, read from them
+/// even if nothing else can be.
 #[must_use]
-pub fn save(settings: &Settings) -> String {
+pub fn launches(json: &str) -> u32 {
+    serde_json::from_str::<Value>(json)
+        .ok()
+        .and_then(|kept| kept.get("launches")?.as_u64())
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(0)
+}
+
+/// The settings as kept, in this build's format; none if they can't be
+/// written, so nothing is saved over what's kept.
+#[must_use]
+pub fn save(settings: &Settings) -> Option<String> {
     tagged(&current::to_v2(settings))
 }
 
 /// `kept` with its format recorded.
-fn tagged<T: Serialize>(kept: &T) -> String {
+fn tagged<T: Serialize>(kept: &T) -> Option<String> {
     #[derive(Serialize)]
     struct Tagged<'a, T> {
-        format: &'static str,
+        format: String,
         #[serde(flatten)]
         kept: &'a T,
     }
-    serde_json::to_string(&Tagged {
-        format: FORMAT,
+    let text = serde_json::to_string(&Tagged {
+        format: alloc::format!("{FORMAT}"),
         kept,
-    })
-    .unwrap_or_default()
+    });
+    debug_assert!(text.is_ok(), "settings that can't be written: {text:?}");
+    text.ok()
 }
 
 /// The app's own presets, from `data/classics.json` (format 2); drafts
@@ -91,7 +118,9 @@ pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<crate::settings::Pr
     let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
         return alloc::vec::Vec::new();
     };
-    if fields.remove("format") != Some(Value::String(FORMAT.into())) {
+    if !format_of(fields.remove("format").as_ref())
+        .is_some_and(|format| (OLDEST..=FORMAT).contains(&format))
+    {
         return alloc::vec::Vec::new();
     }
     serde_json::from_value::<v2::Classics>(Value::Object(fields))
@@ -104,4 +133,186 @@ pub fn classics(json: &str, drafts: bool) -> alloc::vec::Vec<crate::settings::Pr
                 .collect()
         })
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    //! The format is only ever added to (invariant 30): its schema, made from
+    //! [`v2`]'s types, is frozen for each format number in `frozen/`.
+    //! This build's must be its number's exactly, and hold every earlier
+    //! one: a field or case renamed, removed, retyped or with another
+    //! default fails here, by name.
+
+    extern crate std;
+
+    use alloc::{format, string::String, vec::Vec};
+
+    use serde_json::{Map, Value};
+
+    use super::*;
+
+    /// Each format's frozen schema. A new number's is written by
+    /// `just freeze-schema`, once; never edited.
+    const FROZEN: [(u32, &str); 1] = [(2, include_str!("frozen/format-2.json"))];
+
+    /// This build's schema: every type inlined, so only what's in the file
+    /// counts (not the Rust names), without the docs.
+    fn schema() -> Value {
+        let generator = schemars::generate::SchemaSettings::draft2020_12()
+            .with(|settings| settings.inline_subschemas = true)
+            .into_generator();
+        let mut schema = serde_json::to_value(generator.into_root_schema_for::<v2::Settings>())
+            .expect("a schema");
+        without_docs(&mut schema);
+        schema
+    }
+
+    fn without_docs(value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                for doc in ["description", "title", "$schema"] {
+                    fields.remove(doc);
+                }
+                fields.values_mut().for_each(without_docs);
+            }
+            Value::Array(items) => items.iter_mut().for_each(without_docs),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+
+    /// Where `old` isn't held by `new`: each of its fields there and held,
+    /// each of its choices among `new`'s, nothing newly required.
+    fn breaks(old: &Value, new: &Value, at: &str, found: &mut Vec<String>) {
+        match (old, new) {
+            (Value::Object(old), Value::Object(new)) => breaks_object(old, new, at, found),
+            (Value::Array(old), Value::Array(new)) => {
+                for item in old {
+                    let mut none = Vec::new();
+                    if !new.iter().any(|new| {
+                        none.clear();
+                        breaks(item, new, at, &mut none);
+                        none.is_empty()
+                    }) {
+                        found.push(format!("{at}: {item} gone"));
+                    }
+                }
+            }
+            _ if old == new => {}
+            _ => found.push(format!("{at}: {old} is now {new}")),
+        }
+    }
+
+    fn breaks_object(
+        old: &Map<String, Value>,
+        new: &Map<String, Value>,
+        at: &str,
+        found: &mut Vec<String>,
+    ) {
+        for (key, old) in old {
+            let at = format!("{at}/{key}");
+            match new.get(key) {
+                None => found.push(format!("{at}: gone")),
+                Some(new) => breaks(old, new, &at, found),
+            }
+        }
+        let required =
+            |fields: &Map<String, Value>| fields.get("required").cloned().unwrap_or_default();
+        if let (Value::Array(was), Value::Array(now)) = (required(old), required(new)) {
+            for field in now.iter().filter(|field| !was.contains(field)) {
+                found.push(format!("{at}: {field} newly required"));
+            }
+        }
+    }
+
+    fn frozen(json: &str) -> Value {
+        serde_json::from_str(json).expect("a frozen schema")
+    }
+
+    #[test]
+    fn the_format_is_its_number_s_frozen_schema() {
+        let now = schema();
+        let Some((_, json)) = FROZEN.iter().find(|(format, _)| *format == FORMAT) else {
+            panic!(
+                "format {FORMAT} has no frozen schema: `just freeze-schema`, then list it in FROZEN"
+            );
+        };
+        assert!(
+            frozen(json) == now,
+            "the saved format changed. Only an addition is allowed, and it is a new format: \
+             FORMAT + 1, its schema frozen (`just freeze-schema`). Anything else would break settings \
+             already kept (invariant 30)."
+        );
+    }
+
+    #[test]
+    fn every_earlier_format_is_still_read() {
+        let now = schema();
+        for (format, json) in FROZEN {
+            let mut found = Vec::new();
+            breaks(&frozen(json), &now, "", &mut found);
+            assert!(
+                found.is_empty(),
+                "format {format}'s settings would no longer read: {found:#?}"
+            );
+        }
+    }
+
+    fn fields(schema: &mut Value) -> &mut Map<String, Value> {
+        schema["properties"].as_object_mut().unwrap()
+    }
+
+    #[test]
+    fn the_check_refuses_a_rename_a_removal_a_retype_and_a_new_default() {
+        let old = schema();
+        let changed = |change: fn(&mut Value)| {
+            let mut new = old.clone();
+            change(&mut new);
+            let mut found = Vec::new();
+            breaks(&old, &new, "", &mut found);
+            found
+        };
+        let renamed = changed(|s| {
+            let channel = fields(s).remove("channel").unwrap();
+            fields(s).insert("midi-channel".into(), channel);
+        });
+        assert!(
+            renamed.iter().any(|f| f.contains("channel: gone")),
+            "{renamed:?}"
+        );
+        assert!(
+            !changed(|s| {
+                fields(s).remove("presets");
+            })
+            .is_empty(),
+            "removed"
+        );
+        assert!(
+            !changed(|s| fields(s)["channel"]["type"] = "string".into()).is_empty(),
+            "retyped"
+        );
+        assert!(
+            !changed(|s| fields(s)["channel"]["default"] = 5.into()).is_empty(),
+            "a new default"
+        );
+        assert!(
+            changed(|s| {
+                fields(s).insert("tags".into(), serde_json::json!({"type": "array"}));
+            })
+            .is_empty(),
+            "an addition is allowed"
+        );
+    }
+
+    /// This build's schema, for `just freeze-schema`.
+    #[test]
+    #[ignore = "run by `just freeze-schema`"]
+    fn print_the_schema() {
+        std::println!("{}", serde_json::to_string_pretty(&schema()).unwrap());
+    }
+
+    #[test]
+    fn where_the_settings_are_kept_never_changes() {
+        assert_eq!(KEY, "go-voices.settings");
+        assert_eq!(backup_key(4), "go-voices.settings.backup.1");
+    }
 }

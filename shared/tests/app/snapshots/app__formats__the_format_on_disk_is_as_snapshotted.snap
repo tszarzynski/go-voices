@@ -9,13 +9,14 @@ expression: pretty
   ],
   "format": "2",
   "keys_still": false,
+  "launches": 1,
   "loaded": {
     "mine": "00000000-0000-4000-8000-000000000001"
   },
-  "loop_click": false,
-  "loop_delay_ms": 10,
-  "loop_input_delay_ms": 10,
-  "looper_on": false,
+  "loop_click": null,
+  "loop_delay_ms": null,
+  "loop_input_delay_ms": null,
+  "looper_on": null,
   "presets": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
