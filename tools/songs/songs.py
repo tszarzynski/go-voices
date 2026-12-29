@@ -645,7 +645,7 @@ def backing_jungle(presets):
     "Atlantis", Goldie's "Terminator" and Takuya Nakamura's "Liquid Nice"
     (29 Dec; the ragga version was "hardly audible" in the bass, the first
     "too techy"), never their tunes: the Amen's shape on the HipHop Kit,
-    swung a little, and a chopped one; Jungle Bass an octave up and loud,
+    swung a little, and a chopped one; MG+SubOsc Bs an octave up and loud,
     long notes sliding down the chords' roots; Distant Sun's pad swelling
     under jazzy ninths, Gm9 E♭maj9 Cm9 Dm9, two bars each; Tine EP's
     chords now and then, as the Rhodes in those records; Ambi Shaku on the
@@ -679,8 +679,10 @@ def backing_jungle(presets):
     return backing(
         "backing-jungle", "Jungle in G minor",
         [kit(presets, "86.64.4", reverb_send=15),
-         voice(presets, "house-piano", "87.67.2", effect=NONE, chorus_send=0, reverb_send=0,
-               octave=1, level=127, cutoff=10),
+         # MG+SubOsc Bs: Jungle Bass wasn't heard even an octave up and loud (29 Dec);
+         # this one was, in Dub Split, where Sub Sonic alone was "hardly audible".
+         voice(presets, "house-piano", "87.66.108", effect=NONE, chorus_send=0, reverb_send=0,
+               octave=1, level=127),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=55),
          voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=45, level=60),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
