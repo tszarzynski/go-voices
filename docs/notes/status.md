@@ -121,9 +121,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   (D-67): only marked published, at the user's word, does it ship. For
   1.3.0 the eight one-key grooves only (19 Dec, "publish the grooves for
   1.3.0"); the backing tracks wait for the Looper, the rest to be heard.
-  The review of 16 Dec answered: each finding fixed, but the 1.2.0
-  upgrade by name alone (D-69). Renamed for their sound (D-75, branch
-  `renames`, `main` merged in 29 Dec), each one's source in its `about`.
+  Renamed for their sound (D-75), each one's source in its `about`; read
+  only, straight from the app, never kept (D-76, branch `renames`, 29 Dec).
   "How some presets were made" in the guide, six published ones; its
   groove section waits in `plans/classic-sounds.md`, now that the grooves
   are published, for the user's word. Next: the screenshots that show old

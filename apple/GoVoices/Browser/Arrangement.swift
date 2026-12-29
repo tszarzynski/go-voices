@@ -44,9 +44,12 @@ struct ArrangementBar: View {
                 Divider()
                 Button(Wording.MenuBar.saveAsNewPreset) { send(.namePreset(true)) }
                 if let loaded = view.loaded {
-                    Button(Wording.Item.rename) {
-                        name = loaded.name
-                        renaming = loaded.id
+                    // One of the app's is never renamed (D-76).
+                    if let mine = loaded.id.mine {
+                        Button(Wording.Item.rename) {
+                            name = loaded.name
+                            renaming = mine
+                        }
                     }
                     if loaded.edited {
                         Button(Wording.Presets.revertToSaved) { send(.revert) }
@@ -134,11 +137,19 @@ extension View {
         }
     }
 
-    /// Rename Preset, while `renaming` holds a preset's id.
+    /// Rename Preset, while `renaming` holds the number of one of the
+    /// person's presets.
     func renamePresetAlert(renaming: Binding<UInt32?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
         nameAlert(Wording.Presets.renamePreset, item: renaming, name: name) { id, name in
-            send(.renamePreset(id: id, name: name))
+            send(.renamePreset(id: .mine(id), name: name))
         }
+    }
+}
+
+extension PresetId {
+    /// The number of one of the person's presets; nil for one of the app's.
+    var mine: UInt32? {
+        if case let .mine(number) = self { number } else { nil }
     }
 }
 

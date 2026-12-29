@@ -166,35 +166,33 @@ D-20 to D-29: in `decisions-archive.md`.
 
 - **D-30 to D-34** (the Looper's start, 8 to 10 Dec 2026): in
   `decisions-archive.md`.
+- **D-76** · **The app's presets are the app's, read-only** (29 Dec 2026,
+  replacing D-69's marks and D-75's renames: "app presets are app
+  presets. user does not change them. if they do they go to user
+  presets", "no hiding, keep it simple", "we do not care about
+  migrations at all", "everything has an id and a clear way to
+  distinguish my presets from demo presets"). Read from `classics.json`
+  at each launch, never copied into the library or saved; each known by
+  its id there (`PresetId::App`), the person's by number (`Mine`).
+  Recalled and stepped through like the person's; never renamed, updated
+  or deleted. A change saved goes to Yours as a new preset, the app's
+  name suggested. Settings keep only the person's presets; a copy an
+  earlier build kept is theirs. No conversion by name: 1.2.0's presets
+  all become the person's.
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
-  really"; "do not put behaviour in name"): one library, as before; each
-  preset says plainly what it is ("all presets have clear attributes":
-  factory or mine, published or draft): one that came with the app is
-  marked `"factory": {"kind", "id", "draft": true}` (draft out once
-  published): matched by its id only, never by name ("we
-  never fucking ever reference anything by name!"), kind and draft
-  following the list; none, or one without an id, the person's own. A copy
-  saved as new: no mark ("that's mine and mine only"). The app's own carry their
-  kind in `classics.json`, songs named "Ride, 139 bpm", no "Backing:".
-  The sidebar's own Presets section ("go with a", 15 Dec 2026): All
-  Presets, Yours, Sound Presets, Backing Tracks, Drafts (each draft also in its kind's
-  list, with a Draft label), each with an icon; one with none left out,
-  but Yours (so the Looper's stay hidden while it's off). All Presets
-  lists them group by group, each under its name, as sounds are by
-  category. Saved as new: Yours, and the list follows; saved over
-  or renamed: where it was. 1.2.0's settings, converted: a preset still by
-  the name 1.2.0 recorded it added under is a sound, by name alone (16 Dec
-  2026, "keep it simple and stick to name"): one of the person's own saved
-  under an app preset's name before 1.2.0 added that one is taken for the
-  app's, a risk accepted. No link to the app's preset a copy came from.
+  really"; "do not put behaviour in name"): the sidebar's own Presets
+  section ("go with a"): All Presets, Yours, Sound Presets, Backing
+  Tracks, Drafts (each draft also in its kind's list, with a Draft
+  label), each with an icon; one with none left out, but Yours. All
+  Presets lists them group by group, each under its name, as sounds are
+  by category. The app's carry their kind in `classics.json`, songs
+  named "Ride, 139 bpm"; matched by id only, never by name ("we never
+  fucking ever reference anything by name!"). Saved as new: Yours.
 - **D-75** · **The app's presets named for their sound** (18 Dec 2026,
   "looks good", "option 1. go"): no record or artist in a name; the source
   kept in each preset's `about` (never shown). Backing tracks name key and
   tempo, the tempo only a suggestion ("bpms are only suggestions", 29
-  Dec). Its presets in a library take the new name, by id, once, unless
-  renamed by the person: the settings keep the name last given to each
-  (`named`), so one the person names after, an earlier name included,
-  stays (review of 29 Dec; with none kept, still by an earlier name, `was`).
+  Dec). A name changed in the list is simply the new name (D-76).
 - **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
@@ -216,10 +214,8 @@ D-20 to D-29: in `decisions-archive.md`.
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"
   tracks, "mostly drums and bass lines", chords quiet and in some scenes,
   each section's chords in its bass clip's name), written as step grids in
-  `tools/songs/songs.py`. Added the first time the Looper is on, not at
-  launch ("once the Looper is on"); hidden in the browser while it's off,
-  kept ("hide them everywhere"; a copy saved is the person's, shown); in
-  every Undo step, never one of their own. The four with the records'
+  `tools/songs/songs.py`. Listed only while the Looper is on (D-76:
+  never kept; a copy saved is the person's, shown). The four with the records'
   hooks (Good Life, Gypsy Woman, Ride, Can You Feel It) don't ship (16 Dec
   2026, "my own presets"): no Demo Songs; a "demo" kept is the person's.
 - **D-58** · **A preset recalled leaves no Looper track armed** (14 Dec 2026,

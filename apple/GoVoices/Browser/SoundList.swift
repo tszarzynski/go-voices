@@ -67,7 +67,7 @@ struct PresetList: View {
     let keyboard: KeyAxis
     let send: (Event) -> Void
 
-    /// The preset being renamed, and its new name.
+    /// The preset of the person's being renamed, and its new name.
     @State private var renaming: UInt32?
     @State private var name = ""
 
@@ -119,19 +119,24 @@ struct PresetList: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(preset.current ? .isSelected : [])
-        // Rename — what it holds — Delete.
+        // Rename — what it holds — Delete; one of the app's is never
+        // changed, only reverted (D-76).
         .contextMenu {
-            Button(Wording.Item.rename) {
-                name = preset.name
-                renaming = preset.id
+            if let mine = preset.id.mine {
+                Button(Wording.Item.rename) {
+                    name = preset.name
+                    renaming = mine
+                }
+                Divider()
+                Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(preset.id)) }
             }
-            Divider()
-            Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(preset.id)) }
             if preset.current && preset.edited {
                 Button(Wording.Presets.revertToSaved) { send(.revert) }
             }
-            Divider()
-            Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(preset.id)) }
+            if preset.id.mine != nil {
+                Divider()
+                Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(preset.id)) }
+            }
         }
     }
 }

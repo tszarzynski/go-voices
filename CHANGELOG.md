@@ -40,11 +40,16 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **The app's own presets can't be changed.** They're listed under Sound
+  Presets as the app comes with them, and you can't rename, update or
+  delete them. Changed and saved, one becomes a new preset of your own,
+  in Yours. Earlier versions copied them into your library: those copies
+  are now yours, under the names they had, so after updating you may see
+  a preset twice, once in Yours and once in Sound Presets. Delete your
+  copy if you don't need it.
 - **The app's presets are named for what they sound like.** Femme Rhodes
   is now Phaser Rhodes and Gypsy House Organ is 90s House Organ; the kits
-  are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit. Presets the
-  app added to your library get the new names too, unless you've renamed
-  one yourself.
+  are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit.
 - A layer's routes now name their sources as a part's effect control
   does: "Bend (both pads)" instead of "Bend (silver pad)", and "Pedal"
   instead of "Pedal (CC 64)".
@@ -118,8 +123,7 @@ described in `docs/releases/`.
   (Rip Groove C stays); Flanged MS Lead, which was Femme MS-20 Lead with
   less reverb; All I Need Guitar and Strings; All I Need Wurly, which is
   All I Need Layer without its strings; and Dreamy Rhodes, close to Femme
-  Rhodes. Anyone who has them keeps them; they're no longer added to a new
-  library.
+  Rhodes. If you have them already, they stay in Yours.
 
 ### Behind the Experimental switch (not in release notes)
 - **The Looper:** recalling a preset disarms every track, so the P-6 plays
