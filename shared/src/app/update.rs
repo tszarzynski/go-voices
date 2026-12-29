@@ -862,7 +862,7 @@ fn rewritten(model: &Model) -> Vec<u8> {
 
 /// The app starts on `platform`: the settings asked for, the keyboards
 /// watched and paced, the editor's tooltips sent.
-pub(super) fn start(model: &mut Model, platform: Platform, seed: u64) -> Command<Effect, Event> {
+pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Command<Effect, Event> {
     model.platform = platform;
     model.uuids = crate::preset_id::Uuids::seeded(seed);
     classics::load(model);

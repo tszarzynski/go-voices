@@ -2,10 +2,14 @@
 //! it's saved, one of the app's by its id in the app's list
 //! (`femme-rhodes`). Never by name, never by place.
 
-use alloc::string::String;
-use core::fmt::{self, Write as _};
+use alloc::string::{String, ToString};
+use core::fmt;
 
 use facet::Facet;
+use rand_chacha::{
+    ChaCha20Rng,
+    rand_core::{RngCore, SeedableRng},
+};
 use serde::{Deserialize, Serialize};
 
 /// Which preset, and whose.
@@ -38,26 +42,18 @@ impl PresetId {
     }
 }
 
-/// One of the person's presets: a random UUID (version 4), as text, made
-/// once when it's saved and never reused.
+/// One of the person's presets: a random UUID (version 4), made once when
+/// it's saved and never reused. Held as its text (`3f2a9c1e-…`), as it's
+/// kept and as the shell sees it.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(transparent)]
 pub struct Uuid(String);
 
 impl Uuid {
-    /// These bytes as a version 4 UUID.
-    fn from_bytes(mut bytes: [u8; 16]) -> Self {
-        bytes[6] = bytes[6] & 0x0F | 0x40;
-        bytes[8] = bytes[8] & 0x3F | 0x80;
-        let mut text = String::with_capacity(36);
-        for (index, byte) in bytes.iter().enumerate() {
-            if matches!(index, 4 | 6 | 8 | 10) {
-                text.push('-');
-            }
-            // Writing to a String can't fail.
-            let _ = write!(text, "{byte:02x}");
-        }
-        Self(text)
+    /// These random bytes as a version 4 UUID.
+    fn from_random_bytes(bytes: [u8; 16]) -> Self {
+        let uuid = uuid::Builder::from_random_bytes(bytes).into_uuid();
+        Self(uuid.hyphenated().to_string())
     }
 
     /// The preset a build before UUIDs numbered `number`: the same UUID
@@ -66,18 +62,14 @@ impl Uuid {
     pub fn numbered(number: u32) -> Self {
         let mut bytes = [0; 16];
         bytes[12..].copy_from_slice(&number.to_be_bytes());
-        Self::from_bytes(bytes)
+        Self::from_random_bytes(bytes)
     }
 
-    /// `text` if it's a UUID, lower case.
+    /// `text` if it's a UUID, in its usual form.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        let well_formed = text.len() == 36
-            && text.char_indices().all(|(index, c)| match index {
-                8 | 13 | 18 | 23 => c == '-',
-                _ => c.is_ascii_hexdigit(),
-            });
-        well_formed.then(|| Self(text.to_ascii_lowercase()))
+        let uuid = uuid::Uuid::try_parse(text).ok()?;
+        Some(Self(uuid.hyphenated().to_string()))
     }
 }
 
@@ -87,45 +79,45 @@ impl fmt::Display for Uuid {
     }
 }
 
-/// Where new presets' UUIDs come from: random bytes the shell gives at
-/// start (the core has no randomness of its own), stepped with `SplitMix64`,
-/// so a run from the same seed makes the same ones (the tests').
-#[derive(Clone, Debug, Default)]
-pub struct Uuids(u64);
+/// Where new presets' UUIDs come from: `ChaCha20`, seeded with random
+/// bytes the shell gives at start (the core has no randomness of its
+/// own), so a run from the same seed makes the same ones (the tests').
+#[derive(Clone, Debug)]
+pub struct Uuids(ChaCha20Rng);
 
 impl Uuids {
+    /// From `seed`: its first 32 bytes, any short of that 0.
     #[must_use]
-    pub const fn seeded(seed: u64) -> Self {
-        Self(seed)
+    pub fn seeded(seed: &[u8]) -> Self {
+        let mut bytes = [0; 32];
+        let taken = seed.len().min(bytes.len());
+        bytes[..taken].copy_from_slice(&seed[..taken]);
+        Self(ChaCha20Rng::from_seed(bytes))
     }
 
     /// A new one.
     pub fn next(&mut self) -> Uuid {
         let mut bytes = [0; 16];
-        for half in bytes.as_chunks_mut::<8>().0 {
-            half.copy_from_slice(&self.step().to_le_bytes());
-        }
-        Uuid::from_bytes(bytes)
+        self.0.fill_bytes(&mut bytes);
+        Uuid::from_random_bytes(bytes)
     }
+}
 
-    const fn step(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
+impl Default for Uuids {
+    fn default() -> Self {
+        Self::seeded(&[])
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use alloc::{collections::BTreeSet, string::ToString};
+    use alloc::collections::BTreeSet;
 
     use super::*;
 
     #[test]
     fn each_made_is_a_version_4_uuid_and_none_repeats() {
-        let mut uuids = Uuids::seeded(7);
+        let mut uuids = Uuids::seeded(&[7]);
         let made: BTreeSet<Uuid> = (0..1000).map(|_| uuids.next()).collect();
         assert_eq!(made.len(), 1000);
         for uuid in &made {
@@ -137,7 +129,7 @@ mod tests {
 
     #[test]
     fn a_seed_makes_its_own_and_the_same_each_time() {
-        let first = |seed| Uuids::seeded(seed).next();
+        let first = |seed: u8| Uuids::seeded(&[seed]).next();
         assert_eq!(first(1), first(1));
         assert_ne!(first(1), first(2));
     }
@@ -150,9 +142,10 @@ mod tests {
     }
 
     #[test]
-    fn only_a_uuid_parses_and_in_lower_case() {
+    fn only_a_uuid_parses_and_in_its_usual_form() {
         let text = "3F2A9C1E-0B4D-4E5F-8A6B-7C8D9E0F1A2B";
         assert_eq!(Uuid::parse(text).unwrap().0, text.to_ascii_lowercase());
+        assert_eq!(Uuid::parse(&text.replace('-', "")), Uuid::parse(text));
         for not in [
             "",
             "12",

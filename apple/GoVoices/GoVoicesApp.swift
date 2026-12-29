@@ -16,13 +16,20 @@ struct GoVoicesApp: App {
     @State private var field = FieldUndo()
     #endif
 
+    /// 32 random bytes for the core to make new presets' ids from: the
+    /// system's random source, secure on Apple's platforms.
+    private static func seed() -> [UInt8] {
+        var generator = SystemRandomNumberGenerator()
+        return (0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+    }
+
     init() {
         let pairing = Pairing()
         let core = Core(handler: MidiShell(pairing: pairing))
         #if os(macOS)
-        core.update(.start(platform: .mac, seed: .random(in: .min ... .max)))
+        core.update(.start(platform: .mac, seed: Self.seed()))
         #else
-        core.update(.start(platform: .ios, seed: .random(in: .min ... .max)))
+        core.update(.start(platform: .ios, seed: Self.seed()))
         #endif
         let store = ViewStore(core: core)
         _store = State(initialValue: store)

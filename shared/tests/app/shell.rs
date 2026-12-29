@@ -131,7 +131,10 @@ impl Shell {
             checks: Checks::EachStep,
         };
         // A fixed seed: each run makes the same UUIDs.
-        shell.send(Event::Start { platform, seed: 1 });
+        shell.send(Event::Start {
+            platform,
+            seed: vec![1],
+        });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
         assert!(shell.load.is_some(), "LoadSettings requested at start");
         assert!(shell.watch.is_some(), "WatchDevices requested at start");

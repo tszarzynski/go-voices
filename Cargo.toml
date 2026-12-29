@@ -39,6 +39,10 @@ serde = { version = "1.0.229", default-features = false, features = ["alloc", "d
 # list keeps what it can.
 serde_with = { version = "3", default-features = false, features = ["alloc", "macros"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
+# The person's presets' ids (D-76): made from random bytes, kept as text.
+uuid = { version = "1", default-features = false }
+# Those random bytes, from the seed the shell gives at start, no_std.
+rand_chacha = { version = "0.9", default-features = false }
 catalogue = { path = "catalogue", default-features = false }
 looper = { path = "looper" }
 

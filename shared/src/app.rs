@@ -82,9 +82,9 @@ pub enum Event {
     Start {
         /// Where the app runs.
         platform: Platform,
-        /// Random, new each launch: what new presets' UUIDs are made from
-        /// (the core has no randomness of its own).
-        seed: u64,
+        /// 32 random bytes, new each launch: what new presets' UUIDs are
+        /// made from (the core has no randomness of its own).
+        seed: Vec<u8>,
     },
     /// What's typed in the search field.
     Search(String),
@@ -1241,7 +1241,7 @@ impl GoVoices {
     #[expect(clippy::too_many_lines, reason = "a table: one arm for each event")]
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
-            Event::Start { platform, seed } => start(model, platform, seed),
+            Event::Start { platform, seed } => start(model, platform, &seed),
             Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), Source::Current),
             Event::LoadedLegacy(StoredSettings(json)) => {
                 loaded(model, json.as_deref(), Source::Legacy)

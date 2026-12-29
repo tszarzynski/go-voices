@@ -26,6 +26,8 @@ serde_with.workspace = true
 facet.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+uuid.workspace = true
+rand_chacha.workspace = true
 
 [dev-dependencies]
 crux_core = { workspace = true, features = ["testing"] }
