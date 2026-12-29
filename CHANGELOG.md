@@ -87,6 +87,10 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- **Copy Part Settings brings the chorus with it.** Copying a part's
+  settings onto one with no chorus send gave it the send, but many sounds
+  send nothing to the chorus on their own, so the copy stayed dry. The part
+  now gets the chorus, as turning its Chorus knob up does.
 - **Two waves keep their full names.** The wave picker showed "Wood Block L"
   and "Metal Vox L" (L for low) as "Wood Block" and "Metal Vox", as if each
   were half of a stereo pair. The app now tells stereo pairs apart by their

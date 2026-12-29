@@ -393,6 +393,10 @@ pub(super) fn copy_part_settings(
     });
     let scope = parts::scope(to);
     let rerouted = model.part_value(to, Control::Effect) != values[&Control::Effect];
+    // The chorus copied up from none: the layers opened to it, as the knob
+    // turned up opens them.
+    let chorus_up =
+        model.part_value(to, Control::ChorusSend) == 0 && values[&Control::ChorusSend] > 0;
     model.parts[to].edits = values
         .iter()
         .filter(|&(&control, &value)| value != control.default(scope))
@@ -409,6 +413,13 @@ pub(super) fn copy_part_settings(
     };
     if rerouted {
         bytes.extend(effect_sources(model));
+    }
+    if chorus_up {
+        // Written again whole, the sound has them opened already.
+        if !again {
+            bytes.extend(outgoing::chorus_layers(model, to));
+        }
+        model.parts[to].layers.chorus_opened();
     }
     commit(model, bytes)
 }

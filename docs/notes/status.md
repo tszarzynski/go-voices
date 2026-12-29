@@ -33,6 +33,10 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Copy Part Settings with the chorus (fixed 29 Dec): part 1 with its
+      Chorus send up, part 2 a sound that sends none of its own (88StageGrand)
+      at 0; part 1's settings copied to part 2: the chorus is heard on it.
+
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,

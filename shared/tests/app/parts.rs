@@ -1000,3 +1000,26 @@ fn a_part_playing_nothing_has_no_sound_for_the_shell_to_word() {
     let effects = shell.view().effects_sheet.unwrap();
     assert_eq!(effects.parts[0].sound.as_deref(), Some("JUNO Piano 1"));
 }
+
+#[test]
+fn a_chorus_send_copied_up_from_none_opens_the_sound_s_layers_to_it() {
+    // JUNO Piano 1 above (part 1) with its chorus send up, 88StageGrand
+    // below (part 2) with none: its layers may send the chorus nothing.
+    let mut shell = Shell::connected();
+    shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
+    split(&mut shell);
+    shell.send(Event::Select(shell.id_of("88StageGrand")));
+    shell.send(Event::EditPart(0));
+    shell.set(Control::ChorusSend, 60);
+    shell.sent.clear();
+    shell.send(Event::CopyPartSettings { from: 0, to: 1 });
+    let sent: Vec<u8> = shell.sent.iter().flat_map(|(_, b)| b.clone()).collect();
+    let opened = go_keys::layers_to_chorus(2, 1..=4);
+    assert!(
+        sent.windows(opened.len()).any(|w| w == opened),
+        "part 2's layers opened to the chorus, as its knob turned up does"
+    );
+    // As a fresh launch from the settings kept would have it.
+    let found = crate::sim::differences(&shell);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
