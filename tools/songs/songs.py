@@ -264,8 +264,7 @@ MIX = {
     "backing-afro-cuban": (SOUND(2), SOUND(3), (STAGE_1, 64, 40), {2: 44, 3: 82}),
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
     "backing-drum-and-bass": (SOUND(3, 50), SOUND(4), (HALL_1, 80, 45), {4: 84}),
-    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), SOUND(4, 40), (HALL_1, 80, 45), {3: 54, 4: 74},
-                       {2: 40, 3: 30}, True),
+    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), SOUND(3, 40), (HALL_1, 80, 45), {3: 70}, {2: 40}, True),
     "backing-detroit-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (STAGE_2, 80, 45), {2: 54, 3: 74},
                                {3: 40}, True),
     "backing-liquid-drum-and-bass": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (HALL_1, 80, 45),
@@ -661,77 +660,63 @@ def phrase(*bars):
 
 
 def backing_jungle(presets):
-    """Atmospheric jungle, 165, G minor, after LTJ Bukem's "Atlantis" and
-    Roni Size's rolling Bristol breaks (29 Dec; never their tunes). The
-    drums the Amen's two bars rolling for eight on the Drum&Bs Kit, under a
-    ride, each bar a little apart, a soft flutter of snares closing the
-    phrase; a quiet fill. R&B Bass 3 an octave up, gentle, long notes
-    sliding down Gm9 E♭maj9 Cm9 Dm9;
-    Distant Sun's pad; Tine EP's ninths now and then; Ambi Shaku on the
-    keys."""
-    voicings = [[58, 62, 65, 69], [55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 64]]  # Gm9 E♭maj9 Cm9 Dm9
-    roots = [31, 27, 24, 26]  # G1 E♭1 C1 D1, heard an octave up (the part's Octave)
-    K, S, G, RIDE, CUP, HAT, OPEN, RIM, CRASH_ = 36, 40, 38, 51, 53, 42, 46, 37, 49
-    HI, MID, LOW = 50, 47, 43
-    ride = (RIDE, "o.o.o.o.o.o.o.o.")
-    # The Amen's two bars rolling, only a little apart bar to bar: a ghost
-    # moved, a kick pushed, an open hat; a soft flutter of snares closing the
-    # phrase ("more subtle and rolling", 29 Dec). Jungle's is the break's
-    # syncopated kick under a ride; Drum and Bass and Liquid Funk two-step.
-    a_ = dict(kick=(K, "x.x.......x....."), snare=(S, "....x.......x..."), ghost=(G, ".......q.q.....q"),
+    """Jungle, 165, G minor: dark and sparse, apart from Liquid Funk in
+    every way (29 Dec, "liquid and jungle sound very similar and they
+    should not"). The Amen's two bars rolling under a ride on the Room Kit,
+    an acoustic kit, as jungle's breaks were sampled off funk records, each
+    bar a little apart, a soft flutter closing the phrase; Distant Sun's
+    pad holding Gm, then E♭, four bars each, nothing jazzy; R&B Bass 3 an
+    octave up in a slow dub line, gentle; Ambi Shaku on the keys."""
+    K, S, RIDE, OPEN, CRASH_ = 36, 38, 51, 46, 49
+    a_ = dict(kick=(K, "x.x.......x....."), snare=(S, "....x.......x..."), ghost=(S, ".......q.q.....q", 0),
               ride=(RIDE, "o.g.o.g.o.g.o.g."))
     b_ = a_ | dict(kick=(K, "x.x.......xx...."))
-    rolling = clip("Rolling", 8, phrase(
+    rolling = clip("Amen", 8, phrase(
         a_ | dict(crash=(CRASH_, "o...............")),
         b_,
-        a_ | dict(ghost=(G, ".q.....q.q.....q")),
+        a_ | dict(ghost=(S, ".q.....q.q.....q", 0)),
         b_ | dict(open=(OPEN, "..............q.")),
         a_,
-        b_ | dict(ghost=(G, "...q...q.q......")),
+        b_ | dict(ghost=(S, "...q...q.q......", 0)),
         a_ | dict(kick=(K, "x.x.......x..x..")),
         b_ | dict(snare=(S, "....x.......x.g."), flutter=(S, "..............q.", 3))), swing=1)
-    intro = clip("Ride and cup", 2, phrase(
-        dict(ride=ride, cup=(CUP, "..g...g...g...g."), ghost=(G, ".......q......q.")),
-        dict(ride=ride, cup=(CUP, "..g...g...g...g."), ghost=(G, "...q...q.q....q."))), swing=2)
-    # A gentle bass: long notes, softly, fewer of them (29 Dec: "the other
-    # two should have more delicate bassline").
-    bass = [(pair * 32 + step, [root + shift], length, velocity)
-            for pair, root in enumerate(roots)
-            for step, shift, length, velocity in [(0, 0, 14, 96), (16, 0, 8, 86), (26, 7, 6, 78)]]
-    pad = [(pair * 2, 0, notes, 32, 56) for pair, notes in enumerate(voicings)]
-    keys_ = [(pair * 2 + bar, step, notes, length, velocity)
-             for pair, notes in enumerate(voicings)
-             for bar, step, length, velocity in [(0, 0, 10, 66), (0, 10, 6, 56), (1, 6, 8, 60)]]
-    changes = "Gm9 E♭maj9 Cm9 Dm9"
+    intro = clip("Ride", 2, phrase(
+        dict(ride=(RIDE, "o.g.o.g.o.g.o.g."), ghost=(S, ".......q......q.", 0)),
+        dict(ride=(RIDE, "o.g.o.g.o.g.o.g."), ghost=(S, "...q...q.q....q.", 0))), swing=1)
+    # A dub line, a note or two a bar, heard an octave up (the part's Octave).
+    G1, F1, B_1, E_1, D1 = 31, 29, 34, 27, 26
+    line = [(0, G1, 10, 96), (12, F1, 4, 80), (16, G1, 8, 90), (26, B_1, 6, 82),
+            (32, G1, 10, 96), (44, F1, 4, 80), (48, G1, 12, 90),
+            (64, E_1, 10, 96), (76, D1, 4, 80), (80, E_1, 8, 90), (90, F1, 6, 82),
+            (96, E_1, 10, 96), (108, D1, 4, 80), (112, E_1, 12, 90)]
+    bass = [(step, [note], length, velocity) for step, note, length, velocity in line]
+    pad = [(0, 0, [55, 58, 62, 69], 64, 56), (4, 0, [55, 58, 63, 70], 64, 56)]  # Gm(add9), E♭maj7
     return backing(
         "backing-jungle", "Jungle in G minor",
-        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
-         # R&B Bass 3, an MC bass and a triangle, round and held. Jungle Bass is a
-         # wave with an 808 kick on it: a long note thumps and dies ("not audible",
-         # 29 Dec); MG+SubOsc Bs's saw didn't fit the pad and the Rhodes.
+        [kit(presets, "120.0.9", reverb_send=15),
          voice(presets, "house-piano", "87.66.73", effect=NONE, chorus_send=0, reverb_send=0,
                octave=1, level=105),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=55),
-         voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=45, level=60),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
         keyboard(presets, "house-piano", 165),
-        ["Intro", "Groove", "With keys", "Break"],
-        [[intro, rolling, rolling, EMPTY],
-         [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", EMPTY],
-         [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same"],
-         [EMPTY, EMPTY, clip(f"Keys: {changes}", 8, chords(keys_)), "same"]])
+        ["Intro", "Groove", "Break"],
+        [[intro, rolling, EMPTY],
+         [EMPTY, clip("Bass: Gm E♭", 8, bass), EMPTY],
+         [clip("Pad: Gm E♭", 8, chords(pad)), "same", "same"]])
 
 
 def backing_liquid(presets):
-    """Liquid funk, 174, D minor, in the way of Takuya Nakamura's "Liquid
-    Nice" (29 Dec, "more liquid", then "one liquid funk"), never its tune: a
-    shuffled two-step on the Drum&Bs Kit, soft ghost snares, a rim and a
+    """Liquid funk, 174, F major, in the way of Takuya Nakamura's "Liquid
+    Nice" (29 Dec, "more liquid", then "one liquid funk"), never its tune;
+    bright and soulful where Jungle is dark ("they should not" sound alike):
+    a shuffled two-step on the Drum&Bs Kit, soft ghost snares, a rim and a
     shaker, each bar a little apart, a flutter closing the phrase; Fretless
-    Bs2 gentle and melodic; Stage EP 2's Rhodes in Dm9 B♭maj9 Gm9 A7, two
-    bars each; Small Str swelling in; Mute Tp, the muted trumpet,
-    Nakamura's instrument, on the keys."""
-    voicings = [[53, 57, 60, 64], [50, 53, 57, 60], [53, 57, 58, 62], [55, 61, 64, 69]]  # Dm9 B♭maj9 Gm9 A7
-    roots = [38, 34, 43, 45]  # D2 B♭1 G2 A2
+    Bs2 gentle and moving with the chords; Stage EP 2's Rhodes in funky
+    sixteenth stabs over Fmaj9 Em7 Dm9 G13, two bars each; Small Str
+    swelling in; Mute Tp, the muted trumpet, Nakamura's instrument, on the
+    keys."""
+    voicings = [[57, 60, 64, 67], [55, 59, 62, 64], [53, 57, 60, 64], [53, 57, 59, 64]]  # Fmaj9 Em7 Dm9 G13
+    roots = [41, 40, 38, 43]  # F2 E2 D2 G2
     K, S, G, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 36, 40, 38, 42, 46, 37, 82, 49, 51
     base = dict(kick=(K, "x.........x....."), snare=(S, "....x.......x..."), ghost=(G, "..q....q.q....q."),
                 hat=(HAT, "q.g.q.g.q.g.q.g."), shaker=(SHAKER, ".q.q.q.q.q.q.q.q"))
@@ -752,14 +737,18 @@ def backing_liquid(presets):
     bass = [(pair * 32 + step, [root + shift], length, velocity)
             for pair, root in enumerate(roots)
             for step, shift, length, velocity in
-            [(0, 0, 8, 96), (10, 7, 2, 78), (12, 12, 4, 84), (16, 0, 10, 92), (28, 7, 4, 80)]]
+            [(0, 0, 6, 96), (6, 7, 2, 78), (8, 12, 2, 84), (10, 10, 2, 76), (12, 7, 4, 82),
+             (16, 0, 6, 92), (22, 4, 2, 76), (24, 7, 4, 84), (30, -1, 2, 74)]]
+    # Funky stabs, a two-bar figure (the long ninths were Jungle's).
     rhodes = [(pair * 2 + bar, step, notes, length, velocity)
               for pair, notes in enumerate(voicings)
-              for bar, step, length, velocity in [(0, 0, 10, 70), (0, 11, 5, 60), (1, 6, 10, 64)]]
+              for bar, step, length, velocity in
+              [(0, 0, 3, 72), (0, 3, 2, 60), (0, 6, 2, 66), (0, 10, 3, 70), (0, 14, 2, 60),
+               (1, 2, 2, 62), (1, 6, 3, 68), (1, 11, 2, 60), (1, 13, 3, 66)]]
     strings = [(pair * 2, 0, [n + 12 for n in notes[1:]], 32, 52) for pair, notes in enumerate(voicings)]
-    changes = "Dm9 B♭maj9 Gm9 A7"
+    changes = "Fmaj9 Em7 Dm9 G13"
     return backing(
-        "backing-liquid-drum-and-bass", "Liquid Funk in D minor",
+        "backing-liquid-drum-and-bass", "Liquid Funk in F",
         [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=20),
          voice(presets, "house-piano", "87.66.38", effect=NONE, chorus_send=0, reverb_send=5, level=100),
          voice(presets, "house-piano", "87.64.60", effect=NONE, chorus_send=0, reverb_send=40, level=70),
@@ -1803,7 +1792,7 @@ TONE = {
     "backing-boom-bap": {2: dict(release=10)},
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: dict(MONO, cutoff=10, resonance=10), 2: MONO, 3: SWELL},
-    "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: SWELL, 3: dict(release=10)},
+    "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: SWELL},
     "backing-liquid-drum-and-bass": {1: MONO, 2: dict(release=10), 3: SWELL},
     "backing-detroit-techno": {1: MONO, 2: CHOP, 3: SWELL},
     "backing-berlin-techno": {1: MONO},
