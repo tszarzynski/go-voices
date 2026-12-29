@@ -670,7 +670,9 @@ def backing_jungle(presets):
     return backing(
         "backing-jungle", "Jungle in G minor",
         [kit(presets, "86.64.4", reverb_send=15),
-         voice(presets, "house-piano", "87.67.2", effect=NONE, chorus_send=0, reverb_send=0),
+         # An octave up, loud and a little brighter: from G1 it was "hardly audible" (29 Dec).
+         voice(presets, "house-piano", "87.67.2", effect=NONE, chorus_send=0, reverb_send=0,
+               octave=1, level=127, cutoff=10),
          voice(presets, "house-piano", "87.65.15", effect=NONE, chorus_send=0, reverb_send=40, level=60),
          voice(presets, "house-piano", "121.0.56", keys=True, chorus_send=0, reverb_send=40)],
         keyboard(presets, "house-piano", 165),
@@ -976,7 +978,7 @@ def backing_trap(presets):
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.71.35", effect=NONE, chorus_send=0, reverb_send=40, level=50),
-         voice(presets, "house-piano", "87.64.37", keys=True, chorus_send=0, reverb_send=40)],
+         voice(presets, "house-piano", "121.0.74", keys=True, chorus_send=0, reverb_send=40)],  # a flute, trap's
         keyboard(presets, "house-piano", 140),
         ["Intro", "Groove", "With pad", "Break"],
         [[intro, groove, groove, intro],
