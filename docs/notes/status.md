@@ -154,6 +154,8 @@ What's left before it's released; history in `looper-backlog.md`.
 
 ## Parked (each needs the user's word to start)
 
+- **Tidier top level** (29 Dec, "park it fr later"): the four Rust crates into `crates/`, `overrides/` into `docs/`, leaving `apple`, `crates`, `docs`, `tools`; right after a merge, with no branch open.
+
 - **The GO:KEYS hung on a preset** (16 Dec: House Groove, 253 layer edits
   over five parts of one sound; restart needed). Set aside 18 Dec: the
   user thinks it was their own mistake. If it comes back: is it the count,
