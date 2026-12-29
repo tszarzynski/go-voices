@@ -99,6 +99,32 @@ mod tests {
     }
 
     #[test]
+    fn some_keep_a_layer_value_of_several_bytes_in_part() {
+        // Those the keyboard's read makes whole (`app::update`, healed):
+        // see presets' `an_app_s_preset_made_whole_by_a_read_isn_t_edited`.
+        let mut partial = Vec::new();
+        for classic in all() {
+            for part in &classic.setup.parts {
+                let kept: alloc::collections::BTreeSet<_> = part
+                    .layers
+                    .iter()
+                    .map(|edit| (edit.block, edit.index))
+                    .collect();
+                for &place in &kept {
+                    if !crate::layer::whole_value(place).all(|byte| kept.contains(&byte)) {
+                        partial.push(classic.name.clone());
+                    }
+                }
+            }
+        }
+        partial.dedup();
+        assert!(
+            partial.contains(&String::from("80s Ballad EP")),
+            "{partial:?}"
+        );
+    }
+
+    #[test]
     fn each_song_s_tracks_have_parts_and_notes() {
         let songs: Vec<Preset> = all()
             .into_iter()

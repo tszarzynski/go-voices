@@ -152,8 +152,10 @@ fn unsaved_changes_to_one_of_the_app_s_saved_first_go_to_a_new_one() {
 }
 
 #[test]
-fn copies_an_earlier_build_kept_with_marks_are_the_person_s() {
-    // Kept by a build that copied the app's presets into the library.
+fn copies_of_the_app_s_an_earlier_build_kept_are_ignored() {
+    // Kept by a build that copied the app's presets into the library,
+    // each marked with its id: the app's, never the person's (29 Dec,
+    // "yes ignore them").
     let json = serde_json::json!({
         "format": "2",
         "presets": [
@@ -162,28 +164,24 @@ fn copies_an_earlier_build_kept_with_marks_are_the_person_s() {
             {"id": 4, "name": "Gig", "setup": {}}
         ],
         "added": ["femme-rhodes"],
-        "loaded": 3
+        "loaded": 4
     });
     let mut shell = Shell::with_json(Some(json.to_string()));
     let yours: Vec<(PresetId, String)> =
         shell.yours().into_iter().map(|p| (p.id, p.name)).collect();
-    assert_eq!(
-        yours,
-        [
-            (PresetId::Mine(3), "Femme Rhodes".into()),
-            (PresetId::Mine(4), "Gig".into())
-        ]
-    );
-    assert_eq!(shell.view().loaded.unwrap().id, PresetId::Mine(3));
-    // Theirs to rename, and the app's own still there by its name.
-    shell.send(Event::RenamePreset {
-        id: PresetId::Mine(3),
-        name: "Old Rhodes".into(),
-    });
+    assert_eq!(yours, [(PresetId::Mine(4), "Gig".into())]);
+    assert_eq!(shell.view().loaded.unwrap().id, PresetId::Mine(4));
+    // The app's own still listed, by its name.
     assert!(
         listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Phaser Rhodes".into())
     );
-    assert!(listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&"Old Rhodes".into()));
+    // Gone from what's kept at the next save.
+    shell.send(Event::RenamePreset {
+        id: PresetId::Mine(4),
+        name: "Gig 2".into(),
+    });
+    let kept = shell.saved.clone().unwrap();
+    assert_eq!(kept.presets.len(), 1);
 }
 
 #[test]

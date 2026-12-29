@@ -284,6 +284,8 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
                 id: preset.id,
                 name: preset.name,
                 setup: setup(&tables, preset.setup),
+                // 1.2.0 marked none: every one is the person's.
+                app_s: false,
             })
             .collect(),
         loaded: settings.loaded.map(v2::Loaded::Mine),

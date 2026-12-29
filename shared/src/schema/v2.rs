@@ -91,6 +91,16 @@ pub struct Preset {
     /// What it plays.
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
+    /// Marked `factory` by a build that copied the app's presets into the
+    /// library: a copy of one of the app's, never the person's, ignored
+    /// when read (D-76). Never written.
+    #[serde(rename = "factory", deserialize_with = "present", skip_serializing)]
+    pub app_s: bool,
+}
+
+/// Whether a field is there at all, whatever it holds.
+fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    serde::de::IgnoredAny::deserialize(deserializer).map(|_| true)
 }
 
 /// What a preset that came with the app is (D-69).

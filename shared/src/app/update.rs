@@ -1142,21 +1142,34 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     let command = if healed.is_empty() {
         command
     } else {
-        // The person's preset loaded, unchanged, is made whole with what
-        // plays: no change of theirs. The app's are never changed (D-76).
-        if !model.preset_edited
-            && let Some(id) = model.loaded.as_ref().and_then(PresetId::mine)
-        {
-            let setup = settings::setup(model);
-            if let Some(preset) = model.preset_mut(id) {
-                preset.setup = setup;
-            }
-        }
+        keep_whole(model);
         command.and(commit(model, healed))
     };
     if changed {
         command.and(render())
     } else {
         command
+    }
+}
+
+/// The preset loaded, unchanged, made whole with what plays: no change of
+/// the person's. One of the app's only as the app holds it now, never kept
+/// (D-76).
+fn keep_whole(model: &mut Model) {
+    if model.preset_edited {
+        return;
+    }
+    let Some(id) = model.loaded.clone() else {
+        return;
+    };
+    let setup = settings::setup(model);
+    let preset = match id {
+        PresetId::Mine(id) => model.preset_mut(id),
+        PresetId::App(id) => alloc::sync::Arc::make_mut(&mut model.app_presets)
+            .iter_mut()
+            .find(|preset| preset.key() == PresetId::App(id.clone())),
+    };
+    if let Some(preset) = preset {
+        preset.setup = setup;
     }
 }

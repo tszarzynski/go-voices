@@ -783,3 +783,20 @@ fn next_and_previous_step_through_the_presets_listed() {
     shell.send(Event::Previous);
     assert_eq!(loaded(&shell), ids[0]);
 }
+
+#[test]
+fn an_app_s_preset_made_whole_by_a_read_isn_t_edited() {
+    // 80s Ballad EP keeps part of a layer's value of several bytes: the
+    // keyboard's read makes it whole, no change of the person's (D-76).
+    let mut shell = Shell::connected();
+    shell.send(Event::RecallPreset(app_preset("80s-ballad-ep").unwrap()));
+    let parts = u8::try_from(shell.view().layout.zones.len()).unwrap();
+    for part in 1..=parts {
+        shell.receive(sound_replies(part));
+    }
+    let loaded = shell.view().loaded.unwrap();
+    assert_eq!(loaded.id, app_preset("80s-ballad-ep").unwrap());
+    assert!(!loaded.edited, "made whole, not changed");
+    // Nothing of the app's kept.
+    assert_eq!(shell.saved.clone().unwrap().presets.len(), 0);
+}

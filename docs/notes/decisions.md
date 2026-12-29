@@ -176,9 +176,10 @@ D-20 to D-29: in `decisions-archive.md`.
   its id there (`PresetId::App`), the person's by number (`Mine`).
   Recalled and stepped through like the person's; never renamed, updated
   or deleted. A change saved goes to Yours as a new preset, the app's
-  name suggested. Settings keep only the person's presets; a copy an
-  earlier build kept is theirs. No conversion by name: 1.2.0's presets
-  all become the person's.
+  name suggested; from then on separate, no link back. Settings keep
+  only the person's presets; a copy an earlier build kept with the app's
+  mark is ignored ("yes ignore them"). No conversion by name: 1.2.0's
+  presets, unmarked, all become the person's.
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): the sidebar's own Presets
   section ("go with a"): All Presets, Yours, Sound Presets, Backing
