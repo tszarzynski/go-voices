@@ -138,7 +138,6 @@ fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
         setting: Setting::Route { route, part },
         label,
         text,
-        about: String::new(),
         value,
         min,
         max,

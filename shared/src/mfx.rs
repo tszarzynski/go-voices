@@ -55,6 +55,9 @@ pub struct EffectType {
     pub number: u8,
     /// What the app calls it.
     pub name: &'static str,
+    /// What it does, in a line, shown under the type menu: from the
+    /// JUNO-DS Parameter Guide (pp. 41–62), shortened.
+    pub about: &'static str,
     /// Which group the type menu lists it under.
     pub group: TypeGroup,
     /// Its settings heard only while a switch is on (a filter's cutoff
@@ -441,6 +444,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 5,
         name: "Super filter",
+        about: "A filter with an extremely sharp slope. Its cutoff frequency can be varied cyclically.",
         group: TypeGroup::Filter,
         switches: &[],
         controls: &[words::CUTOFF, words::RESONANCE, words::RATE, words::ATTACK],
@@ -449,12 +453,7 @@ pub const TYPES: [EffectType; 56] = [
             param(
                 words::FILTER,
                 0,
-                Scale::Named(&[
-                    words::LOW_PASS,
-                    words::BAND_PASS,
-                    words::HIGH_PASS,
-                    words::NOTCH,
-                ]),
+                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
                 0,
             )
             .on(Card::Named(words::FILTER)),
@@ -479,6 +478,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 11,
         name: words::PHASER,
+        about: "A stereo phaser: a phase-shifted sound is added to the original sound and modulated.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::MANUAL, words::RATE, words::RESONANCE, words::MIX],
@@ -501,6 +501,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 24,
         name: "Flanger",
+        about: "A stereo flanger: a metallic resonance that rises and falls like a jet airplane taking off or landing.",
         group: TypeGroup::Modulation,
         switches: &[(1, 0)],
         controls: &[words::RATE, words::FEEDBACK, words::BALANCE],
@@ -523,6 +524,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 23,
         name: words::CHORUS,
+        about: "A stereo chorus, with a filter to adjust the timbre of the chorus sound.",
         group: TypeGroup::Modulation,
         switches: &[(1, 0)],
         controls: &[words::RATE, words::BALANCE],
@@ -544,6 +546,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 17,
         name: words::TREMOLO,
+        about: "Cyclically modulates the volume to add tremolo to the sound.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::DEPTH],
@@ -560,6 +563,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 18,
         name: "Auto pan",
+        about: "Cyclically modulates the stereo location of the sound.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::DEPTH],
@@ -576,6 +580,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 20,
         name: words::SLICER,
+        about: "Applies successive cuts to the sound, so a sustained sound plays like a backing phrase.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::ATTACK, words::SHUFFLE, RESTART_STEPS],
@@ -613,6 +618,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 21,
         name: "Rotary",
+        about: "Simulates the rotary speakers often used with the electric organs of the past.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::SPEED, words::LEVEL],
@@ -635,6 +641,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 35,
         name: "Overdrive",
+        about: "A soft distortion, similar to that produced by vacuum tube amplifiers.",
         group: TypeGroup::DriveAmp,
         switches: &[],
         controls: &[words::DRIVE, words::PAN],
@@ -651,6 +658,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 36,
         name: words::DISTORTION,
+        about: "A more intense distortion than Overdrive.",
         group: TypeGroup::DriveAmp,
         switches: &[],
         controls: &[words::DRIVE, words::PAN],
@@ -667,6 +675,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 43,
         name: words::DELAY,
+        about: "A stereo delay.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::FEEDBACK, words::BALANCE],
@@ -689,6 +698,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 55,
         name: words::TAPE_ECHO,
+        about: "A virtual tape echo: the tape echo section of a Roland RE-201 Space Echo.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[
@@ -725,6 +735,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 1,
         name: words::EQUALIZER,
+        about: "A four-band stereo equalizer: low, two mids and high.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::LOW_GAIN, words::HIGH_GAIN, words::LEVEL],
@@ -753,6 +764,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 4,
         name: words::LOW_BOOST,
+        about: "Boosts the volume of the lower range, creating powerful lows.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::FREQUENCY, words::BOOST],
@@ -779,6 +791,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 7,
         name: words::ENHANCER,
+        about: "Controls the overtones of the high frequencies, adding sparkle and tightness to the sound.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::SENSITIVITY, words::AMOUNT],
@@ -794,6 +807,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 40,
         name: words::COMPRESSOR,
+        about: "Flattens out high levels and boosts low levels, smoothing out fluctuations in volume.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::ATTACK, words::THRESHOLD, words::LEVEL],
@@ -810,6 +824,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 26,
         name: "Hexa-chorus",
+        about: "A six-phase chorus, giving richness and spatial spread to the sound.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::BALANCE],
@@ -828,6 +843,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 46,
         name: words::MOD_DELAY,
+        about: "A delay that adds modulation to the delayed sound.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::FEEDBACK, words::RATE, words::BALANCE],
@@ -851,6 +867,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 47,
         name: words::N3_TAP_DELAY,
+        about: "Produces three delay sounds: center, left and right.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::FEEDBACK, words::BALANCE],
@@ -880,6 +897,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 52,
         name: words::N3D_DELAY,
+        about: "A delay with a 3D effect: the delay sound is positioned 90 degrees left and right.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::FEEDBACK, words::BALANCE],
@@ -909,6 +927,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 8,
         name: words::AUTO_WAH,
+        about: "Cyclically controls a filter to create a cyclic change in timbre.",
         group: TypeGroup::Filter,
         switches: &[],
         controls: &[
@@ -942,6 +961,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 28,
         name: "Space-D",
+        about: "A multiple chorus with two-phase modulation in stereo: a transparent chorus with no impression of modulation.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::BALANCE],
@@ -960,6 +980,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 39,
         name: words::GUITAR_AMP,
+        about: "Simulates the sound of a guitar amplifier.",
         group: TypeGroup::DriveAmp,
         switches: &[
             (1, 0),
@@ -1029,6 +1050,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 57,
         name: words::LO_FI_COMPRESS,
+        about: "Intentionally degrades the sound quality for creative purposes.",
         group: TypeGroup::LoFi,
         switches: &[(3, 2)],
         controls: &[words::BALANCE, words::LEVEL],
@@ -1054,6 +1076,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 62,
         name: words::N2_VOICE_PITCH_SHIFTER,
+        about: "Adds two pitch-shifted sounds to the original sound.",
         group: TypeGroup::Pitch,
         switches: &[],
         controls: &[
@@ -1090,6 +1113,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 64,
         name: words::ROOM_HALL,
+        about: "Adds reverberation to the sound, simulating an acoustic space.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::TIME, words::BALANCE],
@@ -1123,6 +1147,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 2,
         name: words::SPECTRUM,
+        about: "Modifies the timbre by boosting or cutting the level at specific frequencies.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::LEVEL],
@@ -1144,6 +1169,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 3,
         name: words::ISOLATOR,
+        about: "An equalizer that cuts the volume greatly in chosen ranges, for a special effect.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::LOW, words::MID, words::HIGH],
@@ -1166,6 +1192,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 6,
         name: words::STEP_FILTER,
+        about: "A filter whose cutoff frequency is modulated in steps, in a pattern you set.",
         group: TypeGroup::Filter,
         switches: &[],
         controls: &[words::RATE, words::ATTACK, words::RESONANCE, RESTART_STEPS],
@@ -1196,12 +1223,7 @@ pub const TYPES: [EffectType; 56] = [
             param(
                 words::FILTER,
                 20,
-                Scale::Named(&[
-                    words::LOW_PASS,
-                    words::BAND_PASS,
-                    words::HIGH_PASS,
-                    words::NOTCH,
-                ]),
+                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
                 0,
             )
             .on(Card::Named(words::FILTER)),
@@ -1220,6 +1242,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 9,
         name: words::HUMANIZER,
+        about: "Adds a vowel character to the sound, making it similar to a human voice.",
         group: TypeGroup::Filter,
         switches: &[(1, 0)],
         controls: &[
@@ -1249,6 +1272,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 10,
         name: words::SPEAKER_SIMULATOR,
+        about: "Simulates a speaker type and the microphone settings used to record it.",
         group: TypeGroup::DriveAmp,
         switches: &[],
         controls: &[words::MIC_LEVEL, words::DIRECT_LEVEL, words::LEVEL],
@@ -1269,6 +1293,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 29,
         name: "3D chorus",
+        about: "A chorus with a 3D effect: the chorus sound is positioned 90 degrees left and right.",
         group: TypeGroup::Modulation,
         switches: &[(1, 0)],
         controls: &[words::RATE, words::BALANCE],
@@ -1291,6 +1316,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 78,
         name: words::SYMPATHETIC_RESO,
+        about: "Simulates the strings of an acoustic piano resonating in sympathy while the damper pedal is held.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::DEPTH, words::DAMPER],
@@ -1328,6 +1354,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 41,
         name: words::LIMITER,
+        about: "Compresses signals that exceed a set volume level, preventing distortion.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::RELEASE, words::THRESHOLD, words::LEVEL],
@@ -1350,6 +1377,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 22,
         name: words::VK_ROTARY,
+        about: "A rotary speaker with the low end boosted further, as the VK-7's built-in one.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::SPEED, words::BRAKE, words::LEVEL],
@@ -1384,6 +1412,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 38,
         name: words::VS_DISTORTION,
+        about: "A distortion that provides heavy distortion.",
         group: TypeGroup::DriveAmp,
         switches: &[(3, 2)],
         controls: &[words::DRIVE, words::TONE, words::PAN],
@@ -1402,6 +1431,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 61,
         name: words::PITCH_SHIFTER,
+        about: "A stereo pitch shifter.",
         group: TypeGroup::Pitch,
         switches: &[],
         controls: &[words::PITCH, words::FEEDBACK, words::BALANCE],
@@ -1421,6 +1451,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 37,
         name: words::VS_OVERDRIVE,
+        about: "An overdrive that provides heavy distortion.",
         group: TypeGroup::DriveAmp,
         switches: &[(3, 2)],
         controls: &[words::DRIVE, words::TONE, words::PAN],
@@ -1439,6 +1470,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 50,
         name: words::REVERSE_DELAY,
+        about: "Adds a reversed and delayed sound to the input sound.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &["Reverse feedback", words::FEEDBACK, words::BALANCE],
@@ -1469,6 +1501,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 53,
         name: words::ANALOG_DELAY,
+        about: "A stereo delay whose delay time can be varied smoothly.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::TIME, words::FEEDBACK, words::BALANCE],
@@ -1487,6 +1520,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 14,
         name: "Infinite phaser",
+        about: "A phaser that keeps raising or lowering the frequency at which the sound is modulated.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::SPEED, words::RESONANCE, words::MIX, words::PAN],
@@ -1507,6 +1541,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 44,
         name: words::LONG_DELAY,
+        about: "A delay that provides a long delay time.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::FEEDBACK, words::PAN, words::BALANCE],
@@ -1526,6 +1561,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 54,
         name: words::ANALOG_LONG_DELAY,
+        about: "A delay whose time can be varied smoothly, for an extended delay.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::TIME, words::FEEDBACK, words::PAN, words::BALANCE],
@@ -1545,6 +1581,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 51,
         name: words::SHUFFLE_DELAY,
+        about: "Adds a shuffle to the delay sound: a bouncy delay with a swing feel.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::TIME, words::SHUFFLE, words::FEEDBACK, words::BALANCE],
@@ -1568,6 +1605,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 19,
         name: words::STEP_PAN,
+        about: "Uses a 16-step sequence to vary the panning of the sound.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::ATTACK, RESTART_STEPS],
@@ -1603,6 +1641,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 75,
         name: "Chorus → delay",
+        about: "A chorus, then a delay.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[
@@ -1627,6 +1666,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 56,
         name: words::LO_FI_NOISE,
+        about: "A lo-fi effect that adds noise, such as white noise and disc noise.",
         group: TypeGroup::LoFi,
         switches: &[(2, 1)],
         controls: &["Noise level", "Disc level", "Hum level", words::BALANCE],
@@ -1660,6 +1700,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 15,
         name: "Ring mod",
+        about: "Applies amplitude modulation to the sound, producing bell-like sounds.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::FREQUENCY, words::SENSITIVITY, words::BALANCE],
@@ -1677,6 +1718,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 16,
         name: "Step ring mod",
+        about: "A ring modulator whose frequency is varied by a 16-step sequence.",
         group: TypeGroup::Modulation,
         switches: &[],
         controls: &[words::RATE, words::ATTACK, words::BALANCE, RESTART_STEPS],
@@ -1713,6 +1755,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 42,
         name: "Gate",
+        about: "Cuts the reverb's decay according to the volume of the sound sent into the effect.",
         group: TypeGroup::ToneDynamics,
         switches: &[],
         controls: &[words::THRESHOLD, words::BALANCE],
@@ -1730,6 +1773,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 58,
         name: "Lo-fi radio",
+        about: "A lo-fi effect that also generates radio noise.",
         group: TypeGroup::LoFi,
         switches: &[(2, 1)],
         controls: &["Detune", "Noise level", words::BALANCE],
@@ -1750,6 +1794,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 59,
         name: "Telephone",
+        about: "A muffled sound, like that heard through a telephone.",
         group: TypeGroup::LoFi,
         switches: &[],
         controls: &["Voice quality", words::BALANCE],
@@ -1764,6 +1809,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 60,
         name: "Phonograph",
+        about: "Simulates a sound recorded on an analog record and played back on a record player.",
         group: TypeGroup::LoFi,
         switches: &[],
         controls: &["All noise", "All wow & flutter", words::BALANCE],
@@ -1788,6 +1834,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 63,
         name: "Step pitch shifter",
+        about: "A pitch shifter whose amount of shift is varied by a 16-step sequence.",
         group: TypeGroup::Pitch,
         switches: &[],
         controls: &[
@@ -1835,6 +1882,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 65,
         name: "Gated reverb",
+        about: "A reverb whose reverberant sound is cut off before its natural length.",
         group: TypeGroup::DelayReverb,
         switches: &[],
         controls: &[words::BALANCE, words::LEVEL],
@@ -1858,6 +1906,7 @@ pub const TYPES: [EffectType; 56] = [
     EffectType {
         number: 80,
         name: "Bit crusher",
+        about: "Creates a lo-fi sound.",
         group: TypeGroup::LoFi,
         switches: &[],
         controls: &["Sample rate", "Bit reduction", words::FILTER],

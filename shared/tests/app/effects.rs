@@ -428,6 +428,25 @@ fn the_keyboard_effect_says_the_func_pads_share_it() {
 }
 
 #[test]
+fn the_type_picked_says_what_it_does_under_its_menu() {
+    let mut shell = Shell::connected();
+    let roland = mfx::TYPES
+        .iter()
+        .find(|kind| kind.number == 36)
+        .unwrap()
+        .about;
+    assert!(roland.contains("intense distortion"));
+    for unit in [Unit::One, Unit::Keyboard] {
+        distortion(&mut shell, unit);
+        assert!(card(&mut shell, unit).note.starts_with(roland), "{unit:?}");
+    }
+    assert!(
+        mfx::TYPES.iter().all(|kind| !kind.about.is_empty()),
+        "every type"
+    );
+}
+
+#[test]
 fn picking_a_part_in_the_sheet_edits_it() {
     let mut shell = Shell::connected();
     split(&mut shell);

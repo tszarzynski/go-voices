@@ -9,10 +9,10 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **Each effect type says what it does,** in a line under the Type menu,
+  taken from Roland's JUNO-DS Parameter Guide.
 - **Stop Sound in the Part menu.** Like Stop in Devices, it stops every
   note on every part at once, and it works from any window.
-- **Each filter type says what it does,** in a line under its menu: a
-  layer's filter, a drum key's and the effects' filters.
 - **How some presets were made**, a new page in the guide: Phaser Rhodes,
   Bass and Rhodes Split, Acid Line, Hoover, Wobble Bass and 909 Kit
   Rebuilt, each with the record it comes from and the settings that make

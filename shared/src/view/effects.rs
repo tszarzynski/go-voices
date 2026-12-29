@@ -329,16 +329,16 @@ fn effect_groups(model: &Model, unit: Unit) -> Vec<GroupView> {
         steps: Vec::new(),
         steps_from: 0,
     };
-    // What the unit is for, while there's room: no settings beside it. The
-    // keyboard effect's is always there: the keyboard's own Func + red pads
-    // change it, and the app can't see them do it.
+    // What the type does, under its menu; with none, what the unit is
+    // for. The keyboard effect's also says the keyboard's own Func + red
+    // pads change it, and the app can't see them do it.
     let note = match (kind, unit) {
-        (Some(_), Unit::Keyboard) => PADS.into(),
+        (Some(kind), Unit::Keyboard) => format!("{} {PADS}", kind.about),
         (None, Unit::Keyboard) if model.chained() => {
             format!("Last in the chain, after Effect 1 and 2. {PADS}")
         }
         (None, Unit::Keyboard) => format!("After Effect 1 and 2, on every part. {PADS}"),
-        (Some(_), _) => String::new(),
+        (Some(kind), _) => kind.about.into(),
         (None, _) => {
             "For the parts set to it. From sound: the effect the first such part's sound comes with."
                 .into()
@@ -491,7 +491,6 @@ fn effect_setting_view(
     ControlView {
         setting: Setting::Part(control),
         label: short_label(section, param.label),
-        about: words::about(&param.text(value)).into(),
         text: param.text(value),
         value,
         min,

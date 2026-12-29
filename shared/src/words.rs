@@ -209,8 +209,6 @@ pub const NONE: &str = "None";
 pub const NORMAL: &str = "Normal";
 /// "Note".
 pub const NOTE: &str = "Note";
-/// "Notch".
-pub const NOTCH: &str = "Notch";
 /// "Off".
 pub const OFF: &str = "Off";
 /// "On".
@@ -361,22 +359,6 @@ pub const VS_OVERDRIVE: &str = "VS overdrive";
 pub const WAH: &str = "Wah";
 /// "Wave".
 pub const WAVE: &str = "Wave";
-
-/// What a choice does, in a line, shown beside its menu; empty for most.
-/// The filter types: a layer's, a kit key's and the effects'.
-#[must_use]
-pub fn about(choice: &str) -> &'static str {
-    match choice {
-        LOW_PASS => "Cuts the highs: warm, the classic synth filter.",
-        BAND_PASS => "Keeps a band around the cutoff, cutting above and below.",
-        HIGH_PASS => "Cuts the lows: thin and light.",
-        PEAKING => "Boosts a band around the cutoff.",
-        NOTCH => "Cuts a narrow band around the cutoff.",
-        LOW_PASS_2 => "A gentler low pass, for acoustic sounds. Ignores Resonance.",
-        LOW_PASS_3 => "A low pass for acoustic sounds. Ignores Resonance.",
-        _ => "",
-    }
-}
 
 /// What the Edit menu calls step `name`, after "Undo" or "Redo": "Pick
 /// Sound", "Change Cutoff".
