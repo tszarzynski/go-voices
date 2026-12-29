@@ -101,7 +101,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (19 Dec 2026): 223 commits ahead of GitHub: Safe
+- **`main` not pushed** (29 Dec 2026): 250 commits ahead of GitHub: Safe
   to change, the Looper's disarm (D-58), Undo's names, the nine new
   effect types (D-59, heard), mutation testing's tests, the editor checked
   against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
@@ -124,7 +124,8 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Renamed for their sound (D-75), each one's source in its `about`; read
   only, straight from the app, never kept (D-76, branch `renames`, 29 Dec).
   Saved settings only ever added to, the last 3 kept, none lost (D-77,
-  `renames`, reviewed 29 Dec, its findings fixed): merge at the user's word.
+  `renames`, reviewed 29 Dec, its findings fixed), merged 29 Dec ("merge
+  renames into main").
   "How some presets were made" in the guide, six published ones; its
   groove section waits in `plans/classic-sounds.md`, now that the grooves
   are published, for the user's word. Next: the screenshots that show old
