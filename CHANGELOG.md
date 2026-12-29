@@ -147,7 +147,7 @@ described in `docs/releases/`.
   tempo and its clips set out in scenes from intro to breakdown: modal
   jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
   house, 90s house, acid, Detroit and Berlin techno, trance, drum and bass,
-  jungle, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
+  liquid drum and bass, jungle, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
   8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
   great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
   rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,

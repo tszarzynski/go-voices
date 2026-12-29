@@ -268,6 +268,8 @@ MIX = {
                        {2: 40, 3: 30}, True),
     "backing-detroit-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (STAGE_2, 80, 45), {2: 54, 3: 74},
                                {3: 40}, True),
+    "backing-liquid-drum-and-bass": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (HALL_1, 80, 45),
+                                     {2: 50, 3: 76, 4: 64}, {2: 30, 3: 40}, True),
     "backing-90s-house": ((0, COMPRESSOR, GLUE, 10), SOUND(1, 20), (STAGE_1, 64, 40), {2: 74}),
     "backing-piano-house": ((0, COMPRESSOR, GLUE, 10), SOUND(4), (STAGE_2, 70, 45), {2: 46, 3: 84, 4: 64}),
     "backing-downtempo": (None, None, (HALL_1, 80, 50), {2: 46, 3: 84, 4: 72, 5: 64}, {3: 60, 4: 30}),
@@ -693,6 +695,49 @@ def backing_jungle(presets):
          [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", "same", EMPTY],
          [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same", "same"],
          [EMPTY, EMPTY, clip(f"Keys: {changes}", 8, chords(keys_)), "same", "same"]])
+
+
+def backing_liquid(presets):
+    """Liquid drum and bass, 174, D minor, in the way of Takuya Nakamura's
+    "Liquid Nice" (29 Dec, "more liquid"), never its tune: a light two-step
+    on the Drum&Bs Kit, ghost snares rolling under a swung ride; Fretless
+    Bs2 (a fretless with a sine under it, so it holds) in a melodic line;
+    Stage EP 2's Rhodes in jazzy ninths, Dm9 B♭maj9 Gm9 A7, two bars each;
+    Small Str's strings swelling in; Mute Tp on the keys, Nakamura's
+    instrument. The sounds picked from their waves, not yet heard."""
+    voicings = [[53, 57, 60, 64], [50, 53, 57, 60], [53, 57, 58, 62], [55, 61, 64, 69]]  # Dm9 B♭maj9 Gm9 A7
+    roots = [38, 34, 43, 45]  # D2 B♭1 G2 A2
+    kick, snare, ghost, ride = 36, 40, 38, 51
+    groove = clip("Two-step", 2, drums(
+        kick=(kick, "x.........x..... x.....x...x....."),
+        snare=(snare, "....X.......X... ....X.......X..."),
+        ghost=(ghost, ".g.....g.g....g. ...g..g....g.g.."),
+        ride=(ride, "o.g.o.g.o.g.o.g. o.g.o.g.o.g.o.g.")), swing=1)
+    intro = clip("Ride", 2, drums(ride=(ride, "o.g.o.g.o.g.o.g. o.g.o.g.o.g.o.g."),
+                                  ghost=(ghost, ".q.....q.q....q. ...q..q....q.q..")), swing=1)
+    bass = [(pair * 32 + step, [root + shift], length, velocity)
+            for pair, root in enumerate(roots)
+            for step, shift, length, velocity in
+            [(0, 0, 6, 108), (6, 0, 2, 92), (10, 12, 2, 90), (12, 7, 4, 96), (16, 0, 8, 104), (26, 7, 2, 90),
+             (28, 12, 4, 94)]]
+    rhodes = [(pair * 2 + bar, step, notes, length, velocity)
+              for pair, notes in enumerate(voicings)
+              for bar, step, length, velocity in [(0, 0, 10, 70), (0, 11, 5, 60), (1, 6, 10, 64)]]
+    strings = [(pair * 2, 0, [n + 12 for n in notes[1:]], 32, 52) for pair, notes in enumerate(voicings)]
+    changes = "Dm9 B♭maj9 Gm9 A7"
+    return backing(
+        "backing-liquid-drum-and-bass", "Liquid Drum and Bass in D minor",
+        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=20),
+         voice(presets, "house-piano", "87.66.38", effect=NONE, chorus_send=0, reverb_send=5, level=115),
+         voice(presets, "house-piano", "87.64.60", effect=NONE, chorus_send=0, reverb_send=40, level=70),
+         voice(presets, "house-piano", "87.67.47", effect=NONE, chorus_send=0, reverb_send=60, level=48),
+         voice(presets, "house-piano", "87.67.112", keys=True, chorus_send=0, reverb_send=45)],
+        keyboard(presets, "house-piano", 174),
+        ["Intro", "Groove", "With Rhodes", "Full", "Break"],
+        [[intro, groove, groove, groove, EMPTY],
+         [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", "same", EMPTY],
+         [clip(f"Rhodes: {changes}", 8, chords(rhodes)), EMPTY, "same", "same", "same"],
+         [EMPTY, EMPTY, EMPTY, clip(f"Strings: {changes}", 8, chords(strings)), "same"]])
 
 
 def backing_90s_house(presets):
@@ -1519,7 +1564,7 @@ BACKING = [backing_modal_jazz, backing_two_five_one, backing_bossa, backing_neo_
            backing_reggae, backing_reggaeton, backing_blues, backing_motown, backing_rock,
            backing_hard_bop, backing_coltrane_pedal, backing_poinciana, backing_brush_ballad,
            backing_jazz_boogaloo, backing_afro_cuban, backing_organ_soul_jazz, backing_bebop,
-           backing_drum_and_bass, backing_jungle, backing_piano_house, backing_90s_house, backing_downtempo]
+           backing_drum_and_bass, backing_liquid, backing_jungle, backing_piano_house, backing_90s_house, backing_downtempo]
 
 
 SONGS = BACKING
@@ -1587,7 +1632,7 @@ FILLS = {
     "backing-bebop": ("jazz", 0, SWING), "backing-drum-and-bass": ("electronic", 0, 0),
     "backing-piano-house": ("electronic", 2, 0), "backing-downtempo": ("hiphop", 2, 0),
     "backing-detroit-techno": ("electronic", 0, 0), "backing-berlin-techno": ("electronic", 0, 0),
-    "backing-jungle": ("electronic", 0, 0), "backing-90s-house": ("electronic", 2, 0),
+    "backing-jungle": ("electronic", 0, 0), "backing-liquid-drum-and-bass": ("electronic", 0, 0), "backing-90s-house": ("electronic", 2, 0),
 }
 
 PHRASE = 4  # bars
@@ -1722,6 +1767,7 @@ TONE = {
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: MONO, 2: SWELL},
     "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: SWELL, 3: dict(release=10)},
+    "backing-liquid-drum-and-bass": {1: MONO, 2: dict(release=10), 3: SWELL},
     "backing-detroit-techno": {1: MONO, 2: CHOP, 3: SWELL},
     "backing-berlin-techno": {1: MONO},
     "backing-90s-house": {1: CHOP},
