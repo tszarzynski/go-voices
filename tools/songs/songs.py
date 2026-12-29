@@ -640,11 +640,13 @@ def backing_berlin_techno(presets):
 
 
 def backing_jungle(presets):
-    """Jungle, 165, G minor: the Amen break's shape on the HipHop Kit
-    (moved here from Drum and Bass, which now rolls a two-step), and a
-    chopped one, its snares doubled and rolled; Jungle Bass's sub, long, in
-    a reggae sound system's way; Halo Pad in the intro and the break; Mix
-    Hit 1 on the keys, for ragga stabs."""
+    """Ragga jungle, 165, G minor (the first, a pad and a hit, sounded "too
+    techy, not very jungle"; 29 Dec, after the jungle in Human Traffic): the
+    Amen's shape on the HipHop Kit (moved here from Drum and Bass), swung a
+    little, and a chopped one, its snares doubled and rolled; Jungle Bass
+    as a sound system's bass, half time, sliding between notes; R&B Organ
+    2's reggae skank on the half-time backbeat; OrchestraHit on the keys,
+    the rave's stab."""
     changes = ["Gm", "Gm", "Eb", "F"]
     kick, snare, ghost, ride, opened, crash = 36, 38, 40, 51, 46, 49
     amen = clip("Amen", 4, drums(
@@ -653,28 +655,29 @@ def backing_jungle(presets):
         ghost=(ghost, ".......g.g.....o .......g.g.....o .......g.g...... .g.....g.g......"),
         ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o...o.o."),
         opened=(opened, "................ ................ ................ ..........o....."),
-        crash=(crash, "o............... ................ ................ ................")))
+        crash=(crash, "o............... ................ ................ ................")), swing=1)
     chopped = clip("Chopped", 2, drums(
         kick=(kick, "x.x.......x..... x.....x...x....."),
         snare=(snare, "....X..g.X..X..g ....X.X..X..XoXX"),
         ghost=(ghost, ".g.....g......g. ...g.......g...."),
         ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o....."),
-        opened=(opened, "................ ..............o.")))
+        opened=(opened, "................ ..............o.")), swing=1)
     intro = clip("Ride", 2, drums(ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
-                                  ghost=(ghost, ".......q.q.....q .......q.q.....q")))
-    figure = [[(0, "r", 10), (10, "r", 3), (14, "5d", 2)], [(0, "r", 8), (8, "8", 4), (12, "r", 4)]]
-    pad = clip(f"Pad: {names(changes)}", 4, comp(changes, [(0, 16)], 52, voicing=triad))
+                                  ghost=(ghost, ".......q.q.....q .......q.q.....q")), swing=1)
+    # Half time: a bar of 165 is half a bar of the reggae under it.
+    figure = [[(0, "r", 6), (6, "r", 2), (10, "5d", 6)], [(0, "r", 4), (4, "3", 4), (8, "5", 6), (14, "r", 2)]]
+    skank = clip(f"Skank: {names(changes)}", 4, comp(changes, [(8, 2)], 72, voicing=triad))
     return backing(
         "backing-jungle", "Jungle in G minor",
         [kit(presets, "86.64.4", reverb_send=15),
          voice(presets, "house-piano", "87.67.2", effect=NONE, chorus_send=0, reverb_send=0),
-         voice(presets, "house-piano", "121.0.95", effect=NONE, chorus_send=0, reverb_send=60, level=50),
-         voice(presets, "house-piano", "87.67.87", keys=True, chorus_send=0, reverb_send=40)],
+         voice(presets, "house-piano", "87.65.15", effect=NONE, chorus_send=0, reverb_send=40, level=60),
+         voice(presets, "house-piano", "121.0.56", keys=True, chorus_send=0, reverb_send=40)],
         keyboard(presets, "house-piano", 165),
-        ["Intro", "Groove", "Chopped", "Break"],
-        [[intro, amen, chopped, intro],
-         [EMPTY, bass_clip("Sub", changes, figure), "same", EMPTY],
-         [pad, EMPTY, EMPTY, pad]])
+        ["Intro", "Groove", "With skank", "Chopped", "Break"],
+        [[intro, amen, amen, chopped, intro],
+         [EMPTY, bass_clip("Sound system", changes, figure), "same", "same", "same"],
+         [skank, EMPTY, skank, "same", "same"]])
 
 
 def backing_90s_house(presets):
@@ -820,21 +823,21 @@ def backing_deep_house(presets):
     rim on the offbeats; the house stab on the keys."""
     changes = ["Am7", "Am7", "Dm7", "Dm7"]
     groove = clip("Beat", 1, drums(
-        kick=(36, "x...x...x...x..."), clap=(39, "....o.......o..."),
-        closed=(42, "..g...g...g...g."), opened=(46, "..............q."),
-        rim=(37, "......q.......q."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
+        kick=(36, "o...o...o...o..."), clap=(39, "....g.......g..."),
+        closed=(42, "..q...q...q...q."), opened=(46, "..............q."),
+        rim=(37, "......q.......q."), shaker=(82, "qqqqqqqqqqqqqqqq")), swing=2)
     intro = clip("Kick and shaker", 1, drums(
         kick=(36, "x...x...x...x..."), shaker=(82, "qgqgqgqgqgqgqgqg")), swing=2)
     figure = [[(2, "r", 3), (6, "r", 2), (10, "r", 3), (14, "8", 2)]]
-    chords_ = clip(f"Wurly: {names(changes)}", 4, comp(changes, [(2, 3), (6, 4), (14, 2)], 62))
+    chords_ = clip(f"Wurly: {names(changes)}", 4, comp(changes, [(0, 8), (10, 6)], 54))
     keys = keyboard(presets, "dreamy-rhodes", 122)
     effect(keys, "effect-1", COMPRESSOR, reverb=10, slots={0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127})  # the drums glued
-    effect(keys, "effect-2", reverb=50)  # the Wurly's own effect
+    fx(keys, "effect-2", CHORUS, {10: 30}, reverb=50)  # a gentle chorus on the Wurly, not its own tremolo
     room(keys, 5, 72, 40)  # a hall
     effect(keys, "keyboard-effect", SUPER_FILTER, DJ_FILTER, pad=SWEEP_DOWN)
     return backing(
         "backing-deep-house", "Deep House in A minor",
-        [voice(presets, "house-piano", "86.64.6", effect=EFFECT_1, chorus_send=0, reverb_send=20),
+        [part(presets, "909-kit-rebuilt", effect=EFFECT_1, reverb_send=20),
          voice(presets, "house-piano", "87.66.95", effect=NONE, chorus_send=0, reverb_send=0, cutoff=-12),
          voice(presets, "house-piano", "87.64.83", effect=EFFECT_2, chorus_send=0, reverb_send=30, level=70, pan=52),
          part(presets, "deep-house-chord", keys=True, effect=NONE, pan=76)],
@@ -973,7 +976,7 @@ def backing_trap(presets):
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.67.1", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.71.35", effect=NONE, chorus_send=0, reverb_send=40, level=50),
-         voice(presets, "house-piano", "87.65.75", keys=True, chorus_send=0, reverb_send=40)],
+         voice(presets, "house-piano", "87.64.37", keys=True, chorus_send=0, reverb_send=40)],
         keyboard(presets, "house-piano", 140),
         ["Intro", "Groove", "With pad", "Break"],
         [[intro, groove, groove, intro],
@@ -1050,15 +1053,16 @@ def backing_reggae(presets):
     changes = ["Am7", "D7"]
     drop = clip("One drop", 1, drums(
         kick=(36, "........x......."), stick=(37, "........x......."),
-        hat=(42, "o.g.o.g.o.g.o.g.")), swing8=4)
-    figure = [[(2, "r", 4), (7, "3", 1), (8, "5", 3), (12, "8", 2), (14, "7", 2)]]
-    skank = clip(f"Skank: {names(changes)}", 2, comp(changes, [(4, 1), (12, 1)], 80, voicing=triad), swing8=4)
-    bubble = clip(f"Organ: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 55, voicing=triad),
-                  swing8=4)
+        hat=(42, "o.g.o.g.o.g.o.g.")))
+    # The bass on the one and round the drop, a bar a chord (it began on the
+    # second sixteenth, swung, "odd").
+    figure = [[(0, "r", 4), (6, "r", 1), (7, "3", 1), (8, "5", 4), (14, "approach", 2)]]
+    skank = clip(f"Skank: {names(changes)}", 2, comp(changes, [(4, 1), (12, 1)], 80, voicing=triad))
+    bubble = clip(f"Organ: {names(changes)}", 2, comp(changes, [(2, 1), (6, 1), (10, 1), (14, 1)], 55, voicing=triad))
     keys = keyboard(presets, "femme-organ", 75)
     effect(keys, "effect-1", DELAY, reverb=60, slots={  # dub echoes on the skank: a dotted eighth, a quarter
-        1: TIME("1/8."), 4: TIME("1/4"), 9: 69, 10: 17, 11: 15, 12: 15,
-        13: 30, 14: 127}, pad=[(1, 30), (2, 40)])  # the red pad: more feedback and echo, a dub throw
+        1: TIME("1/4"), 4: TIME("1/4"), 9: 69, 10: 17, 11: 15, 12: 15,
+        13: 15, 14: 127}, pad=[(1, 30), (2, 40)])  # the red pad: more feedback and echo, a dub throw
     effect(keys, "effect-2", reverb=40)  # R&B Organ 1's own effect
     room(keys, 3, 70, 50)  # a stage
     return backing(
@@ -1071,7 +1075,7 @@ def backing_reggae(presets):
         keys,
         ["Intro", "Groove", "With organ", "Dub (drums and bass)"],
         [[drop, drop, drop, drop],
-         [EMPTY, bass_clip("One drop", changes, figure, swing8=4), "same", "same"],
+         [EMPTY, bass_clip("One drop", changes, figure), "same", "same"],
          [skank, skank, "same"],
          [EMPTY, EMPTY, bubble]])
 
@@ -1094,7 +1098,7 @@ def backing_reggaeton(presets):
         [part(presets, "808-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.66.56", effect=NONE, chorus_send=0, reverb_send=0),
          voice(presets, "house-piano", "87.65.95", effect=NONE, chorus_send=0, reverb_send=30, level=60),
-         voice(presets, "house-piano", "87.65.112", keys=True, chorus_send=0, reverb_send=30)],
+         voice(presets, "house-piano", "87.65.89", keys=True, chorus_send=0, reverb_send=30)],
         keyboard(presets, "house-piano", 95),
         ["Intro", "Groove", "With steel drums", "Break"],
         [[intro, dembow, dembow, intro],
@@ -1129,18 +1133,24 @@ def backing_blues(presets):
 def backing_motown(presets):
     """Motown soul, 110: C Am F G, a bar each, a tambourine on every beat,
     loudest on the backbeat, a busy melodic bass on a P-Bass (James
-    Jamerson's), piano chops on two and four and vibes doubling them, the
-    Funk Brothers' trick, in one scene."""
+    Jamerson's), from A1 up (below sounded "too low, odd"); the piano on
+    every beat, as the Funk Brothers' piano and guitar drove it, and vibes
+    holding the chords quietly. Chops on two and four alone sounded "more
+    like ska" (29 Dec)."""
     changes = ["C", "Am7", "F", "G"]
     groove = clip("Motown", 1, drums(
         kick=(36, "x.....x.x......."), snare=(38, "....X.......X..."),
         tambourine=(54, "g...x...g...x..."), hat=(42, "g.g.g.g.g.g.g.g.")))
     figure = [[(0, "r", 3), (3, "8", 1), (4, "5", 2), (6, "r", 2), (8, "3", 2), (10, "5", 2), (12, "6", 2),
                (14, "approach", 2)]]
-    chops = clip(f"Piano: {names(changes)}", 4, comp(changes, [(4, 2), (12, 2)], 70, voicing=triad))
+    chops = clip(f"Piano: {names(changes)}", 4,
+                 comp(changes, [(0, 3), (4, 3), (8, 3), (12, 3)], 68, voicing=triad))
     vibes = clip(f"Vibes: {names(changes)}", 4,
-                 [(step, [n + 12 for n in notes], length, velocity - 10)
-                  for step, notes, length, velocity in comp(changes, [(4, 2), (12, 2)], 70, voicing=triad)])
+                 [(step, [n + 12 for n in notes], length, 48)
+                  for step, notes, length, _ in comp(changes, [(0, 16)], 60, voicing=triad)])
+    bass = bass_line(changes, figure)
+    bass = [(step, [n + 12 if n < 33 else n for n in notes], length, velocity)
+            for step, notes, length, velocity in bass]
     return backing(
         "backing-motown", "Motown in C",
         [kit(presets, "86.64.1", reverb_send=20),
@@ -1151,7 +1161,7 @@ def backing_motown(presets):
         keyboard(presets, "house-piano", 110),
         ["Intro", "Groove", "With piano", "Break"],
         [[groove, groove, groove, groove],
-         [EMPTY, bass_clip("Motown", changes, figure), "same", EMPTY],
+         [EMPTY, clip(f"Motown: {names(changes)}", 4, bass), "same", EMPTY],
          [EMPTY, EMPTY, chops, "same"],
          [EMPTY, EMPTY, vibes, "same"]])
 
@@ -1553,7 +1563,7 @@ FILLS = {
     "backing-trance": ("electronic", 0, 0), "backing-synthwave": ("electronic", 0, 0),
     "backing-boom-bap": ("hiphop", 2, 0), "backing-trap": ("trap", 0, 0),
     "backing-funk": ("rock", 0, 0), "backing-disco-funk": ("rock", 0, 0),
-    "backing-reggae": ("reggae", 0, 4), "backing-reggaeton": ("hiphop", 0, 0),
+    "backing-reggae": ("reggae", 0, 0), "backing-reggaeton": ("hiphop", 0, 0),
     "backing-blues-shuffle": ("shuffle", 0, SWING), "backing-motown": ("rock", 0, 0),
     "backing-rock": ("rock", 0, 0), "backing-hard-bop": ("jazz", 0, SWING),
     "backing-coltrane-pedal": ("triplet", 0, 0), "backing-poinciana": ("latin", 0, 0),
@@ -1696,7 +1706,7 @@ TONE = {
     "backing-boom-bap": {2: dict(release=10)},
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: MONO, 2: SWELL},
-    "backing-jungle": {1: MONO, 2: SWELL},
+    "backing-jungle": {1: dict(SLIDE, glide_time=30), 2: CHOP},
     "backing-detroit-techno": {1: MONO, 2: CHOP, 3: SWELL},
     "backing-berlin-techno": {1: MONO},
     "backing-90s-house": {1: CHOP},
