@@ -491,7 +491,7 @@ fn effect_setting_view(
     ControlView {
         setting: Setting::Part(control),
         label: short_label(section, param.label),
-        about: words::about(&param.text(value)).into(),
+        about: param.about_value(value).into(),
         text: param.text(value),
         value,
         min,
