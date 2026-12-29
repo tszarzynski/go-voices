@@ -310,9 +310,10 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
 }
 
 #[test]
-fn settings_1_2_0_kept_are_all_the_person_s_whatever_their_names() {
-    // 1.2.0 kept copies of the app's presets with the person's: each is
-    // theirs now, by any name (D-76).
+fn settings_1_2_0_kept_leave_out_the_presets_it_says_the_app_added() {
+    // 1.2.0 kept copies of the app's presets with the person's, and a list
+    // of the ones it added: those are the app's, left out (29 Dec, "yes
+    // leave them out"); the rest are the person's, a copy renamed too.
     let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
     let presets = older["presets"].as_array_mut().unwrap();
     let gig = presets[0].clone();
@@ -322,6 +323,8 @@ fn settings_1_2_0_kept_are_all_the_person_s_whatever_their_names() {
         copy["name"] = name.into();
         presets.push(copy);
     }
+    older["added"] = serde_json::json!(["Hoover", "Rave Stab"]);
+    older["loaded"] = 2.into();
     let mut shell = Shell::with_legacy_json(&older.to_string());
     let yours: Vec<(PresetId, String)> = shell
         .yours()
@@ -332,10 +335,11 @@ fn settings_1_2_0_kept_are_all_the_person_s_whatever_their_names() {
         yours,
         [
             (PresetId::Mine(1), "Gig".into()),
-            (PresetId::Mine(2), "Hoover".into()),
             (PresetId::Mine(3), "Hoover 2".into()),
         ]
     );
+    // The one loaded was the app's: none of the person's loaded.
+    assert_eq!(shell.view().loaded, None);
 }
 
 #[test]

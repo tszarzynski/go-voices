@@ -35,6 +35,10 @@ pub struct Settings {
     presets: Vec<Preset>,
     #[serde_as(as = "DefaultOnError")]
     loaded: Option<u32>,
+    /// The presets the app put in the library itself, by the name it gave
+    /// each: the app's, not the person's (D-76).
+    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
+    added: Vec<String>,
     #[serde_as(as = "DefaultOnError")]
     keys_still: bool,
     #[serde_as(as = "DefaultOnError")]
@@ -275,16 +279,16 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
         recents: settings.recents,
         channel: settings.channel,
         setup: setup(&tables, settings.setup),
-        // Every preset 1.2.0 kept is the person's now (D-76): the app's
-        // come with the app.
+        // The person's presets 1.2.0 kept; those it put there itself, the
+        // app's, left out (D-76): the app's come with the app.
         presets: settings
             .presets
             .into_iter()
+            .filter(|preset| !settings.added.contains(&preset.name))
             .map(|preset| v2::Preset {
                 id: preset.id,
                 name: preset.name,
                 setup: setup(&tables, preset.setup),
-                // 1.2.0 marked none: every one is the person's.
                 app_s: false,
             })
             .collect(),

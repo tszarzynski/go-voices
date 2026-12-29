@@ -43,10 +43,9 @@ described in `docs/releases/`.
 - **The app's own presets can't be changed.** They're listed under Sound
   Presets as the app comes with them, and you can't rename, update or
   delete them. Changed and saved, one becomes a new preset of your own,
-  in Yours. Earlier versions copied them into your library: those copies
-  are now yours, under the names they had, so after updating you may see
-  a preset twice, once in Yours and once in Sound Presets. Delete your
-  copy if you don't need it.
+  in Yours. Earlier versions copied them into your library; those copies
+  are gone now, and Yours keeps only the presets you saved. A copy you
+  changed but didn't rename goes too.
 - **The app's presets are named for what they sound like.** Femme Rhodes
   is now Phaser Rhodes and Gypsy House Organ is 90s House Organ; the kits
   are now 808 Kit, Full, EDM Kit, Full and Drum and Bass Kit.
