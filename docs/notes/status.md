@@ -46,7 +46,7 @@ One ~20 s step per message; see CLAUDE.md.
       C); Piano House's lighter swing;
       Downtempo (15 Dec); round 1 (D-78), heard 29 Dec, the new ones liked:
       again Motown, Reggae, Jungle, Deep House, Trap's and Reggaeton's keys
-      as fixed; the new Liquid Drum and Bass. Next: jazz, Blues, Boom Bap, Neo-Soul;
+      as fixed; Jungle, Liquid Funk and Drum and Bass rewritten 29 Dec, each its own drums. Next: jazz, Blues, Boom Bap, Neo-Soul;
       the 34 sound drafts of 15-16 Dec (Organ Trio to Hide Groove) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
