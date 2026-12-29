@@ -6,12 +6,7 @@
     reason = "one module, its parts in files: each sees the others as its own"
 )]
 
-use alloc::{
-    collections::{BTreeMap, BTreeSet},
-    string::String,
-    sync::Arc,
-    vec::Vec,
-};
+use alloc::{collections::BTreeSet, string::String, sync::Arc, vec::Vec};
 use core::ops::RangeInclusive;
 
 use catalogue::{Bank, Catalogue, Category, Patch, Tag, Waves};
@@ -42,7 +37,9 @@ use crate::{
     mfx::{EffectType, Param, Slot},
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Part},
-    settings::{self, LoadSettings, PartSetup, Preset, SaveSettings, Setup, StoredSettings},
+    settings::{
+        self, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup, StoredSettings,
+    },
     view::{self, Change, ShowTexts, ViewModel},
 };
 
@@ -151,7 +148,7 @@ pub enum Event {
     NamePreset(bool),
     /// Play a preset (by [`crate::PresetView::id`]). Asks first if what's
     /// playing has unsaved changes ([`crate::ViewModel::unsaved`]).
-    RecallPreset(u32),
+    RecallPreset(PresetId),
     /// Start again from a clean slate: one part on every key, with this
     /// sound (by [`crate::RowView::id`]) or with none, [`DEFAULT_SOUND`];
     /// every setting the keyboard's own, nothing loaded. Asks first, as
@@ -161,17 +158,19 @@ pub enum Event {
     Unsaved(Answer),
     /// Throw away the loaded preset's changes: play it as saved.
     Revert,
-    /// Keep what's playing in a preset, in place of what it had.
-    UpdatePreset(u32),
-    /// Call a preset something else.
+    /// Keep what's playing in one of the person's presets, in place of
+    /// what it had. One of the app's is never changed (D-76): nothing.
+    UpdatePreset(PresetId),
+    /// Call one of the person's presets something else; one of the app's,
+    /// nothing.
     RenamePreset {
         /// Which.
-        id: u32,
+        id: PresetId,
         /// Its new name.
         name: String,
     },
-    /// Forget a preset.
-    DeletePreset(u32),
+    /// Forget one of the person's presets; one of the app's, nothing.
+    DeletePreset(PresetId),
     /// Show a tab of the Edit panel.
     ShowTab(Tab),
     /// Edit this layer (0–3) in the Layers tab.
@@ -442,12 +441,12 @@ pub enum Answer {
 }
 
 /// What waits for the answer about unsaved changes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pending {
     /// A new preset, with this sound or none.
     New(Option<usize>),
     /// The preset with this id.
-    Recall(u32),
+    Recall(PresetId),
 }
 
 impl From<MidiEvent> for Event {
@@ -604,15 +603,14 @@ pub struct Model {
     pub(crate) wave_query: Option<String>,
     /// The sound reads asked of the keyboard, their replies still to come.
     pub(crate) reads: layers::Reads,
-    /// The presets, in the order they were saved.
+    /// The person's presets, in the order they were saved.
     pub(crate) presets: Arc<Vec<Preset>>,
-    /// The app's own presets added so far, by name.
-    pub(crate) added: Vec<String>,
-    /// The name the app last gave each of its presets, by id: a new one
-    /// in the list is given once, so a name the person picks after stays.
-    pub(crate) named: BTreeMap<String, String>,
-    /// The preset recalled or saved last, which Save updates.
-    pub(crate) loaded: Option<u32>,
+    /// The app's own, as this build comes with them: read at launch, never
+    /// saved, never changed (D-76).
+    pub(crate) app_presets: Arc<Vec<Preset>>,
+    /// The preset recalled or saved last, which Save updates if it's the
+    /// person's.
+    pub(crate) loaded: Option<PresetId>,
     /// The loaded preset differs from what's playing: worked out once a
     /// change, not every render.
     pub(crate) preset_edited: bool,
@@ -709,8 +707,7 @@ impl Default for Model {
             wave_query: None,
             reads: layers::Reads::default(),
             presets: Arc::default(),
-            added: Vec::new(),
-            named: BTreeMap::new(),
+            app_presets: Arc::new(Vec::new()),
             loaded: None,
             preset_edited: false,
             fresh: None,
@@ -968,7 +965,7 @@ impl Model {
     /// The preset recalled or saved last, and whether what's playing has
     /// changed since.
     pub(crate) fn loaded(&self) -> Option<(&Preset, bool)> {
-        Some((self.preset(self.loaded?)?, self.preset_edited))
+        Some((self.preset(self.loaded.as_ref()?)?, self.preset_edited))
     }
 
     /// Whether what's playing has changes not kept in a preset: the preset
@@ -988,12 +985,19 @@ impl Model {
         )
     }
 
-    /// The preset with this id.
-    pub(crate) fn preset(&self, id: u32) -> Option<&Preset> {
-        self.presets.iter().find(|preset| preset.id == id)
+    /// The preset `id`, the person's or the app's.
+    pub(crate) fn preset(&self, id: &PresetId) -> Option<&Preset> {
+        match id {
+            PresetId::Mine(id) => self.presets.iter().find(|preset| preset.id == *id),
+            PresetId::App(id) => self
+                .app_presets
+                .iter()
+                .find(|preset| preset.factory.as_ref().is_some_and(|f| f.id == *id)),
+        }
     }
 
-    /// The preset with this id, to change.
+    /// The person's preset numbered `id`, to change: the app's are never
+    /// changed (D-76).
     pub(crate) fn preset_mut(&mut self, id: u32) -> Option<&mut Preset> {
         self.presets_mut().iter_mut().find(|preset| preset.id == id)
     }
@@ -1008,15 +1012,17 @@ impl Model {
     fn note_preset_edited(&mut self, setup: &Setup) {
         self.preset_edited = self
             .loaded
+            .as_ref()
             .and_then(|id| self.preset(id))
             .is_some_and(|preset| preset.setup != *setup);
     }
 
-    /// The presets the browser shows: the app's backing tracks and demo
-    /// songs only while the Looper's on, kept meanwhile (D-64).
+    /// The presets the browser shows: the person's, then the app's, its
+    /// backing tracks only while the Looper's on (D-64).
     pub(crate) fn shown_presets(&self) -> impl Iterator<Item = &Preset> {
         self.presets
             .iter()
+            .chain(self.app_presets.iter())
             .filter(|preset| self.looper_on || !preset.for_looper())
     }
 
@@ -1285,9 +1291,16 @@ impl GoVoices {
             Event::Save => save(model),
             Event::NamePreset(naming) => name_preset(model, naming),
             Event::SavePreset { name } => save_preset(model, &name),
-            Event::UpdatePreset(id) => update_preset(model, id),
-            Event::RenamePreset { id, name } => rename_preset(model, id, &name),
-            Event::DeletePreset(id) => delete_preset(model, id),
+            // One of the app's is never changed (D-76): nothing.
+            Event::UpdatePreset(id) => id
+                .mine()
+                .map_or_else(Command::done, |id| update_preset(model, id)),
+            Event::RenamePreset { id, name } => id
+                .mine()
+                .map_or_else(Command::done, |id| rename_preset(model, id, &name)),
+            Event::DeletePreset(id) => id
+                .mine()
+                .map_or_else(Command::done, |id| delete_preset(model, id)),
             Event::EditPart(part) => show(model, layers::end_solo, |model| {
                 edit_part(model, usize::from(part), false);
             }),

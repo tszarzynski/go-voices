@@ -652,7 +652,7 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
     if matches!(model.filters.place, Place::Group(_)) {
         model.filters.place = Place::Group(PresetGroup::Yours);
     }
-    model.loaded = Some(id);
+    model.loaded = Some(PresetId::Mine(id));
     model.naming = false;
     let kept = commit(model, Vec::new());
     // Named to save it before something else: kept, then that.
@@ -662,17 +662,17 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
     }
 }
 
-/// Keeps what's playing as preset `id`.
+/// Keeps what's playing as the person's preset `id`.
 pub(super) fn update_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
     let setup = settings::setup(model);
     if let Some(preset) = model.preset_mut(id) {
         preset.setup = setup;
-        model.loaded = Some(id);
+        model.loaded = Some(PresetId::Mine(id));
     }
     commit(model, Vec::new())
 }
 
-/// Renames preset `id`; an empty name leaves it as it was.
+/// Renames the person's preset `id`; an empty name leaves it as it was.
 pub(super) fn rename_preset(model: &mut Model, id: u32, name: &str) -> Command<Effect, Event> {
     let name = name.trim();
     if let Some(preset) = model.preset_mut(id)
@@ -683,23 +683,27 @@ pub(super) fn rename_preset(model: &mut Model, id: u32, name: &str) -> Command<E
     commit(model, Vec::new())
 }
 
-/// Deletes preset `id`.
+/// Deletes the person's preset `id`.
 pub(super) fn delete_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
     model.presets_mut().retain(|p| p.id != id);
-    if model.loaded == Some(id) {
+    if model.loaded == Some(PresetId::Mine(id)) {
         model.loaded = None;
     }
     commit(model, Vec::new())
 }
 
-/// Updates the preset loaded if what's playing has changed from it; with
-/// none loaded, asks for a new one's name.
+/// Updates the person's preset loaded if what's playing has changed from
+/// it; with none loaded, or one of the app's changed, asks for a new one's
+/// name: the app's are never changed (D-76).
 pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
     match model.loaded() {
-        Some((preset, true)) => {
-            let id = preset.id;
-            update_preset(model, id)
-        }
+        Some((preset, true)) => match preset.key() {
+            PresetId::Mine(id) => update_preset(model, id),
+            PresetId::App(_) => {
+                model.naming = true;
+                render()
+            }
+        },
         Some(_) => Command::done(),
         None => {
             model.naming = true;
@@ -721,8 +725,8 @@ pub(super) fn name_preset(model: &mut Model, naming: bool) -> Command<Effect, Ev
 /// Plays the next (or previous) preset listed, wrapping around; asks
 /// first, as a preset picked does.
 pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
-    let ids: Vec<u32> = model.listed_presets().iter().map(|p| p.id).collect();
-    browse::step(&ids, model.loaded, forward)
+    let ids: Vec<PresetId> = model.listed_presets().iter().map(|p| p.key()).collect();
+    browse::step(&ids, model.loaded.clone(), forward)
         .map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
 }
 
@@ -746,7 +750,9 @@ pub(super) fn unsaved(model: &mut Model, answer: Answer) -> Command<Effect, Even
         Answer::Cancel => render(),
         Answer::Discard => carry_on(model, pending),
         Answer::Save => {
-            let Some(id) = model.loaded().map(|(preset, _)| preset.id) else {
+            // One of the app's is never changed (D-76): its changes go in a
+            // new one, as with none loaded.
+            let Some(id) = model.loaded().and_then(|(preset, _)| preset.key().mine()) else {
                 // Done once it's named (`SavePreset`), let go with the name.
                 model.pending = Some(pending);
                 model.naming = true;
@@ -775,7 +781,7 @@ pub(super) fn new(model: &mut Model, sound: Option<usize>) -> Command<Effect, Ev
 pub(super) fn revert(model: &mut Model) -> Command<Effect, Event> {
     match model.loaded() {
         Some((preset, true)) => {
-            let id = preset.id;
+            let id = preset.key();
             recall(model, id)
         }
         _ => Command::done(),
@@ -792,8 +798,8 @@ fn carry_on(model: &mut Model, pending: Pending) -> Command<Effect, Event> {
 
 /// Plays a preset. Every setting is written, so nothing is left from
 /// before.
-pub(super) fn recall(model: &mut Model, id: u32) -> Command<Effect, Event> {
-    let Some(setup) = model.preset(id).map(|preset| preset.setup.clone()) else {
+pub(super) fn recall(model: &mut Model, id: PresetId) -> Command<Effect, Event> {
+    let Some(setup) = model.preset(&id).map(|preset| preset.setup.clone()) else {
         return Command::done();
     };
     let mut bytes = replace(model, &setup);
@@ -855,6 +861,7 @@ fn rewritten(model: &Model) -> Vec<u8> {
 /// watched and paced, the editor's tooltips sent.
 pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Event> {
     model.platform = platform;
+    classics::load(model);
     // A P-6 too, for the looper.
     model
         .midi
@@ -891,8 +898,8 @@ pub(super) enum Source {
 /// newest, their older copy kept (format 1's where it was, a later one's
 /// under `schema::backup_key`). Unreadable ones are left as they are, and
 /// a newer build's are never saved over: a later build reads them. Saved
-/// once, whatever made it: the app's own presets added, an older format
-/// converted, presets saved while they loaded.
+/// once, whatever made it: an older format converted, presets saved while
+/// they loaded.
 pub(super) fn loaded(
     model: &mut Model,
     json: Option<&str>,
@@ -903,9 +910,8 @@ pub(super) fn loaded(
             return settings::load(schema::LEGACY_KEY).then_send(Event::LoadedLegacy);
         }
         model.stored = Stored::Read;
-        let added = classics::add(model);
         start_history(model);
-        return saved(model, added).and(render());
+        return render();
     };
     let (settings, from) = match schema::read(json) {
         schema::Read::Settings { settings, from } => (*settings, from),
@@ -920,7 +926,6 @@ pub(super) fn loaded(
     };
     model.stored = Stored::Read;
     let saved_early = settings::restore(model, &settings);
-    let added = classics::add(model);
     start_history(model);
     // Converted from an older format: its copy kept first (format 1's
     // stays where it is).
@@ -930,7 +935,7 @@ pub(super) fn loaded(
         }
         (Some(_) | None, Source::Current | Source::Legacy) => Command::done(),
     };
-    let save = saved(model, added || from.is_some() || saved_early);
+    let save = saved(model, from.is_some() || saved_early);
     // A keyboard may have connected while they loaded: it gets them, and
     // sounds holding part of a value are read to make them whole.
     let mut bytes = state(model);
@@ -947,8 +952,8 @@ fn saved(model: &Model, changed: bool) -> Command<Effect, Event> {
     }
 }
 
-/// Undo starts from what's kept once the settings are read and the app's
-/// own presets added: neither is a change to undo.
+/// Undo starts from what's kept once the settings are read: no change to
+/// undo. The app's presets are never one (D-76).
 fn start_history(model: &mut Model) {
     let setup = settings::setup(model);
     model.note_preset_edited(&setup);
@@ -1137,10 +1142,10 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     let command = if healed.is_empty() {
         command
     } else {
-        // The preset loaded, unchanged, is made whole with what plays: no
-        // change of the person's.
+        // The person's preset loaded, unchanged, is made whole with what
+        // plays: no change of theirs. The app's are never changed (D-76).
         if !model.preset_edited
-            && let Some(id) = model.loaded
+            && let Some(id) = model.loaded.as_ref().and_then(PresetId::mine)
         {
             let setup = settings::setup(model);
             if let Some(preset) = model.preset_mut(id) {

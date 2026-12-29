@@ -810,8 +810,8 @@ fn a_preset_of_fewer_parts_leaves_the_rest_silent_not_only_off_the_keys() {
     shell.send(Event::SavePreset {
         name: "Five".into(),
     });
-    shell.send(Event::Open(Place::Presets));
-    let two = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
+    let two = shell.view().presets.unwrap()[0].id.clone();
 
     shell.send(Event::RecallPreset(two));
     shell.pass_time();

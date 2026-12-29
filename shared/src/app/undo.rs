@@ -245,7 +245,7 @@ pub(super) fn kept(model: &Model, setup: Setup) -> Kept {
     Kept {
         setup,
         presets: Arc::clone(&model.presets),
-        loaded: model.loaded,
+        loaded: model.loaded.clone(),
     }
 }
 
@@ -317,7 +317,7 @@ fn restore(model: &mut Model, kept: &Kept) -> Command<Effect, Event> {
     }
     model.presets = Arc::clone(&kept.presets);
     // Kept with its presets, so the one loaded is among them.
-    model.loaded = kept.loaded;
+    model.loaded.clone_from(&kept.loaded);
     loops::restore(model, &kept.setup.song);
     let after = Sent::of(model);
     let (difference, sound) = after.since(&before, model);

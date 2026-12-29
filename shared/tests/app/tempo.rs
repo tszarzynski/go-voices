@@ -46,8 +46,8 @@ fn a_preset_recalled_brings_it_to_its_tempo_though_the_panel_moved() {
     shell.set(Control::Tempo, 140);
     shell.answer_panel();
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::Open(Place::Presets));
-    let a = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
+    let a = shell.view().presets.unwrap()[0].id.clone();
     // Turned down on the keyboard since.
     shell.keyboard.panel_tempo = 100;
     shell.send(Event::RecallPreset(a));
@@ -194,10 +194,10 @@ fn a_keyboard_connected_again_is_brought_to_the_tempo_aimed_at() {
 }
 
 /// A preset at the default tempo saved, as `A`: its id.
-fn preset_at_the_default(shell: &mut Shell) -> u32 {
+fn preset_at_the_default(shell: &mut Shell) -> PresetId {
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::Open(Place::Presets));
-    shell.view().presets.unwrap()[0].id
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
+    shell.view().presets.unwrap()[0].id.clone()
 }
 
 #[test]
@@ -233,8 +233,8 @@ fn a_second_link_dropped_reads_the_tempo_aimed_at_again_over_the_first() {
     // A preset at the default tempo recalled: it's aimed at though the
     // Tempo wasn't set here. Dropped with its read out.
     shell.send(Event::SavePreset { name: "A".into() });
-    shell.send(Event::Open(Place::Presets));
-    let a = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
+    let a = shell.view().presets.unwrap()[0].id.clone();
     shell.send(Event::RecallPreset(a));
     let reads = shell.keyboard.panel_reads;
     let mut usb = shell.connects.remove("go-usb").unwrap();
@@ -341,9 +341,9 @@ fn presets_stepped_through_fast_write_no_times_into_another_effect() {
     delay(&mut shell, QUARTER);
     shell.set(Control::Tempo, 120);
     shell.send(Event::SavePreset { name: "B".into() });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
-    let id = |name: &str| presets.iter().find(|p| p.name == name).unwrap().id;
+    let id = |name: &str| presets.iter().find(|p| p.name == name).unwrap().id.clone();
     let (a, b) = (id("A"), id("B"));
     shell.sounds_fast = true;
     shell.send(Event::RecallPreset(a));

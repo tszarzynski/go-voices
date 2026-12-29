@@ -51,59 +51,6 @@ pub fn backup_key(format: &str) -> String {
     format!("go-voices.settings.format-{format}")
 }
 
-/// The ids format 2 gives the app's own presets, by the name format 1
-/// recorded them added by. Frozen with format 1.
-pub const CLASSIC_IDS: [(&str, &str); 48] = [
-    ("Gypsy House Organ", "gypsy-house-organ"),
-    ("Hide Lead", "hide-lead"),
-    ("Rip Groove Bass", "rip-groove-bass"),
-    ("Rip Groove A", "rip-groove-a"),
-    ("Rip Groove B", "rip-groove-b"),
-    ("Rip Groove C", "rip-groove-c"),
-    ("Femme Rhodes", "femme-rhodes"),
-    ("Femme Bass", "femme-bass"),
-    ("Femme Strings", "femme-strings"),
-    ("Femme Organ", "femme-organ"),
-    ("Femme MS-20 Lead", "femme-ms-20-lead"),
-    ("Femme Split", "femme-split"),
-    ("All I Need Wurly", "all-i-need-wurly"),
-    ("All I Need Strings", "all-i-need-strings"),
-    ("All I Need Moog", "all-i-need-moog"),
-    ("All I Need Guitar", "all-i-need-guitar"),
-    ("All I Need Layer", "all-i-need-layer"),
-    ("House Organ Bass", "house-organ-bass"),
-    ("House Piano", "house-piano"),
-    ("FM Deep Bass", "fm-deep-bass"),
-    ("Deep House Chord", "deep-house-chord"),
-    ("Acid Line", "acid-line"),
-    ("Reese Bass", "reese-bass"),
-    ("Detroit Strings", "detroit-strings"),
-    ("Hoover", "hoover"),
-    ("Rave Stab", "rave-stab"),
-    ("Supersaw Lead", "supersaw-lead"),
-    ("Gated Trance Pad", "gated-trance-pad"),
-    ("Filter House Chords", "filter-house-chords"),
-    ("Funk Acid Lead", "funk-acid-lead"),
-    ("Flanged MS Lead", "flanged-ms-lead"),
-    ("Solina Strings", "solina-strings"),
-    ("Dreamy Rhodes", "dreamy-rhodes"),
-    ("Moog Bass", "moog-bass"),
-    ("Robot Voice", "robot-voice"),
-    ("Growl Lead", "growl-lead"),
-    ("Wobbly Keys", "wobbly-keys"),
-    ("CS-80 Brass", "cs-80-brass"),
-    ("Model Lead", "model-lead"),
-    ("Warbly Tape Pad", "warbly-tape-pad"),
-    ("Wobble Bass", "wobble-bass"),
-    ("Garage Organ Bass", "garage-organ-bass"),
-    ("808 Kit Whole", "808-kit-whole"),
-    ("909 Kit Rebuilt", "909-kit-rebuilt"),
-    ("808 Kit Long", "808-kit-long"),
-    ("Lo-fi Kit", "lo-fi-kit"),
-    ("EDM Kit 1 Whole", "edm-kit-1-whole"),
-    ("Drum&Bs Kit Whole", "drum-and-bs-kit-whole"),
-];
-
 /// Settings as read.
 #[derive(Debug)]
 pub enum Read {
@@ -160,28 +107,6 @@ fn tagged<T: Serialize>(kept: &T) -> String {
         kept,
     })
     .unwrap_or_default()
-}
-
-/// The names the app's own presets went by before, from
-/// `data/classics.json`: each one's id and its earlier names.
-#[must_use]
-pub fn earlier_names(json: &str) -> alloc::vec::Vec<(String, alloc::vec::Vec<String>)> {
-    let Ok(Value::Object(mut fields)) = serde_json::from_str::<Value>(json) else {
-        return alloc::vec::Vec::new();
-    };
-    if fields.remove("format") != Some(Value::String(FORMAT.into())) {
-        return alloc::vec::Vec::new();
-    }
-    serde_json::from_value::<v2::Classics>(Value::Object(fields))
-        .map(|classics| {
-            classics
-                .presets
-                .into_iter()
-                .filter(|classic| !classic.was.is_empty())
-                .map(|classic| (classic.id, classic.was))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// The app's own presets, from `data/classics.json` (format 2): each one's

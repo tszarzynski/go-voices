@@ -80,23 +80,14 @@ fn settings_1_2_0_kept_play_the_same() {
     let gig = &now["presets"][0]["setup"]["keyboard"];
     let effect_2 = serde_json::json!({"effect-type": {"unit": "effect-2"}});
     assert_eq!(value_of(gig, &effect_2), Some(36), "DISTORTION");
-    // The app's own presets recorded added by id, not name; the eight
-    // since removed (D-68) stay recorded, so they never come back.
-    assert_eq!(
-        now["added"].as_array().unwrap().len(),
-        classic_ids(false).len() + 8
-    );
+    // Every preset kept is the person's: the app's come with it (D-76).
+    assert!(now.get("added").is_none());
     assert!(
-        now["added"]
+        now["presets"]
             .as_array()
             .unwrap()
-            .contains(&"flanged-ms-lead".into())
-    );
-    assert!(
-        now["added"]
-            .as_array()
-            .unwrap()
-            .contains(&"lo-fi-kit".into())
+            .iter()
+            .all(|preset| preset.get("factory").is_none())
     );
 }
 
@@ -192,8 +183,8 @@ fn a_preset_kept_with_a_byte_the_app_drops_is_unchanged_once_recalled() {
         let corrupt = serde_json::json!({"block": {"key": 36}, "index": 250, "value": 1, "was": 0});
         kit.as_array_mut().unwrap().push(corrupt);
     });
-    shell.send(Event::Open(Place::Presets));
-    let id = shell.view().presets.unwrap()[0].id;
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
+    let id = shell.view().presets.unwrap()[0].id.clone();
     shell.send(Event::RecallPreset(id));
     // What's playing at launch isn't a preset: asked, it's let go.
     shell.send(Event::Unsaved(Answer::Discard));
@@ -319,50 +310,39 @@ fn parts_kept_win_over_halves_left_in_the_same_file() {
 }
 
 #[test]
-fn settings_1_2_0_kept_have_the_app_s_presets_as_its_published_sounds() {
-    // 1.2.0 recorded the app's presets added by name: one still so named
-    // is one of the app's sounds; the person's own, and one they renamed,
-    // theirs (D-69); a second by the same name, theirs too.
+fn settings_1_2_0_kept_are_all_the_person_s_whatever_their_names() {
+    // 1.2.0 kept copies of the app's presets with the person's: each is
+    // theirs now, by any name (D-76).
     let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
     let presets = older["presets"].as_array_mut().unwrap();
     let gig = presets[0].clone();
-    for (id, name) in [(2, "Hoover"), (3, "Hoover 2"), (4, "Hoover")] {
+    for (id, name) in [(2, "Hoover"), (3, "Hoover 2")] {
         let mut copy = gig.clone();
         copy["id"] = id.into();
         copy["name"] = name.into();
         presets.push(copy);
     }
-    let shell = Shell::with_legacy_json(&older.to_string());
-    let now = kept(&shell, schema::KEY);
-    let factory: Vec<(&str, &serde_json::Value)> = now["presets"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|preset| (preset["name"].as_str().unwrap(), &preset["factory"]))
+    let mut shell = Shell::with_legacy_json(&older.to_string());
+    let yours: Vec<(PresetId, String)> = shell
+        .yours()
+        .into_iter()
+        .map(|preset| (preset.id, preset.name))
         .collect();
-    let sound = serde_json::json!({"kind": "sound", "id": "hoover"});
     assert_eq!(
-        factory[..4],
+        yours,
         [
-            ("Gig", &serde_json::Value::Null),
-            ("Hoover", &sound),
-            ("Hoover 2", &serde_json::Value::Null),
-            ("Hoover", &serde_json::Value::Null),
-        ],
-        "one of the app's at most once: a second by its name the person's"
+            (PresetId::Mine(1), "Gig".into()),
+            (PresetId::Mine(2), "Hoover".into()),
+            (PresetId::Mine(3), "Hoover 2".into()),
+        ]
     );
 }
 
 #[test]
-fn a_launch_that_converts_adds_and_keeps_presets_saved_meanwhile_saves_once() {
-    // An older format under the newest's key, one of the app's presets not
-    // yet added, and a preset saved while they load: three reasons to save.
-    let mut older: serde_json::Value = serde_json::from_str(SETTINGS_1_2_0).unwrap();
-    older["added"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|name| name != "Hide Lead");
-    let older = older.to_string();
+fn a_launch_that_converts_and_keeps_presets_saved_meanwhile_saves_once() {
+    // An older format under the newest's key, and a preset saved while
+    // they load: two reasons to save.
+    let older = SETTINGS_1_2_0.to_string();
     let mut shell = Shell::start();
     shell.send(Event::SavePreset {
         name: "Early".into(),
@@ -394,11 +374,4 @@ fn a_launch_that_converts_adds_and_keeps_presets_saved_meanwhile_saves_once() {
         .filter_map(|preset| preset["name"].as_str())
         .collect();
     assert!(names.contains(&"Early"), "{names:?}");
-    // The app's preset not yet added, found by its mark, never by name.
-    let added = now["presets"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|preset| preset["factory"]["id"] == "hide-lead");
-    assert!(added, "{names:?}");
 }

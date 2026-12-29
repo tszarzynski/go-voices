@@ -11,7 +11,7 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
     assert!(preset.current, "the one loaded");
     assert!(!preset.edited);
     let loaded = shell.view().loaded.unwrap();
-    assert_eq!((loaded.id, loaded.edited), (id, false));
+    assert_eq!((loaded.id, loaded.edited), (id.clone(), false));
 
     // Something else entirely, then the preset again.
     one_part(&mut shell);
@@ -61,17 +61,17 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 fn presets_are_kept_renamed_updated_and_deleted() {
     let (mut shell, id) = with_a_preset();
     shell.send(Event::RenamePreset {
-        id,
+        id: id.clone(),
         name: "Sunday".into(),
     });
     let relaunched = Shell::with_settings(shell.saved.clone());
     let mut relaunched = relaunched;
-    relaunched.send(Event::Open(Place::Presets));
+    relaunched.send(Event::Open(Place::Group(PresetGroup::Yours)));
     assert_eq!(relaunched.view().presets.unwrap()[0].name, "Sunday");
 
     // Update: what's playing now replaces it.
     shell.send(Event::AddPart);
-    shell.send(Event::UpdatePreset(id));
+    shell.send(Event::UpdatePreset(id.clone()));
     let preset = &shell.view().presets.unwrap()[0];
     assert!(preset.detail.starts_with("3 parts"), "{}", preset.detail);
     assert!(preset.current);
@@ -113,9 +113,9 @@ fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
     shell.set(Control::ReverbType, 0);
     shell.set(Control::Tempo, 120);
     shell.send(Event::SavePreset { name: "B".into() });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
-    let (a, b) = (presets[0].id, presets[1].id);
+    let (a, b) = (presets[0].id.clone(), presets[1].id.clone());
     shell.send(Event::RecallPreset(a));
     shell.sent.clear();
     shell.send(Event::RecallPreset(b));
@@ -146,7 +146,7 @@ fn next_and_previous_step_through_the_presets() {
 
     shell.send(Event::Next); // after Solo: back to Gig
     let presets = shell.view().presets.unwrap();
-    assert_eq!(presets[0].id, first);
+    assert_eq!(presets[0].id.clone(), first);
     assert!(presets[0].current);
     shell.send(Event::Previous);
     assert!(shell.view().presets.unwrap()[1].current);
@@ -156,7 +156,7 @@ fn next_and_previous_step_through_the_presets() {
 fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     let (mut shell, id) = with_a_preset();
     shell.set(Control::Pan, 30);
-    shell.send(Event::UpdatePreset(id));
+    shell.send(Event::UpdatePreset(id.clone()));
     assert!(!shell.view().loaded.unwrap().edited, "saved");
 
     shell.send(Event::SavePreset {
@@ -246,7 +246,7 @@ fn a_preset_lists_its_parts_keys() {
     let mut shell = Shell::with_settings(None);
     split(&mut shell);
     shell.send(Event::SavePreset { name: "Gig".into() });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
     let keys: Vec<(u8, u8)> = presets[0].zones.iter().map(|z| (z.low, z.high)).collect();
     assert_eq!(keys, [(60, 127), (0, 59)]);
@@ -278,7 +278,7 @@ fn save_updates_the_preset_loaded_or_asks_for_a_name() {
     shell.send(Event::Save);
     let loaded = shell.view().loaded.unwrap();
     assert_eq!((loaded.id, loaded.edited), (id, false));
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     assert_eq!(shell.view().presets.unwrap().len(), 1, "updated, not added");
 }
 
@@ -552,7 +552,7 @@ fn recalling_another_preset_asks_first() {
     });
     shell.set(Control::Pan, 30);
     shell.sent.clear();
-    shell.send(Event::RecallPreset(id));
+    shell.send(Event::RecallPreset(id.clone()));
     assert!(shell.view().unsaved);
     assert_eq!(shell.sent, []);
     shell.send(Event::Unsaved(Answer::Cancel));
@@ -616,9 +616,9 @@ fn a_preset_after_one_with_sound_s_chorus_takes_its_own_again() {
     // A relaunch: no type set since, only recalled.
     let mut shell = Shell::with_settings(shell.saved.clone());
     shell.connect_keyboard();
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
-    let (a, b) = (presets[0].id, presets[1].id);
+    let (a, b) = (presets[0].id.clone(), presets[1].id.clone());
     shell.send(Event::RecallPreset(a));
     shell.sent.clear();
     shell.send(Event::RecallPreset(b));
@@ -690,7 +690,7 @@ fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     // A preset no longer there: asked about the changes first.
-    shell.send(Event::RecallPreset(999));
+    shell.send(Event::RecallPreset(PresetId::Mine(999)));
     shell.send(Event::Unsaved(Answer::Save));
     shell.saved = None;
     shell.send(Event::SavePreset {
@@ -711,10 +711,10 @@ fn presets_kept_without_ids_get_their_own() {
     }
     saved.loaded = None;
     let mut relaunched = Shell::with_settings(Some(saved));
-    relaunched.send(Event::Open(Place::Presets));
+    relaunched.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = relaunched.view().presets.unwrap();
-    assert_ne!(presets[0].id, presets[1].id);
-    relaunched.send(Event::DeletePreset(presets[0].id));
+    assert_ne!(presets[0].id.clone(), presets[1].id.clone());
+    relaunched.send(Event::DeletePreset(presets[0].id.clone()));
     let left = relaunched.view().presets.unwrap();
     assert_eq!(left.len(), 1, "only the one deleted");
     assert_eq!(left[0].name, "Two");
@@ -734,7 +734,7 @@ fn a_preset_saved_while_settings_load_is_kept() {
         .resolve(&mut load, StoredSettings(Some(stored.to_json())))
         .unwrap();
     shell.handle(effects);
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let names: Vec<String> = shell
         .view()
         .presets
@@ -745,7 +745,7 @@ fn a_preset_saved_while_settings_load_is_kept() {
     assert_eq!(names, ["Gig", "Early"]);
     let saved = shell.saved.clone().expect("kept");
     assert_eq!(saved.presets.len(), 2);
-    assert_ne!(saved.presets[0].id, saved.presets[1].id);
+    assert_ne!(saved.presets[0].id.clone(), saved.presets[1].id.clone());
 }
 
 #[test]
@@ -771,11 +771,11 @@ fn next_and_previous_step_through_the_presets_listed() {
     shell.send(Event::SavePreset {
         name: "Gig 3".into(),
     });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
-    let ids: Vec<u32> = presets.iter().map(|preset| preset.id).collect();
+    let ids: Vec<PresetId> = presets.iter().map(|preset| preset.id.clone()).collect();
     assert_eq!(ids.len(), 3);
-    shell.send(Event::RecallPreset(ids[1]));
+    shell.send(Event::RecallPreset(ids[1].clone()));
     let loaded = |shell: &Shell| shell.view().loaded.unwrap().id;
     shell.send(Event::Next);
     assert_eq!(loaded(&shell), ids[2]);

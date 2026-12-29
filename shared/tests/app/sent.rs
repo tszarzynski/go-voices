@@ -34,7 +34,7 @@ fn recalled(mut shell: Shell) -> String {
     shell.connect_keyboard();
     shell.pass_time();
     let mut out = format!("# launch\n{}\n", messages(&shell.sent));
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap_or_default();
     assert_ne!(presets.len(), 0, "presets to recall");
     for preset in presets {

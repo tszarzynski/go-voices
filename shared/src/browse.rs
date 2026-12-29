@@ -139,16 +139,16 @@ pub fn tree(catalogue: &Catalogue) -> Vec<BankTree> {
 
 /// The item one place from `current` in `ids`, wrapping around. Without a
 /// current one in the list, the first (forward) or last (back).
-pub fn step<T: PartialEq + Copy>(ids: &[T], current: Option<T>, forward: bool) -> Option<T> {
+pub fn step<T: PartialEq + Clone>(ids: &[T], current: Option<T>, forward: bool) -> Option<T> {
     let last = ids.len().checked_sub(1)?;
-    let position = current.and_then(|id| ids.iter().position(|&i| i == id));
+    let position = current.and_then(|id| ids.iter().position(|i| *i == id));
     let next = match (position, forward) {
         (None, true) => 0,
         (None, false) => last,
         (Some(p), true) => (p + 1) % ids.len(),
         (Some(p), false) => p.checked_sub(1).unwrap_or(last),
     };
-    ids.get(next).copied()
+    ids.get(next).cloned()
 }
 
 #[cfg(test)]

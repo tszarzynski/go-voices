@@ -12,7 +12,7 @@ use crate::{
     kit::KeyControl,
     layer::LayerControl,
     part::{Control, Unit},
-    settings::{Preset, Setup, Song},
+    settings::{Preset, PresetId, Setup, Song},
 };
 
 /// The most steps kept to undo: past these, the oldest goes.
@@ -29,7 +29,7 @@ pub struct Kept {
     /// The presets: shared with the model until either changes them.
     pub presets: Presets,
     /// The preset loaded, if any.
-    pub loaded: Option<u32>,
+    pub loaded: Option<PresetId>,
 }
 
 /// One change, to undo or redo: what it was called, and what was kept
@@ -246,31 +246,6 @@ impl History {
         };
     }
 
-    /// Presets added to what's kept now and at every step, as the app's own
-    /// songs are once the Looper's on (D-64): a step of their own, they'd
-    /// be undone, and lost, as already added.
-    /// Steps that shared a list share the longer one: each list is copied
-    /// once, not once a step.
-    pub fn add_presets(&mut self, added: &[Preset]) {
-        // Each list as it was, and as it is now.
-        let mut grown: Vec<(Presets, Presets)> = Vec::new();
-        let steps = self.undo.iter_mut().chain(self.redo.iter_mut());
-        for kept in self.now.iter_mut().chain(steps.map(|step| &mut step.kept)) {
-            if let Some((_, longer)) = grown
-                .iter()
-                .find(|(was, _)| Arc::ptr_eq(was, &kept.presets))
-            {
-                kept.presets = Arc::clone(longer);
-            } else {
-                let was = Arc::clone(&kept.presets);
-                let mut longer = (*was).clone();
-                longer.extend_from_slice(added);
-                kept.presets = Arc::new(longer);
-                grown.push((was, Arc::clone(&kept.presets)));
-            }
-        }
-    }
-
     /// The highest preset id kept at any step: a new one goes above it, so
     /// none put back shares its id.
     pub fn most_preset_id(&self) -> Option<u32> {
@@ -377,7 +352,7 @@ mod tests {
         Kept {
             setup: Setup::default(),
             presets: Arc::default(),
-            loaded: Some(n),
+            loaded: Some(PresetId::Mine(n)),
         }
     }
 
@@ -415,24 +390,6 @@ mod tests {
         );
         history.note(kept(3), Cause::new(StepName::MutePart));
         assert_eq!(history.undo(), Some(&kept(2)));
-    }
-
-    #[test]
-    fn presets_added_leave_steps_that_shared_a_list_sharing_one() {
-        let list = Arc::new(vec![Preset::default()]);
-        let with = |n| Kept {
-            presets: Arc::clone(&list),
-            ..kept(n)
-        };
-        let mut history = History::default();
-        history.start(with(0));
-        history.note(with(1), Cause::new(StepName::AddPart));
-        history.note(with(2), Cause::new(StepName::MutePart));
-        history.add_presets(&[Preset::default()]);
-        let one = Arc::clone(&history.undo().unwrap().presets);
-        let other = Arc::clone(&history.undo().unwrap().presets);
-        assert_eq!(one.len(), 2);
-        assert!(Arc::ptr_eq(&one, &other), "one copy, not one a step");
     }
 
     #[test]

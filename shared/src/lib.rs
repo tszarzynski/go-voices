@@ -54,6 +54,7 @@ pub use crux_midi::effects as midi;
 /// OS sends, from [`crux_midi`].
 pub use crux_midi::wire as midi_wire;
 pub use layers::Tab;
+pub use settings::PresetId;
 pub use view::{
     BankNode, BlockText, BlockView, BluetoothView, Change, ChangedView, ChangesView, ChoiceView,
     CompareView, ConnectionView, ControlKind, ControlView, CurrentView, DeviceState, DeviceView,

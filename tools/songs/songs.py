@@ -2536,10 +2536,10 @@ GROOVES = {dub_techno_groove, funk_groove, house_groove, synthwave_arp, phaser_c
 
 
 # What classics.json keeps of a preset this tool writes again: its name,
-# the names it had, where it comes from and whether it's published (a
+# where it comes from and whether it's published (a
 # draft until marked, by hand). Its name is classics.json's once it's
 # there; the tool's only names a new one.
-KEPT = ("name", "was", "about", "published")
+KEPT = ("name", "about", "published")
 
 
 def kept(there, preset):

@@ -133,7 +133,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         presets,
         preset_name: preset_name(model),
         loaded: loaded.map(|(preset, edited)| LoadedView {
-            id: preset.id,
+            id: preset.key(),
             name: preset.name.clone(),
             edited,
         }),

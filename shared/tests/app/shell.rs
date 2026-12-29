@@ -8,8 +8,8 @@ pub use crux_core::{Core, Request};
 pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
     EffectsView, Event, FlowStop, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView,
-    Micros, PasteView, Place, Platform, PlayClick, PresetGroup, RouteView, RowView, Setting,
-    ShowTexts, Tab, ViewModel, ZoneView,
+    Micros, PasteView, Place, Platform, PlayClick, PresetGroup, PresetId, PresetView, RouteView,
+    RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
     codec::U7,
     go_keys::{self, Zone},
     kit::KeyControl,
@@ -90,15 +90,10 @@ pub struct Shell {
 }
 
 impl Shell {
-    /// The library's preset that is the app's `id` (`hoover`), found by its
-    /// mark, never by name; `None` if there's none.
-    pub fn app_preset(&self, id: &str) -> Option<u32> {
-        self.saved
-            .as_ref()?
-            .presets
-            .iter()
-            .find(|p| p.factory.as_ref().is_some_and(|f| f.id == id))
-            .map(|p| p.id)
+    /// The person's presets, as the Yours list shows them (which it opens).
+    pub fn yours(&mut self) -> Vec<PresetView> {
+        self.send(Event::Open(Place::Group(PresetGroup::Yours)));
+        self.view().presets.unwrap()
     }
 
     pub fn start() -> Self {
@@ -142,24 +137,10 @@ impl Shell {
         shell
     }
 
-    /// Starts, and answers the settings request with `stored`. With none,
-    /// as a launch after the app's own presets were added and deleted:
-    /// nothing kept but that (`first_launch` has them).
+    /// Starts, and answers the settings request with `stored`; with none,
+    /// settings that keep nothing yet.
     pub fn with_settings(stored: Option<Settings>) -> Self {
-        Self::answered(stored.or_else(|| {
-            Some(Settings {
-                added: classics()
-                    .iter()
-                    .map(|classic| classic.id.clone())
-                    .collect(),
-                ..Settings::default()
-            })
-        }))
-    }
-
-    /// The very first launch: nothing kept at all.
-    pub fn first_launch() -> Self {
-        Self::answered(None)
+        Self::answered(Some(stored.unwrap_or_default()))
     }
 
     fn answered(stored: Option<Settings>) -> Self {
@@ -615,7 +596,7 @@ pub fn contains(bytes: &[u8], part: &[u8]) -> bool {
 
 /// A split of 88StageGrand below JUNO Piano 1, the upper level at 80, saved
 /// as "Gig".
-pub fn with_a_preset() -> (Shell, u32) {
+pub fn with_a_preset() -> (Shell, PresetId) {
     let mut shell = Shell::connected();
     let piano = shell.id_of("JUNO Piano 1");
     shell.send(Event::Select(piano));
@@ -626,10 +607,10 @@ pub fn with_a_preset() -> (Shell, u32) {
     shell.set(Control::Level, 80);
     assert_eq!(shell.view().preset_name, "88StageGrand / JUNO Piano 1");
     shell.send(Event::SavePreset { name: "Gig".into() });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = shell.view().presets.unwrap();
     assert_eq!(presets.len(), 1);
-    let id = presets[0].id;
+    let id = presets[0].id.clone();
     (shell, id)
 }
 
@@ -976,13 +957,20 @@ pub fn assert_unique<T: Eq + std::hash::Hash + std::fmt::Debug>(
     assert_eq!(unique.len(), items.len(), "{what}: {items:?}");
 }
 
+/// The app's preset `id` (`hoover`), by its id, never by name, if the app
+/// comes with it (D-76).
+pub fn app_preset(id: &str) -> Option<PresetId> {
+    classics()
+        .iter()
+        .any(|classic| classic.id == id)
+        .then(|| PresetId::App(id.into()))
+}
+
 /// One of the app's own presets, as `classics.json` lists it.
 pub struct Classic {
     /// Its id, the mark it's kept with (`hoover`).
     pub id: String,
     pub name: String,
-    /// It carries a song: added only once the Looper is on.
-    pub song: bool,
     /// The release it first came with; empty for a draft.
     pub published: String,
 }
@@ -1004,23 +992,12 @@ pub fn classics() -> &'static [Classic] {
         file.presets
             .into_iter()
             .map(|classic| Classic {
-                song: !classic.setup.song.is_empty(),
                 id: classic.id,
                 name: classic.name,
                 published: classic.published,
             })
             .collect()
     })
-}
-
-/// The ids of the app's own presets with a song (`true`) or without: those
-/// added once the Looper is on, or at every launch.
-pub fn classic_ids(songs: bool) -> Vec<String> {
-    classics()
-        .iter()
-        .filter(|classic| classic.song == songs)
-        .map(|classic| classic.id.clone())
-        .collect()
 }
 
 /// Two parts side by side: a copy of the part edited added, the first

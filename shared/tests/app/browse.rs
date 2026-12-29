@@ -141,14 +141,17 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
             ("Recent", "0", false),
         ]
     );
-    // The presets in a section of their own: with none, All Presets and
-    // Yours, where the person's own go.
+    // The presets in a section of their own: with none of the person's,
+    // Yours, empty, where theirs go, and the app's own (D-76).
     let presets: Vec<(&str, &str)> = view
         .preset_groups
         .iter()
         .map(|p| (p.label.as_str(), p.count.as_str()))
         .collect();
-    assert_eq!(presets, [("All Presets", "0"), ("Yours", "0")]);
+    let labels: Vec<&str> = presets.iter().map(|(label, _)| *label).collect();
+    assert_eq!(labels, ["All Presets", "Yours", "Sound Presets", "Drafts"]);
+    assert_eq!(presets[1].1, "0", "none of the person's yet");
+    assert_eq!(presets[0].1, presets[2].1, "the app's sounds are all");
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
     assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
     assert_eq!(view.banks[1].bank.count, "24");
@@ -497,11 +500,12 @@ fn each_place_says_what_its_search_looks_through_and_what_an_empty_list_means() 
     );
     assert_eq!(
         said(Place::Presets),
-        (
-            "All Presets".into(),
-            "Search presets".into(),
-            some("Save what you're playing to keep it here")
-        )
+        ("All Presets".into(), "Search presets".into(), None),
+        "never empty: the app's are always there"
+    );
+    assert_eq!(
+        said(Place::Group(PresetGroup::Yours)).2,
+        some("Save what you're playing to keep it here")
     );
     for (group, title, scope) in [
         (PresetGroup::Yours, "Presets › Yours", "Search your presets"),

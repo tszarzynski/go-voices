@@ -20,8 +20,8 @@ use crate::{
     part::{Control, Edit, Scope, Unit},
     parts,
     settings::{
-        ClipSong, Factory, Kind, KitEdit, LayerEdit, PartSetup, Preset, Settings, Setup, Song,
-        TrackSong,
+        ClipSong, Factory, Kind, KitEdit, LayerEdit, PartSetup, Preset, PresetId, Settings, Setup,
+        Song, TrackSong,
     },
 };
 
@@ -39,13 +39,13 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
             .map(|preset| v2::Preset {
                 id: preset.id,
                 name: preset.name.clone(),
-                factory: preset.factory.clone().map(factory_to_v2),
                 setup: setup_to_v2(&preset.setup),
             })
             .collect(),
-        loaded: settings.loaded,
-        added: settings.added.clone(),
-        named: settings.named.clone(),
+        loaded: settings.loaded.clone().map(|loaded| match loaded {
+            PresetId::Mine(id) => v2::Loaded::Mine(id),
+            PresetId::App(id) => v2::Loaded::App(id),
+        }),
         keys_still: settings.keys_still,
         loop_delay_ms: settings.loop_delay_ms,
         loop_input_delay_ms: settings.loop_input_delay_ms,
@@ -68,13 +68,15 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             .map(|preset| Preset {
                 id: preset.id,
                 name: preset.name,
-                factory: preset.factory.and_then(factory_from_v2),
+                // Every one kept is the person's (D-76).
+                factory: None,
                 setup: setup_from_v2(preset.setup),
             })
             .collect(),
-        loaded: kept.loaded,
-        added: kept.added,
-        named: kept.named,
+        loaded: kept.loaded.map(|loaded| match loaded {
+            v2::Loaded::Mine(id) => PresetId::Mine(id),
+            v2::Loaded::App(id) => PresetId::App(id),
+        }),
         keys_still: kept.keys_still,
         loop_delay_ms: kept.loop_delay_ms,
         loop_input_delay_ms: kept.loop_input_delay_ms,
@@ -552,28 +554,8 @@ fn song_from_v2(song: v2::Song) -> Song {
     }
 }
 
-/// A preset that came with the app, as format 2 keeps it.
-fn factory_to_v2(factory: Factory) -> v2::Factory {
-    v2::Factory {
-        kind: match factory.kind {
-            Kind::Sound => v2::Kind::Sound,
-            Kind::Backing => v2::Kind::Backing,
-        },
-        id: factory.id,
-        draft: factory.draft,
-    }
-}
-
-/// A preset that came with the app, as format 2 kept it. The person's own,
-/// unmarked: a demo song, which the app no longer has (16 Dec 2026), and a
-/// mark without the id that says which of the app's it is (kept only by
-/// builds from source before 16 Dec 2026): never guessed by name.
-pub(super) fn factory_from_v2(factory: v2::Factory) -> Option<Factory> {
-    factory_of(factory.kind, factory.id, factory.draft)
-}
-
 /// The mark of one of the app's own presets, of `kind`, by `id`: none
-/// without an id, nor for a demo.
+/// without an id.
 fn factory_of(kind: v2::Kind, id: String, draft: bool) -> Option<Factory> {
     if id.is_empty() {
         return None;
@@ -581,7 +563,6 @@ fn factory_of(kind: v2::Kind, id: String, draft: bool) -> Option<Factory> {
     let kind = match kind {
         v2::Kind::Sound => Kind::Sound,
         v2::Kind::Backing => Kind::Backing,
-        v2::Kind::Demo => return None,
     };
     Some(Factory { kind, id, draft })
 }

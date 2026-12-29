@@ -199,8 +199,8 @@ fn a_preset_with_an_added_type_keeps_it_through_a_relaunch() {
 
         let mut relaunched = Shell::with_settings(shell.saved.clone());
         relaunched.connect_keyboard();
-        relaunched.send(Event::RecallPreset(first));
-        relaunched.send(Event::RecallPreset(id));
+        relaunched.send(Event::RecallPreset(first.clone()));
+        relaunched.send(Event::RecallPreset(id.clone()));
         assert_eq!(shown(&mut relaunched), set, "{}", kind.name);
     }
 }

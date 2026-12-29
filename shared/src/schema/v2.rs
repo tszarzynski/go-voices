@@ -18,7 +18,7 @@
 //! Read leniently (invariant 6): a field of the wrong kind takes its
 //! default, an entry that can't be read is skipped.
 
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{string::String, vec::Vec};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as Json;
@@ -41,20 +41,15 @@ pub struct Settings {
     /// What's playing.
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
-    /// The presets, in the order they were saved.
+    /// The person's presets, in the order they were saved: never the
+    /// app's (D-76). Copies of the app's kept by an earlier build, with
+    /// their marks, are read as the person's.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub presets: Vec<Preset>,
-    /// The preset recalled or saved last, by id.
+    /// The preset recalled or saved last: the person's by its id, the
+    /// app's by its id in the app's list.
     #[serde_as(as = "DefaultOnError")]
-    pub loaded: Option<u32>,
-    /// The app's own presets added so far, by id (`lo-fi-kit`).
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    pub added: Vec<String>,
-    /// The name the app last gave each of its presets, by id; none kept
-    /// before 1.3.0, when each still by an earlier name takes the list's.
-    #[serde_as(as = "DefaultOnError")]
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub named: BTreeMap<String, String>,
+    pub loaded: Option<Loaded>,
     /// The Drum Kit window keeps the key shown while playing.
     #[serde_as(as = "DefaultOnError")]
     pub keys_still: bool,
@@ -72,6 +67,16 @@ pub struct Settings {
     pub looper_on: Option<bool>,
 }
 
+/// Which preset was recalled or saved last.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(untagged)]
+pub enum Loaded {
+    /// The person's, by its id (`12`).
+    Mine(u32),
+    /// The app's, by its id in the app's list (`"femme-rhodes"`).
+    App(String),
+}
+
 /// A setup kept under a name.
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
@@ -83,31 +88,9 @@ pub struct Preset {
     /// What the user called it.
     #[serde_as(as = "DefaultOnError")]
     pub name: String,
-    /// Whether it came with the app, and if so its kind and whether it's
-    /// a draft; none, the person's own (D-69). One a newer build writes
-    /// so that this one can't read reads as the person's.
-    #[serde_as(as = "DefaultOnError")]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub factory: Option<Factory>,
     /// What it plays.
     #[serde_as(as = "DefaultOnError")]
     pub setup: Setup,
-}
-
-/// A preset that came with the app (D-69).
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
-#[serde(default)]
-pub struct Factory {
-    /// What it is.
-    pub kind: Kind,
-    /// Its id in the app's list, which settings record it added by
-    /// (`good-life-stab`); none in a mark kept before ids were.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub id: String,
-    /// Not published yet: only a build from source has drafts (invariant
-    /// 34, D-67). Left out when published.
-    #[serde(skip_serializing_if = "core::ops::Not::not")]
-    pub draft: bool,
 }
 
 /// What a preset that came with the app is (D-69).
@@ -119,9 +102,6 @@ pub enum Kind {
     Sound,
     /// A backing track, for the Looper.
     Backing,
-    /// A demo song, for the Looper: no longer the app's, so read as the
-    /// person's own (16 Dec 2026); never written.
-    Demo,
 }
 
 /// What plays: the parts, the keyboard's settings and the looper's song.
@@ -435,15 +415,11 @@ pub struct Classics {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(default)]
 pub struct Classic {
-    /// Its id, which settings record it added by (`lo-fi-kit`). Never
-    /// changed: renaming it changes only its name.
+    /// Its id, which the app knows it by (`lo-fi-kit`). Never changed:
+    /// renaming it changes only its name.
     pub id: String,
     /// What it's called.
     pub name: String,
-    /// The names the app gave it before (`Femme Rhodes`): one in a library
-    /// still so named, the person not having renamed it, takes its name.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub was: Vec<String>,
     /// Where it comes from (the record, the gear, how it was made), kept
     /// for the docs and never shown in the app.
     #[serde(skip_serializing_if = "String::is_empty")]

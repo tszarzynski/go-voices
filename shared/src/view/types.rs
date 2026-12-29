@@ -5,6 +5,7 @@
     reason = "the parent's imports and siblings, as one module"
 )]
 use super::*;
+use crate::settings::PresetId;
 
 /// Everything a shell draws.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
@@ -188,9 +189,10 @@ pub struct CurrentView {
 /// One preset in the list.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PresetView {
-    /// For the preset events.
-    pub id: u32,
-    /// What the user called it.
+    /// For the preset events: the person's ([`PresetId::Mine`]), which
+    /// they can rename, update and delete, or the app's, never changed.
+    pub id: PresetId,
+    /// Its name: the person's, or the app's.
     pub name: String,
     /// One of the app's not published yet (only in a build from source),
     /// in a list other than Drafts.
@@ -221,8 +223,8 @@ pub struct KeysView {
 /// The preset recalled or saved last.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct LoadedView {
-    /// For `UpdatePreset`.
-    pub id: u32,
+    /// Which: if the person's, for `UpdatePreset` and `RenamePreset`.
+    pub id: PresetId,
     /// Its name.
     pub name: String,
     /// What's playing has changed since: there's something to save.

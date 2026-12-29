@@ -69,7 +69,7 @@ fn change(shell: &mut Shell, dice: &mut Dice, sounds: &[u32], undo: bool) {
             if presets.is_empty() {
                 return;
             }
-            let id = presets[dice.below(presets.len())].id;
+            let id = presets[dice.below(presets.len())].id.clone();
             shell.send(Event::RecallPreset(id));
             if shell.view().unsaved {
                 shell.send(Event::Unsaved(Answer::Discard));

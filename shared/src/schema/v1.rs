@@ -10,11 +10,7 @@
 //! Read leniently, as those builds did (invariant 6): a field of the wrong
 //! kind takes its default, an entry that can't be read is skipped.
 
-use alloc::{
-    collections::BTreeMap,
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -39,9 +35,6 @@ pub struct Settings {
     presets: Vec<Preset>,
     #[serde_as(as = "DefaultOnError")]
     loaded: Option<u32>,
-    /// The app's own presets added, by name.
-    #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
-    added: Vec<String>,
     #[serde_as(as = "DefaultOnError")]
     keys_still: bool,
     #[serde_as(as = "DefaultOnError")]
@@ -255,10 +248,6 @@ struct EffectType {
 
 const TABLES: &str = include_str!("v1_tables.json");
 
-/// The app's own presets as format 1 recorded them added (by name), and
-/// the id format 2 gives each.
-const CLASSIC_IDS: &[(&str, &str)] = &super::CLASSIC_IDS;
-
 /// Reads format-1 settings; `None` if they aren't settings at all.
 #[must_use]
 pub fn read(json: &str) -> Option<Settings> {
@@ -269,8 +258,7 @@ pub fn read(json: &str) -> Option<Settings> {
 ///
 /// Each setting by its own name and with its value (those left at that
 /// build's default given it), each effect type by Roland's number and each
-/// of its settings by Roland's slot, the app's own presets added by their
-/// ids.
+/// of its settings by Roland's slot; every preset the person's (D-76).
 ///
 /// # Panics
 ///
@@ -287,51 +275,18 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
         recents: settings.recents,
         channel: settings.channel,
         setup: setup(&tables, settings.setup),
-        presets: {
-            // Format 1 recorded the app's presets added by name alone, the
-            // one data that holds no id (D-69): the first preset still by
-            // that name came with the app, a published sound, as all of
-            // them were; any other by it is the person's.
-            let mut claimed: Vec<&str> = Vec::new();
-            settings
-                .presets
-                .into_iter()
-                .map(|preset| v2::Preset {
-                    id: preset.id,
-                    factory: CLASSIC_IDS
-                        .iter()
-                        .find(|(name, _)| {
-                            *name == preset.name
-                                && settings.added.contains(&preset.name)
-                                && !claimed.contains(name)
-                        })
-                        .map(|(name, id)| {
-                            claimed.push(name);
-                            v2::Factory {
-                                kind: v2::Kind::Sound,
-                                id: (*id).into(),
-                                draft: false,
-                            }
-                        }),
-                    name: preset.name,
-                    setup: setup(&tables, preset.setup),
-                })
-                .collect()
-        },
-        loaded: settings.loaded,
-        added: settings
-            .added
-            .iter()
-            .filter_map(|name| {
-                CLASSIC_IDS
-                    .iter()
-                    .find(|(classic, _)| classic == name)
-                    .map(|(_, id)| (*id).to_string())
+        // Every preset 1.2.0 kept is the person's now (D-76): the app's
+        // come with the app.
+        presets: settings
+            .presets
+            .into_iter()
+            .map(|preset| v2::Preset {
+                id: preset.id,
+                name: preset.name,
+                setup: setup(&tables, preset.setup),
             })
             .collect(),
-        // 1.2.0 kept no names given: each still by an earlier one takes
-        // the list's.
-        named: BTreeMap::new(),
+        loaded: settings.loaded.map(v2::Loaded::Mine),
         keys_still: settings.keys_still,
         loop_delay_ms: settings.loop_delay_ms,
         loop_input_delay_ms: settings.loop_input_delay_ms,

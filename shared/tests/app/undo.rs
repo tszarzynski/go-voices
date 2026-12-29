@@ -220,13 +220,13 @@ fn a_part_removed_comes_back() {
 fn a_preset_deleted_or_updated_comes_back_as_it_was() {
     let (mut shell, id) = with_a_preset();
     let saved = shell.saved.clone().unwrap().presets;
-    shell.send(Event::DeletePreset(id));
+    shell.send(Event::DeletePreset(id.clone()));
     assert_eq!(names(&shell).0, Some("Delete Preset".into()));
     shell.send(Event::Undo);
     assert_eq!(shell.saved.clone().unwrap().presets, saved);
 
     shell.send(Event::AddPart);
-    shell.send(Event::UpdatePreset(id));
+    shell.send(Event::UpdatePreset(id.clone()));
     assert_ne!(shell.saved.clone().unwrap().presets, saved);
     shell.send(Event::Undo);
     assert_eq!(shell.saved.clone().unwrap().presets, saved);
@@ -362,20 +362,18 @@ fn the_notice_goes_after_a_while_or_with_anything_else() {
 }
 
 #[test]
-fn the_app_s_own_presets_added_at_launch_aren_t_undone() {
-    // Settings from before the app's own presets were added.
-    let mut first = Shell::with_settings(None);
-    first.send(Event::AddPart);
-    let mut saved = first.saved.clone().unwrap();
-    saved.presets.clear();
-    saved.added.clear();
-    let mut shell = Shell::with_settings(Some(saved));
-    let added = shell.saved.clone().unwrap().presets.len();
-    assert!(added > 0, "added at launch");
+fn the_app_s_presets_are_no_step_to_undo() {
+    // They come with the app at launch, never kept with the person's
+    // (D-76): nothing to undo, and Undo leaves them listed.
+    let mut shell = Shell::with_settings(None);
     assert_eq!(names(&shell).0, None, "not a change to undo");
+    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
+    let listed = shell.view().presets.unwrap().len();
+    assert!(listed > 0, "the app's, listed at launch");
     shell.send(Event::MutePart(0));
     shell.send(Event::Undo);
-    assert_eq!(shell.saved.clone().unwrap().presets.len(), added);
+    assert_eq!(shell.view().presets.unwrap().len(), listed);
+    assert!(shell.saved.clone().unwrap().presets.is_empty(), "none kept");
 }
 
 #[test]
@@ -537,7 +535,7 @@ fn stepping_through_the_presets_is_recalling_one_not_picking_a_sound() {
     shell.send(Event::SavePreset {
         name: "Second".into(),
     });
-    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let loaded = |shell: &Shell| shell.view().loaded.map(|l| l.id);
     let second = loaded(&shell);
     // To the other of the two, whichever way it lies.
@@ -576,8 +574,9 @@ fn a_preset_saved_after_one_is_deleted_doesn_t_take_the_id_undo_puts_back() {
             .map(|preset| preset.id)
             .collect()
     };
+    let first = first.mine().unwrap();
     let second = *ids(&shell).iter().find(|&&id| id != first).unwrap();
-    shell.send(Event::DeletePreset(second));
+    shell.send(Event::DeletePreset(PresetId::Mine(second)));
     shell.send(Event::SavePreset {
         name: "Third".into(),
     });

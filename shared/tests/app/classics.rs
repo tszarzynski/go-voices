@@ -1,234 +1,20 @@
-//! The presets the app comes with: classic sounds remade from the
-//! GO:KEYS's own, added once to the person's presets.
+//! The presets the app comes with (D-76): read from `classics.json` at
+//! each launch, never kept with the person's, never changed. A changed one
+//! saved is the person's own.
 
 use crate::shell::*;
-use shared::settings::Preset;
 
-/// The app's mark (id) on each preset kept, in order; empty for the
-/// person's own.
-fn marks(shell: &Shell) -> Vec<String> {
-    shell
-        .saved
-        .as_ref()
-        .unwrap()
-        .presets
-        .iter()
-        .map(|preset| {
-            preset
-                .factory
-                .as_ref()
-                .map_or_else(String::new, |f| f.id.clone())
-        })
-        .collect()
-}
-
-/// The marks kept once `relaunched` started from what `before` kept:
-/// `before`'s if the relaunch had nothing new to write.
-fn kept_after(before: &Shell, relaunched: &Shell) -> Vec<String> {
-    marks(if relaunched.saved.is_some() {
-        relaunched
-    } else {
-        before
-    })
-}
-
-/// Whether `preset` is one of the app's songs, by its mark.
-fn is_song(preset: &Preset) -> bool {
-    let songs = classic_ids(true);
-    preset
-        .factory
-        .as_ref()
-        .is_some_and(|f| songs.contains(&f.id))
-}
-
-fn names(shell: &Shell) -> Vec<String> {
-    shell
-        .saved
-        .as_ref()
-        .unwrap()
-        .presets
-        .iter()
-        .map(|preset| preset.name.clone())
-        .collect()
-}
-
-#[test]
-fn a_first_launch_comes_with_them_the_person_s_picks_first() {
-    let shell = Shell::first_launch();
-    assert_eq!(marks(&shell), classic_ids(false));
-    let names = names(&shell);
-    assert_eq!(
-        names[..3],
-        ["90s House Organ", "Wonky Mono Lead", "UK Garage Organ"]
-    );
-}
-
-#[test]
-fn each_plays_as_written_nothing_dropped() {
-    let mut shell = Shell::first_launch();
-    // The songs too, added once the Looper's on: their clips as written.
-    shell.send(Event::SwitchLooper(true));
-    let presets = shell.saved.clone().unwrap().presets;
-    assert_eq!(presets.len(), classics().len());
-    for preset in presets {
-        shell.send(Event::RecallPreset(preset.id));
-        let playing = shell.saved.clone().unwrap().setup;
-        assert_eq!(playing, preset.setup, "{}", preset.name);
-        assert!(
-            !shell.view().loaded.unwrap().edited,
-            "{} not edited as soon as recalled",
-            preset.name
-        );
+/// The app's presets as it comes with them, drafts included (a build from
+/// source): each one's id and preset, its settings in the app's order.
+fn the_app_s() -> Vec<(String, shared::settings::Preset)> {
+    let mut all = shared::schema::classics(include_str!("../../data/classics.json"), true);
+    for (_, preset) in &mut all {
+        for part in &mut preset.setup.parts {
+            part.edits.sort_by_key(|edit| edit.control);
+        }
+        preset.setup.system_edits.sort_by_key(|edit| edit.control);
     }
-}
-
-#[test]
-fn they_come_after_the_person_s_own_once() {
-    let (shell, own) = with_a_preset();
-    // Settings from before them: the person's own preset only.
-    let mut before = shell.saved.unwrap();
-    before.presets.retain(|preset| preset.id == own);
-    before.added.clear();
-    let shell = Shell::with_settings(Some(before));
-    let saved = shell.saved.unwrap();
-    assert_eq!(saved.presets[0].id, own, "theirs first");
-    assert_eq!(saved.presets.len(), 1 + classic_ids(false).len());
-    assert_unique(
-        saved.presets.iter().map(|preset| preset.id),
-        "each its own id",
-    );
-}
-
-#[test]
-fn one_deleted_stays_deleted() {
-    let mut shell = Shell::first_launch();
-    let hoover = shell.app_preset("hoover").unwrap();
-    shell.send(Event::DeletePreset(hoover));
-    let relaunched = Shell::with_settings(shell.saved.clone());
-    let marks = kept_after(&shell, &relaunched);
-    assert!(!marks.contains(&"hoover".into()));
-    assert_eq!(marks.len(), classic_ids(false).len() - 1);
-}
-
-#[test]
-fn settings_from_an_older_build_get_no_second_copies() {
-    let shell = Shell::first_launch();
-    // An older build kept the presets but not which were added.
-    let mut older = shell.saved.unwrap();
-    older.added.clear();
-    let relaunched = Shell::with_settings(Some(older.clone()));
-    let presets = relaunched
-        .saved
-        .map_or(older.presets.len(), |s| s.presets.len());
-    assert_eq!(presets, classic_ids(false).len());
-}
-
-#[test]
-fn one_from_an_older_build_deleted_stays_deleted() {
-    let shell = Shell::first_launch();
-    let mut older = shell.saved.unwrap();
-    older.added.clear();
-    let mut relaunched = Shell::with_settings(Some(older));
-    let hoover = relaunched.app_preset("hoover").unwrap();
-    relaunched.send(Event::DeletePreset(hoover));
-    let again = Shell::with_settings(relaunched.saved.clone());
-    let marks = kept_after(&relaunched, &again);
-    assert!(!marks.contains(&"hoover".into()));
-}
-
-#[test]
-fn the_songs_come_once_the_looper_is_on_after_the_rest_once() {
-    let mut shell = Shell::first_launch();
-    assert_ne!(
-        classic_ids(true).len(),
-        0,
-        "the tests below check something"
-    );
-    assert_eq!(marks(&shell), classic_ids(false), "none while it's off");
-    shell.send(Event::SwitchLooper(true));
-    let all: Vec<String> = classic_ids(false)
-        .into_iter()
-        .chain(classic_ids(true))
-        .collect();
-    assert_eq!(marks(&shell), all);
-    let saved = shell.saved.clone().unwrap();
-    assert!(
-        saved
-            .presets
-            .iter()
-            .filter(|preset| is_song(preset))
-            .all(|song| !song.setup.song.tracks.is_empty()),
-        "each with its clips"
-    );
-    // Off and on again, or relaunched with it on: no second copies.
-    shell.send(Event::SwitchLooper(false));
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(marks(&shell), all);
-    let relaunched = Shell::with_settings(shell.saved.clone());
-    assert_eq!(kept_after(&shell, &relaunched), all);
-}
-
-#[test]
-fn a_song_deleted_stays_deleted() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SwitchLooper(true));
-    let id = shell.app_preset("backing-trap").unwrap();
-    shell.send(Event::DeletePreset(id));
-    shell.send(Event::SwitchLooper(false));
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(shell.app_preset("backing-trap"), None);
-}
-
-#[test]
-fn a_launch_with_the_looper_already_on_adds_the_songs() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SwitchLooper(true));
-    // As a build before the songs kept it: the Looper on, the rest added.
-    let mut before = shell.saved.clone().unwrap();
-    before.presets.retain(|preset| !is_song(preset));
-    before.added.retain(|id| !classic_ids(true).contains(id));
-    let relaunched = Shell::with_settings(Some(before));
-    let marks = marks(&relaunched);
-    assert!(
-        classic_ids(true).iter().all(|song| marks.contains(song)),
-        "{marks:?}"
-    );
-}
-
-#[test]
-fn switching_the_looper_on_is_no_step_and_undo_keeps_the_songs() {
-    let mut shell = Shell::first_launch();
-    shell.set(Control::Level, 70);
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(
-        shell.view().undo.as_deref(),
-        Some("Change Level"),
-        "the level still the last step"
-    );
-    shell.send(Event::Undo);
-    let marks = marks(&shell);
-    assert!(
-        classic_ids(true).iter().all(|song| marks.contains(song)),
-        "{marks:?}"
-    );
-    assert_unique(
-        shell.saved.unwrap().presets.iter().map(|p| p.id),
-        "each its own id",
-    );
-}
-
-/// What a release comes with: each published preset's id, the release it
-/// first came with and its name. Any change here is one users get, so the
-/// commit says why (`Published:`, invariant 34): marking a draft
-/// published, renaming or removing one.
-#[test]
-fn the_published_presets_are_as_snapshotted() {
-    let published: Vec<String> = classics()
-        .iter()
-        .filter(|classic| !classic.published.is_empty())
-        .map(|classic| format!("{} {} {}", classic.published, classic.id, classic.name))
-        .collect();
-    insta::assert_snapshot!(published.join("\n"));
+    all
 }
 
 /// The names the list shows, in `place`.
@@ -253,13 +39,187 @@ fn groups(shell: &Shell) -> Vec<String> {
 }
 
 #[test]
-fn the_looper_s_groups_show_only_once_its_songs_are_added() {
-    let mut shell = Shell::first_launch();
+fn a_launch_lists_the_app_s_presets_by_the_list_s_names_and_keeps_none() {
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::SwitchLooper(true));
+    shell.send(Event::Open(Place::Presets));
+    let shown = shell.view().presets.unwrap();
+    for (id, preset) in the_app_s() {
+        let row = shown
+            .iter()
+            .find(|row| row.id == PresetId::App(id.clone()))
+            .unwrap_or_else(|| panic!("{id} listed"));
+        assert_eq!(row.name, preset.name, "{id}: the list's name");
+    }
+    assert_eq!(shown.len(), the_app_s().len(), "nothing else");
+    shell.send(Event::SavePreset { name: "Gig".into() });
+    let kept = shell.saved.clone().unwrap().presets;
+    let names: Vec<&str> = kept.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Gig"], "only the person's kept");
+}
+
+#[test]
+fn each_plays_as_written_nothing_dropped() {
+    let mut shell = Shell::with_settings(None);
+    // The backing tracks too, listed once the Looper's on.
+    shell.send(Event::SwitchLooper(true));
+    for (id, preset) in the_app_s() {
+        shell.send(Event::RecallPreset(PresetId::App(id)));
+        let playing = shell.saved.clone().unwrap().setup;
+        assert_eq!(playing, preset.setup, "{}", preset.name);
+        assert!(
+            !shell.view().loaded.unwrap().edited,
+            "{} not edited as soon as recalled",
+            preset.name
+        );
+    }
+}
+
+#[test]
+fn the_app_s_are_never_renamed_updated_or_deleted() {
+    let mut shell = Shell::with_settings(None);
+    let rhodes = app_preset("femme-rhodes").unwrap();
+    shell.send(Event::RecallPreset(rhodes.clone()));
+    shell.set(Control::Level, 30);
+    let undo = shell.view().undo;
+    shell.send(Event::UpdatePreset(rhodes.clone()));
+    shell.send(Event::RenamePreset {
+        id: rhodes.clone(),
+        name: "Mine".into(),
+    });
+    shell.send(Event::DeletePreset(rhodes.clone()));
+    assert_eq!(shell.view().undo, undo, "nothing done: no step");
+    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
+    let row = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .find(|row| row.id == rhodes)
+        .expect("still listed");
+    assert_eq!(row.name, "Phaser Rhodes");
+    assert!(row.edited, "what plays changed, the preset not");
+    assert_eq!(
+        shell.saved.clone().unwrap().presets,
+        [] as [shared::settings::Preset; 0]
+    );
+}
+
+#[test]
+fn one_of_the_app_s_changed_and_saved_is_a_new_one_of_yours() {
+    let mut shell = Shell::with_settings(None);
+    let rhodes = app_preset("femme-rhodes").unwrap();
+    shell.send(Event::RecallPreset(rhodes.clone()));
+    shell.set(Control::Level, 30);
+    // Save asks for a name, the app's suggested.
+    shell.send(Event::Save);
+    let view = shell.view();
+    assert!(view.naming);
+    assert_eq!(view.preset_name, "Phaser Rhodes");
+    shell.send(Event::SavePreset {
+        name: String::new(),
+    });
+    let yours = shell.yours();
+    assert_eq!(yours.len(), 1);
+    assert_eq!(yours[0].name, "Phaser Rhodes");
+    assert!(matches!(yours[0].id, PresetId::Mine(_)));
+    assert!(yours[0].current, "the new one loaded");
+    // The app's as it comes: recalled again, not the change.
+    shell.send(Event::RecallPreset(rhodes));
+    assert_ne!(
+        shell.saved.clone().unwrap().setup,
+        shell.saved.clone().unwrap().presets[0].setup
+    );
+}
+
+#[test]
+fn unsaved_changes_to_one_of_the_app_s_saved_first_go_to_a_new_one() {
+    let mut shell = Shell::with_settings(None);
+    let rhodes = app_preset("femme-rhodes").unwrap();
+    let hoover = app_preset("hoover").unwrap();
+    shell.send(Event::RecallPreset(rhodes));
+    shell.set(Control::Level, 30);
+    shell.send(Event::RecallPreset(hoover.clone()));
+    assert!(shell.view().unsaved, "asked first");
+    shell.send(Event::Unsaved(Answer::Save));
+    assert!(shell.view().naming, "named first: the app's isn't changed");
+    shell.send(Event::SavePreset {
+        name: "My Rhodes".into(),
+    });
+    let names: Vec<String> = shell.yours().into_iter().map(|p| p.name).collect();
+    assert_eq!(names, ["My Rhodes"]);
+    assert_eq!(shell.view().loaded.unwrap().id, hoover, "then recalled");
+}
+
+#[test]
+fn copies_an_earlier_build_kept_with_marks_are_the_person_s() {
+    // Kept by a build that copied the app's presets into the library.
+    let json = serde_json::json!({
+        "format": "2",
+        "presets": [
+            {"id": 3, "name": "Femme Rhodes",
+             "factory": {"kind": "sound", "id": "femme-rhodes"}, "setup": {}},
+            {"id": 4, "name": "Gig", "setup": {}}
+        ],
+        "added": ["femme-rhodes"],
+        "loaded": 3
+    });
+    let mut shell = Shell::with_json(Some(json.to_string()));
+    let yours: Vec<(PresetId, String)> =
+        shell.yours().into_iter().map(|p| (p.id, p.name)).collect();
+    assert_eq!(
+        yours,
+        [
+            (PresetId::Mine(3), "Femme Rhodes".into()),
+            (PresetId::Mine(4), "Gig".into())
+        ]
+    );
+    assert_eq!(shell.view().loaded.unwrap().id, PresetId::Mine(3));
+    // Theirs to rename, and the app's own still there by its name.
+    shell.send(Event::RenamePreset {
+        id: PresetId::Mine(3),
+        name: "Old Rhodes".into(),
+    });
+    assert!(
+        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Phaser Rhodes".into())
+    );
+    assert!(listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&"Old Rhodes".into()));
+}
+
+#[test]
+fn the_app_s_preset_last_recalled_is_still_loaded_after_a_relaunch() {
+    let mut shell = Shell::with_settings(None);
+    let rhodes = app_preset("femme-rhodes").unwrap();
+    shell.send(Event::RecallPreset(rhodes.clone()));
+    let json = shell.saved.clone().unwrap().to_json();
+    let shell = Shell::with_json(Some(json));
+    assert_eq!(shell.view().loaded.unwrap().id, rhodes);
+}
+
+#[test]
+fn the_published_presets_are_as_snapshotted() {
+    let published: Vec<String> = classics()
+        .iter()
+        .filter(|classic| !classic.published.is_empty())
+        .map(|classic| format!("{} {} {}", classic.published, classic.id, classic.name))
+        .collect();
+    insta::assert_snapshot!(published.join("\n"));
+}
+
+#[test]
+fn the_looper_s_group_shows_only_while_it_s_on_and_switching_is_no_step() {
+    let mut shell = Shell::with_settings(None);
     assert_eq!(
         groups(&shell),
         ["All Presets", "Yours", "Sound Presets", "Drafts"],
         "the Looper off"
     );
+    let backing = |shell: &mut Shell| {
+        listed(shell, Place::Presets)
+            .iter()
+            .any(|name| name.starts_with("Modal Jazz in D"))
+    };
+    assert!(!backing(&mut shell), "hidden while it's off");
     shell.send(Event::SwitchLooper(true));
     assert_eq!(
         groups(&shell),
@@ -271,178 +231,16 @@ fn the_looper_s_groups_show_only_once_its_songs_are_added() {
             "Drafts"
         ]
     );
-}
-
-#[test]
-fn a_group_open_as_its_last_preset_goes_stays_in_the_tree() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::Open(Place::Group(PresetGroup::Drafts)));
-    for preset in shell.view().presets.unwrap() {
-        shell.send(Event::DeletePreset(preset.id));
-    }
-    assert_eq!(shell.view().presets.unwrap().len(), 0);
-    assert!(groups(&shell).contains(&"Drafts".into()), "still open");
-    shell.send(Event::Open(Place::Presets));
-    assert!(!groups(&shell).contains(&"Drafts".into()), "then gone");
-}
-
-#[test]
-fn with_the_looper_off_its_songs_are_hidden_everywhere_kept_and_a_copy_of_one_stays() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SwitchLooper(true));
-    let all = listed(&mut shell, Place::Presets);
-    let songs: Vec<String> = shell
-        .saved
-        .clone()
-        .unwrap()
-        .presets
-        .into_iter()
-        .filter(|preset| preset.group() == PresetGroup::Backing)
-        .map(|preset| preset.name)
-        .collect();
-    assert!(songs.len() > 25, "{songs:?}");
-    // A copy of a backing track is the person's own.
-    let track = shell.app_preset("backing-trap").unwrap();
-    shell.send(Event::RecallPreset(track));
-    shell.send(Event::SavePreset {
-        name: "My Trap".into(),
-    });
-    shell.send(Event::Open(Place::Group(PresetGroup::Backing)));
+    assert!(backing(&mut shell));
+    assert_eq!(shell.view().undo, None, "the switch is no step");
     shell.send(Event::SwitchLooper(false));
-    assert_eq!(
-        shell.view().presets.unwrap().len(),
-        all.len() + 1 - songs.len(),
-        "the list left its hidden group for All Presets"
-    );
-    assert_eq!(
-        groups(&shell),
-        ["All Presets", "Yours", "Sound Presets", "Drafts"]
-    );
-    let counts: Vec<String> = shell
-        .view()
-        .preset_groups
-        .into_iter()
-        .map(|place| place.count)
-        .collect();
-    assert_eq!(counts[0], (all.len() + 1 - songs.len()).to_string());
-    for place in [
-        Place::Presets,
-        Place::Group(PresetGroup::Drafts),
-        Place::Group(PresetGroup::Yours),
-    ] {
-        let shown = listed(&mut shell, place);
-        assert!(shown.iter().all(|name| !songs.contains(name)), "{place:?}");
-    }
-    assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        ["My Trap"]
-    );
-    shell.send(Event::Open(Place::Presets));
-    shell.send(Event::Search("Backing".into()));
-    assert_eq!(shell.view().presets.unwrap().len(), 0, "nor found");
-    shell.send(Event::Search(String::new()));
-    // Kept, and back as they were.
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(listed(&mut shell, Place::Presets).len(), all.len() + 1);
-}
-
-#[test]
-fn each_group_lists_its_own_in_the_order_added() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SwitchLooper(true));
-    let presets = shell.saved.clone().unwrap().presets;
-    let all = listed(&mut shell, Place::Presets);
-    assert_eq!(all.len(), presets.len(), "All Presets lists them all");
-    let mut seen = 0;
-    for group in [
-        PresetGroup::Yours,
-        PresetGroup::Sounds,
-        PresetGroup::Backing,
-    ] {
-        let own: Vec<String> = presets
-            .iter()
-            .filter(|preset| preset.group() == group)
-            .map(|preset| preset.name.clone())
-            .collect();
-        assert_eq!(listed(&mut shell, Place::Group(group)), own, "{group:?}");
-        // Its count in the tree.
-        let count = shell
-            .view()
-            .preset_groups
-            .into_iter()
-            .find(|place| place.place == Place::Group(group))
-            .map(|place| place.count);
-        assert_eq!(count, Some(own.len().to_string()), "{group:?}");
-        seen += own.len();
-    }
-    assert_eq!(seen, presets.len(), "each in one group");
-    // Each as marked with the app.
-    let sounds = listed(&mut shell, Place::Group(PresetGroup::Sounds));
-    assert!(sounds.contains(&"Hoover".into()));
-    let app_s = classic_ids(false);
-    assert!(
-        presets
-            .iter()
-            .filter(|preset| preset.group() == PresetGroup::Sounds)
-            .all(|preset| preset
-                .factory
-                .as_ref()
-                .is_some_and(|f| app_s.contains(&f.id)))
-    );
-    let backing = listed(&mut shell, Place::Group(PresetGroup::Backing));
-    assert!(backing.contains(&"Trap in F minor, 140 bpm".into()));
-    assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        Vec::<String>::new()
-    );
-}
-
-#[test]
-fn one_saved_as_new_is_yours_and_one_saved_over_or_renamed_stays_where_it_was() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
-    let hoover = shell.app_preset("hoover").unwrap();
-    shell.send(Event::RecallPreset(hoover));
-    shell.set(Control::Level, 30);
-    shell.send(Event::UpdatePreset(hoover));
-    shell.send(Event::RenamePreset {
-        id: hoover,
-        name: "My Hoover".into(),
-    });
-    assert!(
-        listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"My Hoover".into()),
-        "saved over and renamed, still one of the sounds"
-    );
-    shell.send(Event::SavePreset {
-        name: "Quieter Hoover".into(),
-    });
-    assert_eq!(
-        shell.view().place_title,
-        "Presets › Yours",
-        "the list goes where it went"
-    );
-    assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        ["Quieter Hoover"]
-    );
-    // Kept so, as saved and read back.
-    let kept = Settings::from_json(&shell.saved.clone().unwrap().to_json()).unwrap();
-    let group = |name: &str| {
-        kept.presets
-            .iter()
-            .find(|preset| preset.name == name)
-            .unwrap()
-            .group()
-    };
-    assert_eq!(group("Quieter Hoover"), PresetGroup::Yours);
-    assert_eq!(group("My Hoover"), PresetGroup::Sounds);
+    assert!(!backing(&mut shell));
 }
 
 #[test]
 fn all_presets_lists_them_group_by_group_each_under_its_name() {
-    let mut shell = Shell::first_launch();
+    let mut shell = Shell::with_settings(None);
     shell.send(Event::SwitchLooper(true));
-    // One of the person's own, saved after the app's were added.
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.send(Event::Open(Place::Presets));
     let listed = shell.view().presets.unwrap();
@@ -459,13 +257,18 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
             ("Backing Tracks", "Modal Jazz in D, 132 bpm"),
         ]
     );
-    // Stepping goes as listed.
-    let names: Vec<String> = listed.iter().map(|preset| preset.name.clone()).collect();
-    let id = |name: &str| listed.iter().find(|preset| preset.name == name).unwrap().id;
+    // Stepping goes as listed, from the person's into the app's.
+    let id = |name: &str| {
+        listed
+            .iter()
+            .find(|preset| preset.name == name)
+            .unwrap()
+            .id
+            .clone()
+    };
     shell.send(Event::RecallPreset(id("Gig")));
     shell.send(Event::Next);
-    assert_eq!(names[1], "90s House Organ");
-    assert_eq!(shell.view().loaded.unwrap().name, names[1]);
+    assert_eq!(shell.view().loaded.unwrap().name, "90s House Organ");
     // A group's own list, no headings.
     shell.send(Event::Open(Place::Group(PresetGroup::Backing)));
     assert!(
@@ -480,7 +283,7 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
 
 #[test]
 fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
-    let mut shell = Shell::first_launch();
+    let mut shell = Shell::with_settings(None);
     shell.send(Event::SwitchLooper(true));
     shell.send(Event::Open(Place::Group(PresetGroup::Drafts)));
     let drafts = shell.view().presets.unwrap();
@@ -494,34 +297,24 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
         "no label where all are drafts"
     );
     // Marked in their kind's list too, the published not.
-    let sounds = {
-        shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
-        shell.view().presets.unwrap()
-    };
+    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
+    let sounds = shell.view().presets.unwrap();
     let marked = |id: &str| {
-        let id = shell.app_preset(id).unwrap();
+        let id = PresetId::App(id.into());
         sounds.iter().find(|p| p.id == id).unwrap().draft
     };
     assert!(marked("good-life-stab"));
     assert!(!marked("hoover"));
     // Saved as new, a copy of a draft is the person's, no draft.
-    let stab = shell.app_preset("good-life-stab").unwrap();
-    shell.send(Event::RecallPreset(stab));
+    shell.send(Event::RecallPreset(PresetId::App("good-life-stab".into())));
     shell.send(Event::SavePreset {
         name: "My Stab".into(),
     });
-    let kept = Settings::from_json(&shell.saved.clone().unwrap().to_json()).unwrap();
-    let copy = kept.presets.iter().find(|p| p.name == "My Stab").unwrap();
-    assert_eq!(copy.factory, None, "mine: no kind, no draft");
     let mine = listed(&mut shell, Place::Group(PresetGroup::Yours));
     assert_eq!(mine, ["My Stab"]);
     assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"My Stab".into()));
 }
 
-/// Each effect setting a built-in preset writes is one its effect type has,
-/// by the app's slot (a rate or time that can be a note is one slot, not
-/// Roland's three): one the type hasn't is dropped, and the sound isn't what
-/// the preset was made to be.
 #[test]
 fn each_effect_setting_written_is_one_its_type_has() {
     let file = classics_json();
@@ -562,226 +355,4 @@ fn kept<'a>(
     keyboard
         .iter()
         .filter_map(move |kept| Some((kept["setting"].get(name)?, &kept["value"])))
-}
-
-#[test]
-fn a_draft_mark_no_draft_in_the_list_answers_to_is_taken_off() {
-    let shell = Shell::first_launch();
-    let mut kept = shell.saved.unwrap();
-    // One kept as a draft, since published or removed (as a release finds
-    // every one): no draft in the list has its name.
-    let stab = kept
-        .presets
-        .iter_mut()
-        .find(|p| p.factory.as_ref().is_some_and(|f| f.id == "good-life-stab"))
-        .unwrap();
-    stab.name = "Old Stab".into();
-    stab.factory.as_mut().unwrap().id = "since-removed".into();
-    let shell = Shell::with_settings(Some(kept));
-    let saved = shell.saved.unwrap();
-    let draft = |id: &str| {
-        saved
-            .presets
-            .iter()
-            .find_map(|p| p.factory.as_ref().filter(|f| f.id == id))
-            .unwrap()
-            .draft
-    };
-    assert!(!draft("since-removed"), "unmarked, and kept so");
-    assert!(draft("bossa-split"), "a draft still in the list stays one");
-}
-
-#[test]
-fn a_demo_song_kept_from_before_is_the_person_s_own() {
-    let (shell, own) = with_a_preset();
-    // Kept while the app had demo songs: marked one.
-    let json = shell.saved.unwrap().to_json();
-    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
-    let preset = value["presets"]
-        .as_array_mut()
-        .unwrap()
-        .iter_mut()
-        .find(|p| p["id"] == own)
-        .unwrap();
-    let name = preset["name"].as_str().unwrap().to_owned();
-    preset["factory"] = serde_json::json!({ "kind": "demo", "id": "a-song", "draft": true });
-    let mut shell = Shell::with_json(Some(value.to_string()));
-    shell.send(Event::SwitchLooper(true));
-    assert!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&name),
-        "the person's own, in Yours"
-    );
-    assert!(!listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&name));
-}
-
-/// Settings JSON with `change` made to each preset's mark, reloaded.
-fn with_marks(shell: Shell, change: impl Fn(&mut serde_json::Value)) -> Shell {
-    let json = shell.saved.unwrap().to_json();
-    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
-    for preset in value["presets"].as_array_mut().unwrap() {
-        change(preset);
-    }
-    Shell::with_json(Some(value.to_string()))
-}
-
-#[test]
-fn the_app_s_presets_carry_their_id_and_keep_their_place_renamed() {
-    let shell = Shell::first_launch();
-    let saved = shell.saved.as_ref().unwrap();
-    assert!(
-        saved
-            .presets
-            .iter()
-            .all(|p| p.factory.as_ref().is_some_and(|f| !f.id.is_empty())),
-        "each of the app's marked with its id"
-    );
-    // Renamed by the person: still the app's, still a draft.
-    let mut shell = with_marks(shell, |preset| {
-        if preset["factory"]["id"] == "good-life-stab" {
-            preset["name"] = "My Stab".into();
-        }
-    });
-    assert!(listed(&mut shell, Place::Group(PresetGroup::Drafts)).contains(&"My Stab".into()));
-    assert!(!listed(&mut shell, Place::Group(PresetGroup::Yours)).contains(&"My Stab".into()));
-}
-
-#[test]
-fn a_mark_kept_without_its_id_is_the_person_s_never_guessed_by_name() {
-    let shell = Shell::first_launch();
-    // Kept before marks had ids: which of the app's it is, unknown.
-    let mut shell = with_marks(shell, |preset| {
-        if let Some(factory) = preset.get_mut("factory") {
-            factory.as_object_mut().unwrap().remove("id");
-        }
-    });
-    let yours = listed(&mut shell, Place::Group(PresetGroup::Yours));
-    assert!(yours.contains(&"Detuned Piano Stab".into()), "{yours:?}");
-    assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Drafts)),
-        Vec::<String>::new()
-    );
-}
-
-#[test]
-fn a_preset_without_a_mark_stays_the_person_s_whatever_its_name() {
-    let shell = Shell::first_launch();
-    // Unmarked, by one of the app's names: the person's own.
-    let mut shell = with_marks(shell, |preset| {
-        if preset["factory"]["id"] == "hoover" {
-            preset.as_object_mut().unwrap().remove("factory");
-        }
-    });
-    assert_eq!(
-        listed(&mut shell, Place::Group(PresetGroup::Yours)),
-        ["Hoover"]
-    );
-}
-
-#[test]
-fn the_app_s_presets_kind_and_draft_follow_the_list_by_id() {
-    let mut shell = Shell::first_launch();
-    shell.send(Event::SwitchLooper(true));
-    // Kept with a kind and a draft the list no longer says.
-    let mut shell = with_marks(shell, |preset| {
-        let id = preset["factory"]["id"].clone();
-        if id == "backing-trap" {
-            preset["factory"]["kind"] = "sound".into();
-        }
-        if id == "good-life-stab" {
-            preset["factory"].as_object_mut().unwrap().remove("draft");
-        }
-    });
-    shell.send(Event::SwitchLooper(true));
-    let trap = shell.app_preset("backing-trap").unwrap();
-    let stab = shell.app_preset("good-life-stab").unwrap();
-    let factory = |id: u32| {
-        shell
-            .saved
-            .as_ref()
-            .unwrap()
-            .presets
-            .iter()
-            .find(|p| p.id == id)
-            .unwrap()
-            .factory
-            .clone()
-            .unwrap()
-    };
-    assert_eq!(factory(trap).kind, shared::settings::Kind::Backing);
-    assert!(factory(stab).draft, "a draft again, as the list has it");
-}
-
-/// Settings kept by a build from before the renames (1.3.0): each preset
-/// changed by `change`, and no record of the names the app gave.
-fn before_renames(shell: Shell, change: impl Fn(&mut serde_json::Value)) -> Shell {
-    let json = shell.saved.unwrap().to_json();
-    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
-    value.as_object_mut().unwrap().remove("named");
-    for preset in value["presets"].as_array_mut().unwrap() {
-        change(preset);
-    }
-    Shell::with_json(Some(value.to_string()))
-}
-
-/// The name the presets list shows for the library's preset `id`.
-fn shown_name(shell: &mut Shell, id: u32) -> String {
-    shell.send(Event::Open(Place::Presets));
-    let presets = shell.view().presets.unwrap();
-    presets.into_iter().find(|p| p.id == id).unwrap().name
-}
-
-#[test]
-fn the_app_s_presets_take_the_list_s_new_names_by_id_but_one_the_person_renamed() {
-    // Kept from before the renames: the old names, one renamed by the
-    // person.
-    let mut shell = before_renames(Shell::first_launch(), |preset| {
-        let id = preset["factory"]["id"].clone();
-        if id == "femme-rhodes" {
-            preset["name"] = "Femme Rhodes".into();
-        }
-        if id == "good-life-stab" {
-            preset["name"] = "My Stab".into();
-        }
-    });
-    let rhodes = shell.app_preset("femme-rhodes").unwrap();
-    let stab = shell.app_preset("good-life-stab").unwrap();
-    assert_eq!(shown_name(&mut shell, rhodes), "Phaser Rhodes");
-    assert_eq!(
-        shown_name(&mut shell, stab),
-        "My Stab",
-        "the person's name kept"
-    );
-}
-
-#[test]
-fn the_list_s_new_name_is_given_once_so_an_earlier_one_chosen_after_stays() {
-    let mut shell = before_renames(Shell::first_launch(), |preset| {
-        if preset["factory"]["id"] == "femme-rhodes" {
-            preset["name"] = "Femme Rhodes".into();
-        }
-    });
-    let id = shell.app_preset("femme-rhodes").unwrap();
-    assert_eq!(
-        shown_name(&mut shell, id),
-        "Phaser Rhodes",
-        "renamed at the first launch"
-    );
-    // The person gives it its earlier name back, then switches the Looper
-    // on, then launches again: theirs stays.
-    shell.send(Event::RenamePreset {
-        id,
-        name: "Femme Rhodes".into(),
-    });
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(
-        shown_name(&mut shell, id),
-        "Femme Rhodes",
-        "not at the Looper switched on"
-    );
-    let mut shell = Shell::with_json(Some(shell.saved.unwrap().to_json()));
-    assert_eq!(
-        shown_name(&mut shell, id),
-        "Femme Rhodes",
-        "nor at the next launch"
-    );
 }

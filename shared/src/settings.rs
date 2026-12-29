@@ -5,13 +5,7 @@
 //! | [`LoadSettings`] | request | [`StoredSettings`] |
 //! | [`SaveSettings`] | notify  |                    |
 
-use alloc::{
-    collections::{BTreeMap, BTreeSet},
-    format,
-    string::String,
-    sync::Arc,
-    vec::Vec,
-};
+use alloc::{collections::BTreeSet, format, string::String, sync::Arc, vec::Vec};
 
 use crux_core::{
     Command, Request,
@@ -49,15 +43,11 @@ pub struct Settings {
     pub channel: u8,
     /// What's playing.
     pub setup: Setup,
-    /// The presets, in the order they were saved.
+    /// The person's presets, in the order they were saved: never the
+    /// app's, which come with it (D-76).
     pub presets: Vec<Preset>,
-    /// The preset recalled or saved last.
-    pub loaded: Option<u32>,
-    /// The app's own presets added so far, by name: each added once.
-    pub added: Vec<String>,
-    /// The name the app last gave each of its presets, by id
-    /// (`femme-rhodes`: `Phaser Rhodes`).
-    pub named: BTreeMap<String, String>,
+    /// The preset recalled or saved last, either kind.
+    pub loaded: Option<PresetId>,
     /// The Drum Kit window keeps the key shown while playing (Follow Keys
     /// off); by default it follows.
     pub keys_still: bool,
@@ -255,15 +245,37 @@ impl From<LayerEdit> for (Place, (u8, u8)) {
     }
 }
 
+/// Which preset, and whose (D-76): the person's by its number, the app's
+/// by its id in the app's list (`femme-rhodes`). Never by name.
+#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub enum PresetId {
+    /// One of the person's, which they can rename, update and delete.
+    Mine(u32),
+    /// One of the app's, as it comes with it: recalled, never changed.
+    App(String),
+}
+
+impl PresetId {
+    /// The person's preset's number; `None` for one of the app's.
+    #[must_use]
+    pub const fn mine(&self) -> Option<u32> {
+        match self {
+            Self::Mine(id) => Some(*id),
+            Self::App(_) => None,
+        }
+    }
+}
+
 /// A setup kept under a name, to bring back with one tap.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Preset {
-    /// For the preset events. Never reused while it's kept.
+    /// The person's preset's number, never reused while it's kept; 0 for
+    /// one of the app's, which goes by its mark's id ([`Preset::key`]).
     pub id: u32,
-    /// What the user called it.
+    /// Its name: the person's, or the app's as it comes with it.
     pub name: String,
-    /// Whether it came with the app, and as what; `None`, the person's
-    /// own, a copy saved as new included (D-69).
+    /// The app's, and as what; `None`, the person's own (D-69, D-76).
     pub factory: Option<Factory>,
     /// What it plays.
     pub setup: Setup,
@@ -296,9 +308,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         channel: model.channel,
         setup: setup(model),
         presets: model.presets.to_vec(),
-        loaded: model.loaded,
-        added: model.added.clone(),
-        named: model.named.clone(),
+        loaded: model.loaded.clone(),
         keys_still: !model.kit_follow,
         loop_delay_ms: Some(model.loop_delay_ms),
         loop_input_delay_ms: Some(model.loop_input_delay_ms),
@@ -368,6 +378,16 @@ pub enum Kind {
 }
 
 impl Preset {
+    /// Which it is: the app's by its id, the person's by its number.
+    #[must_use]
+    pub fn key(&self) -> PresetId {
+        self.factory
+            .as_ref()
+            .map_or(PresetId::Mine(self.id), |factory| {
+                PresetId::App(factory.id.clone())
+            })
+    }
+
     /// The group it's listed under in All Presets: its kind's, or Yours.
     #[must_use]
     pub const fn group(&self) -> crate::app::PresetGroup {
@@ -444,8 +464,6 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
         let id = model.next_preset_id();
         model.presets_mut().push(Preset { id, ..preset });
     }
-    model.added.clone_from(&settings.added);
-    model.named.clone_from(&settings.named);
     model.kit_follow = !settings.keys_still;
     let delay = |ms: Option<u8>| {
         ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
@@ -459,7 +477,8 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     crate::app::set_delays(model);
     model.loaded = settings
         .loaded
-        .filter(|&id| model.presets.iter().any(|p| p.id == id));
+        .clone()
+        .filter(|id| model.preset(id).is_some());
     let picked = model.parts[0].sound;
     apply(model, &settings.setup);
     crate::app::load_song(model, &settings.setup.song);
@@ -480,8 +499,10 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
 fn kept_presets(model: &mut Model, kept: &[Preset]) -> Vec<Preset> {
     let mut presets: Vec<Preset> = kept
         .iter()
+        // Every one kept is the person's own (D-76).
         .map(|preset| Preset {
             setup: normalized(model, &preset.setup),
+            factory: None,
             ..preset.clone()
         })
         .collect();

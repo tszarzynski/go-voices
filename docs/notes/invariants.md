@@ -214,7 +214,7 @@ favourites, recents, and changes the keyboard's replies make.
   forget; nothing surprising undone.
 - **Enforced by:** `undo::favourites_recents_and_solo_stay_as_they_are`,
   `nothing_to_undo_at_launch_and_the_first_change_can_be`,
-  `the_app_s_own_presets_added_at_launch_aren_t_undone`,
+  `the_app_s_presets_are_no_step_to_undo`,
   `a_change_the_keyboard_s_reply_makes_is_no_step`, and the consistency
   runs.
 

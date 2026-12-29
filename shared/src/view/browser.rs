@@ -29,7 +29,7 @@ pub(super) fn count(searching: bool, listed: usize, noun: &str) -> String {
 
 /// The presets the list shows.
 pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Vec<PresetView> {
-    let loaded = loaded.map(|(preset, edited)| (preset.id, edited));
+    let loaded = loaded.map(|(preset, edited)| (preset.key(), edited));
     // All of them: each group under its name.
     let headed = model.filters.place == Place::Presets;
     let in_drafts = model.filters.place == Place::Group(PresetGroup::Drafts);
@@ -38,10 +38,11 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
         .iter()
         .enumerate()
         .map(|(i, preset)| {
-            let current = loaded.is_some_and(|(id, _)| id == preset.id);
+            let id = preset.key();
+            let current = loaded.as_ref().is_some_and(|(loaded, _)| *loaded == id);
             let first = i == 0 || listed[i - 1].group() != preset.group();
             PresetView {
-                id: preset.id,
+                id,
                 // Said in every list but Drafts, where all are.
                 draft: !in_drafts && preset.factory.as_ref().is_some_and(|factory| factory.draft),
                 heading: if headed && first {
@@ -52,7 +53,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
                 name: preset.name.clone(),
                 detail: describe(model, &preset.setup),
                 current,
-                edited: current && loaded.is_some_and(|(_, edited)| edited),
+                edited: current && loaded.as_ref().is_some_and(|(_, edited)| *edited),
                 zones: preset
                     .setup
                     .parts
@@ -103,9 +104,16 @@ pub(super) fn by_keys(model: &Model) -> Vec<usize> {
     order
 }
 
-/// What Save new suggests calling a preset: its sounds, lowest keys
-/// first.
+/// What Save new suggests calling a preset: the app's preset's name if
+/// one of the app's is loaded; else its sounds, lowest keys first.
 pub fn preset_name(model: &Model) -> String {
+    // A copy of one of the app's goes by its name till the person gives
+    // it theirs (D-76).
+    if let Some((preset, _)) = model.loaded()
+        && preset.factory.is_some()
+    {
+        return preset.name.clone();
+    }
     let names: Option<Vec<String>> = by_keys(model)
         .into_iter()
         .map(|index| model.sound(index).map(|patch| patch.name.clone()))
