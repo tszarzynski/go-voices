@@ -13,7 +13,7 @@
 //! - an effect's type by Roland's MFX number, its settings by Roland's
 //!   parameter slot;
 //! - sounds by address (`87.64.4`), keys by MIDI note;
-//! - the app's own presets added by their ids.
+//! - the person's presets by their UUIDs, the app's by their ids.
 //!
 //! Read leniently (invariant 6): a field of the wrong kind takes its
 //! default, an entry that can't be read is skipped.
@@ -45,7 +45,7 @@ pub struct Settings {
     pub setup: Setup,
     /// The person's presets, in the order they were saved: never the
     /// app's (D-76). Copies of the app's kept by an earlier build, with
-    /// their marks, are read as the person's.
+    /// their marks, are left out.
     #[serde_as(as = "DefaultOnError<VecSkipError<_>>")]
     pub presets: Vec<Preset>,
     /// The preset recalled or saved last: the person's by its id, the
@@ -152,7 +152,7 @@ pub struct Preset {
     /// library: a copy of one of the app's, never the person's, ignored
     /// when read (D-76). Never written.
     #[serde(rename = "factory", deserialize_with = "present", skip_serializing)]
-    pub app_s: bool,
+    pub app_copy: bool,
 }
 
 /// Whether a field is there at all, whatever it holds.

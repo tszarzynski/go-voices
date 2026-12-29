@@ -220,20 +220,20 @@ fn a_part_removed_comes_back() {
 fn a_preset_deleted_or_updated_comes_back_as_it_was() {
     let (mut shell, id) = with_a_preset();
     let saved = shell.saved.clone().unwrap().presets;
-    shell.send(Event::DeletePreset(id.clone()));
+    shell.send(Event::DeletePreset(mine(&id)));
     assert_eq!(names(&shell).0, Some("Delete Preset".into()));
     shell.send(Event::Undo);
     assert_eq!(shell.saved.clone().unwrap().presets, saved);
 
     shell.send(Event::AddPart);
-    shell.send(Event::UpdatePreset(id.clone()));
+    shell.send(Event::UpdatePreset(mine(&id)));
     assert_ne!(shell.saved.clone().unwrap().presets, saved);
     shell.send(Event::Undo);
     assert_eq!(shell.saved.clone().unwrap().presets, saved);
     assert_eq!(shell.view().layout.zones.len(), 3, "what plays stays");
 
     shell.send(Event::RenamePreset {
-        id,
+        id: mine(&id),
         name: "Sunday".into(),
     });
     shell.send(Event::Undo);
@@ -572,7 +572,7 @@ fn a_preset_saved_after_one_is_deleted_doesn_t_take_the_id_undo_puts_back() {
             .collect()
     };
     let second = ids(&shell)[1].clone();
-    shell.send(Event::DeletePreset(second.clone()));
+    shell.send(Event::DeletePreset(mine(&second)));
     shell.send(Event::SavePreset {
         name: "Third".into(),
     });

@@ -128,14 +128,14 @@ struct PresetList: View {
                     renaming = mine
                 }
                 Divider()
-                Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(preset.id)) }
+                Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(mine)) }
             }
             if preset.current && preset.edited {
                 Button(Wording.Presets.revertToSaved) { send(.revert) }
             }
-            if preset.id.mine != nil {
+            if let mine = preset.id.mine {
                 Divider()
-                Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(preset.id)) }
+                Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(mine)) }
             }
         }
     }

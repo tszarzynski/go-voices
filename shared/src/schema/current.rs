@@ -42,7 +42,7 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
                     id: v2::Id(preset.id.mine()?.clone()),
                     name: preset.name.clone(),
                     setup: setup_to_v2(&preset.setup),
-                    app_s: false,
+                    app_copy: false,
                 })
             })
             .collect(),
@@ -71,7 +71,7 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             .into_iter()
             // A copy of one of the app's an earlier build kept: the app's,
             // listed from the app, never the person's (D-76).
-            .filter(|preset| !preset.app_s)
+            .filter(|preset| !preset.app_copy)
             .map(|preset| Preset::mine(preset.id.0, preset.name, setup_from_v2(preset.setup)))
             .collect(),
         loaded: kept.loaded.map(|loaded| match loaded {

@@ -290,7 +290,7 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
                 id: v2::Id(Uuid::numbered(preset.id)),
                 name: preset.name,
                 setup: setup(&tables, preset.setup),
-                app_s: false,
+                app_copy: false,
             })
             .collect(),
         loaded: settings

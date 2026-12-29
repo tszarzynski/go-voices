@@ -140,7 +140,7 @@ extension View {
     /// Rename Preset, while `renaming` holds one of the person's presets.
     func renamePresetAlert(renaming: Binding<Uuid?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
         nameAlert(Wording.Presets.renamePreset, item: renaming, name: name) { id, name in
-            send(.renamePreset(id: .mine(id), name: name))
+            send(.renamePreset(id: id, name: name))
         }
     }
 }
@@ -148,7 +148,7 @@ extension View {
 extension PresetId {
     /// One of the person's presets; nil for one of the app's.
     var mine: Uuid? {
-        if case let .mine(number) = self { number } else { nil }
+        if case let .mine(uuid) = self { uuid } else { nil }
     }
 }
 

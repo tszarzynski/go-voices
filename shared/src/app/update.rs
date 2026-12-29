@@ -640,7 +640,7 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
         name => name.into(),
     };
     // A new one is the person's own, wherever the list is (D-69).
-    let preset = Preset::mine(model.uuids.next(), name, settings::setup(model));
+    let preset = Preset::mine(model.new_uuid(), name, settings::setup(model));
     model.loaded = Some(preset.id.clone());
     model.presets_mut().push(preset);
     // Listed where it went, if the list showed another group.
@@ -692,20 +692,14 @@ pub(super) fn delete_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Eve
 /// it; with none loaded, or one of the app's changed, asks for a new one's
 /// name: the app's are never changed (D-76).
 pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
-    match model.loaded() {
-        Some((preset, true)) => match preset.id.clone() {
-            PresetId::Mine(id) => update_preset(model, &id),
-            PresetId::App(_) => {
-                model.naming = true;
-                render()
-            }
-        },
-        Some(_) => Command::done(),
-        None => {
-            model.naming = true;
-            render()
-        }
+    if matches!(model.loaded(), Some((_, false))) {
+        return Command::done();
     }
+    if let Some(id) = model.loaded_mine() {
+        return update_preset(model, &id);
+    }
+    model.naming = true;
+    render()
 }
 
 /// Asks for a new preset's name, or stops asking: what waited for the
@@ -749,23 +743,16 @@ pub(super) fn unsaved(model: &mut Model, answer: Answer) -> Command<Effect, Even
     match answer {
         Answer::Cancel => render(),
         Answer::Discard => carry_on(model, pending),
+        // As Save: one of the app's is never changed (D-76), its changes
+        // go in a new one, as with none loaded.
         Answer::Save => {
-            // One of the app's is never changed (D-76): its changes go in a
-            // new one, as with none loaded.
-            let Some(id) = model
-                .loaded()
-                .and_then(|(preset, _)| preset.id.mine().cloned())
-            else {
-                // Done once it's named (`SavePreset`), let go with the name.
-                model.pending = Some(pending);
-                model.naming = true;
-                return render();
-            };
-            let setup = settings::setup(model);
-            if let Some(preset) = model.preset_mut(&id) {
-                preset.setup = setup;
+            if let Some(id) = model.loaded_mine() {
+                return update_preset(model, &id).and(carry_on(model, pending));
             }
-            commit(model, Vec::new()).and(carry_on(model, pending))
+            // Done once it's named (`SavePreset`), let go with the name.
+            model.pending = Some(pending);
+            model.naming = true;
+            render()
         }
     }
 }

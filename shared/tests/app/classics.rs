@@ -76,36 +76,6 @@ fn each_plays_as_written_nothing_dropped() {
 }
 
 #[test]
-fn the_app_s_are_never_renamed_updated_or_deleted() {
-    let mut shell = Shell::with_settings(None);
-    let rhodes = app_preset("femme-rhodes").unwrap();
-    shell.send(Event::RecallPreset(rhodes.clone()));
-    shell.set(Control::Level, 30);
-    let undo = shell.view().undo;
-    shell.send(Event::UpdatePreset(rhodes.clone()));
-    shell.send(Event::RenamePreset {
-        id: rhodes.clone(),
-        name: "Mine".into(),
-    });
-    shell.send(Event::DeletePreset(rhodes.clone()));
-    assert_eq!(shell.view().undo, undo, "nothing done: no step");
-    shell.send(Event::Open(Place::Group(PresetGroup::Sounds)));
-    let row = shell
-        .view()
-        .presets
-        .unwrap()
-        .into_iter()
-        .find(|row| row.id == rhodes)
-        .expect("still listed");
-    assert_eq!(row.name, "Phaser Rhodes");
-    assert!(row.edited, "what plays changed, the preset not");
-    assert_eq!(
-        shell.saved.clone().unwrap().presets,
-        [] as [shared::settings::Preset; 0]
-    );
-}
-
-#[test]
 fn one_of_the_app_s_changed_and_saved_is_a_new_one_of_yours() {
     let mut shell = Shell::with_settings(None);
     let rhodes = app_preset("femme-rhodes").unwrap();
@@ -180,7 +150,7 @@ fn copies_of_the_app_s_an_earlier_build_kept_are_ignored() {
     );
     // Gone from what's kept at the next save.
     shell.send(Event::RenamePreset {
-        id: PresetId::Mine(Uuid::numbered(4)),
+        id: Uuid::numbered(4),
         name: "Gig 2".into(),
     });
     let kept = shell.saved.clone().unwrap();

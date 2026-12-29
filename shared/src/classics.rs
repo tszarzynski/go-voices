@@ -16,7 +16,7 @@ const CLASSICS: &str = include_str!("../data/classics.json");
 const DRAFTS: bool = cfg!(debug_assertions);
 
 /// The app's own presets, in order, as this build comes with them (D-76):
-/// each known by its mark's id, its settings as the app holds them (in its
+/// each known by its id in the list, its settings as the app holds them (in its
 /// order, none at the default), so it isn't edited as soon as recalled.
 /// Drafts only in a build from source.
 pub fn all() -> Vec<Preset> {
@@ -65,7 +65,7 @@ mod tests {
     }
 
     #[test]
-    fn every_one_comes_marked_as_the_app_s_its_kind_and_whether_a_draft() {
+    fn every_one_is_the_app_s_with_its_kind_and_whether_a_draft() {
         use crate::settings::Kind;
         for classic in schema::classics(CLASSICS, true) {
             let (Some(id), kind, draft) = (classic.id.app(), classic.kind, classic.draft) else {
@@ -75,7 +75,7 @@ mod tests {
             assert_eq!(
                 song,
                 kind != Kind::Sound,
-                "{id}: a song is a backing track or a demo, the rest sounds"
+                "{id}: a song is a backing track, the rest sounds"
             );
             let published = schema::classics(CLASSICS, false)
                 .iter()

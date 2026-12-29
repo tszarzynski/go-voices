@@ -961,6 +961,12 @@ pub fn assert_unique<T: Eq + std::hash::Hash + std::fmt::Debug>(
     assert_eq!(unique.len(), items.len(), "{what}: {items:?}");
 }
 
+/// The UUID of one of the person's presets, `id`, for the events that
+/// change one.
+pub fn mine(id: &PresetId) -> Uuid {
+    id.mine().cloned().expect("one of the person's")
+}
+
 /// The app's preset `id` (`hoover`), by its id, never by name, if the app
 /// comes with it (D-76).
 pub fn app_preset(id: &str) -> Option<PresetId> {

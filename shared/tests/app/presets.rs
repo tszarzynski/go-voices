@@ -61,7 +61,7 @@ fn a_preset_brings_back_the_sounds_keys_and_settings() {
 fn presets_are_kept_renamed_updated_and_deleted() {
     let (mut shell, id) = with_a_preset();
     shell.send(Event::RenamePreset {
-        id: id.clone(),
+        id: mine(&id),
         name: "Sunday".into(),
     });
     let relaunched = Shell::with_settings(shell.saved.clone());
@@ -71,12 +71,12 @@ fn presets_are_kept_renamed_updated_and_deleted() {
 
     // Update: what's playing now replaces it.
     shell.send(Event::AddPart);
-    shell.send(Event::UpdatePreset(id.clone()));
+    shell.send(Event::UpdatePreset(mine(&id)));
     let preset = &shell.view().presets.unwrap()[0];
     assert!(preset.detail.starts_with("3 parts"), "{}", preset.detail);
     assert!(preset.current);
 
-    shell.send(Event::DeletePreset(id));
+    shell.send(Event::DeletePreset(mine(&id)));
     let view = shell.view();
     assert_eq!(view.presets, Some(Vec::new()));
     assert_eq!(
@@ -90,7 +90,7 @@ fn a_preset_is_never_left_without_a_name() {
     let (mut shell, id) = with_a_preset();
     let name = shell.view().presets.unwrap()[0].name.clone();
     shell.send(Event::RenamePreset {
-        id,
+        id: mine(&id),
         name: "  ".into(),
     });
     assert_eq!(shell.view().presets.unwrap()[0].name, name, "kept");
@@ -156,7 +156,7 @@ fn next_and_previous_step_through_the_presets() {
 fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     let (mut shell, id) = with_a_preset();
     shell.set(Control::Pan, 30);
-    shell.send(Event::UpdatePreset(id.clone()));
+    shell.send(Event::UpdatePreset(mine(&id)));
     assert!(!shell.view().loaded.unwrap().edited, "saved");
 
     shell.send(Event::SavePreset {
@@ -179,9 +179,9 @@ fn save_updates_the_loaded_preset_and_save_new_adds_one() {
         .into_iter()
         .find(|preset| preset.id != loaded.id)
         .unwrap();
-    shell.send(Event::DeletePreset(other.id));
+    shell.send(Event::DeletePreset(mine(&other.id)));
     assert_eq!(shell.view().loaded.unwrap().name, "Gig 2");
-    shell.send(Event::DeletePreset(loaded.id));
+    shell.send(Event::DeletePreset(mine(&loaded.id)));
     assert_eq!(shell.view().loaded, None);
 }
 
@@ -349,7 +349,7 @@ fn new_starts_from_a_clean_slate() {
     let (mut shell, _) = with_a_preset();
     shell.set(Control::ReverbType, 7);
     shell.send(Event::MutePart(1));
-    shell.send(Event::UpdatePreset(shell.view().loaded.unwrap().id));
+    shell.send(Event::UpdatePreset(mine(&shell.view().loaded.unwrap().id)));
     let presets = shell.saved.clone().unwrap().presets;
     shell.sent.clear();
     shell.send(Event::NewPreset(None));
@@ -715,7 +715,7 @@ fn presets_kept_without_ids_get_their_own() {
     relaunched.send(Event::Open(Place::Group(PresetGroup::Yours)));
     let presets = relaunched.view().presets.unwrap();
     assert_ne!(presets[0].id.clone(), presets[1].id.clone());
-    relaunched.send(Event::DeletePreset(presets[0].id.clone()));
+    relaunched.send(Event::DeletePreset(mine(&presets[0].id)));
     let left = relaunched.view().presets.unwrap();
     assert_eq!(left.len(), 1, "only the one deleted");
     assert_eq!(left[0].name, "Two");
@@ -800,4 +800,19 @@ fn an_app_s_preset_made_whole_by_a_read_isn_t_edited() {
     assert!(!loaded.edited, "made whole, not changed");
     // Nothing of the app's kept.
     assert_eq!(shell.saved.clone().unwrap().presets.len(), 0);
+}
+
+#[test]
+fn a_preset_saved_after_a_relaunch_from_the_same_seed_has_an_id_of_its_own() {
+    // Each test launch starts from the same seed: the first UUID made
+    // again is already in use, so another is drawn.
+    let (shell, first) = with_a_preset();
+    let mut relaunched = Shell::with_settings(shell.saved);
+    relaunched.send(Event::SavePreset {
+        name: "Second".into(),
+    });
+    let ids: Vec<PresetId> = relaunched.yours().into_iter().map(|p| p.id).collect();
+    assert_eq!(ids.len(), 2);
+    assert_eq!(ids[0], first);
+    assert_ne!(ids[1], first);
 }

@@ -162,18 +162,17 @@ pub enum Event {
     /// Throw away the loaded preset's changes: play it as saved.
     Revert,
     /// Keep what's playing in one of the person's presets, in place of
-    /// what it had. One of the app's is never changed (D-76): nothing.
-    UpdatePreset(PresetId),
-    /// Call one of the person's presets something else; one of the app's,
-    /// nothing.
+    /// what it had. Only the person's: the app's are never changed (D-76).
+    UpdatePreset(Uuid),
+    /// Call one of the person's presets something else.
     RenamePreset {
         /// Which.
-        id: PresetId,
+        id: Uuid,
         /// Its new name.
         name: String,
     },
-    /// Forget one of the person's presets; one of the app's, nothing.
-    DeletePreset(PresetId),
+    /// Forget one of the person's presets.
+    DeletePreset(Uuid),
     /// Show a tab of the Edit panel.
     ShowTab(Tab),
     /// Edit this layer (0–3) in the Layers tab.
@@ -992,6 +991,27 @@ impl Model {
         list.iter().find(|preset| preset.id == *id)
     }
 
+    /// A UUID for a new preset of the person's: none of theirs has it, even
+    /// from a seed used before (each test launch's).
+    pub(crate) fn new_uuid(&mut self) -> Uuid {
+        loop {
+            let uuid = self.uuids.next();
+            if !self
+                .presets
+                .iter()
+                .any(|preset| preset.id.mine() == Some(&uuid))
+            {
+                return uuid;
+            }
+        }
+    }
+
+    /// The preset loaded, if it's the person's: what Save updates.
+    pub(crate) fn loaded_mine(&self) -> Option<Uuid> {
+        self.loaded()
+            .and_then(|(preset, _)| preset.id.mine().cloned())
+    }
+
     /// The person's preset `id`, to change: the app's are never changed
     /// (D-76).
     pub(crate) fn preset_mut(&mut self, id: &Uuid) -> Option<&mut Preset> {
@@ -1289,16 +1309,9 @@ impl GoVoices {
             Event::Save => save(model),
             Event::NamePreset(naming) => name_preset(model, naming),
             Event::SavePreset { name } => save_preset(model, &name),
-            // One of the app's is never changed (D-76): nothing.
-            Event::UpdatePreset(id) => id
-                .mine()
-                .map_or_else(Command::done, |id| update_preset(model, id)),
-            Event::RenamePreset { id, name } => id
-                .mine()
-                .map_or_else(Command::done, |id| rename_preset(model, id, &name)),
-            Event::DeletePreset(id) => id
-                .mine()
-                .map_or_else(Command::done, |id| delete_preset(model, id)),
+            Event::UpdatePreset(id) => update_preset(model, &id),
+            Event::RenamePreset { id, name } => rename_preset(model, &id, &name),
+            Event::DeletePreset(id) => delete_preset(model, &id),
             Event::EditPart(part) => show(model, layers::end_solo, |model| {
                 edit_part(model, usize::from(part), false);
             }),
