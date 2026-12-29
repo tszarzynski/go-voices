@@ -642,34 +642,66 @@ def backing_berlin_techno(presets):
          [EMPTY, EMPTY, EMPTY, seq, "same"]])
 
 
+def phrase(*bars):
+    """Drum notes from bars of lines, each bar its own: name=(key, grid[,
+    ticks late]); a line a bar doesn't have rests there. Names may repeat a
+    key (`snare32`: the same snare a 32nd late, for a rush)."""
+    names_ = list(dict.fromkeys(name for bar in bars for name in bar))
+    lines = {}
+    for name in names_:
+        key, *late = next(bar[name] for bar in bars if name in bar)[::2]
+        grid = " ".join(bar[name][1] if name in bar else "." * 16 for bar in bars)
+        lines[name] = (key, grid, *late)
+    return drums(**lines)
+
+
 def backing_jungle(presets):
-    """Atmospheric jungle, 165, G minor, in the way of LTJ Bukem's
-    "Atlantis", Goldie's "Terminator" and Takuya Nakamura's "Liquid Nice"
-    (29 Dec; the ragga version was "hardly audible" in the bass, the first
-    "too techy"), never their tunes: the Amen's shape,
-    swung a little, and a chopped one, on the Drum&Bs Kit; R&B Bass 3 an octave up,
-    long notes sliding down the chords' roots; Distant Sun's pad swelling
-    under jazzy ninths, Gm9 E♭maj9 Cm9 Dm9, two bars each; Tine EP's
-    chords now and then, as the Rhodes in those records; Ambi Shaku on the
-    keys, a breathy flute."""
+    """Atmospheric jungle, 165, G minor, after LTJ Bukem's "Atlantis" and
+    Roni Size's rolling Bristol breaks (29 Dec; never their tunes). The
+    drums as jungle's are made, not one loop ("you keep using the same
+    pattern all the time"): an 8-bar break rearranged bar by bar on the
+    Drum&Bs Kit, the Amen's two bars, then the second snare pushed late
+    with a flam before it, an edit into a 32nd snare rush (bar 4), a Think
+    break's sixteenth hats, a chopped stutter, a half-time drop, toms
+    tumbling out of a rush (bar 8); a 4-bar rolling groove, Bristol's, ghost
+    snares and rims round a two-step, hats shuffled; fills of their own.
+    R&B Bass 3 an octave up, long notes sliding down Gm9 E♭maj9 Cm9 Dm9;
+    Distant Sun's pad; Tine EP's ninths now and then; Ambi Shaku on the
+    keys."""
     voicings = [[58, 62, 65, 69], [55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 64]]  # Gm9 E♭maj9 Cm9 Dm9
     roots = [31, 27, 24, 26]  # G1 E♭1 C1 D1, heard an octave up (the part's Octave)
-    kick, snare, ghost, ride, opened, crash = 36, 40, 38, 51, 46, 49  # the Drum&Bs Kit's, as Drum and Bass has them
-    amen = clip("Amen", 4, drums(
-        kick=(kick, "x.x.......xx.... x.x.......xx.... x.x.......x..... ..x.......x....."),
-        snare=(snare, "....X.......X... ....X.......X... ....X.........X. ....X.........X."),
-        ghost=(ghost, ".......g.g.....o .......g.g.....o .......g.g...... .g.....g.g......"),
-        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o. o.o.o.o.o...o.o."),
-        opened=(opened, "................ ................ ................ ..........o....."),
-        crash=(crash, "o............... ................ ................ ................")), swing=1)
-    chopped = clip("Chopped", 2, drums(
-        kick=(kick, "x.x.......x..... x.....x...x....."),
-        snare=(snare, "....X..g.X..X..g ....X.X..X..XoXX"),
-        ghost=(ghost, ".g.....g......g. ...g.......g...."),
-        ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o....."),
-        opened=(opened, "................ ..............o.")), swing=1)
-    intro = clip("Ride", 2, drums(ride=(ride, "o.o.o.o.o.o.o.o. o.o.o.o.o.o.o.o."),
-                                  ghost=(ghost, ".......q.q.....q .......q.q.....q")), swing=1)
+    K, S, G, RIDE, CUP, HAT, OPEN, RIM, CRASH_ = 36, 40, 38, 51, 53, 42, 46, 37, 49
+    HI, MID, LOW = 50, 47, 43
+    ride = (RIDE, "o.o.o.o.o.o.o.o.")
+    think = (HAT, "xgogxgogxgogxgog")
+    rearranged = clip("Rearranged", 8, phrase(
+        dict(kick=(K, "x.x.......x....."), snare=(S, "....X.......X..."), ghost=(G, ".......g.g.....o"),
+             ride=ride, crash=(CRASH_, "o...............")),
+        dict(kick=(K, "x.x.......xx...."), snare=(S, "....X.......X..."), ghost=(G, ".......g.g.....o"), ride=ride),
+        dict(kick=(K, "x.x.....x.x....."), snare=(S, "....X.........X."), ghost=(G, ".g.....g...g...."),
+             flam=(G, ".............g..", 3), ride=ride, open=(OPEN, "..............o.")),
+        dict(kick=(K, "x.x.....x......."), snare=(S, "....X...qgggooxx"), snare32=(S, "........qggooxxX", 3),
+             ghost=(G, ".......g........"), ride=(RIDE, "o.o.o.o.........")),
+        dict(kick=(K, "x......x..x....."), snare=(S, "....X.......X..."), ghost=(G, "..g....g.g..g..."), hat=think),
+        dict(kick=(K, "x.x.......x.x..."), snare=(S, "....X..X....X..."), ghost=(G, ".........g....gg"), hat=think),
+        dict(kick=(K, "x.........x....."), snare=(S, "........X......."), ghost=(G, "..g.......g...g."),
+             ride=(RIDE, "o.g.o.g.o.g.o.g."), open=(OPEN, "......o.......o.")),
+        dict(kick=(K, "x.....x........."), snare=(S, "....X...ggoo...."), snare32=(S, "........gooo....", 3),
+             hi=(HI, "............o..."), mid=(MID, ".............o.."), low=(LOW, "..............x."),
+             ride=(RIDE, "o.o.o.o........."))), swing=1)
+    rolling_hats = (HAT, "g.x.g.x.g.x.g.x.")
+    rolling = clip("Rolling", 4, phrase(
+        dict(kick=(K, "x.........x....."), snare=(S, "....X.......X..."), ghost=(G, ".g.g...g..g...g."),
+             rim=(RIM, "......g.......g."), hat=rolling_hats, crash=(CRASH_, "o...............")),
+        dict(kick=(K, "x.....x...x....."), snare=(S, "....X.......X..."), ghost=(G, "...g.g.g......gg"),
+             hat=rolling_hats, open=(OPEN, "..............o.")),
+        dict(kick=(K, "x.x.......x....."), snare=(S, "....X.........X."), ghost=(G, ".g.....g.g.g...."),
+             rim=(RIM, "......g........."), hat=rolling_hats),
+        dict(kick=(K, "x.........x.x..."), snare=(S, "....X.......X.XX"), ghost=(G, "..g.g..g.g......"),
+             snare32=(S, "..............g.", 3), hat=(HAT, "g.x.g.x.g.x....."))), swing=2)
+    intro = clip("Ride and cup", 2, phrase(
+        dict(ride=ride, cup=(CUP, "..g...g...g...g."), ghost=(G, ".......q......q.")),
+        dict(ride=ride, cup=(CUP, "..g...g...g...g."), ghost=(G, "...q...q.q....q."))), swing=1)
     bass = [(pair * 32 + step, [root + shift], length, velocity)
             for pair, root in enumerate(roots)
             for step, shift, length, velocity in [(0, 0, 12, 112), (12, 0, 4, 96), (20, 12, 4, 96), (26, 7, 6, 100)]]
@@ -680,7 +712,7 @@ def backing_jungle(presets):
     changes = "Gm9 E♭maj9 Cm9 Dm9"
     return backing(
         "backing-jungle", "Jungle in G minor",
-        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),  # the jungle kit, not the HipHop Kit
+        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
          # R&B Bass 3, an MC bass and a triangle, round and held. Jungle Bass is a
          # wave with an 808 kick on it: a long note thumps and dies ("not audible",
          # 29 Dec); MG+SubOsc Bs's saw didn't fit the pad and the Rhodes.
@@ -690,8 +722,8 @@ def backing_jungle(presets):
          voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=45, level=60),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
         keyboard(presets, "house-piano", 165),
-        ["Intro", "Groove", "With keys", "Chopped", "Break"],
-        [[intro, amen, amen, chopped, EMPTY],
+        ["Intro", "Rearranged", "Rolling", "Full", "Break"],
+        [[intro, rearranged, rolling, rearranged, EMPTY],
          [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", "same", EMPTY],
          [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same", "same"],
          [EMPTY, EMPTY, clip(f"Keys: {changes}", 8, chords(keys_)), "same", "same"]])
@@ -1610,6 +1642,10 @@ FILL_STYLES = {
     "reggae": (12, dict(tom=(47, "............o..."), floor=(43, "..............o.")),
                dict(rim=(37, "x...x..........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
                70, {KICK}),
+    "jungle": (8, dict(snare=(40, "........qggooxxX"), snare32=(40, "........ggooxxX.", 3)),
+               dict(snare=(40, "qqggggooooxx...."), snare32=(40, "qggggoooxxxX....", 3),
+                    hi=(50, "............o..."), mid=(47, ".............o.."), low=(43, "..............X.")),
+               90, {RIDE_}),
     "latin": (12, dict(hi=(50, "............o.o."), tom=(47, "...............x")),
               dict(hi=(50, "o.o.o.o........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
               80, {KICK}),
@@ -1632,7 +1668,7 @@ FILLS = {
     "backing-bebop": ("jazz", 0, SWING), "backing-drum-and-bass": ("electronic", 0, 0),
     "backing-piano-house": ("electronic", 2, 0), "backing-downtempo": ("hiphop", 2, 0),
     "backing-detroit-techno": ("electronic", 0, 0), "backing-berlin-techno": ("electronic", 0, 0),
-    "backing-jungle": ("electronic", 0, 0), "backing-liquid-drum-and-bass": ("electronic", 0, 0), "backing-90s-house": ("electronic", 2, 0),
+    "backing-jungle": ("jungle", 1, 0), "backing-liquid-drum-and-bass": ("electronic", 0, 0), "backing-90s-house": ("electronic", 2, 0),
 }
 
 PHRASE = 4  # bars
