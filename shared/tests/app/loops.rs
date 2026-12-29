@@ -310,7 +310,13 @@ fn a_recording_is_kept_and_a_preset_brings_its_loops_back() {
         name: "Song".into(),
     });
     let saved = shell.saved.clone().unwrap();
-    let id = PresetId::Mine(saved.presets.iter().find(|p| p.name == "Song").unwrap().id);
+    let id = saved
+        .presets
+        .iter()
+        .find(|p| p.name == "Song")
+        .unwrap()
+        .id
+        .clone();
     let edited = |shell: &Shell| shell.view().loaded.is_some_and(|l| l.edited);
     assert!(!edited(&shell));
     shell.send(Event::Loop(LoopEvent::Clear { track: 1, scene: 0 }));
@@ -330,7 +336,7 @@ fn a_preset_recalled_disarms_every_track_so_the_p6_plays_none_of_its_parts() {
     shell.send(Event::SavePreset {
         name: "Song".into(),
     });
-    let id = PresetId::Mine(shell.saved.clone().unwrap().presets[0].id);
+    let id = shell.saved.clone().unwrap().presets[0].id.clone();
     shell.send(Event::Loop(LoopEvent::Arm {
         track: 1,
         add: false,
@@ -1207,7 +1213,6 @@ fn each_backing_track_s_fill_plays_over_the_band_and_its_ending_stops_it() {
     let presets = shared::schema::classics(include_str!("../../data/classics.json"), true);
     let backing: Vec<_> = presets
         .iter()
-        .map(|(_, preset)| preset)
         .filter(|p| p.setup.song.scenes.last().is_some_and(|s| s == "Ending"))
         .collect();
     assert!(backing.len() > 20, "{}", backing.len());
@@ -1215,7 +1220,7 @@ fn each_backing_track_s_fill_plays_over_the_band_and_its_ending_stops_it() {
         let scenes = &preset.setup.song.scenes;
         let (fill, ending) = (scenes.len() - 2, scenes.len() - 1);
         assert_eq!(scenes[fill], "Fill", "{}", preset.name);
-        shell.send(Event::RecallPreset(preset.key()));
+        shell.send(Event::RecallPreset(preset.id.clone()));
         shell.send(Event::Loop(LoopEvent::Play(true)));
         shell.send(Event::Loop(LoopEvent::LaunchScene(1)));
         // A bar at 60 bpm is 4 s.

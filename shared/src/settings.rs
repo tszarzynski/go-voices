@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use catalogue::Patch;
 use looper::clip::{Notes, Playback};
 
+pub use crate::preset_id::{PresetId, Uuid};
 use crate::{
     app::{CHANNELS, DEFAULT_SOUND, Model, RECENTS},
     go_keys,
@@ -245,40 +246,20 @@ impl From<LayerEdit> for (Place, (u8, u8)) {
     }
 }
 
-/// Which preset, and whose (D-76): the person's by its number, the app's
-/// by its id in the app's list (`femme-rhodes`). Never by name.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[repr(C)]
-pub enum PresetId {
-    /// One of the person's, which they can rename, update and delete.
-    Mine(u32),
-    /// One of the app's, as it comes with it: recalled, never changed.
-    App(String),
-}
-
-impl PresetId {
-    /// The person's preset's number; `None` for one of the app's.
-    #[must_use]
-    pub const fn mine(&self) -> Option<u32> {
-        match self {
-            Self::Mine(id) => Some(*id),
-            Self::App(_) => None,
-        }
-    }
-}
-
 /// A setup kept under a name, to bring back with one tap.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Preset {
-    /// The person's preset's number, never reused while it's kept; 0 for
-    /// one of the app's, which goes by its mark's id ([`Preset::key`]).
-    pub id: u32,
+    /// Which it is, and whose: never reused while it's kept.
+    pub id: PresetId,
     /// Its name: the person's, or the app's as it comes with it.
     pub name: String,
-    /// The app's, and as what; `None`, the person's own (D-69, D-76).
-    pub factory: Option<Factory>,
     /// What it plays.
     pub setup: Setup,
+    /// What one of the app's is, as its list says; the person's are sounds.
+    pub kind: Kind,
+    /// One of the app's not published yet (D-67): only a build from source
+    /// has drafts. Never one of the person's.
+    pub draft: bool,
 }
 
 impl Settings {
@@ -355,19 +336,6 @@ pub(crate) fn setup(model: &Model) -> Setup {
     }
 }
 
-/// A preset that came with the app (D-69): what it is, and which of the
-/// app's it is, by id, never by name.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Factory {
-    /// What it is.
-    pub kind: Kind,
-    /// Its id in the app's list (`good-life-stab`), never empty: a mark
-    /// kept without one is read as none, the person's own.
-    pub id: String,
-    /// Not published yet (D-67): only a build from source has drafts.
-    pub draft: bool,
-}
-
 /// What a preset that came with the app is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -378,41 +346,34 @@ pub enum Kind {
 }
 
 impl Preset {
-    /// Which it is: the app's by its id, the person's by its number.
+    /// One of the person's, `id`, named `name`, playing `setup`.
     #[must_use]
-    pub fn key(&self) -> PresetId {
-        self.factory
-            .as_ref()
-            .map_or(PresetId::Mine(self.id), |factory| {
-                PresetId::App(factory.id.clone())
-            })
-    }
-
-    /// The group it's listed under in All Presets: its kind's, or Yours.
-    #[must_use]
-    pub const fn group(&self) -> crate::app::PresetGroup {
-        use crate::app::PresetGroup;
-        match &self.factory {
-            None => PresetGroup::Yours,
-            Some(Factory { kind, .. }) => match kind {
-                Kind::Sound => PresetGroup::Sounds,
-                Kind::Backing => PresetGroup::Backing,
-            },
+    pub const fn mine(id: Uuid, name: String, setup: Setup) -> Self {
+        Self {
+            id: PresetId::Mine(id),
+            name,
+            setup,
+            kind: Kind::Sound,
+            draft: false,
         }
     }
 
-    /// Whether it's one of the app's backing tracks, shown
-    /// only while the Looper's on. A copy saved is the person's own, shown
-    /// always.
+    /// The group it's listed under in All Presets: Yours, or its kind's.
+    #[must_use]
+    pub const fn group(&self) -> crate::app::PresetGroup {
+        use crate::app::PresetGroup;
+        match (&self.id, self.kind) {
+            (PresetId::Mine(_), _) => PresetGroup::Yours,
+            (PresetId::App(_), Kind::Sound) => PresetGroup::Sounds,
+            (PresetId::App(_), Kind::Backing) => PresetGroup::Backing,
+        }
+    }
+
+    /// Whether it's one of the app's backing tracks, shown only while the
+    /// Looper's on (D-64). A copy saved is the person's, shown always.
     #[must_use]
     pub const fn for_looper(&self) -> bool {
-        matches!(
-            self.factory,
-            Some(Factory {
-                kind: Kind::Backing,
-                ..
-            })
-        )
+        matches!(self.group(), crate::app::PresetGroup::Backing)
     }
 
     /// Whether it's in `group`'s list: a draft in Drafts as well as its
@@ -420,9 +381,7 @@ impl Preset {
     #[must_use]
     pub fn in_group(&self, group: crate::app::PresetGroup) -> bool {
         match group {
-            crate::app::PresetGroup::Drafts => {
-                self.factory.as_ref().is_some_and(|factory| factory.draft)
-            }
+            crate::app::PresetGroup::Drafts => self.draft,
             group => self.group() == group,
         }
     }
@@ -457,13 +416,11 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     if CHANNELS.contains(&settings.channel) {
         model.channel = settings.channel;
     }
+    // Saved while they loaded: after them.
     let early = core::mem::take(model.presets_mut());
-    model.presets = Arc::new(kept_presets(model, &settings.presets));
     let saved_early = !early.is_empty();
-    for preset in early {
-        let id = model.next_preset_id();
-        model.presets_mut().push(Preset { id, ..preset });
-    }
+    let all: Vec<Preset> = settings.presets.iter().cloned().chain(early).collect();
+    model.presets = Arc::new(kept_presets(model, &all));
     model.kit_follow = !settings.keys_still;
     let delay = |ms: Option<u8>| {
         ms.map_or(crate::app::LOOP_DELAY_MS, |ms| {
@@ -494,37 +451,21 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
 }
 
 /// The presets kept, each as this build would save it, so loading it
-/// leaves out nothing and it isn't changed by being recalled; any without
-/// an id of its own (unreadable, or another's) given a new one.
+/// leaves out nothing and it isn't changed by being recalled. Every one is
+/// the person's (D-76); one without a UUID of its own (another's, or
+/// unreadable) is given a new one.
 fn kept_presets(model: &mut Model, kept: &[Preset]) -> Vec<Preset> {
-    let mut presets: Vec<Preset> = kept
-        .iter()
-        // Every one kept is the person's own (D-76).
-        .map(|preset| Preset {
-            setup: normalized(model, &preset.setup),
-            factory: None,
-            ..preset.clone()
-        })
-        .collect();
     let mut used = BTreeSet::new();
-    let mut next = next_id(&presets);
-    for preset in &mut presets {
-        if preset.id == 0 || !used.insert(preset.id) {
-            preset.id = next;
-            next += 1;
-        }
+    let mut presets = Vec::with_capacity(kept.len());
+    for preset in kept {
+        let id = match preset.id.mine() {
+            Some(id) if used.insert(id) => id.clone(),
+            _ => model.uuids.next(),
+        };
+        let setup = normalized(model, &preset.setup);
+        presets.push(Preset::mine(id, preset.name.clone(), setup));
     }
     presets
-}
-
-/// An id none of `presets` has: one past the highest, from 1. For a list
-/// not yet the model's; the model's own take [`Model::next_preset_id`].
-fn next_id(presets: &[Preset]) -> u32 {
-    presets
-        .iter()
-        .map(|preset| preset.id + 1)
-        .max()
-        .unwrap_or(1)
 }
 
 /// `setup` as this build plays and saves it: applied, then read back, with

@@ -38,7 +38,7 @@ use crate::{
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Part},
     settings::{
-        self, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup, StoredSettings,
+        self, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup, StoredSettings, Uuid,
     },
     view::{self, Change, ShowTexts, ViewModel},
 };
@@ -82,6 +82,9 @@ pub enum Event {
     Start {
         /// Where the app runs.
         platform: Platform,
+        /// Random, new each launch: what new presets' UUIDs are made from
+        /// (the core has no randomness of its own).
+        seed: u64,
     },
     /// What's typed in the search field.
     Search(String),
@@ -605,6 +608,8 @@ pub struct Model {
     pub(crate) reads: layers::Reads,
     /// The person's presets, in the order they were saved.
     pub(crate) presets: Arc<Vec<Preset>>,
+    /// Where new presets' UUIDs come from.
+    pub(crate) uuids: crate::preset_id::Uuids,
     /// The app's own, as this build comes with them: read at launch, never
     /// saved, never changed (D-76).
     pub(crate) app_presets: Arc<Vec<Preset>>,
@@ -708,6 +713,7 @@ impl Default for Model {
             reads: layers::Reads::default(),
             presets: Arc::default(),
             app_presets: Arc::new(Vec::new()),
+            uuids: crate::preset_id::Uuids::default(),
             loaded: None,
             preset_edited: false,
             fresh: None,
@@ -739,14 +745,6 @@ impl Model {
     /// The patch with this id.
     pub(crate) fn patch(&self, id: usize) -> Option<&Patch> {
         self.catalogue.get(id)
-    }
-
-    /// An id for a new preset: above any kept now or at a step to undo or
-    /// redo, so none put back shares its id; from 1.
-    pub(crate) fn next_preset_id(&self) -> u32 {
-        let most = self.presets.iter().map(|preset| preset.id).max();
-        most.max(self.history.most_preset_id())
-            .map_or(1, |id| id + 1)
     }
 
     /// The part picks and the Edit panel change.
@@ -987,19 +985,19 @@ impl Model {
 
     /// The preset `id`, the person's or the app's.
     pub(crate) fn preset(&self, id: &PresetId) -> Option<&Preset> {
-        match id {
-            PresetId::Mine(id) => self.presets.iter().find(|preset| preset.id == *id),
-            PresetId::App(id) => self
-                .app_presets
-                .iter()
-                .find(|preset| preset.factory.as_ref().is_some_and(|f| f.id == *id)),
-        }
+        let list = match id {
+            PresetId::Mine(_) => &self.presets,
+            PresetId::App(_) => &self.app_presets,
+        };
+        list.iter().find(|preset| preset.id == *id)
     }
 
-    /// The person's preset numbered `id`, to change: the app's are never
-    /// changed (D-76).
-    pub(crate) fn preset_mut(&mut self, id: u32) -> Option<&mut Preset> {
-        self.presets_mut().iter_mut().find(|preset| preset.id == id)
+    /// The person's preset `id`, to change: the app's are never changed
+    /// (D-76).
+    pub(crate) fn preset_mut(&mut self, id: &Uuid) -> Option<&mut Preset> {
+        self.presets_mut()
+            .iter_mut()
+            .find(|preset| preset.id.mine() == Some(id))
     }
 
     /// The presets, to change: copied first if a step to undo holds them,
@@ -1243,7 +1241,7 @@ impl GoVoices {
     #[expect(clippy::too_many_lines, reason = "a table: one arm for each event")]
     fn handle(event: Event, model: &mut Model) -> Command<Effect, Event> {
         match event {
-            Event::Start { platform } => start(model, platform),
+            Event::Start { platform, seed } => start(model, platform, seed),
             Event::Loaded(StoredSettings(json)) => loaded(model, json.as_deref(), Source::Current),
             Event::LoadedLegacy(StoredSettings(json)) => {
                 loaded(model, json.as_deref(), Source::Legacy)

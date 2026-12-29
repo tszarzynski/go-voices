@@ -20,9 +20,9 @@ struct GoVoicesApp: App {
         let pairing = Pairing()
         let core = Core(handler: MidiShell(pairing: pairing))
         #if os(macOS)
-        core.update(.start(platform: .mac))
+        core.update(.start(platform: .mac, seed: .random(in: .min ... .max)))
         #else
-        core.update(.start(platform: .ios))
+        core.update(.start(platform: .ios, seed: .random(in: .min ... .max)))
         #endif
         let store = ViewStore(core: core)
         _store = State(initialValue: store)

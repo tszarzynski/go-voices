@@ -9,7 +9,7 @@ pub use shared::{
     Answer, Bank, BlockView, Category, Change, ControlKind, ControlView, EditorWindowView, Effect,
     EffectsView, Event, FlowStop, GoVoices, GroupView, Kept, KitView, LayersStatus, LayersView,
     Micros, PasteView, Place, Platform, PlayClick, PresetGroup, PresetId, PresetView, RouteView,
-    RowView, Setting, ShowTexts, Tab, ViewModel, ZoneView,
+    RowView, Setting, ShowTexts, Tab, Uuid, ViewModel, ZoneView,
     codec::U7,
     go_keys::{self, Zone},
     kit::KeyControl,
@@ -130,7 +130,8 @@ impl Shell {
             keyboard: crate::sim::Keyboard::default(),
             checks: Checks::EachStep,
         };
-        shell.send(Event::Start { platform });
+        // A fixed seed: each run makes the same UUIDs.
+        shell.send(Event::Start { platform, seed: 1 });
         assert!(shell.texts.is_some(), "ShowTexts sent at start");
         assert!(shell.load.is_some(), "LoadSettings requested at start");
         assert!(shell.watch.is_some(), "WatchDevices requested at start");

@@ -635,24 +635,18 @@ fn played(model: &mut Model, id: usize) {
 /// Saves what's playing as a new preset, named `name` (or the name Save
 /// new suggests); then carries on with what naming it was for, if anything.
 pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Event> {
-    let setup = settings::setup(model);
-    let id = model.next_preset_id();
     let name = match name.trim() {
         "" => view::preset_name(model),
         name => name.into(),
     };
     // A new one is the person's own, wherever the list is (D-69).
-    model.presets_mut().push(Preset {
-        id,
-        name,
-        factory: None,
-        setup,
-    });
+    let preset = Preset::mine(model.uuids.next(), name, settings::setup(model));
+    model.loaded = Some(preset.id.clone());
+    model.presets_mut().push(preset);
     // Listed where it went, if the list showed another group.
     if matches!(model.filters.place, Place::Group(_)) {
         model.filters.place = Place::Group(PresetGroup::Yours);
     }
-    model.loaded = Some(PresetId::Mine(id));
     model.naming = false;
     let kept = commit(model, Vec::new());
     // Named to save it before something else: kept, then that.
@@ -663,17 +657,17 @@ pub(super) fn save_preset(model: &mut Model, name: &str) -> Command<Effect, Even
 }
 
 /// Keeps what's playing as the person's preset `id`.
-pub(super) fn update_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
+pub(super) fn update_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Event> {
     let setup = settings::setup(model);
     if let Some(preset) = model.preset_mut(id) {
         preset.setup = setup;
-        model.loaded = Some(PresetId::Mine(id));
+        model.loaded = Some(preset.id.clone());
     }
     commit(model, Vec::new())
 }
 
 /// Renames the person's preset `id`; an empty name leaves it as it was.
-pub(super) fn rename_preset(model: &mut Model, id: u32, name: &str) -> Command<Effect, Event> {
+pub(super) fn rename_preset(model: &mut Model, id: &Uuid, name: &str) -> Command<Effect, Event> {
     let name = name.trim();
     if let Some(preset) = model.preset_mut(id)
         && !name.is_empty()
@@ -684,9 +678,11 @@ pub(super) fn rename_preset(model: &mut Model, id: u32, name: &str) -> Command<E
 }
 
 /// Deletes the person's preset `id`.
-pub(super) fn delete_preset(model: &mut Model, id: u32) -> Command<Effect, Event> {
-    model.presets_mut().retain(|p| p.id != id);
-    if model.loaded == Some(PresetId::Mine(id)) {
+pub(super) fn delete_preset(model: &mut Model, id: &Uuid) -> Command<Effect, Event> {
+    model
+        .presets_mut()
+        .retain(|preset| preset.id.mine() != Some(id));
+    if model.loaded.as_ref().and_then(PresetId::mine) == Some(id) {
         model.loaded = None;
     }
     commit(model, Vec::new())
@@ -697,8 +693,8 @@ pub(super) fn delete_preset(model: &mut Model, id: u32) -> Command<Effect, Event
 /// name: the app's are never changed (D-76).
 pub(super) fn save(model: &mut Model) -> Command<Effect, Event> {
     match model.loaded() {
-        Some((preset, true)) => match preset.key() {
-            PresetId::Mine(id) => update_preset(model, id),
+        Some((preset, true)) => match preset.id.clone() {
+            PresetId::Mine(id) => update_preset(model, &id),
             PresetId::App(_) => {
                 model.naming = true;
                 render()
@@ -725,7 +721,11 @@ pub(super) fn name_preset(model: &mut Model, naming: bool) -> Command<Effect, Ev
 /// Plays the next (or previous) preset listed, wrapping around; asks
 /// first, as a preset picked does.
 pub(super) fn step_presets(model: &mut Model, forward: bool) -> Command<Effect, Event> {
-    let ids: Vec<PresetId> = model.listed_presets().iter().map(|p| p.key()).collect();
+    let ids: Vec<PresetId> = model
+        .listed_presets()
+        .iter()
+        .map(|preset| preset.id.clone())
+        .collect();
     browse::step(&ids, model.loaded.clone(), forward)
         .map_or_else(Command::done, |id| ask(model, Pending::Recall(id)))
 }
@@ -752,14 +752,17 @@ pub(super) fn unsaved(model: &mut Model, answer: Answer) -> Command<Effect, Even
         Answer::Save => {
             // One of the app's is never changed (D-76): its changes go in a
             // new one, as with none loaded.
-            let Some(id) = model.loaded().and_then(|(preset, _)| preset.key().mine()) else {
+            let Some(id) = model
+                .loaded()
+                .and_then(|(preset, _)| preset.id.mine().cloned())
+            else {
                 // Done once it's named (`SavePreset`), let go with the name.
                 model.pending = Some(pending);
                 model.naming = true;
                 return render();
             };
             let setup = settings::setup(model);
-            if let Some(preset) = model.preset_mut(id) {
+            if let Some(preset) = model.preset_mut(&id) {
                 preset.setup = setup;
             }
             commit(model, Vec::new()).and(carry_on(model, pending))
@@ -781,7 +784,7 @@ pub(super) fn new(model: &mut Model, sound: Option<usize>) -> Command<Effect, Ev
 pub(super) fn revert(model: &mut Model) -> Command<Effect, Event> {
     match model.loaded() {
         Some((preset, true)) => {
-            let id = preset.key();
+            let id = preset.id.clone();
             recall(model, id)
         }
         _ => Command::done(),
@@ -859,8 +862,9 @@ fn rewritten(model: &Model) -> Vec<u8> {
 
 /// The app starts on `platform`: the settings asked for, the keyboards
 /// watched and paced, the editor's tooltips sent.
-pub(super) fn start(model: &mut Model, platform: Platform) -> Command<Effect, Event> {
+pub(super) fn start(model: &mut Model, platform: Platform, seed: u64) -> Command<Effect, Event> {
     model.platform = platform;
+    model.uuids = crate::preset_id::Uuids::seeded(seed);
     classics::load(model);
     // A P-6 too, for the looper.
     model
@@ -1163,13 +1167,11 @@ fn keep_whole(model: &mut Model) {
         return;
     };
     let setup = settings::setup(model);
-    let preset = match id {
-        PresetId::Mine(id) => model.preset_mut(id),
-        PresetId::App(id) => alloc::sync::Arc::make_mut(&mut model.app_presets)
-            .iter_mut()
-            .find(|preset| preset.key() == PresetId::App(id.clone())),
+    let list = match id {
+        PresetId::Mine(_) => model.presets_mut(),
+        PresetId::App(_) => alloc::sync::Arc::make_mut(&mut model.app_presets),
     };
-    if let Some(preset) = preset {
+    if let Some(preset) = list.iter_mut().find(|preset| preset.id == id) {
         preset.setup = setup;
     }
 }

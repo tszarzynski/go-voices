@@ -68,7 +68,7 @@ struct PresetList: View {
     let send: (Event) -> Void
 
     /// The preset of the person's being renamed, and its new name.
-    @State private var renaming: UInt32?
+    @State private var renaming: Uuid?
     @State private var name = ""
 
     var body: some View {

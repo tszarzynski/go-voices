@@ -17,6 +17,7 @@ use serde_json::Value;
 use serde_with::{DefaultOnError, VecSkipError, serde_as};
 
 use super::v2;
+use crate::preset_id::Uuid;
 
 /// The settings.
 #[serde_as]
@@ -286,13 +287,15 @@ pub fn into_v2(settings: Settings) -> v2::Settings {
             .into_iter()
             .filter(|preset| !settings.added.contains(&preset.name))
             .map(|preset| v2::Preset {
-                id: preset.id,
+                id: v2::Id(Uuid::numbered(preset.id)),
                 name: preset.name,
                 setup: setup(&tables, preset.setup),
                 app_s: false,
             })
             .collect(),
-        loaded: settings.loaded.map(v2::Loaded::Mine),
+        loaded: settings
+            .loaded
+            .map(|number| v2::Loaded::Mine(v2::Id(Uuid::numbered(number)))),
         keys_still: settings.keys_still,
         loop_delay_ms: settings.loop_delay_ms,
         loop_input_delay_ms: settings.loop_input_delay_ms,

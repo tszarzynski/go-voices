@@ -246,17 +246,6 @@ impl History {
         };
     }
 
-    /// The highest preset id kept at any step: a new one goes above it, so
-    /// none put back shares its id.
-    pub fn most_preset_id(&self) -> Option<u32> {
-        let steps = self.undo.iter().chain(self.redo.iter());
-        self.now
-            .iter()
-            .chain(steps.map(|step| &step.kept))
-            .flat_map(|kept| kept.presets.iter().map(|preset| preset.id))
-            .max()
-    }
-
     /// What's kept is now `kept`, by `cause`: a step to undo, if anything
     /// changed. Merged into the last if it's more of the same; a run that
     /// comes back to where it started leaves no step.
@@ -352,7 +341,7 @@ mod tests {
         Kept {
             setup: Setup::default(),
             presets: Arc::default(),
-            loaded: Some(PresetId::Mine(n)),
+            loaded: Some(PresetId::Mine(crate::preset_id::Uuid::numbered(n))),
         }
     }
 

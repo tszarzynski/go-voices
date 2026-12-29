@@ -33,7 +33,7 @@ struct ArrangementBar: View {
     let view: ViewModel
     let send: (Event) -> Void
 
-    @State private var renaming: UInt32?
+    @State private var renaming: Uuid?
     @State private var name = ""
 
     var body: some View {
@@ -137,9 +137,8 @@ extension View {
         }
     }
 
-    /// Rename Preset, while `renaming` holds the number of one of the
-    /// person's presets.
-    func renamePresetAlert(renaming: Binding<UInt32?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
+    /// Rename Preset, while `renaming` holds one of the person's presets.
+    func renamePresetAlert(renaming: Binding<Uuid?>, name: Binding<String>, send: @escaping (Event) -> Void) -> some View {
         nameAlert(Wording.Presets.renamePreset, item: renaming, name: name) { id, name in
             send(.renamePreset(id: .mine(id), name: name))
         }
@@ -147,8 +146,8 @@ extension View {
 }
 
 extension PresetId {
-    /// The number of one of the person's presets; nil for one of the app's.
-    var mine: UInt32? {
+    /// One of the person's presets; nil for one of the app's.
+    var mine: Uuid? {
         if case let .mine(number) = self { number } else { nil }
     }
 }

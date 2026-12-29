@@ -22,8 +22,7 @@ const DRAFTS: bool = cfg!(debug_assertions);
 pub fn all() -> Vec<Preset> {
     schema::classics(CLASSICS, DRAFTS)
         .into_iter()
-        .map(|(_, mut classic)| {
-            classic.id = 0;
+        .map(|mut classic| {
             for part in &mut classic.setup.parts {
                 part.edits.sort_by_key(|edit| edit.control);
             }
@@ -43,14 +42,13 @@ mod tests {
     use alloc::string::String;
 
     use super::*;
-    use crate::settings::Factory;
 
     #[test]
     fn a_release_leaves_the_drafts_out() {
         let ids = |drafts| -> Vec<String> {
             schema::classics(CLASSICS, drafts)
                 .into_iter()
-                .map(|(id, _)| id)
+                .filter_map(|classic| classic.id.app().map(String::from))
                 .collect()
         };
         let (released, built) = (ids(false), ids(true));
@@ -69,9 +67,9 @@ mod tests {
     #[test]
     fn every_one_comes_marked_as_the_app_s_its_kind_and_whether_a_draft() {
         use crate::settings::Kind;
-        for (id, classic) in schema::classics(CLASSICS, true) {
-            let Some(Factory { kind, draft, .. }) = classic.factory else {
-                panic!("{id}: not marked as the app's");
+        for classic in schema::classics(CLASSICS, true) {
+            let (Some(id), kind, draft) = (classic.id.app(), classic.kind, classic.draft) else {
+                panic!("{}: not the app's", classic.name);
             };
             let song = !classic.setup.song.tracks.is_empty();
             assert_eq!(
@@ -81,7 +79,7 @@ mod tests {
             );
             let published = schema::classics(CLASSICS, false)
                 .iter()
-                .any(|(released, _)| *released == id);
+                .any(|released| released.id == classic.id);
             assert_eq!(draft, !published, "{id}");
         }
     }
@@ -89,12 +87,10 @@ mod tests {
     #[test]
     fn every_one_reads() {
         let all = all();
-        assert!(all.iter().any(|classic| {
-            classic
-                .factory
-                .as_ref()
-                .is_some_and(|f| f.id == "gypsy-house-organ")
-        }));
+        assert!(
+            all.iter()
+                .any(|classic| classic.id.app() == Some("gypsy-house-organ"))
+        );
         assert!(all.iter().all(|classic| !classic.setup.parts.is_empty()));
     }
 
@@ -151,7 +147,7 @@ mod tests {
         let kits: Vec<(String, usize)> = all()
             .into_iter()
             .filter_map(|classic| {
-                let id = classic.factory.as_ref()?.id.clone();
+                let id = String::from(classic.id.app()?);
                 [
                     "808-kit-whole",
                     "909-kit-rebuilt",
@@ -182,12 +178,7 @@ mod tests {
     fn the_lo_fi_kit_plays_through_lo_fi_compress() {
         let classic = all()
             .into_iter()
-            .find(|classic| {
-                classic
-                    .factory
-                    .as_ref()
-                    .is_some_and(|f| f.id == "lo-fi-kit")
-            })
+            .find(|classic| classic.id.app() == Some("lo-fi-kit"))
             .unwrap();
         let edits = &classic.setup.system_edits;
         // Its type and three settings: the fourth it was given, the post

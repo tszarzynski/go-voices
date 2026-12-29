@@ -173,7 +173,9 @@ D-20 to D-29: in `decisions-archive.md`.
   migrations at all", "everything has an id and a clear way to
   distinguish my presets from demo presets"). Read from `classics.json`
   at each launch, never copied into the library or saved; each known by
-  its id there (`PresetId::App`), the person's by number (`Mine`).
+  its id there (`PresetId::App`), the person's by a random UUID made
+  when it's saved, never reused (`Mine`; 29 Dec, "we should be using
+  some uuids"); numbers kept before read as fixed UUIDs.
   Recalled and stepped through like the person's; never renamed, updated
   or deleted. A change saved goes to Yours as a new preset, the app's
   name suggested; from then on separate, no link back. Settings keep

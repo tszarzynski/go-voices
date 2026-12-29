@@ -563,25 +563,21 @@ fn a_preset_saved_after_one_is_deleted_doesn_t_take_the_id_undo_puts_back() {
     shell.send(Event::SavePreset {
         name: "Second".into(),
     });
-    let ids = |shell: &Shell| -> Vec<u32> {
-        shell
-            .saved
-            .clone()
-            .unwrap()
+    let ids = |shell: &Shell| -> Vec<PresetId> {
+        let saved = shell.saved.clone().unwrap();
+        saved
             .presets
             .iter()
-            .filter(|preset| preset.factory.is_none())
-            .map(|preset| preset.id)
+            .map(|preset| preset.id.clone())
             .collect()
     };
-    let first = first.mine().unwrap();
-    let second = *ids(&shell).iter().find(|&&id| id != first).unwrap();
-    shell.send(Event::DeletePreset(PresetId::Mine(second)));
+    let second = ids(&shell)[1].clone();
+    shell.send(Event::DeletePreset(second.clone()));
     shell.send(Event::SavePreset {
         name: "Third".into(),
     });
-    let third = *ids(&shell).iter().find(|&&id| id != first).unwrap();
-    assert_ne!(third, second, "a step to undo still holds {second}");
+    let third = ids(&shell)[1].clone();
+    assert_ne!(third, second, "a step to undo still holds it");
     shell.send(Event::Undo);
     shell.send(Event::Undo);
     assert_eq!(ids(&shell), [first, second]);

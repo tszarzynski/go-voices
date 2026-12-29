@@ -209,20 +209,21 @@ fn presets_kept_without_an_id_or_with_one_taken_get_their_own() {
         let preset = now["presets"][0].clone();
         let presets = now["presets"].as_array_mut().unwrap();
         presets.push(preset.clone()); // the same id twice
-        let mut unnamed = preset;
-        unnamed["id"] = 0.into();
-        presets.push(unnamed);
+        let mut unreadable = preset;
+        unreadable["id"] = "not a uuid".into();
+        presets.push(unreadable);
     }));
-    // The app's own presets added since the fixture was kept aside.
-    let ids: Vec<_> = now["presets"]
+    let ids: Vec<String> = now["presets"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|p| p["factory"].is_null())
-        .map(|p| p["id"].as_i64().unwrap())
+        .map(|p| p["id"].as_str().unwrap().into())
         .collect();
     assert_eq!(ids.len(), 3);
-    assert!(!ids.contains(&0), "{ids:?}");
+    assert!(
+        ids.iter().all(|id| shared::Uuid::parse(id).is_some()),
+        "{ids:?}"
+    );
     assert_unique(&ids, "each its own");
 }
 
@@ -334,8 +335,8 @@ fn settings_1_2_0_kept_leave_out_the_presets_it_says_the_app_added() {
     assert_eq!(
         yours,
         [
-            (PresetId::Mine(1), "Gig".into()),
-            (PresetId::Mine(3), "Hoover 2".into()),
+            (PresetId::Mine(Uuid::numbered(1)), "Gig".into()),
+            (PresetId::Mine(Uuid::numbered(3)), "Hoover 2".into()),
         ]
     );
     // The one loaded was the app's: none of the person's loaded.
@@ -378,4 +379,63 @@ fn a_launch_that_converts_and_keeps_presets_saved_meanwhile_saves_once() {
         .filter_map(|preset| preset["name"].as_str())
         .collect();
     assert!(names.contains(&"Early"), "{names:?}");
+}
+
+#[test]
+fn a_preset_saved_gets_a_random_uuid_it_keeps_through_a_relaunch() {
+    let (mut shell, first) = with_a_preset();
+    shell.send(Event::SavePreset { name: "Two".into() });
+    let json = shell.saved.clone().unwrap().to_json();
+    let kept: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let ids: Vec<&str> = kept["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids.len(), 2);
+    assert_unique(&ids, "each its own");
+    for id in &ids {
+        let uuid = Uuid::parse(id).unwrap_or_else(|| panic!("{id}: a UUID"));
+        assert!(
+            (0..1000).all(|n| uuid != Uuid::numbered(n)),
+            "{id}: random, not a number's"
+        );
+    }
+    assert_eq!(kept["loaded"]["mine"], ids[1]);
+    let mut relaunched = Shell::with_json(Some(json));
+    let yours: Vec<PresetId> = relaunched.yours().into_iter().map(|p| p.id).collect();
+    assert_eq!(yours[0], first);
+    assert_eq!(
+        yours,
+        ids.iter()
+            .map(|id| PresetId::Mine(Uuid::parse(id).unwrap()))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(relaunched.view().loaded.unwrap().id, yours[1]);
+}
+
+#[test]
+fn ids_kept_as_numbers_and_the_one_loaded_as_before_read_as_ever() {
+    for (loaded, expected) in [
+        (serde_json::json!(4), PresetId::Mine(Uuid::numbered(4))),
+        (
+            serde_json::json!("femme-rhodes"),
+            PresetId::App("femme-rhodes".into()),
+        ),
+        (
+            serde_json::json!({"app": "femme-rhodes"}),
+            PresetId::App("femme-rhodes".into()),
+        ),
+    ] {
+        let json = serde_json::json!({
+            "format": "2",
+            "presets": [{"id": 4, "name": "Gig", "setup": {}}],
+            "loaded": loaded
+        });
+        let mut shell = Shell::with_json(Some(json.to_string()));
+        let yours: Vec<PresetId> = shell.yours().into_iter().map(|p| p.id).collect();
+        assert_eq!(yours, [PresetId::Mine(Uuid::numbered(4))]);
+        assert_eq!(shell.view().loaded.unwrap().id, expected, "{loaded}");
+    }
 }

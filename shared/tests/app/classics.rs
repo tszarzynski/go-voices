@@ -5,10 +5,10 @@
 use crate::shell::*;
 
 /// The app's presets as it comes with them, drafts included (a build from
-/// source): each one's id and preset, its settings in the app's order.
-fn the_app_s() -> Vec<(String, shared::settings::Preset)> {
+/// source), its settings in the app's order.
+fn the_app_s() -> Vec<shared::settings::Preset> {
     let mut all = shared::schema::classics(include_str!("../../data/classics.json"), true);
-    for (_, preset) in &mut all {
+    for preset in &mut all {
         for part in &mut preset.setup.parts {
             part.edits.sort_by_key(|edit| edit.control);
         }
@@ -44,12 +44,12 @@ fn a_launch_lists_the_app_s_presets_by_the_list_s_names_and_keeps_none() {
     shell.send(Event::SwitchLooper(true));
     shell.send(Event::Open(Place::Presets));
     let shown = shell.view().presets.unwrap();
-    for (id, preset) in the_app_s() {
+    for preset in the_app_s() {
         let row = shown
             .iter()
-            .find(|row| row.id == PresetId::App(id.clone()))
-            .unwrap_or_else(|| panic!("{id} listed"));
-        assert_eq!(row.name, preset.name, "{id}: the list's name");
+            .find(|row| row.id == preset.id)
+            .unwrap_or_else(|| panic!("{:?} listed", preset.id));
+        assert_eq!(row.name, preset.name, "{:?}: the list's name", preset.id);
     }
     assert_eq!(shown.len(), the_app_s().len(), "nothing else");
     shell.send(Event::SavePreset { name: "Gig".into() });
@@ -63,8 +63,8 @@ fn each_plays_as_written_nothing_dropped() {
     let mut shell = Shell::with_settings(None);
     // The backing tracks too, listed once the Looper's on.
     shell.send(Event::SwitchLooper(true));
-    for (id, preset) in the_app_s() {
-        shell.send(Event::RecallPreset(PresetId::App(id)));
+    for preset in the_app_s() {
+        shell.send(Event::RecallPreset(preset.id.clone()));
         let playing = shell.saved.clone().unwrap().setup;
         assert_eq!(playing, preset.setup, "{}", preset.name);
         assert!(
@@ -169,15 +169,18 @@ fn copies_of_the_app_s_an_earlier_build_kept_are_ignored() {
     let mut shell = Shell::with_json(Some(json.to_string()));
     let yours: Vec<(PresetId, String)> =
         shell.yours().into_iter().map(|p| (p.id, p.name)).collect();
-    assert_eq!(yours, [(PresetId::Mine(4), "Gig".into())]);
-    assert_eq!(shell.view().loaded.unwrap().id, PresetId::Mine(4));
+    assert_eq!(yours, [(PresetId::Mine(Uuid::numbered(4)), "Gig".into())]);
+    assert_eq!(
+        shell.view().loaded.unwrap().id,
+        PresetId::Mine(Uuid::numbered(4))
+    );
     // The app's own still listed, by its name.
     assert!(
         listed(&mut shell, Place::Group(PresetGroup::Sounds)).contains(&"Phaser Rhodes".into())
     );
     // Gone from what's kept at the next save.
     shell.send(Event::RenamePreset {
-        id: PresetId::Mine(4),
+        id: PresetId::Mine(Uuid::numbered(4)),
         name: "Gig 2".into(),
     });
     let kept = shell.saved.clone().unwrap();

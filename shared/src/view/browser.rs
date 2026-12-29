@@ -29,7 +29,7 @@ pub(super) fn count(searching: bool, listed: usize, noun: &str) -> String {
 
 /// The presets the list shows.
 pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Vec<PresetView> {
-    let loaded = loaded.map(|(preset, edited)| (preset.key(), edited));
+    let loaded = loaded.map(|(preset, edited)| (preset.id.clone(), edited));
     // All of them: each group under its name.
     let headed = model.filters.place == Place::Presets;
     let in_drafts = model.filters.place == Place::Group(PresetGroup::Drafts);
@@ -38,13 +38,13 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
         .iter()
         .enumerate()
         .map(|(i, preset)| {
-            let id = preset.key();
+            let id = preset.id.clone();
             let current = loaded.as_ref().is_some_and(|(loaded, _)| *loaded == id);
             let first = i == 0 || listed[i - 1].group() != preset.group();
             PresetView {
                 id,
                 // Said in every list but Drafts, where all are.
-                draft: !in_drafts && preset.factory.as_ref().is_some_and(|factory| factory.draft),
+                draft: !in_drafts && preset.draft,
                 heading: if headed && first {
                     words::group_name(preset.group()).into()
                 } else {
@@ -110,7 +110,7 @@ pub fn preset_name(model: &Model) -> String {
     // A copy of one of the app's goes by its name till the person gives
     // it theirs (D-76).
     if let Some((preset, _)) = model.loaded()
-        && preset.factory.is_some()
+        && preset.id.mine().is_none()
     {
         return preset.name.clone();
     }

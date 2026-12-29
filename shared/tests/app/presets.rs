@@ -690,7 +690,7 @@ fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     // A preset no longer there: asked about the changes first.
-    shell.send(Event::RecallPreset(PresetId::Mine(999)));
+    shell.send(Event::RecallPreset(PresetId::Mine(Uuid::numbered(999))));
     shell.send(Event::Unsaved(Answer::Save));
     shell.saved = None;
     shell.send(Event::SavePreset {
@@ -706,8 +706,9 @@ fn presets_kept_without_ids_get_their_own() {
     let (mut shell, _) = with_a_preset();
     shell.send(Event::SavePreset { name: "Two".into() });
     let mut saved = shell.saved.clone().unwrap();
+    // Both by the same: another's.
     for preset in &mut saved.presets {
-        preset.id = 0;
+        preset.id = PresetId::Mine(Uuid::numbered(1));
     }
     saved.loaded = None;
     let mut relaunched = Shell::with_settings(Some(saved));

@@ -10,7 +10,7 @@
 //! leaves out those still at today's default, so a default changed later
 //! leaves a kept value as it was.
 
-use alloc::{string::String, sync::Arc, vec::Vec};
+use alloc::{sync::Arc, vec::Vec};
 
 use looper::clip::{Note, Playback};
 
@@ -20,8 +20,8 @@ use crate::{
     part::{Control, Edit, Scope, Unit},
     parts,
     settings::{
-        ClipSong, Factory, Kind, KitEdit, LayerEdit, PartSetup, Preset, PresetId, Settings, Setup,
-        Song, TrackSong,
+        ClipSong, Kind, KitEdit, LayerEdit, PartSetup, Preset, PresetId, Settings, Setup, Song,
+        TrackSong,
     },
 };
 
@@ -33,18 +33,21 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
         recents: settings.recents.clone(),
         channel: settings.channel,
         setup: setup_to_v2(&settings.setup),
+        // Only the person's are kept (D-76).
         presets: settings
             .presets
             .iter()
-            .map(|preset| v2::Preset {
-                id: preset.id,
-                name: preset.name.clone(),
-                setup: setup_to_v2(&preset.setup),
-                app_s: false,
+            .filter_map(|preset| {
+                Some(v2::Preset {
+                    id: v2::Id(preset.id.mine()?.clone()),
+                    name: preset.name.clone(),
+                    setup: setup_to_v2(&preset.setup),
+                    app_s: false,
+                })
             })
             .collect(),
         loaded: settings.loaded.clone().map(|loaded| match loaded {
-            PresetId::Mine(id) => v2::Loaded::Mine(id),
+            PresetId::Mine(id) => v2::Loaded::Mine(v2::Id(id)),
             PresetId::App(id) => v2::Loaded::App(id),
         }),
         keys_still: settings.keys_still,
@@ -69,15 +72,10 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
             // A copy of one of the app's an earlier build kept: the app's,
             // listed from the app, never the person's (D-76).
             .filter(|preset| !preset.app_s)
-            .map(|preset| Preset {
-                id: preset.id,
-                name: preset.name,
-                factory: None,
-                setup: setup_from_v2(preset.setup),
-            })
+            .map(|preset| Preset::mine(preset.id.0, preset.name, setup_from_v2(preset.setup)))
             .collect(),
         loaded: kept.loaded.map(|loaded| match loaded {
-            v2::Loaded::Mine(id) => PresetId::Mine(id),
+            v2::Loaded::Mine(id) => PresetId::Mine(id.0),
             v2::Loaded::App(id) => PresetId::App(id),
         }),
         keys_still: kept.keys_still,
@@ -557,31 +555,23 @@ fn song_from_v2(song: v2::Song) -> Song {
     }
 }
 
-/// The mark of one of the app's own presets, of `kind`, by `id`: none
-/// without an id.
-fn factory_of(kind: v2::Kind, id: String, draft: bool) -> Option<Factory> {
-    if id.is_empty() {
+/// One of the app's own presets from `data/classics.json`, as the app
+/// holds it: known by its id there (none without one), a draft if it
+/// isn't published.
+pub(super) fn classic_from_v2(classic: v2::Classic) -> Option<Preset> {
+    if classic.id.is_empty() {
         return None;
     }
-    let kind = match kind {
-        v2::Kind::Sound => Kind::Sound,
-        v2::Kind::Backing => Kind::Backing,
-    };
-    Some(Factory { kind, id, draft })
-}
-
-/// One of the app's own presets from `data/classics.json`: its id, and
-/// the preset as the app holds it, with no preset id till it's added; a
-/// draft if it isn't published.
-pub(super) fn classic_from_v2(classic: v2::Classic) -> (String, Preset) {
-    let draft = classic.published.is_empty();
-    let preset = Preset {
-        id: 0,
+    Some(Preset {
+        id: PresetId::App(classic.id),
         name: classic.name,
-        factory: factory_of(classic.kind, classic.id.clone(), draft),
         setup: setup_from_v2(classic.setup),
-    };
-    (classic.id, preset)
+        kind: match classic.kind {
+            v2::Kind::Sound => Kind::Sound,
+            v2::Kind::Backing => Kind::Backing,
+        },
+        draft: classic.published.is_empty(),
+    })
 }
 
 #[cfg(test)]
