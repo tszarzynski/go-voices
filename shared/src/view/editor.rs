@@ -612,49 +612,26 @@ mod tests {
     #[test]
     fn every_filter_type_says_what_it_does() {
         let filter = [words::LOW_PASS, words::HIGH_PASS];
-        for choice in [
-            LayerControl::FilterType.choices(),
-            crate::kit::KeyControl::FilterType.choices(),
-        ]
-        .into_iter()
-        .flat_map(choices)
-        .filter(|choice| choice.label != words::OFF)
-        {
-            assert_ne!(words::about(&choice.label), "", "{}", choice.label);
-        }
+        let mut lists = vec![
+            choices(LayerControl::FilterType.choices()),
+            choices(crate::kit::KeyControl::FilterType.choices()),
+        ];
         // The effects' filters: each setting whose choices include one.
-        let mut found = 0;
         for kind in &crate::mfx::TYPES {
-            for param in kind
-                .settings
-                .iter()
-                .filter(|p| p.names().iter().any(|n| filter.contains(n)))
-            {
-                found += 1;
-                let (min, max) = param.range();
-                for value in min..=max {
-                    if param.text(value) != words::OFF {
-                        assert_ne!(
-                            param.about_value(value),
-                            "",
-                            "{} {}",
-                            kind.name,
-                            param.text(value)
-                        );
-                    }
+            for param in kind.settings {
+                if param.names().iter().any(|name| filter.contains(name)) {
+                    lists.push(choices(Choices::Named(param.names())));
                 }
             }
         }
-        assert!(found > 3, "the effects' filters found");
-        // Auto Wah's are the wah's width, not low and band pass.
-        let wah = crate::mfx::TYPES
+        assert!(lists.len() > 3, "the effects' filters found");
+        for choice in lists
             .iter()
-            .find(|kind| kind.name == words::AUTO_WAH)
-            .unwrap();
-        assert_ne!(
-            wah.settings[0].about_value(0),
-            words::about(words::LOW_PASS)
-        );
+            .flatten()
+            .filter(|choice| choice.label != words::OFF)
+        {
+            assert!(!words::about(&choice.label).is_empty(), "{}", choice.label);
+        }
     }
 
     #[test]

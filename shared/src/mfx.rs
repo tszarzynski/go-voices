@@ -165,9 +165,6 @@ pub struct Param {
     pub default: i16,
     /// The card it's shown in; none, the type's own, under its name.
     pub card: Option<Card>,
-    /// What each choice does, in a line, where its words alone mislead
-    /// (Auto Wah's filter); else [`words::about`]'s.
-    pub about: &'static [&'static str],
 }
 
 /// What a setting's values are, and how each is written.
@@ -387,7 +384,6 @@ const fn param(label: &'static str, slot: u8, scale: Scale, default: i16) -> Par
         scale,
         default,
         card: None,
-        about: &[],
     }
 }
 
@@ -930,12 +926,7 @@ pub const TYPES: [EffectType; 56] = [
                 Scale::Named(&[words::LOW_PASS, words::BAND_PASS]),
                 1,
             )
-            .on(Card::Named(words::WAH))
-            // Not low and band pass here: the wah's width (Parameter Guide p. 42).
-            .about(&[
-                "The wah over a wide frequency range.",
-                "The wah over a narrow frequency range.",
-            ]),
+            .on(Card::Named(words::WAH)),
             param(words::MANUAL, 1, Scale::Plain(0, 127), 60).on(Card::Named(words::WAH)),
             param(words::PEAK, 2, Scale::Plain(0, 127), 50).on(Card::Named(words::WAH)),
             param(words::SENSITIVITY, 3, Scale::Plain(0, 127), 0).on(Card::Named(words::WAH)),
@@ -1970,19 +1961,6 @@ impl Param {
             card: Some(card),
             ..self
         }
-    }
-
-    /// Each choice's line, where its words alone mislead.
-    const fn about(self, about: &'static [&'static str]) -> Self {
-        Self { about, ..self }
-    }
-
-    /// What `value` does, in a line; empty for most.
-    #[must_use]
-    pub fn about_value(&self, value: i16) -> &'static str {
-        let at = usize::try_from(value - self.range().0).ok();
-        at.and_then(|at| self.about.get(at).copied())
-            .unwrap_or_else(|| words::about(&self.text(value)))
     }
 
     /// The lowest and highest values.

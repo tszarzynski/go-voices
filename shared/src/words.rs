@@ -366,15 +366,14 @@ pub const WAVE: &str = "Wave";
 /// The filter types: a layer's, a kit key's and the effects'.
 #[must_use]
 pub fn about(choice: &str) -> &'static str {
-    // Shortened from the JUNO-DS Parameter Guide (pp. 8, 25, 42, 46, 53).
     match choice {
-        LOW_PASS => "Cuts the frequencies above the cutoff: rounder, less bright.",
-        BAND_PASS => "Leaves only the frequencies around the cutoff.",
-        HIGH_PASS => "Cuts the frequencies below the cutoff.",
-        PEAKING => "Emphasises the frequencies around the cutoff.",
-        NOTCH => "Cuts the frequencies around the cutoff.",
-        LOW_PASS_2 => "A warmer low pass, half as sensitive. Ignores Resonance.",
-        LOW_PASS_3 => "A low pass whose sensitivity follows the cutoff. Ignores Resonance.",
+        LOW_PASS => "Cuts the highs: warm, the classic synth filter.",
+        BAND_PASS => "Keeps a band around the cutoff, cutting above and below.",
+        HIGH_PASS => "Cuts the lows: thin and light.",
+        PEAKING => "Boosts a band around the cutoff.",
+        NOTCH => "Cuts a narrow band around the cutoff.",
+        LOW_PASS_2 => "A gentler low pass, for acoustic sounds. Ignores Resonance.",
+        LOW_PASS_3 => "A low pass for acoustic sounds. Ignores Resonance.",
         _ => "",
     }
 }
