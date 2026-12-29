@@ -686,71 +686,77 @@ def phrase(*bars):
 
 
 def backing_jungle(presets):
-    """Jungle, 172, G minor, in Roni Size and Reprazent's way (29 Dec:
-    "the bass line works with the kick… the drums sound like garage
-    band"), never their tunes. The Drum&Bs Kit's break kick and snare in
-    the Amen's shape, each hit its own weight as drummers play (measured
-    below): the second kick under the first, ghosts a third of the snare
-    and a tick late, a ride loudest on 2 and 4 with soft sixteenths a tick
-    late between them, every hit light; every other bar's kick a little apart, a
-    pickup and an open hat closing each four. Downright Bs, a plucked
-    upright, with the kick on the one and in the gaps it leaves after,
-    never with another kick or a snare, a pickup on the last sixteenth
-    before each new bar pair, Gm two bars, E♭ two; Distant Sun's pad in
-    the full scene and in the middle eight, bass and pad alone as in "Brown
-    Paper Bag"; Ambi Shaku on the keys."""
-    K, S, G, HAT, OPEN, RIDE, CRASH_ = 36, 40, 38, 42, 46, 51, 49
-    # Loudness and timing as 115 funk, soul and hip-hop drummers play them
-    # (the Groove MIDI Dataset, CC BY 4.0, measured 29 Dec): hats loudest on
-    # 2 and 4, then 1, then 3, the offbeat eighths under them and the
-    # sixteenths between soft and a little late; ghosts a third of the
-    # snare, late; the first kick the hardest, a sixteenth kick soft.
-    # Delicate (29 Dec: "still too strong… roni size vibes. delicate"): the
-    # same shapes, every hit lighter, a ride's quiet sixteenths for hats.
-    # The kick rolling as a jungle groove places it (1, 7, 11; then 1, 3,
-    # 11, 15), wider gaps for the bass to answer in.
-    a_ = dict(kick=(K, "6.....4...5....."), snare=(S, "....6.......7..."), ghost=(G, ".......2.2.....2", 1),
-              ride=(RIDE, "4.2.5.2.3.2.5.2."), ride16=(RIDE, ".1.2.1.2.1.2.1.2", 1))
-    b_ = a_ | dict(kick=(K, "6.4.......5...4."), ghost=(G, ".......2.1.....2", 1))
-    close = b_ | dict(snare=(S, "....6.......7.3."), ghost=(G, ".......2.2......", 1), open=(OPEN, "..............3."))
-    bars = [a_ | dict(crash=(CRASH_, "4...............")), b_, a_, close,
-            a_, b_ | dict(ghost=(G, "...1...2.2.....2", 1)), a_, close]
-    groove = clip("Break", 8, phrase(*bars))
-    intro = clip("Ride", 2, phrase(
-        dict(ride=(RIDE, "4.2.5.2.3.2.5.2."), ghost=(G, ".......1.......2", 1)),
-        dict(ride=(RIDE, "4.2.5.2.3.2.5.2."), ghost=(G, ".......1.1.1...2", 1))))
-    # The bass and kick answering each other (29 Dec: "the bass and kick
-    # should work together not against each other"): the double bass lands
-    # with the kick on the one, then plays in the gaps the kick leaves, never
-    # with another kick or a snare; two riffs, one for each bar of the
-    # break, a pickup on the scale note under the next pair's root.
+    """Jungle, 172, G minor, after Roni Size and Reprazent, never their
+    tunes: three grooves to pick between by ear (29 Dec, "three versions
+    to pick"), each a scene, the drums light (hats loudest on 2 and 4,
+    ghosts a third of the snare and late, as drummers play them) and
+    Downright Bs, a plucked upright, over Gm two bars, E♭ two.
+    A: a busy break, the Amen's shape, the bass walking in half time, a
+    note each half bar, as a jazz player over a fast break.
+    B: half time, the snare only on 3, a rolling ride and shaker, the bass
+    long and deep with the kick, dub's way.
+    C: a two-step with ghosts, the bass a short riff answering the kick in
+    its gaps, never with a snare.
+    Then a middle eight of bass and pad, as in "Brown Paper Bag"; Distant
+    Sun's pad quietly under all; Ambi Shaku on the keys."""
+    K, S, G, HAT, OPEN, RIDE, SHAKER, CRASH_ = 36, 40, 38, 42, 46, 51, 82, 49
+    crash = dict(crash=(CRASH_, "4..............."))
+
+    def eight(first, second, close):
+        return [first | crash, second, first, close, first, second, first, close]
+
+    # A: the break.
+    a1 = dict(kick=(K, "7.5.......64...."), snare=(S, "....7.......7..."), ghost=(G, ".......3.2.....3", 1),
+              hat=(HAT, "5.3.6.3.4.3.6.3."), hat16=(HAT, ".2.2.2.2.2.2.2.2", 1))
+    a2 = a1 | dict(kick=(K, "..5.......6....."), ghost=(G, ".3.....3.3.....3", 1))
+    break_ = eight(a1, a2, a2 | dict(snare=(S, "....7.......7.4."), open=(OPEN, "..............4.")))
+    # B: half time.
+    b1 = dict(kick=(K, "6.........4....."), snare=(S, "........7......."), ghost=(G, ".....2.......2..", 1),
+              ride=(RIDE, "4.2.5.2.4.2.5.2."), shaker=(SHAKER, ".2.2.2.2.2.2.2.2", 1))
+    b2 = b1 | dict(kick=(K, "6.....4........."))
+    half = eight(b1, b2, b2 | dict(ghost=(G, ".....2.....2.23.", 1)))
+    # C: the two-step.
+    c1 = dict(kick=(K, "6.........5....."), snare=(S, "....7.......7..."), ghost=(G, ".......2.2.....2", 1),
+              hat=(HAT, "4.2.5.2.3.2.5.2."), hat16=(HAT, ".1.2.1.2.1.2.1.2", 1))
+    two = eight(c1, c1 | dict(ghost=(G, ".2.....2.......2", 1)), c1 | dict(snare=(S, "....7.......7.4.")))
+
     roots = [43, 43, 39, 39, 43, 43, 39, 39]  # G2 G2 E♭2 E♭2
-    below = {43: 41, 39: 38}  # F under G, D under E♭
-    third = {43: 3, 39: 4}  # B♭ over G, G over E♭: both in G minor
-    seventh = {43: -2, 39: -1}  # F under G, D under E♭
-    riffs = [[(0, "r", 2, 96), (3, "5", 1, 72), (7, "8", 1, 78), (8, "3", 2, 86), (13, "5", 1, 74), (14, "r", 1, 80)],
-             [(0, "r", 2, 96), (5, "5", 1, 72), (6, "7+", 2, 80), (8, "8", 2, 84), (11, "7+", 1, 70), (13, "5", 1, 76)]]
-    bass = []
-    for index, (bar, root) in enumerate(zip(bars, roots)):
-        shifts = {"r": 0, "3": third[root], "5": 7, "7": seventh[root], "7+": seventh[root] + 12, "8": 12}
-        busy = {step for name in ("kick", "snare") for step, _ in steps(bar[name][1])} - {0}
-        for step, degree, length, velocity in riffs[index % 2]:
-            assert step not in busy, f"Jungle: the bass with a kick or snare, bar {index + 1} step {step + 1}"
-            bass.append((index * 16 + step, [root + shifts[degree]], length, velocity))
-        if index % 2:  # on the last sixteenth, clear of the closing snares
-            bass.append((index * 16 + 15, [below[roots[(index + 1) % 8]]], 1, 70))
-    pad = [(0, 0, [55, 58, 62], 32, 54), (2, 0, [55, 58, 63], 32, 54)]  # Gm, E♭
+
+    def bass_of(name, bars, per_bar, answer=False):
+        notes = []
+        for index, root in enumerate(roots):
+            for step, shift, length, velocity in per_bar(index, root):
+                if answer:
+                    busy = {s_ for line in ("kick", "snare") for s_, _ in steps(bars[index][line][1])} - {0}
+                    assert step not in busy, f"Jungle C: the bass with a kick or snare, bar {index + 1} step {step + 1}"
+                notes.append((index * 16 + step, [root + shift], length, velocity))
+        return clip(name, 8, notes)
+
+    # A: walking, two notes a bar, to the next chord (D leads to G, F to E♭).
+    walk = {0: (0, 3), 1: (5, 7), 2: (0, 4), 3: (2, -1), 4: (0, 3), 5: (5, 7), 6: (0, 4), 7: (2, -1)}
+    bass_a = bass_of("Walking bass", break_, lambda i, r: [(0, walk[i][0], 7, 88), (8, walk[i][1], 7, 80)])
+    # B: long with the kick, an octave pickup.
+    bass_b = bass_of("Long bass", half, lambda i, r: [(0, 0, 9, 92), (10, 7 if i % 2 == 0 else 0, 4, 80),
+                                                      (14, 12, 2, 72)])
+    # C: a riff in the kick's gaps, a pickup closing each pair.
+    third = {43: 3, 39: 4}
+    riff = lambda i, r: [(0, 0, 2, 94), (3, 12, 1, 80), (6, 7, 1, 74), (7, 0, 2, 84), (9, third[r], 1, 76),
+                         (13, 7, 1, 74)] + ([(15, {43: 38, 39: 41}[roots[(i + 1) % 8]] - r, 1, 70)] if i % 2 else [])
+    bass_c = bass_of("Riff", two, riff, answer=True)
+
+    pad = [(0, 0, [55, 58, 62], 32, 50), (2, 0, [55, 58, 63], 32, 50)]  # Gm, E♭
     return backing(
         "backing-jungle", "Jungle in G minor",
         [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=25, level=85),
          voice(presets, "house-piano", "87.66.30", effect=NONE, chorus_send=0, reverb_send=10, level=105),
-         voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=50),
+         voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=46),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
         keyboard(presets, "house-piano", 172),
-        ["Intro", "Groove", "Full", "Middle eight"],
-        [[intro, groove, groove, EMPTY],
-         [EMPTY, clip("Double bass: Gm E♭", 8, bass), "same", "same"],
-         [EMPTY, EMPTY, clip("Pad: Gm E♭", 4, chords(pad)), "same"]])
+        ["A: break, walking bass", "B: half time, long bass", "C: two-step, bass riff", "Middle eight"],
+        [[clip("Break", 8, phrase(*break_)), clip("Half time", 8, phrase(*half)), clip("Two-step", 8, phrase(*two)),
+          EMPTY],
+         [bass_a, bass_b, bass_c, "same"],
+         [clip("Pad: Gm E♭", 4, chords(pad)), "same", "same", "same"]])
 
 
 def backing_liquid(presets):
