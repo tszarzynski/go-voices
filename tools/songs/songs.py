@@ -52,6 +52,10 @@ def sounding(part):
 # Clips ---------------------------------------------------------------------
 
 VELOCITY = {"X": 120, "x": 100, "o": 80, "g": 50, "q": 35}
+# Exact loudness, 1 to 9 (about 14 to 127), for drums shaped hit by hit: a
+# ghost a third of the snare, a second kick under the first, hats accented
+# across the bar (29 Dec: "very basic and mechanical… work with velocities").
+VELOCITY |= {str(n): round(127 * n / 9) for n in range(1, 10)}
 
 
 def steps(pattern):
@@ -682,72 +686,94 @@ def phrase(*bars):
 
 
 def backing_jungle(presets):
-    """Jungle, 165, G minor, simple, in Roni Size and Reprazent's way (29
-    Dec: "jungle should be simple roni size style"), never their tunes: a
-    plain rolling break on the Room Kit, the Amen's two bars over and over
-    under a ride, only an open hat closing the phrase; an upright double
-    bass's riff (Downright Bs, an acoustic bass with a sine under it, as
-    Reprazent's double bass), Gm for two bars, E♭ for two; Distant Sun's
-    pad only in the intro and the break; Ambi Shaku on the keys. Apart from
-    Liquid Funk in kit, groove, key, bass and mood ("they should not" sound
-    alike)."""
-    K, S, RIDE, OPEN, CRASH_ = 36, 38, 51, 46, 49
-    a_ = dict(kick=(K, "x.x.......x....."), snare=(S, "....x.......x..."), ghost=(S, ".......q.q.....q", 0),
-              ride=(RIDE, "o.g.o.g.o.g.o.g."))
-    b_ = a_ | dict(kick=(K, "x.x.......xx...."))
-    rolling = clip("Break", 8, phrase(
-        a_ | dict(crash=(CRASH_, "o...............")), b_, a_, b_, a_, b_, a_,
-        b_ | dict(open=(OPEN, "..............q."))), swing=1)
+    """Jungle, 172, G minor, in Roni Size and Reprazent's way (29 Dec:
+    "the bass line works with the kick… the drums sound like garage
+    band"), never their tunes. The Drum&Bs Kit's break kick and snare in
+    the Amen's shape, each hit its own weight as drummers play (measured
+    below): the second kick under the first, ghosts a third of the snare
+    and a tick late, hats loudest on 2 and 4 with soft sixteenths a tick
+    late between them; every other bar's kick a little apart, a
+    pickup and an open hat closing each four. Downright Bs, a plucked
+    upright, struck with the kick and never on the snare, a pickup on the
+    last sixteenth before each new bar pair, Gm two bars, E♭ two; Distant Sun's pad in
+    the full scene and in the middle eight, bass and pad alone as in "Brown
+    Paper Bag"; Ambi Shaku on the keys."""
+    K, S, G, HAT, OPEN, RIDE, CRASH_ = 36, 40, 38, 42, 46, 51, 49
+    # Loudness and timing as 115 funk, soul and hip-hop drummers play them
+    # (the Groove MIDI Dataset, CC BY 4.0, measured 29 Dec): hats loudest on
+    # 2 and 4, then 1, then 3, the offbeat eighths under them and the
+    # sixteenths between soft and a little late; ghosts a third of the
+    # snare, late; the first kick the hardest, a sixteenth kick soft.
+    a_ = dict(kick=(K, "9.7.......75...."), snare=(S, "....9.......9..."), ghost=(G, ".......3.2.....3", 1),
+              hat=(HAT, "6.4.7.4.5.4.7.4."), hat16=(HAT, ".2.3.2.3.2.3.2.3", 1))
+    b_ = a_ | dict(kick=(K, "9.7.......8....."), ghost=(G, ".......3.2.2...3", 1))
+    close = b_ | dict(snare=(S, "....9.......9.5."), ghost=(G, ".......3.2......", 1), open=(OPEN, "..............5."))
+    bars = [a_ | dict(crash=(CRASH_, "7...............")), b_, a_, close,
+            a_, b_ | dict(ghost=(G, "...2...3.2.....3", 1)), a_, close]
+    groove = clip("Break", 8, phrase(*bars))
     intro = clip("Ride", 2, phrase(
-        dict(ride=(RIDE, "o.g.o.g.o.g.o.g.")), dict(ride=(RIDE, "o.g.o.g.o.g.o.g."), ghost=(S, "..........q...q.", 0))),
-        swing=1)
-    # The riff, two bars on G, then the same on E♭ (G2 and E♭2 up).
-    riff = [(0, 0, 2, 104), (3, 0, 1, 84), (6, 3, 2, 92), (8, 5, 2, 96), (11, 7, 1, 84), (12, -2, 2, 88),
-            (14, 0, 2, 96), (16, 0, 3, 100), (22, 3, 2, 88), (24, 5, 3, 94), (28, 3, 2, 86), (30, 2, 2, 84)]
-    bass = [(half * 32 + step, [root + shift], length, velocity)
-            for half, root in enumerate([43, 39, 43, 39])
-            for step, shift, length, velocity in riff]
+        dict(ride=(RIDE, "6.4.7.4.5.4.7.4."), ghost=(G, ".......2.......3", 1)),
+        dict(ride=(RIDE, "6.4.7.4.5.4.7.4."), ghost=(G, ".......2.2.2...3", 1))))
+    # The bass on the kick: each kick of a bar a plucked note, the root, its
+    # octave or fifth; a pickup on the scale note under the next pair's root.
+    roots = [43, 43, 39, 39, 43, 43, 39, 39]  # G2 G2 E♭2 E♭2
+    below = {43: 41, 39: 38}  # F under G, D under E♭
+    bass = []
+    for index, (bar, root) in enumerate(zip(bars, roots)):
+        kicks = [step for step, _ in steps(bar["kick"][1])]
+        for step in kicks:
+            shift, length, velocity = {0: (0, 2, 112), 2: (12, 2, 92), 11: (0, 3, 104)}.get(
+                step, (7, 1, 98) if step + 1 in kicks else (0, 4, 104))
+            bass.append((index * 16 + step, [root + shift], length, velocity))
+        if index % 2:  # on the last sixteenth, clear of the closing snares
+            bass.append((index * 16 + 15, [below[roots[(index + 1) % 8]]], 1, 84))
     pad = [(0, 0, [55, 58, 62], 32, 54), (2, 0, [55, 58, 63], 32, 54)]  # Gm, E♭
     return backing(
         "backing-jungle", "Jungle in G minor",
-        [kit(presets, "120.0.9", reverb_send=15),
+        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=15),
          voice(presets, "house-piano", "87.66.30", effect=NONE, chorus_send=0, reverb_send=5, level=115),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=50),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
-        keyboard(presets, "house-piano", 165),
-        ["Intro", "Groove", "Break"],
-        [[intro, rolling, EMPTY],
-         [EMPTY, clip("Double bass: Gm E♭", 8, bass), EMPTY],
-         [clip("Pad: Gm E♭", 4, chords(pad)), EMPTY, "same"]])
+        keyboard(presets, "house-piano", 172),
+        ["Intro", "Groove", "Full", "Middle eight"],
+        [[intro, groove, groove, EMPTY],
+         [EMPTY, clip("Double bass: Gm E♭", 8, bass), "same", "same"],
+         [EMPTY, EMPTY, clip("Pad: Gm E♭", 4, chords(pad)), "same"]])
 
 
 def backing_liquid(presets):
     """Liquid funk, 174, F major, atmospheric and jazzy, in the way of
     Takuya Nakamura's "Liquid Nice", Calibre and Peshay (29 Dec: the funky
     stabs and hard drums "way too harsh and too strong"), never their tunes:
-    a soft shuffled two-step on the Drum&Bs Kit, quiet snares, ghost notes,
-    a rim and a shaker, each bar a little apart; Fretless Bs2 gentle;
+    a soft two-step on the Drum&Bs Kit's acoustic snare and rim, each hit
+    its own weight as drummers play, the in-between sixteenths late,
+    each bar a little apart; Fretless Bs2 gentle;
     Stage EP 2's Rhodes in long ninths over Fmaj9 Em7 Dm9 G13, two bars
     each; Borealis's warm pad and Small Str's strings under it, a long hall;
     Mute Tp, the muted trumpet, Nakamura's instrument, on the keys."""
     voicings = [[57, 60, 64, 67], [55, 59, 62, 64], [53, 57, 60, 64], [53, 57, 59, 64]]  # Fmaj9 Em7 Dm9 G13
     roots = [41, 40, 38, 43]  # F2 E2 D2 G2
-    K, S, G, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 36, 40, 38, 42, 46, 37, 82, 49, 51
-    base = dict(kick=(K, "o.........o....."), snare=(S, "....o.......o..."), ghost=(G, "..q....q.q....q."),
-                hat=(HAT, "q.q.q.q.q.q.q.q."), shaker=(SHAKER, ".q.q.q.q.q.q.q.q"))
+    # As drummers play (Jungle's measurements, 29 Dec: "very basic and
+    # mechanical… work with velocities"), softer: the kick and snare on
+    # the grid, the second kick under the first; hats loudest on 2 and 4;
+    # ghosts a third of the snare and a shaker's in-between sixteenths, a
+    # tick late; each bar a little apart, a double snare closing the eight.
+    K, S, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 36, 38, 42, 46, 37, 82, 49, 51
+    tops = dict(hat=(HAT, "5.3.6.3.4.3.6.3."),
+                shaker=(SHAKER, "2.2.2.2.2.2.2.2."), shaker_off=(SHAKER, ".3.2.3.2.3.2.3.3", 1))
+    base = tops | dict(kick=(K, "8.........6....."), snare=(S, "....7.......8..."), ghost=(S, ".......3.2.....3", 1))
     groove = clip("Two-step", 8, phrase(
-        base | dict(crash=(CRASH_, "o...............")),
-        base | dict(kick=(K, "o.........o.o...")),
-        base | dict(rim=(RIM, "......q.......q.")),
-        base | dict(open=(OPEN, "..............q.")),
+        base | dict(crash=(CRASH_, "5...............")),
+        base | dict(kick=(K, "8.........6.4...")),
+        base | dict(rim=(RIM, "......3.......3.")),
+        base | dict(open=(OPEN, "..............4."), hat=(HAT, "5.3.6.3.4.3.6...")),
+        base | dict(ghost=(S, ".2.....3.2...2.3", 1)),
+        base | dict(kick=(K, "8.....4...6....."), rim=(RIM, "......3.........")),
         base,
-        base | dict(ghost=(G, "...q.q.q...q...q")),
-        base | dict(kick=(K, "o.....o...o....."), rim=(RIM, "......q.........")),
-        base | dict(snare=(S, "....o.......o.q."))), swing=2)
+        base | dict(snare=(S, "....7.......8.5."), ghost=(S, ".......3.2......", 1))))
     intro = clip("Hats and shaker", 2, phrase(
-        dict(hat=base["hat"], shaker=base["shaker"], ride=(RIDE, "g...g...g...g...")),
-        dict(hat=base["hat"], shaker=base["shaker"], ride=(RIDE, "g...g...g...g..."), ghost=(G, "..........q...q."))),
-        swing=2)
+        tops | dict(ride=(RIDE, "3...3...3...3...")),
+        tops | dict(ride=(RIDE, "3...3...3...3..."), ghost=(S, ".........2.....3", 1))))
     # A gentle bass: fewer notes, softly (29 Dec, "more delicate bassline").
     bass = [(pair * 32 + step, [root + shift], length, velocity)
             for pair, root in enumerate(roots)
@@ -1650,9 +1676,6 @@ FILL_STYLES = {
     "rolling": (12, dict(snare=(40, "............qgg.")),
                 dict(snare=(40, "....o.......qggo"), ghost=(38, ".q.....q.q......"), low=(43, "..............g.")),
                 70, {KICK, 42}),
-    "break": (12, dict(snare=(38, "............qgg.")),
-              dict(snare=(38, "....o...q.q.qggo"), low=(43, "..............g.")),
-              70, {KICK, 51}),
     "latin": (12, dict(hi=(50, "............o.o."), tom=(47, "...............x")),
               dict(hi=(50, "o.o.o.o........."), tom=(47, "........o.o....."), floor=(43, "............o.x.")),
               80, {KICK}),
@@ -1675,7 +1698,7 @@ FILLS = {
     "backing-bebop": ("jazz", 0, SWING), "backing-drum-and-bass": ("rolling", 0, 0),
     "backing-piano-house": ("electronic", 2, 0), "backing-downtempo": ("hiphop", 2, 0),
     "backing-detroit-techno": ("electronic", 0, 0), "backing-berlin-techno": ("electronic", 0, 0),
-    "backing-jungle": ("break", 1, 0), "backing-liquid-drum-and-bass": ("rolling", 2, 0), "backing-90s-house": ("electronic", 2, 0),
+    "backing-jungle": ("rolling", 0, 0), "backing-liquid-drum-and-bass": ("rolling", 0, 0), "backing-90s-house": ("electronic", 2, 0),
 }
 
 PHRASE = 4  # bars
