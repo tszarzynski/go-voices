@@ -273,7 +273,66 @@ fn the_p6_lost_lets_every_loop_go() {
         .iter()
         .map(|(d, _, b)| (d.as_str(), b.clone()))
         .collect();
-    assert_eq!(offs, [("go", vec![0x80, 60, 0])]);
+    assert_eq!(offs, let_go_then_stop_all(&[0x80, 60, 0]));
+}
+
+/// What the keyboard gets when the looper stops: its notes let go, then
+/// every sound stopped, as Stop All Sounds does.
+fn let_go_then_stop_all(off: &[u8]) -> Vec<(&'static str, Vec<u8>)> {
+    let mut sent = vec![("go", off.to_vec())];
+    sent.extend(
+        shared::go_keys::stop_all()
+            .chunks(3)
+            .map(|message| ("go", message.to_vec())),
+    );
+    sent
+}
+
+/// Whether every sound was stopped on the keyboard, after every note sent
+/// to it.
+fn stopped_all_last(shell: &Shell) -> bool {
+    let stop = shared::go_keys::stop_all();
+    let to_keys: Vec<&(String, u64, Vec<u8>)> =
+        shell.timed.iter().filter(|(d, ..)| d == "go").collect();
+    let Some(start) = to_keys.iter().position(|(.., bytes)| *bytes == stop[..3]) else {
+        return false;
+    };
+    let last_note = to_keys
+        .iter()
+        .filter(|(.., b)| b[0] & 0xE0 == 0x80)
+        .map(|(_, at, _)| *at)
+        .max();
+    to_keys[start..]
+        .iter()
+        .flat_map(|(.., b)| b.clone())
+        .collect::<Vec<u8>>()
+        == stop
+        && last_note.is_none_or(|last| to_keys[start].1 >= last)
+}
+
+#[test]
+fn the_looper_stopped_stops_every_sound_after_its_last_note() {
+    // The P-6's Stop.
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.timed.clear();
+    shell.p6_sends(at(100), &[0xFC]);
+    assert!(stopped_all_last(&shell), "{:?}", shell.timed);
+    // The app's own clock stopped.
+    let mut shell = rig_of(&["go"]);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    shell.run_for(tick_at_120(96));
+    shell.timed.clear();
+    shell.send(Event::Loop(LoopEvent::Play(false)));
+    assert!(stopped_all_last(&shell), "{:?}", shell.timed);
+}
+
+#[test]
+fn a_looper_not_playing_stops_no_sound() {
+    let mut shell = rig();
+    shell.timed.clear();
+    shell.list(&["go"]);
+    assert!(!stopped_all_last(&shell), "the P-6 gone while stopped");
 }
 
 impl Shell {
@@ -416,7 +475,7 @@ fn the_p6_unplugged_lets_every_loop_go() {
         .iter()
         .map(|(d, _, b)| (d.as_str(), b.clone()))
         .collect();
-    assert_eq!(offs, [("go", vec![0x80, 60, 0])]);
+    assert_eq!(offs, let_go_then_stop_all(&[0x80, 60, 0]));
     assert!(!shell.view().looper.playing);
 }
 

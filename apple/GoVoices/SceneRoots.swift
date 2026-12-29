@@ -82,6 +82,11 @@ struct AppCommands: Commands {
         }
         CommandMenu(Wording.MenuBar.part) {
             PartItems(store: store)
+            Divider()
+            // From any window, as the Devices sheet's Stop: for notes that
+            // hang.
+            Button(Wording.Item.stopSound) { store.send(.stopAll) }
+                .help(Wording.stopAllHint)
         }
         CommandGroup(after: .toolbar) {
             Picker(Wording.MenuBar.textSize, selection: $appearance.size) {
@@ -143,7 +148,8 @@ private struct SearchSoundsButton: View {
 }
 
 /// The Part menu: pick a part (⌘1 to ⌘7), mute one (⌥⌘1 to ⌥⌘7), step the
-/// picked part's sound, open its Edit panel. Reads only the parts' names,
+/// picked part's sound, open its Edit panel (Stop Sound follows, from any
+/// window). Reads only the parts' names,
 /// sounds, and which is picked or muted. Only the main window's: in an
 /// editor they'd end a layer's solo and swap the part it shows.
 private struct PartItems: View {

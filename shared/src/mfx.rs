@@ -449,7 +449,12 @@ pub const TYPES: [EffectType; 56] = [
             param(
                 words::FILTER,
                 0,
-                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
+                Scale::Named(&[
+                    words::LOW_PASS,
+                    words::BAND_PASS,
+                    words::HIGH_PASS,
+                    words::NOTCH,
+                ]),
                 0,
             )
             .on(Card::Named(words::FILTER)),
@@ -1191,7 +1196,12 @@ pub const TYPES: [EffectType; 56] = [
             param(
                 words::FILTER,
                 20,
-                Scale::Named(&[words::LOW_PASS, words::BAND_PASS, words::HIGH_PASS, "Notch"]),
+                Scale::Named(&[
+                    words::LOW_PASS,
+                    words::BAND_PASS,
+                    words::HIGH_PASS,
+                    words::NOTCH,
+                ]),
                 0,
             )
             .on(Card::Named(words::FILTER)),

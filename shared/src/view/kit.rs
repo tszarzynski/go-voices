@@ -348,6 +348,7 @@ fn key_control_view(model: &Model, wave: u8, control: KeyControl) -> ControlView
     ControlView {
         setting: Setting::Key { wave, control },
         label: control.label().into(),
+        about: words::about(&control.text(value)).into(),
         text: control.text(value),
         value,
         min,

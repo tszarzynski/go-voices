@@ -9,6 +9,10 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **Stop Sound in the Part menu.** Like Stop in Devices, it stops every
+  note on every part at once, and it works from any window.
+- **Each filter type says what it does,** in a line under its menu: a
+  layer's filter, a drum key's and the effects' filters.
 - **How some presets were made**, a new page in the guide: Phaser Rhodes,
   Bass and Rhodes Split, Acid Line, Hoover, Wobble Bass and 909 Kit
   Rebuilt, each with the record it comes from and the settings that make
@@ -129,6 +133,9 @@ described in `docs/releases/`.
   Rhodes.
 
 ### Behind the Experimental switch (not in release notes)
+- When the Looper stops (Stop, or the P-6 stopping or unplugged), every
+  sound on the keyboard stops too, as with Stop Sound, so no note keeps
+  ringing.
 - **The Looper:** recalling a preset disarms every track, so the P-6 plays
   none of the new preset's parts until one is armed. A one-shot can stop
   its part when it ends (Then Stop, in the clip's menu), for endings, and

@@ -984,6 +984,9 @@ pub struct ControlView {
     pub label: String,
     /// The value in words: `100`, `L20`, `Sound`.
     pub text: String,
+    /// What the value chosen does, in a line, shown beside its menu
+    /// (`words::about`): empty for most.
+    pub about: String,
     /// The value.
     pub value: i16,
     /// The lowest value.

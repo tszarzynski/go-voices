@@ -99,6 +99,20 @@ fn reset_clears_what_an_lfo_moves_on_every_layer() {
 }
 
 #[test]
+fn the_filter_type_chosen_says_what_it_does() {
+    let mut shell = layers_read();
+    shell.send(Event::SetLayerControl {
+        control: LayerControl::FilterType,
+        value: 3,
+    });
+    let filter = layer_control(&mut shell, LayerControl::FilterType);
+    assert_eq!(filter.text, "High pass");
+    assert_eq!(filter.about, shared::words::about("High pass"));
+    assert_ne!(filter.about, "");
+    assert_eq!(layer_control(&mut shell, LayerControl::Cutoff).about, "");
+}
+
+#[test]
 fn with_every_layer_a_block_says_what_varies() {
     let mut shell = layers_read();
     shell.send(Event::SetLayerControl {

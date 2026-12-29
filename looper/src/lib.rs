@@ -522,6 +522,13 @@ impl Looper {
         self.transport.playing()
     }
 
+    /// The latest time a note has been given for: what's sent at it or
+    /// later comes after every loop note.
+    #[must_use]
+    pub const fn horizon_us(&self) -> u64 {
+        self.horizon_us
+    }
+
     /// Sends loop notes this much earlier, for the Bluetooth delay.
     pub const fn set_latency_us(&mut self, latency_us: u64) {
         self.latency_us = latency_us;

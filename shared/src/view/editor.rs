@@ -60,6 +60,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
     ControlView {
         setting: Setting::Part(control),
         label: control.label().into(),
+        about: String::new(),
         text: match control {
             Control::Effect if model.chained() => {
                 effects::route_name(Unit::routed(value), true).into()
@@ -155,6 +156,7 @@ pub(super) fn layer_control_view(model: &Model, control: LayerControl) -> Contro
     ControlView {
         setting: Setting::Layer(control),
         label: control.label().into(),
+        about: words::about(&control.text(value)).into(),
         text: control.text(value),
         value,
         min,
@@ -606,6 +608,31 @@ pub(super) fn groups(model: &Model, groups: &[Group]) -> Vec<GroupView> {
 mod tests {
     use super::*;
     use crate::part::Control;
+
+    #[test]
+    fn every_filter_type_says_what_it_does() {
+        let filter = [words::LOW_PASS, words::HIGH_PASS];
+        let mut lists = vec![
+            choices(LayerControl::FilterType.choices()),
+            choices(crate::kit::KeyControl::FilterType.choices()),
+        ];
+        // The effects' filters: each setting whose choices include one.
+        for kind in &crate::mfx::TYPES {
+            for param in kind.settings {
+                if param.names().iter().any(|name| filter.contains(name)) {
+                    lists.push(choices(Choices::Named(param.names())));
+                }
+            }
+        }
+        assert!(lists.len() > 3, "the effects' filters found");
+        for choice in lists
+            .iter()
+            .flatten()
+            .filter(|choice| choice.label != words::OFF)
+        {
+            assert!(!words::about(&choice.label).is_empty(), "{}", choice.label);
+        }
+    }
 
     #[test]
     fn the_effect_types_are_alphabetical_in_each_group() {

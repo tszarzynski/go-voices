@@ -288,9 +288,14 @@ struct ChoiceCell: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             }
-            // Room for a value's line, as under a knob: a card of choices
-            // alone is as tall as one with knobs.
-            if labelled {
+            // What the value chosen does (a filter type's), in the line a
+            // knob's value takes; else room for that line, so a card of
+            // choices alone is as tall as one with knobs.
+            if labelled && !control.about.isEmpty {
+                Text(control.about).goKeys(.detail, color: GoKeys.dim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if labelled {
                 Text(verbatim: " ").goKeys(.readout).hidden().accessibilityHidden(true)
             }
         }

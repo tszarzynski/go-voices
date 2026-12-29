@@ -279,11 +279,30 @@ fn stop_own_clock(model: &mut Model) -> Command<Effect, Event> {
     }
     model.clock_runs = model.clock_runs.wrapping_add(1);
     let mut out = Vec::new();
+    let playing = model.looper.playing();
     model.looper.clock_stop(0, &mut out);
+    silence_if_stopped(model, playing, &mut out);
     send_out(model, out)
         .and(drop_clicks(true))
         .and(Command::notify_shell(StayAwake(false)).build())
         .and(render())
+}
+
+/// Every sound on the keyboard stopped, as Stop All Sounds does, if the
+/// looper's clock was `playing` and has stopped: after the last loop note
+/// given, so none sent ahead sounds on.
+fn silence_if_stopped(model: &Model, playing: bool, out: &mut Vec<Out>) {
+    if !playing || model.looper.playing() {
+        return;
+    }
+    let at_us = model.looper.horizon_us();
+    let stop = go_keys::stop_all();
+    let (messages, _) = stop.as_chunks::<3>();
+    out.extend(messages.iter().map(|&bytes| Out {
+        at_us,
+        dest: Dest::GoKeys,
+        bytes,
+    }));
 }
 
 /// The clicks asked for ahead dropped, if `drop`.
@@ -398,7 +417,9 @@ pub(super) fn set_p6(model: &mut Model, device_id: Option<String>) -> Command<Ef
         model.p6_tempo = None;
         let revision = model.looper.revision();
         let mut out = Vec::new();
+        let playing = model.looper.playing();
         model.looper.clock_stop(0, &mut out);
+        silence_if_stopped(model, playing, &mut out);
         let kept = if model.looper.revision() == revision {
             Command::done()
         } else {
@@ -683,6 +704,7 @@ pub(super) fn receive(
 ) -> (Command<Effect, Event>, bool) {
     let before = seen(model);
     let (bar, revision) = (model.looper.bar(), model.looper.revision());
+    let playing = model.looper.playing();
     let mut out = Vec::new();
     if let [CLOCK] = bytes {
         // A clock tick, nearly everything the P-6 sends.
@@ -693,6 +715,7 @@ pub(super) fn receive(
             model.looper.receive(&message, at_us, &mut out);
         }
     }
+    silence_if_stopped(model, playing, &mut out);
     if bytes.contains(&CLOCK) {
         model.p6_tempo = Some(held_tempo(model.p6_tempo, model.looper.bpm_tenths()));
     }

@@ -33,6 +33,9 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
+      `looper-stop-filters`). Part › Stop Sound from Effects too.
+
 - [ ] Copy Part Settings with the chorus (fixed 29 Dec): part 1 with its
       Chorus send up, part 2 a sound that sends none of its own (88StageGrand)
       at 0; part 1's settings copied to part 2: the chorus is heard on it.
