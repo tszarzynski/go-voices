@@ -33,12 +33,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Before 1.3.0: House Groove recalled once (the 16 Dec hang); Dub
-      Techno against House Groove, and Flanged MS-20 Lead against Growl
-      Lead, heard side by side (alike on paper, 19 Dec).
-- [ ] A preset at 120 with a synced LFO recalled, the keyboard's tempo
-      turned to 90 by hand, the GO:KEYS switched off and on: on reconnect
-      it's back at 120 (fixed 19 Dec, D-71).
 - [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
