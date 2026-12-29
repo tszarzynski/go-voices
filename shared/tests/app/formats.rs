@@ -394,5 +394,11 @@ fn a_launch_that_converts_adds_and_keeps_presets_saved_meanwhile_saves_once() {
         .filter_map(|preset| preset["name"].as_str())
         .collect();
     assert!(names.contains(&"Early"), "{names:?}");
-    assert!(names.contains(&"Hide Lead"), "{names:?}");
+    // The app's preset not yet added, found by its mark, never by name.
+    let added = now["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|preset| preset["factory"]["id"] == "hide-lead");
+    assert!(added, "{names:?}");
 }
