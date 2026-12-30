@@ -27,17 +27,24 @@ struct ListColumn: View {
     let view: ViewModel
     let send: (Event) -> Void
 
+    /// Too narrow for more than each row's name: the whole list at once,
+    /// never row by row.
+    @State private var narrow = false
+
     var body: some View {
         if let presets = view.presets {
             PresetList(
                 presets: presets,
                 empty: view.empty,
                 keyboard: KeyAxis(first: view.layout.first, last: view.layout.last),
+                narrow: narrow,
                 send: send
             )
+            .narrower(than: GoKeys.presetDetails, $narrow)
         } else {
-            PatchList(sections: view.sections, empty: view.empty, current: view.current?.id, send: send)
+            PatchList(sections: view.sections, empty: view.empty, current: view.current?.id, narrow: narrow, send: send)
                 .equatable()
+                .narrower(than: GoKeys.soundDetails, $narrow)
         }
     }
 }
@@ -65,6 +72,8 @@ struct PresetList: View {
     let presets: [PresetView]
     let empty: String?
     let keyboard: KeyAxis
+    /// Whether there's room for its picture and name alone.
+    let narrow: Bool
     let send: (Event) -> Void
 
     /// The preset of the person's being renamed, and its new name.
@@ -97,17 +106,21 @@ struct PresetList: View {
                 Text(preset.name)
                     .rowTitle(current: preset.current)
                     .lineLimit(1)
-                if preset.draft {
-                    DraftMark()
+                if !narrow {
+                    if preset.draft {
+                        DraftMark()
+                    }
+                    if preset.edited {
+                        EditedMark()
+                    }
                 }
-                if preset.edited {
-                    EditedMark()
+                Spacer(minLength: 0)
+                if !narrow {
+                    Text(preset.detail)
+                        .goKeys(.detail, color: GoKeys.dim)
+                        .lineLimit(1)
+                        .layoutPriority(-1)
                 }
-                Spacer(minLength: GoKeys.gap)
-                Text(preset.detail)
-                    .goKeys(.detail, color: GoKeys.dim)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
             }
             .frame(height: GoKeys.row)
             .listRow(current: preset.current)
@@ -134,10 +147,12 @@ struct PatchList: View, @MainActor Equatable {
     let empty: String?
     /// The sound picked for the part selected.
     let current: UInt32?
+    /// Whether there's room for the names and stars alone.
+    let narrow: Bool
     let send: (Event) -> Void
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.sections == rhs.sections && lhs.empty == rhs.empty && lhs.current == rhs.current
+        lhs.sections == rhs.sections && lhs.empty == rhs.empty && lhs.current == rhs.current && lhs.narrow == rhs.narrow
     }
 
     // A lazy stack in a scroll view, like the tree, rather than a `List`:
@@ -155,7 +170,7 @@ struct PatchList: View, @MainActor Equatable {
                     ForEach(sections, id: \.key) { section in
                         SwiftUI.Section {
                             ForEach(section.rows, id: \.id) { row in
-                                PatchRow(row: row, current: row.id == current, send: send)
+                                PatchRow(row: row, current: row.id == current, narrow: narrow, send: send)
                                     .id(row.id)
                             }
                         } header: {
@@ -208,6 +223,8 @@ extension SectionView {
 struct PatchRow: View {
     let row: RowView
     let current: Bool
+    /// Whether to show its name and star alone.
+    let narrow: Bool
     let send: (Event) -> Void
 
     var body: some View {
@@ -219,19 +236,8 @@ struct PatchRow: View {
                         .lineLimit(1)
                         // The name first: the tags get what's left.
                         .layoutPriority(1)
-                    Spacer(minLength: GoKeys.gap)
-                    if !row.tags.isEmpty {
-                        // All of them, or the first, or none: never cut short.
-                        ViewThatFits(in: .horizontal) {
-                            Text(row.tags).goKeys(.detail, color: GoKeys.dim).fixedSize()
-                            Text(row.firstTag).goKeys(.detail, color: GoKeys.dim).fixedSize()
-                            Color.clear.frame(width: 0, height: 0)
-                        }
-                    }
-                    if !row.category.isEmpty {
-                        Text(row.category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
-                    }
-                    Text(row.address).goKeys(.readout, color: GoKeys.dim)
+                    Spacer(minLength: 0)
+                    if !narrow { details }
                 }
                 .contentShape(Rectangle())
             }
@@ -249,6 +255,23 @@ struct PatchRow: View {
             Button(Wording.Item.moreLikeThis) { send(.open(.like(row.id))) }
             Button(Wording.Presets.newWithThisSound) { send(.newPreset(row.id)) }
         }
+    }
+
+    /// What's beside its name when there's room: its tags, its category (in
+    /// a list not by category) and its number, whole on its one line.
+    @ViewBuilder private var details: some View {
+        if !row.tags.isEmpty {
+            // All of them, or the first, or none: never cut short.
+            ViewThatFits(in: .horizontal) {
+                Text(row.tags).goKeys(.detail, color: GoKeys.dim).fixedSize()
+                Text(row.firstTag).goKeys(.detail, color: GoKeys.dim).fixedSize()
+                Color.clear.frame(width: 0, height: 0)
+            }
+        }
+        if !row.category.isEmpty {
+            Text(row.category).goKeys(.detail, color: GoKeys.dim).lineLimit(1)
+        }
+        Text(row.address).goKeys(.readout, color: GoKeys.dim).fixedSize()
     }
 
     /// The star: amber when starred.

@@ -150,6 +150,10 @@ enum GoKeys {
     @MainActor static var tree: CGFloat { GoKeys.s(244) }
     /// The sound list's narrowest.
     @MainActor static var listMin: CGFloat { GoKeys.s(300) }
+    /// From this width, a sound's row has room for its tags and number.
+    @MainActor static var soundDetails: CGFloat { GoKeys.s(380) }
+    /// From this width, a preset's row has room for its marks and what's in it.
+    @MainActor static var presetDetails: CGFloat { GoKeys.s(480) }
     /// The Edit panel's narrowest: its tabs, Compare and the longest Reset
     /// on one row.
     @MainActor static var editorMin: CGFloat { GoKeys.s(560) }

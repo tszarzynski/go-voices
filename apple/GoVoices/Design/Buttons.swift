@@ -508,4 +508,10 @@ extension View {
     func measuredWidth(_ width: Binding<CGFloat>) -> some View {
         onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.wrappedValue = $0 }
     }
+
+    /// Keeps in `narrow` whether this view's narrower than `least`: set only
+    /// as that changes, not at every width of a window being resized.
+    func narrower(than least: CGFloat, _ narrow: Binding<Bool>) -> some View {
+        onGeometryChange(for: Bool.self) { $0.size.width < least } action: { narrow.wrappedValue = $0 }
+    }
 }

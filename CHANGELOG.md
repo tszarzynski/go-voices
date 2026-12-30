@@ -105,6 +105,9 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- In a narrow window, the lists show each sound's or preset's name whole,
+  without the tags, numbers and details that wrapped or were cut short
+  beside it. They're back when there's room.
 - **Searching presets and waves works like searching sounds.** Every
   word you type has to appear, in any order, so "pad warm" finds Warm Pad
   Layer. Until now presets and the wave picker matched only the exact
