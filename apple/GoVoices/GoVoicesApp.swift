@@ -45,6 +45,7 @@ struct GoVoicesApp: App {
         ) { _ in
             MainActor.assumeIsolated { store.send(.saveNow) }
         }
+        ScrollRate.shared.watch()
         #endif
         GoKeys.registerFonts()
     }
