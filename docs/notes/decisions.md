@@ -207,7 +207,7 @@ D-20 to D-29: in `decisions-archive.md`.
 - **D-79** · **Kits with silent keys only through their presets** (30 Dec 2026,
   "take out empty kits and only keep presets"): 808, 909, EDM Kit 1, Drum&Bs kept
   in the catalogue, in no list. Their presets lose D-75's "Full"/"Rebuilt" ("rename,
-  keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit.
+  keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit 1 (30 Dec).
 - **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published

@@ -55,5 +55,5 @@ The JUNO-DS's 808, 909, EDM Kit 1 and Drum&Bs kits use waves the GO:KEYS doesn't
 - **808 Kit with Long Bass**: the 808 drums, plus a long 808 bass from C4 to C6
 - **Lo-fi Kit**: the 808, darker and shorter, through Lo-fi compress
 - **909 Kit**: the GO:KEYS only has the 909's kicks and snares, so the toms, clap, rim and hi-hats are rebuilt the way the 909 made them
-- **EDM Kit**
+- **EDM Kit 1**
 - **Drum and Bass Kit**

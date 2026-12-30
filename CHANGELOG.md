@@ -50,8 +50,8 @@ described in `docs/releases/`.
   in Yours.
 - **The app's presets are named for what they sound like.** Femme Rhodes
   is now Phaser Rhodes and Gypsy House Organ is 90s House Organ. The kits
-  are now 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit and Drum and
-  Bass Kit.
+  are now 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit 1 and Drum
+  and Bass Kit.
 - **Drum kits with silent keys are out of the sound list.** The JUNO-DS's
   808, 909, EDM Kit 1 and Drum&Bs kits use waves the GO:KEYS doesn't have,
   so picking one gave you a kit with no kick or snare. Play them through

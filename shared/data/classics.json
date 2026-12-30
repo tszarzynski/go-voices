@@ -6325,7 +6325,7 @@
   },
   {
    "id": "edm-kit-1-whole",
-   "name": "EDM Kit",
+   "name": "EDM Kit 1",
    "about": "The JUNO-DS EDM Kit 1, which plays some waves the GO:KEYS lacks, made whole: each silent key given the nearest wave the GO:KEYS has (tools/kits/repair.py).",
    "published": "1.0.1",
    "kind": "sound",
