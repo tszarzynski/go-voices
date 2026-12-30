@@ -81,19 +81,21 @@ struct PresetList: View {
     @State private var name = ""
 
     var body: some View {
-        Scroller {
-            LazyVStack(spacing: 0) {
-                if let empty { EmptyMessage(text: empty) }
-                ForEach(presets, id: \.id) { preset in
-                    // In All Presets, each group under its name.
-                    if !preset.heading.isEmpty {
-                        ListHeading(title: preset.heading)
-                    }
-                    row(preset)
-                }
+        Group {
+            if let empty {
+                Scroller { EmptyMessage(text: empty) }
+            } else {
+                RowList(lines: lines) { row($0) }
             }
         }
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
+    }
+
+    /// In All Presets, each group under its name.
+    private var lines: [RowLine<PresetView>] {
+        presets.flatMap { preset in
+            (preset.heading.isEmpty ? [] : [.heading(preset.heading)]) + [.row(preset)]
+        }
     }
 
     private func row(_ preset: PresetView) -> some View {
@@ -155,72 +157,34 @@ struct PatchList: View, @MainActor Equatable {
         lhs.sections == rhs.sections && lhs.empty == rhs.empty && lhs.current == rhs.current && lhs.narrow == rhs.narrow
     }
 
-    // A lazy stack in a scroll view, like the tree, rather than a `List`:
-    // on the Mac a List is a table view, which warned of reentrant layout
-    // and crashed while the window was being resized.
+    // Not a `List`: on the Mac that's a table view, which warned of
+    // reentrant layout and crashed while the window was being resized.
     var body: some View {
-        ScrollViewReader { proxy in
-            Scroller {
-                // Each category's heading stays at the top while its sounds
-                // scroll under it.
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    if let empty { EmptyMessage(text: empty) }
-                    // A category can come in several runs, so a title can
-                    // repeat: each run by its title and first sound.
-                    ForEach(sections, id: \.key) { section in
-                        SwiftUI.Section {
-                            ForEach(section.rows, id: \.id) { row in
-                                PatchRow(row: row, current: row.id == current, narrow: narrow, send: send)
-                                    .id(row.id)
-                            }
-                        } header: {
-                            // Small dim capitals, a little apart from the
-                            // sounds above: markers, the sounds carry the
-                            // list. Each the same height, as the rows are.
-                            if !section.title.isEmpty {
-                                ListHeading(title: section.title)
-                            }
-                        }
-                    }
-                }
+        if let empty {
+            Scroller { EmptyMessage(text: empty) }
+        } else {
+            let lines = lines
+            // Each category's heading stays at the top while its sounds
+            // scroll under it.
+            RowList(lines: lines, pinned: true, current: lines.firstIndex { line in
+                if case let .row(row) = line { row.id == current } else { false }
+            }) { row in
+                PatchRow(row: row, current: row.id == current, narrow: narrow, send: send)
+                    .equatable()
             }
-            .onChange(of: current) { old, id in
-                guard let id else { return }
-                let ease = Animation.easeOut(duration: 0.35)
-                let ids = sections.flatMap(\.rows).map(\.id)
-                guard let to = ids.firstIndex(of: id) else { return }
-                // Every row is the same height, so one scroll lands true.
-                if let from = old.flatMap({ ids.firstIndex(of: $0) }), abs(to - from) <= 8 {
-                    // Nearby (a step, a click): only as far as shows it and
-                    // the row past it, so it's clear of the pinned heading
-                    // going up; eased.
-                    let past = ids[min(max(to + (to < from ? -1 : 1), 0), ids.count - 1)]
-                    withAnimation(ease) { proxy.scrollTo(past) }
-                } else {
-                    // Far off, or not listed before: straight to a few rows
-                    // short of it, then eased the rest of the way, to the
-                    // middle.
-                    let from = old.flatMap { ids.firstIndex(of: $0) } ?? 0
-                    let short = ids[min(max(to + (to > from ? -3 : 3), 0), ids.count - 1)]
-                    proxy.scrollTo(short, anchor: .center)
-                    DispatchQueue.main.async {
-                        withAnimation(ease) { proxy.scrollTo(id, anchor: .center) }
-                    }
-                }
-            }
+        }
+    }
+
+    private var lines: [RowLine<RowView>] {
+        sections.flatMap { section in
+            (section.title.isEmpty ? [] : [.heading(section.title)]) + section.rows.map(RowLine.row)
         }
     }
 }
 
-extension SectionView {
-    /// Which run of the list it is: by its first sound, which is in no
-    /// other run (a category can come in several), never by its title.
-    var key: String { "\(rows.first?.id ?? 0)" }
-}
-
 /// One sound on one line: tap to send it, star to keep it; its menu starts
 /// a new preset with it. The current one is filled lighter.
-struct PatchRow: View {
+struct PatchRow: View, @MainActor Equatable {
     let row: RowView
     let current: Bool
     /// Whether to show its name and star alone.
@@ -255,6 +219,10 @@ struct PatchRow: View {
             Button(Wording.Item.moreLikeThis) { send(.open(.like(row.id))) }
             Button(Wording.Presets.newWithThisSound) { send(.newPreset(row.id)) }
         }
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.row == rhs.row && lhs.current == rhs.current && lhs.narrow == rhs.narrow
     }
 
     /// What's beside its name when there's room: its tags, its category (in

@@ -105,6 +105,8 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- Scrolling fast through the sounds or presets is smoother, and the
+  scroll bar no longer jumps.
 - In a narrow window, the lists show each sound's or preset's name whole,
   without the tags, numbers and details that wrapped or were cut short
   beside it. They're back when there's room.
