@@ -134,7 +134,10 @@ backup's launch. Settings this build can't read (a presets list that
 isn't one included) are kept for good under a key of their own, and the
 app starts fresh and says so. A format tag that isn't a number this build
 knows is a newer build's. A later format's are opened without saving, and
-the app says so. Nothing is converted (D-76, D-77).
+the app says so. Nothing is converted (D-76, D-77). Older builds' own
+copies, read by nothing, are forgotten at each launch: 1.2.0's
+(`settings.json`) and the first build's (`settings`), at the user's word,
+30 Dec 2026 ("Delete both"), knowing 1.2.0 then finds none.
 
 - **Why:** the settings hold the user's presets and edits; a launch must
   not wipe them, nor an older build opened after a newer one (D-54).
@@ -143,7 +146,8 @@ the app says so. Nothing is converted (D-76, D-77).
   `settings_that_can_t_be_read_are_kept_and_the_app_says_so`,
   `a_later_format_or_one_this_build_can_t_make_out_is_a_newer_build_s`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
-  `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`;
+  `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`,
+  `older_builds_settings_are_forgotten_at_launch`;
   `just invariants`: no sound's address ever leaves the catalogue;
   `schema::tests::where_the_settings_are_kept_never_changes`;
   `settings::tests::a_field_or_setting_this_build_doesn_t_know_is_left_out`,

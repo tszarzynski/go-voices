@@ -899,6 +899,19 @@ pub(super) fn start(model: &mut Model, platform: Platform, seed: &[u8]) -> Comma
 /// first launch, presets saved while they loaded, ids given to presets
 /// that had none of their own.
 pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
+    forget_old().and(loaded_now(model, json))
+}
+
+/// Older builds' settings forgotten ([`schema::GONE`]), whatever this
+/// build's are.
+fn forget_old() -> Command<Effect, Event> {
+    Command::all(
+        schema::GONE.map(|key| Command::notify_shell(ForgetSettings { key: key.into() }).build()),
+    )
+}
+
+/// [`loaded`], once older builds' are forgotten.
+fn loaded_now(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     let Some(json) = json else {
         model.stored = Stored::Read;
         model.launches = 1;

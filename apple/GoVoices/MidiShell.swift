@@ -232,6 +232,10 @@ final class MidiShell: EffectHandler {
         UserDefaults.standard.set(operation.value, forKey: operation.key)
     }
 
+    nonisolated func forgetSettings(_ operation: ForgetSettings) {
+        UserDefaults.standard.removeObject(forKey: operation.key)
+    }
+
     // MARK: - EffectHandler: texts
 
     /// The editor's tooltips, sent once at start.

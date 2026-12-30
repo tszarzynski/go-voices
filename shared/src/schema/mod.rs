@@ -31,6 +31,11 @@ pub const KEY: &str = "go-voices.settings";
 /// How many launches' settings are kept as they were read (invariant 6).
 pub const BACKUPS: u32 = 3;
 
+/// Where older builds kept their settings, read by nothing now, forgotten
+/// at each launch: 1.2.0's (`settings.json`) and the first build's
+/// (`settings`). At the user's word, 30 Dec 2026 ("Delete both").
+pub const GONE: [&str; 2] = ["settings.json", "settings"];
+
 /// Where settings this build couldn't read are kept for good, each under a
 /// key of its own, before it saves its own (invariant 6).
 #[must_use]

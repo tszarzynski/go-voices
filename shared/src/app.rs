@@ -38,7 +38,8 @@ use crate::{
     part::{Control, Edits, EffectBlock, Scope, Target, Unit},
     parts::{self, Part},
     settings::{
-        self, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup, StoredSettings, Uuid,
+        self, ForgetSettings, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup,
+        StoredSettings, Uuid,
     },
     view::{self, Change, ShowTexts, ViewModel},
 };
@@ -502,6 +503,8 @@ pub enum Effect {
     LoadSettings(LoadSettings),
     /// See [`SaveSettings`].
     SaveSettings(SaveSettings),
+    /// See [`ForgetSettings`].
+    ForgetSettings(ForgetSettings),
     /// See [`AskNow`].
     AskNow(AskNow),
     /// See [`PlayClick`].

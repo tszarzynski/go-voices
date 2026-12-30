@@ -469,3 +469,26 @@ fn a_save_reuses_the_presets_written_until_they_change() {
     assert_eq!(saved.presets[0].name, "Renamed", "and reused as changed");
     assert_eq!(cutoff(&saved), Some(40));
 }
+
+#[test]
+fn older_builds_settings_are_forgotten_at_launch() {
+    // 1.2.0's copy and the first build's, at the user's word (30 Dec,
+    // "Delete both"): read by nothing, forgotten whatever this build's
+    // settings are; this build's and its backups stay.
+    let mut shell = Shell::start();
+    for key in ["settings.json", "settings"] {
+        shell.kept.insert(key.into(), "{}".into());
+    }
+    let mut load = shell.load.take().unwrap();
+    let effects = shell.core.resolve(&mut load, StoredSettings(None)).unwrap();
+    shell.handle(effects);
+    assert!(
+        !shell.kept.contains_key("settings.json"),
+        "1.2.0's forgotten"
+    );
+    assert!(
+        !shell.kept.contains_key("settings"),
+        "the first build's forgotten"
+    );
+    assert!(shell.kept.contains_key(schema::KEY), "this build's kept");
+}

@@ -366,6 +366,9 @@ impl Shell {
                     }
                     self.kept.insert(key, value);
                 }
+                Effect::ForgetSettings(request) => {
+                    self.kept.remove(&request.operation.key);
+                }
                 Effect::WatchDevices(request) => self.watch = Some(request),
                 Effect::ShowTexts(request) => self.texts = Some(request.operation),
                 Effect::ConnectMidi(request) => {

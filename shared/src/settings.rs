@@ -633,6 +633,15 @@ pub struct SaveSettings {
     pub value: String,
 }
 
+/// Forget what's kept under `key`: an old build's settings, read by
+/// nothing ([`crate::schema::GONE`]).
+#[derive(Operation, Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[operation(notify)]
+pub struct ForgetSettings {
+    /// Where.
+    pub key: String,
+}
+
 /// Asks for [`LoadSettings`] under `key`.
 #[must_use]
 pub fn load<Effect, Event>(
