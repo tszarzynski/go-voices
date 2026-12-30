@@ -444,7 +444,10 @@ def backing_drum_and_bass(presets):
     rhythmic bass on Doze Bass 1 (the closest heard to a Reese, 5 Dec),
     brighter, on the kicks, jumping the octave and the seventh, with R&B
     Bass 7's sine an octave under it on the same line; Polar Night held
-    over Fm9–D♭maj9–E♭6/9–Cm9, two bars each; Model Lead on the keys."""
+    over Fm9–D♭maj9–E♭6/9–Cm9, two bars each, up front (30 Dec: "hardly
+    audible"); DirtyVoltage on the keys, punchy and dirty (Saw Lead 1 not
+    liked); the Break the hats, the ride, the sub and the pad, a breakdown
+    ("scene 4 is empty")."""
     progression = [[53, 56, 60, 63], [49, 53, 56, 60], [51, 55, 58, 60], [48, 51, 55, 58]]
     roots = [41, 37, 39, 36]  # F2, D♭2, E♭2, C2
     K, S, G, HAT, OPEN, RIDE, CRASH_ = 36, 40, 38, 42, 46, 51, 49
@@ -467,21 +470,21 @@ def backing_drum_and_bass(presets):
             for step, shift, length, velocity in
             [(0, 0, 3, 124), (3, 0, 2, 106), (6, 12, 2, 112), (10, 0, 4, 124), (14, 7, 2, 108),
              (16, 0, 3, 124), (19, 0, 1, 104), (22, 12, 2, 112), (26, 0, 4, 122), (30, 10, 2, 110)]]
-    pad = [(pair * 2, 0, notes, 32, 52) for pair, notes in enumerate(progression)]
+    pad = [(pair * 2, 0, notes, 32, 72) for pair, notes in enumerate(progression)]
     changes = "Fm9 D♭maj9 E♭6/9 Cm9"
     return backing(
         "backing-drum-and-bass", "Drum and Bass in F minor",
         [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=10),
          voice(presets, "house-piano", "87.66.81", effect=NONE, chorus_send=0, reverb_send=0, level=120),
          voice(presets, "house-piano", "87.67.3", effect=NONE, chorus_send=0, reverb_send=0, level=110, octave=-1),
-         voice(presets, "house-piano", "87.71.58", effect=NONE, chorus_send=0, reverb_send=50, level=48),
-         part(presets, "model-lead", keys=True)],
+         voice(presets, "house-piano", "87.71.58", effect=NONE, chorus_send=0, reverb_send=50, level=100),
+         voice(presets, "model-lead", "87.68.83", keys=True)],
         keyboard(presets, "model-lead", 174),
         ["Intro", "Groove", "Full", "Break"],
-        [[intro, groove, groove, EMPTY],
+        [[intro, groove, groove, copy.deepcopy(intro)],
          [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", EMPTY],
-         [EMPTY, clip(f"Sub: {changes}", 8, bass), "same", EMPTY],
-         [clip(f"Pad: {changes}", 8, chords(pad)), EMPTY, "same", "same"]])
+         [EMPTY, clip(f"Sub: {changes}", 8, bass), "same", "same"],
+         [clip(f"Pad: {changes}", 8, chords(pad)), EMPTY, clip(f"Pad: {changes}", 8, chords(pad)), "same"]])
 
 
 def backing_piano_house(presets):
