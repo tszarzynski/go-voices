@@ -66,7 +66,7 @@ extension View {
     /// A panel set into the red body: on the panel colour, its corners
     /// rounded. The body is drawn over its square corners rather than the
     /// panel masked to a round shape: a mask is redone for the whole panel
-    /// at every frame it scrolls, too slow in a full screen window.
+    /// at every frame it scrolls.
     @MainActor func panel() -> some View {
         background(GoKeys.panel)
             .clipped()

@@ -105,7 +105,9 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
-- Scrolling is smoother in a full screen window.
+- Scrolling is smooth in a full screen window. The blinking cursor in the
+  search field held it to 10 frames a second, so the cursor no longer blinks
+  in full screen.
 - Scrolling fast through the sounds or presets is smoother, and the
   scroll bar no longer jumps. In All Presets, each group's heading stays
   at the top, as the sounds' do.
