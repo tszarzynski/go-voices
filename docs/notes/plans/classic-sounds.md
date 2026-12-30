@@ -260,3 +260,12 @@ Hold one key and a whole groove plays, at 120 bpm. It's built by layer edits in 
 - **Kick and hats:** Auto Trance2's kick on every beat, its hats moved to the offbeats.
 - **Chord:** JUNO Poly's saws as a minor chord, stabbing a syncopated rhythm, through a slowly swept band-pass (a Super filter) into a long Tape echo.
 - **Bass:** Sub Sonic, held under it.
+
+## Round 1, heard 29 and 30 Dec 2026 (D-78)
+
+The new tracks liked on 29 Dec. Rewritten by ear 29 and 30 Dec, drums shaped hit by hit, flams fixed in every track:
+
+- **Jungle**, after "Sounds Fresh" (measured from the user's clip): the Jazz Kit's kick, rim and ride bell rolling softly, Downright Bs, a nylon guitar through the user's reverse delay ("sounds good", 30 Dec).
+- **Liquid Funk**, after "Liquid Nice" (measured likewise): a two-step on the Analog Kit with a steady shaker, Garage Bass2, electric pianos only ("like it", 30 Dec).
+- **Drum and Bass**, the strong one: Doze Bass 1 over a sub, Polar Night up front, DirtyVoltage on the keys, a breakdown for the Break ("like it", 30 Dec).
+- **The 11 jazz tracks**, a band each: uprights for the most acoustic, Snug Bass on Bossa, Downright on Spiritual, Organ Soul Jazz's organ held ("they all sound good", 30 Dec).

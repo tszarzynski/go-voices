@@ -233,9 +233,7 @@ D-20 to D-29: in `decisions-archive.md`.
 The rules in full, with their components, are in `../design-system.md`. The
 ones the user has had to repeat:
 
-- **D-35** · **Settings cards share one minimum height,** and cards side by side match
-  ("i asked you like hundred times"). Check side-by-side cards in Effects and
-  the Edit panel after any layout change. **(invariant 13)**
+- **D-35** (cards one height, invariant 13): in `decisions-archive.md`.
 - **D-36** · **Part and track numbers are always `[n]`,** never rings or badges
   (9 Dec 2026: "strong no… square brackets always"). **(invariant 14)**
 - **D-37** · **No borders or outlines; no amber in pictures** (the selected part's

@@ -44,9 +44,9 @@ One ~20 s step per message; see CLAUDE.md.
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C); Piano House's lighter swing;
-      Downtempo (15 Dec); round 1 (D-78), heard 29 Dec, the new ones liked:
-      again Motown, Reggae, Jungle, Deep House, Trap's and Reggaeton's keys
-      as fixed; Jungle (after "Sounds Fresh": the Jazz Kit's kick, rim and ride bell rolling softly, a nylon guitar through a reverse delay; "sounds good" 30 Dec), Liquid Funk (after "Liquid Nice": a two-step on the Analog Kit with a steady shaker, Garage Bass2, electric pianos only; "like it" 30 Dec) and Drum and Bass (the strong one: Doze Bass 1 over a sub, Polar Night up front, DirtyVoltage on the keys, a breakdown for the Break; "like it" 30 Dec) rewritten 29–30 Dec, drums shaped hit by hit; flams fixed in every track; the 11 jazz tracks a band each (30 Dec, uprights for the most acoustic, Snug Bass on Bossa, Downright on Spiritual, Organ Soul Jazz's organ held; "they all sound good" 30 Dec). Blues, Boom Bap and Neo-Soul still share a band (left for later, 30 Dec);
+      Downtempo (15 Dec); round 1 (D-78): again Motown, Reggae, Deep House,
+      Trap's and Reggaeton's keys as fixed, Trance's and Synthwave's parts back
+      in (30 Dec); Blues, Boom Bap and Neo-Soul still share a band (for later);
       the 34 sound drafts of 15-16 Dec (Organ Trio to Hide Groove) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
@@ -114,13 +114,9 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
   presets, and the 11 Dec backup) sent, shown and kept the same as before
   the effect rewrite, checked at 8edfe10 (14 Dec).
-- **Built-in classic presets** (`plans/classic-sounds.md`): merged into
-  `main` (18 Dec, "ok merge"); its decisions D-64 to D-69 and invariant 34. First cleanup
-  done (D-68); presets in groups (D-69). The plan, agreed 14 Dec 2026:
-  the songs made backing tracks where they fit (done 15 Dec); the Air
-  presets made into good work, gently, none removed unheard; then the
-  gaps; names in a final cleanup (no "Backing:" or "Song", each song
-  with its tempo). To work on: Rip Groove C. Never heard: the released
+- **Built-in classic presets** (`plans/classic-sounds.md`, merged 18 Dec;
+  D-64 to D-69, invariant 34): the Air presets made good gently, none
+  removed unheard; then the gaps. To work on: Rip Groove C. Never heard: the released
   genre sounds (House Organ Bass to Warbly Tape Pad, ~25), All I Need's
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
   (D-67): only marked published, at the user's word, does it ship. For
@@ -128,9 +124,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   1.3.0"); the backing tracks wait for the Looper, the rest to be heard.
   Renamed for their sound (D-75), each one's source in its `about`; read
   only, straight from the app, never kept (D-76, branch `renames`, 29 Dec).
-  Saved settings only ever added to, the last 3 kept, none lost (D-77,
-  `renames`, reviewed 29 Dec, its findings fixed), merged 29 Dec ("merge
-  renames into main").
+  Saved settings only ever added to, the last 3 kept (D-77), merged 29 Dec.
   "How some presets were made" in the guide, six published ones; its
   groove section waits in `plans/classic-sounds.md`, now that the grooves
   are published, for the user's word. Next: the screenshots that show old

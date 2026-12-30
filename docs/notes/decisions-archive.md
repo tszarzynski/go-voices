@@ -139,3 +139,6 @@ force unless marked otherwise. Numbers as there.
   A scene whose clips are all fills (one-shots that go back) leaves the
   tracks with none playing, so a fill plays over the band; any other
   scene stops them, as before ("go with a", 14 Dec 2026).
+- **D-35** · **Settings cards share one minimum height,** and cards side by side match
+  ("i asked you like hundred times"). Check side-by-side cards in Effects and
+  the Edit panel after any layout change. **(invariant 13)**
