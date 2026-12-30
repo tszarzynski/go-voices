@@ -538,9 +538,11 @@ enum Wording {
         /// Play's name: what it does.
         static func play(_ playing: Bool) -> String { playing ? "Stop" : "Play" }
         static func keysSource(_ part: UInt8) -> String { "\(goKeys), part \(number(Int(part)))" }
-        /// A track's source and length: "From P-6 · Any length".
-        static func settings(fromKeys: Bool, length: UInt8) -> String {
-            "From \(fromKeys ? goKeys : p6) · \(length == 0 ? anyLength : "\(length)-bar loops")"
+        /// A track's source, if there's a choice of one, and length:
+        /// "From P-6 · Any length", "4-bar loops".
+        static func settings(fromKeys: Bool?, length: UInt8) -> String {
+            let loops = length == 0 ? anyLength : "\(length)-bar loops"
+            return fromKeys.map { "From \($0 ? goKeys : p6) · \(loops)" } ?? loops
         }
 
         static func granularTip(_ on: Bool, connected: Bool) -> String {

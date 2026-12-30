@@ -179,18 +179,19 @@ private struct LooperHeader: View, Equatable {
     var body: some View {
         WindowHeader {
             Text(looper.connected ? Wording.p6 : Wording.goKeys).goKeys(.part)
-            // Its state, read only, in the same place either way.
-            Text(state).goKeys(.readout, color: GoKeys.dim)
             if looper.connected {
                 // The P-6 leads: its tempo, read only.
-                Text("· \(Wording.bpm(looper.bpm))").goKeys(.readout, color: GoKeys.dim)
-                BeatDots(clock: looper.clock)
+                Text(Wording.bpm(looper.bpm)).goKeys(.readout, color: GoKeys.dim)
             } else {
                 // The app's own clock: started and set here.
                 play
                 tempo
-                BeatDots(clock: looper.clock)
             }
+            // Moving while it plays, resting while stopped: the state's
+            // only sign with a P-6, so said to VoiceOver.
+            BeatDots(clock: looper.clock)
+                .accessibilityElement()
+                .accessibilityLabel(Wording.Looper.state(playing: looper.playing))
         } trailing: {
             // Settings, apart from the transport: the P-6's granular sound
             // or the click, then launch.
@@ -212,8 +213,8 @@ private struct LooperHeader: View, Equatable {
     /// keyboard's tempo.
     private var play: some View {
         let on = looper.playing
-        // An action, saying what it does; whether it's playing is the
-        // readout's to say.
+        // An action, saying what it does; whether it's playing, the beat
+        // dots show.
         return Button(Wording.Looper.play(on)) { send(.loop(.play(!on))) }
             .buttonStyle(PadButtonStyle(size: .compact))
             .help(Wording.Looper.playTip(on))
@@ -232,7 +233,6 @@ private struct LooperHeader: View, Equatable {
         .help(Wording.Looper.tempoTip)
     }
 
-
     /// The click, on the Mac: each beat while playing, louder on a bar's
     /// first. A switch.
     private var click: some View {
@@ -240,8 +240,6 @@ private struct LooperHeader: View, Equatable {
         return HeaderSwitch(label: Wording.Looper.click, on: on) { send(.loop(.click(!on))) }
             .help(Wording.Looper.clickTip(on))
     }
-
-    private var state: String { Wording.Looper.state(playing: looper.playing) }
 }
 
 /// A setting in the header that's off or on, as the settings cards' switches:
@@ -328,7 +326,6 @@ private struct BeatDots: View {
         // As tall as a dot, so the resting dots sit on the header's line;
         // the hop rises above it.
         .frame(width: dot + step * 3, height: dot, alignment: .bottomLeading)
-        .accessibilityHidden(true)
     }
 }
 
@@ -430,7 +427,7 @@ private struct TrackLane: View, Equatable {
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.part == b.part && a.track == b.track && a.lengths == b.lengths && a.zone?.sound == b.zone?.sound
+        a.part == b.part && a.track == b.track && a.lengths == b.lengths && (a.zone == nil) == (b.zone == nil) && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
             && a.cursor == b.cursor && a.p6 == b.p6 && (a.idle || a.clock == b.clock)
     }
@@ -443,6 +440,12 @@ private struct TrackLane: View, Equatable {
 
     /// Whether nothing on it moves with the clock.
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
+
+    /// Whether there's anything to set or press: a part to play it, or,
+    /// with none, something on it still to stop, disarm or unmute.
+    private var inUse: Bool {
+        zone != nil || track.armed || track.muted || track.clips.contains { $0.state != .empty }
+    }
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
@@ -458,10 +461,16 @@ private struct TrackLane: View, Equatable {
             }
             // Muted: its clips faded; Mute and the rest stay as they are.
             .opacity(track.muted ? GoKeys.off : 1)
-            buttons.frame(width: Columns.buttons, alignment: .trailing)
+            // Their room kept when there are none, so the clips line up.
+            ZStack(alignment: .trailing) {
+                Color.clear
+                if inUse { buttons }
+            }
+            .frame(width: Columns.buttons)
         }
         .frame(height: Columns.row)
-        // No part to play it: all faded.
+        // No part to play it: all faded, and only its name and slots
+        // unless it's in use.
         .opacity(zone == nil ? GoKeys.off : 1)
     }
 
@@ -474,8 +483,10 @@ private struct TrackLane: View, Equatable {
                 part: part, sound: zone.map { Wording.sound($0.sound) } ?? Wording.Looper.noPart, category: zone?.category ?? "",
                 faded: zone == nil, pad: selected ? pad : nil
             )
-            Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
-                .lineLimit(1)
+            if inUse {
+                Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
+                    .lineLimit(1)
+            }
         }
         // Muted: faded; selected, not, as faded on the lit pad it's muddy,
         // and Mute lit and its clips faded say it.
@@ -568,9 +579,10 @@ private struct TrackLane: View, Equatable {
     }
 
     /// Its source and length, as the parts lanes say theirs: "From P-6 ·
-    /// Any length", "From GO:KEYS · 4-bar loops".
+    /// Any length"; with no P-6, the length alone, the source always the
+    /// keys.
     private var settingsText: String {
-        Wording.Looper.settings(fromKeys: track.fromKeys, length: track.length)
+        Wording.Looper.settings(fromKeys: p6 ? track.fromKeys : nil, length: track.length)
     }
 
     private var muteTip: String { Wording.Looper.muteTip(track.muted) }

@@ -165,7 +165,8 @@ its scene.
   strength, even when it's muted.
 - **A switch is a label plus one Off/On pad,** silver on On, and only for
   a real on/off. Two or three values are a choice row or a menu; actions
-  such as Play stay wine, their state shown in a readout.
+  such as Play stay wine, their state shown in a readout or by something
+  that moves (the Looper's beat dots), not both.
 - **Diagram lines stay dotted.** A path is picked out by fading the other
   lines, never by a solid or thicker line.
 - **Round buttons** follow the keyboard's panel. On the page they're a wine

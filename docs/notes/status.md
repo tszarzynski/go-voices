@@ -150,6 +150,7 @@ What's left before it's released; history in `looper-backlog.md`.
       QuickTime is needed. Picks the P-6 by name, never the microphone;
       kept; behind the Experimental switch; AVAudioEngine, as the click.
       Expect 5–10 ms of delay; the P-6's headphone socket has none.
+- [ ] The header's edges, 10 pt outside the grid: compare other windows (30 Dec, "later").
 - [ ] **Play scenes in order** (liked 14 Dec 2026; `looper-backlog.md`
       13): for playing practice.
 - Later: recording, an EQ display and a master EQ and compressor from the
