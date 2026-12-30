@@ -50,7 +50,7 @@ struct EditorPanel: View {
                             tip: tip(tab.resetHelp, Wording.resetThem)) { send(.resetEditor) }
             }
             .padding(GoKeys.page)
-            Scroller {
+            Scroller(fills: true) {
                 Group {
                     if let layers = editor.layers {
                         if let status = layers.status {

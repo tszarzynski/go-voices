@@ -9,7 +9,9 @@ enum RowLine<Row> {
 /// A long list of equal rows (the sounds, the presets). Only the rows in
 /// view are drawn, and each view is reused for the row that comes into view
 /// as its own leaves: a lazy stack builds every row anew, too slow for a
-/// fast scroll, and guesses its length, so the scroll bar jumps.
+/// fast scroll, and guesses its length, so the scroll bar jumps. Each view
+/// watches only its own line (`Slot`), so a row coming into view redraws
+/// that one and not the list, which would be a late frame a row.
 struct RowList<Row, Content: View>: View {
     let lines: [RowLine<Row>]
     /// Whether a heading stays at the top while its rows scroll under it.
@@ -18,81 +20,38 @@ struct RowList<Row, Content: View>: View {
     var current: Int?
     @ViewBuilder let content: (Row) -> Content
 
-    /// The lines in view.
-    private struct Span: Equatable {
-        var top = 0
-        var count = 40
-    }
-
-    /// Where it's scrolled to, for the next scroll: nothing's drawn from
-    /// it, so it redraws nothing.
-    private final class Place {
-        var offset: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    /// Rows drawn past each end, ready before they're in view.
-    private static var spare: Int { 3 }
-
-    @State private var span = Span()
     @State private var place = Place()
     @State private var position = ScrollPosition()
 
     private var height: CGFloat { GoKeys.row }
 
     var body: some View {
-        let stuck = pinned ? heading(at: span.top) : nil
-        Scroller {
-            ZStack(alignment: .topLeading) {
-                Color.clear.frame(height: CGFloat(lines.count) * height)
-                let first = max(span.top - Self.spare, 0)
-                let slots = span.count + Self.spare * 2
-                ForEach(0..<slots, id: \.self) { slot in
-                    // The line in view whose turn this view is.
-                    let index = first + (slot - first % slots + slots) % slots
-                    if index < lines.count, index != stuck {
-                        line(index).at(index, height: height)
+        let height = height
+        Scroller(fills: true) {
+            Color.clear
+                .frame(height: CGFloat(lines.count) * height)
+                .overlay(alignment: .top) {
+                    ZStack(alignment: .top) {
+                        ForEach(place.slots) { slot in
+                            SlotLine(slot: slot, lines: lines, content: content)
+                        }
+                        if pinned {
+                            PinnedHeading(place: place, lines: lines)
+                                .zIndex(1)
+                        }
                     }
                 }
-                if let stuck {
-                    // Held at the top until the next heading pushes it up.
-                    let last = CGFloat((nextHeading(after: stuck) ?? lines.count) - stuck - 1) * height
-                    line(stuck)
-                        .visualEffect { view, proxy in
-                            view.offset(y: min(max(-proxy.frame(in: .scrollView).minY, 0), last))
-                        }
-                        .at(stuck, height: height)
-                        .zIndex(1)
-                }
-            }
-            .accessibilityElement(children: .contain)
+                .accessibilityElement(children: .contain)
         }
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, seen in
             place.offset = seen.minY
             place.height = seen.height
-            let now = Span(top: max(Int(seen.minY / height), 0), count: Int(seen.height / height) + 2)
-            if now != span { span = now }
+            place.show(top: max(Int(seen.minY / height), 0), count: Int(seen.height / height) + 2)
         }
         .onChange(of: current) { old, line in
             if let line { show(line, from: old) }
         }
-    }
-
-    @ViewBuilder private func line(_ index: Int) -> some View {
-        switch lines[index] {
-        case let .heading(title): ListHeading(title: title)
-        case let .row(row): content(row)
-        }
-    }
-
-    /// The heading a line is under, if any.
-    private func heading(at index: Int) -> Int? {
-        lines.prefix(index + 1).lastIndex(where: \.isHeading)
-    }
-
-    private func nextHeading(after index: Int) -> Int? {
-        lines[(index + 1)...].firstIndex(where: \.isHeading)
     }
 
     /// Scrolls to a line, eased.
@@ -129,12 +88,93 @@ private extension RowLine {
     }
 }
 
-private extension View {
-    /// Puts a line in its place in the list, read in that order by
-    /// VoiceOver whichever view it's drawn with.
-    func at(_ index: Int, height: CGFloat) -> some View {
-        frame(height: height)
-            .offset(y: CGFloat(index) * height)
-            .accessibilitySortPriority(-Double(index))
+/// One reused view of a list, and the line it draws.
+@MainActor @Observable
+private final class Slot: Identifiable {
+    var line: Int
+
+    init(line: Int) { self.line = line }
+}
+
+/// What a list shows: its slots, and where it's scrolled to.
+@MainActor @Observable
+private final class Place {
+    /// Changed only with the list's height, never as it scrolls.
+    private(set) var slots: [Slot] = []
+    /// The line at the top.
+    private(set) var top = 0
+    /// For the next scroll to a line: nothing's drawn from these.
+    @ObservationIgnored var offset: CGFloat = 0
+    @ObservationIgnored var height: CGFloat = 0
+
+    /// Rows drawn past each end, ready before they're in view.
+    private static let spare = 3
+
+    /// Gives the slots whose line has gone out of view the ones coming in.
+    func show(top: Int, count: Int) {
+        let first = max(top - Self.spare, 0)
+        let needed = count + Self.spare * 2
+        if slots.count != needed { slots = (0..<needed).map { Slot(line: first + $0) } }
+        for (index, slot) in slots.enumerated() {
+            let line = first + (index - first % needed + needed) % needed
+            if slot.line != line { slot.line = line }
+        }
+        if self.top != top { self.top = top }
+    }
+}
+
+/// The line a slot has now, in its place in the list.
+private struct SlotLine<Row, Content: View>: View {
+    let slot: Slot
+    let lines: [RowLine<Row>]
+    let content: (Row) -> Content
+
+    var body: some View {
+        let index = slot.line
+        Group {
+            if index < lines.count {
+                switch lines[index] {
+                case let .heading(title): ListHeading(title: title)
+                case let .row(row): content(row)
+                }
+            }
+        }
+        .frame(height: GoKeys.row)
+        .offset(y: CGFloat(index) * GoKeys.row)
+        // Read in the list's order, whichever view it's drawn with.
+        .accessibilitySortPriority(-Double(index))
+    }
+}
+
+/// The heading of the rows at the top, over them: held there until the next
+/// heading pushes it up.
+private struct PinnedHeading<Row>: View {
+    let place: Place
+    let lines: [RowLine<Row>]
+
+    var body: some View {
+        if let index = lines.prefix(place.top + 1).lastIndex(where: \.isHeading), case let .heading(title) = lines[index] {
+            let next = lines[(index + 1)...].firstIndex(where: \.isHeading) ?? lines.count
+            HeldHeading(title: title, room: CGFloat(next - index - 1) * GoKeys.row)
+                .equatable()
+                .offset(y: CGFloat(index) * GoKeys.row)
+                // The same heading's in its slot under it, read there.
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct HeldHeading: View, Equatable {
+    let title: String
+    /// How far down it can go before the next heading.
+    let room: CGFloat
+
+    var body: some View {
+        let room = room
+        ListHeading(title: title)
+            .frame(height: GoKeys.row)
+            .visualEffect { view, proxy in
+                view.offset(y: min(max(-proxy.frame(in: .scrollView).minY, 0), room))
+            }
     }
 }

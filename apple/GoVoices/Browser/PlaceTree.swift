@@ -14,7 +14,7 @@ struct PlaceTree: View {
     @State private var expanded: Set<Place> = []
 
     var body: some View {
-        Scroller {
+        Scroller(fills: true) {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(view.places, id: \.place) { place in
                     TreeRow(place: place, icon: place.place.icon) { open(place) }

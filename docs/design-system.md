@@ -139,7 +139,7 @@ its scene.
 | `DottedOutline`, `.settingsRule()` | The dotted outline; the vertical dotted rule beside settings panels |
 | `PadFill`, `MiniZones` | A pad's finish; a preset's zones drawn small |
 | `.panel()` | A panel's colour and round corners. Round by drawing, never by masking (`clipShape`) something that scrolls: it slows a full screen window |
-| `Scroller` | Every scroll view, so scroll bars change in one place |
+| `Scroller` | Every scroll view, so scroll bars change in one place. `fills: true` in the main window: scrolling doesn't have the window measured again |
 | `RowList` | A long list of equal rows (sounds, presets): draws only those in view and reuses them, so fast scrolling stays smooth. Not a `LazyVStack`, which builds each row anew |
 | `.goKeysWindow(on:)`, `.panel()` | A window's ground; a panel set into the body |
 
