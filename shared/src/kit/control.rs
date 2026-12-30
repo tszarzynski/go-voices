@@ -150,84 +150,141 @@ pub(super) enum At {
     Wave(u8),
 }
 
+/// One setting in its table: where it is, how it's written, its range
+/// and its choices (none for a knob).
+#[derive(Clone, Copy)]
+pub(super) struct Spec {
+    pub(super) at: At,
+    pub(super) encoding: Encoding,
+    range: (i16, i16),
+    choices: Choices,
+}
+
+impl Spec {
+    /// A knob from `range.0` to `range.1`.
+    const fn knob(at: At, encoding: Encoding, range: (i16, i16)) -> Self {
+        Self {
+            at,
+            encoding,
+            range,
+            choices: Choices::None,
+        }
+    }
+
+    /// With these choices, its range kept.
+    const fn with(self, choices: Choices) -> Self {
+        Self { choices, ..self }
+    }
+}
+
 impl KeyControl {
-    /// Where it is and how it's written: the one table of where each key
-    /// setting lives (Roland's "Drum Tone"; `01 xx` is 128 + xx).
-    pub(super) const fn spec(self) -> (At, Encoding) {
+    /// A wave's number, each part a word (two bytes) written whole: its
+    /// group, its number and its stereo pair's right wave.
+    pub const WAVE_WORD: [Self; 3] = [Self::WaveGroup, Self::Wave, Self::WaveRight];
+    /// Those with the group's type before them: a wave as it's written
+    /// and put back.
+    pub const WAVE_NUMBER: [Self; 4] = [
+        Self::WaveGroupType,
+        Self::WaveGroup,
+        Self::Wave,
+        Self::WaveRight,
+    ];
+
+    /// Where it is, how it's written, its range and its choices: the one
+    /// table of every key setting (Roland's "Drum Tone"; `01 xx` is
+    /// 128 + xx).
+    pub(super) const fn spec(self) -> Spec {
+        use Choices::Named;
         use Encoding::{Byte, Signed, Word};
+        let knob = Spec::knob;
         match self {
-            Self::AssignType => (At::Key(0x0C), Byte),
-            Self::MuteGroup => (At::Key(0x0D), Byte),
-            Self::Level => (At::Key(0x0E), Byte),
-            Self::Pitch => (At::Key(0x0F), Byte),
-            Self::Fine => (At::Key(0x10), Signed),
-            Self::RandomPitch => (At::Key(0x11), Byte),
-            Self::Pan => (At::Key(0x12), Byte),
-            Self::RandomPan => (At::Key(0x13), Byte),
-            Self::AlternatePan => (At::Key(0x14), Signed),
-            Self::EnvMode => (At::Key(0x15), Byte),
-            Self::DryLevel => (At::Key(0x16), Byte),
-            Self::ChorusLevel => (At::Key(0x17), Byte),
-            Self::ReverbLevel => (At::Key(0x18), Byte),
-            Self::VelocityControl => (At::Key(0x20), Byte),
-            Self::WaveSwitch => (At::Wave(0x00), Byte),
-            Self::Wave => (At::Wave(0x06), Word),
-            Self::WaveGroup => (At::Wave(0x02), Word),
-            Self::WaveRight => (At::Wave(0x0A), Word),
-            Self::WaveGroupType => (At::Wave(0x01), Byte),
-            Self::WaveGain => (At::Wave(0x0E), Byte),
-            Self::WaveCoarse => (At::Wave(0x13), Signed),
-            Self::WaveFine => (At::Wave(0x14), Signed),
-            Self::WavePan => (At::Wave(0x15), Byte),
-            Self::WaveLevel => (At::Wave(0x18), Byte),
-            Self::WaveVelocityLow => (At::Wave(0x19), Byte),
-            Self::WaveVelocityHigh => (At::Wave(0x1A), Byte),
-            Self::PitchDepth => (At::Key(128 + 0x15), Signed),
-            Self::PitchAttack => (At::Key(128 + 0x19), Byte),
-            Self::PitchDecay => (At::Key(128 + 0x1A), Byte),
-            Self::PitchTime3 => (At::Key(128 + 0x1B), Byte),
-            Self::PitchRelease => (At::Key(128 + 0x1C), Byte),
-            Self::PitchLevel0 => (At::Key(128 + 0x1D), Signed),
-            Self::PitchLevel1 => (At::Key(128 + 0x1E), Signed),
-            Self::PitchLevel2 => (At::Key(128 + 0x1F), Signed),
-            Self::PitchLevel3 => (At::Key(128 + 0x20), Signed),
-            Self::PitchLevel4 => (At::Key(128 + 0x21), Signed),
-            Self::FilterType => (At::Key(128 + 0x22), Byte),
-            Self::Cutoff => (At::Key(128 + 0x23), Byte),
-            Self::CutoffVelocity => (At::Key(128 + 0x25), Signed),
-            Self::Resonance => (At::Key(128 + 0x26), Byte),
-            Self::FilterDepth => (At::Key(128 + 0x28), Signed),
-            Self::FilterAttack => (At::Key(128 + 0x2D), Byte),
-            Self::FilterDecay => (At::Key(128 + 0x2E), Byte),
-            Self::FilterTime3 => (At::Key(128 + 0x2F), Byte),
-            Self::FilterLevel0 => (At::Key(128 + 0x31), Byte),
-            Self::FilterLevel1 => (At::Key(128 + 0x32), Byte),
-            Self::FilterLevel2 => (At::Key(128 + 0x33), Byte),
-            Self::FilterLevel4 => (At::Key(128 + 0x35), Byte),
-            Self::FilterRelease => (At::Key(128 + 0x30), Byte),
-            Self::FilterSustain => (At::Key(128 + 0x34), Byte),
-            Self::AmpVelocity => (At::Key(128 + 0x37), Signed),
-            Self::AmpAttack => (At::Key(128 + 0x3A), Byte),
-            Self::AmpDecay => (At::Key(128 + 0x3B), Byte),
-            Self::AmpTime3 => (At::Key(128 + 0x3C), Byte),
-            Self::AmpRelease => (At::Key(128 + 0x3D), Byte),
-            Self::AmpLevel1 => (At::Key(128 + 0x3E), Byte),
-            Self::AmpLevel2 => (At::Key(128 + 0x3F), Byte),
-            Self::AmpSustain => (At::Key(128 + 0x40), Byte),
-            Self::OneShot => (At::Key(128 + 0x41), Byte),
+            Self::AssignType => knob(At::Key(0x0C), Byte, (0, 1)).with(Named(&["Multi", "Single"])),
+            Self::MuteGroup => knob(At::Key(0x0D), Byte, (0, 31)),
+            Self::Level => knob(At::Key(0x0E), Byte, (0, 127)),
+            Self::Pitch => knob(At::Key(0x0F), Byte, (0, 127)),
+            Self::Fine => knob(At::Key(0x10), Signed, (-50, 50)),
+            Self::RandomPitch => knob(At::Key(0x11), Byte, (0, 30)),
+            Self::Pan => knob(At::Key(0x12), Byte, (0, 127)),
+            Self::RandomPan => knob(At::Key(0x13), Byte, (0, 63)),
+            Self::AlternatePan => knob(At::Key(0x14), Signed, (-63, 63)),
+            Self::EnvMode => {
+                knob(At::Key(0x15), Byte, (0, 1)).with(Named(&[words::DIES_AWAY, words::SUSTAINS]))
+            }
+            Self::DryLevel => knob(At::Key(0x16), Byte, (0, 127)),
+            Self::ChorusLevel => knob(At::Key(0x17), Byte, (0, 127)),
+            Self::ReverbLevel => knob(At::Key(0x18), Byte, (0, 127)),
+            Self::VelocityControl => knob(At::Key(0x20), Byte, (0, 2)).with(Named(&[
+                words::OFF,
+                words::ON,
+                words::RANDOM,
+            ])),
+            Self::WaveSwitch => knob(At::Wave(0x00), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::Wave => knob(At::Wave(0x06), Word, (0, 16383)),
+            Self::WaveGroup => knob(At::Wave(0x02), Word, (0, 16383)),
+            Self::WaveRight => knob(At::Wave(0x0A), Word, (0, 16383)),
+            Self::WaveGroupType => knob(At::Wave(0x01), Byte, (0, 127)),
+            Self::WaveGain => knob(At::Wave(0x0E), Byte, (0, 3))
+                .with(Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"])),
+            Self::WaveCoarse => knob(At::Wave(0x13), Signed, (-48, 48)),
+            Self::WaveFine => knob(At::Wave(0x14), Signed, (-50, 50)),
+            Self::WavePan => knob(At::Wave(0x15), Byte, (0, 127)),
+            Self::WaveLevel => knob(At::Wave(0x18), Byte, (0, 127)),
+            Self::WaveVelocityLow => knob(At::Wave(0x19), Byte, (1, 127)),
+            Self::WaveVelocityHigh => knob(At::Wave(0x1A), Byte, (1, 127)),
+            Self::PitchDepth => knob(At::Key(128 + 0x15), Signed, (-12, 12)),
+            Self::PitchAttack => knob(At::Key(128 + 0x19), Byte, (0, 127)),
+            Self::PitchDecay => knob(At::Key(128 + 0x1A), Byte, (0, 127)),
+            Self::PitchTime3 => knob(At::Key(128 + 0x1B), Byte, (0, 127)),
+            Self::PitchRelease => knob(At::Key(128 + 0x1C), Byte, (0, 127)),
+            Self::PitchLevel0 => knob(At::Key(128 + 0x1D), Signed, (-63, 63)),
+            Self::PitchLevel1 => knob(At::Key(128 + 0x1E), Signed, (-63, 63)),
+            Self::PitchLevel2 => knob(At::Key(128 + 0x1F), Signed, (-63, 63)),
+            Self::PitchLevel3 => knob(At::Key(128 + 0x20), Signed, (-63, 63)),
+            Self::PitchLevel4 => knob(At::Key(128 + 0x21), Signed, (-63, 63)),
+            Self::FilterType => knob(At::Key(128 + 0x22), Byte, (0, 6)).with(Named(&[
+                words::OFF,
+                words::LOW_PASS,
+                words::BAND_PASS,
+                words::HIGH_PASS,
+                words::PEAKING,
+                words::LOW_PASS_2,
+                words::LOW_PASS_3,
+            ])),
+            Self::Cutoff => knob(At::Key(128 + 0x23), Byte, (0, 127)),
+            Self::CutoffVelocity => knob(At::Key(128 + 0x25), Signed, (-63, 63)),
+            Self::Resonance => knob(At::Key(128 + 0x26), Byte, (0, 127)),
+            Self::FilterDepth => knob(At::Key(128 + 0x28), Signed, (-63, 63)),
+            Self::FilterAttack => knob(At::Key(128 + 0x2D), Byte, (0, 127)),
+            Self::FilterDecay => knob(At::Key(128 + 0x2E), Byte, (0, 127)),
+            Self::FilterTime3 => knob(At::Key(128 + 0x2F), Byte, (0, 127)),
+            Self::FilterLevel0 => knob(At::Key(128 + 0x31), Byte, (0, 127)),
+            Self::FilterLevel1 => knob(At::Key(128 + 0x32), Byte, (0, 127)),
+            Self::FilterLevel2 => knob(At::Key(128 + 0x33), Byte, (0, 127)),
+            Self::FilterLevel4 => knob(At::Key(128 + 0x35), Byte, (0, 127)),
+            Self::FilterRelease => knob(At::Key(128 + 0x30), Byte, (0, 127)),
+            Self::FilterSustain => knob(At::Key(128 + 0x34), Byte, (0, 127)),
+            Self::AmpVelocity => knob(At::Key(128 + 0x37), Signed, (-63, 63)),
+            Self::AmpAttack => knob(At::Key(128 + 0x3A), Byte, (0, 127)),
+            Self::AmpDecay => knob(At::Key(128 + 0x3B), Byte, (0, 127)),
+            Self::AmpTime3 => knob(At::Key(128 + 0x3C), Byte, (0, 127)),
+            Self::AmpRelease => knob(At::Key(128 + 0x3D), Byte, (0, 127)),
+            Self::AmpLevel1 => knob(At::Key(128 + 0x3E), Byte, (0, 127)),
+            Self::AmpLevel2 => knob(At::Key(128 + 0x3F), Byte, (0, 127)),
+            Self::AmpSustain => knob(At::Key(128 + 0x40), Byte, (0, 127)),
+            Self::OneShot => knob(At::Key(128 + 0x41), Byte, (0, 1)).with(Choices::OFF_ON),
         }
     }
 
     /// A setting of each of the key's waves, not of the key.
     #[must_use]
     pub const fn of_wave(self) -> bool {
-        matches!(self.spec().0, At::Wave(_))
+        matches!(self.spec().at, At::Wave(_))
     }
 
     /// Where its first byte is, on key `key`, for wave `wave` (0–3; only
     /// a wave's setting looks at it).
     pub(super) const fn place(self, key: u8, wave: u8) -> Place {
-        match self.spec().0 {
+        match self.spec().at {
             At::Key(index) => (key, index),
             At::Wave(index) => (key, WAVE_FIRST + WAVE_SIZE * wave + index),
         }
@@ -236,140 +293,19 @@ impl KeyControl {
     /// Every byte it takes, on key `key` for wave `wave`.
     pub(super) fn places(self, key: u8, wave: u8) -> impl Iterator<Item = Place> {
         let (block, first) = self.place(key, wave);
-        (0..self.spec().1.size()).map(move |n| (block, first + n))
+        (0..self.spec().encoding.size()).map(move |n| (block, first + n))
     }
 
     /// The lowest and highest values.
     #[must_use]
     pub const fn range(self) -> (i16, i16) {
-        match self {
-            Self::AssignType | Self::OneShot | Self::EnvMode | Self::WaveSwitch => (0, 1),
-            Self::VelocityControl => (0, 2),
-            Self::WaveGain => (0, 3),
-            Self::MuteGroup => (0, 31),
-            Self::RandomPitch => (0, 30),
-            Self::RandomPan => (0, 63),
-            Self::Fine | Self::WaveFine => (-50, 50),
-            Self::WaveCoarse => (-48, 48),
-            Self::PitchDepth => (-12, 12),
-            Self::FilterType => (0, 6),
-            Self::AlternatePan
-            | Self::CutoffVelocity
-            | Self::FilterDepth
-            | Self::AmpVelocity
-            | Self::PitchLevel0
-            | Self::PitchLevel1
-            | Self::PitchLevel2
-            | Self::PitchLevel3
-            | Self::PitchLevel4 => (-63, 63),
-            Self::WaveVelocityLow | Self::WaveVelocityHigh => (1, 127),
-            Self::Wave | Self::WaveGroup | Self::WaveRight => (0, 16383),
-            Self::Level
-            | Self::Pitch
-            | Self::Pan
-            | Self::DryLevel
-            | Self::ChorusLevel
-            | Self::ReverbLevel
-            | Self::PitchAttack
-            | Self::PitchDecay
-            | Self::PitchTime3
-            | Self::PitchRelease
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::FilterAttack
-            | Self::FilterDecay
-            | Self::FilterTime3
-            | Self::FilterLevel0
-            | Self::FilterLevel1
-            | Self::FilterLevel2
-            | Self::FilterLevel4
-            | Self::FilterSustain
-            | Self::FilterRelease
-            | Self::AmpAttack
-            | Self::AmpDecay
-            | Self::AmpTime3
-            | Self::AmpRelease
-            | Self::AmpLevel1
-            | Self::AmpLevel2
-            | Self::AmpSustain
-            | Self::WaveGroupType
-            | Self::WavePan
-            | Self::WaveLevel => (0, 127),
-        }
+        self.spec().range
     }
 
     /// The choices, for a setting that's a choice rather than a knob.
     #[must_use]
     pub const fn choices(self) -> Choices {
-        use Choices::Named;
-        match self {
-            Self::AssignType => Named(&["Multi", "Single"]),
-            Self::OneShot | Self::WaveSwitch => Choices::OFF_ON,
-            Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
-            Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM]),
-            Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
-            Self::FilterType => Named(&[
-                words::OFF,
-                words::LOW_PASS,
-                words::BAND_PASS,
-                words::HIGH_PASS,
-                words::PEAKING,
-                words::LOW_PASS_2,
-                words::LOW_PASS_3,
-            ]),
-            Self::Level
-            | Self::Pitch
-            | Self::Fine
-            | Self::RandomPitch
-            | Self::Pan
-            | Self::RandomPan
-            | Self::AlternatePan
-            | Self::MuteGroup
-            | Self::DryLevel
-            | Self::ChorusLevel
-            | Self::ReverbLevel
-            | Self::PitchDepth
-            | Self::PitchAttack
-            | Self::PitchDecay
-            | Self::PitchTime3
-            | Self::PitchRelease
-            | Self::PitchLevel0
-            | Self::PitchLevel1
-            | Self::PitchLevel2
-            | Self::PitchLevel3
-            | Self::PitchLevel4
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::CutoffVelocity
-            | Self::FilterDepth
-            | Self::FilterAttack
-            | Self::FilterDecay
-            | Self::FilterTime3
-            | Self::FilterLevel0
-            | Self::FilterLevel1
-            | Self::FilterLevel2
-            | Self::FilterLevel4
-            | Self::FilterSustain
-            | Self::FilterRelease
-            | Self::AmpVelocity
-            | Self::AmpAttack
-            | Self::AmpDecay
-            | Self::AmpTime3
-            | Self::AmpRelease
-            | Self::AmpLevel1
-            | Self::AmpLevel2
-            | Self::AmpSustain
-            | Self::Wave
-            | Self::WaveGroup
-            | Self::WaveRight
-            | Self::WaveGroupType
-            | Self::WaveCoarse
-            | Self::WaveFine
-            | Self::WavePan
-            | Self::WaveLevel
-            | Self::WaveVelocityLow
-            | Self::WaveVelocityHigh => Choices::None,
-        }
+        self.spec().choices
     }
 
     /// A value in words: a choice's name, the pitch as a note, a pan as
@@ -401,14 +337,14 @@ impl KeyControl {
     /// none if a byte isn't known.
     pub fn value(self, key: u8, wave: u8, byte: impl Fn(Place) -> Option<u8>) -> Option<i16> {
         let bytes: Vec<u8> = self.places(key, wave).map(byte).collect::<Option<_>>()?;
-        Some(self.spec().1.decode(|n| bytes[usize::from(n)]))
+        Some(self.spec().encoding.decode(|n| bytes[usize::from(n)]))
     }
 
     /// The bytes that set it to `value` on key `key` (for wave `wave`),
     /// held in its range; none if its encoding can't write it.
     pub(super) fn bytes(self, key: u8, wave: u8, value: i16) -> Vec<(Place, u8)> {
         let (low, high) = self.range();
-        let encoded = self.spec().1.encode(value.clamp(low, high));
+        let encoded = self.spec().encoding.encode(value.clamp(low, high));
         self.places(key, wave)
             .zip(encoded.into_iter().flatten().map(U7::get))
             .collect()

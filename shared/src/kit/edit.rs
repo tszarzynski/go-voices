@@ -211,14 +211,7 @@ pub fn paste_key(model: &mut Model, key: u8, copied: &[u8]) -> Vec<u8> {
     }
     let at = |index: usize| (key, u8::try_from(index).unwrap_or_default());
     let words: Vec<Vec<Place>> = (0..WAVES)
-        .flat_map(|wave| {
-            [
-                KeyControl::WaveGroup,
-                KeyControl::Wave,
-                KeyControl::WaveRight,
-            ]
-            .map(|control| control.places(key, wave).collect())
-        })
+        .flat_map(|wave| KeyControl::WAVE_WORD.map(|control| control.places(key, wave).collect()))
         .collect();
     let in_word: BTreeSet<Place> = words.iter().flatten().copied().collect();
     let byte = |place: Place| (place, copied[usize::from(place.1)]);
@@ -244,12 +237,9 @@ pub fn reset(model: &mut Model, wave: u8, control: KeyControl) -> Vec<u8> {
 /// a wave whole.
 pub fn reset_of(model: &mut Model, key: u8, wave: u8, control: KeyControl) -> Vec<u8> {
     let controls: &[KeyControl] = match control {
-        KeyControl::Wave | KeyControl::WaveGroup | KeyControl::WaveRight => &[
-            KeyControl::WaveGroupType,
-            KeyControl::WaveGroup,
-            KeyControl::Wave,
-            KeyControl::WaveRight,
-        ],
+        KeyControl::Wave | KeyControl::WaveGroup | KeyControl::WaveRight => {
+            &KeyControl::WAVE_NUMBER
+        }
         KeyControl::Level
         | KeyControl::Pitch
         | KeyControl::Fine

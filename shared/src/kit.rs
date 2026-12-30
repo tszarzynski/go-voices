@@ -297,7 +297,7 @@ mod tests {
             writeln!(
                 out,
                 "{control:?} {places:?} {:?} {:?} {choices:?}",
-                control.spec().1,
+                control.spec().encoding,
                 control.range()
             )
             .unwrap();
@@ -367,7 +367,7 @@ mod tests {
         // byte with its top bit set: a status byte, the message cut short.
         for control in <KeyControl as strum::IntoEnumIterator>::iter() {
             let (low, high) = control.range();
-            let (span_low, span_high) = control.spec().1.span();
+            let (span_low, span_high) = control.spec().encoding.span();
             assert!(
                 span_low <= low && high <= span_high,
                 "{control:?}: {low}–{high}, written {span_low}–{span_high}"

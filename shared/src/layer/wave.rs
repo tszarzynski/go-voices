@@ -9,7 +9,11 @@ use super::*;
 pub(super) fn whole_values() -> impl Iterator<Item = (u8, u8)> {
     LayerControl::iter()
         .filter_map(|control| match control.spec() {
-            (At::Tone(index), encoding @ Encoding::Nibbles) => Some((index, encoding.size())),
+            Spec {
+                at: At::Tone(index),
+                encoding: encoding @ Encoding::Nibbles,
+                ..
+            } => Some((index, encoding.size())),
             _ => None,
         })
         .chain([WAVE_GROUP, WAVE_LEFT, WAVE_RIGHT].map(|first| (first, 4)))

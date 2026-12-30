@@ -593,6 +593,44 @@ const LFO_WAVES: [&str; 13] = [
     "Step",
 ];
 
+/// What a route's target can be: the targets offered, each by its name.
+const TARGET_CHOICES: Choices = Choices::Listed(OFFERED_TARGETS.len(), |n| {
+    let target = OFFERED_TARGETS[n];
+    (target, MOD_TARGETS[target.unsigned_abs() as usize])
+});
+
+/// How a pair of layers combine: each structure by its name.
+const STRUCTURE_CHOICES: Choices = Choices::Listed(STRUCTURES.len(), |n| {
+    (i16::try_from(n).unwrap_or_default(), STRUCTURES[n].0)
+});
+
+/// One setting in its table: where it is, how it's written, its range
+/// and its choices (none for a knob).
+#[derive(Clone, Copy)]
+struct Spec {
+    at: At,
+    encoding: Encoding,
+    range: (i16, i16),
+    choices: Choices,
+}
+
+impl Spec {
+    /// A knob from `range.0` to `range.1`.
+    const fn knob(at: At, encoding: Encoding, range: (i16, i16)) -> Self {
+        Self {
+            at,
+            encoding,
+            range,
+            choices: Choices::None,
+        }
+    }
+
+    /// With these choices, its range kept.
+    const fn with(self, choices: Choices) -> Self {
+        Self { choices, ..self }
+    }
+}
+
 impl LayerControl {
     /// A setting of which keys or velocities a layer plays: each layer
     /// keeps its own, even when every layer is edited at once.
@@ -855,164 +893,224 @@ impl LayerControl {
 
     /// Where it is and how it's written: the one table of where each
     /// setting lives, whichever layer or route it's for.
-    #[expect(clippy::too_many_lines, reason = "a table: one line for each setting")]
-    const fn spec(self) -> (At, Encoding) {
+    #[expect(clippy::too_many_lines, reason = "a table: one row for each setting")]
+    const fn spec(self) -> Spec {
+        use Choices::Named;
         use Encoding::{Byte, Nibbles, Signed};
+        let knob = Spec::knob;
         match self {
-            Self::Switch => (At::Row(5), Byte),
-            Self::KeyLow => (At::Row(6), Byte),
-            Self::KeyHigh => (At::Row(7), Byte),
-            Self::VelocityLow => (At::Row(10), Byte),
-            Self::VelocityHigh => (At::Row(11), Byte),
-            Self::KeyFadeLow => (At::Row(8), Byte),
-            Self::KeyFadeHigh => (At::Row(9), Byte),
-            Self::VelocityFadeLow => (At::Row(12), Byte),
-            Self::VelocityFadeHigh => (At::Row(13), Byte),
-            Self::Level => (At::Tone(0x00), Byte),
-            Self::Coarse => (At::Tone(0x01), Signed),
-            Self::Fine => (At::Tone(0x02), Signed),
-            Self::Pan => (At::Tone(0x04), Byte),
+            Self::Switch => knob(At::Row(5), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::KeyLow => knob(At::Row(6), Byte, (0, 127)),
+            Self::KeyHigh => knob(At::Row(7), Byte, (0, 127)),
+            Self::VelocityLow => knob(At::Row(10), Byte, (1, 127)),
+            Self::VelocityHigh => knob(At::Row(11), Byte, (1, 127)),
+            Self::KeyFadeLow => knob(At::Row(8), Byte, (0, 127)),
+            Self::KeyFadeHigh => knob(At::Row(9), Byte, (0, 127)),
+            Self::VelocityFadeLow => knob(At::Row(12), Byte, (0, 127)),
+            Self::VelocityFadeHigh => knob(At::Row(13), Byte, (0, 127)),
+            Self::Level => knob(At::Tone(0x00), Byte, (0, 127)),
+            Self::Coarse => knob(At::Tone(0x01), Signed, (-48, 48)),
+            Self::Fine => knob(At::Tone(0x02), Signed, (-50, 50)),
+            Self::Pan => knob(At::Tone(0x04), Byte, (0, 127)),
             // The sends with the output to the MFX (Roland's `0F`, `10` are
             // for an output past it, which no part has).
-            Self::DryLevel => (At::Tone(0x0C), Byte),
-            Self::ChorusLevel => (At::Tone(0x0D), Byte),
-            Self::ReverbLevel => (At::Tone(0x0E), Byte),
-            Self::PitchDepth => (At::Tone(0x3A), Signed),
-            Self::PitchAttack => (At::Tone(0x3F), Byte),
-            Self::PitchDecay => (At::Tone(0x40), Byte),
-            Self::FilterType => (At::Tone(0x48), Byte),
-            Self::Cutoff => (At::Tone(0x49), Byte),
-            Self::Resonance => (At::Tone(0x4D), Byte),
-            Self::FilterDepth => (At::Tone(0x4F), Signed),
-            Self::FilterAttack => (At::Tone(0x55), Byte),
-            Self::FilterDecay => (At::Tone(0x56), Byte),
-            Self::FilterRelease => (At::Tone(0x58), Byte),
-            Self::FilterSustain => (At::Tone(0x5C), Byte),
-            Self::AmpAttack => (At::Tone(0x66), Byte),
-            Self::AmpDecay => (At::Tone(0x67), Byte),
-            Self::AmpRelease => (At::Tone(0x69), Byte),
-            Self::AmpSustain => (At::Tone(0x6C), Byte),
-            Self::Lfo1Wave => (At::Tone(0x6D), Byte),
-            Self::Lfo1Rate => (At::Tone(0x6E), Nibbles),
-            Self::Lfo1Delay => (At::Tone(0x72), Byte),
-            Self::Lfo1Pitch => (At::Tone(0x77), Signed),
-            Self::Lfo1Filter => (At::Tone(0x78), Signed),
-            Self::Lfo1Amp => (At::Tone(0x79), Signed),
-            Self::Lfo1Pan => (At::Tone(0x7A), Signed),
-            Self::Lfo2Wave => (At::Tone(0x7B), Byte),
-            Self::Lfo2Rate => (At::Tone(0x7C), Nibbles),
+            Self::DryLevel => knob(At::Tone(0x0C), Byte, (0, 127)),
+            Self::ChorusLevel => knob(At::Tone(0x0D), Byte, (0, 127)),
+            Self::ReverbLevel => knob(At::Tone(0x0E), Byte, (0, 127)),
+            Self::PitchDepth => knob(At::Tone(0x3A), Signed, (-12, 12)),
+            Self::PitchAttack => knob(At::Tone(0x3F), Byte, (0, 127)),
+            Self::PitchDecay => knob(At::Tone(0x40), Byte, (0, 127)),
+            Self::FilterType => knob(At::Tone(0x48), Byte, (0, 6)).with(Named(&[
+                words::OFF,
+                words::LOW_PASS,
+                words::BAND_PASS,
+                words::HIGH_PASS,
+                words::PEAKING,
+                words::LOW_PASS_2,
+                words::LOW_PASS_3,
+            ])),
+            Self::Cutoff => knob(At::Tone(0x49), Byte, (0, 127)),
+            Self::Resonance => knob(At::Tone(0x4D), Byte, (0, 127)),
+            Self::FilterDepth => knob(At::Tone(0x4F), Signed, (-63, 63)),
+            Self::FilterAttack => knob(At::Tone(0x55), Byte, (0, 127)),
+            Self::FilterDecay => knob(At::Tone(0x56), Byte, (0, 127)),
+            Self::FilterRelease => knob(At::Tone(0x58), Byte, (0, 127)),
+            Self::FilterSustain => knob(At::Tone(0x5C), Byte, (0, 127)),
+            Self::AmpAttack => knob(At::Tone(0x66), Byte, (0, 127)),
+            Self::AmpDecay => knob(At::Tone(0x67), Byte, (0, 127)),
+            Self::AmpRelease => knob(At::Tone(0x69), Byte, (0, 127)),
+            Self::AmpSustain => knob(At::Tone(0x6C), Byte, (0, 127)),
+            Self::Lfo1Wave => knob(At::Tone(0x6D), Byte, (0, 12)).with(Named(&LFO_WAVES)),
+            Self::Lfo1Rate => knob(At::Tone(0x6E), Nibbles, (0, 149)),
+            Self::Lfo1Delay => knob(At::Tone(0x72), Byte, (0, 127)),
+            Self::Lfo1Pitch => knob(At::Tone(0x77), Signed, (-63, 63)),
+            Self::Lfo1Filter => knob(At::Tone(0x78), Signed, (-63, 63)),
+            Self::Lfo1Amp => knob(At::Tone(0x79), Signed, (-63, 63)),
+            Self::Lfo1Pan => knob(At::Tone(0x7A), Signed, (-63, 63)),
+            Self::Lfo2Wave => knob(At::Tone(0x7B), Byte, (0, 12)).with(Named(&LFO_WAVES)),
+            Self::Lfo2Rate => knob(At::Tone(0x7C), Nibbles, (0, 149)),
             // From 01 00: 128 on.
-            Self::Lfo2Delay => (At::Tone(128), Byte),
-            Self::Lfo2Pitch => (At::Tone(128 + 5), Signed),
-            Self::Lfo2Filter => (At::Tone(128 + 6), Signed),
-            Self::Lfo2Amp => (At::Tone(128 + 7), Signed),
-            Self::Lfo2Pan => (At::Tone(128 + 8), Signed),
-            Self::CutoffKeyfollow => (At::Tone(0x4A), Signed),
-            Self::CutoffVelocity => (At::Tone(0x4C), Signed),
-            Self::ResonanceVelocity => (At::Tone(0x4E), Signed),
-            Self::AmpVelocity => (At::Tone(0x62), Signed),
-            Self::FollowsModulation => (At::Switches, Byte),
-            Self::ModTarget1 => (At::Target(0), Byte),
-            Self::ModAmount1 => (At::Amount(0), Signed),
-            Self::ModTarget2 => (At::Target(1), Byte),
-            Self::ModAmount2 => (At::Amount(1), Signed),
-            Self::ModTarget3 => (At::Target(2), Byte),
-            Self::ModAmount3 => (At::Amount(2), Signed),
-            Self::ModTarget4 => (At::Target(3), Byte),
-            Self::ModAmount4 => (At::Amount(3), Signed),
-            Self::RandomPitch => (At::Tone(0x03), Byte),
-            Self::FxmSwitch => (At::Tone(0x35), Byte),
-            Self::FxmColor => (At::Tone(0x36), Byte),
-            Self::FxmDepth => (At::Tone(0x37), Byte),
-            Self::Lfo1FadeMode => (At::Tone(0x74), Byte),
-            Self::Lfo1FadeTime => (At::Tone(0x75), Byte),
-            Self::Lfo2FadeMode => (At::Tone(128 + 2), Byte),
-            Self::Lfo2FadeTime => (At::Tone(128 + 3), Byte),
-            Self::StepType => (At::Tone(128 + 9), Byte),
-            Self::Step1 => (At::Tone(STEP_FIRST), Signed),
-            Self::Step2 => (At::Tone(STEP_FIRST + 1), Signed),
-            Self::Step3 => (At::Tone(STEP_FIRST + 2), Signed),
-            Self::Step4 => (At::Tone(STEP_FIRST + 3), Signed),
-            Self::Step5 => (At::Tone(STEP_FIRST + 4), Signed),
-            Self::Step6 => (At::Tone(STEP_FIRST + 5), Signed),
-            Self::Step7 => (At::Tone(STEP_FIRST + 6), Signed),
-            Self::Step8 => (At::Tone(STEP_FIRST + 7), Signed),
-            Self::Step9 => (At::Tone(STEP_FIRST + 8), Signed),
-            Self::Step10 => (At::Tone(STEP_FIRST + 9), Signed),
-            Self::Step11 => (At::Tone(STEP_FIRST + 10), Signed),
-            Self::Step12 => (At::Tone(STEP_FIRST + 11), Signed),
-            Self::Step13 => (At::Tone(STEP_FIRST + 12), Signed),
-            Self::Step14 => (At::Tone(STEP_FIRST + 13), Signed),
-            Self::Step15 => (At::Tone(STEP_FIRST + 14), Signed),
-            Self::Step16 => (At::Tone(STEP_FIRST + 15), Signed),
-            Self::AnalogFeel => (At::Common(0x15), Byte),
-            Self::Structure12 => (At::Mix(0x00), Byte),
-            Self::Booster12 => (At::Mix(0x01), Byte),
-            Self::Structure34 => (At::Mix(0x02), Byte),
-            Self::Booster34 => (At::Mix(0x03), Byte),
-            Self::VelocityControl => (At::Mix(0x04), Byte),
-            Self::StretchTune => (At::Common(0x14), Byte),
-            Self::PitchTime3 => (At::Tone(0x41), Byte),
-            Self::PitchLevel2 => (At::Tone(0x45), Signed),
-            Self::FilterTime3 => (At::Tone(0x57), Byte),
-            Self::FilterLevel0 => (At::Tone(0x59), Byte),
-            Self::FilterLevel1 => (At::Tone(0x5A), Byte),
-            Self::FilterLevel2 => (At::Tone(0x5B), Byte),
-            Self::FilterLevel4 => (At::Tone(0x5D), Byte),
-            Self::AmpTime3 => (At::Tone(0x68), Byte),
-            Self::AmpLevel1 => (At::Tone(0x6A), Byte),
-            Self::AmpLevel2 => (At::Tone(0x6B), Byte),
-            Self::EnvMode => (At::Tone(0x08), Byte),
-            Self::LegatoRetrigger => (At::Common(0x18), Byte),
-            Self::PortamentoMode => (At::Common(0x1A), Byte),
-            Self::PortamentoType => (At::Common(0x1B), Byte),
-            Self::PortamentoStart => (At::Common(0x1C), Byte),
-            Self::WaveGain => (At::Tone(0x34), Byte),
-            Self::PitchKeyfollow => (At::Tone(0x39), Signed),
-            Self::PitchLevel0 => (At::Tone(0x43), Signed),
-            Self::PitchLevel1 => (At::Tone(0x44), Signed),
-            Self::PitchLevel3 => (At::Tone(0x46), Signed),
-            Self::PitchLevel4 => (At::Tone(0x47), Signed),
-            Self::PitchRelease => (At::Tone(0x42), Byte),
-            Self::PitchVelocity => (At::Tone(0x3B), Signed),
-            Self::PitchTimeKeyfollow => (At::Tone(0x3E), Signed),
-            Self::CutoffVelocityCurve => (At::Tone(0x4B), Byte),
-            Self::FilterEnvVelocity => (At::Tone(0x51), Signed),
-            Self::FilterEnvVelocityCurve => (At::Tone(0x50), Byte),
-            Self::FilterAttackVelocity => (At::Tone(0x52), Signed),
-            Self::FilterTimeKeyfollow => (At::Tone(0x54), Signed),
-            Self::AmpVelocityCurve => (At::Tone(0x61), Byte),
-            Self::AmpAttackVelocity => (At::Tone(0x63), Signed),
-            Self::AmpTimeKeyfollow => (At::Tone(0x65), Signed),
-            Self::PanKeyfollow => (At::Tone(0x05), Signed),
-            Self::RandomPan => (At::Tone(0x06), Byte),
-            Self::AlternatePan => (At::Tone(0x07), Signed),
-            Self::BiasLevel => (At::Tone(0x5E), Signed),
-            Self::BiasPosition => (At::Tone(0x5F), Byte),
-            Self::BiasDirection => (At::Tone(0x60), Byte),
-            Self::DelayMode => (At::Tone(0x09), Byte),
-            Self::DelayTime => (At::Tone(0x0A), Nibbles),
-            Self::Lfo1RateDetune => (At::Tone(0x71), Byte),
-            Self::Lfo1DelayKeyfollow => (At::Tone(0x73), Signed),
-            Self::Lfo1KeyTrigger => (At::Tone(0x76), Byte),
-            Self::Lfo1Offset => (At::Tone(0x70), Byte),
-            Self::Lfo2RateDetune => (At::Tone(0x7F), Byte),
-            Self::Lfo2DelayKeyfollow => (At::Tone(128 + 1), Signed),
-            Self::Lfo2KeyTrigger => (At::Tone(128 + 4), Byte),
-            Self::Lfo2Offset => (At::Tone(0x7E), Byte),
+            Self::Lfo2Delay => knob(At::Tone(128), Byte, (0, 127)),
+            Self::Lfo2Pitch => knob(At::Tone(128 + 5), Signed, (-63, 63)),
+            Self::Lfo2Filter => knob(At::Tone(128 + 6), Signed, (-63, 63)),
+            Self::Lfo2Amp => knob(At::Tone(128 + 7), Signed, (-63, 63)),
+            Self::Lfo2Pan => knob(At::Tone(128 + 8), Signed, (-63, 63)),
+            Self::CutoffKeyfollow => knob(At::Tone(0x4A), Signed, (-20, 20)),
+            Self::CutoffVelocity => knob(At::Tone(0x4C), Signed, (-63, 63)),
+            Self::ResonanceVelocity => knob(At::Tone(0x4E), Signed, (-63, 63)),
+            Self::AmpVelocity => knob(At::Tone(0x62), Signed, (-63, 63)),
+            Self::FollowsModulation => {
+                knob(At::Switches, Byte, (0, 1)).with(Choices::Switch(&["Ignores", "Follows"]))
+            }
+            Self::ModTarget1 => knob(At::Target(0), Byte, (0, 33)).with(TARGET_CHOICES),
+            Self::ModAmount1 => knob(At::Amount(0), Signed, (-63, 63)),
+            Self::ModTarget2 => knob(At::Target(1), Byte, (0, 33)).with(TARGET_CHOICES),
+            Self::ModAmount2 => knob(At::Amount(1), Signed, (-63, 63)),
+            Self::ModTarget3 => knob(At::Target(2), Byte, (0, 33)).with(TARGET_CHOICES),
+            Self::ModAmount3 => knob(At::Amount(2), Signed, (-63, 63)),
+            Self::ModTarget4 => knob(At::Target(3), Byte, (0, 33)).with(TARGET_CHOICES),
+            Self::ModAmount4 => knob(At::Amount(3), Signed, (-63, 63)),
+            Self::RandomPitch => knob(At::Tone(0x03), Byte, (0, 30)),
+            Self::FxmSwitch => knob(At::Tone(0x35), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::FxmColor => knob(At::Tone(0x36), Byte, (0, 3)),
+            Self::FxmDepth => knob(At::Tone(0x37), Byte, (0, 16)),
+            Self::Lfo1FadeMode => knob(At::Tone(0x74), Byte, (0, 3)).with(Named(&[
+                "In on note",
+                "Out on note",
+                "In on release",
+                "Out on release",
+            ])),
+            Self::Lfo1FadeTime => knob(At::Tone(0x75), Byte, (0, 127)),
+            Self::Lfo2FadeMode => knob(At::Tone(128 + 2), Byte, (0, 3)).with(Named(&[
+                "In on note",
+                "Out on note",
+                "In on release",
+                "Out on release",
+            ])),
+            Self::Lfo2FadeTime => knob(At::Tone(128 + 3), Byte, (0, 127)),
+            Self::StepType => {
+                knob(At::Tone(128 + 9), Byte, (0, 1)).with(Named(&["Jumps", "Slopes"]))
+            }
+            Self::Step1 => knob(At::Tone(STEP_FIRST), Signed, (-36, 36)),
+            Self::Step2 => knob(At::Tone(STEP_FIRST + 1), Signed, (-36, 36)),
+            Self::Step3 => knob(At::Tone(STEP_FIRST + 2), Signed, (-36, 36)),
+            Self::Step4 => knob(At::Tone(STEP_FIRST + 3), Signed, (-36, 36)),
+            Self::Step5 => knob(At::Tone(STEP_FIRST + 4), Signed, (-36, 36)),
+            Self::Step6 => knob(At::Tone(STEP_FIRST + 5), Signed, (-36, 36)),
+            Self::Step7 => knob(At::Tone(STEP_FIRST + 6), Signed, (-36, 36)),
+            Self::Step8 => knob(At::Tone(STEP_FIRST + 7), Signed, (-36, 36)),
+            Self::Step9 => knob(At::Tone(STEP_FIRST + 8), Signed, (-36, 36)),
+            Self::Step10 => knob(At::Tone(STEP_FIRST + 9), Signed, (-36, 36)),
+            Self::Step11 => knob(At::Tone(STEP_FIRST + 10), Signed, (-36, 36)),
+            Self::Step12 => knob(At::Tone(STEP_FIRST + 11), Signed, (-36, 36)),
+            Self::Step13 => knob(At::Tone(STEP_FIRST + 12), Signed, (-36, 36)),
+            Self::Step14 => knob(At::Tone(STEP_FIRST + 13), Signed, (-36, 36)),
+            Self::Step15 => knob(At::Tone(STEP_FIRST + 14), Signed, (-36, 36)),
+            Self::Step16 => knob(At::Tone(STEP_FIRST + 15), Signed, (-36, 36)),
+            Self::AnalogFeel => knob(At::Common(0x15), Byte, (0, 127)),
+            Self::Structure12 => knob(At::Mix(0x00), Byte, (0, 9)).with(STRUCTURE_CHOICES),
+            Self::Booster12 => knob(At::Mix(0x01), Byte, (0, 3))
+                .with(Named(&["0 dB", "+6 dB", "+12 dB", "+18 dB"])),
+            Self::Structure34 => knob(At::Mix(0x02), Byte, (0, 9)).with(STRUCTURE_CHOICES),
+            Self::Booster34 => knob(At::Mix(0x03), Byte, (0, 3))
+                .with(Named(&["0 dB", "+6 dB", "+12 dB", "+18 dB"])),
+            Self::VelocityControl => knob(At::Mix(0x04), Byte, (0, 3)).with(Named(&[
+                words::OFF,
+                words::ON,
+                words::RANDOM,
+                "Cycle",
+            ])),
+            // Roland's depths, 1–3: no names that would add a meaning.
+            Self::StretchTune => {
+                knob(At::Common(0x14), Byte, (0, 3)).with(Named(&[words::OFF, "1", "2", "3"]))
+            }
+            Self::PitchTime3 => knob(At::Tone(0x41), Byte, (0, 127)),
+            Self::PitchLevel2 => knob(At::Tone(0x45), Signed, (-63, 63)),
+            Self::FilterTime3 => knob(At::Tone(0x57), Byte, (0, 127)),
+            Self::FilterLevel0 => knob(At::Tone(0x59), Byte, (0, 127)),
+            Self::FilterLevel1 => knob(At::Tone(0x5A), Byte, (0, 127)),
+            Self::FilterLevel2 => knob(At::Tone(0x5B), Byte, (0, 127)),
+            Self::FilterLevel4 => knob(At::Tone(0x5D), Byte, (0, 127)),
+            Self::AmpTime3 => knob(At::Tone(0x68), Byte, (0, 127)),
+            Self::AmpLevel1 => knob(At::Tone(0x6A), Byte, (0, 127)),
+            Self::AmpLevel2 => knob(At::Tone(0x6B), Byte, (0, 127)),
+            Self::EnvMode => {
+                knob(At::Tone(0x08), Byte, (0, 1)).with(Named(&[words::DIES_AWAY, words::SUSTAINS]))
+            }
+            Self::LegatoRetrigger => knob(At::Common(0x18), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::PortamentoMode => {
+                knob(At::Common(0x1A), Byte, (0, 1)).with(Named(&[words::ALWAYS, words::LEGATO]))
+            }
+            Self::PortamentoType => {
+                knob(At::Common(0x1B), Byte, (0, 1)).with(Named(&[words::RATE, words::TIME]))
+            }
+            Self::PortamentoStart => {
+                knob(At::Common(0x1C), Byte, (0, 1)).with(Named(&[words::PITCH, words::NOTE]))
+            }
+            Self::WaveGain => knob(At::Tone(0x34), Byte, (0, 3))
+                .with(Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"])),
+            Self::PitchKeyfollow => knob(At::Tone(0x39), Signed, (-20, 20)),
+            Self::PitchLevel0 => knob(At::Tone(0x43), Signed, (-63, 63)),
+            Self::PitchLevel1 => knob(At::Tone(0x44), Signed, (-63, 63)),
+            Self::PitchLevel3 => knob(At::Tone(0x46), Signed, (-63, 63)),
+            Self::PitchLevel4 => knob(At::Tone(0x47), Signed, (-63, 63)),
+            Self::PitchRelease => knob(At::Tone(0x42), Byte, (0, 127)),
+            Self::PitchVelocity => knob(At::Tone(0x3B), Signed, (-63, 63)),
+            Self::PitchTimeKeyfollow => knob(At::Tone(0x3E), Signed, (-10, 10)),
+            Self::CutoffVelocityCurve => knob(At::Tone(0x4B), Byte, (0, 7))
+                .with(Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])),
+            Self::FilterEnvVelocity => knob(At::Tone(0x51), Signed, (-63, 63)),
+            Self::FilterEnvVelocityCurve => knob(At::Tone(0x50), Byte, (0, 7))
+                .with(Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])),
+            Self::FilterAttackVelocity => knob(At::Tone(0x52), Signed, (-63, 63)),
+            Self::FilterTimeKeyfollow => knob(At::Tone(0x54), Signed, (-10, 10)),
+            Self::AmpVelocityCurve => knob(At::Tone(0x61), Byte, (0, 7))
+                .with(Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])),
+            Self::AmpAttackVelocity => knob(At::Tone(0x63), Signed, (-63, 63)),
+            Self::AmpTimeKeyfollow => knob(At::Tone(0x65), Signed, (-10, 10)),
+            Self::PanKeyfollow => knob(At::Tone(0x05), Signed, (-10, 10)),
+            Self::RandomPan => knob(At::Tone(0x06), Byte, (0, 63)),
+            Self::AlternatePan => knob(At::Tone(0x07), Signed, (-63, 63)),
+            Self::BiasLevel => knob(At::Tone(0x5E), Signed, (-10, 10)),
+            Self::BiasPosition => knob(At::Tone(0x5F), Byte, (0, 127)),
+            Self::BiasDirection => knob(At::Tone(0x60), Byte, (0, 3)).with(Named(&[
+                "Below",
+                "Above",
+                "Both sides",
+                "All keys",
+            ])),
+            Self::DelayMode => knob(At::Tone(0x09), Byte, (0, 3)).with(Named(&[
+                words::NORMAL,
+                "Hold",
+                "On release",
+                "Release decay",
+            ])),
+            Self::DelayTime => knob(At::Tone(0x0A), Nibbles, (0, 149)),
+            Self::Lfo1RateDetune => knob(At::Tone(0x71), Byte, (0, 127)),
+            Self::Lfo1DelayKeyfollow => knob(At::Tone(0x73), Signed, (-10, 10)),
+            Self::Lfo1KeyTrigger => knob(At::Tone(0x76), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::Lfo1Offset => {
+                knob(At::Tone(0x70), Byte, (0, 4)).with(Named(&["−100", "−50", "0", "+50", "+100"]))
+            }
+            Self::Lfo2RateDetune => knob(At::Tone(0x7F), Byte, (0, 127)),
+            Self::Lfo2DelayKeyfollow => knob(At::Tone(128 + 1), Signed, (-10, 10)),
+            Self::Lfo2KeyTrigger => knob(At::Tone(128 + 4), Byte, (0, 1)).with(Choices::OFF_ON),
+            Self::Lfo2Offset => {
+                knob(At::Tone(0x7E), Byte, (0, 4)).with(Named(&["−100", "−50", "0", "+50", "+100"]))
+            }
         }
     }
 
     /// A layer's four switches for the red pad's route, read and written
     /// together rather than as its encoding's bytes.
     const fn is_switches(self) -> bool {
-        matches!(self.spec().0, At::Switches)
+        matches!(self.spec().at, At::Switches)
     }
 
     /// Where it is for layer `layer` (0–3) and modulation route `route`
     /// (0–3), and how it's written.
     const fn place(self, layer: u8, route: u8) -> (Place, Encoding) {
-        let (at, encoding) = self.spec();
+        let Spec { at, encoding, .. } = self.spec();
         let place = match at {
             At::Mix(index) => (0, index),
             At::Row(index) => (0, index + 9 * layer),
@@ -1036,305 +1134,14 @@ impl LayerControl {
 
     /// The lowest and highest values.
     #[must_use]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one arm per setting, none left to a default (invariant 31)"
-    )]
     pub const fn range(self) -> (i16, i16) {
-        match self {
-            Self::Switch
-            | Self::FollowsModulation
-            | Self::FxmSwitch
-            | Self::StepType
-            | Self::Lfo1KeyTrigger
-            | Self::Lfo2KeyTrigger
-            | Self::EnvMode
-            | Self::LegatoRetrigger
-            | Self::PortamentoMode
-            | Self::PortamentoType
-            | Self::PortamentoStart => (0, 1),
-            Self::RandomPitch => (0, 30),
-            Self::WaveGain
-            | Self::BiasDirection
-            | Self::DelayMode
-            | Self::FxmColor
-            | Self::Lfo1FadeMode
-            | Self::Lfo2FadeMode
-            | Self::Booster12
-            | Self::Booster34
-            | Self::VelocityControl
-            | Self::StretchTune => (0, 3),
-            Self::PitchKeyfollow | Self::CutoffKeyfollow => (-20, 20),
-            Self::PitchLevel0
-            | Self::PitchLevel2
-            | Self::PitchLevel1
-            | Self::PitchLevel3
-            | Self::PitchLevel4
-            | Self::PitchVelocity
-            | Self::FilterEnvVelocity
-            | Self::FilterAttackVelocity
-            | Self::AmpAttackVelocity
-            | Self::AlternatePan
-            | Self::FilterDepth
-            | Self::Lfo1Pitch
-            | Self::Lfo1Filter
-            | Self::Lfo1Amp
-            | Self::Lfo1Pan
-            | Self::Lfo2Pitch
-            | Self::Lfo2Filter
-            | Self::Lfo2Amp
-            | Self::Lfo2Pan
-            | Self::CutoffVelocity
-            | Self::ResonanceVelocity
-            | Self::AmpVelocity
-            | Self::ModAmount1
-            | Self::ModAmount2
-            | Self::ModAmount3
-            | Self::ModAmount4 => (-63, 63),
-            Self::PitchTimeKeyfollow
-            | Self::FilterTimeKeyfollow
-            | Self::AmpTimeKeyfollow
-            | Self::PanKeyfollow
-            | Self::BiasLevel
-            | Self::Lfo1DelayKeyfollow
-            | Self::Lfo2DelayKeyfollow => (-10, 10),
-            Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
-                (0, 7)
-            }
-            Self::RandomPan => (0, 63),
-            Self::DelayTime | Self::Lfo1Rate | Self::Lfo2Rate => (0, 149),
-            Self::Lfo1Offset | Self::Lfo2Offset => (0, 4),
-            Self::FxmDepth => (0, 16),
-            Self::Structure12 | Self::Structure34 => (0, 9),
-            Self::Step1
-            | Self::Step2
-            | Self::Step3
-            | Self::Step4
-            | Self::Step5
-            | Self::Step6
-            | Self::Step7
-            | Self::Step8
-            | Self::Step9
-            | Self::Step10
-            | Self::Step11
-            | Self::Step12
-            | Self::Step13
-            | Self::Step14
-            | Self::Step15
-            | Self::Step16 => (-36, 36),
-            Self::Coarse => (-48, 48),
-            Self::Fine => (-50, 50),
-            Self::PitchDepth => (-12, 12),
-            Self::FilterType => (0, 6),
-            Self::ModTarget1 | Self::ModTarget2 | Self::ModTarget3 | Self::ModTarget4 => (0, 33),
-            Self::Lfo1Wave | Self::Lfo2Wave => (0, 12),
-            Self::VelocityLow | Self::VelocityHigh => (1, 127),
-            Self::Level
-            | Self::Pan
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::FilterAttack
-            | Self::FilterDecay
-            | Self::FilterSustain
-            | Self::FilterRelease
-            | Self::AmpAttack
-            | Self::AmpDecay
-            | Self::AmpSustain
-            | Self::AmpRelease
-            | Self::PitchAttack
-            | Self::PitchDecay
-            | Self::Lfo1Delay
-            | Self::Lfo2Delay
-            | Self::KeyLow
-            | Self::KeyHigh
-            | Self::KeyFadeLow
-            | Self::KeyFadeHigh
-            | Self::VelocityFadeLow
-            | Self::VelocityFadeHigh
-            | Self::Lfo1FadeTime
-            | Self::Lfo2FadeTime
-            | Self::AnalogFeel
-            | Self::PitchTime3
-            | Self::FilterTime3
-            | Self::FilterLevel0
-            | Self::FilterLevel1
-            | Self::FilterLevel2
-            | Self::FilterLevel4
-            | Self::AmpTime3
-            | Self::AmpLevel1
-            | Self::AmpLevel2
-            | Self::PitchRelease
-            | Self::BiasPosition
-            | Self::Lfo1RateDetune
-            | Self::Lfo2RateDetune
-            | Self::DryLevel
-            | Self::ChorusLevel
-            | Self::ReverbLevel => (0, 127),
-        }
+        self.spec().range
     }
 
     /// The choices, for a setting that's a choice rather than a knob.
     #[must_use]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one arm per setting, none left to a default"
-    )]
     pub const fn choices(self) -> Choices {
-        use Choices::Named;
-        match self {
-            Self::Switch | Self::FxmSwitch | Self::Lfo1KeyTrigger | Self::Lfo2KeyTrigger => {
-                Choices::OFF_ON
-            }
-            Self::FilterType => Named(&[
-                words::OFF,
-                words::LOW_PASS,
-                words::BAND_PASS,
-                words::HIGH_PASS,
-                words::PEAKING,
-                words::LOW_PASS_2,
-                words::LOW_PASS_3,
-            ]),
-            Self::Lfo1Wave | Self::Lfo2Wave => Named(&LFO_WAVES),
-            Self::FollowsModulation => Choices::Switch(&["Ignores", "Follows"]),
-            Self::Lfo1FadeMode | Self::Lfo2FadeMode => Named(&[
-                "In on note",
-                "Out on note",
-                "In on release",
-                "Out on release",
-            ]),
-            Self::StepType => Named(&["Jumps", "Slopes"]),
-            Self::VelocityControl => Named(&[words::OFF, words::ON, words::RANDOM, "Cycle"]),
-            // Roland's depths, 1–3: no names that would add a meaning.
-            Self::StretchTune => Named(&[words::OFF, "1", "2", "3"]),
-            Self::EnvMode => Named(&[words::DIES_AWAY, words::SUSTAINS]),
-            Self::LegatoRetrigger => Choices::OFF_ON,
-            Self::PortamentoMode => Named(&[words::ALWAYS, words::LEGATO]),
-            Self::PortamentoType => Named(&[words::RATE, words::TIME]),
-            Self::PortamentoStart => Named(&[words::PITCH, words::NOTE]),
-            Self::WaveGain => Named(&["−6 dB", "0 dB", "+6 dB", "+12 dB"]),
-            Self::CutoffVelocityCurve | Self::FilterEnvVelocityCurve | Self::AmpVelocityCurve => {
-                Named(&["Fixed", "1", "2", "3", "4", "5", "6", "7"])
-            }
-            Self::BiasDirection => Named(&["Below", "Above", "Both sides", "All keys"]),
-            Self::DelayMode => Named(&[words::NORMAL, "Hold", "On release", "Release decay"]),
-            Self::Lfo1Offset | Self::Lfo2Offset => Named(&["−100", "−50", "0", "+50", "+100"]),
-            Self::Booster12 | Self::Booster34 => Named(&["0 dB", "+6 dB", "+12 dB", "+18 dB"]),
-            Self::Structure12 | Self::Structure34 => Choices::Listed(STRUCTURES.len(), |n| {
-                (i16::try_from(n).unwrap_or_default(), STRUCTURES[n].0)
-            }),
-            target if target.target().is_some() => Choices::Listed(OFFERED_TARGETS.len(), |n| {
-                let target = OFFERED_TARGETS[n];
-                (target, MOD_TARGETS[target.unsigned_abs() as usize])
-            }),
-            Self::Level
-            | Self::Pan
-            | Self::Coarse
-            | Self::Fine
-            | Self::Cutoff
-            | Self::Resonance
-            | Self::FilterDepth
-            | Self::FilterAttack
-            | Self::FilterDecay
-            | Self::FilterSustain
-            | Self::FilterRelease
-            | Self::AmpAttack
-            | Self::AmpDecay
-            | Self::AmpSustain
-            | Self::AmpRelease
-            | Self::PitchDepth
-            | Self::PitchAttack
-            | Self::PitchDecay
-            | Self::Lfo1Rate
-            | Self::Lfo1Delay
-            | Self::Lfo1Pitch
-            | Self::Lfo1Filter
-            | Self::Lfo1Amp
-            | Self::Lfo1Pan
-            | Self::Lfo2Rate
-            | Self::Lfo2Delay
-            | Self::Lfo2Pitch
-            | Self::Lfo2Filter
-            | Self::Lfo2Amp
-            | Self::Lfo2Pan
-            | Self::KeyLow
-            | Self::KeyHigh
-            | Self::VelocityLow
-            | Self::VelocityHigh
-            | Self::KeyFadeLow
-            | Self::KeyFadeHigh
-            | Self::VelocityFadeLow
-            | Self::VelocityFadeHigh
-            | Self::CutoffKeyfollow
-            | Self::CutoffVelocity
-            | Self::ResonanceVelocity
-            | Self::AmpVelocity
-            | Self::ModTarget1
-            | Self::ModAmount1
-            | Self::ModTarget2
-            | Self::ModAmount2
-            | Self::ModTarget3
-            | Self::ModAmount3
-            | Self::ModTarget4
-            | Self::ModAmount4
-            | Self::RandomPitch
-            | Self::FxmColor
-            | Self::FxmDepth
-            | Self::Lfo1FadeTime
-            | Self::Lfo2FadeTime
-            | Self::Step1
-            | Self::Step2
-            | Self::Step3
-            | Self::Step4
-            | Self::Step5
-            | Self::Step6
-            | Self::Step7
-            | Self::Step8
-            | Self::Step9
-            | Self::Step10
-            | Self::Step11
-            | Self::Step12
-            | Self::Step13
-            | Self::Step14
-            | Self::Step15
-            | Self::Step16
-            | Self::AnalogFeel
-            | Self::PitchTime3
-            | Self::PitchLevel2
-            | Self::FilterTime3
-            | Self::FilterLevel0
-            | Self::FilterLevel1
-            | Self::FilterLevel2
-            | Self::FilterLevel4
-            | Self::AmpTime3
-            | Self::AmpLevel1
-            | Self::AmpLevel2
-            | Self::PitchKeyfollow
-            | Self::PitchLevel0
-            | Self::PitchLevel1
-            | Self::PitchLevel3
-            | Self::PitchLevel4
-            | Self::PitchRelease
-            | Self::PitchVelocity
-            | Self::PitchTimeKeyfollow
-            | Self::FilterEnvVelocity
-            | Self::FilterAttackVelocity
-            | Self::FilterTimeKeyfollow
-            | Self::AmpAttackVelocity
-            | Self::AmpTimeKeyfollow
-            | Self::PanKeyfollow
-            | Self::RandomPan
-            | Self::AlternatePan
-            | Self::BiasLevel
-            | Self::BiasPosition
-            | Self::DelayTime
-            | Self::Lfo1RateDetune
-            | Self::Lfo1DelayKeyfollow
-            | Self::Lfo2RateDetune
-            | Self::Lfo2DelayKeyfollow
-            | Self::DryLevel
-            | Self::ChorusLevel
-            | Self::ReverbLevel => Choices::None,
-        }
+        self.spec().choices
     }
 
     /// A value in words, short, for a summary: a structure without its
@@ -1395,7 +1202,7 @@ impl LayerControl {
             (control, v) if control.in_tens() && v > 0 => format!("+{}", v * 10),
             (control, v) if control.in_tens() && v < 0 => format!("−{}", -v * 10),
             (Self::BiasPosition, v) => go_keys::note_name(u8::try_from(v).unwrap_or_default()),
-            (_, v) => codec::number(v, self.spec().1 == Encoding::Signed),
+            (_, v) => codec::number(v, self.spec().encoding == Encoding::Signed),
         }
     }
 
@@ -1598,7 +1405,7 @@ mod tests {
             writeln!(
                 out,
                 "{control:?} {places:?} {:?} {:?} {choices:?}",
-                control.spec().1,
+                control.spec().encoding,
                 control.range()
             )
             .unwrap();
@@ -1711,7 +1518,7 @@ mod tests {
                     let ((block, index), _) = control.place(layer, route);
                     let name = roland::layer(control);
                     let (layer_n, route_n) = (layer + 1, route + 1);
-                    let (section, expected) = match control.spec().0 {
+                    let (section, expected) = match control.spec().at {
                         At::Mix(_) => ("Patch TMT (Tone Mix Table)", name.into()),
                         At::Row(_) => (
                             "Patch TMT (Tone Mix Table)",
@@ -1775,7 +1582,7 @@ mod tests {
         // byte with its top bit set: a status byte, the message cut short.
         for control in LayerControl::iter() {
             let (low, high) = control.range();
-            let (span_low, span_high) = control.spec().1.span();
+            let (span_low, span_high) = control.spec().encoding.span();
             assert!(
                 span_low <= low && high <= span_high,
                 "{control:?}: {low}–{high}, written {span_low}–{span_high}"
