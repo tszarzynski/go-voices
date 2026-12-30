@@ -913,8 +913,8 @@ def backing_modal_jazz(presets):
     return backing(
         "backing-modal-jazz", "Modal Jazz in D",
         [kit(presets, "120.0.33", reverb_send=20),
-         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
-         part(presets, "dreamy-rhodes", effect=NONE, level=55),
+         voice(presets, "house-piano", "87.66.28", effect=NONE, chorus_send=0, reverb_send=10),  # Ac Bass 3
+         voice(presets, "house-piano", "87.64.6", effect=NONE, level=60, chorus_send=0),  # Rich Grand 1, a pianist's fourths
          voice(presets, "house-piano", "87.68.33", keys=True, chorus_send=0, reverb_send=30)],
         keyboard(presets, "house-piano", 132),
         ["Intro", "A: Dm7", "B: E♭m7", "A, no Rhodes", "B, no Rhodes"],
@@ -939,8 +939,8 @@ def backing_two_five_one(presets):
     return backing(
         "backing-two-five-one", "ii–V–I Jazz in four keys",
         [kit(presets, "120.0.41", reverb_send=20),
-         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
-         part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+         voice(presets, "house-piano", "87.66.27", effect=NONE, chorus_send=0, reverb_send=10),  # Ac Bass 2
+         voice(presets, "house-piano", "87.73.6", effect=NONE, level=60, chorus_send=0),  # Mellow Grand
          voice(presets, "house-piano", "87.65.86", keys=True, chorus_send=0, reverb_send=30)],
         keyboard(presets, "house-piano", 120),
         ["C major", "F major", "B♭ major", "C minor",
@@ -963,7 +963,7 @@ def backing_bossa(presets):
     return backing(
         "backing-bossa-nova", "Bossa Nova in C",
         [kit(presets, "86.64.3", reverb_send=15),
-         voice(presets, "house-piano", "87.66.29", effect=NONE, chorus_send=0, reverb_send=10),
+         voice(presets, "house-piano", "87.66.50", effect=NONE, chorus_send=0, reverb_send=10, level=127),  # Snug Bass, full (30 Dec, the user's)
          voice(presets, "house-piano", "87.65.112", effect=NONE, chorus_send=0, reverb_send=20, level=60),
          voice(presets, "house-piano", "87.67.113", keys=True, chorus_send=0, reverb_send=30)],
         keyboard(presets, "house-piano", 130),
@@ -1394,11 +1394,13 @@ def triplets(**lines):
     return notes
 
 
-def jazz_parts(presets, sound, keys_sound, bass="87.66.29", chords=None):
-    """A kit, an acoustic bass, a piano (or `chords`) and a solo sound on the keys."""
+def jazz_parts(presets, sound, keys_sound, bass, piano="87.64.1", chords=None):
+    """A kit, a bass, a piano (or `chords`) and a solo sound on the keys;
+    each track its own bass and piano (30 Dec: "a band each first"; the
+    uprights for the most acoustic, electric where it fits)."""
     return [kit(presets, sound, reverb_send=20),
             voice(presets, "house-piano", bass, effect=NONE, chorus_send=0, reverb_send=10),
-            chords or part(presets, "house-piano", effect=NONE, level=60, chorus_send=0),
+            chords or voice(presets, "house-piano", piano, effect=NONE, level=60, chorus_send=0),
             voice(presets, "house-piano", keys_sound, keys=True, chorus_send=0, reverb_send=30)]
 
 
@@ -1424,7 +1426,7 @@ def backing_hard_bop(presets):
     piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
         "backing-hard-bop", "Hard Bop Shuffle in F minor",
-        jazz_parts(presets, "120.0.33", "121.1.57"),
+        jazz_parts(presets, "120.0.33", "121.1.57", "87.66.26", "87.64.37"),
         keyboard(presets, "house-piano", 130),
         ["Intro", "Groove", "With piano", "Break"],
         [[drums_] * 4, [EMPTY, bass_clip("Minor blues", changes, WALK), "same", EMPTY],
@@ -1464,7 +1466,7 @@ def backing_coltrane_pedal(presets):
 
     return backing(
         "backing-coltrane-pedal", "Spiritual Jazz Pedal in F",
-        jazz_parts(presets, "120.0.33", "87.68.27"),
+        jazz_parts(presets, "120.0.33", "87.68.27", "87.66.30", "87.64.24"),
         keyboard(presets, "house-piano", 112),
         ["Intro", "Pedal on F", "With piano", "Pedal on A♭", "Back to F"],
         [[kit_] * 5,
@@ -1490,7 +1492,7 @@ def backing_poinciana(presets):
                  [hit for hit in comp(changes, [(0, 3), (14, 2)], 58) if hit[0] // 16 % 2 == 0])
     return backing(
         "backing-poinciana", "Tom-Tom Trio Groove in F",
-        jazz_parts(presets, "120.0.33", "121.0.12"),
+        jazz_parts(presets, "120.0.33", "121.0.12", "87.73.38", "87.64.13"),
         keyboard(presets, "house-piano", 120),
         ["Intro", "Groove", "With piano", "Break"],
         [[groove] * 4, [EMPTY, bass_clip("Jamal", changes, figure), "same", EMPTY],
@@ -1509,7 +1511,7 @@ def backing_brush_ballad(presets):
     piano = clip(f"Piano: {names(changes)}", 8, comp(changes, [(0, 10), (12, 4)], 52), swing8=SWING)
     return backing(
         "backing-brush-ballad", "Brush Ballad in E♭",
-        jazz_parts(presets, "120.0.41", "87.68.31"),
+        jazz_parts(presets, "120.0.41", "87.68.31", "121.0.33", "87.64.15"),
         keyboard(presets, "house-piano", 64),
         ["Intro", "In two", "With piano", "Piano and brushes"],
         [[brushes] * 4, [EMPTY, bass_clip("Ballad", changes, two, swing8=SWING), "same", EMPTY],
@@ -1528,7 +1530,7 @@ def backing_jazz_boogaloo(presets):
     stabs = clip(f"Piano: {names(changes)}", 4, comp(changes, [(3, 1), (6, 2), (14, 2)], 70))
     return backing(
         "backing-jazz-boogaloo", "Jazz Boogaloo in F",
-        jazz_parts(presets, "120.0.9", "87.68.33"),
+        jazz_parts(presets, "120.0.9", "87.68.33", "87.66.36", "87.73.4"),
         keyboard(presets, "house-piano", 120),
         ["Intro", "Groove", "With piano", "Break"],
         [[groove] * 4, [EMPTY, bass_clip("Boogaloo", changes, figure), "same", EMPTY],
@@ -1562,8 +1564,8 @@ def backing_afro_cuban(presets):
     charleston = clip(f"Vibes: {names(bridge)}", 8, comp(bridge, [(0, 5), (6, 2)], 62), swing8=SWING)
     return backing(
         "backing-afro-cuban", "Afro-Cuban Jazz in C minor",
-        jazz_parts(presets, "120.0.9", "121.0.57", chords=voice(
-            presets, "house-piano", "87.65.86", effect=NONE, chorus_send=0, reverb_send=25, level=70)),
+        jazz_parts(presets, "120.0.9", "121.0.57", "87.66.39", chords=voice(
+            presets, "house-piano", "87.73.2", effect=NONE, chorus_send=0, reverb_send=25, level=70)),  # Bright Grand: the montuno a piano's
         keyboard(presets, "house-piano", 180),
         ["Intro", "Latin", "With montuno", "Swing bridge", "Latin out"],
         [[percussion, groove, groove, swing, groove],
@@ -1581,15 +1583,17 @@ def humanise(notes, seed, spread=8):
             for step, pitches, length, velocity, *late in notes]
 
 
-ORGAN_COMP = [  # a bar each: (step, length, smeared), as Jimmy Smith's comping
-    [(4, 2, True), (10, 1, False), (14, 2, False)],                     # stabs
-    [(0, 8, False), (12, 1, False), (14, 2, False)],                    # a held swell
-    [(6, 2, True), (10, 4, False)],                                     # a push
-    [(2, 1, False), (4, 1, False), (6, 1, False), (12, 4, True)],       # a shout
-    [(0, 10, True), (14, 2, False)],
-    [(4, 2, False), (8, 1, False), (10, 1, False), (14, 2, True)],
-    [(0, 6, True), (8, 1, False), (10, 1, False), (12, 1, False), (14, 2, False)],  # a shout
-    [(4, 1, False), (6, 8, True)],                                      # the turnaround held
+ORGAN_COMP = [  # a bar each: (step, length, smeared), as Jimmy Smith's comping, held
+    # rather than stabbed (30 Dec: the slow organ "sounds a bit choppy"):
+    # chords sustained over most of the bar, a smear into some
+    [(0, 7, False), (10, 6, True)],
+    [(0, 14, False)],                    # a held swell
+    [(2, 6, True), (10, 6, False)],      # a push
+    [(0, 8, False), (12, 3, True)],
+    [(0, 15, True)],
+    [(4, 5, False), (10, 5, True)],
+    [(0, 8, True), (10, 6, False)],
+    [(2, 14, True)],                     # the turnaround held
 ]
 
 
@@ -1672,7 +1676,7 @@ def backing_bebop(presets):
     stabs = [(index * 8 + 2, shell(name), 2, 58) for index, name in enumerate(changes)]
     return backing(
         "backing-bebop", "Bebop Rhythm Changes in B♭",
-        jazz_parts(presets, "120.0.33", "87.68.29"),
+        jazz_parts(presets, "120.0.33", "87.68.29", "87.66.29", "87.64.7"),
         keyboard(presets, "house-piano", 220),
         ["Intro", "Groove", "With piano", "Break"],
         [[kit_] * 4, [EMPTY, clip(f"Rhythm changes: {names(changes)}", 8, walk), "same", EMPTY],
@@ -2908,15 +2912,13 @@ def check(preset):
 # samey"): no bass or chord sound in two tracks. The drums (part 0) and the
 # sound on the keys may repeat. The jazz tracks, Blues Shuffle, Boom Bap and
 # Neo-Soul wait for the next round (status.md).
-WAITING = {"backing-modal-jazz", "backing-two-five-one", "backing-bossa-nova", "backing-hard-bop",
-           "backing-coltrane-pedal", "backing-poinciana", "backing-brush-ballad", "backing-jazz-boogaloo",
-           "backing-afro-cuban", "backing-organ-soul-jazz", "backing-bebop", "backing-blues-shuffle",
-           "backing-boom-bap", "backing-neo-soul"}
+WAITING = {"backing-blues-shuffle", "backing-boom-bap", "backing-neo-soul"}
 
 
 def distinct(presets):
-    """The backing tracks' sounds, each in one track only, but the drums,
-    the keys' and those of the tracks still WAITING."""
+    """The backing tracks' bass and chord sounds that two tracks share
+    (drums, the keys' and the tracks still WAITING aside), listed: allowed,
+    a different one preferred where it sounds as good (D-78)."""
     owner, clashes = {}, []
     for preset in presets:
         if preset["kind"] != "backing" or preset["id"] in WAITING:
@@ -2927,7 +2929,8 @@ def distinct(presets):
             other = owner.setdefault(each["sound"], preset["name"])
             if other != preset["name"]:
                 clashes.append(f"{each['sound']} in {other} and {preset['name']}")
-    assert not clashes, "backing tracks sharing a sound: " + "; ".join(clashes)
+    if clashes:  # allowed, a different one preferred where it sounds as good (D-78)
+        print("Backing tracks sharing a sound: " + "; ".join(clashes))
 
 
 # The one-key grooves: a bar that plays itself from the note held, at a tempo.

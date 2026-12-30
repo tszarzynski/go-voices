@@ -212,9 +212,10 @@ D-20 to D-29: in `decisions-archive.md`.
   source, never a release (invariant 34). The 48 released are marked
   1.0.1. Marking one published is a commit of its own, saying why.
 - **D-78** · **Each backing track its own band** (29 Dec 2026, "some of them
-  sound a bit samey", the spec: "sounds good"): no bass or chord sound in
-  two backing tracks; drums and the keys' sound may repeat. `songs.py`
-  refuses a clash (`distinct`); jazz, Blues, Boom Bap and Neo-Soul wait.
+  sound a bit samey"; 30 Dec: "not strictly forbidden to share… but
+  encouraged to use different… the sound quality is key"): a different
+  bass and chord sound in each where it sounds as good; the better sound
+  wins. `songs.py` lists the ones shared (`distinct`).
 - **D-64** · **Song presets** (13 Dec 2026): app presets with Looper clips
   (Good Life, Gypsy Woman, Amen Roller; then Ride, Can You Feel It, Piano
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"

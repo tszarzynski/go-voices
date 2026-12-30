@@ -46,7 +46,7 @@ One ~20 s step per message; see CLAUDE.md.
       C); Piano House's lighter swing;
       Downtempo (15 Dec); round 1 (D-78), heard 29 Dec, the new ones liked:
       again Motown, Reggae, Jungle, Deep House, Trap's and Reggaeton's keys
-      as fixed; Jungle (after "Sounds Fresh": the Jazz Kit's kick, rim and ride bell rolling softly, a nylon guitar through a reverse delay; "sounds good" 30 Dec), Liquid Funk (after "Liquid Nice": a two-step on the Analog Kit with a steady shaker, Garage Bass2, electric pianos only; "like it" 30 Dec) and Drum and Bass (the strong one: Doze Bass 1 over a sub, Polar Night up front, DirtyVoltage on the keys, a breakdown for the Break; "like it" 30 Dec) rewritten 29–30 Dec, drums shaped hit by hit; flams fixed in every track. Next: jazz, Blues, Boom Bap, Neo-Soul;
+      as fixed; Jungle (after "Sounds Fresh": the Jazz Kit's kick, rim and ride bell rolling softly, a nylon guitar through a reverse delay; "sounds good" 30 Dec), Liquid Funk (after "Liquid Nice": a two-step on the Analog Kit with a steady shaker, Garage Bass2, electric pianos only; "like it" 30 Dec) and Drum and Bass (the strong one: Doze Bass 1 over a sub, Polar Night up front, DirtyVoltage on the keys, a breakdown for the Break; "like it" 30 Dec) rewritten 29–30 Dec, drums shaped hit by hit; flams fixed in every track; the 11 jazz tracks a band each (30 Dec, uprights for the most acoustic, Snug Bass on Bossa, Downright on Spiritual, Organ Soul Jazz's organ held), being tuned by ear. Next: Blues, Boom Bap, Neo-Soul;
       the 34 sound drafts of 15-16 Dec (Organ Trio to Hide Groove) and the two
       "…, Red Pad" copies (Supersaw, Wobble): if kept, each replaces its own;
       Neo-Soul, Deep House, Boom Bap, Hard Bop's pickup, Organ Soul Jazz's
