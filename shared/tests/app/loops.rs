@@ -277,37 +277,36 @@ fn the_p6_lost_lets_every_loop_go() {
 }
 
 /// What the keyboard gets when the looper stops: its notes let go, then
-/// every sound stopped, as Stop All Sounds does.
+/// every sound stopped, in one go, as Stop Sound does.
 fn let_go_then_stop_all(off: &[u8]) -> Vec<(&'static str, Vec<u8>)> {
-    let mut sent = vec![("go", off.to_vec())];
-    sent.extend(
-        shared::go_keys::stop_all()
-            .chunks(3)
-            .map(|message| ("go", message.to_vec())),
-    );
-    sent
+    vec![("go", off.to_vec()), ("go", shared::go_keys::stop_all())]
+}
+
+/// When every sound was stopped on the keyboard, if it was: once.
+fn stopped_at(shell: &Shell) -> Option<u64> {
+    let stop = shared::go_keys::stop_all();
+    let mut stops = shell
+        .timed
+        .iter()
+        .filter(|(d, _, b)| d == "go" && *b == stop);
+    let (_, at, _) = stops.next()?;
+    assert!(stops.next().is_none(), "stopped twice: {:?}", shell.timed);
+    Some(*at)
+}
+
+/// The times of the notes, on or off, sent to the keyboard.
+fn note_times(shell: &Shell) -> impl Iterator<Item = u64> + '_ {
+    shell
+        .timed
+        .iter()
+        .filter(|(d, _, b)| d == "go" && b.len() == 3 && b[0] & 0xE0 == 0x80)
+        .map(|(_, at, _)| *at)
 }
 
 /// Whether every sound was stopped on the keyboard, after every note sent
 /// to it.
 fn stopped_all_last(shell: &Shell) -> bool {
-    let stop = shared::go_keys::stop_all();
-    let to_keys: Vec<&(String, u64, Vec<u8>)> =
-        shell.timed.iter().filter(|(d, ..)| d == "go").collect();
-    let Some(start) = to_keys.iter().position(|(.., bytes)| *bytes == stop[..3]) else {
-        return false;
-    };
-    let last_note = to_keys
-        .iter()
-        .filter(|(.., b)| b[0] & 0xE0 == 0x80)
-        .map(|(_, at, _)| *at)
-        .max();
-    to_keys[start..]
-        .iter()
-        .flat_map(|(.., b)| b.clone())
-        .collect::<Vec<u8>>()
-        == stop
-        && last_note.is_none_or(|last| to_keys[start].1 >= last)
+    stopped_at(shell).is_some_and(|stop| note_times(shell).all(|at| at <= stop))
 }
 
 #[test]
@@ -325,6 +324,43 @@ fn the_looper_stopped_stops_every_sound_after_its_last_note() {
     shell.timed.clear();
     shell.send(Event::Loop(LoopEvent::Play(false)));
     assert!(stopped_all_last(&shell), "{:?}", shell.timed);
+}
+
+#[test]
+fn the_looper_stopped_late_stops_every_sound_after_its_notes_let_go() {
+    // The P-6's Stop later than the furthest note given (its last tick
+    // late, the delay at its longest): the notes it lets go are sent at the
+    // Stop, and so is every sound stopped, never before.
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::SetDelay(20)));
+    shell.record_a_bar();
+    shell.timed.clear();
+    shell.p6_sends(at(100) + 30_000, &[0xFC]);
+    assert!(stopped_all_last(&shell), "{:?}", shell.timed);
+}
+
+#[test]
+fn the_looper_switched_off_while_the_p6_plays_stops_every_sound() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.timed.clear();
+    shell.send(Event::SwitchLooper(false));
+    assert!(stopped_all_last(&shell), "{:?}", shell.timed);
+}
+
+#[test]
+fn a_run_started_just_after_a_stop_plays_after_every_sound_is_stopped() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.timed.clear();
+    shell.p6_sends(at(100) + 100, &[0xFC]);
+    let stop = stopped_at(&shell).expect("every sound stopped");
+    shell.timed.clear();
+    shell.p6_sends(at(100) + 1_000, &[0xFA]);
+    shell.p6_sends(at(100) + 2_000, &[0xF8]);
+    let mut notes = note_times(&shell).peekable();
+    assert!(notes.peek().is_some(), "the loop plays again");
+    assert!(notes.all(|at| at > stop), "{stop}: {:?}", shell.timed);
 }
 
 #[test]

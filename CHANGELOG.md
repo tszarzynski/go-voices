@@ -133,7 +133,7 @@ described in `docs/releases/`.
   Rhodes.
 
 ### Behind the Experimental switch (not in release notes)
-- When the Looper stops (Stop, or the P-6 stopping or unplugged), every
+- When the Looper stops (Stop, the P-6 stopping or unplugged, or the Looper switched off), every
   sound on the keyboard stops too, as with Stop Sound, so no note keeps
   ringing.
 - **The Looper:** recalling a preset disarms every track, so the P-6 plays

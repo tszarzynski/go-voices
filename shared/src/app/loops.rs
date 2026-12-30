@@ -281,28 +281,27 @@ fn stop_own_clock(model: &mut Model) -> Command<Effect, Event> {
     let mut out = Vec::new();
     let playing = model.looper.playing();
     model.looper.clock_stop(0, &mut out);
-    silence_if_stopped(model, playing, &mut out);
     send_out(model, out)
+        .and(silence_if_stopped(model, playing))
         .and(drop_clicks(true))
         .and(Command::notify_shell(StayAwake(false)).build())
         .and(render())
 }
 
-/// Every sound on the keyboard stopped, as Stop All Sounds does, if the
-/// looper's clock was `playing` and has stopped: after the last loop note
-/// given, so none sent ahead sounds on.
-fn silence_if_stopped(model: &Model, playing: bool, out: &mut Vec<Out>) {
+/// Every sound on the keyboard stopped, as Stop Sound does (in one go, as
+/// it is), if the looper's clock was `playing` and has stopped: when the
+/// looper let its notes go, after the last one sent ahead and before a new
+/// run's.
+fn silence_if_stopped(model: &Model, playing: bool) -> Command<Effect, Event> {
     if !playing || model.looper.playing() {
-        return;
+        return Command::done();
     }
-    let at_us = model.looper.horizon_us();
-    let stop = go_keys::stop_all();
-    let (messages, _) = stop.as_chunks::<3>();
-    out.extend(messages.iter().map(|&bytes| Out {
-        at_us,
-        dest: Dest::GoKeys,
-        bytes,
-    }));
+    let (at_us, stop) = (model.looper.stopped_us(), go_keys::stop_all());
+    Command::all(
+        connected_where(model, is_go_keys)
+            .iter()
+            .map(|device| model.midi.send_at(device, [(at_us, &stop)])),
+    )
 }
 
 /// The clicks asked for ahead dropped, if `drop`.
@@ -419,13 +418,16 @@ pub(super) fn set_p6(model: &mut Model, device_id: Option<String>) -> Command<Ef
         let mut out = Vec::new();
         let playing = model.looper.playing();
         model.looper.clock_stop(0, &mut out);
-        silence_if_stopped(model, playing, &mut out);
+        let silenced = silence_if_stopped(model, playing);
         let kept = if model.looper.revision() == revision {
             Command::done()
         } else {
             keep(model)
         };
-        send_out(model, out).and(kept).and(follow_tempo(model))
+        send_out(model, out)
+            .and(silenced)
+            .and(kept)
+            .and(follow_tempo(model))
     } else {
         stop_own_clock(model)
     };
@@ -715,11 +717,11 @@ pub(super) fn receive(
             model.looper.receive(&message, at_us, &mut out);
         }
     }
-    silence_if_stopped(model, playing, &mut out);
+    let silenced = silence_if_stopped(model, playing);
     if bytes.contains(&CLOCK) {
         model.p6_tempo = Some(held_tempo(model.p6_tempo, model.looper.bpm_tenths()));
     }
-    let mut command = send_out(model, out);
+    let mut command = send_out(model, out).and(silenced);
     if model.looper.bar() != bar && model.looper.bar().is_some() {
         command = command.and(follow_tempo(model));
     }
@@ -822,13 +824,15 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
         }
         let stopped = stop_own_clock(model);
         let mut out = Vec::new();
+        let playing = model.looper.playing();
         model.looper.put_away(0, &mut out);
+        let silenced = silence_if_stopped(model, playing);
         let gone = if model.p6.is_some() {
             set_p6(model, None)
         } else {
             Command::done()
         };
-        stopped.and(send_out(model, out)).and(gone)
+        stopped.and(send_out(model, out)).and(silenced).and(gone)
     };
     let zones = changed_zones(model, &zones);
     led.and(send(model, &zones)).and(keep(model)).and(render())

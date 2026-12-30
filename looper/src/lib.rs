@@ -133,6 +133,9 @@ pub struct Looper {
     given_to: Option<u32>,
     /// The time of the furthest tick given: note offs go no earlier.
     horizon_us: u64,
+    /// When the clock last stopped and its notes were let go: a new run's
+    /// notes go after it.
+    stopped_us: u64,
     /// Live notes held on each part, a bit each.
     live: [u128; TRACKS],
     /// The clock's scratch: one track's notes at one tick.
@@ -221,6 +224,7 @@ impl Looper {
             latency_us: 0,
             given_to: None,
             horizon_us: 0,
+            stopped_us: 0,
             live: [0; TRACKS],
             due: Vec::new(),
             early: [const { Vec::new() }; TRACKS],
@@ -522,11 +526,12 @@ impl Looper {
         self.transport.playing()
     }
 
-    /// The latest time a note has been given for: what's sent at it or
-    /// later comes after every loop note.
+    /// When the clock last stopped (or the looper was put away) and its
+    /// notes were let go: what's sent at it comes after the old run's
+    /// notes and before the next run's.
     #[must_use]
-    pub const fn horizon_us(&self) -> u64 {
-        self.horizon_us
+    pub const fn stopped_us(&self) -> u64 {
+        self.stopped_us
     }
 
     /// Sends loop notes this much earlier, for the Bluetooth delay.
@@ -999,6 +1004,7 @@ impl Looper {
     /// the clock stops; and what plays, looped or live, is let go.
     pub fn put_away(&mut self, now_us: u64, out: &mut Vec<Out>) {
         let at = self.horizon_us.max(now_us);
+        self.stopped_us = at;
         let position = self.transport.position().unwrap_or(0);
         for (track, clips) in self.clips.iter_mut().enumerate() {
             let mut held = core::mem::take(&mut self.live[track]);
@@ -1025,6 +1031,7 @@ impl Looper {
     /// The clock stopped, or the P-6 gone: a pad held now may never send
     /// its note-off, so what was played live is let go too.
     pub fn clock_stop(&mut self, now_us: u64, out: &mut Vec<Out>) {
+        self.stopped_us = self.horizon_us.max(now_us);
         self.restart(true, now_us, out);
         self.transport.stop();
     }
@@ -1048,7 +1055,8 @@ impl Looper {
                 .time_of(ahead)
                 .unwrap_or(now_us)
                 .saturating_sub(self.latency_us)
-                .max(now_us);
+                .max(now_us)
+                .max(self.stopped_us.saturating_add(1));
             self.horizon_us = self.horizon_us.max(at);
             for (track, clips) in self.clips.iter_mut().enumerate() {
                 due.clear();
