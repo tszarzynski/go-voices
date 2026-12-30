@@ -667,7 +667,9 @@ def backing_berlin_techno(presets):
          voice(presets, "house-piano", "87.69.43", effect=EFFECT_1, chorus_send=0, reverb_send=40,
                decay=-30, release=-25, level=85),
          voice(presets, "house-piano", "87.70.21", effect=EFFECT_2, chorus_send=0, reverb_send=30, level=60),
-         voice(presets, "house-piano", "87.69.99", keys=True, chorus_send=0, reverb_send=35)],
+         # The keys through the chord's swept filter too, as the user keeps it
+         # (30 Dec, "keep the filter").
+         voice(presets, "house-piano", "87.69.99", keys=True, effect=EFFECT_1, chorus_send=0, reverb_send=35)],
         keys,
         ["Intro", "Groove", "With chord", "Full", "Break"],
         [[intro, beat, beat, clapped, EMPTY],
@@ -2870,11 +2872,18 @@ SOUNDS = [split_moon_safari, stab_good_life, organ_trio, clav_and_slap, bossa_sp
 
 
 def settle(song):
-    """"same" as the clip before it; no trailing empty slots or names."""
+    """"same" as the last clip written in its lane, an empty slot passed
+    over (it had copied the silence, a lane left quiet where it was meant
+    back in: Drum and Bass's pad, Liquid Funk's Rhodes and five more, 30
+    Dec); no trailing empty slots or names."""
     for track in song["tracks"]:
         clips = []
         for each in track["clips"]:
-            clips.append(copy.deepcopy(clips[-1]) if each == "same" else each)
+            if each == "same":
+                [each] = [c for c in clips if c != EMPTY][-1:] or [EMPTY]
+                assert each != EMPTY, "\"same\" with no clip before it in its lane"
+                each = copy.deepcopy(each)
+            clips.append(each)
         while clips and clips[-1] == EMPTY:
             clips.pop()
         track["clips"] = clips
