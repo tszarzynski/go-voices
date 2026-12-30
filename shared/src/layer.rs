@@ -1580,6 +1580,31 @@ pub fn owns(layer: u8, (block, index): Place) -> bool {
 )]
 mod tests {
     use super::*;
+
+    /// Every layer setting's place (layers 1 and 4, routes 1 and 6), how
+    /// it's written, its range and its choices: one snapshot, so a table
+    /// rewritten keeps every row.
+    #[test]
+    fn every_layer_setting_as_snapshotted() {
+        use core::fmt::Write as _;
+        use strum::IntoEnumIterator as _;
+        let mut out = String::new();
+        for control in LayerControl::iter() {
+            let places: Vec<Place> = [(0, 0), (3, 5)]
+                .into_iter()
+                .flat_map(|(layer, route)| control.places(layer, route))
+                .collect();
+            let choices: Vec<(i16, &str)> = control.choices().iter().collect();
+            writeln!(
+                out,
+                "{control:?} {places:?} {:?} {:?} {choices:?}",
+                control.spec().1,
+                control.range()
+            )
+            .unwrap();
+        }
+        insta::assert_snapshot!(out);
+    }
     use crate::roland::{self, implementation};
 
     #[test]
