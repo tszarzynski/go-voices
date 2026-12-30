@@ -770,67 +770,92 @@ def backing_jungle(presets):
 
 
 def backing_liquid(presets):
-    """Liquid funk, 174, F major, atmospheric and jazzy, in the way of
+    """Liquid funk, 172, F major, atmospheric and jazzy, in the way of
     Takuya Nakamura's "Liquid Nice", Calibre and Peshay (29 Dec: the funky
     stabs and hard drums "way too harsh and too strong"), never their tunes:
-    a soft two-step on the Drum&Bs Kit's acoustic kick, snare and rim, each hit
-    its own weight as drummers play, the in-between sixteenths late,
-    each bar a little apart; Fretless Bs2 gentle;
-    Stage EP 2's Rhodes in long ninths over Fmaj9 Em7 Dm9 G13, two bars
-    each; Borealis's warm pad and Small Str's strings under it, a long hall;
+    its drums and its bass's way of moving measured from "Liquid Nice"
+    (below); Garage Bass2 holding its roots (30 Dec, the user's pick);
+    electric pianos only, jazzier: Stage EP 2's Rhodes in long ninths over
+    Fmaj9 Em7 Dm9 G13, two bars each, FM Chorus EP comping, Tine EP high and
+    soft under them, a long hall;
     Mute Tp, the muted trumpet, Nakamura's instrument, on the keys."""
     voicings = [[57, 60, 64, 67], [55, 59, 62, 64], [53, 57, 60, 64], [53, 57, 59, 64]]  # Fmaj9 Em7 Dm9 G13
     roots = [41, 40, 38, 43]  # F2 E2 D2 G2
-    # As drummers play (Jungle's measurements, 29 Dec: "very basic and
-    # mechanical… work with velocities"), softer: the kick and snare on
-    # the grid, the second kick under the first; hats loudest on 2 and 4;
-    # ghosts a third of the snare and a shaker's in-between sixteenths, a
-    # tick late; each bar a little apart, a double snare closing the eight.
-    # The kick the kit's acoustic one, rounder than its electronic 36
-    # (29 Dec: "maybe different kick").
-    K, S, HAT, OPEN, RIM, SHAKER, CRASH_, RIDE = 35, 38, 42, 46, 37, 94, 49, 51  # 94 maracas: 82 is a cowbell here
-    tops = dict(hat=(HAT, "5.3.6.3.4.3.6.3."),
-                shaker=(SHAKER, "2.2.2.2.2.2.2.2."), shaker_off=(SHAKER, ".3.2.3.2.3.2.3.3", 1))
-    base = tops | dict(kick=(K, "7.........5....."), snare=(S, "....7.......8..."), ghost=(S, ".......3.2.....3", 1))
-    groove = clip("Two-step", 8, phrase(
-        base | dict(crash=(CRASH_, "5...............")),
-        base | dict(kick=(K, "7.........5.3...")),
-        base | dict(rim=(RIM, "......3.......3.")),
-        base | dict(open=(OPEN, "..............4."), hat=(HAT, "5.3.6.3.4.3.6...")),
-        base | dict(ghost=(S, ".2.....3.2...2.3", 1)),
-        base | dict(kick=(K, "7.....3...5....."), rim=(RIM, "......3.........")),
-        base,
-        base | dict(snare=(S, "....7.......8.5."), ghost=(S, ".......3.2......", 1))))
-    intro = clip("Hats and shaker", 2, phrase(
-        tops | dict(ride=(RIDE, "3...3...3...3...")),
-        tops | dict(ride=(RIDE, "3...3...3...3..."), ghost=(S, ".........2.....3", 1))))
-    # A gentle bass: fewer notes, softly (29 Dec, "more delicate bassline").
+    # As "Liquid Nice" plays round 2:20 (measured from the user's clip, 30
+    # Dec; nothing of it kept), a cycle of four bars, twice: the kick a
+    # two-step on 1 and the and of 3, a softer one on the next eighth after
+    # the one (the user's reading of the low end, "two-step, bass with it");
+    # the snare soft on 2 and 4, soft extra ones round it, a ghost roll in
+    # the third bar; hats on every sixteenth at the measured weights, the
+    # loudest with the snares, the in-between ones a tick late. On the
+    # Analog Kit, soft (30 Dec: "drums are too acoustic… more electronic
+    # but soft", "analog kit is better here"): its 808 kick, snare and hats,
+    # the snare low; the extra snares gone
+    # for a shaker, steady and quiet on every sixteenth ("the rim shots are
+    # a mess, they should be steady and low volume, maybe shakers").
+    K, S, HAT, OPEN, SHAKER, CRASH_ = 36, 38, 42, 46, 82, 49
+
+    def split(grid):  # the on-beat sixteenths, and the in-between ones a tick late
+        return ("".join(c if i % 2 == 0 else "." for i, c in enumerate(grid)),
+                "".join(c if i % 2 else "." for i, c in enumerate(grid)))
+
+    # The kick stronger (30 Dec, "stronger kick", "a bit stronger still").
+    cycle = [("9.7.......9.....", "....5.......4...", "33435533322.6644"),
+             ("9.6.......8.....", "....5.......4...", "2333663423436543"),
+             ("9.7..6....9.....", "....5.......4...", "223364.4212.3623"),
+             ("9.6.......8....4", "....5.......4...", "2222544422256411")]
+    shaker_on, shaker_off = split("2" * 16)
+    bars = []
+    for index in range(8):
+        kick, snare, hats = cycle[index % 4]
+        on, off = split(hats)
+        bar = dict(kick=(K, kick), snare=(S, snare), hat=(HAT, on), hat_off=(HAT, off, 1),
+                   shaker=(SHAKER, shaker_on), shaker_off=(SHAKER, shaker_off, 1))
+        if index == 0:
+            bar |= dict(crash=(CRASH_, "4..............."))
+        if index == 7:  # an open hat closing the eight
+            bar |= dict(hat_off=(HAT, split(hats)[1][:13] + "...", 1), open=(OPEN, "..............3."))
+        bars.append(bar)
+    groove = clip("Two-step", 8, phrase(*bars))
+    intro = clip("Hats and shaker", 2, phrase(*[dict(hat=(HAT, split(c[2])[0]), hat_off=(HAT, split(c[2])[1], 1),
+                                                 shaker=(SHAKER, shaker_on), shaker_off=(SHAKER, shaker_off, 1))
+                                            for c in cycle[:2]]))
+    # The bass as the track's moves (never its notes): a held root, struck
+    # with the kick on the and of 3 and held over the next bar, a short
+    # figure of the notes a semitone and a tone under it leading in.
     bass = [(pair * 32 + step, [root + shift], length, velocity)
             for pair, root in enumerate(roots)
             for step, shift, length, velocity in
-            [(0, 0, 10, 88), (12, 7, 4, 74), (16, 0, 8, 84), (26, 4, 3, 72), (29, 7, 3, 72)]]
+            [(0, -1, 3, 84), (4, -2, 2, 72), (6, -1, 3, 78), (10, 0, 20, 92)]]
     # Long ninths, struck softly and let ring (the funky stabs were "too harsh").
     rhodes = [(pair * 2 + bar, step, notes, length, velocity)
               for pair, notes in enumerate(voicings)
               for bar, step, length, velocity in [(0, 0, 14, 58), (1, 6, 10, 52)]]
-    pad = [(pair * 2, 0, notes[:3], 32, 50) for pair, notes in enumerate(voicings)]
-    strings = [(pair * 2, 0, [n + 12 for n in notes[1:]], 32, 52) for pair, notes in enumerate(voicings)]
+    # Jazzier, electric pianos only (30 Dec: "no strings and borealis, more
+    # electronic pianos"): Tine EP holding the chords high and soft under
+    # it, and FM Chorus EP comping, short chords off the beat, a few a bar
+    # (the Wurly's sound "a little bit off"; FM Chorus EP and Tine EP's
+    # level 74 the user's own, 30 Dec).
+    tine = [(pair * 2, 0, [n + 12 for n in notes[1:]], 32, 44) for pair, notes in enumerate(voicings)]
+    wurly = [(pair * 2 + bar, step, notes[1:], 2, velocity)
+             for pair, notes in enumerate(voicings)
+             for bar, step, velocity in [(0, 3, 50), (0, 10, 44), (1, 3, 46), (1, 13, 42)]]
     changes = "Fmaj9 Em7 Dm9 G13"
     return backing(
         "backing-liquid-drum-and-bass", "Liquid Funk in F",
-        [part(presets, "drum-and-bs-kit-whole", effect=NONE, reverb_send=30, level=80),
-         voice(presets, "house-piano", "87.66.38", effect=NONE, chorus_send=0, reverb_send=10, level=95),
+        [kit(presets, "120.0.26", reverb_send=30, level=80),
+         voice(presets, "house-piano", "87.66.128", effect=NONE, chorus_send=0, reverb_send=10, level=95),
          voice(presets, "house-piano", "87.64.60", effect=NONE, chorus_send=0, reverb_send=55, level=64),
-         voice(presets, "house-piano", "87.67.47", effect=NONE, chorus_send=0, reverb_send=70, level=44),
-         voice(presets, "house-piano", "87.71.127", effect=NONE, chorus_send=0, reverb_send=70, level=46),
+         voice(presets, "house-piano", "87.73.15", effect=NONE, chorus_send=0, reverb_send=50, level=56),
+         voice(presets, "house-piano", "87.64.74", effect=NONE, chorus_send=0, reverb_send=70, level=74),
          voice(presets, "house-piano", "87.67.112", keys=True, chorus_send=0, reverb_send=50)],
-        keyboard(presets, "house-piano", 174),
+        keyboard(presets, "house-piano", 172),
         ["Intro", "Groove", "With Rhodes", "Full", "Break"],
         [[intro, groove, groove, groove, EMPTY],
          [EMPTY, clip(f"Bass: {changes}", 8, bass), "same", "same", EMPTY],
          [clip(f"Rhodes: {changes}", 8, chords(rhodes)), EMPTY, "same", "same", "same"],
-         [EMPTY, EMPTY, EMPTY, clip(f"Strings: {changes}", 8, chords(strings)), "same"],
-         [clip(f"Pad: {changes}", 8, chords(pad)), "same", "same", "same", "same"]])
+         [EMPTY, EMPTY, EMPTY, clip(f"FM EP: {changes}", 8, chords(wurly)), "same"],
+         [clip(f"Tine EP: {changes}", 8, chords(tine)), "same", "same", "same", "same"]])
 
 
 def backing_90s_house(presets):
@@ -1872,7 +1897,7 @@ TONE = {
     "backing-neo-soul": {2: dict(release=10)},
     "backing-drum-and-bass": {1: dict(MONO, cutoff=10, resonance=10), 2: MONO, 3: SWELL},
     "backing-jungle": {2: SWELL},
-    "backing-liquid-drum-and-bass": {1: MONO, 2: dict(release=20), 3: SWELL, 4: SWELL},
+    "backing-liquid-drum-and-bass": {1: MONO, 2: dict(release=20), 4: SWELL},
     "backing-detroit-techno": {1: MONO, 2: CHOP, 3: SWELL},
     "backing-berlin-techno": {1: MONO},
     "backing-90s-house": {1: CHOP},
