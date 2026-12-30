@@ -141,7 +141,7 @@ the app says so. Nothing is converted (D-76, D-77).
 - **Enforced by:** `formats::the_settings_read_are_kept_as_they_were`,
   `each_launch_keeps_what_it_read_the_last_three_kept`,
   `settings_that_can_t_be_read_are_kept_and_the_app_says_so`,
-  `a_later_format_is_a_newer_build_s_and_an_earlier_one_this_build_s`,
+  `a_later_format_or_one_this_build_can_t_make_out_is_a_newer_build_s`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
   `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`;
   `just invariants`: no sound's address ever leaves the catalogue;

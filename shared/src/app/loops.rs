@@ -1184,7 +1184,15 @@ pub fn view(model: &Model) -> LooperView {
 
 #[cfg(test)]
 mod tests {
-    use super::is_p6_name;
+    use super::{held_tempo, is_p6_name};
+
+    #[test]
+    fn the_tempo_followed_moves_only_once_the_p6_s_is_most_of_a_beat_away() {
+        assert_eq!(held_tempo(None, 906), 91, "none held: the nearest");
+        for (tenths, bpm) in [(892, 89), (893, 90), (900, 90), (907, 90), (908, 91)] {
+            assert_eq!(held_tempo(Some(90), tenths), bpm, "{tenths} tenths");
+        }
+    }
 
     #[test]
     fn only_a_p6_is_taken_for_one() {

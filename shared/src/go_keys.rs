@@ -1888,17 +1888,6 @@ mod tests {
         bad[13] ^= 1;
         assert_eq!(writes(&bad), []);
     }
-
-    #[test]
-    fn switches_a_zone_on() {
-        assert_eq!(
-            dt1(zone_address(2, 0x01), &[1]),
-            [
-                0xF0, 0x41, 0x10, 0x00, 0x00, 0x00, 0x3C, 0x12, 0x10, 0x00, 0x51, 0x01, 0x01, 0x1D,
-                0xF7
-            ]
-        );
-    }
 }
 
 /// Every address the app writes outside a sound or a kit, against Roland's

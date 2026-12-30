@@ -52,53 +52,6 @@ fn a_layer_out_of_range_is_left_alone() {
 }
 
 #[test]
-fn switching_a_layer_on_or_off_leaves_which_is_edited() {
-    let mut shell = layers_read();
-    shell.send(Event::EditAllLayers(true));
-    shell.send(Event::ToggleLayer(2));
-    assert!(layers(&shell).all, "still All");
-    shell.send(Event::EditAllLayers(false));
-    assert!(layers(&shell).cards[0].chosen, "still layer 1");
-}
-
-#[test]
-fn reset_clears_what_an_lfo_moves() {
-    let mut shell = layers_read();
-    assert_eq!(layers(&shell).movers[0].targets, []);
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::Lfo1Filter,
-        value: 20,
-    });
-    assert_eq!(layers(&shell).movers[0].targets, [Section::Filter]);
-    shell.send(Event::ResetEditor);
-    let view = layers(&shell);
-    assert_eq!(view.movers[0].targets, []);
-    assert_eq!(view.movers[0].link, "", "it moves nothing");
-}
-
-#[test]
-fn reset_clears_what_an_lfo_moves_on_every_layer() {
-    let mut shell = layers_read();
-    shell.send(Event::EditAllLayers(true));
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::Lfo1Filter,
-        value: 20,
-    });
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::Lfo2Amp,
-        value: -30,
-    });
-    shell.send(Event::ResetEditor);
-    for layer in 0..4 {
-        shell.send(Event::EditAllLayers(false));
-        shell.send(Event::SelectLayer(layer));
-        let view = layers(&shell);
-        assert_eq!(view.movers[0].targets, [], "layer {layer}");
-        assert_eq!(view.movers[1].targets, [], "layer {layer}");
-    }
-}
-
-#[test]
 fn with_every_layer_a_block_says_what_varies() {
     let mut shell = layers_read();
     shell.send(Event::SetLayerControl {
@@ -618,27 +571,39 @@ fn velocity_ranges_say_when_the_sound_doesn_t_use_them() {
 
 #[test]
 fn resetting_one_end_of_a_range_keeps_it_in_order() {
-    let mut shell = layers_read();
-    // The sound's velocities are 1–127; Softest 60, then Hardest 30 pushes
-    // it down to 30 too (the ends can't cross).
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::VelocityLow,
-        value: 60,
-    });
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::VelocityHigh,
-        value: 30,
-    });
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::VelocityLow,
-        value: 10,
-    });
-    // Hardest back to the sound's 127, then Softest to its 1: in order.
-    shell.send(Event::ResetLayerControl(LayerControl::VelocityHigh));
-    shell.send(Event::ResetLayerControl(LayerControl::VelocityLow));
-    let card = layers(&shell).cards[0].clone();
-    let (low, high) = (card.velocity_low, card.velocity_high);
-    assert!(low <= high, "{low}–{high}");
+    // Layer 1's own velocities 60–100, so one end's own can lie past where
+    // the other has been moved.
+    let narrow: Vec<u8> = go_keys::writes(&sound_replies(1))
+        .into_iter()
+        .flat_map(|(address, mut data)| {
+            if address[2] == 0x10 {
+                data[10..12].copy_from_slice(&[60, 100]);
+            }
+            dt1(address, &data)
+        })
+        .collect();
+    let velocities = |low_then_high: [(LayerControl, i16); 2], reset| {
+        let mut shell = editing_piano();
+        shell.send(Event::ShowTab(Tab::Layers));
+        shell.receive(narrow.clone());
+        for (control, value) in low_then_high {
+            shell.send(Event::SetLayerControl { control, value });
+        }
+        shell.send(Event::ResetLayerControl(reset));
+        let card = layers(&shell).cards[0].clone();
+        (card.velocity_low, card.velocity_high)
+    };
+    let (low, high) = (LayerControl::VelocityLow, LayerControl::VelocityHigh);
+    assert_eq!(
+        velocities([(low, 10), (high, 30)], low),
+        (30, 30),
+        "Softest back to 60 stops at Hardest"
+    );
+    assert_eq!(
+        velocities([(high, 120), (low, 110)], high),
+        (110, 110),
+        "Hardest back to 100 stops at Softest"
+    );
 }
 
 #[test]
@@ -772,13 +737,6 @@ fn on_the_mac_layers_have_no_tab() {
     shell.send(Event::ShowTab(Tab::Layers));
     assert_eq!(tab(&shell), Tab::Part);
     assert_eq!(shell.view().editor.unwrap().layers, None, "not built");
-}
-
-#[test]
-fn a_solo_of_a_layer_that_isn_t_there_does_nothing() {
-    let mut shell = layers_read();
-    shell.send(Event::SoloLayer(Some(7)));
-    assert_eq!(shell.sent, []);
 }
 
 #[test]

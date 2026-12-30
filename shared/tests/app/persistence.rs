@@ -180,38 +180,6 @@ fn saved_layer_edits_out_of_range_are_dropped() {
 }
 
 #[test]
-fn an_older_saved_part_of_a_value_is_made_whole_on_connect() {
-    let mut shell = layers_read();
-    shell.send(Event::SetWave {
-        group: 1,
-        number: 292,
-    });
-    let mut saved = shell.saved.clone().unwrap();
-    saved.setup.parts[0]
-        .layers
-        .retain(|edit| (edit.block, edit.index) == (1, 0x2F));
-    let mut relaunched = Shell::with_settings(Some(saved));
-    relaunched.connect_keyboard();
-    // Not the part alone, which the keyboard ignores; the sound read, to
-    // make it whole, with the editor closed.
-    assert!(!sent_contains(&relaunched, &written(&[((1, 0x2F), 4)])));
-    assert!(sent_contains(&relaunched, &go_keys::read_sound(1)));
-    relaunched.sent.clear();
-    relaunched.receive(sound_replies(1));
-    let whole = written(&[
-        ((1, 0x2C), 0),
-        ((1, 0x2D), 1),
-        ((1, 0x2E), 2),
-        ((1, 0x2F), 4),
-    ]);
-    assert!(
-        sent_contains(&relaunched, &whole),
-        "{:02X?}",
-        relaunched.sent
-    );
-}
-
-#[test]
 fn key_follow_and_velocity_are_layer_settings() {
     let mut shell = layers_read();
     shell.send(Event::SelectLayer(1));

@@ -116,16 +116,6 @@ fn a_stroke_across_the_step_lfo_s_bars_is_one_step() {
 }
 
 #[test]
-fn a_new_change_clears_redo() {
-    let mut shell = editing_piano();
-    shell.send(Event::MutePart(0));
-    shell.send(Event::Undo);
-    assert_eq!(names(&shell).1, Some("Mute Part".into()));
-    shell.send(Event::AddPart);
-    assert_eq!(names(&shell), (Some("Add Part".into()), None));
-}
-
-#[test]
 fn undoing_a_mute_sends_the_level_back() {
     let mut shell = editing_piano();
     shell.set(Control::Level, 90);

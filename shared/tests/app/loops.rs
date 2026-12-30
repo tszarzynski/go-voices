@@ -199,24 +199,6 @@ fn untimed_p6_bytes_leave_the_looper_idle() {
 }
 
 #[test]
-fn the_keyboards_tempo_follows_the_p6s_at_each_bar() {
-    let mut shell = rig();
-    shell.p6_sends(1_000_000, &[0xFA]);
-    // 90 bpm: a tick every 27,778 µs, for two bars.
-    for i in 0..=192 {
-        shell.p6_sends(1_000_000 + i * 27_778, &[0xF8]);
-    }
-    let tempo = dt1([0x10, 0x00, 0x60, 0x54], &[0x5, 0xA]);
-    assert!(
-        shell
-            .sent
-            .iter()
-            .any(|(d, b)| d == "go" && contains(b, &tempo))
-    );
-    assert!(shell.sent.iter().all(|(d, _)| d == "go"), "not to the P-6");
-}
-
-#[test]
 fn disarming_leaves_the_granular_sound_off_until_switched_on() {
     let mut shell = rig();
     shell.send(Event::Loop(LoopEvent::Arm {
@@ -539,10 +521,11 @@ fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
     });
     let saved = shell.saved.clone();
     shell.p6_sends(1_000_000, &[0xFA]);
-    // 90 bpm for two bars, then 90.4 for two.
+    // 90 bpm for two bars, then 90.6 for two: nearer 91, but not by
+    // enough to move.
     let mut now = 1_000_000;
     for i in 0..=384 {
-        now += if i < 192 { 27_778 } else { 27_655 };
+        now += if i < 192 { 27_778 } else { 27_594 };
         shell.p6_sends(now, &[0xF8]);
     }
     let tempo = |n: u8| dt1([0x10, 0x00, 0x60, 0x54], &[n >> 4, n & 0xF]);
@@ -554,6 +537,7 @@ fn following_the_p6s_tempo_changes_no_preset_and_doesnt_flip() {
             .count()
     };
     assert_eq!((sends(90), sends(91)), (1, 0));
+    assert!(shell.sent.iter().all(|(d, _)| d == "go"), "not to the P-6");
     assert_eq!(shell.view().looper.bpm, 90);
     assert!(!shell.view().loaded.unwrap().edited);
     assert_eq!(shell.saved, saved, "nothing kept");

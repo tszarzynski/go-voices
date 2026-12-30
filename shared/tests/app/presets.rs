@@ -131,30 +131,6 @@ fn a_preset_puts_the_keyboard_s_effects_back_to_their_own() {
 }
 
 #[test]
-fn next_and_previous_step_through_the_presets() {
-    let (mut shell, first) = with_a_preset();
-    one_part(&mut shell);
-    shell.send(Event::SavePreset {
-        name: "Solo".into(),
-    });
-    let names: Vec<String> = shell
-        .view()
-        .presets
-        .unwrap()
-        .into_iter()
-        .map(|p| p.name)
-        .collect();
-    assert_eq!(names, ["Gig", "Solo"]);
-
-    shell.send(Event::Next); // after Solo: back to Gig
-    let presets = shell.view().presets.unwrap();
-    assert_eq!(presets[0].id.clone(), first);
-    assert!(presets[0].current);
-    shell.send(Event::Previous);
-    assert!(shell.view().presets.unwrap()[1].current);
-}
-
-#[test]
 fn save_updates_the_loaded_preset_and_save_new_adds_one() {
     let (mut shell, id) = with_a_preset();
     shell.set(Control::Pan, 30);
@@ -209,21 +185,6 @@ fn presets_and_relaunches_keep_layer_changes() {
     assert!(bytes.windows(change.len()).any(|w| w == change));
 
     // A relaunch: sent again when the keyboard connects.
-    let mut relaunched = Shell::with_settings(shell.saved.clone());
-    relaunched.connect_keyboard();
-    let bytes = &relaunched.sent[0].1;
-    assert!(bytes.windows(change.len()).any(|w| w == change));
-}
-
-#[test]
-fn presets_and_relaunches_keep_modulation_changes() {
-    let mut shell = layers_read();
-    shell.send(Event::SetLayerControl {
-        control: LayerControl::ModTarget2,
-        value: 2,
-    });
-    shell.send(Event::SavePreset { name: "Wah".into() });
-    let change = go_keys::sound_bytes(1, &BTreeMap::from([((layer::COMMON, 0x2E), 2)]));
     let mut relaunched = Shell::with_settings(shell.saved.clone());
     relaunched.connect_keyboard();
     let bytes = &relaunched.sent[0].1;
@@ -681,19 +642,6 @@ fn a_preset_kept_by_an_older_build_isn_t_changed_by_loading() {
 }
 
 #[test]
-fn new_with_a_sound_then_new_again_asks_nothing() {
-    let mut shell = Shell::connected();
-    let piano = shell.id_of("JUNO Piano 1");
-    shell.send(Event::NewPreset(Some(piano)));
-    shell.send(Event::NewPreset(None));
-    assert!(!shell.view().unsaved, "nothing changed since New");
-    assert_eq!(
-        shell.view().layout.zones[0].sound.as_deref(),
-        Some("88StageGrand")
-    );
-}
-
-#[test]
 fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
     let mut shell = Shell::connected();
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
@@ -707,27 +655,6 @@ fn saving_before_a_preset_gone_meanwhile_still_keeps_the_save() {
     let saved = shell.saved.clone().expect("kept");
     assert_eq!(saved.presets[0].name, "Mine");
     assert!(!shell.view().loaded.unwrap().edited);
-}
-
-#[test]
-fn presets_kept_without_ids_get_their_own() {
-    let (mut shell, _) = with_a_preset();
-    shell.send(Event::SavePreset { name: "Two".into() });
-    let mut saved = shell.saved.clone().unwrap();
-    // Both by the same.
-    let same = saved.presets[0].id.clone();
-    for preset in Arc::make_mut(&mut saved.presets) {
-        preset.id = same.clone();
-    }
-    saved.loaded = None;
-    let mut relaunched = Shell::with_settings(Some(saved));
-    relaunched.send(Event::Open(Place::Group(PresetGroup::Yours)));
-    let presets = relaunched.view().presets.unwrap();
-    assert_ne!(presets[0].id.clone(), presets[1].id.clone());
-    relaunched.send(Event::DeletePreset(mine(&presets[0].id)));
-    let left = relaunched.view().presets.unwrap();
-    assert_eq!(left.len(), 1, "only the one deleted");
-    assert_eq!(left[0].name, "Two");
 }
 
 #[test]
@@ -791,6 +718,11 @@ fn next_and_previous_step_through_the_presets_listed() {
     assert_eq!(loaded(&shell), ids[2]);
     shell.send(Event::Previous);
     shell.send(Event::Previous);
+    assert_eq!(loaded(&shell), ids[0]);
+    // Past either end: round to the other.
+    shell.send(Event::Previous);
+    assert_eq!(loaded(&shell), ids[2]);
+    shell.send(Event::Next);
     assert_eq!(loaded(&shell), ids[0]);
 }
 

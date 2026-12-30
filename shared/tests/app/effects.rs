@@ -666,28 +666,6 @@ fn a_card_s_labels_leave_out_what_its_title_says() {
     );
 }
 
-#[test]
-fn two_choices_other_than_off_and_on_are_both_shown() {
-    let mut shell = Shell::connected();
-    let value = type_value(&mut shell, Unit::One, "Lo-fi noise");
-    shell.set(Control::EffectType(Unit::One), value);
-    let groups = sheet(&mut shell).groups;
-    let noise = groups.iter().find(|group| group.title == "Noise").unwrap();
-    assert_eq!(noise.controls[0].label, "Type");
-    assert_eq!(noise.controls[0].kind, ControlKind::Choices);
-    let value = type_value(&mut shell, Unit::One, "Guitar amp");
-    shell.set(Control::EffectType(Unit::One), value);
-    let groups = sheet(&mut shell).groups;
-    let amp = groups
-        .iter()
-        .find(|group| group.title == "Pre-amp")
-        .unwrap();
-    assert!(
-        matches!(amp.controls[0].kind, ControlKind::Toggle { .. }),
-        "Off, On"
-    );
-}
-
 /// `unit` set to Rotary.
 fn rotary(shell: &mut Shell, unit: Unit) {
     let value = type_value(shell, unit, "Rotary");

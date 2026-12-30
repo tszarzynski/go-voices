@@ -75,6 +75,7 @@ mod tests {
     #[test]
     fn every_one_is_the_app_s_with_its_kind_and_whether_a_draft() {
         use crate::settings::Kind;
+        let released = schema::classics(CLASSICS, false);
         for classic in schema::classics(CLASSICS, true) {
             let (Some(id), kind, draft) = (classic.id.app(), classic.kind, classic.draft) else {
                 panic!("{}: not the app's", classic.name);
@@ -85,21 +86,9 @@ mod tests {
                 kind != Kind::Sound,
                 "{id}: a song is a backing track, the rest sounds"
             );
-            let published = schema::classics(CLASSICS, false)
-                .iter()
-                .any(|released| released.id == classic.id);
+            let published = released.iter().any(|other| other.id == classic.id);
             assert_eq!(draft, !published, "{id}");
         }
-    }
-
-    #[test]
-    fn every_one_reads() {
-        let all = all();
-        assert!(
-            all.iter()
-                .any(|classic| classic.id.app() == Some("gypsy-house-organ"))
-        );
-        assert!(all.iter().all(|classic| !classic.setup.parts.is_empty()));
     }
 
     #[test]

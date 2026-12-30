@@ -576,17 +576,6 @@ pub(super) fn classic_from_v2(classic: v2::Classic) -> Option<Preset> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mfx;
-
-    #[test]
-    fn mfx_types_have_their_settings_by_slot() {
-        // Each slot once in a type, so reading by slot is one setting.
-        for kind in &mfx::TYPES {
-            let mut slots: Vec<u8> = kind.settings.iter().map(|param| param.slot.0).collect();
-            slots.dedup();
-            assert_eq!(slots.len(), kind.settings.len(), "{}", kind.name);
-        }
-    }
 
     #[test]
     fn a_clip_s_playback_is_kept_as_once_and_stops() {

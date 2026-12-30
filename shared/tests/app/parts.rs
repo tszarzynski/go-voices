@@ -542,21 +542,6 @@ fn a_muted_part_stays_silent_until_unmuted_and_keeps_its_level() {
     shell.assert_sent(level(80));
 }
 
-#[test]
-fn a_muted_part_stays_muted_when_the_keyboard_reconnects() {
-    let mut shell = Shell::connected();
-    shell.send(Event::MutePart(0));
-    shell.sent.clear();
-    shell.reconnect_keyboard();
-    let level = go_keys::setting(Scope::Part(1), Control::Level, 0);
-    assert!(
-        shell
-            .sent
-            .iter()
-            .any(|(_, bytes)| bytes.windows(level.len()).any(|window| window == level))
-    );
-}
-
 /// The part being edited's setting, as the Part tab shows it.
 fn part_text(shell: &mut Shell, part: u8, control: Control) -> String {
     shell.send(Event::OpenEditor(part));

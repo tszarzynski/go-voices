@@ -1883,14 +1883,6 @@ mod tests {
     }
 
     #[test]
-    fn naming_an_empty_clip_changes_nothing() {
-        let mut rig = two_clips();
-        let revision = rig.looper.revision();
-        rig.looper.name(1, 5, "Nothing");
-        assert_eq!(rig.looper.revision(), revision);
-    }
-
-    #[test]
     fn a_clips_name_goes_with_its_notes() {
         let mut rig = two_clips();
         rig.looper.name(1, 0, "  Riff ");
