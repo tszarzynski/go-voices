@@ -111,18 +111,11 @@ struct DevicesSheet: View {
         let looper = view.looper
         return Card(title: Wording.p6, icon: Symbol.p6) {
             Rows {
-                HStack(spacing: GoKeys.gap) {
-                    LedDot(color: (looper.connected ? DeviceState.connected : .disconnected).led)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(Wording.DevicesSheet.p6).goKeys(.row).lineLimit(1)
-                        Text(Wording.DevicesSheet.p6State(connected: looper.connected))
-                            .goKeys(.detail, color: GoKeys.dim)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, GoKeys.page)
-                .padding(.vertical, GoKeys.gap)
-                .frame(minHeight: GoKeys.row)
+                DeviceRow(
+                    led: (looper.connected ? DeviceState.connected : .disconnected).led,
+                    name: Wording.DevicesSheet.p6,
+                    detail: Wording.DevicesSheet.p6State(connected: looper.connected)
+                )
                 CardRow(title: Wording.DevicesSheet.loopsEarly, hint: Wording.DevicesSheet.loopsEarlyHint) {
                     PadStepper(
                         text: Wording.DevicesSheet.ms(looper.delayMs),
@@ -143,25 +136,37 @@ struct DevicesSheet: View {
 
 }
 
-/// One keyboard: its LED, name and state, and what tapping does.
+/// One device: its LED, name and state, and what tapping does, if
+/// anything (the P-6's row has no button).
 private struct DeviceRow: View {
-    let device: DeviceView
-    let toggle: () -> Void
+    let led: Color
+    let name: String
+    let detail: String
+    var action: String?
+    var toggle: () -> Void = {}
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            LedDot(color: device.state.led)
+            LedDot(color: led)
             VStack(alignment: .leading, spacing: 0) {
-                Text(device.name).goKeys(.row).lineLimit(1)
-                Text(device.detail).goKeys(.detail, color: GoKeys.dim)
+                Text(name).goKeys(.row).lineLimit(1)
+                Text(detail).goKeys(.detail, color: GoKeys.dim)
             }
-            Spacer(minLength: GoKeys.gap)
-            Button(device.action, action: toggle)
-                .buttonStyle(PadButtonStyle())
+            Spacer(minLength: action == nil ? 0 : GoKeys.gap)
+            if let action {
+                Button(action, action: toggle)
+                    .buttonStyle(PadButtonStyle())
+            }
         }
-        .padding(.horizontal, GoKeys.page)
-        .padding(.vertical, GoKeys.gap)
-        .frame(minHeight: GoKeys.row)
+        .rowInset()
+    }
+}
+
+extension DeviceRow {
+    /// A keyboard's row.
+    init(device: DeviceView, toggle: @escaping () -> Void) {
+        self.init(led: device.state.led, name: device.name, detail: device.detail,
+                  action: device.action, toggle: toggle)
     }
 }
 

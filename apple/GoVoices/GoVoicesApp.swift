@@ -99,25 +99,19 @@ struct GoVoicesApp: App {
             EffectsRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
-        .defaultSize(WindowSize.effects)
-        // Opened from its own menu item only, not a second one SwiftUI adds.
-        .commandsRemoved()
+        .toolWindow(WindowSize.effects)
 
         Window(Wording.Window.editor, id: EditorWindow.id) {
             EditorRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
-        .defaultSize(WindowSize.editor)
-        // Opened from its own menu item only, not a second one SwiftUI adds.
-        .commandsRemoved()
+        .toolWindow(WindowSize.editor)
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperRoot(store: store)
                 .environment(\.dragEnded, dragEnded)
         }
-        .defaultSize(WindowSize.looper)
-        // Opened from its own menu item only, not a second one SwiftUI adds.
-        .commandsRemoved()
+        .toolWindow(WindowSize.looper)
         #endif
     }
 }

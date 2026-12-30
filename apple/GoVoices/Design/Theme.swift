@@ -129,6 +129,8 @@ enum GoKeys {
     /// One row's height: a lane, Add part, the keyboard, a row of a list
     /// (and so its selection's outline).
     @MainActor static var row: CGFloat { GoKeys.s(32) }
+    /// Room on a list row's right for an overlay scroll bar.
+    @MainActor static var scrollBarInset: CGFloat { GoKeys.s(16) }
     /// A settings cell's width: a knob and its label.
     @MainActor static var cell: CGFloat { GoKeys.s(70) }
     /// A bare icon's tap target, across and (outside a lane) up.
@@ -320,6 +322,9 @@ enum GoKeysText {
     case part
     /// The app's name, in About.
     case display
+    /// A diagram block's main settings, larger than the rest; a layer
+    /// card's wave.
+    case summary
 
     @MainActor var font: Font {
         switch self {
@@ -334,6 +339,7 @@ enum GoKeysText {
         case .button: .ui(12, weight: .medium, relativeTo: .caption)
         case .part: .ui(21, weight: .semibold, relativeTo: .title3)
         case .display: .ui(26, weight: .bold, relativeTo: .title, family: GoKeys.labelFace)
+        case .summary: .ui(16, weight: .semibold, relativeTo: .headline)
         }
     }
 
@@ -341,7 +347,7 @@ enum GoKeysText {
         switch self {
         case .label: 0.6
         case .title: 1.2
-        case .row, .name, .heading, .detail, .readout, .tick, .button, .part, .display: 0
+        case .row, .name, .heading, .detail, .readout, .tick, .button, .part, .display, .summary: 0
         }
     }
 }

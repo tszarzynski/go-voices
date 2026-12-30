@@ -95,8 +95,7 @@ struct PresetList: View {
                     .frame(width: GoKeys.s(56), height: GoKeys.row - GoKeys.s(12))
                     .clipShape(RoundedRectangle(cornerRadius: GoKeys.radius / 2))
                 Text(preset.name)
-                    .goKeys(.row, color: preset.current ? GoKeys.selectedText : GoKeys.text)
-                    .fontWeight(preset.current ? .semibold : .regular)
+                    .rowTitle(current: preset.current)
                     .lineLimit(1)
                 if preset.draft {
                     DraftMark()
@@ -111,9 +110,7 @@ struct PresetList: View {
                     .layoutPriority(-1)
             }
             .frame(height: GoKeys.row)
-            .padding(.leading, GoKeys.page)
-            .padding(.trailing, PatchRow.scrollBarInset)
-            .selectedRim(preset.current)
+            .listRow(current: preset.current)
             .background(GoKeys.panel)
             .contentShape(Rectangle())
         }
@@ -122,20 +119,9 @@ struct PresetList: View {
         // Rename — what it holds — Delete; one of the app's is never
         // changed, only reverted (D-76).
         .contextMenu {
-            if let mine = preset.mine {
-                Button(Wording.Item.rename) {
-                    name = preset.name
-                    renaming = mine
-                }
-                Divider()
-                Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(mine)) }
-            }
-            if preset.current && preset.edited {
-                Button(Wording.Presets.revertToSaved) { send(.revert) }
-            }
-            if let mine = preset.mine {
-                Divider()
-                Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(mine)) }
+            PresetActions(mine: preset.mine, revertible: preset.current && preset.edited, inRow: true, send: send) {
+                name = preset.name
+                renaming = $0
             }
         }
     }
@@ -229,8 +215,7 @@ struct PatchRow: View {
             Button { send(.select(row.id)) } label: {
                 HStack(spacing: GoKeys.gap) {
                     Text(row.name)
-                        .goKeys(.row, color: current ? GoKeys.selectedText : GoKeys.text)
-                        .fontWeight(current ? .semibold : .regular)
+                        .rowTitle(current: current)
                         .lineLimit(1)
                         // The name first: the tags get what's left.
                         .layoutPriority(1)
@@ -255,11 +240,9 @@ struct PatchRow: View {
             StarButton(on: row.favourite, color: star, target: GoKeys.s(28)) { send(.toggleFavourite(row.id)) }
         }
         .frame(height: GoKeys.row)
-        // The trailing inset keeps the star clear of the scroll bar.
-        .padding(.leading, GoKeys.page)
-        .padding(.trailing, Self.scrollBarInset)
-        // The current sound is filled lighter, as the selected place in the tree.
-        .selectedRim(current)
+        // The trailing inset keeps the star clear of the scroll bar; the
+        // current sound is filled lighter, as the selected place in the tree.
+        .listRow(current: current)
         .background(GoKeys.panel)
         // Right-click, or long-press: a clean slate with this sound.
         .contextMenu {
@@ -267,9 +250,6 @@ struct PatchRow: View {
             Button(Wording.Presets.newWithThisSound) { send(.newPreset(row.id)) }
         }
     }
-
-    /// Room on the right for an overlay scroll bar.
-    static var scrollBarInset: CGFloat { GoKeys.s(16) }
 
     /// The star: amber when starred.
     private var star: Color {

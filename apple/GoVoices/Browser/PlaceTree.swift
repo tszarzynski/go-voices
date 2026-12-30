@@ -121,9 +121,7 @@ struct TreeRow: View {
             .buttonStyle(.plain)
             .selectedTrait(place.selected)
         }
-        .padding(.leading, GoKeys.page + CGFloat(depth) * Self.indent)
-        .padding(.trailing, PatchRow.scrollBarInset) // clear of the scroll bar
-        .selectedRim(place.selected)
+        .listRow(current: place.selected, indent: CGFloat(depth) * Self.indent)
     }
 }
 

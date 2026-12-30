@@ -27,6 +27,35 @@ struct Arrangement: View {
     }
 }
 
+/// What can be done to a preset, in the bar's menu and a row's right-click
+/// menu: rename it (yours only: one of the app's is never renamed, D-76),
+/// revert it once changed, and in a row, update or delete yours.
+struct PresetActions: View {
+    let mine: Uuid?
+    let revertible: Bool
+    var inRow = false
+    let send: (Event) -> Void
+    /// Asks for the new name of yours.
+    let rename: (Uuid) -> Void
+
+    var body: some View {
+        if let mine {
+            Button(Wording.Item.rename) { rename(mine) }
+            if inRow {
+                Divider()
+                Button(Wording.Presets.updateWithWhatsPlaying) { send(.updatePreset(mine)) }
+            }
+        }
+        if revertible {
+            Button(Wording.Presets.revertToSaved) { send(.revert) }
+        }
+        if inRow, let mine {
+            Divider()
+            Button(Wording.Item.delete, role: .destructive) { send(.deletePreset(mine)) }
+        }
+    }
+}
+
 /// The preset: its name, opening a menu to start a new one, save it as a
 /// new preset, rename it or revert it; Save beside it once it's changed.
 struct ArrangementBar: View {
@@ -44,15 +73,9 @@ struct ArrangementBar: View {
                 Divider()
                 Button(Wording.MenuBar.saveAsNewPreset) { send(.namePreset(true)) }
                 if let loaded = view.loaded {
-                    // One of the app's is never renamed (D-76).
-                    if let mine = loaded.mine {
-                        Button(Wording.Item.rename) {
-                            name = loaded.name
-                            renaming = mine
-                        }
-                    }
-                    if loaded.edited {
-                        Button(Wording.Presets.revertToSaved) { send(.revert) }
+                    PresetActions(mine: loaded.mine, revertible: loaded.edited, send: send) {
+                        name = loaded.name
+                        renaming = $0
                     }
                 }
             } label: {

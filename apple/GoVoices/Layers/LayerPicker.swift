@@ -47,8 +47,7 @@ struct LayerTab: View {
         HStack(alignment: .firstTextBaseline, spacing: GoKeys.tight) {
             Text(Wording.number(Int(card.layer))).goKeys(.readout, color: pad.dim)
             Text(lit ? card.wave : Wording.off)
-                .font(BlockType.summary)
-                .foregroundStyle(pad.text)
+                .goKeys(.summary, color: pad.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -99,7 +98,7 @@ struct AllTab: View {
         Button { send(.editAllLayers(!on)) } label: {
             // As a layer's pad: the name where the wave is, a line beneath.
             VStack(alignment: .leading, spacing: GoKeys.tight) {
-                Text(Wording.Layers.all).font(BlockType.summary).foregroundStyle(pad.text)
+                Text(Wording.Layers.all).goKeys(.summary, color: pad.text)
                     .lineLimit(1)
                 Text(Wording.Layers.everyLayer).goKeys(.readout, color: pad.dim)
                     .lineLimit(1)

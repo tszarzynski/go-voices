@@ -62,6 +62,33 @@ struct SelectedRim: ViewModifier {
 extension View {
     /// A lighter fill while `on`.
     func selectedRim(_ on: Bool) -> some View { modifier(SelectedRim(on: on)) }
+
+    /// A list row's insets (the page's on the left, `indent` more, and
+    /// clear of the scroll bar on the right), filled lighter while `current`:
+    /// the sound, preset and tree rows.
+    @MainActor func listRow(current: Bool, indent: CGFloat = 0) -> some View {
+        padding(.leading, GoKeys.page + indent)
+            .padding(.trailing, GoKeys.scrollBarInset)
+            .selectedRim(current)
+    }
+}
+
+extension View {
+    /// A card row's insets, at least a row high: the device, setting and
+    /// switch rows.
+    @MainActor func rowInset() -> some View {
+        padding(.horizontal, GoKeys.page)
+            .padding(.vertical, GoKeys.gap)
+            .frame(minHeight: GoKeys.row)
+    }
+}
+
+extension Text {
+    /// A list row's name: bolder and lighter while it's the current one.
+    @MainActor func rowTitle(current: Bool) -> some View {
+        goKeys(.row, color: current ? GoKeys.selectedText : GoKeys.text)
+            .fontWeight(current ? .semibold : .regular)
+    }
 }
 
 extension View {
@@ -347,9 +374,7 @@ struct StatusLine: View {
                 .accessibilityLabel(Wording.Controls.dismiss)
             }
         }
-        .padding(.horizontal, GoKeys.page)
-        .padding(.vertical, GoKeys.gap)
-        .frame(minHeight: GoKeys.row)
+        .rowInset()
         .background { PadFill(pad: .wine) }
     }
 }
@@ -378,15 +403,39 @@ struct NoticeLine: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Wording.Controls.dismiss)
         }
-        .padding(.horizontal, GoKeys.page)
-        .padding(.vertical, GoKeys.gap)
-        .frame(minHeight: GoKeys.row)
+        .rowInset()
         .background(GoKeys.control, in: RoundedRectangle(cornerRadius: GoKeys.radius))
     }
 }
 
 /// Pads side by side, a little apart, as one control: as the keyboard's
 /// row of pads.
+/// A row of choice pads, the one picked lit: a setting's choices where they
+/// fit, the Looper's launch quantise.
+struct ChoicePads<Value: Hashable>: View {
+    struct Choice: Identifiable {
+        let value: Value
+        let label: String
+        var id: Value { value }
+    }
+
+    let choices: [Choice]
+    let picked: Value
+    var size = PadButtonStyle.Size.regular
+    let set: (Value) -> Void
+
+    var body: some View {
+        ToggleGroup {
+            ForEach(choices) { choice in
+                Button(choice.label) { set(choice.value) }
+                    .buttonStyle(PadButtonStyle(on: choice.value == picked, size: size, choice: true))
+                    .selectedTrait(choice.value == picked)
+            }
+        }
+        .fixedSize()
+    }
+}
+
 struct ToggleGroup<Content: View>: View {
     @ViewBuilder let content: Content
 

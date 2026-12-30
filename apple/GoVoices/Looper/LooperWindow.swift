@@ -269,15 +269,13 @@ private struct Quantise: View {
     var body: some View {
         HStack(spacing: GoKeys.gap) {
             CellLabel(text: Wording.Looper.launch)
-            ToggleGroup {
-                ForEach(choices, id: \.self) { value in
-                    // In bars, of four beats.
-                    Button(value < 4 ? Wording.Looper.halfBar : Wording.bars(Int(value / 4))) { set(value) }
-                        .buttonStyle(PadButtonStyle(on: beats == value, size: .compact, choice: true))
-                        .selectedTrait(beats == value)
-                }
-            }
-            .fixedSize()
+            // In bars, of four beats.
+            ChoicePads(
+                choices: choices.map { .init(value: $0, label: $0 < 4 ? Wording.Looper.halfBar : Wording.bars(Int($0 / 4))) },
+                picked: beats,
+                size: .compact,
+                set: set
+            )
         }
         .help(Wording.Looper.launchTip)
     }

@@ -200,9 +200,7 @@ struct CardRow<Control: View>: View {
                 Note(hint)
             }
         }
-        .padding(.horizontal, GoKeys.page)
-        .padding(.vertical, GoKeys.gap)
-        .frame(minHeight: GoKeys.row)
+        .rowInset()
     }
 }
 
@@ -421,6 +419,12 @@ extension Scene {
     /// The size a tool window opens at.
     func defaultSize(_ size: WindowSize.Tool) -> some Scene {
         defaultSize(width: size.width, height: size.height)
+    }
+
+    /// A tool window's scene (Effects, the editor, the Looper): opened at
+    /// `size`, from its own menu item only, not a second one SwiftUI adds.
+    func toolWindow(_ size: WindowSize.Tool) -> some Scene {
+        defaultSize(size).commandsRemoved()
     }
 }
 #endif

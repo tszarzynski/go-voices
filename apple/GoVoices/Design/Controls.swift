@@ -263,14 +263,11 @@ struct ChoiceCell: View {
                     .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             case .knob, .choices:
                 ViewThatFits(in: .horizontal) {
-                    ToggleGroup {
-                        ForEach(control.choices, id: \.value) { choice in
-                            Button(choice.label) { set(choice.value) }
-                                .buttonStyle(PadButtonStyle(on: choice.value == control.value, choice: true))
-                                .selectedTrait(choice.value == control.value)
-                        }
-                    }
-                    .fixedSize()
+                    ChoicePads(
+                        choices: control.choices.map { .init(value: $0.value, label: $0.label) },
+                        picked: control.value,
+                        set: set
+                    )
                     .help(control.tooltip(Wording.choose))
                     FlatMenu(title: control.text, label: control.label, help: control.tooltip(Wording.choose)) {
                         // A long list (an effect's types) under headings:

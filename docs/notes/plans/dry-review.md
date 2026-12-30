@@ -13,7 +13,29 @@ Checked with the user in the app on 30 Dec: "bass 808" finds 808 Kit with Long B
 - **Wave stepping twice.** `kit.rs` (`step_wave`) falls back to the nearest wave; `layers/waves.rs` doesn't. One `waves::next` and one `waves::pair` should serve both.
 - **The first tag parsed from display text.** `SoundList.swift` splits the core's tags on " · ". The core should send a list.
 
-## Batch 3: component structure (nothing the user would notice)
+## Batch 3, done: component structure (nothing the user would notice)
+
+Done on `dry-batch-3` (30 Dec, "move on to batch 3"), each view drawn as before:
+`ControlView::new`/`picked_from` and `ChoiceView::new`; `.rowTitle` and
+`.listRow` (the scroll-bar inset a token) for the preset, sound, tree and wave
+rows; `.rowInset()` and one `DeviceRow` (the P-6's without a button);
+`.diagramBlock` for the three block buttons; `ChoicePads` for a choice cell's
+pads and the Looper's Quantise; `PresetActions` for the bar's and the row's
+menus; `EffectsSheet.swift` split (its lines in `EffectLines.swift`, `Link` and
+`Lines` renamed `FlowLink` and `FlowLines` so as not to hide SwiftUI's `Link`),
+`LayerControls.swift` split into it, `WavePicker`, `LayerRanges` and
+`Modulation`; the shared diagram parts in `Design/Diagram.swift`; the bar in
+`Arrangement/ArrangementBar.swift`; a `summary` text role; `.toolWindow`.
+
+Left, and why: **one `ListRow` view** (the four rows differ in what they hold;
+one title and one inset carry what they share); **`LabelledControl`** (two
+cells, each a label over its control in two lines; a wrapper saves nothing);
+**the black-key layout from `KeyAxis` or the core** (it touches the drawn
+keyboard's geometry, best done with batch 4); **the Looper's key map** (it's
+already a method of its own, outside the window's body, and reads the window's
+private state).
+
+The review as it was:
 
 Swift:
 
