@@ -360,6 +360,35 @@ pub const WAH: &str = "Wah";
 /// "Wave".
 pub const WAVE: &str = "Wave";
 
+/// A wave the app has no name for, by its group and number: "Wave 3·12".
+#[must_use]
+pub fn unnamed_wave(group: u16, number: u16) -> alloc::string::String {
+    alloc::format!("Wave {group}·{number}")
+}
+
+/// No wave: number 0.
+pub const NO_WAVE: &str = "No wave";
+
+/// Where a wave is: "Group 1 · 740", "Group 1 · 1–2 stereo" with its right
+/// wave, ", not on the GO:KEYS" after it when the app doesn't know it.
+#[must_use]
+pub fn wave_place(
+    group: u16,
+    number: u16,
+    right: Option<u16>,
+    known: bool,
+) -> alloc::string::String {
+    let stereo = right
+        .map(|right| alloc::format!("–{right} stereo"))
+        .unwrap_or_default();
+    let missing = if known || number == 0 {
+        ""
+    } else {
+        ", not on the GO:KEYS"
+    };
+    alloc::format!("Group {group} · {number}{stereo}{missing}")
+}
+
 /// A layer by its index from 0, as the GO:KEYS numbers it: "Layer 1".
 #[must_use]
 pub fn layer(index: impl Into<usize>) -> alloc::string::String {

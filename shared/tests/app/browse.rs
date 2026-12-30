@@ -75,6 +75,35 @@ fn all_sounds_lists_each_bank_s_categories_once_from_the_start() {
 }
 
 #[test]
+fn presets_and_waves_are_searched_word_by_word_as_sounds_are() {
+    let (mut shell, _) = with_a_preset();
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::SavePreset {
+        name: "Warm Pad Layer".into(),
+    });
+    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Search("pad warm".into()));
+    let names: Vec<String> = shell
+        .view()
+        .presets
+        .unwrap()
+        .into_iter()
+        .map(|preset| preset.name)
+        .collect();
+    assert!(
+        names.iter().any(|name| name == "Warm Pad Layer"),
+        "{names:?}"
+    );
+
+    shell.send(Event::SearchWaves(Some("pno ac".into())));
+    let picker = shell.view().waves.unwrap();
+    assert!(
+        picker.rows.iter().any(|row| row.name == "Ac.Pno*p A"),
+        "the words in any order"
+    );
+}
+
+#[test]
 fn searches_names_and_categories() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::Search("warm pad".into()));
@@ -292,12 +321,14 @@ fn a_tag_in_the_tree_lists_the_sounds_built_on_its_waves() {
             .unwrap();
         assert!(patch.tags.contains(&catalogue::Tag::Tb303), "{}", row.name);
         assert!(!row.tags.contains("TB-303"), "not the tag shown");
+        assert_ne!(row.first_tag, "TB-303", "nor first");
     }
     // Elsewhere, a row names its tags.
     shell.send(Event::Open(Place::All));
     shell.send(Event::Search("TB Dist Bs".into()));
     let row = shell.view().sections[0].rows[0].clone();
     assert!(row.tags.starts_with("TB-303"), "{}", row.tags);
+    assert_eq!(row.first_tag, "TB-303", "the first, for a narrow list");
 }
 
 #[test]

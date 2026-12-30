@@ -239,7 +239,7 @@ struct PatchRow: View {
                         // All of them, or the first, or none: never cut short.
                         ViewThatFits(in: .horizontal) {
                             Text(row.tags).goKeys(.detail, color: GoKeys.dim).fixedSize()
-                            Text(firstTag).goKeys(.detail, color: GoKeys.dim).fixedSize()
+                            Text(row.firstTag).goKeys(.detail, color: GoKeys.dim).fixedSize()
                             Color.clear.frame(width: 0, height: 0)
                         }
                     }
@@ -266,11 +266,6 @@ struct PatchRow: View {
             Button(Wording.Item.moreLikeThis) { send(.open(.like(row.id))) }
             Button(Wording.Presets.newWithThisSound) { send(.newPreset(row.id)) }
         }
-    }
-
-    /// The first of its tags, where all won't fit.
-    private var firstTag: String {
-        row.tags.components(separatedBy: " · ").first ?? row.tags
     }
 
     /// Room on the right for an overlay scroll bar.

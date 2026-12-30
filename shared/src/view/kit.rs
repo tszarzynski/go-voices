@@ -321,23 +321,9 @@ fn wave_name(model: &Model, wave: u8) -> (String, String) {
 
 /// Wave `wave` of key `key`: its name and where it is.
 fn wave_name_of(model: &Model, key: u8, wave: u8) -> (String, String) {
-    let Some((group, number)) = kit::wave_of(model, key, wave) else {
-        return (String::new(), String::new());
-    };
-    match model.waves.get(group, number) {
-        Some(found) => (
-            found.shown_name().into(),
-            model.waves.right_of(found).map_or_else(
-                || format!("Group {group} · {number}"),
-                |right| format!("Group {group} · {number}–{} stereo", right.number),
-            ),
-        ),
-        None if number == 0 => ("No wave".into(), format!("Group {group} · 0")),
-        None => (
-            format!("Wave {number}"),
-            format!("Group {group} · {number}, not on the GO:KEYS"),
-        ),
-    }
+    kit::wave_of(model, key, wave).map_or_else(Default::default, |(group, number)| {
+        crate::layers::named(model, group, number)
+    })
 }
 
 /// A setting of the key shown (for wave `wave`).

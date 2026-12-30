@@ -237,6 +237,19 @@ fn a_solo_holds_while_the_layer_is_edited_until_a_layer_switches() {
 }
 
 #[test]
+fn from_a_wave_not_listed_the_arrows_step_to_the_nearest_as_a_kit_key_s_do() {
+    let mut shell = layers_read();
+    // A stereo pair's right wave: not among those listed to choose.
+    shell.send(Event::SetWave {
+        group: 1,
+        number: 2,
+    });
+    shell.send(Event::StepWave(false));
+    // The nearest below, not the last wave of all.
+    assert_eq!(layers(&shell).wave.unwrap().name, "Ac.Pno*p A");
+}
+
+#[test]
 fn waves_step_and_come_in_stereo_pairs() {
     let mut shell = layers_read();
     shell.send(Event::StepWave(true));

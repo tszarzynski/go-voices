@@ -173,6 +173,8 @@ pub struct RowView {
     /// What it's built from, its first three tags: `TB-303 · Saw`; not the
     /// tag the list shows.
     pub tags: String,
+    /// The first of them, `TB-303`, shown where all won't fit.
+    pub first_tag: String,
     /// Its category's name, `Acoustic piano`, where the list isn't
     /// grouped by category (search results, Recent); otherwise empty.
     pub category: String,

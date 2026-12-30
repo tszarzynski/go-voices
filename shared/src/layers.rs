@@ -12,7 +12,6 @@
 
 use alloc::{
     collections::{BTreeMap, BTreeSet, VecDeque},
-    format,
     string::String,
     vec::Vec,
 };

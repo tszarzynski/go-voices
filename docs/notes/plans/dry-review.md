@@ -1,8 +1,8 @@
 # Code dryness review, 30 Dec 2026
 
-Two read-only reviews of the Rust core and the Swift shell, for dryness and for clean, modular components; the findings checked against the code. Batch 1 (nothing the user would notice) was done on `dry-batch-1`. What's left, in the order proposed; each waits for the user's word (`status.md`, Parked).
+Two read-only reviews of the Rust core and the Swift shell, for dryness and for clean, modular components; the findings checked against the code. Batch 1 (nothing the user would notice) was done on `dry-batch-1`, batch 2 on `dry-batch-2` (all six, "All six", 30 Dec; the unknown wave worded "Wave 3·12" everywhere). What's left, in the order proposed; each waits for the user's word (`status.md`, Parked).
 
-## Batch 2: small fixes the user would notice (one at a time, by ear or by eye)
+## Batch 2, done: small fixes the user would notice
 
 - **Reset Key's tooltip.** It's disabled while faded, so its tooltip is lost (`KitWindow.swift`, Reset Key). The other Reset pads use `ResetButton`, which keeps it.
 - **The kit's key follow reads raw bytes.** `kit.rs` (`follow_played`) scans `bytes.windows(3)`, so three bytes inside a SysEx can look like a note. It should read whole messages (`go_keys::messages`). The Looper's note-on/off match is written twice (`looper/src/lib.rs`).

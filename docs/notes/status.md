@@ -35,6 +35,7 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Kit Editor, Follow on: each drum struck on the GO:KEYS is shown, none wrongly (30 Dec).
 - [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
       `looper-stop-filters`). Part › Stop Sound from Effects too.
 
@@ -157,8 +158,7 @@ What's left before it's released; history in `looper-backlog.md`.
   clip to the P-6's pattern (needs a probe).
 
 ## Parked (each needs the user's word to start)
-- **Code dryness, batches 2 to 4** (review of 30 Dec, batch 1 done): small fixes the user
-  would notice, component structure, the core's larger refactors; `plans/dry-review.md`.
+- **Code dryness, batches 3 and 4** (review of 30 Dec, 1 and 2 done): `plans/dry-review.md`.
 
 - **Tidier top level** (29 Dec, "park it fr later"): the four Rust crates into `crates/`, `overrides/` into `docs/`, leaving `apple`, `crates`, `docs`, `tools`; right after a merge, with no branch open.
 

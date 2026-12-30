@@ -58,6 +58,16 @@ pub mod status {
 
 use status::{CLOCK, CONTINUE, CONTROL, NOTE_OFF, NOTE_ON, START, STOP};
 
+/// A note on's or off's velocity (an off's 0), `None` for any other
+/// message.
+const fn note_velocity(status: u8, velocity: u8) -> Option<u8> {
+    match status & 0xF0 {
+        NOTE_ON => Some(velocity & 0x7F),
+        NOTE_OFF => Some(0),
+        _ => None,
+    }
+}
+
 /// The P-6's granular channel (G.CH 4), counted from 0.
 const GRANULAR: u8 = 3;
 
@@ -397,10 +407,8 @@ impl Looper {
         let [status, key, velocity] = *bytes else {
             return;
         };
-        let velocity = match status & 0xF0 {
-            NOTE_ON => velocity & 0x7F,
-            NOTE_OFF => 0,
-            _ => return,
+        let Some(velocity) = note_velocity(status, velocity) else {
+            return;
         };
         let track = usize::from(status & 0x0F);
         if !self.records_keys(track) {
@@ -936,12 +944,9 @@ impl Looper {
                 }
             }
             [status, key, velocity] if status & 0x0F == GRANULAR => {
-                let velocity = match status & 0xF0 {
-                    NOTE_ON => velocity,
-                    NOTE_OFF => 0,
-                    _ => return,
-                };
-                self.live_note(key & 0x7F, velocity, now_us, out);
+                if let Some(velocity) = note_velocity(status, velocity) {
+                    self.live_note(key & 0x7F, velocity, now_us, out);
+                }
             }
             _ => {}
         }

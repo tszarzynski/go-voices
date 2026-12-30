@@ -21,6 +21,15 @@ impl Query {
         Self { text, words }
     }
 
+    /// Whether every word typed appears in `text`, ignoring case, in any
+    /// order: `warm pad` finds `Pad Warm`. How a preset's or a wave's name
+    /// is searched; an empty query matches everything.
+    #[must_use]
+    pub fn matches(&self, text: &str) -> bool {
+        let text = text.to_ascii_lowercase();
+        self.words.iter().all(|word| text.contains(word.as_str()))
+    }
+
     /// How well `patch` matches, or `None` if it doesn't. Lower is better:
     /// 0 when the name starts with the query, 1 when every word typed
     /// starts a word of the name, 2 for any other match by name or

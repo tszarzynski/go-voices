@@ -179,7 +179,8 @@ fn a_wave_the_app_can_t_name_says_so() {
     let mut shell = kit_read();
     shell.send(Event::SelectKey(38));
     let wave = &kit(&shell).waves[0];
-    assert_eq!(wave.name, "Wave 2190");
+    // Worded as a layer's: by its group and number.
+    assert_eq!(wave.name, "Wave 1·2190");
     assert_eq!(wave.detail, "Group 1 · 2190, not on the GO:KEYS");
 }
 
@@ -413,7 +414,7 @@ fn a_key_s_wave_steps_from_one_the_keyboard_hasn_t_to_the_nearest() {
     assert_ne!(kit(&shell).waves[0].detail, "Group 1 · 861");
     // Reset puts the kit's wave back.
     shell.send(Event::ResetKey(38));
-    assert_eq!(kit(&shell).waves[0].name, "Wave 2190");
+    assert_eq!(kit(&shell).waves[0].name, "Wave 1·2190");
 }
 
 #[test]

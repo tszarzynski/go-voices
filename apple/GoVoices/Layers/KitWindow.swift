@@ -106,11 +106,9 @@ struct KeySettings: View {
                         .help(Wording.Kit.pasteTip(kit.copied))
                         .disabled(kit.copied.isEmpty || kit.groups.isEmpty)
                         .inactive(kit.copied.isEmpty)
-                    Button(Wording.Kit.reset(shown.note)) { send(.resetKey(shown.key)) }
-                        .buttonStyle(PadButtonStyle())
-                        .help(Wording.Kit.resetKeyTip)
-                        .disabled(!shown.edited)
-                        .inactive(!shown.edited)
+                    // Faded, not disabled, as every Reset pad: its tooltip still shows.
+                    ResetButton(Wording.Kit.reset(shown.note), edited: shown.edited,
+                                tip: Wording.Kit.resetKeyTip) { send(.resetKey(shown.key)) }
                 }
             }
             LazyVGrid(columns: columns, alignment: .leading, spacing: GoKeys.section) {

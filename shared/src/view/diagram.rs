@@ -284,17 +284,8 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
     }
     let cards = layer_cards(model);
     let wave = layers::wave(model).map(|(group, number)| {
-        let stereo = model
-            .waves
-            .get(group, number)
-            .and_then(|wave| model.waves.right_of(wave));
-        WaveView {
-            name: layers::wave_name(model, model.layer),
-            detail: stereo.map_or_else(
-                || format!("Group {group} · {number}"),
-                |right| format!("Group {group} · {number}–{} stereo", right.number),
-            ),
-        }
+        let (name, detail) = layers::named(model, group, number);
+        WaveView { name, detail }
     });
     // The part shown's groups. A layer's keys and velocities are its own:
     // not edited for every layer at once, and named for the layer.

@@ -1059,12 +1059,12 @@ impl Model {
     /// group (Yours first), each group's in the order added; those whose
     /// name matches the search.
     pub(crate) fn listed_presets(&self) -> Vec<&Preset> {
-        let query = self.filters.query.trim().to_lowercase();
+        let query = catalogue::Query::new(&self.filters.query);
         let group = self.filters.place.group();
         let mut listed: Vec<&Preset> = self
             .shown_presets()
             .filter(|preset| group.is_none_or(|group| preset.in_group(group)))
-            .filter(|preset| preset.name.to_lowercase().contains(&query))
+            .filter(|preset| query.matches(&preset.name))
             .collect();
         listed.sort_by_key(|preset| preset.group());
         listed

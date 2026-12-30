@@ -105,6 +105,21 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- **Searching presets and waves works like searching sounds.** Every
+  word you type has to appear, in any order, so "pad warm" finds Warm Pad
+  Layer. Until now presets and the wave picker matched only the exact
+  phrase.
+- **A wave the app has no name for reads the same everywhere.** The Drum
+  Kit Editor now calls it "Wave 1·2190", with its group, as the Layers
+  editor does, where it said "Wave 2190".
+- **The wave arrows in the Layers editor work from any wave.** On a wave
+  that isn't in the list, they now step to the nearest one, as they do in
+  the Drum Kit Editor. Until now they did nothing.
+- **Reset Key keeps its tooltip.** When there's nothing to reset it fades
+  like the other Reset buttons and still says why.
+- **Following the drum you strike only follows real strikes.** The Drum
+  Kit Editor could jump to the wrong key when the middle of a longer
+  message from the keyboard looked like a note.
 - **Copy Part Settings brings the chorus with it.** Copying a part's
   settings onto one with no chorus send gave it the send, but many sounds
   send nothing to the chorus on their own, so the copy stayed dry. The part

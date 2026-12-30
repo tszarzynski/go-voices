@@ -196,17 +196,24 @@ pub(super) fn sections(model: &Model) -> Vec<SectionView> {
     let recent = model.filters.place == Place::Recent;
     let alike = matches!(model.filters.place, Place::Like(_));
     let ungrouped = model.filters.place.ordered() || model.filters.searching();
+    let shown = model.filters.place.tag();
     let row = |id: usize, patch: &Patch| RowView {
         id: row_id(id),
         name: patch.name.clone(),
         address: patch.address(),
         // Not the tag the list shows: every row has it.
-        tags: match model.filters.place.tag() {
+        tags: match shown {
             Some(shown) if patch.tags.contains(&shown) => {
                 catalogue::Tag::text(patch.tags.iter().filter(|&&tag| tag != shown))
             }
             _ => patch.tags_text.clone(),
         },
+        first_tag: patch
+            .tags
+            .iter()
+            .find(|&&tag| Some(tag) != shown)
+            .map(|tag| tag.name().into())
+            .unwrap_or_default(),
         category: if ungrouped {
             patch.category.name().into()
         } else {

@@ -1054,12 +1054,16 @@ pub fn follow_played(model: &mut Model, bytes: &[u8]) -> bool {
         return false;
     }
     let note_on = 0x90 | (parts::number(model.editing()) - 1);
-    let played = bytes.windows(3).rev().find_map(|message| {
-        let &[status, key, velocity] = message else {
-            return None;
-        };
-        (status == note_on && KEYS.contains(&key) && (1..0x80).contains(&velocity)).then_some(key)
-    });
+    let played = crate::go_keys::messages(bytes)
+        .into_iter()
+        .rev()
+        .find_map(|message| {
+            let [status, key, velocity] = message.bytes[..] else {
+                return None;
+            };
+            (status == note_on && KEYS.contains(&key) && (1..0x80).contains(&velocity))
+                .then_some(key)
+        });
     match played {
         Some(key) if key != model.key => {
             show(model, key);
@@ -1111,13 +1115,9 @@ pub fn wave_of(model: &Model, key: u8, wave: u8) -> Option<(u16, u16)> {
 /// Gives wave `wave` of the key shown a wave, and its right one for a
 /// stereo pair, and switches it on.
 pub fn set_wave(model: &mut Model, wave: u8, group: u16, number: u16) -> Vec<u8> {
-    let Some(chosen) = model.waves.get(group, number).copied() else {
+    let Some(right) = crate::layers::right_of(model, group, number) else {
         return Vec::new();
     };
-    let right = model
-        .waves
-        .right_of(&chosen)
-        .map_or(0, |right| right.number);
     let key = model.key;
     let (part, kit) = editing(model);
     if !kit.has(key) || wave >= WAVES {
@@ -1144,26 +1144,7 @@ pub fn step_wave(model: &mut Model, wave: u8, forward: bool) -> Vec<u8> {
     let Some(now) = self::wave(model, wave) else {
         return Vec::new();
     };
-    let waves: Vec<(u16, u16)> = crate::layers::choosable(model)
-        .map(|wave| (wave.group, wave.number))
-        .collect();
-    let next = if waves.contains(&now) {
-        crate::browse::step(&waves, Some(now), forward)
-    } else if forward {
-        waves
-            .iter()
-            .find(|&&each| each > now)
-            .or_else(|| waves.first())
-            .copied()
-    } else {
-        waves
-            .iter()
-            .rev()
-            .find(|&&each| each < now)
-            .or_else(|| waves.last())
-            .copied()
-    };
-    next.map_or_else(Vec::new, |(group, number)| {
+    crate::layers::next(model, now, forward).map_or_else(Vec::new, |(group, number)| {
         set_wave(model, wave, group, number)
     })
 }
