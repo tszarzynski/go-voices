@@ -178,20 +178,23 @@ private struct LooperHeader: View, Equatable {
 
     var body: some View {
         WindowHeader {
+            // Apart from the transport, as the settings on the right are
+            // from each other.
             Text(looper.connected ? Wording.p6 : Wording.goKeys).goKeys(.part)
-            if looper.connected {
-                // The P-6 leads: its tempo, read only.
-                Text(Wording.bpm(looper.bpm)).goKeys(.readout, color: GoKeys.dim)
-            } else {
-                // The app's own clock: started and set here.
-                play
-                tempo
-            }
+                .padding(.trailing, GoKeys.section)
+            // The app's own clock is started here; a P-6 starts itself.
+            if !looper.connected { play }
             // Moving while it plays, resting while stopped: the state's
             // only sign with a P-6, so said to VoiceOver.
             BeatDots(clock: looper.clock)
                 .accessibilityElement()
                 .accessibilityLabel(Wording.Looper.state(playing: looper.playing))
+            if looper.connected {
+                // The P-6 leads: its tempo, read only.
+                Text(Wording.bpm(looper.bpm)).goKeys(.readout, color: GoKeys.dim)
+            } else {
+                tempo
+            }
         } trailing: {
             // Settings, apart from the transport: the P-6's granular sound
             // or the click, then launch.
