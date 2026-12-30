@@ -33,7 +33,19 @@ struct LooperWindow: View {
 
     private var scenes: Int { looper.tracks.first?.clips.count ?? 0 }
     /// The part the keys act on.
-    private var target: UInt8? { selection }
+    private var target: UInt8? { rows.first { $0 == selection } }
+
+    /// The tracks that can be selected, top to bottom: those in use. ↑ ↓
+    /// pass over the rest.
+    private var rows: [UInt8] { looper.tracks.indices.map { UInt8($0) }.filter(inUse) }
+
+    /// Whether a track shows its name and buttons: there's a part to play
+    /// it, or, with none, something on it still to stop, disarm or unmute.
+    private func inUse(_ part: UInt8) -> Bool {
+        let track = looper.tracks[Int(part)]
+        return zones.contains { $0.part == part } || track.armed || track.muted
+            || track.clips.contains { $0.state != .empty }
+    }
 
     private func rename(_ part: UInt8, _ scene: UInt8) {
         let clips = looper.tracks[Int(part)].clips
@@ -55,8 +67,9 @@ struct LooperWindow: View {
                         part: part,
                         track: track,
                         zone: zones.first { $0.part == part },
+                        inUse: inUse(part),
                         lengths: looper.lengths,
-                        selected: selection == part,
+                        selected: target == part,
                         cursor: target == part ? cursor : nil,
                         clock: looper.clock,
                         p6: looper.connected,
@@ -85,6 +98,9 @@ struct LooperWindow: View {
             // An armed part to start on, as the P-6 plays it.
             selection = looper.tracks.firstIndex { $0.armed }.map(UInt8.init)
         }
+        // Its row gone blank (its part removed, say): not selected again
+        // when it's back.
+        .onChange(of: rows) { selection = target }
         .onChange(of: looper.on) { _, on in
             if !on { dismissWindow(id: Self.id) }
         }
@@ -106,7 +122,6 @@ struct LooperWindow: View {
     /// app's own clock, with no P-6; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = target
-        let parts = looper.tracks.count
         let shift = press.modifiers.contains(.shift)
         guard press.modifiers.subtracting([.shift, .numericPad, .function]).isEmpty else { return .ignored }
         func loop(_ event: LoopEvent) -> KeyPress.Result {
@@ -120,10 +135,10 @@ struct LooperWindow: View {
         case .space where !looper.connected:
             return loop(.play(!looper.playing))
         case .upArrow:
-            selection = UInt8(max(Int(selected ?? UInt8(parts)) - 1, 0))
+            selection = rows.last { $0 < selected ?? .max } ?? selected
             return .handled
         case .downArrow:
-            selection = selected.map { UInt8(min(Int($0) + 1, parts - 1)) } ?? 0
+            selection = rows.first { row in selected.map { row > $0 } ?? true } ?? selected
             return .handled
         case .leftArrow:
             cursor = max(cursor - 1, 0)
@@ -414,6 +429,9 @@ private struct TrackLane: View, Equatable {
     let part: UInt8
     let track: TrackView
     let zone: ZoneView?
+    /// Whether its name and buttons show, and it can be selected; if not,
+    /// its slots alone, which do nothing.
+    let inUse: Bool
     /// The lengths it can record, in bars, besides free.
     let lengths: [UInt8]
     let selected: Bool
@@ -430,7 +448,7 @@ private struct TrackLane: View, Equatable {
     let send: (Event) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.part == b.part && a.track == b.track && a.lengths == b.lengths && (a.zone == nil) == (b.zone == nil) && a.zone?.sound == b.zone?.sound
+        a.part == b.part && a.track == b.track && a.inUse == b.inUse && a.lengths == b.lengths && (a.zone == nil) == (b.zone == nil) && a.zone?.sound == b.zone?.sound
             && a.zone?.category == b.zone?.category && a.selected == b.selected
             && a.cursor == b.cursor && a.p6 == b.p6 && (a.idle || a.clock == b.clock)
     }
@@ -443,12 +461,6 @@ private struct TrackLane: View, Equatable {
 
     /// Whether nothing on it moves with the clock.
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
-
-    /// Whether its name and buttons show: there's a part to play it, or,
-    /// with none, something on it still to stop, disarm or unmute.
-    private var inUse: Bool {
-        zone != nil || track.armed || track.muted || track.clips.contains { $0.state != .empty }
-    }
 
     var body: some View {
         HStack(spacing: GoKeys.gap) {
@@ -470,6 +482,8 @@ private struct TrackLane: View, Equatable {
             }
             // Muted: its clips faded; Mute and the rest stay as they are.
             .opacity(track.muted ? GoKeys.off : 1)
+            .allowsHitTesting(inUse)
+            .accessibilityHidden(!inUse)
             ZStack(alignment: .trailing) {
                 Color.clear
                 if inUse { buttons }

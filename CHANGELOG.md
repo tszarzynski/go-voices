@@ -157,7 +157,7 @@ described in `docs/releases/`.
 - **The Looper window is quieter:** no Playing or Stopped beside Play, as
   the beat dots, now next to it, show it; a track says where it records
   from only while a P-6 is connected; and one with no part shows its slots
-  alone, unless it has clips or is armed or muted.
+  alone, and can't be selected, unless it has clips or is armed or muted.
 - When the Looper stops (Stop, the P-6 stopping or unplugged, or the Looper switched off), every
   sound on the keyboard stops too, as with Stop Sound, so no note keeps
   ringing.
