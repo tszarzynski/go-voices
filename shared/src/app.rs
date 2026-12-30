@@ -227,6 +227,11 @@ pub enum Event {
     Undo,
     /// Close the notice that a sound replaced a part's edits.
     DismissNotice,
+    /// The wait after change `n` has run out: the settings are written,
+    /// unless a change came since (its own wait writes them).
+    #[serde(skip)]
+    #[facet(skip)]
+    SaveDue(u32),
     /// The notice `n` has shown long enough.
     #[serde(skip)]
     #[facet(skip)]
@@ -566,8 +571,13 @@ pub struct Model {
     /// This launch's number, counted in the settings: which backup it keeps.
     pub(crate) launches: u32,
     /// A change not yet written to the settings kept: they're written
-    /// [`SAVE_DELAY`] after the first, all at once.
+    /// [`SAVE_DELAY`] after the last of a run, all at once.
     pub(crate) save_waiting: bool,
+    /// The changes kept so far: the wait after change `n` writes them
+    /// only if no change came since ([`Event::SaveDue`]).
+    pub(crate) changes_kept: u32,
+    /// The presets as last written, reused while they're the same list.
+    pub(crate) presets_written: crate::schema::PresetsWritten,
     /// The changes to undo and redo.
     pub(crate) history: crate::history::History,
     /// What the event being handled is, as a step to undo.
@@ -704,6 +714,8 @@ impl Default for Model {
             put_aside: false,
             launches: 0,
             save_waiting: false,
+            changes_kept: 0,
+            presets_written: crate::schema::PresetsWritten::default(),
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),
             asked: 0,
@@ -1108,6 +1120,7 @@ impl Event {
             | Self::CheckKitRead { .. }
             | Self::PanelTempoLost(..)
             | Self::SaveNow
+            | Self::SaveDue(..)
             | Self::NoticeDue(..)
             | Self::DragEnded
             | Self::Loaded(..)
@@ -1510,6 +1523,7 @@ impl GoVoices {
             Event::SwitchExternalMidi(on) => loops::switch_external(model, on),
             Event::SoundPaced => sound_paced(model),
             Event::SaveNow => save_now(model),
+            Event::SaveDue(n) if n == model.changes_kept => save_now(model),
             Event::Undo => undo::undo(model, false),
             Event::Redo => undo::undo(model, true),
             Event::DragEnded => {
@@ -1517,7 +1531,7 @@ impl GoVoices {
                 Command::done()
             }
             Event::OwnClock(step) => loops::own_clock(model, step),
-            Event::Compare(_) => Command::done(),
+            Event::SaveDue(_) | Event::Compare(_) => Command::done(),
         }
     }
 }

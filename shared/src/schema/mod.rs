@@ -18,12 +18,12 @@
 pub mod current;
 pub mod v2;
 
-use alloc::{boxed::Box, string::String};
+use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
 
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::settings::Settings;
+use crate::settings::{Preset, Settings};
 
 /// Where the settings are kept.
 pub const KEY: &str = "go-voices.settings";
@@ -106,6 +106,47 @@ pub fn launches(json: &str) -> u32 {
 #[must_use]
 pub fn save(settings: &Settings) -> Option<String> {
     tagged(&current::to_v2(settings))
+}
+
+/// The presets as last written, while they're the same list: a save
+/// writes only the rest again.
+#[derive(Clone, Debug, Default)]
+pub struct PresetsWritten(Option<(Arc<Vec<Preset>>, String)>);
+
+/// Where the presets go in what [`save`] writes, written empty: the one
+/// key `presets`, the setup before it having none.
+const NO_PRESETS: &str = r#""presets":[]"#;
+
+/// [`save`], the same text, with the presets written again only when
+/// they're another list than `written` has: a knob turned costs as much
+/// with 9 presets as with 200.
+pub fn save_reusing(settings: &Settings, written: &mut PresetsWritten) -> Option<String> {
+    let presets = match &written.0 {
+        Some((of, json)) if Arc::ptr_eq(of, &settings.presets) => json.clone(),
+        _ => {
+            let json = serde_json::to_string(&current::presets_to_v2(&settings.presets)).ok()?;
+            written.0 = Some((Arc::clone(&settings.presets), json.clone()));
+            json
+        }
+    };
+    let mut rest = current::to_v2(&Settings {
+        presets: Arc::default(),
+        ..settings.clone()
+    });
+    rest.presets.clear();
+    let text = tagged(&rest)?;
+    let at = text.find(NO_PRESETS)?;
+    let text = alloc::format!(
+        "{}\"presets\":{presets}{}",
+        &text[..at],
+        &text[at + NO_PRESETS.len()..]
+    );
+    debug_assert_eq!(
+        Some(&text),
+        save(settings).as_ref(),
+        "the presets reused as written"
+    );
+    Some(text)
 }
 
 /// `kept` with its format recorded.

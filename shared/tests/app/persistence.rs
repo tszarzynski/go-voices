@@ -372,16 +372,26 @@ fn a_kept_sound_since_removed_comes_back_as_the_default_muted() {
 }
 
 #[test]
-fn a_run_of_changes_is_written_once_a_moment_after_the_first() {
+fn a_run_of_changes_is_written_once_a_moment_after_the_last() {
     let mut shell = Shell::with_settings(None);
     shell.saves_late = true;
     shell.saved = None;
+    let writes = shell.saves;
     for value in [20, 30, 40] {
         shell.set(Control::Cutoff, value);
     }
     assert!(shell.saved.is_none(), "not on every step");
-    assert_eq!(shell.timers.len(), 1, "one wait, for the whole run");
+    // Each change waits anew: the first one's wait, run out while the
+    // knob's still turning, writes nothing.
+    shell.pass_oldest_wait();
+    assert_eq!(shell.saves, writes, "not while the run goes on");
+    // The last one's writes the run, once.
     shell.pass_time();
+    assert_eq!(
+        shell.saves,
+        writes + 1,
+        "once for the whole run, a knob turn's"
+    );
     let saved = shell.saved.take().unwrap();
     assert_eq!(cutoff(&saved), Some(40));
     shell.pass_time();
@@ -427,4 +437,35 @@ fn a_preset_saved_before_a_first_launch_s_settings_load_is_kept() {
     shell.handle(effects);
     let saved = shell.saved.clone().expect("saved at once");
     assert_eq!(saved.presets[0].name, "Early");
+}
+
+#[test]
+fn a_save_reuses_the_presets_written_until_they_change() {
+    // Each save checks (in a debug build) that reusing the presets gives
+    // the very text writing them all again would: here, through saves
+    // with them unchanged, then changed, then unchanged again.
+    let mut shell = Shell::with_settings(None);
+    shell.send(Event::SavePreset {
+        name: "Mine".into(),
+    });
+    for value in [20, 30] {
+        shell.set(Control::Cutoff, value);
+    }
+    let saved = shell.saved.clone().unwrap();
+    assert_eq!(saved.presets[0].name, "Mine");
+    assert_eq!(cutoff(&saved), Some(30));
+    let id = saved.presets[0].id.clone();
+    shell.send(Event::RenamePreset {
+        id: id.mine().unwrap().clone(),
+        name: "Renamed".into(),
+    });
+    assert_eq!(
+        shell.saved.clone().unwrap().presets[0].name,
+        "Renamed",
+        "written again once changed"
+    );
+    shell.set(Control::Cutoff, 40);
+    let saved = shell.saved.clone().unwrap();
+    assert_eq!(saved.presets[0].name, "Renamed", "and reused as changed");
+    assert_eq!(cutoff(&saved), Some(40));
 }

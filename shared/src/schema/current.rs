@@ -25,6 +25,21 @@ use crate::{
     },
 };
 
+/// The presets as they're kept: only the person's (D-76).
+#[must_use]
+pub fn presets_to_v2(presets: &[Preset]) -> Vec<v2::Preset> {
+    presets
+        .iter()
+        .filter_map(|preset| {
+            Some(v2::Preset {
+                id: preset.id.mine()?.clone(),
+                name: preset.name.clone(),
+                setup: setup_to_v2(&preset.setup),
+            })
+        })
+        .collect()
+}
+
 /// The settings in the newest format.
 #[must_use]
 pub fn to_v2(settings: &Settings) -> v2::Settings {
@@ -33,18 +48,7 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
         recents: settings.recents.clone(),
         channel: settings.channel,
         setup: setup_to_v2(&settings.setup),
-        // Only the person's are kept (D-76).
-        presets: settings
-            .presets
-            .iter()
-            .filter_map(|preset| {
-                Some(v2::Preset {
-                    id: preset.id.mine()?.clone(),
-                    name: preset.name.clone(),
-                    setup: setup_to_v2(&preset.setup),
-                })
-            })
-            .collect(),
+        presets: presets_to_v2(&settings.presets),
         loaded: settings.loaded.clone().map(|loaded| match loaded {
             PresetId::Mine(id) => v2::Loaded::Mine(id),
             PresetId::App(id) => v2::Loaded::App(id),

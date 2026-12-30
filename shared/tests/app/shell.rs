@@ -53,6 +53,8 @@ pub struct Shell {
     pub log: Vec<(String, Vec<u8>)>,
     /// The last `SaveSettings` under `schema::KEY`, read back.
     pub saved: Option<Settings>,
+    /// How many times the settings were written.
+    pub saves: usize,
     /// Everything `SaveSettings` kept, by key, as the shell stores it.
     pub kept: BTreeMap<String, String>,
     /// The tooltips, from `ShowTexts`.
@@ -122,6 +124,7 @@ impl Shell {
             clicks_dropped: 0,
             wires: BTreeMap::new(),
             saved: None,
+            saves: 0,
             texts: None,
             timers: Vec::new(),
             sounds_fast: false,
@@ -326,6 +329,18 @@ impl Shell {
         }
     }
 
+    /// Lets only the oldest wait run out, the others still waiting.
+    pub fn pass_oldest_wait(&mut self) {
+        if self.timers.is_empty() {
+            return;
+        }
+        let mut request = self.timers.remove(0);
+        let id = request.operation.id;
+        let effects = self.core.resolve(&mut request, id).unwrap();
+        self.handle(effects);
+        self.step_checked();
+    }
+
     pub fn pass_time(&mut self) {
         for mut request in core::mem::take(&mut self.timers) {
             let id = request.operation.id;
@@ -347,6 +362,7 @@ impl Shell {
                     let SaveSettings { key, value } = request.operation;
                     if key == schema::KEY {
                         self.saved = Settings::from_json(&value);
+                        self.saves += 1;
                     }
                     self.kept.insert(key, value);
                 }

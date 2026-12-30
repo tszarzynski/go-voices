@@ -119,6 +119,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::CheckKitRead { .. }
         | Event::PanelTempoLost(_)
         | Event::SaveNow
+        | Event::SaveDue(_)
         | Event::Undo
         | Event::DismissNotice
         | Event::NoticeDue { .. }
