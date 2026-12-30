@@ -441,9 +441,21 @@ private struct TrackLane: View, Equatable {
     /// Whether nothing on it moves with the clock.
     private nonisolated var idle: Bool { track.state == .empty || track.state == .stopped }
 
+    /// Whether its name and buttons show: there's a part to play it, or,
+    /// with none, something on it still to stop, disarm or unmute.
+    private var inUse: Bool {
+        zone != nil || track.armed || track.muted || track.clips.contains { $0.state != .empty }
+    }
+
     var body: some View {
         HStack(spacing: GoKeys.gap) {
-            name
+            // The name's and the buttons' room kept when they don't show,
+            // so the clips line up.
+            ZStack {
+                Color.clear
+                if inUse { name }
+            }
+            .frame(width: Columns.name)
             HStack(spacing: GoKeys.tight) {
                 ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
                     ClipSlot(
@@ -455,27 +467,29 @@ private struct TrackLane: View, Equatable {
             }
             // Muted: its clips faded; Mute and the rest stay as they are.
             .opacity(track.muted ? GoKeys.off : 1)
-            buttons.frame(width: Columns.buttons, alignment: .trailing)
+            ZStack(alignment: .trailing) {
+                Color.clear
+                if inUse { buttons }
+            }
+            .frame(width: Columns.buttons)
         }
         .frame(height: Columns.row)
-        // No part to play it: all faded, its pads and buttons there still,
-        // so the grid is whole.
+        // No part to play it: its slots alone, faded, the grid whole
+        // (with its name and buttons only if it's in use).
         .opacity(zone == nil ? GoKeys.off : 1)
     }
 
     /// Its name: the part's number, sound and category, and under them
     /// where it records from and how long; on the page, or on its lit pad
-    /// while selected. With no part, its number alone. Click to select it.
+    /// while selected. Click to select it.
     private var name: some View {
         VStack(alignment: .leading, spacing: 0) {
             PartHeading(
-                part: part, sound: zone.map { Wording.sound($0.sound) } ?? "", category: zone?.category ?? "",
+                part: part, sound: zone.map { Wording.sound($0.sound) } ?? Wording.Looper.noPart, category: zone?.category ?? "",
                 faded: zone == nil, pad: selected ? pad : nil
             )
-            if zone != nil {
-                Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
-                    .lineLimit(1)
-            }
+            Text(settingsText).goKeys(.readout, color: selected ? pad.dim : GoKeys.dim)
+                .lineLimit(1)
         }
         // Muted: faded; selected, not, as faded on the lit pad it's muddy,
         // and Mute lit and its clips faded say it.
@@ -490,7 +504,7 @@ private struct TrackLane: View, Equatable {
         .contentShape(Rectangle())
         .onTapGesture { pick(selected ? nil : part, nil) }
         .contextMenu { inputMenu }
-        .help(Wording.Looper.trackTip(part, playable: zone != nil, armed: track.armed, selected: selected))
+        .help(Wording.Looper.trackTip(part, armed: track.armed, selected: selected))
     }
 
     /// Arm, Record, Capture, Overdub, Stop and Mute, round on the page,
