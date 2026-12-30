@@ -1639,6 +1639,7 @@ mod tests {
             wave_names: Vec::new(),
             tags: Vec::new(),
             tags_text: String::new(),
+            listed: true,
         };
         assert_eq!(
             part_patch(2, &piano),

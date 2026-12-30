@@ -71,7 +71,8 @@ fn alike(catalogue: &Catalogue, id: usize) -> Vec<usize> {
     scored.into_iter().map(|(other, _)| other).collect()
 }
 
-/// The ids to list, best match first. Ties keep the place's order.
+/// The ids to list, best match first, of those listed (D-79). Ties keep
+/// the place's order.
 pub fn results(
     catalogue: &Catalogue,
     filters: &Filters,
@@ -84,7 +85,8 @@ pub fn results(
         .into_iter()
         .filter_map(|id| {
             let patch = catalogue.get(id).filter(|patch| {
-                place.bank().is_none_or(|bank| patch.bank() == Some(bank))
+                patch.listed
+                    && place.bank().is_none_or(|bank| patch.bank() == Some(bank))
                     && place.category().is_none_or(|c| patch.category == c)
                     && place.tag().is_none_or(|tag| patch.tags.contains(&tag))
             })?;
@@ -127,7 +129,7 @@ pub fn tree(catalogue: &Catalogue) -> Vec<BankTree> {
             for patch in catalogue
                 .patches()
                 .iter()
-                .filter(|p| p.bank() == Some(bank))
+                .filter(|p| p.listed && p.bank() == Some(bank))
             {
                 *categories.entry(patch.category).or_default() += 1;
             }

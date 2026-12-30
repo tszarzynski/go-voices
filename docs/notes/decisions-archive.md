@@ -142,3 +142,7 @@ force unless marked otherwise. Numbers as there.
 - **D-35** · **Settings cards share one minimum height,** and cards side by side match
   ("i asked you like hundred times"). Check side-by-side cards in Effects and
   the Edit panel after any layout change. **(invariant 13)**
+- **D-48** · Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
+  seamless").
+- **D-50** · Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
+  more safely (10 Dec 2026).

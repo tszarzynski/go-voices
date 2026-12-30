@@ -30,6 +30,10 @@ pub struct Patch {
     pub tags: Vec<Tag>,
     /// Its first three tags, as its row shows them: `TB-303 · Saw`.
     pub tags_text: String,
+    /// Shown in the browser's lists. A kit with keys on waves the GO:KEYS
+    /// lacks isn't: only its presets, which fill those keys, play it
+    /// (D-79). Still in the catalogue, so they and settings kept find it.
+    pub listed: bool,
 }
 
 /// Which sound set a patch comes from, told by its bank select MSB.
@@ -122,8 +126,10 @@ impl Patch {
 /// Why a line isn't a patch.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PatchError {
-    /// Not five tab-separated fields.
+    /// Not five tab-separated fields, or six with a mark.
     Fields(usize),
+    /// A sixth field that isn't `unlisted`.
+    Mark(String),
     /// The name is empty.
     Name,
     /// Not a category code the keyboard uses.
@@ -141,7 +147,8 @@ pub enum PatchError {
 impl fmt::Display for PatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Fields(n) => write!(f, "{n} fields, not 5"),
+            Self::Fields(n) => write!(f, "{n} fields, not 5 or 6"),
+            Self::Mark(mark) => write!(f, "unknown mark {mark:?}"),
             Self::Name => f.write_str("no name"),
             Self::Category(code) => write!(f, "unknown category {code:?}"),
             Self::Number(e) => write!(f, "not a number: {e}"),
@@ -167,8 +174,11 @@ impl FromStr for Patch {
 
     fn from_str(line: &str) -> Result<Self, Self::Err> {
         let fields: Vec<&str> = line.split('\t').map(str::trim).collect();
-        let &[name, category, msb, lsb, pc] = fields.as_slice() else {
-            return Err(PatchError::Fields(fields.len()));
+        let (name, category, msb, lsb, pc, listed) = match *fields.as_slice() {
+            [name, category, msb, lsb, pc] => (name, category, msb, lsb, pc, true),
+            [name, category, msb, lsb, pc, "unlisted"] => (name, category, msb, lsb, pc, false),
+            [_, _, _, _, _, mark] => return Err(PatchError::Mark(mark.into())),
+            _ => return Err(PatchError::Fields(fields.len())),
         };
         if name.is_empty() {
             return Err(PatchError::Name);
@@ -195,6 +205,7 @@ impl FromStr for Patch {
             wave_names: Vec::new(),
             tags: Vec::new(),
             tags_text: String::new(),
+            listed,
         })
     }
 }
@@ -232,6 +243,22 @@ mod tests {
         assert_eq!(error("A\tPNO\t87\t128\t1"), PatchError::Lsb(128));
         assert_eq!(error("A\tPNO\t87\t64\t0"), PatchError::Program(0));
         assert!(matches!(error("A\tPNO\t87\t64\tx"), PatchError::Number(_)));
+        assert_eq!(
+            error("A\tPNO\t87\t64\t1\thidden"),
+            PatchError::Mark("hidden".into())
+        );
+        assert_eq!(
+            error("A\tPNO\t87\t64\t1\tunlisted\tx"),
+            PatchError::Fields(7)
+        );
+    }
+
+    #[test]
+    fn a_patch_is_listed_unless_marked() {
+        assert!(patch("Pop Kit 1\tDRM\t86\t64\t1").listed);
+        let gapped = patch("808 Kit\tDRM\t86\t65\t4\tunlisted");
+        assert!(!gapped.listed);
+        assert_eq!((gapped.msb, gapped.lsb, gapped.pc), (86, 65, 4));
     }
 
     #[test]

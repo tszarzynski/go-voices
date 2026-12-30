@@ -42,8 +42,9 @@ const PATCHES_TSV: &str = include_str!("../data/patches.tsv");
 
 /// The drum kits `patches.tsv` hasn't, as the keyboard names them (GM2's as
 /// GM2 does), in its order: the JUNO-DS's and GM2's. The 808, 909, EDM Kit
-/// 1 and Drum&Bs kits have keys on waves the GO:KEYS lacks, made whole by
-/// presets; the nearly silent ones (`DanceMixKit`, `StudioKt` DS1 and 2,
+/// 1 and Drum&Bs kits have keys on waves the GO:KEYS lacks, so they're
+/// marked `unlisted`: only the presets that fill those keys play them
+/// (D-79). The nearly silent ones (`DanceMixKit`, `StudioKt` DS1 and 2,
 /// EEU-Oriental) are left out. See `docs/notes/plans/drums.md`.
 const KITS_TSV: &str = include_str!("../data/kits.tsv");
 
@@ -249,7 +250,15 @@ mod tests {
         assert_eq!(analog.bank(), Some(Bank::Gm2Drums));
         let pop = catalogue.get(catalogue.id(86, 64, 1).unwrap()).unwrap();
         assert_eq!(pop.bank(), Some(Bank::JunoDsDrums));
-        // Its silent keys made whole by a preset.
+        // Its silent keys made whole by a preset, which finds it, but not
+        // listed (D-79): nor are 909, EDM Kit 1 and Drum&Bs.
+        let gapped: Vec<&str> = catalogue
+            .patches()
+            .iter()
+            .filter(|p| !p.listed)
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(gapped, ["808 Kit", "909 Kit", "EDM Kit 1", "Drum&Bs Kit"]);
         assert!(catalogue.id(86, 65, 4).is_some(), "808 Kit");
         assert!(
             catalogue.id(86, 65, 1).is_none(),

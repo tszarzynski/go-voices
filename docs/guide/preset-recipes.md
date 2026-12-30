@@ -46,7 +46,7 @@ The dubstep wobble is a low-pass filter opened and closed by an LFO in time with
 - **Sound:** Saw&MG Bass1, set to **Mono**, with some resonance (+20).
 - **Effect:** a Super filter on Effect 1. Its rate is set to a note value, so it sweeps in time with the **Tempo** (in Devices). Change the Tempo and the wobble follows.
 
-## 909 Kit Rebuilt: drums rebuilt key by key
+## 909 Kit: drums rebuilt key by key
 
 The JUNO-DS's 909 Kit plays waves the GO:KEYS doesn't have. Only its TR909 kicks and snares are there. The other keys were rebuilt in the [Drum Kit Editor](drum-kit-editor.md) the way the TR-909 made its sounds:
 

@@ -85,7 +85,12 @@ fn compare_view(model: &Model) -> CompareView {
 pub fn view_model(model: &Model) -> ViewModel {
     let (devices, found) = device_views(model);
     let filters = &model.filters;
-    let total = model.catalogue.patches().len();
+    // Of the sounds listed (D-79): a favourite or recent kit not listed
+    // stays kept, uncounted.
+    let shown = |id: &usize| model.patch(*id).is_some_and(|patch| patch.listed);
+    let total = (0..model.catalogue.patches().len()).filter(shown).count();
+    let favourites = model.favourites.iter().filter(|id| shown(id)).count();
+    let recents = model.recents.iter().filter(|id| shown(id)).count();
     let loaded = model.loaded();
     let presets = (filters.place.presets()).then(|| preset_views(model, loaded));
     let listed = presets.as_ref().map_or(model.results.len(), Vec::len);
@@ -94,8 +99,8 @@ pub fn view_model(model: &Model) -> ViewModel {
         connection: connection_view(&devices),
         places: [
             (Place::All, total),
-            (Place::Favourites, model.favourites.len()),
-            (Place::Recent, model.recents.len()),
+            (Place::Favourites, favourites),
+            (Place::Recent, recents),
         ]
         .into_iter()
         .map(|(place, count)| place_view(model, place, count))

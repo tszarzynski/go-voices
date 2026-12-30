@@ -6,7 +6,7 @@ use crate::shell::*;
 fn lists_every_sound_by_category() {
     let shell = Shell::with_settings(None);
     let view = shell.view();
-    assert_eq!(view.count, "1,408 sounds");
+    assert_eq!(view.count, "1,404 sounds");
     assert_eq!(view.search_prompt, "Search all sounds");
     assert_eq!(view.sections[0].title, "Acoustic piano");
     assert_eq!(view.sections[0].rows[0].name, "88StageGrand");
@@ -136,7 +136,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     assert_eq!(
         places,
         [
-            ("All sounds", "1,408", true),
+            ("All sounds", "1,404", true),
             ("Favourites", "0", false),
             ("Recent", "0", false),
         ]
@@ -154,7 +154,7 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
     assert_eq!(presets[0].1, presets[2].1, "the app's sounds are all");
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
     assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
-    assert_eq!(view.banks[1].bank.count, "24");
+    assert_eq!(view.banks[1].bank.count, "20");
     let drums = &view.banks[3];
     assert_eq!(drums.bank.count, "9"); // eight drum kits and an SFX kit
     assert!(!drums.holds_selection);
@@ -188,6 +188,42 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
 
     shell.send(Event::Open(Place::Bank(Bank::Gm2Drums)));
     assert_eq!(shell.view().count, "9 sounds");
+}
+
+#[test]
+fn the_kits_with_silent_keys_are_played_only_through_their_presets() {
+    // D-79: 808, 909, EDM Kit 1 and Drum&Bs play waves the GO:KEYS lacks.
+    let mut shell = Shell::with_settings(None);
+    let catalogue = catalogue::Catalogue::builtin();
+    let id = |pc| u32::try_from(catalogue.id(86, 65, pc).unwrap()).unwrap();
+    let gapped = [id(4), id(5), id(6), id(8)];
+    let none_listed = |shell: &Shell| {
+        let listed = shell.listed();
+        assert!(gapped.iter().all(|id| !listed.contains(id)), "{listed:?}");
+    };
+    none_listed(&shell);
+    for search in ["808", "909", "EDM", "Drum&Bs", "kit"] {
+        shell.send(Event::Search(search.into()));
+        none_listed(&shell);
+    }
+    shell.send(Event::Search(String::new()));
+    shell.send(Event::Open(Place::Bank(Bank::JunoDsDrums)));
+    assert_eq!(shell.view().count, "20 sounds", "19 preset kits, EDM Kit 2");
+    none_listed(&shell);
+
+    // Its preset still plays it, its keys filled.
+    shell.send(Event::RecallPreset(PresetId::App("808-kit-whole".into())));
+    assert_eq!(shell.view().current.unwrap().id, id(4));
+    // Starred or played, it's kept but not listed, nor counted.
+    shell.send(Event::ToggleFavourite(id(4)));
+    for place in [Place::Favourites, Place::Recent] {
+        shell.send(Event::Open(place));
+        none_listed(&shell);
+    }
+    let view = shell.view();
+    let counts: Vec<&str> = view.places.iter().map(|p| p.count.as_str()).collect();
+    assert_eq!(counts, ["1,404", "0", "0"]);
+    assert!(shell.view().current.unwrap().favourite, "kept starred");
 }
 
 #[test]

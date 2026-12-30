@@ -204,6 +204,10 @@ D-20 to D-29: in `decisions-archive.md`.
   kept in each preset's `about` (never shown). Backing tracks name key and
   tempo, the tempo only a suggestion ("bpms are only suggestions", 29
   Dec). A name changed in the list is simply the new name (D-76).
+- **D-79** · **Kits with silent keys only through their presets** (30 Dec 2026,
+  "take out empty kits and only keep presets"): 808, 909, EDM Kit 1, Drum&Bs kept
+  in the catalogue, in no list. Their presets lose D-75's "Full"/"Rebuilt" ("rename,
+  keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit.
 - **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
@@ -292,8 +296,5 @@ With the reason; also listed in `status.md`.
 - **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
 - **D-47** · The kit's own effect in the Effects window: Effect 1 and 2 already work on
   a kit's part.
-- **D-48** · Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
-  seamless").
+- **D-48, D-50** (seamless switching; Back to One Sound): in `decisions-archive.md`.
 - **D-49** · A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
-- **D-50** · Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
-  more safely (10 Dec 2026).

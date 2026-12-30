@@ -47,13 +47,13 @@ Two cards to a row:
 
 ## The kits
 
-The JUNO-DS's 19 preset kits and five of its DS kits are in their own bank, plus GM2's nine.
+The JUNO-DS's 19 preset kits and its EDM Kit 2 have their own bank. GM2's nine kits have another.
 
-Some kits have gaps, because the GO:KEYS lacks some of their waves. Presets fill those gaps:
+The JUNO-DS's 808, 909, EDM Kit 1 and Drum&Bs kits use waves the GO:KEYS doesn't have, so some of their keys make no sound, often the kick, snare and hats. They aren't in the sound list. Their presets, under Sound Presets, have every key filled:
 
-- **808 Kit, Full**
-- **909 Kit Rebuilt**, with its toms, clap, rim and hi-hats rebuilt the way the 909 made them
-- **808 Kit Long**, the 808 drums with a long 808 bass from C4 to C6
-- **Lo-fi Kit**, darker and shorter, through Lo-fi compress
-- **EDM Kit, Full**
+- **808 Kit**
+- **808 Kit with Long Bass**: the 808 drums, plus a long 808 bass from C4 to C6
+- **Lo-fi Kit**: the 808, darker and shorter, through Lo-fi compress
+- **909 Kit**: the GO:KEYS only has the 909's kicks and snares, so the toms, clap, rim and hi-hats are rebuilt the way the 909 made them
+- **EDM Kit**
 - **Drum and Bass Kit**
