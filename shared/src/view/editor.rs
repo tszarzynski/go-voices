@@ -82,11 +82,7 @@ pub(super) fn control_view(model: &Model, control: Control) -> ControlView {
             Control::Effect if model.chained() => Unit::ALL
                 .into_iter()
                 .zip(0..)
-                .map(|(unit, value)| ChoiceView {
-                    value,
-                    label: effects::route_name(unit, true).into(),
-                    group: String::new(),
-                })
+                .map(|(unit, value)| ChoiceView::new(value, effects::route_name(unit, true)))
                 .collect(),
             _ => choices(control.choices()),
         },
@@ -117,15 +113,58 @@ fn type_choices(all: Choices) -> Vec<ChoiceView> {
     listed.into_iter().map(|(_, choice)| choice).collect()
 }
 
+impl ControlView {
+    /// Setting `setting` at `value`, worded `text`, in `range`: a knob,
+    /// active, not edited, with no From sound. The builders fill in the
+    /// rest with `..`.
+    pub(super) fn new(
+        setting: Setting,
+        label: impl Into<String>,
+        text: String,
+        value: i16,
+        (min, max): (i16, i16),
+    ) -> Self {
+        Self {
+            setting,
+            label: label.into(),
+            text,
+            value,
+            min,
+            max,
+            edited: false,
+            active: true,
+            sound_value: None,
+            choices: Vec::new(),
+            kind: ControlKind::Knob,
+        }
+    }
+
+    /// Picked from `named` (a knob, a switch or a menu, by them).
+    pub(super) fn picked_from(self, named: Choices) -> Self {
+        Self {
+            choices: choices(named),
+            kind: kind(named, self.value, false),
+            ..self
+        }
+    }
+}
+
+impl ChoiceView {
+    /// Choice `value`, worded `label`, under no heading.
+    pub(super) fn new(value: i16, label: impl Into<String>) -> Self {
+        Self {
+            value,
+            label: label.into(),
+            group: String::new(),
+        }
+    }
+}
+
 /// A setting's choices, for a picker; empty for a knob.
 pub(super) fn choices(choices: Choices) -> Vec<ChoiceView> {
     choices
         .iter()
-        .map(|(value, label)| ChoiceView {
-            value,
-            label: label.into(),
-            group: String::new(),
-        })
+        .map(|(value, label)| ChoiceView::new(value, label))
         .collect()
 }
 
@@ -151,23 +190,23 @@ pub(super) fn kind(choices: Choices, value: i16, stepped: bool) -> ControlKind {
 /// A setting of the selected layer.
 pub(super) fn layer_control_view(model: &Model, control: LayerControl) -> ControlView {
     let value = layers::value(model, control).unwrap_or_default();
-    let (min, max) = control.range();
-    ControlView {
-        setting: Setting::Layer(control),
-        label: control.label().into(),
-        text: control.text(value),
+    let view = ControlView::new(
+        Setting::Layer(control),
+        control.label(),
+        control.text(value),
         value,
-        min,
-        max,
+        control.range(),
+    )
+    .picked_from(control.choices());
+    ControlView {
         edited: edited(model, control),
         active: layer_active(model, control),
-        sound_value: None,
-        choices: choices(control.choices()),
         kind: if control.is_velocity_curve() {
             ControlKind::Curves
         } else {
-            kind(control.choices(), value, false)
+            view.kind
         },
+        ..view
     }
 }
 

@@ -99,11 +99,7 @@ fn through(route: Unit, chained: bool) -> Vec<FlowStop> {
 fn routes(chained: bool) -> Vec<ChoiceView> {
     Unit::ALL
         .into_iter()
-        .map(|unit| ChoiceView {
-            value: unit.route_value(),
-            label: route_name(unit, chained).into(),
-            group: String::new(),
-        })
+        .map(|unit| ChoiceView::new(unit.route_value(), route_name(unit, chained)))
         .collect()
 }
 
@@ -453,11 +449,7 @@ fn control_target_view(model: &Model, unit: Unit, n: u8, kind: &EffectType) -> C
     let choices: Vec<ChoiceView> = iter::once(words::OFF)
         .chain(kind.controls.iter().copied())
         .zip(0..)
-        .map(|(label, value)| ChoiceView {
-            value,
-            label: label.into(),
-            group: String::new(),
-        })
+        .map(|(label, value)| ChoiceView::new(value, label))
         .collect();
     ControlView {
         text: choices
@@ -483,23 +475,21 @@ fn effect_setting_view(
     active: bool,
 ) -> ControlView {
     let value = model.value(control);
-    let (min, max) = param.range();
     let named = match param.scale {
         Scale::Switch => Choices::OFF_ON,
         _ => Choices::Named(param.names()),
     };
     ControlView {
-        setting: Setting::Part(control),
-        label: short_label(section, param.label),
-        text: param.text(value),
-        value,
-        min,
-        max,
         edited: value != model.default_value(control),
         active,
-        sound_value: None,
-        choices: choices(named),
-        kind: kind(named, value, false),
+        ..ControlView::new(
+            Setting::Part(control),
+            short_label(section, param.label),
+            param.text(value),
+            value,
+            param.range(),
+        )
+        .picked_from(named)
     }
 }
 

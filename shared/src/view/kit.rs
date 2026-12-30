@@ -330,19 +330,16 @@ fn wave_name_of(model: &Model, key: u8, wave: u8) -> (String, String) {
 fn key_control_view(model: &Model, wave: u8, control: KeyControl) -> ControlView {
     let kit = &model.edited().kit;
     let value = kit.value(model.key, wave, control).unwrap_or_default();
-    let (min, max) = control.range();
     ControlView {
-        setting: Setting::Key { wave, control },
-        label: control.label().into(),
-        text: control.text(value),
-        value,
-        min,
-        max,
         edited: kit.value_was(model.key, wave, control) != Some(value),
-        active: true,
-        sound_value: None,
-        choices: choices(control.choices()),
-        kind: kind(control.choices(), value, false),
+        ..ControlView::new(
+            Setting::Key { wave, control },
+            control.label(),
+            control.text(value),
+            value,
+            control.range(),
+        )
+        .picked_from(control.choices())
     }
 }
 

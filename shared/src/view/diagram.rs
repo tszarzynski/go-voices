@@ -85,11 +85,7 @@ fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
     let sounds = &model.edited().layers;
     let value = layer::route_value(route, part, sounds.sound());
     let was = layer::route_value(route, part, |place| sounds.was(place).unwrap_or_default());
-    let choice = |value: u8, label: String| ChoiceView {
-        value: i16::from(value),
-        label,
-        group: String::new(),
-    };
+    let choice = |value: u8, label: String| ChoiceView::new(i16::from(value), label);
     // The sound's own value is kept among the choices, even one the menu
     // doesn't offer.
     let with_own = |offered: Vec<u8>, name: fn(u8) -> String| {
@@ -135,21 +131,20 @@ fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
         .find(|choice| choice.value == value)
         .map_or_else(|| codec::number(value, true), |choice| choice.label.clone());
     ControlView {
-        setting: Setting::Route { route, part },
-        label,
-        text,
-        value,
-        min,
-        max,
         edited: value != was,
-        active: true,
-        sound_value: None,
         kind: if choices.is_empty() {
             ControlKind::Knob
         } else {
             ControlKind::Choices
         },
         choices,
+        ..ControlView::new(
+            Setting::Route { route, part },
+            label,
+            text,
+            value,
+            (min, max),
+        )
     }
 }
 
