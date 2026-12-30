@@ -17,6 +17,7 @@ extern crate alloc;
 
 mod app;
 mod browse;
+mod changes;
 pub mod classics;
 pub mod codec;
 /// The GO:KEYS' SysEx: sounds, keys and settings.

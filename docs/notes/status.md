@@ -158,7 +158,7 @@ What's left before it's released; history in `looper-backlog.md`.
   clip to the P-6's pattern (needs a probe).
 
 ## Parked (each needs the user's word to start)
-- **Code dryness, batch 4** (review of 30 Dec, 1 to 3 done): `plans/dry-review.md`.
+- **Code dryness, the rest** (review of 30 Dec, all four batches done): one read for the kit and the layers, the black keys from `KeyAxis`; `plans/dry-review.md`.
 
 - **Tidier top level** (29 Dec, "park it fr later"): the four Rust crates into `crates/`, `overrides/` into `docs/`, leaving `apple`, `crates`, `docs`, `tools`; right after a merge, with no branch open.
 

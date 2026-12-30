@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::Model,
+    changes::{ByteChanges as _, Changes},
     codec::{self, Choices, Encoding, U7},
     go_keys,
     layers::RETRIES,
@@ -202,7 +203,7 @@ pub struct Kit {
     /// Which read it asked for: a reply to any other is another kit's.
     pub(crate) read_id: u32,
     /// Bytes changed: each one's value, and what it was.
-    pub(crate) edits: BTreeMap<Place, (u8, u8)>,
+    pub(crate) edits: Changes,
     /// Blocks asked for again, a reply lost: how many times each.
     tries: BTreeMap<u8, u8>,
     /// A block asked for again [`RETRIES`] times and still lost: not asked
@@ -226,19 +227,13 @@ impl Kit {
     /// A byte as it is now: changed, or as read.
     #[must_use]
     pub fn byte(&self, place: Place) -> Option<u8> {
-        self.edits
-            .get(&place)
-            .map(|&(value, _)| value)
-            .or_else(|| self.read_byte(place))
+        self.edits.now_or(place, || self.read_byte(place))
     }
 
     /// What a byte was before any change.
     #[must_use]
     pub fn was(&self, place: Place) -> Option<u8> {
-        self.edits
-            .get(&place)
-            .map(|&(_, was)| was)
-            .or_else(|| self.read_byte(place))
+        self.edits.was_or(place, || self.read_byte(place))
     }
 
     /// Read from the keyboard, all of it.

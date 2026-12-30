@@ -26,37 +26,29 @@ impl Kit {
         else {
             return;
         };
-        let changed = bytes.iter().zip(&was).any(|(&(_, now), &was)| now != was);
         for (&(place, now), &was) in bytes.iter().zip(&was) {
-            if changed {
-                self.edits.insert(place, (now, was));
-            } else {
-                self.edits.remove(&place);
-            }
+            self.edits.insert(place, (now, was));
         }
+        let value: Vec<Place> = bytes.iter().map(|&(place, _)| place).collect();
+        // Every byte is changed now: none left to fill.
+        self.edits.keep_whole(&value, |_| None);
     }
 
     /// The changed bytes, to write after the kit.
     #[must_use]
     pub fn bytes(&self) -> Bytes {
-        self.edits
-            .iter()
-            .map(|(&place, &(value, _))| (place, value))
-            .collect()
+        self.edits.changed_bytes()
     }
 
     /// Changes kept from before (settings saved).
-    pub(crate) fn restore(&mut self, edits: BTreeMap<Place, (u8, u8)>) {
+    pub(crate) fn restore(&mut self, edits: Changes) {
         self.edits = edits;
     }
 
     /// The changed bytes `which` picks, as they were: to put back.
     pub(super) fn originals(&self, which: impl Fn(Place) -> bool) -> Vec<(Place, u8)> {
         self.edits
-            .iter()
-            .filter(|&(&place, _)| which(place))
-            .map(|(&place, &(_, was))| (place, was))
-            .collect()
+            .originals_of(self.edits.keys().copied().filter(|&place| which(place)))
     }
 
     /// Puts these bytes back as they were: no longer changes.

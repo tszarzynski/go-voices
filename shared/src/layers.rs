@@ -22,7 +22,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::Model,
-    browse, go_keys,
+    browse,
+    changes::{ByteChanges as _, Changes},
+    go_keys,
     layer::{
         self, Bytes, COMMON, LAYERS, LayerControl, Place, ROUTE_COUNT, ROUTE_TARGETS, RoutePart,
         Section, Sound,
@@ -70,7 +72,7 @@ pub struct Layers {
     /// another sound's.
     read_id: u32,
     /// Bytes changed: each one's value, and what it was.
-    pub(crate) edits: BTreeMap<Place, (u8, u8)>,
+    pub(crate) edits: Changes,
     /// Some change holds only part of a value ([`Self::restore`]), until
     /// the sound is read and it's made whole.
     partial: bool,
@@ -88,10 +90,7 @@ pub const RETRIES: u8 = 2;
 impl Layers {
     /// A byte as it is now: changed, or as read.
     pub(crate) fn byte(&self, place: Place) -> Option<u8> {
-        self.edits
-            .get(&place)
-            .map(|&(value, _)| value)
-            .or_else(|| self.read.as_ref()?.get(place))
+        self.edits.now_or(place, || self.read.as_ref()?.get(place))
     }
 
     /// A byte as it is now, or 0 if it isn't known yet.
@@ -116,9 +115,9 @@ impl Layers {
     /// whole ([`Self::partial`]).
     pub(crate) fn bytes(&self) -> Bytes {
         self.edits
-            .iter()
-            .filter(|&(&place, _)| !self.partial || self.is_whole(place))
-            .map(|(&place, &(value, _))| (place, value))
+            .changed_bytes()
+            .into_iter()
+            .filter(|&(place, _)| !self.partial || self.is_whole(place))
             .collect()
     }
 
@@ -127,7 +126,7 @@ impl Layers {
     /// Not those the Part tab now sets (analog feel, stretch tuning, legato
     /// retrigger, the glide's): kept as layer edits by older builds, they'd
     /// be written over the part's.
-    pub(crate) fn restore(&mut self, mut edits: BTreeMap<Place, (u8, u8)>) {
+    pub(crate) fn restore(&mut self, mut edits: Changes) {
         for place in crate::part::Control::sound_places() {
             edits.remove(&place);
         }
@@ -223,17 +222,10 @@ impl Layers {
             .map(|&(place, _)| layer::whole_start(place).0)
             .collect();
         for first in touched {
-            let changed = layer::whole_value(first)
-                .any(|place| self.edits.get(&place).is_some_and(|&(now, was)| now != was));
-            for place in layer::whole_value(first) {
-                if changed {
-                    if let Some(was) = self.was(place) {
-                        self.edits.entry(place).or_insert((was, was));
-                    }
-                } else {
-                    self.edits.remove(&place);
-                }
-            }
+            let value: Vec<Place> = layer::whole_value(first).collect();
+            // A byte not changed is as read.
+            let read = self.read.as_ref();
+            self.edits.keep_whole(&value, |place| read?.get(place));
         }
     }
 
@@ -288,18 +280,12 @@ impl Layers {
 
     /// What a byte was before any change.
     pub(crate) fn was(&self, place: Place) -> Option<u8> {
-        self.edits
-            .get(&place)
-            .map(|&(_, was)| was)
-            .or_else(|| self.read.as_ref()?.get(place))
+        self.edits.was_or(place, || self.read.as_ref()?.get(place))
     }
 
     /// What these bytes were before any change.
     fn originals(&self, places: impl IntoIterator<Item = Place>) -> Vec<(Place, u8)> {
-        places
-            .into_iter()
-            .filter_map(|place| Some((place, self.edits.get(&place)?.1)))
-            .collect()
+        self.edits.originals_of(places)
     }
 
     /// Part of the sound came back. True once all of it has.

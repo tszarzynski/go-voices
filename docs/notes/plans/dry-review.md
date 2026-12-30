@@ -52,7 +52,13 @@ Rust:
 
 - **One `ControlView::new`** and `ChoiceView::new` for the six hand-filled view builders.
 
-## Batch 4: larger refactors of the core (a spec each, `/feature`, before starting)
+## Batch 4, done: larger refactors of the core
+
+The user chose pieces 3 and 2 and the edits half of 1 ("3, 2, edits half of 1", 30 Dec) and approved one spec for them ("go ahead with the spec"). Done on `dry-batch-4`, nothing seen, heard or sent changed: `kit.rs` split into `kit/` (control, labels, reads, edit); each kit key and layer setting one row of one table (`Spec`: place, encoding, range, choices), checked by snapshots of every setting taken before the change (one row broken on purpose fails them); `KeyControl::WAVE_WORD` and `WAVE_NUMBER`; and `changes.rs`, the one store of changed bytes (now and was, kept whole, put back) both editors keep theirs in.
+
+Parked: merging how the kit and the layers read from the keyboard and ask again (it changes what's sent: a check on the GO:KEYS), and the drawn keyboard's black keys from `KeyAxis` or the core (batch 3).
+
+The review as it was:
 
 - **One store of "read from the keyboard, plus edits"** for the kit and the layers (`kit.rs` `Kit`, `layers.rs` `Layers`). The copies have drifted in how a read finishes and retries; this touches what's sent.
 - **Each kit and layer control described in one row,** as `part.rs`'s `Spec` does, in place of five or six matches kept in step by hand. The wave-word controls should be listed once (`KeyControl::WAVE_WORD`).
