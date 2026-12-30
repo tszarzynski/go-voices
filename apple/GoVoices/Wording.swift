@@ -524,7 +524,6 @@ enum Wording {
         static let launch = "Launch"
         static let scenes = "Scenes"
         static let stopClips = "Stop Clips"
-        static let noPart = "No part"
         static let source = "Source"
         static let length = "Length"
         static let anyLength = "Any length"
@@ -570,8 +569,8 @@ enum Wording {
         static var stopClipsTip: String {
             tip("Stops every track.", "\(Wording.tap), or press ⇧S, to stop them at the next bar.")
         }
-        static func trackTip(_ part: UInt8, armed: Bool, selected: Bool) -> String {
-            tip("Part \(number(Int(part)))'s track" + (armed ? ": armed." : "."),
+        static func trackTip(_ part: UInt8, playable: Bool, armed: Bool, selected: Bool) -> String {
+            tip("Part \(number(Int(part)))'s track" + (armed ? ": armed." : ".") + (playable ? "" : " There's no such part yet: add it in the main window to hear it."),
                 (selected ? "\(Wording.tap), or press Esc, to deselect." : "\(Wording.tap) to select it: the keys act on it.")
                     + " \(Wording.menuFirst) for its source and length.")
         }
