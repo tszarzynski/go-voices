@@ -82,6 +82,17 @@ fn presets_and_waves_are_searched_word_by_word_as_sounds_are() {
         name: "Warm Pad Layer".into(),
     });
     shell.send(Event::Open(Place::Presets));
+    shell.send(Event::NewPreset(None));
+    shell.send(Event::SavePreset {
+        name: "Ładny Pad".into(),
+    });
+    shell.send(Event::Open(Place::Presets));
+    shell.send(Event::Search("pad ładny".into()));
+    let found = shell.view().presets.unwrap();
+    assert!(
+        found.iter().any(|preset| preset.name == "Ładny Pad"),
+        "any letter's case ignored"
+    );
     shell.send(Event::Search("pad warm".into()));
     let names: Vec<String> = shell
         .view()

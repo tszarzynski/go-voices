@@ -16,7 +16,9 @@ impl Query {
     /// Prepares `text` for matching.
     #[must_use]
     pub fn new(text: &str) -> Self {
-        let text = text.trim().to_ascii_lowercase();
+        // Any letter, not only ASCII: a preset's name is the user's own
+        // ("Ładny Pad").
+        let text = text.trim().to_lowercase();
         let words = text.split_whitespace().map(String::from).collect();
         Self { text, words }
     }
@@ -26,7 +28,7 @@ impl Query {
     /// is searched; an empty query matches everything.
     #[must_use]
     pub fn matches(&self, text: &str) -> bool {
-        let text = text.to_ascii_lowercase();
+        let text = text.to_lowercase();
         self.words.iter().all(|word| text.contains(word.as_str()))
     }
 
