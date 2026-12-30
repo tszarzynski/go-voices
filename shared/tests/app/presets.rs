@@ -387,6 +387,13 @@ fn new_asks_nothing_when_nothing_has_changed() {
     // New again, unchanged: nothing to ask either.
     shell.send(Event::NewPreset(None));
     assert!(!shell.view().unsaved);
+    // Nor after New with a sound, its sound no change.
+    let piano = shell.id_of("JUNO Piano 1");
+    shell.send(Event::NewPreset(Some(piano)));
+    shell.send(Event::NewPreset(None));
+    let view = shell.view();
+    assert!(!view.unsaved, "nothing changed since New");
+    assert_eq!(view.layout.zones[0].sound.as_deref(), Some("88StageGrand"));
 
     // A preset loaded, unchanged.
     let (mut shell, _) = with_a_preset();

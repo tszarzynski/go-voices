@@ -746,8 +746,11 @@ fn a_layer_toggles_and_its_keys_and_the_tab_reset() {
     let view = layers(&shell);
     assert!(!view.cards[2].on);
     assert!(view.cards[0].chosen, "switching it doesn't pick it");
+    shell.send(Event::EditAllLayers(true));
     shell.send(Event::ToggleLayer(2));
     assert!(layers(&shell).cards[2].on);
+    assert!(layers(&shell).all, "still All");
+    shell.send(Event::EditAllLayers(false));
 
     // Both ends back at once, though the low end can't pass the high one:
     // shown, and written to the keyboard.
