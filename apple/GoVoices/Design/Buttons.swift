@@ -25,12 +25,52 @@ struct DottedOutline: View {
     }
 }
 
+/// The window's body showing at a panel's four corners.
+private struct PanelCorners: View {
+    var body: some View {
+        ZStack {
+            corner(.topLeading)
+            corner(.topTrailing)
+            corner(.bottomLeading)
+            corner(.bottomTrailing)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func corner(_ corner: Alignment) -> some View {
+        Corner(alignment: corner, radius: GoKeys.panelRadius)
+            .fill(GoKeys.look.frame)
+            .frame(width: GoKeys.panelRadius * 2, height: GoKeys.panelRadius * 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner)
+    }
+
+    /// What a rounded rectangle leaves of a square corner.
+    private struct Corner: Shape {
+        let alignment: Alignment
+        let radius: CGFloat
+
+        func path(in rect: CGRect) -> Path {
+            // The rounded rectangle whose corner this is, larger than the
+            // square so only that corner of it is in it.
+            let side = rect.width * 4
+            let x = alignment.horizontal == .leading ? rect.minX : rect.maxX - side
+            let y = alignment.vertical == .top ? rect.minY : rect.maxY - side
+            let round = RoundedRectangle(cornerRadius: radius).path(in: CGRect(x: x, y: y, width: side, height: side))
+            return Path(rect).subtracting(round)
+        }
+    }
+}
+
 extension View {
     /// A panel set into the red body: on the panel colour, its corners
-    /// rounded.
-    func panel() -> some View {
+    /// rounded. The body is drawn over its square corners rather than the
+    /// panel masked to a round shape: a mask is redone for the whole panel
+    /// at every frame it scrolls, too slow in a full screen window.
+    @MainActor func panel() -> some View {
         background(GoKeys.panel)
-            .clipShape(RoundedRectangle(cornerRadius: GoKeys.panelRadius))
+            .clipped()
+            .overlay { PanelCorners() }
     }
 
     /// A window's or sheet's ground, the same for each: dark, the accent

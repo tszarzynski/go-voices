@@ -14,5 +14,18 @@ struct Scroller<Content: View>: View {
 
     var body: some View {
         ScrollView(axes) { content }
+            .withoutEdgeEffect()
+    }
+}
+
+private extension View {
+    /// Without the blur macOS 26 adds where content scrolls under an edge:
+    /// the panels end plainly there, and it slows a full screen window.
+    @ViewBuilder func withoutEdgeEffect() -> some View {
+        if #available(macOS 26, iOS 26, *) {
+            scrollEdgeEffectHidden(true, for: .all)
+        } else {
+            self
+        }
     }
 }

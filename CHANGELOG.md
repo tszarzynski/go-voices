@@ -105,6 +105,7 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- Scrolling is smoother in a full screen window.
 - Scrolling fast through the sounds or presets is smoother, and the
   scroll bar no longer jumps. In All Presets, each group's heading stays
   at the top, as the sounds' do.

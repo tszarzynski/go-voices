@@ -111,9 +111,10 @@ struct PadFill: View {
     let pad: Pad
 
     var body: some View {
-        Rectangle()
+        // Drawn round, not masked round: a mask is redone at every frame
+        // it scrolls.
+        RoundedRectangle(cornerRadius: GoKeys.radius)
             .fill(ImagePaint(image: Image(decorative: pad.tile, scale: 2)))
-            .clipShape(RoundedRectangle(cornerRadius: GoKeys.radius))
             .accessibilityHidden(true)
     }
 }
