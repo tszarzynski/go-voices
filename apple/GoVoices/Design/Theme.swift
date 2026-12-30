@@ -110,8 +110,9 @@ enum GoKeys {
     @MainActor static func t(_ points: CGFloat) -> CGFloat { points * textScale }
 
     // One spacing scale: every gap and inset is one of these.
-    /// A kit pad's lines, and its inset round them.
-    @MainActor static var snug: CGFloat { GoKeys.s(2) }
+    /// A kit pad's lines, and its inset round them: 2 points at every
+    /// text size, as they were drawn.
+    static let snug: CGFloat = 2
     /// Pads joined in a group.
     @MainActor static var joined: CGFloat { GoKeys.s(3) }
     /// An icon to its text, inside a control; a heading to its hint.
