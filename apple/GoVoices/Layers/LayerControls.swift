@@ -21,7 +21,7 @@ struct StepBars: View {
 
     /// How to draw them; for an effect's steps, what they do too.
     private var hint: String {
-        if !about.isEmpty { return "\(Wording.drawSteps). \(about)" }
+        if !about.isEmpty { return Wording.drawSteps(about) }
         return rising ? Wording.risingStepsHint : Wording.stepsHint
     }
 
@@ -280,7 +280,7 @@ struct WavePicker: View {
                             }
                             .buttonStyle(.plain)
                             .id(row.wave)
-                            .accessibilityAddTraits(row.current ? .isSelected : [])
+                            .selectedTrait(row.current)
                         }
                     }
                     .padding(.bottom, GoKeys.page)
@@ -362,9 +362,9 @@ struct LayerRanges: View {
                 Color.clear.frame(width: Self.number, height: 1)
                 KeyRuler(ticks: ticks, keyboard: keyboard)
                 HStack {
-                    Text("1").goKeys(.readout, color: GoKeys.dim)
+                    Text("\(Self.velocities.first)").goKeys(.readout, color: GoKeys.dim)
                     Spacer(minLength: 0)
-                    Text("127").goKeys(.readout, color: GoKeys.dim)
+                    Text("\(Self.velocities.last)").goKeys(.readout, color: GoKeys.dim)
                 }
                 .frame(width: Self.velocityWidth)
             }
@@ -376,7 +376,7 @@ struct LayerRanges: View {
     private func heading(_ pair: PairView, first: Bool) -> some View {
         HStack(spacing: GoKeys.page) {
             HStack(spacing: GoKeys.gap) {
-                Text(caps: "\(pair.layers.map { String($0 + 1) }.joined(separator: " & ")) · \(pair.label)")
+                Text(caps: Wording.Layers.pair(pair.layers, pair.label))
                     .goKeys(.label, color: GoKeys.dim)
                 if pair.partlyApart {
                     Text(Wording.Layers.partlyApart)
@@ -405,7 +405,7 @@ private struct LayerLane: View {
     let velocityWidth: CGFloat
     let send: (Event) -> Void
 
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
+    private var height: CGFloat { GoKeys.band }
 
     private var pad: Pad { Pad.picked(card.chosen) }
 
@@ -448,7 +448,7 @@ private struct LayerLane: View {
         RangeBand(
             axis: velocities, low: card.velocityLow, high: card.velocityHigh,
             fadeLow: card.velocityFadeLow, fadeHigh: card.velocityFadeHigh, pad: pad,
-            text: "\(card.velocityLow)–\(card.velocityHigh)",
+            text: Wording.range(card.velocityLow, card.velocityHigh),
             change: { low, high in
                 pick()
                 send(.setLayerVelocities(low: UInt8(low), high: UInt8(high)))
@@ -467,12 +467,12 @@ private struct LayerLane: View {
             Button {
                 send(.toggleLayer(card.layer))
             } label: { Image(systemName: Symbol.power) }
-            .buttonStyle(IconButtonStyle(pad: .wine, on: true, height: GoKeys.s(height)))
+            .buttonStyle(IconButtonStyle(pad: .wine, on: true, height: height))
             .help(Wording.Layers.offTip(card.label))
             Text(Wording.off).goKeys(.readout, color: GoKeys.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: GoKeys.s(height))
+        .frame(height: height)
     }
 
     private var keysHelp: String {
@@ -512,7 +512,7 @@ private struct RangeBand: View {
     /// What's held and where it's got to, while dragging; put back when
     /// the drag ends or the system cancels it.
     @GestureState private var dragging: (grip: RangeGrip.Grip, at: Int)?
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 18
+    private var height: CGFloat { GoKeys.band }
 
     var body: some View {
         GeometryReader { proxy in
@@ -530,7 +530,7 @@ private struct RangeBand: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { reset?() })
             .rangeCursor { grip.grab(at: $0, width: width) }
         }
-        .frame(height: GoKeys.s(height))
+        .frame(height: height)
     }
 
     /// Where `value` is across `width`.
@@ -565,7 +565,7 @@ private struct RangeBand: View {
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, GoKeys.gap)
-            .frame(width: span, height: GoKeys.s(height), alignment: .leading)
+            .frame(width: span, height: height, alignment: .leading)
             .clipped()
             .offset(x: from)
             .allowsHitTesting(false)
@@ -744,12 +744,12 @@ private struct FollowingRow: View {
 
     private func pad(_ follow: FollowView) -> some View {
         let name = follow.plays ? follow.wave : Wording.Layers.notPlaying
-        let what = "\(follow.label) (\(follow.wave))"
+        let what = Wording.Layers.followWhat(follow.label, wave: follow.wave)
         let help = Wording.Layers.followTip(what, on: follow.on)
         return Button {
             send(.toggleFollowsModulation(follow.layer))
         } label: {
-            Text("\(follow.layer + 1) · \(name)")
+            Text(Wording.Layers.follow(follow.layer, name))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)

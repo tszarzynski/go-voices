@@ -267,7 +267,7 @@ struct ChoiceCell: View {
                         ForEach(control.choices, id: \.value) { choice in
                             Button(choice.label) { set(choice.value) }
                                 .buttonStyle(PadButtonStyle(on: choice.value == control.value, choice: true))
-                                .accessibilityAddTraits(choice.value == control.value ? .isSelected : [])
+                                .selectedTrait(choice.value == control.value)
                         }
                     }
                     .fixedSize()
@@ -492,21 +492,7 @@ struct ControlGrid: View {
     }
 }
 
-/// A tooltip in two parts: what something is or does, then, after an
-/// empty line, how to use it (click, drag …).
-func tip(_ what: String, _ how: String) -> String {
-    "\(what)\n\n\(how)"
-}
-
 extension ControlView {
-    /// Its tooltip: what it does to the sound, then how to change it.
-    @MainActor
-    func tooltip(_ how: String) -> String {
-        let help = Texts.shared.settings[setting] ?? ""
-        let what = help.isEmpty ? "\(label)." : "\(label): \(help)"
-        return tip(active ? what : "\(what)\n\n\(Wording.Controls.inactive)", how)
-    }
-
     /// How many grid cells it takes: a few short choices side by side (as
     /// joined buttons), else a menu or a stepper; a two-way pad one.
     var span: Int {

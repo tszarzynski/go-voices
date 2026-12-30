@@ -60,11 +60,8 @@ private struct Wiring: View {
                 .fixedSize(horizontal: true, vertical: false)
             Note(chained ? Wording.Effects.chain : Wording.Effects.split)
             Spacer(minLength: 0)
-            Button(Wording.Effects.resetEffects) { if edited { send(.resetEffects) } }
-                .buttonStyle(PadButtonStyle())
-                // Faded, not disabled, so its tooltip still shows.
-                .inactive(!edited)
-                .help(Wording.Effects.resetEffectsTip(edited))
+            ResetButton(Wording.Effects.resetEffects, edited: edited,
+                        help: Wording.Effects.resetEffectsTip(edited)) { send(.resetEffects) }
                 .fixedSize()
         }
     }
@@ -195,7 +192,7 @@ private struct EffectFlow: View {
 
     /// Between the blocks down a column: closer than the Layers
     /// diagram's, to leave the settings room.
-    private var gap: CGFloat { GoKeys.s(12) }
+    private var gap: CGFloat { GoKeys.page }
     /// The lines' room between two columns.
     private var join: CGFloat { FlowGrid.gap * 3 }
 
@@ -773,7 +770,7 @@ private struct PartBlock: View {
         .help(Wording.Effects.partTip(part.title, sound: part.sound, sends: part.sends))
         .accessibilityLabel(part.title)
         .accessibilityValue(Wording.Effects.partValue(sound: part.sound, sends: part.sends, edited: part.edited))
-        .accessibilityAddTraits(part.selected ? .isSelected : [])
+        .selectedTrait(part.selected)
     }
 }
 
@@ -842,9 +839,9 @@ private struct EffectBlockButton: View {
         .help(Wording.Effects.blockTip(block.name, summary: block.summary, copyable: isEffect))
         .accessibilityLabel(block.name)
         .accessibilityValue(
-            [block.summary, block.detail, block.edited ? Wording.changed : ""].filter { !$0.isEmpty }.joined(separator: ", ")
+            Wording.list([block.summary, block.detail, block.edited ? Wording.changed : ""])
         )
-        .accessibilityAddTraits(block.selected ? .isSelected : [])
+        .selectedTrait(block.selected)
     }
 }
 
@@ -874,7 +871,7 @@ private struct RunOn: View {
 
     var body: some View {
         Color.clear
-            .frame(maxWidth: .infinity, minHeight: GoKeys.s(24), maxHeight: GoKeys.s(24))
+            .frame(maxWidth: .infinity, minHeight: GoKeys.target, maxHeight: GoKeys.target)
             .anchorPreference(key: BlockBounds.self, value: .bounds) { bounds in
                 key.map { [$0: bounds] } ?? [:]
             }
@@ -904,10 +901,10 @@ extension EffectTypeCard {
     /// Reset, as Reset Part is beside the Edit panel's tabs. Faded, not
     /// disabled, so its tooltip still says why.
     @ViewBuilder func actions(_ effect: EffectBlockView) -> some View {
-        Button(Wording.Effects.reset(effect.name)) { if effect.resettable { send(.resetEffect(effect.block)) } }
-            .buttonStyle(PadButtonStyle())
-            .fixedSize()
-            .inactive(!effect.resettable)
-            .help(Wording.Effects.resetTip(effect.name, type: effect.summary, resettable: effect.resettable))
+        ResetButton(Wording.Effects.reset(effect.name), edited: effect.resettable,
+                    help: Wording.Effects.resetTip(effect.name, type: effect.summary, resettable: effect.resettable)) {
+            send(.resetEffect(effect.block))
+        }
+        .fixedSize()
     }
 }

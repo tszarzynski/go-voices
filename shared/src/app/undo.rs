@@ -519,10 +519,9 @@ fn memory(bytes: &[u8]) -> (BTreeMap<u32, u8>, BTreeSet<Vec<u8>>) {
 
 /// Each byte data sets write, by address as one number.
 fn addresses(writes: &[([u8; 4], Vec<u8>)]) -> impl Iterator<Item = (u32, u8)> + '_ {
-    writes.iter().flat_map(|&([a, b, c, d], ref data)| {
-        let at = u32::from(a) << 21 | u32::from(b) << 14 | u32::from(c) << 7 | u32::from(d);
-        (at..).zip(data.iter().copied())
-    })
+    writes
+        .iter()
+        .flat_map(|(address, data)| (crate::go_keys::linear(*address)..).zip(data.iter().copied()))
 }
 
 #[cfg(test)]

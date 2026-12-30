@@ -1148,9 +1148,7 @@ pub fn dt1(address: [u8; 4], data: &[u8]) -> Vec<u8> {
 /// Panics if any data set in `bytes` writes outside [`WRITABLE`]
 /// (invariant: the app never writes the keyboard's stored memory).
 pub fn assert_writes_allowed(bytes: &[u8]) {
-    let linear = |[a, b, c, d]: [u8; 4]| {
-        u32::from(a) << 21 | u32::from(b) << 14 | u32::from(c) << 7 | u32::from(d)
-    };
+    let linear = crate::sim::linear;
     // Under the panel's model ID (00 00 00 28), only a press of a tempo
     // button, 01 00 05 03 or 04 written 0 (D-71).
     for message in go_keys::messages(bytes) {

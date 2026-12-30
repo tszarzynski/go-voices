@@ -118,7 +118,7 @@ struct PresetList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(preset.current ? .isSelected : [])
+        .selectedTrait(preset.current)
         // Rename — what it holds — Delete; one of the app's is never
         // changed, only reverted (D-76).
         .contextMenu {
@@ -251,7 +251,7 @@ struct PatchRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(current ? .isSelected : [])
+            .selectedTrait(current)
             StarButton(on: row.favourite, color: star, target: GoKeys.s(28)) { send(.toggleFavourite(row.id)) }
         }
         .frame(height: GoKeys.row)

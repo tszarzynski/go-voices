@@ -119,7 +119,7 @@ struct TreeRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(place.selected ? .isSelected : [])
+            .selectedTrait(place.selected)
         }
         .padding(.leading, GoKeys.page + CGFloat(depth) * Self.indent)
         .padding(.trailing, PatchRow.scrollBarInset) // clear of the scroll bar

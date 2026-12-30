@@ -33,7 +33,7 @@ struct EditorPanel: View {
                         Button(tab.tab.label(kit: editor.kit)) { send(.showTab(tab.tab)) }
                             .buttonStyle(QuietButtonStyle(on: tab.selected))
                             .help(tip(tab.tab.help(kit: editor.kit), Wording.Editor.tabHow))
-                            .accessibilityAddTraits(tab.selected ? .isSelected : [])
+                            .selectedTrait(tab.selected)
                     }
                 }
                 .fixedSize()
@@ -46,10 +46,8 @@ struct EditorPanel: View {
                 CompareButton(compare: editor.compare, send: send)
                 // Closed with Edit, on the lit lane.
                 let tab = editor.tabs.first(where: \.selected)?.tab ?? .part
-                Button(tab.resetLabel(kit: editor.kit)) { if editor.edited { send(.resetEditor) } }
-                    .buttonStyle(PadButtonStyle())
-                    .inactive(!editor.edited)
-                    .help(editor.edited ? tip(tab.resetHelp, Wording.resetThem) : Wording.nothingChanged)
+                ResetButton(tab.resetLabel(kit: editor.kit), edited: editor.edited,
+                            tip: tip(tab.resetHelp, Wording.resetThem)) { send(.resetEditor) }
             }
             .padding(GoKeys.page)
             Scroller {
@@ -74,12 +72,12 @@ struct EditorPanel: View {
                             // window.
                             if !editor.layersLine.isEmpty {
                                 WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine, open: editorWindowOpen) {
-                                    EditorWindowButton(title: Wording.Editor.open(Wording.Window.layersEditor))
+                                    EditorWindowButton(window: Wording.Window.layersEditor)
                                 }
                             }
                             if !editor.kitLine.isEmpty {
                                 WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine, open: editorWindowOpen) {
-                                    EditorWindowButton(title: Wording.Editor.open(Wording.Window.kitEditor))
+                                    EditorWindowButton(window: Wording.Window.kitEditor)
                                 }
                             }
                             #endif
@@ -196,6 +194,35 @@ struct CompareButton: View {
             .inactive(!compare.available)
             .accessibilityLabel(Wording.Editor.compare)
             .accessibilityAction { send(.compare(!compare.held)) }
+    }
+}
+
+/// A Reset pad: does `action` only while there's something to reset, and
+/// is faded, not disabled, otherwise, so its tooltip still says why:
+/// `tip` while `edited`, "Nothing changed" when not, unless `help` gives
+/// both.
+struct ResetButton: View {
+    let title: String
+    let edited: Bool
+    let help: String
+    let action: () -> Void
+
+    init(_ title: String, edited: Bool, tip: String, action: @escaping () -> Void) {
+        self.init(title, edited: edited, help: edited ? tip : Wording.nothingChanged, action: action)
+    }
+
+    init(_ title: String, edited: Bool, help: String, action: @escaping () -> Void) {
+        self.title = title
+        self.edited = edited
+        self.help = help
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title) { if edited { action() } }
+            .buttonStyle(PadButtonStyle())
+            .inactive(!edited)
+            .help(help)
     }
 }
 

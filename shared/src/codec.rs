@@ -186,6 +186,9 @@ pub enum Choices {
 }
 
 impl Choices {
+    /// Off and on, the switch every unit and setting shares.
+    pub const OFF_ON: Self = Self::Switch(&[crate::words::OFF, crate::words::ON]);
+
     /// How many.
     #[must_use]
     pub const fn len(self) -> usize {

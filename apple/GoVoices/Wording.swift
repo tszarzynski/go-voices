@@ -116,6 +116,9 @@ enum Wording {
         static let duplicate = "Duplicate"
         static let copyTo = "Copy to"
         static let paste = "Paste"
+        /// Paste and what's copied, "Paste Layer 2"; Paste alone with
+        /// nothing copied.
+        static func paste(_ copied: String) -> String { copied.isEmpty ? paste : "\(paste) \(copied)" }
         static let reset = "Reset"
         /// Takes it out of the song: a part, a route.
         static let remove = "Remove"
@@ -215,10 +218,25 @@ enum Wording {
     /// Said of a setting or block changed from the sound's.
     static let changed = "Changed"
 
+    /// What VoiceOver reads of a thing, its parts in order, the empty ones
+    /// left out: "Saw, 16', Changed".
+    static func list(_ parts: [String]) -> String {
+        parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// A range of keys or velocities: "1–127".
+    static func range(_ low: some CustomStringConvertible, _ high: some CustomStringConvertible) -> String {
+        "\(low)–\(high)"
+    }
+
     /// Under the step LFO's bars, and in their tooltip.
     static var drawSteps: String {
         "\(tap) or drag across the steps to draw them"
     }
+
+    /// The step bars' tooltip for an effect's steps: how to draw them,
+    /// then what they do.
+    static func drawSteps(_ about: String) -> String { "\(drawSteps). \(about)" }
 
     static var risingStepsHint: String {
         "\(tap) or drag across the steps to draw them: the higher, the more."
@@ -349,6 +367,16 @@ enum Wording {
     /// The Layers tab and editor window: blocks, layers, waves, steps,
     /// ranges, modulation.
     enum Layers {
+        /// A pair of layers' heading: "1 & 2 · Separate".
+        static func pair(_ layers: [some BinaryInteger], _ label: String) -> String {
+            "\(layers.map { String($0 + 1) }.joined(separator: " & ")) · \(label)"
+        }
+        /// A layer's pad in the modulation table: "2 · Saw".
+        static func follow(_ layer: some BinaryInteger, _ name: String) -> String { "\(layer + 1) · \(name)" }
+        /// A layer and its wave, for a tooltip: "Layer 2 (Saw)".
+        static func followWhat(_ label: String, wave: String) -> String { "\(label) (\(wave))" }
+        /// A layer card's value to VoiceOver: its wave and where it is.
+        static func card(_ wave: String, _ detail: String) -> String { Wording.list([wave, detail]) }
         static func blockTip(_ name: String, about: String, wholeSound: Bool) -> String {
             let scope = wholeSound ? "it for the whole sound" : "it on the layer selected, or every one with All"
             return tip("\(name): \(about).", "\(Wording.tap) to show its settings below; \(Wording.menu) to reset \(scope).")
@@ -457,7 +485,7 @@ enum Wording {
         static var copyTip: String {
             tip("Copies this key whole: its waves, envelopes, filter and name.", "\(Wording.tap) to copy it, then paste it on another key, in this kit or another.")
         }
-        static func paste(_ copied: String) -> String { copied.isEmpty ? Item.paste : "\(Item.paste) \(copied)" }
+        static func paste(_ copied: String) -> String { Item.paste(copied) }
         static func paste(_ copied: String, on key: String) -> String {
             copied.isEmpty ? Item.paste : "\(Item.paste) \(copied) on \(key)"
         }
@@ -879,4 +907,20 @@ extension DeviceView {
 extension PasteView {
     /// `Layer 2 of JUNO Piano 1`.
     var label: String { "Layer \(layer + 1) of \(sound ?? "this sound")" }
+}
+
+/// A tooltip in two parts: what something is or does, then, after an
+/// empty line, how to use it (click, drag …).
+func tip(_ what: String, _ how: String) -> String {
+    "\(what)\n\n\(how)"
+}
+
+extension ControlView {
+    /// Its tooltip: what it does to the sound, then how to change it.
+    @MainActor
+    func tooltip(_ how: String) -> String {
+        let help = Texts.shared.settings[setting] ?? ""
+        let what = help.isEmpty ? "\(label)." : "\(label): \(help)"
+        return tip(active ? what : "\(what)\n\n\(Wording.Controls.inactive)", how)
+    }
 }

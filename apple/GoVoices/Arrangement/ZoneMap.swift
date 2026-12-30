@@ -165,7 +165,7 @@ struct ZoneLane: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Wording.Zones.label(zone.title, sound: zone.sound))
         .accessibilityValue(zone.keys)
-        .accessibilityAddTraits(zone.editing ? [.isButton, .isSelected] : .isButton)
+        .buttonTrait(selected: zone.editing)
         .accessibilityAction { send(.editPart(zone.part)) }
         .accessibilityAction(named: Wording.Item.edit) { send(.openEditor(zone.part)) }
         .accessibilityAction(named: Wording.Zones.muteAction(zone.muted)) { send(.mutePart(zone.part)) }
@@ -289,7 +289,7 @@ struct ZoneLane: View {
         }
         .help(Wording.Zones.editTip(open: editorOpen))
         .accessibilityLabel(Wording.Item.edit)
-        .accessibilityAddTraits(editorOpen ? .isSelected : [])
+        .selectedTrait(editorOpen)
         if soloable {
             midi(pad, round: round)
             solo(pad, round: round)

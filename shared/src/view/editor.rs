@@ -446,7 +446,7 @@ fn changed_layers(model: &Model) -> Vec<ChangedView> {
         !control.is_whole_sound() || control == LayerControl::FollowsModulation
     };
     let own_rows = (0..layer::LAYERS).flat_map(|layer| {
-        let name = format!("Layer {}", layer + 1);
+        let name = words::layer(layer);
         let switch = row(
             Change::Layer {
                 layer,
@@ -624,7 +624,7 @@ mod tests {
 
     #[test]
     fn only_a_switch_is_a_toggle_two_other_choices_are_both_shown() {
-        let off_on = Choices::Switch(&["Off", "On"]);
+        let off_on = Choices::OFF_ON;
         assert_eq!(
             kind(off_on, 1, false),
             ControlKind::Toggle { on: true, next: 0 }

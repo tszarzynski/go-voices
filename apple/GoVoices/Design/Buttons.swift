@@ -64,6 +64,27 @@ extension View {
     func selectedRim(_ on: Bool) -> some View { modifier(SelectedRim(on: on)) }
 }
 
+extension View {
+    /// Tells VoiceOver it's the one picked while `on`.
+    func selectedTrait(_ on: Bool) -> some View {
+        accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Something to tap that isn't a Button: a button to VoiceOver, the one
+    /// picked while `on`.
+    func buttonTrait(selected on: Bool) -> some View {
+        accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Picked by a tap, as a pad or a lane is: `action` on a tap and on
+    /// VoiceOver's activate, a button to VoiceOver, picked while `selected`.
+    func selectable(_ selected: Bool, action: @escaping () -> Void) -> some View {
+        onTapGesture(perform: action)
+            .buttonTrait(selected: selected)
+            .accessibilityAction { action() }
+    }
+}
+
 /// A pad button, as the keyboard's: small caps on a dotted pad, silver
 /// when `on` (selected), wine-red otherwise. For what changes the sound
 /// or the song, or saves it. Every pad is one of three sizes, so pads
@@ -298,7 +319,7 @@ struct StarButton: View {
         .buttonStyle(.plain)
         .help(Wording.Controls.favouriteTip(on))
         .accessibilityLabel(Wording.Controls.favourite)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .selectedTrait(on)
     }
 }
 

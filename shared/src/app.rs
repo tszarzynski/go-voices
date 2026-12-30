@@ -43,6 +43,7 @@ use crate::{
     view::{self, Change, ShowTexts, ViewModel},
 };
 
+mod keep;
 mod loops;
 mod outgoing;
 mod places;
@@ -50,6 +51,7 @@ mod tempo;
 mod undo;
 mod update;
 
+use keep::*;
 pub use loops::set_delays;
 pub use loops::{
     AskNow, ClipPlayback, ClipView, ClockStep, ClockView, DropClicks, LOOP_DELAY_MS, LoopEvent,

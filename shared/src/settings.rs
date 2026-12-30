@@ -229,25 +229,31 @@ impl LayerEdit {
     }
 }
 
-impl From<(Place, (u8, u8))> for LayerEdit {
-    /// A changed byte as a part's `Layers` keep it: where, its value and what it
-    /// was.
-    fn from(((block, index), (value, was)): (Place, (u8, u8))) -> Self {
-        Self {
-            block,
-            index,
-            value,
-            was,
+/// A kept byte edit to and from a changed byte as a part's `Layers` and
+/// `Kit` keep it: where, its value and what it was.
+macro_rules! byte_edit {
+    ($edit:ty) => {
+        impl From<(Place, (u8, u8))> for $edit {
+            fn from(((block, index), (value, was)): (Place, (u8, u8))) -> Self {
+                Self {
+                    block,
+                    index,
+                    value,
+                    was,
+                }
+            }
         }
-    }
+
+        impl From<$edit> for (Place, (u8, u8)) {
+            fn from(edit: $edit) -> Self {
+                ((edit.block, edit.index), (edit.value, edit.was))
+            }
+        }
+    };
 }
 
-impl From<LayerEdit> for (Place, (u8, u8)) {
-    /// As a part's `Layers` keep it.
-    fn from(edit: LayerEdit) -> Self {
-        ((edit.block, edit.index), (edit.value, edit.was))
-    }
-}
+byte_edit!(LayerEdit);
+byte_edit!(KitEdit);
 
 /// A setup kept under a name, to bring back with one tap.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -333,12 +339,7 @@ pub(crate) fn setup(model: &Model) -> Setup {
                     .kit
                     .edits
                     .iter()
-                    .map(|(&(block, index), &(value, was))| KitEdit {
-                        block,
-                        index,
-                        value,
-                        was,
-                    })
+                    .map(|(&place, &byte)| KitEdit::from((place, byte)))
                     .collect(),
             })
             .collect(),
@@ -568,7 +569,7 @@ fn restored_part(model: &Model, index: usize, kept: &PartSetup) -> Part {
         kept.kit
             .iter()
             .filter(|edit| edit.is_valid())
-            .map(|edit| ((edit.block, edit.index), (edit.value, edit.was)))
+            .map(|&edit| edit.into())
             .collect(),
     );
     part

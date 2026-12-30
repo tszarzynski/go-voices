@@ -64,23 +64,21 @@ struct LayersWindowContent: View {
     private var header: some View {
         EditorWindowHeader(name: window.name) {
             CompareButton(compare: window.compare, send: send)
-            Button(Tab.layers.resetLabel(kit: false)) { if window.edited { send(.resetLayers) } }
-                .buttonStyle(PadButtonStyle())
-                .inactive(!window.edited)
-                .help(window.edited ? Wording.Layers.resetTip : Wording.nothingChanged)
+            ResetButton(Tab.layers.resetLabel(kit: false), edited: window.edited,
+                        tip: Wording.Layers.resetTip) { send(.resetLayers) }
         }
     }
 }
 
 /// Opens the editor window, from the Edit panel's Part tab: `title`,
-/// "Open Layers Editor" or "Open Drum Kit Editor".
+/// "Open Layers Editor" or "Open Drum Kit Editor": `window` its name.
 struct EditorWindowButton: View {
-    let title: String
+    let window: String
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(title) { openWindow(id: EditorWindow.id) }
-            .help(Wording.Layers.openWindowTip(title.dropFirst(5)))
+        Button(Wording.Editor.open(window)) { openWindow(id: EditorWindow.id) }
+            .help(Wording.Layers.openWindowTip(window))
     }
 }
 

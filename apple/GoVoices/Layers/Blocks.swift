@@ -147,7 +147,7 @@ struct ChangedDot: View {
 
     var body: some View {
         Circle().fill(pad.text)
-            .frame(width: GoKeys.s(6), height: GoKeys.s(6))
+            .frame(width: GoKeys.dot, height: GoKeys.dot)
             .accessibilityLabel(Wording.changed)
     }
 }
@@ -317,10 +317,7 @@ struct BlockButton: View {
         // on the layers selected.
         .help(Wording.Layers.blockTip(block.name, about: Texts.shared.blocks[block.section] ?? "", wholeSound: block.resetsWholeSound))
         .accessibilityLabel(block.name)
-        .accessibilityValue(
-            [block.summary, block.detail, block.link, block.edited ? Wording.changed : ""]
-                .filter { !$0.isEmpty }.joined(separator: ", ")
-        )
-        .accessibilityAddTraits(block.selected ? .isSelected : [])
+        .accessibilityValue(Wording.list([block.summary, block.detail, block.link, block.edited ? Wording.changed : ""]))
+        .selectedTrait(block.selected)
     }
 }

@@ -255,7 +255,7 @@ fn send_view(model: &Model, block: EffectBlock) -> Option<EffectBlockView> {
             words::OFF.into()
         },
         detail: if on {
-            format!("Level {}", level.text(model.value(level)))
+            words::level(&level.text(model.value(level)))
         } else {
             String::new()
         },
@@ -485,7 +485,7 @@ fn effect_setting_view(
     let value = model.value(control);
     let (min, max) = param.range();
     let named = match param.scale {
-        Scale::Switch => Choices::Switch(&[words::OFF, words::ON]),
+        Scale::Switch => Choices::OFF_ON,
         _ => Choices::Named(param.names()),
     };
     ControlView {

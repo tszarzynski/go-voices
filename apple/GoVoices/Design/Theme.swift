@@ -110,6 +110,8 @@ enum GoKeys {
     @MainActor static func t(_ points: CGFloat) -> CGFloat { points * textScale }
 
     // One spacing scale: every gap and inset is one of these.
+    /// A kit pad's lines, and its inset round them.
+    @MainActor static var snug: CGFloat { GoKeys.s(2) }
     /// Pads joined in a group.
     @MainActor static var joined: CGFloat { GoKeys.s(3) }
     /// An icon to its text, inside a control; a heading to its hint.
@@ -130,6 +132,10 @@ enum GoKeys {
     @MainActor static var cell: CGFloat { GoKeys.s(70) }
     /// A bare icon's tap target, across and (outside a lane) up.
     @MainActor static var target: CGFloat { GoKeys.s(24) }
+    /// A small round mark: a block's edited dot, the Looper's beat.
+    @MainActor static var dot: CGFloat { GoKeys.s(6) }
+    /// A layer lane's key or velocity band.
+    @MainActor static var band: CGFloat { GoKeys.s(18) }
     /// A lane's height: a row, or two and the gap between while it's the
     /// selected one (its name larger, and a second line).
     @MainActor static func lane(selected: Bool) -> CGFloat { selected ? row * 2 + gap : row }

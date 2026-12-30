@@ -479,6 +479,12 @@ pub fn in_sound(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
 /// If `part` isn't 1–16.
 #[must_use]
 pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
+    block_bytes(part, bytes, sound_byte)
+}
+
+/// Writes for `bytes` (block, index → byte) of part `part`, in runs, each
+/// at the address `at` gives (a sound's or a kit's).
+fn block_bytes(part: u8, bytes: &Bytes, at: fn(u8, u8, usize) -> [u8; 4]) -> Vec<u8> {
     assert_part(part);
     runs(
         bytes
@@ -486,12 +492,13 @@ pub fn sound_bytes(part: u8, bytes: &Bytes) -> Vec<u8> {
             .map(|(&(block, index), &byte)| (block, index, [byte])),
     )
     .into_iter()
-    .flat_map(|(block, index, data)| write(sound_byte(part, block, usize::from(index)), &data))
+    .flat_map(|(block, index, data)| write(at(part, block, usize::from(index)), &data))
     .collect()
 }
 
 /// A 7-bit address as one number.
-const fn linear(address: [u8; 4]) -> u32 {
+#[must_use]
+pub const fn linear(address: [u8; 4]) -> u32 {
     let [a, b, c, d] = address;
     (a as u32) << 21 | (b as u32) << 14 | (c as u32) << 7 | d as u32
 }
@@ -580,15 +587,7 @@ pub fn in_kit(part: u8, address: [u8; 4]) -> Option<(u8, usize)> {
 /// If `part` isn't 1–16.
 #[must_use]
 pub fn kit_bytes(part: u8, bytes: &kit::Bytes) -> Vec<u8> {
-    assert_part(part);
-    runs(
-        bytes
-            .iter()
-            .map(|(&(block, index), &byte)| (block, index, [byte])),
-    )
-    .into_iter()
-    .flat_map(|(block, index, data)| write(kit_byte(part, block, usize::from(index)), &data))
-    .collect()
+    block_bytes(part, bytes, kit_byte)
 }
 
 /// Opens these layers (1–4) of part `part`'s sound to the chorus.

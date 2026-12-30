@@ -45,10 +45,8 @@ struct KitWindowContent: View {
                     .help(Wording.Kit.followKeysTip(window.follow))
             }
             CompareButton(compare: window.compare, what: Wording.Kit.compared, send: send)
-            Button(Tab.layers.resetLabel(kit: true)) { if window.edited { send(.resetKit) } }
-                .buttonStyle(PadButtonStyle())
-                .inactive(!window.edited)
-                .help(window.edited ? Wording.Kit.resetTip : Wording.nothingChanged)
+            ResetButton(Tab.layers.resetLabel(kit: true), edited: window.edited,
+                        tip: Wording.Kit.resetTip) { send(.resetKit) }
         }
     }
 }
@@ -344,7 +342,7 @@ private struct KeyboardKey: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: GoKeys.snug) {
             if pad.drum {
                 Sideways() {
                     Text(pad.name)
@@ -373,17 +371,15 @@ private struct KeyboardKey: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .padding(.vertical, GoKeys.tight + 2)
-        .padding(.horizontal, 2)
+        .padding(.vertical, GoKeys.tight + GoKeys.snug)
+        .padding(.horizontal, GoKeys.snug)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(fill, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
-        .onTapGesture { send(.selectKey(pad.key)) }
         .help(Wording.Kit.keyTip(summary))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { send(.selectKey(pad.key)) }
+        .selectable(pad.selected) { send(.selectKey(pad.key)) }
     }
 }
 
@@ -494,7 +490,7 @@ private struct KeyPad: View {
     private var finish: Pad { Pad.picked(pad.selected) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: GoKeys.snug) {
             Text(Wording.Kit.edited(pad.note, pad.edited)).goKeys(.readout, color: finish.dim)
             Text(pad.name)
                 .goKeys(.row, color: finish.text)
@@ -505,12 +501,10 @@ private struct KeyPad: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(finish.base, in: RoundedRectangle(cornerRadius: GoKeys.radius))
         .contentShape(Rectangle())
-        .onTapGesture { send(.selectKey(pad.key)) }
         .help(Wording.Kit.keyTip(Wording.Kit.keySummary(pad.note, drum: pad.name, choke: 0)))
         .contextMenu { KeyMenu(pad: pad, copied: copied, send: send) }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(pad.selected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { send(.selectKey(pad.key)) }
+        .selectable(pad.selected) { send(.selectKey(pad.key)) }
     }
 }
 

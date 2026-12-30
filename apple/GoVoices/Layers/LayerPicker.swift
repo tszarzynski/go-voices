@@ -33,14 +33,12 @@ struct LayerTab: View {
         // it on.
         .blockSurface(pad, fade: fade)
         // The core leaves All for the layer picked.
-        .onTapGesture { send(.selectLayer(card.layer)) }
         .help(Wording.Layers.cardTip(card.label))
         .contextMenu { menu }
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(card.chosen ? [.isButton, .isSelected] : .isButton)
-        .accessibilityValue(card.on ? "\(card.wave), \(card.detail)" : Wording.off)
-        // Activating it picks it, as a click does.
-        .accessibilityAction { send(.selectLayer(card.layer)) }
+        // A click or VoiceOver's activate picks it.
+        .selectable(card.chosen) { send(.selectLayer(card.layer)) }
+        .accessibilityValue(card.on ? Wording.Layers.card(card.wave, card.detail) : Wording.off)
         .accessibilityAction(named: Wording.Layers.switchAction(card.on)) { send(.toggleLayer(card.layer)) }
     }
 
@@ -61,7 +59,7 @@ struct LayerTab: View {
             .buttonStyle(IconButtonStyle(pad: pad, on: lit))
             .help(powerHelp)
             .accessibilityLabel(Wording.Layers.on(card.label))
-            .accessibilityAddTraits(card.on ? .isSelected : [])
+            .selectedTrait(card.on)
     }
 
     private var solo: some View {
@@ -78,7 +76,7 @@ struct LayerTab: View {
         MenuToggle(Wording.Item.on, on: card.on) { send(.toggleLayer(card.layer)) }
         Divider()
         Button(Wording.Layers.copy(card.label)) { send(.copyLayer(card.layer)) }
-        Button(paste.map { "\(Wording.Item.paste) \($0.label)" } ?? Wording.Item.paste) { send(.pasteLayer(card.layer)) }
+        Button(Wording.Item.paste(paste?.label ?? "")) { send(.pasteLayer(card.layer)) }
             .disabled(paste == nil)
         Divider()
         Button(Wording.Item.reset) { send(.resetLayer(card.layer)) }
@@ -113,6 +111,6 @@ struct AllTab: View {
         .buttonStyle(.plain)
         .help(Wording.Layers.allTip(on))
         .accessibilityLabel(Wording.Layers.allLayers)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .buttonTrait(selected: on)
     }
 }

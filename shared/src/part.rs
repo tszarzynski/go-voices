@@ -629,7 +629,6 @@ const TEMPERAMENT: Choices = Choices::Listed(TEMPERAMENTS.len(), |n| {
     (TEMPERAMENTS[n].0, TEMPERAMENTS[n].1)
 });
 // Fixed by Roland: its switch, 0 off and 1 on.
-const SWITCH: Choices = Choices::Switch(&[words::OFF, words::ON]);
 // Fixed by music: C is 0, B 11.
 const KEYS: Choices = Choices::Named(&NOTE_NAMES);
 // Fixed by Roland: Output MFX Select, MFX1–3.
@@ -1013,12 +1012,18 @@ impl Control {
             Self::Temperament => knob(Target::Scale, Byte, TEMPERAMENT_SPAN, 0).with(TEMPERAMENT),
             Self::TuningKey => chosen(Target::Scale, Byte, KEYS, 0),
             // The setup.
-            Self::ChorusSwitch => {
-                chosen(Target::Keyboard([0x01, 0x00, 0x00, 0x0D]), Byte, SWITCH, 1)
-            }
-            Self::ReverbSwitch => {
-                chosen(Target::Keyboard([0x01, 0x00, 0x00, 0x0E]), Byte, SWITCH, 1)
-            }
+            Self::ChorusSwitch => chosen(
+                Target::Keyboard([0x01, 0x00, 0x00, 0x0D]),
+                Byte,
+                Choices::OFF_ON,
+                1,
+            ),
+            Self::ReverbSwitch => chosen(
+                Target::Keyboard([0x01, 0x00, 0x00, 0x0E]),
+                Byte,
+                Choices::OFF_ON,
+                1,
+            ),
             // The performance's chorus and reverb, as on the JUNO-DS: not in
             // GO:Plus, read and written on a GO:KEYS.
             Self::ChorusLevel => knob(

@@ -20,7 +20,7 @@ pub(super) fn follows(model: &Model) -> Vec<FollowView> {
     (0..layer::LAYERS)
         .map(|layer| FollowView {
             layer,
-            label: format!("Layer {}", layer + 1),
+            label: words::layer(layer),
             wave: layers::wave_name(model, layer),
             on: layer::follows(layer, byte),
             plays: LayerControl::Switch.value(layer, byte) == 1,
@@ -120,7 +120,7 @@ fn route_control(model: &Model, route: u8, part: RoutePart) -> ControlView {
         ),
         RoutePart::Amount(n) => (format!("Amount {}", n + 1), Vec::new(), -63, 63),
         RoutePart::Switch { layer, .. } => (
-            format!("Layer {}", layer + 1),
+            words::layer(layer),
             [words::OFF, words::ON, words::REVERSE]
                 .into_iter()
                 .zip(0..)
@@ -173,7 +173,7 @@ pub(super) fn layer_cards(model: &Model) -> Vec<LayerCardView> {
             let on = LayerControl::Switch.value(layer, byte) == 1;
             LayerCardView {
                 layer,
-                label: format!("Layer {}", layer + 1),
+                label: words::layer(layer),
                 wave: layers::wave_name(model, layer),
                 on,
                 level: LayerControl::Level.value(layer, byte).to_string(),
@@ -311,7 +311,11 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         .map(|group| {
             if ranges(&group) {
                 GroupView {
-                    title: format!("Layer {} · {}", model.layer + 1, group.title.to_lowercase()),
+                    title: format!(
+                        "{} · {}",
+                        words::layer(model.layer),
+                        group.title.to_lowercase()
+                    ),
                     ..group
                 }
             } else {
@@ -330,7 +334,7 @@ pub(super) fn layers_view(model: &Model) -> LayersView {
         flow: if model.all_layers {
             "All playing layers · how the sound flows".into()
         } else {
-            format!("Layer {} · how the sound flows", model.layer + 1)
+            format!("{} · how the sound flows", words::layer(model.layer))
         },
         path,
         movers,
@@ -545,7 +549,7 @@ impl<'a> Diagram<'a> {
                 shape: drawn(layer::envelope(layer, true, byte)),
                 ..self.block(
                     Section::Amp,
-                    format!("Level {}", self.text(LayerControl::Level)),
+                    words::level(&self.text(LayerControl::Level)),
                     self.notable(&[(words::PAN, LayerControl::Pan, "C")]),
                     self.moved_by(Section::Amp),
                     Vec::new(),

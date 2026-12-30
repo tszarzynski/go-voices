@@ -224,21 +224,21 @@ extension View {
     func mute(_ zone: ZoneView) -> some View {
         help(Wording.Lane.muteTip(zone))
             .accessibilityLabel(Wording.Item.mute)
-            .accessibilityAddTraits(zone.muted ? .isSelected : [])
+            .selectedTrait(zone.muted)
     }
 
     /// A MIDI-only button's tooltip and VoiceOver label.
     func midiOnly(_ zone: ZoneView) -> some View {
         help(Wording.Lane.midiOnlyTip(zone))
             .accessibilityLabel(Wording.Item.midiOnly)
-            .accessibilityAddTraits(zone.midiOnly ? .isSelected : [])
+            .selectedTrait(zone.midiOnly)
     }
 
     /// A solo button's tooltip and VoiceOver label.
     func solo(_ zone: ZoneView) -> some View {
         help(Wording.Lane.soloTip(zone))
             .accessibilityLabel(Wording.Item.solo)
-            .accessibilityAddTraits(zone.soloed ? .isSelected : [])
+            .selectedTrait(zone.soloed)
     }
 }
 

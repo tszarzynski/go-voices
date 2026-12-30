@@ -274,7 +274,7 @@ private struct Quantise: View {
                     // In bars, of four beats.
                     Button(value < 4 ? Wording.Looper.halfBar : Wording.bars(Int(value / 4))) { set(value) }
                         .buttonStyle(PadButtonStyle(on: beats == value, size: .compact, choice: true))
-                        .accessibilityAddTraits(beats == value ? .isSelected : [])
+                        .selectedTrait(beats == value)
                 }
             }
             .fixedSize()
@@ -305,7 +305,7 @@ private struct BeatDots: View {
     /// None while stopped: the dots resting on the first beat.
     let clock: ClockView?
 
-    private var dot: CGFloat { GoKeys.s(6) }
+    private var dot: CGFloat { GoKeys.dot }
     private var step: CGFloat { GoKeys.s(14) }
     private var hop: CGFloat { GoKeys.s(8) }
 

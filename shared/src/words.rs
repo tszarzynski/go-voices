@@ -360,6 +360,18 @@ pub const WAH: &str = "Wah";
 /// "Wave".
 pub const WAVE: &str = "Wave";
 
+/// A layer by its index from 0, as the GO:KEYS numbers it: "Layer 1".
+#[must_use]
+pub fn layer(index: impl Into<usize>) -> alloc::string::String {
+    alloc::format!("Layer {}", index.into() + 1)
+}
+
+/// A level and its value, worded: "Level 100".
+#[must_use]
+pub fn level(value: &str) -> alloc::string::String {
+    alloc::format!("Level {value}")
+}
+
 /// What the Edit menu calls step `name`, after "Undo" or "Redo": "Pick
 /// Sound", "Change Cutoff".
 #[must_use]
