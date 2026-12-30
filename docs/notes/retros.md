@@ -73,6 +73,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-29 | "ah you simply do not get it i am afraid": round after round of Jungle guessed from words and averages, with no reference of the sound, never converging. | When a sound isn't converging after two rounds, stop guessing: get a reference to measure, or offer versions to pick between by ear (as with the RipGroove bass, 5 Dec). |
 | 2026-12-29 | "also you can simply ask more questions": I guessed at the sound round after round instead of asking what the user hears and wants. | Ask: when a sound isn\'t landing, ask one specific question at a time about what they hear (which part, too much or too little of what) before changing it. |
 | 2026-12-30 | "i think you also got it wrong from the clip. should be multiple kicks not snares": measuring by frequency band took a kick's click for a snare, and I wrote what the numbers said without saying how sure they were. | When measuring a mix, say which readings are uncertain (kick and snare share the click range) and ask before writing them as fact. |
+| 2026-12-30 | "did i ask for full checks?": I took "sounds good" on one change as the track finished and started the full checks and a commit, which cost the user time while tuning. | While tuning by ear, the full checks and the commit wait until the user says the track is done. |
 
 ## Retros
 

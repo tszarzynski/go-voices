@@ -220,6 +220,7 @@ DJ_FILTER = {0: 0, 1: 1, 2: 127, 3: 30, 4: 0, 5: 0, 6: 0, 8: 216, 10: 0, 11: 50,
 SWEEP_DOWN = [(1, -45)]  # the red pad closes the filter (Cutoff, its first control)
 LO_FI = 57  # pre-filter, lo-fi, post filter, cutoff, low and high gain, balance, level
 GLUE = {0: 20, 1: 50, 2: 6, 3: 15, 4: 15, 5: 127}  # a compressor on drums: +6 dB, threshold 50
+REVERSE_DELAY = 50  # an MFX type (shared/src/mfx.rs)
 DUSTY = {0: 3, 1: 2, 2: 1, 3: 13, 4: 15, 5: 15, 6: 60, 7: 100}  # lo-fi compress, 60 % wet
 ROOM_1, ROOM_2, STAGE_1, STAGE_2, HALL_1, HALL_2 = 1, 2, 3, 4, 5, 6
 JUNO_CHORUS = 1
@@ -290,7 +291,7 @@ MIX = {
     "backing-afro-cuban": (SOUND(2), SOUND(3), (STAGE_1, 64, 40), {2: 44, 3: 82}),
     "backing-bebop": (SOUND(2), SOUND(3), (ROOM_1, 50, 35), {2: 44, 3: 82}),
     "backing-drum-and-bass": (SOUND(3, 50), SOUND(4), (HALL_1, 80, 45), {4: 84}),
-    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), SOUND(3, 40), (HALL_1, 80, 45), {3: 70}, {2: 40}, True),
+    "backing-jungle": ((0, COMPRESSOR, GLUE, 10), None, (HALL_1, 80, 45), {3: 70}, {2: 40}, True),  # Effect 2 its own
     "backing-detroit-techno": ((0, COMPRESSOR, GLUE, 10), SOUND(2, 40), (STAGE_2, 80, 45), {2: 54, 3: 74},
                                {3: 40}, True),
     "backing-liquid-drum-and-bass": (None, SOUND(5, 40), (HALL_2, 100, 55),
@@ -698,25 +699,36 @@ def backing_jungle(presets):
     6:30 (below), the rim soft; Downright Bs low (G1 to G2), a short riff
     in the kick's gaps, moved out of the way of each bar's kicks and rims,
     Gm two bars, E♭ two; a middle eight of bass and pad. Distant Sun's pad quietly under all;
-    Ambi Shaku on the keys."""
+    Pure Nylon, a nylon guitar, on the keys, as Reprazent's live guitars
+    (30 Dec: Ambi Shaku "does not work as a lead", "acoustic guitar"),
+    through a reverse delay; the rim's filter darker (cutoff 100): both the
+    user's own settings (30 Dec, "i added reverse delay to guitar")."""
     K, RIM, BELL = 36, 40, 53  # C2, E2, F3 on the Jazz Kit
-    # Bar by bar as "Sounds Fresh" plays round 6:30 (measured 30 Dec), read
-    # again at the user's word ("should be multiple kicks not snares… in a
-    # bar"): the rim only on 2 and the and of 3, its second bar on the and of
-    # 3 alone under a run of kicks; every eight bars a bar of more kicks and
-    # one with three kicks running; few ghosts; the bell on the eighths, then
-    # (Rolling, as the track does after sixteen bars) between them.
-    def bars_of(bell_a, bell_b):
-        a1 = dict(kick=(K, "5.......5......."), snare=(RIM, "....5.....5....."), ghost=(RIM, "..............1.", 1),
-                  bell=(BELL, bell_a))
-        b1 = dict(kick=(K, "5...4.55........"), snare=(RIM, "..........5....."), ghost=(RIM, "..1.............", 1),
-                  bell=(BELL, bell_b))
-        more = a1 | dict(kick=(K, "655...55....5..."))
-        three = b1 | dict(kick=(K, "..554.5........."), ghost=(RIM, "................", 1))
-        close = b1 | dict(snare=(RIM, "..........5...3."))
-        return [a1, b1, a1, b1, more, three, a1, close]
-    break_ = bars_of("4.2.3.2.4.2.3.2.", "4.2.3.2.4.2.4.2.")
-    rolling = bars_of(".3.2.4.2.3.2.4.2", ".3.2.4.2.3.2.4.3")
+    # The rim and bell rolling fast and quiet behind it, a texture that
+    # moves bar to bar (30 Dec: "a very steady pattern when it does not
+    # work like that… faster, rolling, but delicate in the background to
+    # add to the texture"): sixteenths at 1 to 3 (about 14 to 42), the
+    # in-between ones a tick late, gaps and swells different each bar of
+    # four; the rim's ghosts rolling round its two hits, never on them.
+    def split(grid):  # the on-beat sixteenths, and the in-between ones a tick late
+        return ("".join(c if i % 2 == 0 else "." for i, c in enumerate(grid)),
+                "".join(c if i % 2 else "." for i, c in enumerate(grid)))
+    ghosts = ["..1....21.....12", ".1.1...2.1...1.1", "...1.1.21....121", "..21...1.1..1.21"]
+
+    def bars_of(bells):
+        bars = []
+        for index in range(8):
+            on, off = split(bells[index % 4])
+            bar = dict(kick=(K, "5.......4......." if index % 2 == 0 else "5.........4....."),
+                       snare=(RIM, "....4.....4....."), ghost=(RIM, ghosts[index % 4], 1),
+                       bell=(BELL, on), bell_off=(BELL, off, 1))
+            if index == 7:  # the break closing the eight
+                bar |= dict(kick=(K, "5...4.4........."), snare=(RIM, "..........4...2."),
+                            ghost=(RIM, "..1....1.1.1....", 1))
+            bars.append(bar)
+        return bars
+    break_ = bars_of(["3.21..2.31.1..12", "3..1.2.13.21.1..", "31..2.1.3.1..21.", "3.1.21..31.2..1."])
+    rolling = bars_of(["3.21312.31213.12", "31213.2131.13121", "3121.1213121.212", "31.13121312.3122"])
     roots = [31, 31, 27, 27, 31, 31, 27, 27]  # G1 G1 E♭1 E♭1, the bass low as measured
     third, below = {31: 3, 27: 4}, {31: 29, 27: 26}  # B♭ over G, G over E♭; F under G, D under E♭
     riff = [(0, 0, 3, 94), (3, 12, 1, 78), (9, "3", 2, 82), (13, 7, 1, 74)]  # sparer, round the kicks
@@ -736,13 +748,21 @@ def backing_jungle(presets):
         for step, shift, length, velocity in placed:
             bass.append((index * 16 + step, [root + shift], length, velocity))
     pad = [(0, 0, [55, 58, 62], 32, 50), (2, 0, [55, 58, 63], 32, 50)]  # Gm, E♭
+    keys = keyboard(presets, "house-piano", 165)
+    # The guitar's reverse delay as the user set it: its threshold 46, its
+    # reverse time 1319; on to the reverb at 40.
+    fx(keys, "effect-2", REVERSE_DELAY, {0: 46, 2: 1319}, reverb=40)
+    for each in keys:  # its first control from source 96, at 0, as the user left it
+        at = each["setting"]
+        if isinstance(at, dict) and at.get("effect-control-source", at.get("effect-control-target", {})) == {"unit": "effect-2", "control": 0}:
+            each["value"] = 96 if "effect-control-source" in at else 1
     return backing(
         "backing-jungle", "Jungle in G minor",
         [kit(presets, "120.0.33", reverb_send=30, level=95),
          voice(presets, "house-piano", "87.66.30", effect=NONE, chorus_send=0, reverb_send=10, level=112),
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=46),
-         voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
-        keyboard(presets, "house-piano", 165),
+         voice(presets, "house-piano", "87.65.116", keys=True, chorus_send=0, reverb_send=40, effect=EFFECT_2)],
+        keys,
         ["Break", "Rolling", "Middle eight"],
         [[clip("Break", 8, phrase(*break_)), clip("Rolling", 8, phrase(*rolling)), EMPTY],
          [clip("Riff: Gm E♭", 8, bass), "same", "same"],
@@ -1865,6 +1885,7 @@ TONE = {
 # Reset), read from the keyboard (`tools/probes/drums.py dump`, 14 Dec 2026).
 DUMPS = ROOT / "tools/probes/drum-dumps-20261214-174217.json"
 LEVEL_, PITCH_, PAN_, REVERB_, DECAY_ = 0x0E, 0x0F, 0x12, 0x18, 128 + 0x3B  # in a key's block
+KEY_CUTOFF_ = 128 + 0x23  # its filter's cutoff (the type at 128 + 0x22)
 KITS = {  # key: {byte: value}
     "backing-bebop": {38: {PITCH_: 62}, 36: {PITCH_: 63}},  # a small, tight kit
     "backing-hard-bop": {38: {PITCH_: 61}},
@@ -1874,6 +1895,7 @@ KITS = {  # key: {byte: value}
     "backing-disco-funk": {46: {DECAY_: 36}},
     "backing-reggae": {36: {PITCH_: 58}, 37: {PITCH_: 62}},
     "backing-synthwave": {38: {REVERB_: 127, DECAY_: 30}},  # the 80s' big snare
+    "backing-jungle": {40: {KEY_CUTOFF_: 100}},  # the rim darker, the user's own setting (30 Dec)
 }
 
 
