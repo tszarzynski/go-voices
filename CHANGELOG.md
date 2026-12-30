@@ -106,7 +106,8 @@ described in `docs/releases/`.
 
 ### Fixed
 - Scrolling fast through the sounds or presets is smoother, and the
-  scroll bar no longer jumps.
+  scroll bar no longer jumps. In All Presets, each group's heading stays
+  at the top, as the sounds' do.
 - In a narrow window, the lists show each sound's or preset's name whole,
   without the tags, numbers and details that wrapped or were cut short
   beside it. They're back when there's room.

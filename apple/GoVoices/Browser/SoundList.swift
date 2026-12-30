@@ -85,13 +85,14 @@ struct PresetList: View {
             if let empty {
                 Scroller { EmptyMessage(text: empty) }
             } else {
-                RowList(lines: lines) { row($0) }
+                RowList(lines: lines, pinned: true) { row($0) }
             }
         }
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
     }
 
-    /// In All Presets, each group under its name.
+    /// In All Presets, each group under its name, which stays at the top
+    /// while its presets scroll under it.
     private var lines: [RowLine<PresetView>] {
         presets.flatMap { preset in
             (preset.heading.isEmpty ? [] : [.heading(preset.heading)]) + [.row(preset)]
