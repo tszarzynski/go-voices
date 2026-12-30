@@ -700,27 +700,26 @@ def backing_jungle(presets):
     Gm two bars, E♭ two; a middle eight of bass and pad. Distant Sun's pad quietly under all;
     Ambi Shaku on the keys."""
     K, RIM, BELL = 36, 40, 53  # C2, E2, F3 on the Jazz Kit
-    # Bar by bar as "Sounds Fresh" plays round 6:30 (measured 30 Dec: "snare
-    # is too loud… the drum pattern is a bit boring and repetitive. need
-    # some more breaks"): a two-bar break, the rim on 2 and the and of 3,
-    # then on the one and the and of 3, ghosts a quarter of it; every eight
-    # bars a busy bar and one with a double kick; the bell on the eighths,
-    # then (Rolling, as the track does after sixteen bars) between them.
+    # Bar by bar as "Sounds Fresh" plays round 6:30 (measured 30 Dec), read
+    # again at the user's word ("should be multiple kicks not snares… in a
+    # bar"): the rim only on 2 and the and of 3, its second bar on the and of
+    # 3 alone under a run of kicks; every eight bars a bar of more kicks and
+    # one with three kicks running; few ghosts; the bell on the eighths, then
+    # (Rolling, as the track does after sixteen bars) between them.
     def bars_of(bell_a, bell_b):
-        a1 = dict(kick=(K, "5.......4.3....."), snare=(RIM, "....5.....5....."), ghost=(RIM, ".........1...2.1", 1),
+        a1 = dict(kick=(K, "5.......5......."), snare=(RIM, "....5.....5....."), ghost=(RIM, "..............1.", 1),
                   bell=(BELL, bell_a))
-        b1 = dict(kick=(K, "4...5.4........."), snare=(RIM, "5.....3...4....."), ghost=(RIM, "..2.........1..1", 1),
+        b1 = dict(kick=(K, "5...4.55........"), snare=(RIM, "..........5....."), ghost=(RIM, "..1.............", 1),
                   bell=(BELL, bell_b))
-        busy = a1 | dict(kick=(K, "6.5.4.....5.5..."), ghost=(RIM, ".1.....2.2...2.2", 1))
-        double = b1 | dict(kick=(K, "..5.5..........."), snare=(RIM, "5.........4....."), ghost=(RIM, "......2..2...2..", 1))
-        close = b1 | dict(snare=(RIM, "5.....3...4..3.2"), ghost=(RIM, "..2.....1.......", 1))
-        return [a1, b1, a1 | dict(kick=(K, "5.......4.4.3...")), b1 | dict(ghost=(RIM, ".1.2.........1.1", 1)),
-                busy, double, a1, close]
-    break_ = bars_of("5.3.3.4.5.4..4.3", "4.5...5...4...3.")
-    rolling = bars_of(".4.3.5.3.4.3.4.2", ".3.4.3.5.3.4...4")
+        more = a1 | dict(kick=(K, "655...55....5..."))
+        three = b1 | dict(kick=(K, "..554.5........."), ghost=(RIM, "................", 1))
+        close = b1 | dict(snare=(RIM, "..........5...3."))
+        return [a1, b1, a1, b1, more, three, a1, close]
+    break_ = bars_of("4.2.3.2.4.2.3.2.", "4.2.3.2.4.2.4.2.")
+    rolling = bars_of(".3.2.4.2.3.2.4.2", ".3.2.4.2.3.2.4.3")
     roots = [31, 31, 27, 27, 31, 31, 27, 27]  # G1 G1 E♭1 E♭1, the bass low as measured
     third, below = {31: 3, 27: 4}, {31: 29, 27: 26}  # B♭ over G, G over E♭; F under G, D under E♭
-    riff = [(0, 0, 2, 94), (3, 12, 1, 80), (6, 7, 1, 74), (7, 0, 2, 84), (9, "3", 1, 76), (13, 7, 1, 74)]
+    riff = [(0, 0, 3, 94), (3, 12, 1, 78), (9, "3", 2, 82), (13, 7, 1, 74)]  # sparer, round the kicks
     bass = []
     for index, root in enumerate(roots):
         notes = [(step, third[root] if shift == "3" else shift, length, velocity)
