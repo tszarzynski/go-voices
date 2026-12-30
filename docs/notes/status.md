@@ -35,7 +35,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Kit Editor, Follow on: each drum struck on the GO:KEYS is shown, none wrongly (30 Dec).
 - [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
       `looper-stop-filters`). Part › Stop Sound from Effects too.
 

@@ -4,6 +4,8 @@ Two read-only reviews of the Rust core and the Swift shell, for dryness and for 
 
 ## Batch 2, done: small fixes the user would notice
 
+Checked with the user in the app on 30 Dec: "bass 808" finds 808 Kit with Long Bass; "pno ac" lists the Ac.Pno waves; Reset Key, faded, shows its tooltip; and on the GO:KEYS, with Follow on, the Kit Editor shows each drum struck (kick, snare, hi-hat), none wrongly.
+
 - **Reset Key's tooltip.** It's disabled while faded, so its tooltip is lost (`KitWindow.swift`, Reset Key). The other Reset pads use `ResetButton`, which keeps it.
 - **The kit's key follow reads raw bytes.** `kit.rs` (`follow_played`) scans `bytes.windows(3)`, so three bytes inside a SysEx can look like a note. It should read whole messages (`go_keys::messages`). The Looper's note-on/off match is written twice (`looper/src/lib.rs`).
 - **One search matcher.** Sounds match word by word (`catalogue::Query`). Presets (`app.rs`) and waves (`layers/waves.rs`) match the query as one phrase, so "warm pad" finds "Pad Warm" only among sounds.
