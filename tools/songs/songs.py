@@ -694,18 +694,30 @@ def backing_jungle(presets):
     closest. especially 4"), and played on three of the Jazz Kit's sounds
     only, the user's ("use C2, E2 and F3 cymbal for the drums. these match
     roni size the most"): its kick (C2), a rim shot for the snare (E2) and
-    the ride's bell (F3). A two-step, the kick on 1 and the and of 3, the
-    rim on 2 and 4 and softly between, the bell on the eighths, each hit its
-    own weight; Downright Bs low (G1 to G2), a short riff in the kick's
-    gaps, never with a kick or a rim on 2 and 4, Gm two bars, E♭ two; a
-    middle eight of bass and pad. Distant Sun's pad quietly under all;
+    the ride's bell (F3). The drums bar by bar as the track plays round
+    6:30 (below), the rim soft; Downright Bs low (G1 to G2), a short riff
+    in the kick's gaps, moved out of the way of each bar's kicks and rims,
+    Gm two bars, E♭ two; a middle eight of bass and pad. Distant Sun's pad quietly under all;
     Ambi Shaku on the keys."""
     K, RIM, BELL = 36, 40, 53  # C2, E2, F3 on the Jazz Kit
-    c1 = dict(kick=(K, "6.........5....."), snare=(RIM, "....7.......7..."), ghost=(RIM, ".......2.2.....2", 1),
-              bell=(BELL, "4.2.5.2.3.2.5.2."))
-    c2 = c1 | dict(ghost=(RIM, ".2.....2.1.....2", 1), bell=(BELL, "4.3.5.2.3.3.5.2."))
-    close = c2 | dict(snare=(RIM, "....7.......7.4."))
-    bars = [c1 | dict(bell=(BELL, "6.2.5.2.3.2.5.2.")), c2, c1, close, c1, c2, c1, close]
+    # Bar by bar as "Sounds Fresh" plays round 6:30 (measured 30 Dec: "snare
+    # is too loud… the drum pattern is a bit boring and repetitive. need
+    # some more breaks"): a two-bar break, the rim on 2 and the and of 3,
+    # then on the one and the and of 3, ghosts a quarter of it; every eight
+    # bars a busy bar and one with a double kick; the bell on the eighths,
+    # then (Rolling, as the track does after sixteen bars) between them.
+    def bars_of(bell_a, bell_b):
+        a1 = dict(kick=(K, "5.......4.3....."), snare=(RIM, "....5.....5....."), ghost=(RIM, ".........1...2.1", 1),
+                  bell=(BELL, bell_a))
+        b1 = dict(kick=(K, "4...5.4........."), snare=(RIM, "5.....3...4....."), ghost=(RIM, "..2.........1..1", 1),
+                  bell=(BELL, bell_b))
+        busy = a1 | dict(kick=(K, "6.5.4.....5.5..."), ghost=(RIM, ".1.....2.2...2.2", 1))
+        double = b1 | dict(kick=(K, "..5.5..........."), snare=(RIM, "5.........4....."), ghost=(RIM, "......2..2...2..", 1))
+        close = b1 | dict(snare=(RIM, "5.....3...4..3.2"), ghost=(RIM, "..2.....1.......", 1))
+        return [a1, b1, a1 | dict(kick=(K, "5.......4.4.3...")), b1 | dict(ghost=(RIM, ".1.2.........1.1", 1)),
+                busy, double, a1, close]
+    break_ = bars_of("5.3.3.4.5.4..4.3", "4.5...5...4...3.")
+    rolling = bars_of(".4.3.5.3.4.3.4.2", ".3.4.3.5.3.4...4")
     roots = [31, 31, 27, 27, 31, 31, 27, 27]  # G1 G1 E♭1 E♭1, the bass low as measured
     third, below = {31: 3, 27: 4}, {31: 29, 27: 26}  # B♭ over G, G over E♭; F under G, D under E♭
     riff = [(0, 0, 2, 94), (3, 12, 1, 80), (6, 7, 1, 74), (7, 0, 2, 84), (9, "3", 1, 76), (13, 7, 1, 74)]
@@ -715,9 +727,14 @@ def backing_jungle(presets):
                  for step, shift, length, velocity in riff]
         if index % 2:  # a pickup on the scale note under the next root
             notes.append((15, below[roots[(index + 1) % 8]] - root, 1, 70))
-        busy = {step for line in ("kick", "snare") for step, _ in steps(bars[index][line][1])} - {0}
+        # Out of the way of this bar's kicks and rims: a sixteenth later, or left out.
+        busy = {step for line in ("kick", "snare") for step, _ in steps(break_[index][line][1])} - {0}
+        placed = []
         for step, shift, length, velocity in notes:
-            assert step not in busy, f"Jungle: the bass with a kick or the rim, bar {index + 1} step {step + 1}"
+            step = step + 1 if step in busy else step
+            if step < 16 and step not in busy and step not in {s_ for s_, *_ in placed}:
+                placed.append((step, shift, length, velocity))
+        for step, shift, length, velocity in placed:
             bass.append((index * 16 + step, [root + shift], length, velocity))
     pad = [(0, 0, [55, 58, 62], 32, 50), (2, 0, [55, 58, 63], 32, 50)]  # Gm, E♭
     return backing(
@@ -727,10 +744,10 @@ def backing_jungle(presets):
          voice(presets, "house-piano", "87.71.48", effect=NONE, chorus_send=0, reverb_send=60, level=46),
          voice(presets, "house-piano", "87.72.25", keys=True, chorus_send=0, reverb_send=50)],
         keyboard(presets, "house-piano", 165),
-        ["Two-step", "Middle eight"],
-        [[clip("Two-step", 8, phrase(*bars)), EMPTY],
-         [clip("Riff: Gm E♭", 8, bass), "same"],
-         [clip("Pad: Gm E♭", 4, chords(pad)), "same"]])
+        ["Break", "Rolling", "Middle eight"],
+        [[clip("Break", 8, phrase(*break_)), clip("Rolling", 8, phrase(*rolling)), EMPTY],
+         [clip("Riff: Gm E♭", 8, bass), "same", "same"],
+         [clip("Pad: Gm E♭", 4, chords(pad)), "same", "same"]])
 
 
 def backing_liquid(presets):
