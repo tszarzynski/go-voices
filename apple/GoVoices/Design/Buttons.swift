@@ -114,12 +114,12 @@ extension View {
 private struct ListRowInset: ViewModifier {
     let current: Bool
     let indent: CGFloat
-    @Environment(\.scrollBarBeside) private var barBeside
+    @Environment(\.scrollerWidth) private var scroller
 
     func body(content: Content) -> some View {
-        content
-            .padding(.leading, GoKeys.page + indent)
-            .padding(.trailing, barBeside ? GoKeys.gap : GoKeys.scrollBarInset)
+        ScrolledInset(
+            scroller: scroller, leading: GoKeys.page + indent, trailing: GoKeys.scrollBarInset, besideBar: GoKeys.gap
+        ) { content }
             .selectedRim(current)
     }
 }

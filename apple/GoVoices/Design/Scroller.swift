@@ -1,7 +1,4 @@
 import SwiftUI
-#if os(macOS)
-import AppKit
-#endif
 
 /// The app's one scroll view: every scrolling area is one, so how they
 /// scroll, and how their scroll bars look, is set here once. Scroll
@@ -14,15 +11,8 @@ struct Scroller<Content: View>: View {
     let fills: Bool
     @ViewBuilder let content: Content
 
-    /// There's more down it than shows, so it has a scroll bar.
-    @State private var scrolls = false
-    #if os(macOS)
-    /// Scroll bars always shown (a mouse, or System Settings), each in room
-    /// of its own; else over the content while it scrolls.
-    @State private var barsShown = NSScroller.preferredScrollerStyle == .legacy
-    #else
-    private let barsShown = false
-    #endif
+    /// Its own width, scroll bar and all.
+    @State private var width: CGFloat?
 
     init(_ axes: Axis.Set = .vertical, fills: Bool = false, @ViewBuilder content: () -> Content) {
         self.axes = axes
@@ -41,33 +31,61 @@ struct Scroller<Content: View>: View {
 
     private var scroll: some View {
         ScrollView(axes) {
-            content.environment(\.scrollBarBeside, barsShown && scrolls && axes.contains(.vertical))
+            content.environment(\.scrollerWidth, axes == .vertical ? width : nil)
         }
         .withoutEdgeEffect()
-        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.height > $0.containerSize.height } action: { _, more in
-            scrolls = more
-        }
-        #if os(macOS)
-        .onReceive(NotificationCenter.default.publisher(for: NSScroller.preferredScrollerStyleDidChangeNotification)) { _ in
-            barsShown = NSScroller.preferredScrollerStyle == .legacy
-        }
-        #endif
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
 extension EnvironmentValues {
-    /// In a `Scroller` whose scroll bar has taken room beside the content:
-    /// the content's right inset is less, not added to the bar's room.
-    @Entry var scrollBarBeside = false
+    /// The width of the vertical `Scroller` it's in, scroll bar and all.
+    @Entry var scrollerWidth: CGFloat?
+}
+
+/// Insets what a `Scroller` holds. Offered less than the Scroller's width,
+/// a scroll bar that's always shown has taken the rest: the right inset is
+/// `besideBar` then, not added whole to the bar's room; else `trailing`.
+/// Worked out from the width offered, as it's laid out, never from whether
+/// it scrolls: the inset can change that, and the two would go round.
+struct ScrolledInset: SwiftUI.Layout {
+    let scroller: CGFloat?
+    let leading: CGFloat
+    let trailing: CGFloat
+    let besideBar: CGFloat
+    var vertical: CGFloat = 0
+
+    /// Both sides' insets in `width`.
+    private func sides(_ width: CGFloat?) -> CGFloat {
+        guard let width, let scroller, width < scroller - 1 else { return leading + trailing }
+        return leading + besideBar
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sides = sides(proposal.width)
+        let inner = ProposedViewSize(
+            width: proposal.width.map { max($0 - sides, 0) }, height: proposal.height.map { max($0 - 2 * vertical, 0) }
+        )
+        let size = subviews.first?.sizeThatFits(inner) ?? .zero
+        return CGSize(width: size.width + sides, height: size.height + 2 * vertical)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let sides = sides(proposal.width)
+        subviews.first?.place(
+            at: CGPoint(x: bounds.minX + leading, y: bounds.minY + vertical),
+            proposal: ProposedViewSize(width: max(bounds.width - sides, 0), height: max(bounds.height - 2 * vertical, 0))
+        )
+    }
 }
 
 private struct ScrolledPage: ViewModifier {
-    @Environment(\.scrollBarBeside) private var barBeside
+    @Environment(\.scrollerWidth) private var scroller
 
     func body(content: Content) -> some View {
-        content
-            .padding([.leading, .vertical], GoKeys.page)
-            .padding(.trailing, barBeside ? GoKeys.tight : GoKeys.page)
+        ScrolledInset(
+            scroller: scroller, leading: GoKeys.page, trailing: GoKeys.page, besideBar: GoKeys.tight, vertical: GoKeys.page
+        ) { content }
     }
 }
 
