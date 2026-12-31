@@ -66,7 +66,7 @@ A part's chorus send only scales what the sound's layers send. JUNO Piano 1's la
 - **Red pad:** bends pitch, and sends CC 1 (modulation), which builds up while you hold it wherever you touch, and falls back to 0 within half a second of letting go (listened to, then checked by hand). CC 1 is what a sound's modulation routes follow.
 - **Silver pad:** pitch bend, right up and left down (checked by hand).
 - **The other performance pads** send only a reset, or nothing, so the app can't tell them apart.
-- **Func + the red pads** switch the multi-effect the app calls Effect 3 on and off, and change one of its settings, without sending anything.
+- **Func on:** Roland's manual calls the red row Filter and the silver row Roll. The red pads switch the multi-effect the app calls Effect 3 on and off and change its third setting, without sending anything. Until the app sets a type there, it holds a high-pass filter and that setting is its cutoff, so a filter sweep is heard with Effect 3 off in the app. Roll hasn't been looked at. Details: [The performance pads and Func](go-keys-midi.md#the-performance-pads-and-func).
 
 ### Drum kits
 

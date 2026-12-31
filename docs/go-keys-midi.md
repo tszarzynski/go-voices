@@ -399,6 +399,49 @@ A listen-only script logged everything it sent over Bluetooth for a minute of pl
 - **Parts 9–12 play notes sent on channels 9–12 (checked):** a C–E–G sent on each, with nothing written first, sounded as four instruments (an electric guitar, a drum kit, another guitar, a piano-like sound: what Loop Mix left there). Their zones were off and parts 11 and 12's key range was 0–0, so **neither the zone switch nor its key range filters notes from MIDI:** they only decide what the keys play.
 - **Part offsets `00` and `01` are the receive channel (0–15) and the receive switch,** as on the JUNO-DS: parts 9–12 read 8–11 and 1.
 
+## The performance pads and Func
+
+Two rows of five pads, each row one strip to slide along: red above, silver below. The [Func] button changes what both do, and stays on until it's pressed again (its icon lit in the display). Roland's names for the four jobs are in the GO:KEYS Owner's Manual, p. 2.
+
+| | Func off | Func on |
+|---|---|---|
+| Red (upper) | "Vary the pitch or apply vibrato, etc.": pitch bend, and CC 1 building up while held | "Filter effect": MFX3's switch and its third parameter |
+| Silver (lower) | "Pitch change": pitch bend | "Roll effect": not yet looked at |
+
+### Func off: messages
+
+The pads send CC 1 and bend on the channel of every part the keys play. They leave the effects' settings alone (`mfx.py pads`, 3 December 2026). What the messages do is up to whatever listens:
+
+- Bend moves each part's pitch, as far as its Bend range (Part `0D`).
+- CC 1 drives the sound's modulation route (source 98 or 1), usually vibrato, on the layers that follow it.
+- CC 1 and bend also move a setting of MFX1, 2 or 3 if one of its four controls has that source and its control channel is a part's the pads send on.
+
+All of these happen at once: a red pad given an effect control still plays the sound's vibrato and bends the pitch.
+
+### Func on: MFX3, with no message
+
+- **The filter is MFX3's own content.** Before the app writes to it, MFX3 holds a SUPER FILTER with its switch off: high-pass, −36 dB, cutoff 60, resonance 20 (read, 3 December 2026). Func with the red pad switches MFX3 on (Setup `0C`) and writes its third parameter, which for this type is the cutoff. So with no Effect 3 picked in the app, a filter sweep is still heard.
+- **The pad doesn't write a type.** With MFX3 set to PHASER it stayed PHASER (read, 3 December 2026). With another type there, the pad switches that type and writes *its* third parameter: slot 2 in the tables above.
+
+| Third parameter | Types |
+|---|---|
+| Cutoff | Super filter, Lo-fi noise, Lo-fi radio |
+| Rate in Hz | Tremolo, Auto pan, Hexa-chorus, Space-D, Chorus → delay |
+| The rate's or time's Hz/note or ms/note switch, or its note | Phaser (switch), Delay, Mod delay, Long delay and the other delays that start with a time (note) |
+| Step 3 | Slicer, Step filter, Step pan, Step ring mod, Step pitch shifter |
+| A switch or a short list | VS overdrive and VS distortion (amp on), Low boost (width), Phonograph (disc type), Lo-fi compress (post filter), Ring mod (polarity), Humanizer (vowel 1), Limiter (ratio) |
+| Something else | Rotary (woofer fast), Tape echo (intensity), Auto wah (peak), Room & hall (time), Overdrive and Distortion (low gain), Chorus and Flanger (pre-delay) … |
+
+- **The keyboard says nothing about it.** The switch and parameter can be read (RQ1), not listened for.
+- **Not known yet:** whether a touch toggles MFX3 or holds it on; whether the third parameter follows the finger, and over what range; what a value outside a type's range does; what Roll does, and to which parts.
+
+### What the app writes to MFX3
+
+- **Effect 3 with a type:** the switch on, then the type, its 32 parameters, sends and controls. It plays all the time, on every part, whether Func is on or off. Func with the red pad can then switch it off.
+- **Any change to Effect 3 in the app:** the whole of it again, the switch included. Turning one knob switches it back on after a pad switched it off, and puts the third parameter back to the app's value. (From the code, `effect_unit`.)
+- **Effect 3 off:** the switch only. The type and settings already in MFX3 stay, so once the app has set a type, Func with the red pad brings back that type; the keyboard's own filter returns when the keyboard is switched off and on. (From the code, `go_keys::effect`; not yet heard.)
+- **Effect 3 never set since launch:** nothing on connecting. Recalling a preset writes it either way.
+
 ## Loop Mix (from GO:Plus, not used)
 
 GO:Plus drives Loop Mix with NRPNs on channel 16:

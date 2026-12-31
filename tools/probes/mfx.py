@@ -7,6 +7,7 @@ performance map (JUNO-DS MIDI Implementation, p. 20 onwards).
     python3 tools/probes/mfx.py ab --mode distortion
     python3 tools/probes/mfx.py restore mfx-snapshot-....json
     python3 tools/probes/mfx.py pads              # read only: watch MFX3 while pads are held
+    python3 tools/probes/mfx.py func              # read only: Func + the pads, closely: touch, slide, let go
     python3 tools/probes/mfx.py sends --unit 1    # which reverb send counts, by ear
     python3 tools/probes/mfx.py scan              # every catalogue sound's own MFX
     python3 tools/probes/mfx.py types 15 16 42     # what MFX 1 loads for each type, then restored
@@ -382,6 +383,43 @@ def cmd_pads(kb, args):
         print("Done; nothing was written.")
 
 
+def cmd_func(kb, args):
+    """Read only. Follows MFX3's switch, type and third parameter (what Func + the red
+    pads write) as fast as the keyboard answers, with everything it sends, notes too."""
+    start = time.time()
+    seen = {}  # (status, data 1) -> when last printed, for streams
+
+    def stamp():
+        return f"{time.time() - start:6.2f}"
+
+    reply = kb._on_message
+
+    def on_message(event, data):
+        msg = event[0]
+        if msg[0] < 0xF0:
+            stream = msg[0] & 0xF0 in (0xB0, 0xE0)
+            key = msg[0] if msg[0] & 0xF0 == 0xE0 else (msg[0], msg[1])
+            if not stream or time.time() - seen.get(key, 0) > 0.25 or msg[-1] == 0:
+                seen[key] = time.time()
+                print(f"{stamp()}   sent {hexs(msg)}", flush=True)
+        reply(event, data)
+
+    kb.inp.set_callback(on_message)
+    last, reads = None, 0
+    while time.time() - start < args.seconds:
+        switch = kb.read(plus(SETUP_MFX, 2), 1)
+        block = kb.read(MFX[3], 0x11 + 3 * 4)
+        if switch is None or block is None or None in block:
+            continue
+        reads += 1
+        third = sum(n << s for n, s in zip(block[0x19:0x1D], (12, 8, 4, 0))) - 32768
+        now = (switch[0], MFX_TYPES[block[0]], third)
+        if now != last:
+            print(f"{stamp()} MFX3 {'ON ' if now[0] else 'off'} {now[1]}, third parameter {now[2]}", flush=True)
+            last = now
+    print(f"Done, {reads} reads; nothing was written.")
+
+
 # Which slot holds the distortion and which one part 1 goes into, for
 # each run: named by number only, so the ear isn't led.
 CHAIN_RUNS = {1: (1, 1), 2: (1, 2), 3: (3, 1)}  # run: (distortion in, part into)
@@ -704,6 +742,8 @@ def main():
     pads.add_argument("--seconds", type=float, default=120.0)
     pads.add_argument("--every", type=float, default=0.3, help="seconds between reads")
     pads.add_argument("--set", type=int, help="first set MFX3 to this type and switch it on (restored after)")
+    func = sub.add_parser("func", help="read only: follow what Func + the pads do to MFX3")
+    func.add_argument("--seconds", type=float, default=40.0)
     picks = sub.add_parser("picks", help="pick sounds on part 1 as the app does; count those the keyboard missed")
     picks.add_argument("--count", type=int, default=30)
     picks.add_argument("--wait", type=float, default=0.3, help="seconds before reading what part 1 has")
@@ -741,7 +781,7 @@ def main():
         cmd_summary(None, args)
         return
     kb = Keyboard(args.port)
-    commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads,
+    commands = {"read": cmd_read, "ab": cmd_ab, "restore": cmd_restore, "pads": cmd_pads, "func": cmd_func,
                 "listen": cmd_listen, "chain": cmd_chain, "picks": cmd_picks, "mute": cmd_mute,
                 "sends": cmd_sends, "scan": cmd_scan, "types": cmd_types}
     commands[args.command](kb, args)

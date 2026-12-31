@@ -18,12 +18,26 @@ checks in the commits of 31 Dec; its retro to come, in `retros.md`).
 
 ## To decide with the user
 
-Nothing open.
+Effect 3 and Func + the red pads (31 Dec, "review our app features to control
+it"; facts in `go-keys-midi.md`, "The performance pads and Func"). After the
+checks below, one at a time:
+
+- [ ] Effect 3 Off leaves the last type in MFX3, so Func + red brings it back.
+      Put the keyboard's own filter back instead?
+- [ ] A type picked always plays. Offer "off until Func + red"?
+- [ ] The pads' changes aren't seen: read MFX3's switch and third setting when
+      the Effects window opens?
+- [ ] Its card says "one of its settings": name it (Cutoff, Step 3 …)?
 
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Func + the pads (`mfx.py func`, read only): red touched, slid, let go
+      (toggle or hold? does the third setting follow the finger, how far?);
+      silver's Roll (what it does, to which parts, any message); red with a
+      type whose third setting is a switch or a step; Effect 3 set, then Off,
+      then Func + red (the old type back?).
 - [ ] Song presets and backing tracks (D-64), no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
