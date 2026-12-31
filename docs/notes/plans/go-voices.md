@@ -160,7 +160,7 @@ go-voices/
 ### More sound shaping (2026-11-23)
 - [x] Experiments: the GO:KEYS has no arpeggiator, chord memory or drum patterns (the "arpeggio" switch turns on Loop Mix mode). Loop Mix control left out at the person's request {#juno-leftovers}
 - [x] Tune group: coarse, fine, bend range, temperament and key (part scale tune +25) {#tune}
-- [ ] Hardware: tune group audible (coarse/fine on a layer, bend range, temperaments) {#tune-hardware} (open: see ../status.md)
+- [x] Hardware: tune group audible (coarse/fine on a layer, bend range, temperaments) {#tune-hardware} (heard 31 Dec 2026: the Part tab's Coarse +12 and Bend range 12 an octave, Scale Just against Equal on C and E "wobbles less"; a layer's Coarse +12 "octave up", its Fine +50 "out of tune")
 - [x] Effect types: writing the reverb type (10 00 06 00, 0–7) changes nothing audible, twice by ear; left out (fixed reverb, or the type's settings would need loading too) {#effect-types}
 - [x] Own presets: a Presets place in the tree, Save (⌘S) with a suggested name, recall writes every setting (seamless on the spare parts), − / + step through them, update/rename/delete; kept in the settings {#presets}
 - [x] Hardware: presets recalled on the keyboard {#presets-hardware}

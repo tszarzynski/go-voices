@@ -53,9 +53,6 @@ One ~20 s step per message; see CLAUDE.md.
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
-- [ ] A layer's own coarse and fine tune (Layers Editor, Pitch). The Part
-      tab's Tune heard 31 Dec: Coarse +12 an octave up, Bend range 12 an
-      octave, Just against Equal on C and E "wobbles less". (#tune-hardware)
 
 ## To check with a P-6
 
