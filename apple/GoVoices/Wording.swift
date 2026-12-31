@@ -514,6 +514,7 @@ enum Wording {
     /// The Looper's window.
     enum Looper {
         static let keepsAwake = "The Looper's clock is running."
+        static let controlled = "Playback controlled by \(p6)"
         static let renameClip = "Rename Clip"
         static let renameClipMessage = "Shown in its slot. Empty for none."
         static let renameScene = "Rename Scene"
