@@ -1,3 +1,4 @@
+import App
 import CoreText
 import OSLog
 import SwiftUI
@@ -236,7 +237,7 @@ final class Appearance {
 /// The frame round the panels: the GO:KEYS red, or dark, easier on the
 /// eyes for long sessions. The Mac's View menu's Theme.
 extension Look: @retroactive Identifiable {
-    static let allCases: [Self] = [.red, .dark]
+    static var allCases: [Self] { [.red, .dark] }
 
     public var id: Self { self }
 
@@ -269,7 +270,7 @@ extension Look: @retroactive Identifiable {
 /// Comfortable: a little under the iPad's, spacing at 90% and text at 93%,
 /// so a row is the Mac's 13 points and nothing is under 9.
 extension TextSize: @retroactive Identifiable {
-    static let allCases: [Self] = [.compact, .comfortable]
+    static var allCases: [Self] { [.compact, .comfortable] }
 
     public var id: Self { self }
 

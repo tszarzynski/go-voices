@@ -156,7 +156,10 @@ final class ViewStore {
             p6: p6,
             bluetooth: bluetooth,
             status: status,
-            looper: looper
+            looper: looper,
+            // Kept by `Appearance`, which every window reads.
+            textSize: Appearance.shared.size,
+            look: Appearance.shared.look
         )
     }
 
