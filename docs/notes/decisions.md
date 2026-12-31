@@ -270,9 +270,9 @@ ones the user has had to repeat:
 
 ## Docs
 
-- **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should
-  be covered on github help pages"): no Help window; ⌘? opens the docs site. No
-  Looper item ("remove that looper help button").
+- **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should be covered
+  on github help pages"): no Help window; ⌘? opens it; no Looper item. Its screenshots
+  may show old names (31 Dec, "it is fine for screenshots to show old sound names").
 - **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes

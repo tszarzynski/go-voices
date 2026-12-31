@@ -98,8 +98,8 @@ without you* (anything from the first two columns above), *Needs you*.
 
 ## How to work here
 
-- **Before any commit that may be pushed, and always before a tag:** `just`
-  and `just check-nostd` both pass.
+- **Before a push or a tag:** `just` (it runs `check-nostd` too) passes. A
+  notes-only commit: `just check` alone (seconds); code commits: `just`.
 - **Mac build only when it can matter** (Swift, or types the shell sees:
   `Event`, `LoopEvent`, `ViewModel` and view types, effect operations); say
   when you skipped it. One the user asks for is always done. Before they

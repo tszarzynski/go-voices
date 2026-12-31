@@ -91,8 +91,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Saved settings only ever added to, the last 3 kept (D-77), merged 29 Dec.
   "How some presets were made" in the guide, six published ones; its
   groove section waits in `plans/classic-sounds.md`, now that the grooves
-  are published, for the user's word. Next: the screenshots that show old
-  names retaken (README, presets, split, arrangement), and the Devices sheet's.
+  are published, for the user's word. Screenshots may show old names (D-74).
 
 ## The Looper
 

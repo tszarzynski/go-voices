@@ -86,6 +86,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-31 | "i do not understand the question": I asked whether to remove "fix 2" in code terms (a cache, text splicing, a scanner) with a table of milliseconds, never saying in plain words what a save does or what the fix changed | | Asked again from what the user sees: what a save is, what each fix does, why one no longer earns its code. CLAUDE.md "Asking" already says words the user sees, not code |
 | 2026-12-31 | "why all this takes so long?": during the GO:KEYS checks I ran `just` and `just check-nostd` and committed after every result, and looked up controls before each step, so the user waited minutes between 20-second steps | | Results noted as they come, one commit with the checks at the end; controls looked up for the whole round before the first step |
 | 2026-12-31 | "there is no temperament setting and no arabic value": I named a control (Temperament) and a value (Arabic) from memory of Roland's manuals, not from the app | | Every control and value named in a step is the app's own word, read from `words.rs`, `part.rs` or the guide first |
+| 2026-12-31 | "why every tie you update a markdown file it takes so much time?" (second time today, after "why all this takes so long?"): I ran the full `just` and then `check-nostd` again (which `just` already runs) for every notes-only commit | | CLAUDE.md: notes-only commits run `just check` (seconds); `just` before a push or tag |
 
 ## Retros
 
