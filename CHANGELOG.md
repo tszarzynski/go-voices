@@ -13,7 +13,8 @@ described in `docs/releases/`.
   launches them one at a time or as scenes. Record a clip, capture what you
   just played, overdub, and set clips to play once as fills or endings. It
   keeps time at the keyboard's tempo, its clips are saved with the preset,
-  and Undo covers it. Open it beside Effects in the main window, or with
+  and Undo covers it. Two settings in Devices make up for the Bluetooth
+  delay. Open it beside Effects in the main window, or with
   ⇧⌘L. Presets with loops have a loop icon in the list, and picking one
   opens the Looper.
 - **33 backing tracks** to play over in the Looper, from jazz, blues

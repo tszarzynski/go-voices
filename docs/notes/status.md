@@ -18,8 +18,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## To decide with the user
 
-- [ ] **Keys record earlier** is in the P-6's card, hidden without external
-      MIDI, but it's used with the keys alone too. Shown elsewhere, or left?
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it
@@ -132,7 +130,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   "How some presets were made" in the guide, six published ones; its
   groove section waits in `plans/classic-sounds.md`, now that the grooves
   are published, for the user's word. Next: the screenshots that show old
-  names retaken (README, presets, split, arrangement).
+  names retaken (README, presets, split, arrangement), and the Devices sheet's.
 
 ## The Looper
 

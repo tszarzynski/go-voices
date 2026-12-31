@@ -180,8 +180,8 @@ D-20 to D-29: in `decisions-archive.md`.
   2026, "ready to remove looper feature flag"; "external midi device support
   should be behind a feature flag, so it does not pollute settings panel"):
   About › Experimental › External MIDI device, off by default (format 3);
-  switched off, tracks armed for it are disarmed. In the docs, tested with the P-6.
-  All 33 backing tracks published for 1.3.0. Replaces D-43 (none in the docs).
+  off disarms tracks armed for it. The Looper's delays are in the GO:KEYS card ("if
+  it matters without external devices it should be visible"). Replaces D-43.
 - **D-76** · **The app's presets are the app's, read-only** (29 Dec 2026,
   replacing D-69's marks and D-75's renames: "app presets are app
   presets. user does not change them. if they do they go to user

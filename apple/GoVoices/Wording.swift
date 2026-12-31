@@ -733,7 +733,7 @@ enum Wording {
     /// The Devices button's tooltip.
     static func devicesTip(_ connection: String, externalMidi: Bool) -> String {
         tip("\(keyboard): \(connection). The GO:KEYS' connection, channel, tempo and keys"
-                + (externalMidi ? "; the P-6's connection and timing." : "."),
+                + (externalMidi ? "; the P-6's connection." : "."),
             "\(Wording.tap) to open them.")
     }
 
@@ -755,9 +755,11 @@ enum Wording {
             connected ? "Connected · its clock leads the Looper" : "Connect it with a USB cable for the Looper."
         }
         static let loopsEarly = "Loops play early"
-        static let loopsEarlyHint = "Raise it if loops lag the P-6, lower it if they rush."
+        static func loopsEarlyHint(p6: Bool) -> String {
+            "Raise it if the \(Window.looper)'s loops lag \(p6 ? "the P-6" : "its click"), lower it if they rush."
+        }
         static let keysEarlier = "Keys record earlier"
-        static let keysEarlierHint = "Raise it if what you record from the keys plays back late, lower it if early."
+        static let keysEarlierHint = "Raise it if what you record in the \(Window.looper) from the keys plays back late, lower it if early."
         static func ms(_ ms: some BinaryInteger) -> String { "\(ms) ms" }
     }
 

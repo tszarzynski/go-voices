@@ -32,6 +32,13 @@ You can also start and stop it [from an external MIDI device](#external-midi-dev
 - **MIDI only:** while a track is armed in the Looper, the keys play only its part, MIDI-only or not, so you hear and record it on its own; disarm it and every part plays as its plug says.
 - **Remove:** a part's Looper track and loops go with it, and the parts after it take their tracks down with them.
 
+## Timing over Bluetooth
+
+Notes take a moment to travel between the Mac and the keyboard. Two settings in the [Devices sheet](settings.md#the-devices-sheet) make up for it. Set each once by ear:
+
+- **Loops play early:** raise it if loops lag the click (or the P-6), and lower it if they rush.
+- **Keys record earlier:** raise it if what you record from the keys plays back late, and lower it if it's early.
+
 ## External MIDI device
 
 A MIDI device on USB can control the Looper. It's been tested with the Roland P-6, the only device it works with so far.
@@ -44,7 +51,7 @@ To use it, open About, switch on **External MIDI device** under Experimental, an
 
 Scenes and clips are still launched in the Looper's window.
 
-While it's switched on, the Devices sheet has a P-6 card. It shows whether the P-6 is connected, and sets its timing (on USB) against the GO:KEYS (on Bluetooth): how early loops play, and how much earlier notes from the keys record. Set each once by ear.
+While it's switched on, the Devices sheet has a P-6 card that shows whether the P-6 is connected.
 
 What the P-6 sends and takes over MIDI is in [The P-6 over USB MIDI](../p6-midi.md).
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Devices: in cards. The GO:KEYS first: connecting and
 /// pairing it, what's played (the channel), its tempo and keys; then the
-/// P-6: its connection and timing. The effects have their own sheet.
+/// P-6: its connection. The effects have their own sheet.
 struct DevicesSheet: View {
     let view: ViewModel
     let send: (Event) -> Void
@@ -70,10 +70,11 @@ struct DevicesSheet: View {
     }
 
     /// The GO:KEYS: the keyboards listed, pairing a Bluetooth one (and
-    /// what a scan found), the channel it plays on, and stopping every
-    /// sound, for notes that hang.
+    /// what a scan found), the channel it plays on, the Looper's timing with
+    /// it, and stopping every sound, for notes that hang.
     private var goKeys: some View {
-        Card(title: Wording.goKeys, icon: Symbol.keyboard) {
+        let looper = view.looper
+        return Card(title: Wording.goKeys, icon: Symbol.keyboard) {
             Rows {
                 if view.devices.isEmpty {
                     Text(Wording.devicesHint)
@@ -96,27 +97,9 @@ struct DevicesSheet: View {
                 CardRow(title: Wording.DevicesSheet.midiChannel, hint: Wording.channelHint) {
                     ChannelMenu(view: view, send: send).fixedSize()
                 }
-                CardRow(title: Wording.DevicesSheet.stopSound, hint: Wording.stopAllHint) {
-                    Button(Wording.DevicesSheet.stop) { send(.stopAll) }
-                        .buttonStyle(PadButtonStyle())
-                        .help(Wording.DevicesSheet.stopTip)
-                }
-            }
-        }
-    }
-
-    /// The P-6: whether it's connected, and its timing with the GO:KEYS
-    /// over Bluetooth, each delay set once by ear, as the tempo is.
-    private var p6: some View {
-        let looper = view.looper
-        return Card(title: Wording.p6, icon: Symbol.p6) {
-            Rows {
-                DeviceRow(
-                    led: (looper.connected ? DeviceState.connected : .disconnected).led,
-                    name: Wording.DevicesSheet.p6,
-                    detail: Wording.DevicesSheet.p6State(connected: looper.connected)
-                )
-                CardRow(title: Wording.DevicesSheet.loopsEarly, hint: Wording.DevicesSheet.loopsEarlyHint) {
+                // The Looper's timing over Bluetooth, each set once by ear: with a
+                // P-6 or without.
+                CardRow(title: Wording.DevicesSheet.loopsEarly, hint: Wording.DevicesSheet.loopsEarlyHint(p6: looper.connected)) {
                     PadStepper(
                         text: Wording.DevicesSheet.ms(looper.delayMs),
                         down: looper.delayMs > 0 ? { send(.loop(.setDelay(looper.delayMs - 1))) } : nil,
@@ -130,6 +113,25 @@ struct DevicesSheet: View {
                         up: looper.inputDelayMs < looper.mostDelayMs ? { send(.loop(.setInputDelay(looper.inputDelayMs + 1))) } : nil
                     )
                 }
+                CardRow(title: Wording.DevicesSheet.stopSound, hint: Wording.stopAllHint) {
+                    Button(Wording.DevicesSheet.stop) { send(.stopAll) }
+                        .buttonStyle(PadButtonStyle())
+                        .help(Wording.DevicesSheet.stopTip)
+                }
+            }
+        }
+    }
+
+    /// The P-6: whether it's connected.
+    private var p6: some View {
+        let looper = view.looper
+        return Card(title: Wording.p6, icon: Symbol.p6) {
+            Rows {
+                DeviceRow(
+                    led: (looper.connected ? DeviceState.connected : .disconnected).led,
+                    name: Wording.DevicesSheet.p6,
+                    detail: Wording.DevicesSheet.p6State(connected: looper.connected)
+                )
             }
         }
     }
