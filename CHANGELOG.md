@@ -8,6 +8,8 @@ described in `docs/releases/`.
 
 ## Unreleased
 
+## 1.3.0 (31 December 2026)
+
 ### Added
 - **The Looper** records what you play into clips, a track for each part, and
   launches them one at a time or as scenes. Record a clip, capture what you

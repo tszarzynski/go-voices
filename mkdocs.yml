@@ -85,7 +85,7 @@ nav:
       - What we found about the GO:KEYS: hardware.md
       - The GO:KEYS over MIDI: go-keys-midi.md
       - The P-6 over USB MIDI: p6-midi.md
-      - Release notes: releases/v1.2.0.md
+      - Release notes: releases/v1.3.0.md
   - Development:
       - How the app is built: guide/architecture.md
       - Building: guide/building.md

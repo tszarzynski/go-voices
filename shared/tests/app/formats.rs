@@ -478,3 +478,19 @@ fn started_from_an_older_backup_its_launches_count_on_from_the_newest() {
     assert_eq!(kept(&shell, schema::KEY)["launches"], 9);
     assert_eq!(shell.kept[&schema::backup_key(8)], newer, "the newest kept");
 }
+
+#[test]
+fn the_mac_app_s_text_size_and_theme_read_by_every_name_it_kept() {
+    // Every value the Mac app wrote, defaults included: a missing one
+    // would only look right while it's the default.
+    use shared::{Look, TextSize, schema};
+    assert_eq!(
+        schema::shell_text_size("comfortable"),
+        Some(TextSize::Comfortable)
+    );
+    assert_eq!(schema::shell_text_size("compact"), Some(TextSize::Compact));
+    assert_eq!(schema::shell_look("red"), Some(Look::Red));
+    assert_eq!(schema::shell_look("dark"), Some(Look::Dark));
+    assert_eq!(schema::shell_text_size("large"), None);
+    assert_eq!(schema::shell_look("blue"), None);
+}
