@@ -112,6 +112,8 @@ struct ViewStoreTests {
         view.bluetooth.scanning.toggle()
         view.status = first.status == nil ? .notFound : nil
         view.looper.external.toggle()
+        view.textSize = first.textSize == .comfortable ? .compact : .comfortable
+        view.look = first.look == .red ? .dark : .red
 
         // A field the core adds fails here until it's changed above, and
         // then below until `take` takes it.
@@ -120,6 +122,9 @@ struct ViewStoreTests {
             .compactMap(\.0.label)
         #expect(unchanged.isEmpty, "fields left as they were: \(unchanged)")
 
+        // Text Size and Theme are drawn app-wide: put back after.
+        let (size, look) = (Appearance.shared.size, Appearance.shared.look)
+        defer { (Appearance.shared.size, Appearance.shared.look) = (size, look) }
         store.take(view)
         #expect(store.view == view)
         #expect(store.externalMidi == view.looper.external)
