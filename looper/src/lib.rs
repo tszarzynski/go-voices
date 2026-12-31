@@ -667,6 +667,16 @@ impl Looper {
         self.change(track, scene, |clip, position| clip.arm(position, bars));
     }
 
+    /// Cancels what waits to record on a track, as Record again would.
+    pub fn cancel_armed(&mut self, track: usize) {
+        for scene in 0..SCENES {
+            let waits = |c: &Clip| matches!(c.state(), State::Armed { .. });
+            if self.clips.get(track).is_some_and(|c| waits(&c[scene])) {
+                self.record(track, scene);
+            }
+        }
+    }
+
     /// The length a track records, in bars; 0 until it's ended.
     #[must_use]
     pub fn length(&self, track: usize) -> u8 {

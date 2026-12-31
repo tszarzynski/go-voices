@@ -1194,6 +1194,43 @@ fn external_midi_switched_off_a_track_armed_for_the_p6_doesnt_take_the_keys() {
 }
 
 #[test]
+fn external_midi_switched_off_a_recording_from_the_p6_is_cancelled() {
+    let switched_off = |shell: &mut Shell| {
+        shell.send(Event::SwitchExternalMidi(false));
+        let clips = &shell.view().looper.tracks[1].clips;
+        (clips[0].state, clips[1].state)
+    };
+    // Waiting for the P-6 to start.
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 0 }));
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[0].state,
+        TrackState::Armed
+    );
+    assert_eq!(
+        switched_off(&mut shell),
+        (TrackState::Empty, TrackState::Empty)
+    );
+    // Under way, beside a loop: that's kept.
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 1 }));
+    shell.ticks(101, 200);
+    assert_eq!(
+        shell.view().looper.tracks[1].clips[1].state,
+        TrackState::Recording
+    );
+    let (kept, cancelled) = switched_off(&mut shell);
+    assert_ne!(kept, TrackState::Empty);
+    assert_eq!(cancelled, TrackState::Empty);
+    // One from the keys still waits.
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::FromKeys(1)));
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 0 }));
+    assert_eq!(switched_off(&mut shell).0, TrackState::Armed);
+}
+
+#[test]
 fn the_tempos_note_names_the_p6_only_while_one_may_lead() {
     let tempo_note = |shell: &mut Shell| {
         shell.send(Event::ShowKeyboard(true));
