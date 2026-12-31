@@ -24,9 +24,6 @@ Nothing open.
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
-      `looper-stop-filters`). Part › Stop Sound from Effects too.
-
 - [ ] Song presets and backing tracks (D-64), no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
@@ -58,9 +55,6 @@ One ~20 s step per message; see CLAUDE.md.
       at depth 0. Each silent or unchanged as the page says? Also the
       page's names checked against the running app.
 
-- [ ] Undo, one step per drag (D-26, merged 11 Dec): a part's keys band
-      and a layer's velocity range, each dragged twice, are two steps (the
-      knob, key range and step bars were tried).
 
 
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
