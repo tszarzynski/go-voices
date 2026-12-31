@@ -23,6 +23,9 @@ struct Knob: View {
     @State private var throttle = Throttle()
     /// Clicked or turned: ↑ and ↓ step it.
     @FocusState private var focused: Bool
+    /// ↑ and ↓ told to the core as nudges: a run of them one Undo step
+    /// till a pause.
+    @Environment(\.steps) private var steps
 
     static var size: CGFloat { GoKeys.s(44) }
     /// Points of drag for the whole range.
@@ -50,6 +53,7 @@ struct Knob: View {
                 .onKeyPress(keys: [.upArrow, .downArrow]) { press in
                     let step = press.modifiers.contains(.shift) ? 10 : 1
                     nudge(press.key == .upArrow ? step : -step)
+                    steps.nudged()
                     return .handled
                 }
                 .contextMenu {
@@ -707,19 +711,21 @@ extension Double {
     func clamped(_ low: Double, _ high: Double) -> Double { Swift.min(Swift.max(self, low), high) }
 }
 
-/// Tells the core a drag on a control ended, after its last change: Undo
-/// takes back each drag on its own. Always the same, so the views reading
-/// it aren't redrawn when the app's body runs again.
-struct DragEnded: Equatable {
-    let send: () -> Void
+/// Tells the core how a control's changes make Undo's steps, after the
+/// change: a drag on it ended, or a key (↑ or ↓) nudged it, so the core
+/// ends that run at a pause. Always the same, so the views reading it
+/// aren't redrawn when the app's body runs again.
+struct Steps: Equatable {
+    let send: (Event) -> Void
 
-    func callAsFunction() { send() }
+    func dragEnded() { send(.dragEnded) }
+    func nudged() { send(.nudged) }
 
     static func == (_: Self, _: Self) -> Bool { true }
 }
 
 extension EnvironmentValues {
-    @Entry var dragEnded = DragEnded {}
+    @Entry var steps = Steps { _ in }
 }
 
 extension View {
@@ -743,7 +749,7 @@ private struct EndsStep: ViewModifier {
     let held: Bool
     let throttle: Throttle?
     let letGo: (() -> Bool)?
-    @Environment(\.dragEnded) private var dragEnded
+    @Environment(\.steps) private var steps
 
     func body(content: Content) -> some View {
         content.onChange(of: held) { _, held in
@@ -760,7 +766,7 @@ private struct EndsStep: ViewModifier {
 
     private func end() {
         throttle?.flush()
-        dragEnded()
+        steps.dragEnded()
     }
 }
 

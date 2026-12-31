@@ -60,6 +60,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- Presses of ↑ and ↓ on a knob undo together only until you stop for a
+  second. Before, every press on the same knob undid as one step, however
+  far apart.
 - **The app's own presets can't be changed.** They're listed under Demo
   and Backing Tracks as the app comes with them, and you can't rename,
   update or delete them. Changed and saved, one becomes a new preset of your own,

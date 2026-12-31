@@ -18,16 +18,16 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## To decide with the user
 
-- [ ] **EDM Kit 2** stays listed (D-79), but its Clap & Snare keys (D1, E1)
-      play only one of their two waves. Fill the other, or leave it?
-- [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however
-      long apart. Keep, or a step per pause?
 - [ ] **What Add Part copies:** now the selected part's sound and settings,
       effect and reverb send included. The user wants to discuss it.
 
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
+
+- [ ] ↑/↓ on a knob (31 Dec, "A step per pause"): three presses, a
+      second's pause, three more; ⌘Z takes back the last three alone,
+      ⌘Z again the first three.
 
 - [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
       `looper-stop-filters`). Part › Stop Sound from Effects too.

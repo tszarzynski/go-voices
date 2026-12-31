@@ -126,6 +126,8 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::NoticeDue { .. }
         | Event::Redo
         | Event::DragEnded
+        | Event::Nudged
+        | Event::NudgePaused(_)
         | Event::FollowKeys { .. }
         | Event::SetTextSize(_)
         | Event::SetLook(_)

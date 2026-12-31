@@ -88,7 +88,8 @@ force unless marked otherwise. Numbers as there.
   knob are two steps (the user, 10 Dec 2026); so are two drags of any
   control (ranges, a part's keys, step bars: option A, 11 Dec 2026). A
   stroke across the step LFO's or an effect pattern's bars is one step
-  (11 Dec 2026). ↑/↓ on a knob still merge (`status.md`).
+  (11 Dec 2026). ↑/↓ on a knob: one step until a second without a press
+  (31 Dec 2026, "A step per pause").
 - **D-27** · Unavailable while the Looper records, counts in or overdubs.
 - **D-28** · A solo stays only while its part is clearly the same part; otherwise it
   ends.
@@ -148,6 +149,8 @@ force unless marked otherwise. Numbers as there.
 - **D-35** · **Settings cards share one minimum height,** and cards side by side match
   ("i asked you like hundred times"). Check side-by-side cards in Effects and
   the Edit panel after any layout change. **(invariant 13)**
+- **D-45** · Master EQ: the JUNO-DS map gives it no address.
+- **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
 - **D-47** · The kit's own effect in the Effects window: Effect 1 and 2 already work on
   a kit's part.
 - **D-48** · Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove

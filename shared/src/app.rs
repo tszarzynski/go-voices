@@ -257,6 +257,14 @@ pub enum Event {
     /// A drag on a control (a knob, a range) ended: whatever changes
     /// next is a step of its own, even the same knob turned again.
     DragEnded,
+    /// The change just sent came from a key (↑ or ↓ on a knob): a run of
+    /// them is one step until a second without one.
+    Nudged,
+    /// The pause after the nudge made at change `n`: the run ends there,
+    /// unless a change came since.
+    #[serde(skip)]
+    #[facet(skip)]
+    NudgePaused(u32),
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
     /// Draw everything this big: the View menu's Text Size.
@@ -603,6 +611,8 @@ pub struct Model {
     pub(crate) changes_kept: u32,
     /// The wait after the last change, cleared by the next.
     pub(crate) save_wait: Option<crux_time::TimerHandle>,
+    /// The pause after the last nudge, cleared by the next.
+    pub(crate) nudge_wait: Option<crux_time::TimerHandle>,
     /// The change that started the run waiting to be written: its
     /// [`Event::SaveLatest`] writes it, if it's still waiting.
     pub(crate) run_from: u32,
@@ -749,6 +759,7 @@ impl Default for Model {
             save_waiting: false,
             changes_kept: 0,
             save_wait: None,
+            nudge_wait: None,
             run_from: 0,
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),
@@ -1162,6 +1173,8 @@ impl Event {
             | Self::ShellLooksRead { .. }
             | Self::NoticeDue(..)
             | Self::DragEnded
+            | Self::Nudged
+            | Self::NudgePaused(..)
             | Self::Loaded(..)
             | Self::BackupsRead(..)
             | Self::Paced(..)
@@ -1583,8 +1596,16 @@ impl GoVoices {
                 model.history.end_run();
                 Command::done()
             }
+            Event::Nudged => nudged(model),
+            Event::NudgePaused(at) if at == model.changes_kept => {
+                model.history.end_run();
+                Command::done()
+            }
             Event::OwnClock(step) => loops::own_clock(model, step),
-            Event::SaveDue(_) | Event::SaveLatest(_) | Event::Compare(_) => Command::done(),
+            Event::SaveDue(_)
+            | Event::SaveLatest(_)
+            | Event::NudgePaused(_)
+            | Event::Compare(_) => Command::done(),
         }
     }
 }

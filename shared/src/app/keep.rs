@@ -65,6 +65,23 @@ pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     due.and(latest.then_send(move |_| Event::SaveLatest(n)))
 }
 
+/// How long without a press ends a run of nudges (↑ or ↓ on a knob) as
+/// one step: what follows is a step of its own (31 Dec 2026, "A step
+/// per pause").
+pub const NUDGE_PAUSE: Duration = Duration::from_secs(1);
+
+/// A nudge was the last change: the run ends after [`NUDGE_PAUSE`]
+/// without another change, the last nudge's pause cleared.
+pub(super) fn nudged(model: &mut Model) -> Command<Effect, Event> {
+    if let Some(wait) = model.nudge_wait.take() {
+        wait.clear();
+    }
+    let at = model.changes_kept;
+    let (timer, wait) = crux_time::clock::Time::notify_after(NUDGE_PAUSE);
+    model.nudge_wait = Some(wait);
+    timer.then_send(move |_| Event::NudgePaused(at))
+}
+
 /// Writes the settings kept, if a change waits to be.
 pub(super) fn save_now(model: &mut Model) -> Command<Effect, Event> {
     if !core::mem::take(&mut model.save_waiting) || model.stored != Stored::Read {

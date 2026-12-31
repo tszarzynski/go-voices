@@ -78,6 +78,60 @@ fn two_drags_of_one_knob_are_two_steps() {
 }
 
 #[test]
+fn presses_on_a_knob_are_a_step_until_a_pause() {
+    // ↑ or ↓ pressed on one knob: one step while the presses keep
+    // coming, a new one after a second without (31 Dec, "A step per
+    // pause").
+    let mut shell = editing_piano();
+    let press = |shell: &mut Shell, value: i16| {
+        shell.set(Control::Cutoff, value);
+        shell.send(Event::Nudged);
+    };
+    let pause = core::time::Duration::from_secs(1);
+    press(&mut shell, 5);
+    press(&mut shell, 6);
+    shell.pass_waits_of(pause);
+    press(&mut shell, 7);
+    press(&mut shell, 8);
+
+    shell.sent.clear();
+    shell.send(Event::Undo);
+    assert_eq!(
+        sent(&shell),
+        go_keys::setting(Scope::Part(1), Control::Cutoff, 6),
+        "the presses after the pause alone"
+    );
+    shell.send(Event::Undo);
+    assert_eq!(
+        names(&shell).0,
+        Some("Pick Sound".into()),
+        "the first two as one"
+    );
+}
+
+#[test]
+fn a_pause_after_a_press_doesn_t_split_a_drag_begun_since() {
+    let mut shell = editing_piano();
+    shell.set(Control::Cutoff, 5);
+    shell.send(Event::Nudged);
+    // A drag on another knob, still held when the press's pause runs out.
+    shell.set(Control::Resonance, 20);
+    shell.pass_waits_of(core::time::Duration::from_secs(1));
+    shell.set(Control::Resonance, 30);
+    shell.send(Event::DragEnded);
+
+    shell.send(Event::Undo);
+    assert_eq!(
+        names(&shell),
+        (
+            Some("Change Cutoff".into()),
+            Some("Change Resonance".into())
+        ),
+        "the drag undone whole, the press left"
+    );
+}
+
+#[test]
 fn a_stroke_across_the_step_lfo_s_bars_is_one_step() {
     let mut shell = layers_read();
     let stroke = |shell: &mut Shell, value: i16| {

@@ -50,15 +50,15 @@ struct GoVoicesApp: App {
         GoKeys.registerFonts()
     }
 
-    /// A drag on a control ended: Undo takes back each drag on its own.
-    private var dragEnded: DragEnded { DragEnded { [store] in store.send(.dragEnded) } }
+    /// How a control's changes make Undo's steps: a drag ended, a key nudged it.
+    private var steps: Steps { Steps { [store] in store.send($0) } }
 
     /// Reads nothing of the store: each scene's root and the menus do,
     /// so a render redraws only what shows what changed.
     var body: some Scene {
         WindowGroup(Wording.appName) {
             MainWindow(store: store)
-                .environment(\.dragEnded, dragEnded)
+                .environment(\.steps, steps)
                 // Changes are written a moment after they're made: what
                 // waits is written now, as the app goes to the background
                 // (where iOS may end it without a word).
@@ -98,19 +98,19 @@ struct GoVoicesApp: App {
 
         Window(Wording.Window.effects, id: EffectsWindow.id) {
             EffectsRoot(store: store)
-                .environment(\.dragEnded, dragEnded)
+                .environment(\.steps, steps)
         }
         .toolWindow(WindowSize.effects)
 
         Window(Wording.Window.editor, id: EditorWindow.id) {
             EditorRoot(store: store)
-                .environment(\.dragEnded, dragEnded)
+                .environment(\.steps, steps)
         }
         .toolWindow(WindowSize.editor)
 
         Window(Wording.Window.looper, id: LooperWindow.id) {
             LooperRoot(store: store)
-                .environment(\.dragEnded, dragEnded)
+                .environment(\.steps, steps)
         }
         .toolWindow(WindowSize.looper)
         #endif

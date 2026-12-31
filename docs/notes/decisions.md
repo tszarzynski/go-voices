@@ -215,7 +215,8 @@ D-20 to D-29: in `decisions-archive.md`.
 - **D-79** · **Kits with silent keys only through their presets** (30 Dec 2026,
   "take out empty kits and only keep presets"): 808, 909, EDM Kit 1, Drum&Bs kept
   in the catalogue, in no list. Their presets lose D-75's "Full"/"Rebuilt" ("rename,
-  keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit 1 (30 Dec).
+  keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit 1 (30 Dec). EDM
+  Kit 2's half-filled D1 and E1 left as Roland made them (31 Dec, "Leave it").
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
   accidentally"): each preset the app comes with is a draft unless it's
@@ -292,9 +293,7 @@ ones the user has had to repeat:
 
 With the reason; also listed in `status.md`.
 
-- **D-45** · Master EQ: the JUNO-DS map gives it no address.
-- **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
-- **D-47 to D-50** (the kit's own effect, seamless switching, a kit preset marked on
-  its lane, Back to One Sound): in `decisions-archive.md`.
+- **D-45 to D-50** (Master EQ, bend up and down, the kit's own effect, seamless
+  switching, a kit preset marked on its lane, Back to One Sound): in the archive.
 - **D-83** · Playing the Looper's scenes in order, and the P-6's USB audio on the Mac
   (heard, recorded, EQ, compression): "really out of scope here for our app" (31 Dec 2026).
