@@ -70,10 +70,5 @@ pub(super) fn save_now(model: &mut Model) -> Command<Effect, Event> {
     if !core::mem::take(&mut model.save_waiting) || model.stored != Stored::Read {
         return Command::done();
     }
-    let settings = settings::snapshot(model);
-    // None if they can't be written: what's kept stays.
-    crate::schema::save_reusing(&settings, &mut model.presets_written)
-        .map_or_else(Command::done, |json| {
-            settings::keep(crate::schema::KEY, json).build()
-        })
+    settings::save(&settings::snapshot(model))
 }

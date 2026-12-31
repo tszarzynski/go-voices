@@ -6,7 +6,7 @@ Two read-only reviews of how presets, settings, edits and the Looper's tracks ar
 
 - **Saved once a run of changes stops**, 0.5 s after the last, not every 0.5 s while a knob turns (`app/keep.rs`, `Event::SaveDue`); at the latest 2 s after its first, so the Looper recording or a long sweep can't put it off (`Event::SaveLatest`, from the review). Each change clears the last one's wait.
 - **Older builds' copies deleted at launch** ("Delete both"): 1.2.0's (`settings.json`, 127 KB) and the first build's (`settings`), read by nothing; 1.2.0 opened after this starts empty. Invariant 6, D-76 and CHANGELOG say so (`ForgetSettings`, `schema::GONE`).
-- **The presets written once per list** and reused while it's the same (`schema::save_reusing`), put back at the settings' own `presets` key, found by depth (never one inside the setup; else all written again, in a release build too): a save costs about the same with 9 presets as with 200. A debug check in every save, the random runs' included, compares it with writing them all again.
+- **The presets written once per list**, reused while unchanged: built, then removed at the user's word 31 Dec ("Remove fix 2"). Once saves come once a run, a full save measured on the user's settings is 1.3 ms with 9 presets, 3.3 ms with 50, 11 ms with 200, too little for the splicing it took; phase 2's file per preset answers growth.
 
 Measured on the user's Mac: 9 presets, about 23 KB each; 212 KB a save; the preferences about 980 KB (the settings, three backups of about 212 KB, and 1.2.0's copy under `settings.json`, 127 KB, plus `settings`, 414 bytes).
 

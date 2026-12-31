@@ -438,37 +438,6 @@ fn a_preset_saved_before_a_first_launch_s_settings_load_is_kept() {
 }
 
 #[test]
-fn a_save_reuses_the_presets_written_until_they_change() {
-    // Each save checks (in a debug build) that reusing the presets gives
-    // the very text writing them all again would: here, through saves
-    // with them unchanged, then changed, then unchanged again.
-    let mut shell = Shell::with_settings(None);
-    shell.send(Event::SavePreset {
-        name: "Mine".into(),
-    });
-    for value in [20, 30] {
-        shell.set(Control::Cutoff, value);
-    }
-    let saved = shell.saved.clone().unwrap();
-    assert_eq!(saved.presets[0].name, "Mine");
-    assert_eq!(cutoff(&saved), Some(30));
-    let id = saved.presets[0].id.clone();
-    shell.send(Event::RenamePreset {
-        id: id.mine().unwrap().clone(),
-        name: "Renamed".into(),
-    });
-    assert_eq!(
-        shell.saved.clone().unwrap().presets[0].name,
-        "Renamed",
-        "written again once changed"
-    );
-    shell.set(Control::Cutoff, 40);
-    let saved = shell.saved.clone().unwrap();
-    assert_eq!(saved.presets[0].name, "Renamed", "and reused as changed");
-    assert_eq!(cutoff(&saved), Some(40));
-}
-
-#[test]
 fn older_builds_settings_are_forgotten_at_launch() {
     // 1.2.0's copy and the first build's, at the user's word (30 Dec,
     // "Delete both"): read by nothing, forgotten whatever this build's

@@ -83,6 +83,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-30 | "Maybe we should use an existing list component": I wrote `RowList` before timing Apple's | yes (memory: use libraries) | Both of Apple's timed, neither better; ours kept |
 | 2026-12-31 | "we do not have icons in panel (layers, effects) we keep this heading simple": my review of the panel's spacing hadn't noticed that two of its headings had icons and the rest none | | Icons out; design system, Rules |
 | 2026-12-31 | "the P6 is large and does not mean much … simply say that the playback is controlled by external device": asked whether GO:KEYS in the Looper's header was useful, I took that name out and argued for keeping the other, just as unexplained | | A line saying what it means, small, in its place |
+| 2026-12-31 | "i do not understand the question": I asked whether to remove "fix 2" in code terms (a cache, text splicing, a scanner) with a table of milliseconds, never saying in plain words what a save does or what the fix changed | | Asked again from what the user sees: what a save is, what each fix does, why one no longer earns its code. CLAUDE.md "Asking" already says words the user sees, not code |
 
 ## Retros
 

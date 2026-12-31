@@ -603,8 +603,6 @@ pub struct Model {
     /// The change that started the run waiting to be written: its
     /// [`Event::SaveLatest`] writes it, if it's still waiting.
     pub(crate) run_from: u32,
-    /// The presets as last written, reused while they're the same list.
-    pub(crate) presets_written: crate::schema::PresetsWritten,
     /// The changes to undo and redo.
     pub(crate) history: crate::history::History,
     /// What the event being handled is, as a step to undo.
@@ -748,7 +746,6 @@ impl Default for Model {
             changes_kept: 0,
             save_wait: None,
             run_from: 0,
-            presets_written: crate::schema::PresetsWritten::default(),
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),
             asked: 0,

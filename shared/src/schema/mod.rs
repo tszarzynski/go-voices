@@ -18,12 +18,12 @@
 pub mod current;
 pub mod v2;
 
-use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, string::String};
 
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::settings::{Preset, Settings};
+use crate::settings::Settings;
 
 /// Where the settings are kept.
 pub const KEY: &str = "go-voices.settings";
@@ -136,75 +136,6 @@ pub fn launches(json: &str) -> u32 {
 #[must_use]
 pub fn save(settings: &Settings) -> Option<String> {
     tagged(&current::to_v2(settings))
-}
-
-/// The presets as last written, while they're the same list: a save
-/// writes only the rest again.
-#[derive(Clone, Debug, Default)]
-pub struct PresetsWritten(Option<(Arc<Vec<Preset>>, String)>);
-
-/// Where the presets go in what [`save`] writes, written empty: the
-/// settings' own key `presets`, at the top ([`top_level`]), never one
-/// inside the setup.
-const NO_PRESETS: &str = r#""presets":[]"#;
-
-/// Where in `text`, JSON, the top object's own `key` starts: found by
-/// depth, outside strings, so a key of the same name further in never is.
-fn top_level(text: &str, key: &str) -> Option<usize> {
-    let (mut depth, mut in_string, mut escaped) = (0_u32, false, false);
-    for (at, byte) in text.bytes().enumerate() {
-        if in_string {
-            match byte {
-                _ if escaped => escaped = false,
-                b'\\' => escaped = true,
-                b'"' => in_string = false,
-                _ => {}
-            }
-            continue;
-        }
-        match byte {
-            b'"' if depth == 1 && text[at..].starts_with(key) => return Some(at),
-            b'"' => in_string = true,
-            b'{' | b'[' => depth += 1,
-            b'}' | b']' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-    }
-    None
-}
-
-/// [`save`], the same text, with the presets written again only when
-/// they're another list than `written` has: a knob turned costs as much
-/// with 9 presets as with 200.
-pub fn save_reusing(settings: &Settings, written: &mut PresetsWritten) -> Option<String> {
-    let presets = match &written.0 {
-        Some((of, json)) if Arc::ptr_eq(of, &settings.presets) => json.clone(),
-        _ => {
-            let json = serde_json::to_string(&current::presets_to_v2(&settings.presets)).ok()?;
-            written.0 = Some((Arc::clone(&settings.presets), json.clone()));
-            json
-        }
-    };
-    let mut rest = current::to_v2(&Settings {
-        presets: Arc::default(),
-        ..settings.clone()
-    });
-    rest.presets.clear();
-    let text = tagged(&rest)?;
-    let Some(at) = top_level(&text, NO_PRESETS) else {
-        return save(settings);
-    };
-    let text = alloc::format!(
-        "{}\"presets\":{presets}{}",
-        &text[..at],
-        &text[at + NO_PRESETS.len()..]
-    );
-    debug_assert_eq!(
-        Some(&text),
-        save(settings).as_ref(),
-        "the presets reused as written"
-    );
-    Some(text)
 }
 
 /// `kept` with its format recorded.
@@ -526,15 +457,5 @@ mod tests {
     fn where_the_settings_are_kept_never_changes() {
         assert_eq!(KEY, "go-voices.settings");
         assert_eq!(backup_key(4), "go-voices.settings.backup.1");
-    }
-
-    #[test]
-    fn the_presets_go_only_where_the_settings_own_key_is() {
-        let key = r#""presets":[]"#;
-        // Inside the setup, or inside a string, never.
-        let text = r#"{"setup":{"presets":[]},"name":"\"presets\":[]","presets":[]}"#;
-        let at = super::top_level(text, key).unwrap();
-        assert_eq!(&text[at - 1..], r#","presets":[]}"#);
-        assert_eq!(super::top_level(r#"{"setup":{"presets":[]}}"#, key), None);
     }
 }
