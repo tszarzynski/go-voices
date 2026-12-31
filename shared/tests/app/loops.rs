@@ -468,6 +468,27 @@ fn scene_names_and_launch_quantise_are_kept_with_the_loops() {
 }
 
 #[test]
+fn a_kept_launch_quantise_the_app_doesn_t_offer_is_a_bar() {
+    // Two bars set; a preset kept with 3 beats, none of the app's,
+    // recalled: a bar, not the two bars left from before.
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::SetQuantise(8)));
+    shell.send(Event::SavePreset { name: "Odd".into() });
+    let mut saved = shell.saved.clone().unwrap();
+    std::sync::Arc::make_mut(&mut saved.presets)[0]
+        .setup
+        .song
+        .quantise = 3;
+    let mut relaunched = Shell::with_settings(Some(saved));
+    assert_eq!(relaunched.view().looper.quantise, 8);
+    let odd = relaunched.yours()[0].id.clone();
+    relaunched.send(Event::RecallPreset(odd));
+    // What's playing (two bars) differs from it: not saved first.
+    relaunched.send(Event::Unsaved(Answer::Discard));
+    assert_eq!(relaunched.view().looper.quantise, 4);
+}
+
+#[test]
 fn a_setup_without_loops_keeps_no_song() {
     let mut shell = rig();
     shell.send(Event::Loop(LoopEvent::SetQuantise(4)));

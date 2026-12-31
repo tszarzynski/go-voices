@@ -590,6 +590,9 @@ pub struct Model {
     /// The settings kept couldn't be read this launch: kept as they were,
     /// the app started fresh.
     pub(crate) put_aside: bool,
+    /// The settings kept couldn't be read this launch: kept as they were,
+    /// the app started from the newest backup it reads.
+    pub(crate) from_backup: bool,
     /// This launch's number, counted in the settings: which backup it keeps.
     pub(crate) launches: u32,
     /// A change not yet written to the settings kept: they're written
@@ -741,6 +744,7 @@ impl Default for Model {
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             put_aside: false,
+            from_backup: false,
             launches: 0,
             save_waiting: false,
             changes_kept: 0,

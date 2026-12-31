@@ -428,3 +428,35 @@ fn ids_given_to_presets_kept_without_their_own_are_saved_at_once() {
         "saved, so it stays"
     );
 }
+
+#[test]
+fn unreadable_settings_start_from_the_newest_backup_that_reads() {
+    // At the user's word, 31 Dec ("From a backup"): a favourite and a
+    // level kept over two launches, then the file damaged.
+    let mut shell = Shell::with_json(Some(SETTINGS.into()));
+    shell.send(Event::ToggleFavourite(0));
+    shell.set(Control::Level, 70);
+    shell.pass_time();
+    shell = shell.relaunched();
+    shell.set(Control::Level, 71);
+    shell.pass_time();
+    shell = shell.relaunched();
+    let newest = backups(&shell)
+        .iter()
+        .map(|(_, text)| (*text).to_owned())
+        .max_by_key(|text| schema::launches(text))
+        .unwrap();
+    shell.kept.insert(schema::KEY.into(), "{damaged".into());
+    let shell = shell.relaunched();
+    assert_eq!(shell.view().kept, Kept::FromBackup, "and says so");
+    assert_eq!(unreadable(&shell), ["{damaged"], "kept for good");
+    let from: serde_json::Value = serde_json::from_str(&newest).unwrap();
+    let now = kept(&shell, schema::KEY);
+    assert_eq!(now["favourites"], from["favourites"], "started from it");
+    assert_eq!(now["setup"], from["setup"]);
+    assert_eq!(
+        now["launches"],
+        schema::launches(&newest) + 1,
+        "counting on"
+    );
+}

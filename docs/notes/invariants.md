@@ -132,7 +132,8 @@ JSON text. Each launch that saves first keeps what it read, the last 3
 (`go-voices.settings.backup.0` to `.2`), counting on from the newest
 backup's launch. Settings this build can't read (a presets list that
 isn't one included) are kept for good under a key of their own, and the
-app starts fresh and says so. A format tag that isn't a number this build
+app starts from the newest backup it reads, written at once, or else
+fresh, and says which (31 Dec 2026, "From a backup"). A format tag that isn't a number this build
 knows is a newer build's. A later format's are opened without saving, and
 the app says so. Nothing is converted (D-76, D-77). Older builds' own
 copies, read by nothing, are forgotten at each launch: 1.2.0's
@@ -147,6 +148,7 @@ and Theme are in them (format 4); what the Mac app kept itself before
 - **Enforced by:** `formats::the_settings_read_are_kept_as_they_were`,
   `each_launch_keeps_what_it_read_the_last_three_kept`,
   `settings_that_can_t_be_read_are_kept_and_the_app_says_so`,
+  `unreadable_settings_start_from_the_newest_backup_that_reads`,
   `a_later_format_or_one_this_build_can_t_make_out_is_a_newer_build_s`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
   `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`,

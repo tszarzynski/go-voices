@@ -133,6 +133,9 @@ pub enum Kept {
     /// The settings kept couldn't be read: put aside, and the app started
     /// fresh. Changes are saved.
     PutAside,
+    /// The settings kept couldn't be read: put aside, and the app started
+    /// from the newest backup it reads. Changes are saved.
+    FromBackup,
 }
 
 /// Where a device's connection is.

@@ -236,6 +236,7 @@ struct TargetBar: View {
             switch view.kept {
             case .byNewerBuild: StatusLine(status: Wording.keptByNewer)
             case .putAside: StatusLine(status: Wording.keptPutAside)
+            case .fromBackup: StatusLine(status: Wording.keptFromBackup)
             case .saved: EmptyView()
             }
             if let status = view.status {

@@ -33,10 +33,13 @@ Known, from the review: while a newer build's settings are kept (opened without 
 
 Needs the user: the one move out of the preferences in phase 2 (D-76 says no migration code: the old copy kept a release as a fallback, then deleted); Text Size and Theme into the core (saved data); a deleted preset to the trash.
 
-## Waiting for the user
+## Done (`backup-start`, 31 Dec)
 
-1. **The Looper's song rides along while the Looper is off**: a preset recalled loads its song (`app/update.rs`, `replace`), and every preset saved after keeps it (`settings.rs`, `setup`). Load and keep songs only while it's on, or as now. Small.
-2. **Settings that can't be read start empty** even when a backup reads (`app/update.rs`, around the backups). Start from the newest backup that reads, and say so: changes D-77's "starts fresh". Small.
-3. **A kept quantise the app doesn't offer keeps the last song's** (`app/loops.rs`, `set_song_settings`; `looper`, `set_quantum`): fall back to a bar. Tiny.
-4. **Tidy:** `LayerEdit` and `KitEdit` the same struct twice (`settings.rs`); `part::Edit` derives Serialize, never used.
-5. Parked by the user's stance on versions: an older build opened after a newer one drops a newer build's effect types or sounds from presets, and cuts a clip longer than it allows.
+- **Unreadable settings start from the newest backup that reads** ("From a backup"), written at once over the damaged file and said so; else fresh, as before. D-77 and invariant 6 say so.
+- **A kept quantise the app doesn't offer is a bar**, not the last song's.
+- **Tidy:** `part::Edit`'s unused derives gone. `LayerEdit` and `KitEdit` stay two types: alike in fields, not in meaning (their blocks, their checks), and one can't be passed for the other.
+- **The Looper's song while it's off:** moot, the Looper is always on (D-81).
+
+## Parked
+
+1. An older build opened after a newer one drops a newer build's effect types or sounds from presets, and cuts a clip longer than it allows: by the user's stance on versions.

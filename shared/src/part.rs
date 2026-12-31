@@ -1588,7 +1588,7 @@ impl Control {
 pub type Edits = BTreeMap<Control, i16>;
 
 /// One changed setting, as the settings keep it.
-#[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Edit {
     /// Which.
     pub control: Control,

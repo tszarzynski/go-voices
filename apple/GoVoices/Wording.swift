@@ -16,6 +16,7 @@ enum Wording {
     /// The settings kept are a newer Go:Voices's: nothing changed is kept.
     static let keptByNewer = "These settings were saved by a newer Go:Voices. Changes won't be kept."
     static let keptPutAside = "Your settings couldn't be read, so the app started fresh. The old copy is kept."
+    static let keptFromBackup = "Your settings couldn't be read, so the app opened its latest backup of them. The unreadable copy is kept."
     /// The keyboard: its button, its sheet, its menu.
     static let keyboard = "Keyboard"
     /// The sheet for both: the GO:KEYS and the P-6.

@@ -110,9 +110,10 @@ described in `docs/releases/`.
   of your settings keep them too. Your current choices carry over.
 - The app keeps copies of your settings from the last three times it
   saved them, so a problem with them can be undone. If it can't read your
-  settings, it keeps that copy for good, starts fresh and says so, then
-  saves your changes as usual. Before, it said your changes were saved
-  but kept none of them.
+  settings, it keeps that copy for good and opens the latest of those
+  copies it can read instead, or starts fresh if none can be read. Either
+  way it tells you, then saves your changes as usual. Before, it said your
+  changes were saved but kept none of them.
 - Settings saved by a newer version of the app open without being saved
   over, and the app says so.
 - In the Effects sheet, a part's menu names its choices as its Effect

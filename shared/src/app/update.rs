@@ -997,12 +997,31 @@ fn read_backups(text: String) -> Command<Effect, Event> {
 }
 
 /// The settings kept couldn't be read: kept for good under a key of their
-/// own, and the app starts fresh, saying so. Its launches count on from
+/// own, and the app starts from the newest backup it reads, or else
+/// fresh, saying which. Its launches count on from
 /// the newest backup's, so the backups go on being replaced oldest first.
 pub(super) fn backups_read(
     model: &mut Model,
     unreadable: settings::Unreadable,
 ) -> Command<Effect, Event> {
+    // The newest copy this build reads: started from, saying so (31 Dec
+    // 2026, "From a backup").
+    let readable = unreadable
+        .backups
+        .iter()
+        .flatten()
+        .filter(|kept| matches!(schema::read(kept), schema::Read::Settings(_)))
+        .max_by_key(|kept| schema::launches(kept));
+    if let Some(backup) = readable {
+        let key = schema::unreadable_key(&model.uuids.next());
+        let kept = settings::keep(&key, unreadable.text.clone()).build();
+        model.from_backup = true;
+        let backup = backup.clone();
+        // Written at once over the damaged file, the backup's launch
+        // counted on.
+        let loaded = loaded_now(model, Some(&backup));
+        return kept.and(loaded).and(saved(model, true));
+    }
     let newest = unreadable
         .backups
         .iter()

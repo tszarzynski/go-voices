@@ -148,7 +148,10 @@ force unless marked otherwise. Numbers as there.
 - **D-35** · **Settings cards share one minimum height,** and cards side by side match
   ("i asked you like hundred times"). Check side-by-side cards in Effects and
   the Edit panel after any layout change. **(invariant 13)**
+- **D-47** · The kit's own effect in the Effects window: Effect 1 and 2 already work on
+  a kit's part.
 - **D-48** · Seamless switching: replaced by Patch Remain (5 Dec 2026, "remove
   seamless").
+- **D-49** · A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
 - **D-50** · Back to One Sound and the One/Split/Layer starts: Add Part and Remove do it
   more safely (10 Dec 2026).

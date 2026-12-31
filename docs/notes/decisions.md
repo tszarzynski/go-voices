@@ -135,7 +135,8 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   (`schema/frozen/`, a test and `just` refuse anything else). A build reads
   every format up to its own; a later one opens read-only, said so. Each
   launch that saves keeps what it read: the last 3 (`backup.0` to `.2`); an
-  unreadable file kept for good, the app starting fresh, said so. No sound
+  unreadable file kept for good, the app starting from the newest backup
+  that reads, else fresh, said so (31 Dec, "From a backup"). No sound
   is ever taken out of the catalogue ("drop it, add the catalogue check"):
   hidden instead. Looper settings kept only once changed.
 - **D-82** · **Storage strategy** (31 Dec 2026, "Adopt it, phase 1 next";
@@ -194,10 +195,9 @@ D-20 to D-29: in `decisions-archive.md`.
   some uuids").
   Recalled and stepped through like the person's; never renamed, updated
   or deleted. A change saved goes to Yours as a new preset, the app's
-  name suggested; from then on separate, no link back. Settings keep
-  only the person's presets. No conversion of older settings ("remove
-  all migration code"): 1.2.0's are deleted ("Delete both"); unreadable
-  ones are put aside, and the app starts fresh and says so.
+  name suggested; from then on separate, no link back. Settings keep only
+  the person's presets, never converted ("remove all migration code"):
+  1.2.0's deleted ("Delete both"), unreadable ones put aside (D-77).
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): the sidebar's own Presets
   section ("go with a"): All Presets, Yours, Demo (31 Dec), Backing
@@ -294,7 +294,7 @@ With the reason; also listed in `status.md`.
 
 - **D-45** · Master EQ: the JUNO-DS map gives it no address.
 - **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
-- **D-47** · The kit's own effect in the Effects window: Effect 1 and 2 already work on
-  a kit's part.
-- **D-48, D-50** (seamless switching; Back to One Sound): in `decisions-archive.md`.
-- **D-49** · A drum-kit preset marked on its lane in the presets' maps (10 Dec 2026).
+- **D-47 to D-50** (the kit's own effect, seamless switching, a kit preset marked on
+  its lane, Back to One Sound): in `decisions-archive.md`.
+- **D-83** · Playing the Looper's scenes in order, and hearing the P-6 through the
+  Mac: "really out of scope here for our app" (31 Dec 2026).

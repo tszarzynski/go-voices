@@ -144,15 +144,7 @@ Always on since 31 Dec (D-81); history in `looper-backlog.md`.
       isn't auto-connected (connecting by hand works) and gets none of the
       Looper's notes.
 - [ ] Other MIDI devices leading, not the P-6 alone: picked, with its channel.
-- [ ] **Hear the P-6 on this Mac** (asked 14 Dec 2026; spec first): a
-      switch and a volume in the P-6's card in Devices plays its USB audio
-      (the GO:KEYS through its mix in) out of the Mac, so no Ableton or
-      QuickTime is needed. Picks the P-6 by name, never the microphone;
-      kept; behind the external MIDI switch; AVAudioEngine, as the click.
-      Expect 5–10 ms of delay; the P-6's headphone socket has none.
 - [ ] The header's edges, 10 pt outside the grid: compare other windows (30 Dec, "later").
-- [ ] **Play scenes in order** (liked 14 Dec 2026; `looper-backlog.md`
-      13): for playing practice.
 - Later: recording, an EQ display and a master EQ and compressor from the
   P-6's USB audio (use existing libraries, not hand-written DSP); sending a
   clip to the P-6's pattern (needs a probe).
@@ -196,5 +188,6 @@ Always on since 31 Dec (D-81); history in `looper-backlog.md`.
 - The app playing notes itself: Local Off, an arpeggiator, a stepped glide.
 - Master EQ (no address in the map); different bend up and down ("niche").
 - The Looper's live effects (Repeat, Drop, Filter); the P-6's pads, CTRL knobs.
+- The Looper's scenes played in order; hearing the P-6 through the Mac (D-83).
 - Seamless switching (Patch Remain instead); One Sound, One/Split/Layer (Add Part).
 - A drum-kit preset marked on its lane.

@@ -148,6 +148,8 @@ pub fn view_model(model: &Model) -> ViewModel {
             Kept::ByNewerBuild
         } else if model.put_aside {
             Kept::PutAside
+        } else if model.from_backup {
+            Kept::FromBackup
         } else {
             Kept::Saved
         },
