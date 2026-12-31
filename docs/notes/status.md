@@ -55,9 +55,6 @@ One ~20 s step per message; see CLAUDE.md.
       elsewhere.
 - [ ] The Part tab's Tune group: coarse and fine on a layer, bend range,
       temperaments. (`plans/go-voices.md` #tune-hardware)
-- [ ] A pasted layer sounds like the one copied. (#layer-copy-hardware)
-- [ ] A layer limited to some keys or velocities plays only there.
-      (#layer-ranges-hardware)
 
 ## To check with a P-6
 

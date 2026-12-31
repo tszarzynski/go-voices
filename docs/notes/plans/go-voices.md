@@ -170,9 +170,9 @@ go-voices/
 - [x] Hardware: Layers editor on the GO:KEYS (checked 2026-11-23) {#tone-editor-hardware}
 - [x] Edit panel on one grid of equal cells (knobs 1, choices 1–2, envelope shapes 2, layer cards 2); groups whole, in signal order, at least as wide as their headings {#edit-grid}
 - [x] Copy and paste a layer (card menu), across sounds; paste writes the whole tone and switches it on {#layer-copy}
-- [ ] Hardware: a pasted layer sounds like the one copied {#layer-copy-hardware} (open: see ../status.md)
+- [x] Hardware: a pasted layer sounds like the one copied {#layer-copy-hardware} (heard 31 Dec 2026, Layer 1 pasted onto Layer 2 of 88StageGrand, each played alone: "yes")
 - [x] Layer key and velocity ranges (tone mix table): shown on each card (bar and words), edited on a drawn keyboard (click or drag the nearer end; the keyboard's ends take in every key past them) and Softest/Hardest knobs; ends can't cross; reset per layer includes them {#layer-ranges}
-- [ ] Hardware: a layer limited to some keys or velocities plays only there {#layer-ranges-hardware} (open: see ../status.md)
+- [x] Hardware: a layer limited to some keys or velocities plays only there {#layer-ranges-hardware} (heard 31 Dec 2026: "now it's quiet" above the keys, once the fade was off; "nothing when soft, works")
 - [x] Layer fades: key and velocity fade widths (Fade below/above knobs), drawn as ramps on the key strip {#layer-fades}
 - [x] Up to 4 parts on a zone map: lanes with bands (tap to edit, drag an end; each part's keys move on their own), + Part splits the edited part, Remove gives its keys to a neighbour, Start from One/Split/Layer; one LCD per part (lowest keys first, 2×2 on iPhone); spares for seamless switching are parts 5–8; settings and presets from halves read as parts {#zone-map}
 - [x] Hardware: 3–4 parts, dragging a split while playing, add/remove, Layers on part 3, presets, reconnect; seamless switching on parts 5–8 {#zone-map-hardware}
