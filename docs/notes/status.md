@@ -43,13 +43,6 @@ One ~20 s step per message; see CLAUDE.md.
       14 Dec 2026, "yeah all works": Fill over the band, then all back,
       and Ending stopping every part (Deep House).
 
-- [ ] Compare held while the Looper's own clock plays (no P-6): still the
-      sound as made until let go (D-62)?
-- [ ] A drum kit picked on part 2 (two or more parts), and a kit on part 1
-      after a reconnect or a preset recalled: does it play the kit? The app
-      sends those as a DT1 to the part's patch (`10 00 2n 04`) alone, and
-      `plans/drums.md` says that write loads the kit's data while the part
-      plays its old sound. If so, kits need bank select + PC there.
 - [ ] How the sound is made, "No sound?" (D-51): a chorus send with every
       layer sending none; a layer played outside its velocities; an LFO
       at depth 0. Each silent or unchanged as the page says? Also the

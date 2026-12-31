@@ -163,7 +163,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   "1/16." in layers as in effects, the layers taking the effects' list.
 - **D-62** · **Only what the user does ends a Compare** (15 Dec 2026,
   "of course"): launch, a kit read's check and the Looper's own clock
-  leave it held; they ended it by accident since Compare was rewritten.
+  leave it held, as they didn't after Compare was rewritten (heard 31 Dec: "works").
 ## Undo (10 December 2026)
 
 D-20 to D-29: in `decisions-archive.md`.
