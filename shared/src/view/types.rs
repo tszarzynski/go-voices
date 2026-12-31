@@ -14,7 +14,7 @@ pub struct ViewModel {
     pub connection: ConnectionView,
     /// The top of the tree: All sounds, Favourites, Recent.
     pub places: Vec<PlaceView>,
-    /// The tree's Presets section: All Presets, then Yours, Sound Presets,
+    /// The tree's Presets section: All Presets, then Yours, Demo,
     /// Backing Tracks, Drafts, each with its count; a group
     /// with none left out, but Yours.
     pub preset_groups: Vec<PlaceView>,
@@ -209,7 +209,7 @@ pub struct PresetView {
     /// in a list other than Drafts.
     pub draft: bool,
     /// In All Presets, its group's name over the first of each group
-    /// (`Sound Presets`); otherwise empty.
+    /// (`Demo`); otherwise empty.
     pub heading: String,
     /// What it plays: `Split C4 · Fretless / JUNO Piano 1`,
     /// `3 parts · …`.
@@ -218,7 +218,7 @@ pub struct PresetView {
     pub current: bool,
     /// Loaded, and what's playing has changed since.
     pub edited: bool,
-    /// It has loops for the Looper: marked, only while that's on (D-43).
+    /// It has loops for the Looper: marked.
     pub loops: bool,
     /// Its parts' keys, in part order, for a small zone map.
     pub zones: Vec<KeysView>,

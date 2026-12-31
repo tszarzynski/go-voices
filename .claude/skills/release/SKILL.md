@@ -13,7 +13,7 @@ Claude Code ask before `git push` and `git tag`.
 2. **Notes:** turn `CHANGELOG.md`'s Unreleased section into
    `docs/releases/vX.Y.Z.md` in the style of the earlier ones (a one-line
    summary, New / Changed / Fixed, plain words, a link to the previous
-   release). Leave out what's behind the Experimental switch. Move those
+   release). Move those
    lines under a new `## X.Y.Z (date)` heading in `CHANGELOG.md` and start
    an empty Unreleased. Run the humaniser (`humanizer:humanizer`) on the
    notes before showing them.

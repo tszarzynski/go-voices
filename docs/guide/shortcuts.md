@@ -11,6 +11,7 @@ Most of these are in the menu bar too: New Preset and Save in File, Search Sound
 | ⌥⌘1 to ⌥⌘7 | Mute or unmute part 1 to 7 |
 | ⌘E | Show or hide the Edit panel |
 | ⌘L | Open the Layers Editor, or the Drum Kit Editor for a kit |
+| ⌘⇧L | Open the Looper ([its own shortcuts](looper.md#shortcuts)) |
 | ⌘Z | Undo the last change (the Edit menu names it) |
 | ⌘⇧Z | Redo the last change undone |
 | ⌘N | New preset |

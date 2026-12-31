@@ -46,19 +46,18 @@ struct LooperRoot: View {
     }
 }
 
-/// About, with the Looper's switch.
+/// About, with external MIDI's switch.
 struct AboutRoot: View {
     let store: ViewStore
 
     var body: some View {
-        AboutView(looperOn: store.looperOn, send: store.send)
+        AboutView(externalMidi: store.externalMidi, send: store.send)
     }
 }
 
 /// The menu bar. Its own body reads nothing of the store; the items whose
-/// titles or presence change are views reading only what they need
-/// (Undo's and Redo's labels, what's edited, whether the Looper is on), so
-/// the menu bar isn't rebuilt after every render. Rebuilt, AppKit put back
+/// titles change are views reading only what they need (Undo's and Redo's
+/// labels, what's edited), so the menu bar isn't rebuilt after every render. Rebuilt, AppKit put back
 /// its own Window items each time the menu opened and the menu jumped.
 struct AppCommands: Commands {
     let store: ViewStore
@@ -213,11 +212,8 @@ private struct WindowItems: View {
         OpenWindowButton(title: store.editingKit ? Wording.Window.kitEditor : Wording.Window.layersEditor, id: EditorWindow.id)
             .keyboardShortcut("l", modifiers: .command)
         OpenWindowButton(title: Wording.Window.effects, id: EffectsWindow.id)
-        // Only while it's switched on, in About.
-        if store.looperOn {
-            OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
-                .keyboardShortcut("l", modifiers: [.command, .shift])
-        }
+        OpenWindowButton(title: Wording.Window.looper, id: LooperWindow.id)
+            .keyboardShortcut("l", modifiers: [.command, .shift])
     }
 }
 

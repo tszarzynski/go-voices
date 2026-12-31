@@ -1,28 +1,18 @@
 # Looper
 
-<!--
-Experimental, switched on in About (D-43): this page is kept off the site
-(`exclude_docs` in `mkdocs.yml`) until the Looper is released. Then:
-
-- take it out of `exclude_docs`; move
-  `notes/p6-midi.md`, `notes/looper-backlog.md` and `notes/visual-review.md`
-  back to `docs/` (fixing the paths that name them), and add this page and
-  the first two to the nav;
-- put the lines under "Tracks and parts" back in `arrangement.md`, and the
-  shortcuts in `shortcuts.md`;
-- revert the Looper's lines in `design-system.md` and `go-keys-midi.md` as
-  commit `b2607d1` reworded them (`git show b2607d1`).
--->
-
-!!! note "Experimental"
-    The Looper is still being tried: it may change, or go. Switch it on in About (Experimental).
-
 The Looper records what you play into clips. There's one track for each part, so track [2] plays part [2]. Open it with **Looper** at the top of the main window, or from the Window menu (⌘⇧L). A preset with loops has a loop icon in the list, and picking one opens the Looper.
+
+To hear it straight away, open **Backing Tracks** in the sidebar's Presets section, pick one and launch a scene.
 
 ## Keeping time
 
-- **Without a P-6** the Looper keeps its own time, at the keyboard's tempo. Play (or Space) starts and stops it. − and + set the tempo, which is the keyboard's own, the same one as in Devices. Click ticks each beat on the Mac, louder on the first of a bar.
-- **With a P-6** on USB, the P-6's clock leads: start and stop it there. Each track records either the P-6 or the keys (Source, in the track's menu), and Granular switches the P-6's own granular sound.
+The Looper plays at the keyboard's tempo.
+
+- **Play** (or Space) starts and stops it.
+- **−** and **+** set the tempo, the same one as in [Devices](settings.md#the-devices-sheet).
+- **Click** ticks each beat on the Mac, louder on the first of a bar.
+
+You can also start and stop it [from an external MIDI device](#external-midi-device).
 
 ## Recording
 
@@ -42,9 +32,21 @@ The Looper records what you play into clips. There's one track for each part, so
 - **MIDI only:** while a track is armed in the Looper, the keys play only its part, MIDI-only or not, so you hear and record it on its own; disarm it and every part plays as its plug says.
 - **Remove:** a part's Looper track and loops go with it, and the parts after it take their tracks down with them.
 
-## Timing with the P-6
+## External MIDI device
 
-The Devices sheet's P-6 card shows whether the P-6 is connected, and sets its timing (on USB) against the GO:KEYS (on Bluetooth): how early loops play, and how much earlier notes from the keys record. Set each once by ear.
+A MIDI device on USB can control the Looper. It's been tested with the Roland P-6, the only device it works with so far.
+
+To use it, open About, switch on **External MIDI device** under Experimental, and connect the P-6 with a USB cable.
+
+- **Playback:** the P-6 starts and stops the Looper, and sets its tempo. The Looper's header says "Playback controlled by P-6" in place of Play, and the keyboard's tempo follows too.
+- **Patterns:** the notes of the P-6's pattern (its granular track, on MIDI channel 4) play the armed track's part on the GO:KEYS, and you can record them into clips. Each track records either the P-6 or the keys: choose which under Source, in the track's menu.
+- **Granular**, in the header, switches the P-6's own granular sound on or off. Arming a track for the P-6 switches it off, so you hear only the GO:KEYS.
+
+Scenes and clips are still launched in the Looper's window.
+
+While it's switched on, the Devices sheet has a P-6 card. It shows whether the P-6 is connected, and sets its timing (on USB) against the GO:KEYS (on Bluetooth): how early loops play, and how much earlier notes from the keys record. Set each once by ear.
+
+What the P-6 sends and takes over MIDI is in [The P-6 over USB MIDI](../p6-midi.md).
 
 ## Undo
 
@@ -55,6 +57,6 @@ The Devices sheet's P-6 card shows whether the P-6 is connected, and sets its ti
 | Keys | Does |
 |---|---|
 | ⌘⇧L | Open the Looper |
-| Space | Start or stop it (without a P-6) |
+| Space | Start or stop it, unless an external device controls it |
 | 1–8 | Launch a scene |
 | ⌘-click | Arm more than one track |

@@ -8,12 +8,9 @@ copyright: Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corpor
 
 docs_dir: docs
 # docs/notes/ holds the working notes for agents and developers, kept in
-# the repo but not published; so is
-# the Looper, experimental, until it's released (then its pages go in the
-# nav).
+# the repo but not published.
 exclude_docs: |
   notes/
-  guide/looper.md
 
 theme:
   name: material
@@ -69,6 +66,7 @@ nav:
       - Layers Editor: guide/layers-editor.md
       - Drum Kit Editor: guide/drum-kit-editor.md
       - Effects: guide/effects.md
+      - Looper: guide/looper.md
       - Presets: guide/presets.md
       - How some presets were made: guide/preset-recipes.md
       - Keyboard and app settings: guide/settings.md
@@ -86,6 +84,7 @@ nav:
   - Reference:
       - What we found about the GO:KEYS: hardware.md
       - The GO:KEYS over MIDI: go-keys-midi.md
+      - The P-6 over USB MIDI: p6-midi.md
       - Release notes: releases/v1.2.0.md
   - Development:
       - How the app is built: guide/architecture.md

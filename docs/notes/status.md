@@ -42,7 +42,7 @@ One ~20 s step per message; see CLAUDE.md.
       Chorus send up, part 2 a sound that sends none of its own (88StageGrand)
       at 0; part 1's settings copied to part 2: the chorus is heard on it.
 
-- [ ] Song presets and backing tracks (D-64), the Looper on, no P-6:
+- [ ] Song presets and backing tracks (D-64), no P-6:
       each recalled, Play, scenes one by one; what was heard and changed is
       in `plans/classic-sounds.md`. Still to hear: Good Life's stabs (A, B,
       C); Piano House's lighter swing;
@@ -123,7 +123,7 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   Strings, Moog, Guitar, Layer, Hide Lead. Everything new is a draft
   (D-67): only marked published, at the user's word, does it ship. For
   1.3.0 the eight one-key grooves only (19 Dec, "publish the grooves for
-  1.3.0"); the backing tracks wait for the Looper, the rest to be heard.
+  1.3.0"), then all the backing tracks (31 Dec, D-81); the rest to be heard.
   Renamed for their sound (D-75), each one's source in its `about`; read
   only, straight from the app, never kept (D-76, branch `renames`, 29 Dec).
   Saved settings only ever added to, the last 3 kept (D-77), merged 29 Dec.
@@ -132,23 +132,21 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
   are published, for the user's word. Next: the screenshots that show old
   names retaken (README, presets, split, arrangement).
 
-## The Looper (behind its switch)
+## The Looper
 
-What's left before it's released; history in `looper-backlog.md`.
+Always on since 31 Dec (D-81); history in `looper-backlog.md`.
 
-- [ ] Parked (18 Dec, "park it"): the GO:KEYS and P-6 are known by their
-      macOS name (`is_go_keys`, `is_p6_name`). Renamed in Audio MIDI
-      Setup, the keyboard isn't auto-connected (connecting by hand works)
-      and gets none of the Looper's notes. Before release: send the
-      Looper's notes to the connected keyboard, not a name.
-
-- [ ] Publish it, at the user's word: the steps are at the top of
-      `docs/guide/looper.md`.
+- [ ] Parked (18 Dec, "park it"; 31 Dec, "ignore … for now, it is an edge
+      case"): the GO:KEYS and P-6 are known by their macOS name
+      (`is_go_keys`, `is_p6_name`). Renamed in Audio MIDI Setup, the keyboard
+      isn't auto-connected (connecting by hand works) and gets none of the
+      Looper's notes.
+- [ ] Other MIDI devices leading, not the P-6 alone: picked, with its channel.
 - [ ] **Hear the P-6 on this Mac** (asked 14 Dec 2026; spec first): a
       switch and a volume in the P-6's card in Devices plays its USB audio
       (the GO:KEYS through its mix in) out of the Mac, so no Ableton or
       QuickTime is needed. Picks the P-6 by name, never the microphone;
-      kept; behind the Experimental switch; AVAudioEngine, as the click.
+      kept; behind the external MIDI switch; AVAudioEngine, as the click.
       Expect 5–10 ms of delay; the P-6's headphone socket has none.
 - [ ] The header's edges, 10 pt outside the grid: compare other windows (30 Dec, "later").
 - [ ] **Play scenes in order** (liked 14 Dec 2026; `looper-backlog.md`

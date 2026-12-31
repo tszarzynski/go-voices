@@ -27,8 +27,7 @@ Settled ones moved out are in `decisions-archive.md`. Open work is in `status.md
   Prefer exposing JUNO-DS/GO:KEYS parameters that exist; flag anything
   where the app generates or processes MIDI. A default, not a hard rule:
   the user can make exceptions (confirmed 10 Dec 2026), so not an invariant.
-  - The Looper is the exception, built at the user's ask, and kept behind a
-    feature switch (About › Experimental, off by default) until released.
+  - The Looper is the exception, built at the user's ask; always on (D-81).
 - **D-2** (Mac only for now): in `decisions-archive.md`.
 - **D-3** · **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
   10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
@@ -170,13 +169,19 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 
 D-20 to D-29: in `decisions-archive.md`.
 
-## The Looper (behind its switch)
+## The Looper
 
 - **D-30 to D-34, D-58, D-66, D-68** (the Looper's start, its arms and
   one-shots, the library's first cleanup): in `decisions-archive.md`.
 - **D-80** · **A preset with loops opens the Looper when picked** (31 Dec 2026,
   "yes, open the looper automatically"), the main window keeping the keyboard;
-  marked in the list; Looper beside Effects. All only while it's on (D-43).
+  marked in the list; Looper beside Effects.
+- **D-81** · **The Looper is always on; only external MIDI has a switch** (31 Dec
+  2026, "ready to remove looper feature flag"; "external midi device support
+  should be behind a feature flag, so it does not pollute settings panel"):
+  About › Experimental › External MIDI device, off by default, a setting of its
+  own (format 3). The docs mention it, tested with the P-6, the only one so far.
+  All 33 backing tracks published for 1.3.0. Replaces D-43 (none in the docs).
 - **D-76** · **The app's presets are the app's, read-only** (29 Dec 2026,
   replacing D-69's marks and D-75's renames: "app presets are app
   presets. user does not change them. if they do they go to user
@@ -195,7 +200,7 @@ D-20 to D-29: in `decisions-archive.md`.
   aside, and the app starts fresh and says so.
 - **D-69** · **Presets in groups** (15 Dec 2026, "go"; "it is a grouping
   really"; "do not put behaviour in name"): the sidebar's own Presets
-  section ("go with a"): All Presets, Yours, Sound Presets, Backing
+  section ("go with a"): All Presets, Yours, Demo (31 Dec), Backing
   Tracks, Drafts (each draft also in its kind's list, with a Draft
   label), each with an icon; one with none left out, but Yours. All
   Presets lists them group by group, each under its name, as sounds are
@@ -227,8 +232,7 @@ D-20 to D-29: in `decisions-archive.md`.
   House Groove, the two ours made backing tracks 15 Dec; then "Backing: …"
   tracks, "mostly drums and bass lines", chords quiet and in some scenes,
   each section's chords in its bass clip's name), written as step grids in
-  `tools/songs/songs.py`. Listed only while the Looper is on (D-76:
-  never kept; a copy saved is the person's, shown). The four with the records'
+  `tools/songs/songs.py`. The four with the records'
   hooks (Good Life, Gypsy Woman, Ride, Can You Feel It) don't ship (16 Dec
   2026, "my own presets"): no Demo Songs; a "demo" kept is the person's.
 
@@ -269,13 +273,9 @@ ones the user has had to repeat:
 
 - **D-74** · **Help is the guide on the web** (16 Dec 2026, "everything should
   be covered on github help pages"): no Help window; ⌘? opens the docs site. No
-  Looper item ("remove that looper help button"); its page stays off (D-43).
+  Looper item ("remove that looper help button").
 - **D-42** · The docs site borrows the app's colours and type, not its controls: plain
   buttons, no pad textures (6 Dec 2026: "you overdid it a bit").
-- **D-43** · Nothing about the Looper or the P-6 on the published site or in Help shown
-  while the Looper is off (10 Dec 2026). Its text goes in
-  `docs/guide/looper.md`, unpublished; it holds all of Help's Looper text
-  since D-74 (16 Dec 2026: published unlisted, then off again, "fix it with 1").
 - **D-44** · User-facing docs are plain and neutral; release notes are where changes
   from earlier versions are described.
 - **D-51** · How the sound is made (a note from key to output, with diagrams) is a docs

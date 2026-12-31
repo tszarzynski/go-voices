@@ -94,8 +94,6 @@ struct LooperWindow: View {
         .focusEffectDisabled()
         .focused($focused)
         .onAppear {
-            // Switched off (in About): not shown, as when reopened at launch.
-            guard looper.on else { return dismissWindow(id: Self.id) }
             Self.isShown = true
             send(.showLooper(true))
             focused = true
@@ -109,9 +107,6 @@ struct LooperWindow: View {
         // Its row gone blank (its part removed, say): not selected again
         // when it's back.
         .onChange(of: rows) { selection = target }
-        .onChange(of: looper.on) { _, on in
-            if !on { dismissWindow(id: Self.id) }
-        }
         .nameAlert(Wording.Looper.renameClip, item: $renaming, name: $draft, message: Wording.Looper.renameClipMessage) { clip, name in
             send(.loop(.nameClip(track: clip.part, scene: clip.scene, name: name)))
         }
@@ -245,7 +240,7 @@ private struct LooperHeader: View, Equatable {
         // dots show.
         return Button(Wording.Looper.play(on)) { send(.loop(.play(!on))) }
             .buttonStyle(PadButtonStyle(size: .compact))
-            .help(Wording.Looper.playTip(on))
+            .help(Wording.Looper.playTip(on, external: looper.external))
     }
 
     /// The keyboard's tempo, as Devices sets it: a beat a minute at a time.

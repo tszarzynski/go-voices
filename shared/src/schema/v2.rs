@@ -1,4 +1,5 @@
-//! Format 2: the settings as this build keeps them, `"format": "2"`.
+//! Formats 2 and 3: the settings as this build keeps them,
+//! `"format": "3"`. 3 adds `external_midi`.
 //!
 //! These types are the file, not the app: the app's own types change
 //! freely and [`super::current`] maps between them (invariant 30).
@@ -67,9 +68,13 @@ pub struct Settings {
     /// The looper's click.
     #[serde_as(as = "DefaultOnError")]
     pub loop_click: Option<bool>,
-    /// Whether the Looper is switched on.
+    /// Whether the Looper was switched on, while it could be off (format 2):
+    /// read by nothing, and kept as none.
     #[serde_as(as = "DefaultOnError")]
     pub looper_on: Option<bool>,
+    /// Whether a MIDI device may lead the Looper (format 3).
+    #[serde_as(as = "DefaultOnError")]
+    pub external_midi: Option<bool>,
 }
 
 /// Which preset was recalled or saved last: `{"mine": "3f2a…"}` or

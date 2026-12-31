@@ -192,8 +192,8 @@ private struct SplitLayout: SwiftUI.Layout {
 /// Which keyboard sounds go to, with its LED; opens the Devices sheet.
 struct KeyboardButton: View {
     let connection: ConnectionView
-    /// Whether the Looper's switched on: the P-6's card is there too.
-    var looper = false
+    /// Whether a MIDI device may lead the Looper: the P-6's card is there too.
+    var externalMidi = false
     let open: () -> Void
 
     var body: some View {
@@ -204,7 +204,7 @@ struct KeyboardButton: View {
             }
         }
         .buttonStyle(QuietButtonStyle(compact: true))
-        .help(Wording.devicesTip(connection.label, looper: looper))
+        .help(Wording.devicesTip(connection.label, externalMidi: externalMidi))
         .accessibilityLabel(Wording.devices)
         .accessibilityValue(connection.label)
     }

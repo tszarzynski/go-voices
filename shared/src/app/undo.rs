@@ -144,7 +144,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::StartBluetoothScan
         | Event::StopBluetoothScan
         | Event::DismissStatus
-        | Event::SwitchLooper { .. }
+        | Event::SwitchExternalMidi { .. }
         | Event::Midi { .. }
         | Event::Loaded { .. }
         | Event::BackupsRead { .. }

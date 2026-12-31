@@ -63,8 +63,8 @@ pub struct Settings {
     pub loop_input_delay_ms: Option<u8>,
     /// The looper's click, on or off; none, off.
     pub loop_click: Option<bool>,
-    /// Whether the Looper is switched on; none, off.
-    pub looper_on: Option<bool>,
+    /// Whether a MIDI device may lead the Looper; none, off.
+    pub external_midi: Option<bool>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -316,7 +316,7 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         loop_delay_ms: changed(model.loop_delay_ms, &crate::app::LOOP_DELAY_MS),
         loop_input_delay_ms: changed(model.loop_input_delay_ms, &crate::app::LOOP_DELAY_MS),
         loop_click: changed(model.loop_click, &false),
-        looper_on: changed(model.looper_on, &false),
+        external_midi: changed(model.external_midi, &false),
     }
 }
 
@@ -391,13 +391,6 @@ impl Preset {
         }
     }
 
-    /// Whether it's one of the app's backing tracks, shown only while the
-    /// Looper's on (D-64). A copy saved is the person's, shown always.
-    #[must_use]
-    pub const fn for_looper(&self) -> bool {
-        matches!(self.group(), crate::app::PresetGroup::Backing)
-    }
-
     /// Whether it's in `group`'s list: a draft in Drafts as well as its
     /// kind's.
     #[must_use]
@@ -452,7 +445,7 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     model.loop_delay_ms = delay(settings.loop_delay_ms);
     model.loop_input_delay_ms = delay(settings.loop_input_delay_ms);
     model.loop_click = settings.loop_click.unwrap_or(false);
-    model.looper_on = settings.looper_on.unwrap_or(false);
+    model.external_midi = settings.external_midi.unwrap_or(false);
     crate::app::set_delays(model);
     model.loaded = settings
         .loaded

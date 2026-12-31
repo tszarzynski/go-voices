@@ -51,7 +51,7 @@ final class ViewStore {
     /// Whether the Looper is switched on (About), apart from the rest of
     /// `looper`, which changes as it plays: the menus and About read
     /// only this.
-    private(set) var looperOn: Bool
+    private(set) var externalMidi: Bool
 
     /// The parts, as the Part menu shows them, apart from the rest of
     /// `layout`, which changes as keys are played (its ticks).
@@ -95,7 +95,7 @@ final class ViewStore {
         bluetooth = view.bluetooth
         status = view.status
         looper = view.looper
-        looperOn = view.looper.on
+        externalMidi = view.looper.external
         parts = PartItem.items(view.layout)
     }
 
@@ -193,7 +193,7 @@ final class ViewStore {
         if view.bluetooth != bluetooth { bluetooth = view.bluetooth }
         if view.status != status { status = view.status }
         if view.looper != looper { looper = view.looper }
-        if view.looper.on != looperOn { looperOn = view.looper.on }
+        if view.looper.external != externalMidi { externalMidi = view.looper.external }
         let parts = PartItem.items(view.layout)
         if parts != self.parts { self.parts = parts }
     }

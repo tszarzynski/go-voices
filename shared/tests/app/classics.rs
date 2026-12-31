@@ -34,7 +34,6 @@ fn groups(shell: &Shell) -> Vec<String> {
 #[test]
 fn a_launch_lists_the_app_s_presets_by_the_list_s_names_and_keeps_none() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SwitchLooper(true));
     shell.send(Event::Open(Place::Presets));
     let shown = shell.view().presets.unwrap();
     for preset in the_app_s() {
@@ -54,8 +53,6 @@ fn a_launch_lists_the_app_s_presets_by_the_list_s_names_and_keeps_none() {
 #[test]
 fn each_plays_as_written_nothing_dropped() {
     let mut shell = Shell::with_settings(None);
-    // The backing tracks too, listed once the Looper's on.
-    shell.send(Event::SwitchLooper(true));
     for preset in the_app_s() {
         shell.send(Event::RecallPreset(preset.id.clone()));
         let playing = shell.saved.clone().unwrap().setup;
@@ -135,40 +132,17 @@ fn the_published_presets_are_as_snapshotted() {
 }
 
 #[test]
-fn the_looper_s_group_shows_only_while_it_s_on_and_switching_is_no_step() {
-    let mut shell = Shell::with_settings(None);
+fn the_app_s_groups_are_demo_and_backing_tracks_drafts_last() {
+    let shell = Shell::with_settings(None);
     assert_eq!(
         groups(&shell),
-        ["All Presets", "Yours", "Sound Presets", "Drafts"],
-        "the Looper off"
+        ["All Presets", "Yours", "Demo", "Backing Tracks", "Drafts"]
     );
-    let backing = |shell: &mut Shell| {
-        listed(shell, Place::Presets)
-            .iter()
-            .any(|name| name.starts_with("Modal Jazz in D"))
-    };
-    assert!(!backing(&mut shell), "hidden while it's off");
-    shell.send(Event::SwitchLooper(true));
-    assert_eq!(
-        groups(&shell),
-        [
-            "All Presets",
-            "Yours",
-            "Sound Presets",
-            "Backing Tracks",
-            "Drafts"
-        ]
-    );
-    assert!(backing(&mut shell));
-    assert_eq!(shell.view().undo, None, "the switch is no step");
-    shell.send(Event::SwitchLooper(false));
-    assert!(!backing(&mut shell));
 }
 
 #[test]
 fn all_presets_lists_them_group_by_group_each_under_its_name() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SwitchLooper(true));
     shell.send(Event::SavePreset { name: "Gig".into() });
     shell.send(Event::Open(Place::Presets));
     let listed = shell.view().presets.unwrap();
@@ -181,7 +155,7 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
         headings,
         [
             ("Yours", "Gig"),
-            ("Sound Presets", "90s House Organ"),
+            ("Demo", "90s House Organ"),
             ("Backing Tracks", "Modal Jazz in D, 132 bpm"),
         ]
     );
@@ -212,13 +186,11 @@ fn all_presets_lists_them_group_by_group_each_under_its_name() {
 #[test]
 fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     let mut shell = Shell::with_settings(None);
-    shell.send(Event::SwitchLooper(true));
     shell.send(Event::Open(Place::Group(PresetGroup::Drafts)));
     let drafts = shell.view().presets.unwrap();
     let names: Vec<&str> = drafts.iter().map(|preset| preset.name.as_str()).collect();
     // A build from source has them: each the app's, not published.
     assert!(names.contains(&"Detuned Piano Stab"));
-    assert!(names.contains(&"Trap in F minor, 140 bpm"));
     assert!(!names.contains(&"Hoover"), "published");
     assert!(
         drafts.iter().all(|preset| !preset.draft),

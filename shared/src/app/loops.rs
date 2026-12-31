@@ -1,6 +1,6 @@
 //! The looper: a Roland P-6 on USB records its granular notes on its own
 //! clock, and the loops play GO:KEYS parts 1–7 (see the `looper` crate and
-//! `docs/notes/p6-midi.md`).
+//! `docs/p6-midi.md`).
 //!
 //! It needs the shell to stamp what the P-6 sends with when it arrived
 //! (`Connection::Stamped`) and to send timed messages at their time: a
@@ -20,7 +20,7 @@ use crate::settings::{ClipSong, Song, TrackSong};
 use super::*;
 
 /// How early loop notes go by default, for the Bluetooth delay: heard best
-/// against the P-6 from a Mac (`docs/notes/p6-midi.md`).
+/// against the P-6 from a Mac (`docs/p6-midi.md`).
 pub const LOOP_DELAY_MS: u8 = 10;
 
 /// The longest delay allowed, in milliseconds: the looper gives notes only
@@ -573,11 +573,12 @@ pub struct ClockView {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things the header shows: switched on, its window open, a P-6 connected, playing, its granular sound, the click"
+    reason = "independent things the header shows: a P-6 allowed to lead, its window open, a P-6 connected, playing, its granular sound, the click"
 )]
 pub struct LooperView {
-    /// Whether it's switched on (in About): off, it's hidden.
-    pub on: bool,
+    /// Whether a P-6 can lead it (switched on in About): off, nothing's
+    /// shown for one.
+    pub external: bool,
     /// Whether its window is open, or to be opened: a preset with loops was
     /// picked.
     pub open: bool,
@@ -803,16 +804,13 @@ fn seen(model: &Model) -> Seen {
     }
 }
 
-/// The Looper switched on or off. On, a P-6 plugged in leads, and the app's
-/// backing tracks are listed (D-64). Off, it's put away: the app's clock
-/// stops, every clip stops now, no track's armed (the keys play every part
-/// as plugged), and a P-6 is let go, as if unplugged.
-pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
-    if model.looper_on == on {
+/// A MIDI device leading the Looper switched on or off. On, a P-6 plugged in
+/// leads. Off, it's let go, as if unplugged.
+pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Event> {
+    if model.external_midi == on {
         return Command::done();
     }
-    let zones = parts::zones(model);
-    model.looper_on = on;
+    model.external_midi = on;
     let led = if on {
         let p6 = model
             .midi
@@ -820,26 +818,12 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
             .find(|id| from_p6(model, id))
             .map(String::from);
         p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
+    } else if model.p6.is_some() {
+        set_p6(model, None)
     } else {
-        model.looper_window = false;
-        // Its songs' groups are hidden: the list goes to All Presets.
-        if matches!(model.filters.place, Place::Group(PresetGroup::Backing)) {
-            model.filters.place = Place::Presets;
-        }
-        let stopped = stop_own_clock(model);
-        let mut out = Vec::new();
-        let playing = model.looper.playing();
-        model.looper.put_away(0, &mut out);
-        let silenced = silence_if_stopped(model, playing);
-        let gone = if model.p6.is_some() {
-            set_p6(model, None)
-        } else {
-            Command::done()
-        };
-        stopped.and(send_out(model, out)).and(silenced).and(gone)
+        Command::done()
     };
-    let zones = changed_zones(model, &zones);
-    led.and(send(model, &zones)).and(keep(model)).and(render())
+    led.and(keep(model)).and(render())
 }
 
 /// Turns a clip's setting (`is`, set by `set`) the other way.
@@ -859,12 +843,8 @@ fn flip(
     set(looper, track, scene, !on);
 }
 
-/// A looper control, while it's on. What it sends goes now: a time of 0 is
-/// past.
+/// A looper control. What it sends goes now: a time of 0 is past.
 pub(super) fn handle(model: &mut Model, event: LoopEvent) -> Command<Effect, Event> {
-    if !model.looper_on {
-        return Command::done();
-    }
     let revision = model.looper.revision();
     let zones = parts::zones(model);
     let looper = &mut model.looper;
@@ -1156,7 +1136,7 @@ pub fn view(model: &Model) -> LooperView {
         })
         .collect();
     LooperView {
-        on: model.looper_on,
+        external: model.external_midi,
         open: model.looper_window,
         connected: model.p6.is_some(),
         playing: looper.playing(),

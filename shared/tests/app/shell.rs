@@ -1066,7 +1066,14 @@ pub fn answer_kit_tweaked(
     name: &[u8; 12],
     tweak: impl Fn(u32, &mut [u8; 195]),
 ) {
-    let replies = kit_replies(part, name, tweak);
+    // With what the app's presets say the kit had: a reset sends that.
+    let made = shell.keyboard.kit_made(part);
+    let replies = kit_replies(part, name, |key, tone| {
+        for (&(_, index), &value) in made.iter().filter(|((k, _), _)| u32::from(*k) == key) {
+            tone[usize::from(index)] = value;
+        }
+        tweak(key, tone);
+    });
     loop {
         let asked: Vec<Vec<u8>> = shell
             .sent

@@ -179,7 +179,6 @@ fn a_looper_control_leaves_the_compare_held() {
 fn only_what_the_user_does_ends_a_compare() {
     // The app's own: a kit read's check, and the looper's clock ticking.
     let mut shell = edited_piano();
-    shell.send(Event::SwitchLooper(true));
     shell.send(Event::Compare(true));
     shell.send(Event::CheckKitRead { read: 0, heard: 0 });
     assert_eq!(comparing(&shell), (true, true), "a kit read's check");

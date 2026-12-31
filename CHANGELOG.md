@@ -9,6 +9,21 @@ described in `docs/releases/`.
 ## Unreleased
 
 ### Added
+- **The Looper** records what you play into clips, a track for each part, and
+  launches them one at a time or as scenes. Record a clip, capture what you
+  just played, overdub, and set clips to play once as fills or endings. It
+  keeps time at the keyboard's tempo, its clips are saved with the preset,
+  and Undo covers it. Open it beside Effects in the main window, or with
+  ⇧⌘L. Presets with loops have a loop icon in the list, and picking one
+  opens the Looper.
+- **33 backing tracks** to play over in the Looper, from jazz, blues
+  and reggae to house, techno and drum and bass. Each is named with its key and tempo and set out in scenes, most
+  with a Fill and an Ending. They're mostly drums and bass, with quiet
+  chords in some scenes and a solo sound on the keys.
+- **An external MIDI device can control the Looper.** It starts and stops
+  playback and sets the tempo, and its patterns play and record tracks.
+  Tested with the Roland P-6 on USB, the only one it works with so far. It's
+  off until you switch it on in About, under Experimental.
 - **Each effect type says what it does,** in a line under the Type menu,
   taken from Roland's JUNO-DS Parameter Guide.
 - **Stop Sound in the Part menu.** Like Stop in Devices, it stops every
@@ -23,9 +38,9 @@ described in `docs/releases/`.
   keyboard's tempo buttons moved them. Loop Mix plays at the same tempo, so
   it changes too.
 - **Presets in groups:** the sidebar's Presets section has All Presets,
-  then Yours, the presets you've saved, and Sound Presets, the ones that
-  come with the app. All Presets lists them group by group.
-- **Eight grooves** come with the app, in Sound Presets: Dub Techno,
+  then Yours, the presets you've saved, and the ones that come with the
+  app: Demo and Backing Tracks. All Presets lists them group by group.
+- **Eight grooves** come with the app, in Demo: Dub Techno,
   Funk, House, Synthwave Arp, Drum and Bass, Trip-Hop, Phaser Chop and
   Wonky Synth.
   Hold one key and each plays a whole groove (drums, bass and more) at its
@@ -44,9 +59,9 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
-- **The app's own presets can't be changed.** They're listed under Sound
-  Presets as the app comes with them, and you can't rename, update or
-  delete them. Changed and saved, one becomes a new preset of your own,
+- **The app's own presets can't be changed.** They're listed under Demo
+  and Backing Tracks as the app comes with them, and you can't rename,
+  update or delete them. Changed and saved, one becomes a new preset of your own,
   in Yours.
 - **The app's presets are named for what they sound like.** Femme Rhodes
   is now Phaser Rhodes and Gypsy House Organ is 90s House Organ. The kits
@@ -167,44 +182,6 @@ described in `docs/releases/`.
   less reverb; All I Need Guitar and Strings; All I Need Wurly, which is
   All I Need Layer without its strings; and Dreamy Rhodes, close to Femme
   Rhodes.
-
-### Behind the Experimental switch (not in release notes)
-- **The Looper is easier to get to:** a Looper button beside Effects in the
-  main window. Presets with loops have a loop icon in the list, and picking
-  one opens the Looper. The arrow keys still move through the list.
-- The Looper's header no longer starts with GO:KEYS or P-6. It shows the beat
-  dots, then Play, then the tempo. With a P-6 connected, "Playback controlled
-  by P-6" is in Play's place.
-- The P-6's tempo no longer jumps between two numbers, such as 165 and 166,
-  while it's set to one.
-- **The Looper window is quieter:** no Playing or Stopped beside Play, as
-  the beat dots, now next to it, show it; a track says where it records
-  from only while a P-6 is connected; and one with no part shows its slots
-  alone, and can't be selected, unless it has clips or is armed or muted.
-- When the Looper stops (Stop, the P-6 stopping or unplugged, or the Looper switched off), every
-  sound on the keyboard stops too, as with Stop Sound, so no note keeps
-  ringing.
-- **The Looper:** recalling a preset disarms every track, so the P-6 plays
-  none of the new preset's parts until one is armed. A one-shot can stop
-  its part when it ends (Then Stop, in the clip's menu), for endings, and
-  can be switched while it plays. The GO:KEYS's own tempo follows the
-  P-6's, so synced LFOs and delays keep time with it. A scene made only of
-  fills plays over the band instead of stopping the other parts.
-- **Backing tracks** for the Looper, added the first time it's switched on
-  and hidden while it's off (a copy you save stays), each named with its
-  tempo and its clips set out in scenes from intro to breakdown: modal
-  jazz, ii–V–I loops, bossa nova, neo-soul, downtempo, deep house, piano
-  house, 90s house, acid, Detroit and Berlin techno, trance, drum and bass,
-  liquid funk, jungle, synthwave, boom bap, trap, funk, disco funk, reggae, reggaeton, an
-  8-bar blues shuffle, Motown and rock, and eight more jazz feels taken from
-  great players and bands (hard bop, a Coltrane pedal point, Ahmad Jamal's
-  rolling toms, a brush ballad, boogaloo, Afro-Cuban, organ soul jazz,
-  bebop), each named with its tempo. Their drums play 4-bar phrases with a crash
-  and a fill at the end, and a last scene, Fill, plays a fill once and goes
-  back to the groove. An Ending scene plays a last hit, and the band stops. They're mostly drums and bass, with quiet chords in some
-  scenes and a solo sound on the keys. Each bass clip is named after the
-  chords it plays. No two of them share their bass or chord sound, apart from the jazz
-  tracks, Blues Shuffle, Boom Bap and Neo-Soul.
 
 ## 1.2.0 (11 December 2026)
 

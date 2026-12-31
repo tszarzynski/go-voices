@@ -4,10 +4,11 @@ expression: pretty
 ---
 {
   "channel": 1,
+  "external_midi": null,
   "favourites": [
     "87.64.1"
   ],
-  "format": "2",
+  "format": "3",
   "keys_still": false,
   "launches": 1,
   "loaded": {

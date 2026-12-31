@@ -38,12 +38,12 @@ fn rig_of(ids: &[&str]) -> Shell {
     rig_with(ids, true)
 }
 
-/// These devices connected, the Looper switched on or left off.
-fn rig_with(ids: &[&str], looper: bool) -> Shell {
+/// These devices connected, a P-6 allowed to lead or not.
+fn rig_with(ids: &[&str], external: bool) -> Shell {
     let mut shell = Shell::start_on(Platform::Android);
     shell.answer_loads();
-    if looper {
-        shell.send(Event::SwitchLooper(true));
+    if external {
+        shell.send(Event::SwitchExternalMidi(true));
     }
     shell.list(ids);
     for &id in ids {
@@ -322,11 +322,11 @@ fn the_looper_stopped_late_stops_every_sound_after_its_notes_let_go() {
 }
 
 #[test]
-fn the_looper_switched_off_while_the_p6_plays_stops_every_sound() {
+fn external_midi_switched_off_while_the_p6_plays_stops_every_sound() {
     let mut shell = rig();
     shell.record_a_bar();
     shell.timed.clear();
-    shell.send(Event::SwitchLooper(false));
+    shell.send(Event::SwitchExternalMidi(false));
     assert!(stopped_all_last(&shell), "{:?}", shell.timed);
 }
 
@@ -1132,10 +1132,10 @@ fn the_click_switched_on_while_playing_starts_on_the_next_beat() {
 }
 
 #[test]
-fn the_looper_is_off_till_switched_on_and_a_p6_is_left_alone_till_then() {
+fn a_p6_is_left_alone_till_external_midi_is_switched_on() {
     let mut shell = rig_with(&["go", "p6"], false);
     let looper = &shell.view().looper;
-    assert!(!looper.on && !looper.connected);
+    assert!(!looper.external && !looper.connected);
     // Its clock leads nothing: the keyboard's tempo is the app's.
     at_ninety(&mut shell);
     assert!(
@@ -1145,36 +1145,39 @@ fn the_looper_is_off_till_switched_on_and_a_p6_is_left_alone_till_then() {
             .any(|(_, b)| contains(b, &tempo_bytes(90)))
     );
     assert_eq!(shell.view().looper.bpm, 120);
-    // Its controls do nothing.
+    // The Looper works without it, on the app's own clock.
     shell.send(Event::Loop(LoopEvent::Mute(1)));
-    assert!(!shell.view().looper.tracks[1].muted);
+    assert!(shell.view().looper.tracks[1].muted);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert!(shell.view().looper.playing);
     // Switched on, the P-6 plugged in leads.
-    shell.send(Event::SwitchLooper(true));
-    assert!(shell.view().looper.on && shell.view().looper.connected);
-    assert_eq!(shell.saved.clone().unwrap().looper_on, Some(true));
+    shell.send(Event::SwitchExternalMidi(true));
+    let looper = &shell.view().looper;
+    assert!(looper.external && looper.connected && !looper.playing);
+    assert_eq!(shell.saved.clone().unwrap().external_midi, Some(true));
+    assert_eq!(shell.view().undo.as_deref(), Some("Mute Track"), "no step");
 }
 
 #[test]
-fn switched_off_mid_play_the_looper_stops_and_lets_the_keys_go() {
-    let mut shell = with_a_midi_only_part(&["go"]);
-    arm(&mut shell, 1);
-    shell.send(Event::Loop(LoopEvent::Play(true)));
-    shell.run_for(BEAT);
-    shell.sent.clear();
-    shell.send(Event::SwitchLooper(false));
+fn external_midi_switched_off_the_p6_is_let_go_and_the_looper_goes_on() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.send(Event::SwitchExternalMidi(false));
     let looper = &shell.view().looper;
-    assert!(!looper.on && !looper.playing);
-    assert!(looper.tracks.iter().all(|t| !t.armed));
-    assert!(!shell.awake, "its clock stopped");
-    // Part 2 back off the keys, as it's plugged.
-    assert!(zones_sent(&shell, &[Zone::FULL, OFF_THE_KEYS]));
+    assert!(!looper.external && !looper.connected && !looper.playing);
+    assert_eq!(looper.tracks[1].clips[0].bars, 1, "its loop kept");
+    // What it sends now does nothing; the app's own clock plays.
+    shell.p6_sends(at(200), &[0xFA]);
+    assert!(!shell.view().looper.playing);
+    shell.send(Event::Loop(LoopEvent::Play(true)));
+    assert!(shell.view().looper.playing);
     // Kept off, from launch to launch.
     let relaunched = Shell::with_settings(shell.saved.clone());
-    assert!(!relaunched.view().looper.on);
+    assert!(!relaunched.view().looper.external);
 }
 
 #[test]
-fn the_tempos_note_names_the_looper_only_while_its_on() {
+fn the_tempos_note_names_the_p6_only_while_one_may_lead() {
     let tempo_note = |shell: &mut Shell| {
         shell.send(Event::ShowKeyboard(true));
         let groups = shell.view().keyboard.unwrap();
@@ -1183,9 +1186,10 @@ fn the_tempos_note_names_the_looper_only_while_its_on() {
             .clone()
     };
     let mut shell = rig_with(&["go"], false);
-    assert!(!tempo_note(&mut shell).contains("Looper"));
-    shell.send(Event::SwitchLooper(true));
-    assert!(tempo_note(&mut shell).contains("Looper"));
+    let note = tempo_note(&mut shell);
+    assert!(note.contains("Looper") && !note.contains("P-6"), "{note}");
+    shell.send(Event::SwitchExternalMidi(true));
+    assert!(tempo_note(&mut shell).contains("P-6"));
 }
 
 /// A kept clip's notes, as [tick, note, velocity].
@@ -1380,14 +1384,8 @@ fn a_preset_with_loops_is_marked_and_opens_the_looper_when_picked() {
     shell.send(Event::Undo);
     assert!(!shell.view().looper.open);
     shell.send(Event::Revert);
-    shell.send(Event::RecallPreset(id.clone()));
-    assert!(shell.view().looper.open);
-    // Switched off: closed, nothing marked, and nothing opens it.
-    shell.send(Event::SwitchLooper(false));
-    assert!(!shell.view().looper.open && !marked(&mut shell));
     shell.send(Event::RecallPreset(id));
-    shell.send(Event::ShowLooper(true));
-    assert!(!shell.view().looper.open);
+    assert!(shell.view().looper.open);
 }
 
 #[test]
@@ -1407,7 +1405,7 @@ fn a_preset_with_scene_names_alone_has_no_loops() {
 }
 
 /// Clock ticks at `bpm`, `ticks` of them after `from`, each up to 0.6 ms
-/// early or late, as the P-6's reach a Mac (`docs/notes/p6-midi.md`).
+/// early or late, as the P-6's reach a Mac (`docs/p6-midi.md`).
 /// Returns the tempos shown after each, and when the last was due.
 fn unsteady_ticks(shell: &mut Shell, from: u64, bpm: u64, ticks: u64) -> (Vec<u32>, u64) {
     let mut dice = Dice::new(bpm);

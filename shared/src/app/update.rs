@@ -800,7 +800,7 @@ fn open_looper(model: &mut Model, id: &PresetId) {
     let loops = model
         .preset(id)
         .is_some_and(|preset| preset.setup.song.has_loops());
-    model.looper_window |= loops && model.looper_on;
+    model.looper_window |= loops;
 }
 
 /// Plays a preset. Every setting is written, so nothing is left from
@@ -1085,9 +1085,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
     for notice in &notices {
         match notice {
             // A P-6 is the looper's: it gets none of the keyboard's state.
-            // Left alone while the Looper's off.
+            // Left alone while none may lead.
             Notice::Connected(device_id) if loops::from_p6(model, device_id) => {
-                if model.looper_on {
+                if model.external_midi {
                     looped.push(loops::set_p6(model, Some(device_id.clone())));
                     changed = true;
                 }
@@ -1103,7 +1103,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 ..
             } if loops::from_p6(model, device_id) => {
                 // The looper's, with when it came; untimed, it's idle.
-                if model.looper_on
+                if model.external_midi
                     && let Some(at_us) = *at_us
                 {
                     let (command, shown) = loops::receive(model, bytes, at_us);
@@ -1118,9 +1118,7 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 ..
             } => {
                 // Played on a part a looper track records.
-                if model.looper_on
-                    && let Some(at_us) = *at_us
-                {
+                if let Some(at_us) = *at_us {
                     loops::from_keys(model, bytes, at_us);
                 }
                 if let Some(now) = go_keys::panel_tempo(bytes) {

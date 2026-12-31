@@ -105,8 +105,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         .into_iter()
         .map(|(place, count)| place_view(model, place, count))
         .collect(),
-        // A group with none shown left out (so the Looper's, while it's
-        // off), but Yours, where the person's own go, and the one open, so
+        // A group with none shown left out, but Yours, where the person's own go, and the one open, so
         // the list's place stays in the tree as its last preset goes.
         preset_groups: iter::once(place_view(
             model,

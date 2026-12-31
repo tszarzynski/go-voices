@@ -34,8 +34,8 @@ struct DevicesSheet: View {
                         case .keys, .none: Symbol.keyboardEffect
                         }
                     }, send: send)
-                    // The Looper's, only while it's switched on.
-                    if view.looper.on { p6 }
+                    // Only while a MIDI device may lead the Looper (About).
+                    if view.looper.external { p6 }
                     #if os(iOS)
                     // The Mac has these in its menus.
                     Card(title: Wording.appName, icon: Symbol.about) {
@@ -63,7 +63,7 @@ struct DevicesSheet: View {
         #else
         .sheet(item: $showing) { page in
             switch page {
-            case .about: AboutView(looperOn: view.looper.on, send: send)
+            case .about: AboutView(externalMidi: view.looper.external, send: send)
             }
         }
         #endif

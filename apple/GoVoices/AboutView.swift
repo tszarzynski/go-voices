@@ -38,7 +38,7 @@ struct AboutView: View {
     static let id = "about"
 
     /// Whether the Looper is switched on.
-    let looperOn: Bool
+    let externalMidi: Bool
     let send: (Event) -> Void
 
     private struct Credit: Identifiable {
@@ -128,20 +128,21 @@ struct AboutView: View {
         .goKeysWindow()
     }
 
-    /// What's still being tried, off until switched on: the Looper.
+    /// What's still being tried, off until switched on: a MIDI device
+    /// leading the Looper.
     private var experimental: some View {
-        let on = looperOn
+        let on = externalMidi
         return VStack(alignment: .leading, spacing: GoKeys.tight) {
             CellLabel(text: Wording.About.experimental)
             Well {
                 Rows {
-                    CardRow(title: Wording.Window.looper, hint: Wording.About.looperHint) {
-                        SwitchPad(name: Wording.Window.looper, on: on) { send(.switchLooper(!on)) }
+                    CardRow(title: Wording.About.externalMidi, hint: Wording.About.externalMidiHint) {
+                        SwitchPad(name: Wording.About.externalMidi, on: on) { send(.switchExternalMidi(!on)) }
                     }
                 }
             }
         }
-        .help(Wording.About.looperTip(on))
+        .help(Wording.About.externalMidiTip(on))
     }
 
     @ViewBuilder

@@ -1,6 +1,6 @@
 # How some presets were made
 
-The presets that come with the app are well-known sounds remade from the GO:KEYS's own sounds and the app's settings. Here is how six of them were built. Pick one under **Sound Presets** and open the Edit panel, the Layers Editor, the Drum Kit Editor or the Effects window to see each setting for yourself.
+The presets that come with the app are well-known sounds remade from the GO:KEYS's own sounds and the app's settings. Here is how six of them were built. Pick one under **Demo** and open the Edit panel, the Layers Editor, the Drum Kit Editor or the Effects window to see each setting for yourself.
 
 ## Phaser Rhodes: two effects in a row
 

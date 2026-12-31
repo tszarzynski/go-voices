@@ -22,12 +22,9 @@ struct Arrangement: View {
                     .fixedSize()
                     .help(Wording.Presets.effectsTip)
                 #if os(macOS)
-                // Only while it's switched on, in About.
-                if view.looper.on {
-                    LooperButton(open: view.looper.open)
-                }
+                LooperButton(open: view.looper.open)
                 #endif
-                KeyboardButton(connection: view.connection, looper: view.looper.on, open: openDevices)
+                KeyboardButton(connection: view.connection, externalMidi: view.looper.external, open: openDevices)
             }
             ZoneMap(layout: view.layout, editorOpen: view.editor != nil, send: send)
         }

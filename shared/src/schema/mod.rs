@@ -3,7 +3,7 @@
 //! app's types, so the app can change without changing what's kept
 //! (D-54, invariant 30).
 //!
-//! - [`v2`]: what this build keeps, under [`KEY`], with `"format": "2"`.
+//! - [`v2`]: what this build keeps, under [`KEY`], with `"format": "3"`.
 //! - [`current`]: the app's types to and from it: the one place the app's
 //!   types meet the file.
 //!
@@ -47,7 +47,7 @@ pub fn backup_key(launch: u32) -> String {
 
 /// The format this build saves: it reads this one and every one before it
 /// back to [`OLDEST`].
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// The oldest format this build reads.
 pub const OLDEST: u32 = 2;
@@ -166,7 +166,10 @@ mod tests {
 
     /// Each format's frozen schema. A new number's is written by
     /// `just freeze-schema`, once; never edited.
-    const FROZEN: [(u32, &str); 1] = [(2, include_str!("frozen/format-2.json"))];
+    const FROZEN: [(u32, &str); 2] = [
+        (2, include_str!("frozen/format-2.json")),
+        (3, include_str!("frozen/format-3.json")),
+    ];
 
     /// This build's schema: every type inlined, so only what's in the file
     /// counts (not the Rust names), without the docs.

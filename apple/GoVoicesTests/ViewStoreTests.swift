@@ -32,7 +32,6 @@ struct ViewStoreTests {
             _ = store.undo
             _ = store.redo
             _ = store.editingKit
-            _ = store.looperOn
             _ = store.parts
         }
         var view = store.view
@@ -111,7 +110,7 @@ struct ViewStoreTests {
             : []
         view.bluetooth.scanning.toggle()
         view.status = first.status == nil ? .notFound : nil
-        view.looper.on.toggle()
+        view.looper.external.toggle()
 
         // A field the core adds fails here until it's changed above, and
         // then below until `take` takes it.
@@ -122,7 +121,7 @@ struct ViewStoreTests {
 
         store.take(view)
         #expect(store.view == view)
-        #expect(store.looperOn == view.looper.on)
+        #expect(store.externalMidi == view.looper.external)
         #expect(store.parts == PartItem.items(view.layout))
     }
 

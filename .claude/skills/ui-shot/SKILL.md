@@ -24,8 +24,7 @@ description: Drive the running Go:Voices Mac app (click, type, drag, menus) and 
    with `ax tree` rather than a screenshot after every step; screenshot
    only what needs eyes. Chain steps in one command. Prime a list with one
    click before the click that matters. Usage: `tools/ui/README.md`.
-5. Docs images: crop with `sips` or `tools/ui/crops.py`. Images follow the
-   docs rules: no Looper or P-6 on published pages while it's behind its
-   switch; menus are see-through, so take them over a plain background.
+5. Docs images: crop with `sips` or `tools/ui/crops.py`. Menus
+   are see-through, so take them over a plain background.
 6. Put screenshots in the session scratchpad; only finished docs images go
    in `docs/images/`.

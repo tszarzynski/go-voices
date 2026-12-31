@@ -24,7 +24,7 @@ fn value_of(values: &serde_json::Value, setting: &serde_json::Value) -> Option<i
 
 #[test]
 fn a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so() {
-    let newer = r#"{"format":"3","setup":{"parts":[{"voice":"something new"}]}}"#;
+    let newer = r#"{"format":"4","setup":{"parts":[{"voice":"something new"}]}}"#;
     let mut shell = Shell::with_json(Some(newer.into()));
     assert_eq!(shell.view().kept, Kept::ByNewerBuild);
     shell.set(Control::Level, 70);
@@ -77,8 +77,8 @@ fn saved_unchanged(mut shell: Shell) -> serde_json::Value {
 #[test]
 fn the_settings_read_are_kept_as_they_were() {
     // Read and saved, the file is as it was, but for what's meant to
-    // change: the launches counted, and the Looper's settings at their
-    // defaults kept as none (D-77).
+    // change: the format this build's, the launches counted, and the
+    // Looper's settings at their defaults kept as none (D-77).
     let once = saved_unchanged(Shell::with_json(Some(SETTINGS.into())));
     let mut was: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
     was["launches"] = 1.into();
@@ -87,9 +87,11 @@ fn the_settings_read_are_kept_as_they_were() {
         "loop_delay_ms",
         "loop_input_delay_ms",
         "looper_on",
+        "external_midi",
     ] {
         was[default] = serde_json::Value::Null;
     }
+    was["format"] = "3".into();
     assert_eq!(once, was);
     // And the next launch keeps it so.
     let mut again = saved_unchanged(Shell::with_json(Some(once.to_string())));
@@ -159,7 +161,7 @@ fn settings_that_can_t_be_read_are_kept_and_the_app_says_so() {
     ] {
         let mut shell = Shell::with_json(Some(text.into()));
         assert_eq!(unreadable(&shell), [text]);
-        assert_eq!(kept(&shell, schema::KEY)["format"], "2", "saved afresh");
+        assert_eq!(kept(&shell, schema::KEY)["format"], "3", "saved afresh");
         assert_eq!(shell.view().kept, Kept::PutAside);
         // Changes made since are kept.
         shell.set(Control::Level, 70);
@@ -354,7 +356,7 @@ fn a_launch_that_keeps_presets_saved_meanwhile_saves_once() {
     assert_eq!(saves, ["go-voices.settings.backup.0", schema::KEY]);
     shell.handle(effects);
     let now = kept(&shell, schema::KEY);
-    assert_eq!(now["format"], "2");
+    assert_eq!(now["format"], "3");
     let names: Vec<&str> = now["presets"]
         .as_array()
         .unwrap()

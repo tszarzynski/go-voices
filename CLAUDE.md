@@ -16,7 +16,7 @@ at https://tszarzynski.github.io/go-voices/ (`docs/`, MkDocs).
 | `docs/notes/invariants.md` | Before any change: the rules that must always hold, and the test or check that enforces each. Don't break one without the user's word |
 | `docs/design-system.md` | Before any UI work: tokens, components and **Rules** |
 | `docs/go-keys-midi.md`, `docs/hardware.md` | Before touching MIDI: every address, value and what was checked on the keyboard |
-| `docs/notes/p6-midi.md` | The P-6 (Looper) |
+| `docs/p6-midi.md` | The P-6 (Looper) |
 | `docs/notes/plans/` | History: one finished plan per feature, with what was heard on the keyboard. Open items there point to `status.md` |
 | `docs/notes/visual-review.md`, `docs/notes/looper-backlog.md` | Why the UI looks as it does; the Looper's history |
 
@@ -119,9 +119,9 @@ without you* (anything from the first two columns above), *Needs you*.
   Code ask the user first). Release notes are `docs/releases/vX.Y.Z.md`,
   written from `CHANGELOG.md` (`/release`).
 - **Keyboard tests with the user:** one exact ~20 s step a message; wait for go.
-- **The Looper is behind a feature switch** (About › Experimental, off by
-  default): keep it and the P-6 out of the published docs and of Help shown
-  while it's off. Blume is gone: don't use it.
+- **The P-6 is behind a switch** (About › Experimental › External MIDI
+  device, off by default): while it's off, nothing in the app shows it. The
+  docs say it's there (D-81). Blume is gone: don't use it.
 - **Every correction the user gives goes in `retros.md`'s log at once;** one
   given twice becomes a check or an invariant.
 - **Keep the context small:** a wide search across many files goes to a

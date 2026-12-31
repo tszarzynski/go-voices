@@ -62,11 +62,11 @@ mod tests {
         let (released, built) = (ids(false), ids(true));
         assert!(released.contains(&"lo-fi-kit".into()));
         assert!(
-            built.contains(&"backing-trap".into()),
+            built.contains(&"good-life-stab".into()),
             "a draft, from source"
         );
         assert!(
-            !released.contains(&"backing-trap".into()),
+            !released.contains(&"good-life-stab".into()),
             "never in a release"
         );
         assert!(released.iter().all(|id| built.contains(id)));

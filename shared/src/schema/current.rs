@@ -54,7 +54,8 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
         loop_delay_ms: settings.loop_delay_ms,
         loop_input_delay_ms: settings.loop_input_delay_ms,
         loop_click: settings.loop_click,
-        looper_on: settings.looper_on,
+        looper_on: None,
+        external_midi: settings.external_midi,
     }
 }
 
@@ -81,7 +82,7 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
         loop_delay_ms: kept.loop_delay_ms,
         loop_input_delay_ms: kept.loop_input_delay_ms,
         loop_click: kept.loop_click,
-        looper_on: kept.looper_on,
+        external_midi: kept.external_midi,
     }
 }
 

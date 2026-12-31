@@ -400,10 +400,10 @@ pub enum Event {
     DismissStatus,
     /// A looper control (a P-6 on USB playing GO:KEYS parts).
     Loop(LoopEvent),
-    /// Switch the Looper on or off, in About: off, it's hidden, its
-    /// controls do nothing, and a P-6 is left alone. Off by default, while
-    /// it's experimental.
-    SwitchLooper(bool),
+    /// Switch on or off a MIDI device leading the Looper (a P-6), in About:
+    /// off, one plugged in is left alone, and nothing's shown for it. Off by
+    /// default.
+    SwitchExternalMidi(bool),
 
     // Internal
     /// The shell's answer to a MIDI request.
@@ -667,8 +667,8 @@ pub struct Model {
     pub(crate) loop_input_delay_ms: u8,
     /// Whether the click sounds each beat, with no P-6.
     pub(crate) loop_click: bool,
-    /// Whether the Looper is switched on ([`Event::SwitchLooper`]).
-    pub(crate) looper_on: bool,
+    /// Whether a P-6 leads the Looper ([`Event::SwitchExternalMidi`]).
+    pub(crate) external_midi: bool,
     /// The app's own clock while it runs, with no P-6.
     pub(crate) own_clock: Option<OwnClock>,
     /// Counts the own clock's runs: a step from one stopped since is
@@ -747,7 +747,7 @@ impl Default for Model {
             loop_delay_ms: LOOP_DELAY_MS,
             loop_input_delay_ms: LOOP_DELAY_MS,
             loop_click: false,
-            looper_on: false,
+            external_midi: false,
             own_clock: None,
             clock_runs: 0,
         }
@@ -1051,13 +1051,9 @@ impl Model {
             .is_some_and(|preset| preset.setup != *setup);
     }
 
-    /// The presets the browser shows: the person's, then the app's, its
-    /// backing tracks only while the Looper's on (D-64).
+    /// The presets the browser shows: the person's, then the app's.
     pub(crate) fn shown_presets(&self) -> impl Iterator<Item = &Preset> {
-        self.presets
-            .iter()
-            .chain(self.app_presets.iter())
-            .filter(|preset| self.looper_on || !preset.for_looper())
+        self.presets.iter().chain(self.app_presets.iter())
     }
 
     /// The presets the list shows: the place's group's, or all, group by
@@ -1203,7 +1199,7 @@ impl Event {
             | Self::StopBluetoothScan
             | Self::DismissStatus
             | Self::Loop(..)
-            | Self::SwitchLooper(..) => Origin::User,
+            | Self::SwitchExternalMidi(..) => Origin::User,
         }
     }
 }
@@ -1351,9 +1347,7 @@ impl GoVoices {
                 show(model, play, |model| model.keyboard_sheet = open)
             }
             Event::ShowEffects(open) => show(model, nothing, |model| model.effects_sheet = open),
-            Event::ShowLooper(open) => show(model, nothing, |model| {
-                model.looper_window = open && model.looper_on;
-            }),
+            Event::ShowLooper(open) => show(model, nothing, |model| model.looper_window = open),
             Event::ShowEditorWindow(open) => show(model, nothing, |model| {
                 model.editor_window = open;
                 layers::ask_again(model);
@@ -1506,7 +1500,7 @@ impl GoVoices {
             }
             Event::Paced(paced) => model.midi.paced(paced),
             Event::Loop(event) => loops::handle(model, event),
-            Event::SwitchLooper(on) => loops::switch(model, on),
+            Event::SwitchExternalMidi(on) => loops::switch_external(model, on),
             Event::SoundPaced => sound_paced(model),
             Event::SaveNow => save_now(model),
             Event::Undo => undo::undo(model, false),

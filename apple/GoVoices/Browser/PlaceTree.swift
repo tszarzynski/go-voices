@@ -19,7 +19,7 @@ struct PlaceTree: View {
                 ForEach(view.places, id: \.place) { place in
                     TreeRow(place: place, icon: place.place.icon) { open(place) }
                 }
-                // All of them, then each group: Yours, Sound Presets,
+                // All of them, then each group: Yours, Demo,
                 // Backing Tracks, Drafts (a build from source).
                 heading(Wording.Tree.presets)
                 ForEach(view.presetGroups, id: \.place) { group in

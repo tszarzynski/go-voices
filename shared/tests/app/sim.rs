@@ -2,7 +2,8 @@
 //! sends. A part's sound newly set puts its temporary sound back to the
 //! sound's own: every sound here is the made-up one the tests answer reads
 //! with ([`sound_replies`]), and every kit the made-up kit ([`KIT_NAME`],
-//! [`kit_replies`]). The tests compare two of them: what a run of changes
+//! [`kit_replies`]), with what the app's presets say it had
+//! ([`kit_as_made`]). The tests compare two of them: what a run of changes
 //! left, and what sending the same settings whole leaves.
 
 use std::{
@@ -66,6 +67,30 @@ fn own() -> &'static BTreeMap<u32, u8> {
             .flat_map(|(address, data)| (linear(address)..).zip(data))
             .collect()
     })
+}
+
+/// A kit's bytes, by key and place in it.
+type KitBytes = BTreeMap<(u8, u8), u8>;
+
+/// What each kit had where the app's presets change it, as they were made on
+/// a GO:KEYS, by its address (`86.64.1`): putting a key back sends it, so
+/// the made-up kit has it too. Made once.
+fn kit_as_made(sound: &str) -> &'static KitBytes {
+    static MADE: OnceLock<BTreeMap<String, KitBytes>> = OnceLock::new();
+    static NONE: KitBytes = BTreeMap::new();
+    MADE.get_or_init(|| {
+        let mut made = BTreeMap::<_, KitBytes>::new();
+        for part in shared::classics::all().iter().flat_map(|p| &p.setup.parts) {
+            if let (Some(sound), false) = (&part.sound, part.kit.is_empty()) {
+                made.entry(sound.clone())
+                    .or_default()
+                    .extend(part.kit.iter().map(|e| ((e.block, e.index), e.was)));
+            }
+        }
+        made
+    })
+    .get(sound)
+    .unwrap_or(&NONE)
 }
 
 /// The part whose sound area `n` is in, if any.
@@ -161,8 +186,27 @@ impl Keyboard {
         self.memory.get(&n).copied().or_else(|| {
             area_of(n)
                 .filter(|part| self.set.contains(part))
-                .and_then(|_| own().get(&n).copied())
+                .and_then(|part| self.made(part, n).or_else(|| own().get(&n).copied()))
         })
+    }
+
+    /// What the kit part `part` plays had, where [`kit_as_made`] says.
+    pub fn kit_made(&self, part: u8) -> &'static KitBytes {
+        let place = patch_place(part);
+        let [msb, lsb, pc] =
+            [0, 1, 2].map(|i| self.memory.get(&(place + i)).copied().unwrap_or_default());
+        // Sent counted from 0, named from 1.
+        kit_as_made(&format!("{msb}.{lsb}.{}", pc + 1))
+    }
+
+    /// The byte at `n` of the kit part `part` plays, where that says.
+    fn made(&self, part: u8, n: u32) -> Option<u8> {
+        self.kit_made(part)
+            .iter()
+            .find(|&(&(block, index), _)| {
+                linear(go_keys::kit_byte(part, block, usize::from(index))) == n
+            })
+            .map(|(_, &value)| value)
     }
 
     /// Takes in everything `shell` sent, in order.

@@ -15,20 +15,20 @@ that component, with a line saying what it's for, never a bare number.
 
 | Token | Use |
 |---|---|
-| `background` | The list |
+| `background` | The list, the Looper's stage |
 | `panel` | The strips above and below it, cards |
 | `control`, `controlPressed` | Wells: knob faces, fields, quiet buttons |
 | `inset` | A readout or graph set into a card |
 | `line` | 1-point borders between controls |
 | `text`, `selectedText`, `dim`, `faint` | Text, from loudest to least |
 | `accent` | The red: the body, recording, a destructive or warning state |
-| `wineRing` | A round button's ring on the page |
+| `wineRing` | A round button's ring on the page (the Looper's tracks) |
 | `green`, `amber`, `red` | LEDs, the favourite star |
 
 Each colour has one meaning:
 
 - **Silver** picks out what's chosen or playing.
-- **Lit (orange)** is the one selected thing: the part, the layer.
+- **Lit (orange)** is the one selected thing: the part, the layer, the track.
 - **Wine** is the keyboard's own colour for its pads and buttons: effect
   blocks.
 - **Red** (`accent`) is recording, or something that warns.
@@ -90,7 +90,7 @@ the rest, never by a solid or thicker line.
 
 | Role | Use |
 |---|---|
-| `display` | A window's large title (P-6) |
+| `display` | A window's large title |
 | `part` | A part's name, large |
 | `title` | A sheet's title |
 | `heading` | A card's heading |
@@ -113,6 +113,7 @@ Every window's size is set in one place.
 |---|---|---|
 | Main | the tree, list and Edit panel (`GoKeys.windowMin`) × 600 | 1320 × 880 |
 | Effects, Editor (Layers and Kit) | 980 × 520 | 1100 × 780 |
+| Looper | 980 × 520 | 1100 × 620, short because its seven tracks are fixed |
 | About, Devices, a wave's picker | 400, 520 and 420 wide | |
 
 Tool windows share their sizes: at least 980 × 520, opening at 1100 wide

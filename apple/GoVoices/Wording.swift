@@ -38,18 +38,12 @@ enum Wording {
         static let fullAcknowledgements = "Full acknowledgements"
         static let inTheReadme = "in the README"
         static let trademarks = "Roland, GO:KEYS, GO:PIANO and JUNO-DS are trademarks of Roland Corporation. Go:Voices isn't affiliated with or endorsed by Roland."
-        static func looperTip(_ on: Bool) -> String {
-            tip("\(Window.looper): \(on ? "on" : "off"). Still being tried: it may change, or go.",
+        static let externalMidi = "External MIDI device"
+        static func externalMidiTip(_ on: Bool) -> String {
+            tip("\(externalMidi): \(on ? "on" : "off"). Still being tried: it may change. Tested with the Roland P-6, the only one it works with so far.",
                 "\(Wording.tap) to switch it \(on ? "off" : "on").")
         }
-        static let looperHint: String = {
-            let what = "Records loops of what you play, from the keys or a P-6 on USB."
-            #if os(macOS)
-            return what + " Open it with \(Window.looper) in the main window, or ⇧⌘L."
-            #else
-            return what
-            #endif
-        }()
+        static let externalMidiHint = "Lets a Roland P-6 on USB control the \(Window.looper): it starts and stops playback and sets the tempo, and its patterns play and record tracks. Its settings are in \(Wording.devices)."
     }
 
     /// What the Mac's MIDI says of a device, before the core words it.
@@ -550,8 +544,8 @@ enum Wording {
             tip(on ? "Granular: on. The P-6's own granular sound is heard." : "Granular: off. The P-6's own granular sound is silent; its notes still play the armed track.",
                 connected ? "\(Wording.tap) to switch it \(on ? "off" : "on"). Arming a track for the P-6 switches it off." : "Connect the P-6 first.")
         }
-        static func playTip(_ on: Bool) -> String {
-            tip(on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo. A P-6 connected leads instead.",
+        static func playTip(_ on: Bool, external: Bool) -> String {
+            tip(on ? "Playing, at the keyboard's tempo." : "Plays the loops, at the keyboard's tempo." + (external ? " A P-6 connected leads instead." : ""),
                 "\(Wording.tap), or press Space, to \(on ? "stop" : "start").")
         }
         static var tempoTip: String {
@@ -626,7 +620,7 @@ enum Wording {
             case .queued: tip("Plays from the next launch point, as its line fills.", "\(Wording.menuFirst) to delete it.")
             case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "\(Wording.tap) to cancel.")
             case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "\(Wording.tap), or press R, to end it at the next bar line and play it; S to end it and stop.")
-            case .playing where clip.overdub: tip("Overdubbing: the P-6's notes are added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
+            case .playing where clip.overdub: tip("Overdubbing: what you play is added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
             case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
             case .playing where clip.playback == .stops: tip("Playing once, then its part stops.", "\(Wording.menuFirst) to make it go back to what played instead.")
             case .playing where clip.playback != .loops: tip("Playing once, then its part goes back to what it played.", "Press F, or \(Wording.menu), to keep it looping.")
@@ -737,9 +731,9 @@ enum Wording {
     }
 
     /// The Devices button's tooltip.
-    static func devicesTip(_ connection: String, looper: Bool) -> String {
+    static func devicesTip(_ connection: String, externalMidi: Bool) -> String {
         tip("\(keyboard): \(connection). The GO:KEYS' connection, channel, tempo and keys"
-                + (looper ? "; the P-6's connection and timing." : "."),
+                + (externalMidi ? "; the P-6's connection and timing." : "."),
             "\(Wording.tap) to open them.")
     }
 

@@ -189,9 +189,13 @@ fn the_tree_lists_banks_and_their_categories_with_counts() {
         .map(|p| (p.label.as_str(), p.count.as_str()))
         .collect();
     let labels: Vec<&str> = presets.iter().map(|(label, _)| *label).collect();
-    assert_eq!(labels, ["All Presets", "Yours", "Sound Presets", "Drafts"]);
+    assert_eq!(
+        labels,
+        ["All Presets", "Yours", "Demo", "Backing Tracks", "Drafts"]
+    );
     assert_eq!(presets[1].1, "0", "none of the person's yet");
-    assert_eq!(presets[0].1, presets[2].1, "the app's sounds are all");
+    let count = |at: usize| presets[at].1.parse::<usize>().unwrap();
+    assert_eq!(count(0), count(2) + count(3), "the app's are all");
     let banks: Vec<&str> = view.banks.iter().map(|b| b.bank.label.as_str()).collect();
     assert_eq!(banks, ["JUNO-DS", "JUNO-DS Drums", "GM2", "GM2 Drums"]);
     assert_eq!(view.banks[1].bank.count, "20");
@@ -587,11 +591,7 @@ fn each_place_says_what_its_search_looks_through_and_what_an_empty_list_means() 
     );
     for (group, title, scope) in [
         (PresetGroup::Yours, "Presets › Yours", "Search your presets"),
-        (
-            PresetGroup::Sounds,
-            "Presets › Sound Presets",
-            "Search sound presets",
-        ),
+        (PresetGroup::Sounds, "Presets › Demo", "Search demo presets"),
         (
             PresetGroup::Backing,
             "Presets › Backing Tracks",

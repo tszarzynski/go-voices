@@ -34,6 +34,10 @@ See how each part flows through three multi-effects, side by side or chained, th
 
 ![The Effects window: parts 1 and 2 flowing through Effect 1 (a Slicer, selected) and Effect 2 (an Overdrive), then the third effect (an Auto Wah), the chorus, the reverb and out; below, the Slicer's 16 steps as bars to draw, and its settings in two columns](docs/images/go-voices-effects.png)
 
+## Loop what you play
+
+The Looper records what you play into clips, a track for each part, and launches them in scenes. It comes with 33 backing tracks to play over, from jazz to techno. You can also control playback, and play and record patterns, from an external MIDI device (tested with the Roland P-6). [Looper →](https://tszarzynski.github.io/go-voices/guide/looper/)
+
 ## Save it as a preset
 
 Save the whole arrangement, edits and effects included, and step through your presets like a setlist. [Presets →](https://tszarzynski.github.io/go-voices/guide/presets/)

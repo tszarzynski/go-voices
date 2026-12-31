@@ -552,7 +552,7 @@ pub mod browser {
     pub const fn group_name(group: PresetGroup) -> &'static str {
         match group {
             PresetGroup::Yours => "Yours",
-            PresetGroup::Sounds => "Sound Presets",
+            PresetGroup::Sounds => "Demo",
             PresetGroup::Backing => "Backing Tracks",
             PresetGroup::Drafts => "Drafts",
         }
@@ -585,7 +585,7 @@ pub mod browser {
             Place::Presets => "presets",
             Place::Group(group) => match group {
                 PresetGroup::Yours => "your presets",
-                PresetGroup::Sounds => "sound presets",
+                PresetGroup::Sounds => "demo presets",
                 PresetGroup::Backing => "backing tracks",
                 PresetGroup::Drafts => "drafts",
             },
