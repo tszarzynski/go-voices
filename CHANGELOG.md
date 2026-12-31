@@ -8,6 +8,10 @@ described in `docs/releases/`.
 
 ## Unreleased
 
+### Changed
+- The promo video is no longer on the README. It stays on the docs' home
+  page.
+
 ## 1.3.0 (31 December 2026)
 
 ### Added

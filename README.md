@@ -4,8 +4,6 @@ A Mac app for the Roland GO:KEYS. The keyboard's panel reaches only a fraction o
 
 **[Download for Mac](https://github.com/tszarzynski/go-voices/releases/latest)** · **[Documentation](https://tszarzynski.github.io/go-voices/)** · **[How-to guides](https://tszarzynski.github.io/go-voices/how-to/)**
 
-https://github.com/user-attachments/assets/0cb2b208-aa92-4bf2-af2a-8288a72e2b9a
-
 ![Go:Voices on the Mac: the 808 Kit Whole preset with Monster Bass on part 1, the sidebar of banks and tags with TB-303 open, and its 25 sounds listed by category, each with its tags beside it](docs/images/go-voices-mac.png)
 
 ## Find any sound
