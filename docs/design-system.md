@@ -157,6 +157,8 @@ its scene.
   that's on is silver.
 - **Part numbers are always `[n]`,** in square brackets, never in rings or
   badges.
+- **The Edit panel's headings are words alone,** no icons, Layers and
+  Effects too.
 - **Settings cards share one minimum height** (`GoKeys.settingsHeight`).
   Cards side by side always match.
 - **No borders and no amber in pictures.** Diagrams use fills, and pick out

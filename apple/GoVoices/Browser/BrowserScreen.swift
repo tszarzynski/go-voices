@@ -38,27 +38,16 @@ struct BrowserScreen: View {
     /// table view down mid-layout, which AppKit flags as reentrant and can
     /// crash.
     private func split(inspector: Bool) -> some View {
-        HStack(spacing: GoKeys.frame) {
-            // The tree at a fixed width; the list takes what the Edit panel
-            // leaves.
+        SplitLayout(tree: GoKeys.tree, listMin: GoKeys.listMin, editorMin: GoKeys.editorMin, gap: GoKeys.frame) {
             PlaceTree(view: view, send: send) {}
-                .frame(width: GoKeys.tree)
                 .panel()
             VStack(spacing: 0) {
                 TargetBar(view: view, searching: $searching, send: send)
                 ListColumn(view: view, send: send)
             }
-            .frame(minWidth: GoKeys.listMin, maxWidth: .infinity)
             .panel()
             if inspector, let editor = view.editor {
-                // Three fifths of the window while it's open, room for the
-                // Layers tab's diagram and the cards; never narrower than its
-                // tab row (the window's minimum keeps that in view).
                 EditorPanel(editor: editor, waves: view.waves, ticks: view.layout.ticks, connect: openDevices, editorWindowOpen: view.editorWindow != nil, effectsOpen: view.effectsSheet != nil, send: send)
-                    .containerRelativeFrame(.horizontal) { width, _ in
-                        let left = width - GoKeys.tree - GoKeys.listMin - GoKeys.frame * 4
-                        return max(min(width * 3 / 5, left), GoKeys.editorMin)
-                    }
                     .panel()
             }
         }
@@ -157,6 +146,43 @@ struct BrowserScreen: View {
             send(.toggleEditor)
         } else {
             send(.showKeyboard(true))
+        }
+    }
+}
+
+/// The tree, the list and, while it's open, the Edit panel, side by side.
+/// The tree at a fixed width; the Edit panel three fifths of the window,
+/// room for the Layers tab's diagram and the cards, but never narrower than
+/// its tab row (the window's minimum keeps that in view); the list what
+/// they leave.
+/// The sizes are values, so another Text Size lays them out at once: a
+/// `containerRelativeFrame` works its width out again only when the window
+/// is resized.
+private struct SplitLayout: SwiftUI.Layout {
+    let tree: CGFloat
+    let listMin: CGFloat
+    let editorMin: CGFloat
+    let gap: CGFloat
+
+    private func widths(_ width: CGFloat, count: Int) -> [CGFloat] {
+        guard count > 2 else { return [tree, max(width - tree - gap, listMin)] }
+        // Of the window: this and the frame either side.
+        let share = (width + 2 * gap) * 3 / 5
+        let editor = max(min(share, width - tree - listMin - 2 * gap), editorMin)
+        return [tree, max(width - tree - editor - 2 * gap, listMin), editor]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let least = tree + gap + listMin + (subviews.count > 2 ? gap + editorMin : 0)
+        let size = proposal.replacingUnspecifiedDimensions(by: CGSize(width: least, height: 0))
+        return CGSize(width: max(size.width, least), height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths(bounds.width, count: subviews.count)) {
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + gap
         }
     }
 }

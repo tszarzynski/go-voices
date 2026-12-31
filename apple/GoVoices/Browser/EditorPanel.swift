@@ -71,18 +71,18 @@ struct EditorPanel: View {
                             // Its layers or kit are edited in their own
                             // window.
                             if !editor.layersLine.isEmpty {
-                                WindowCard(title: Wording.Window.layers, icon: Symbol.layers, line: editor.layersLine, open: editorWindowOpen) {
+                                WindowCard(title: Wording.Window.layers, line: editor.layersLine, open: editorWindowOpen) {
                                     EditorWindowButton(window: Wording.Window.layersEditor)
                                 }
                             }
                             if !editor.kitLine.isEmpty {
-                                WindowCard(title: Wording.Window.kit, icon: Symbol.kit, line: editor.kitLine, open: editorWindowOpen) {
+                                WindowCard(title: Wording.Window.kit, line: editor.kitLine, open: editorWindowOpen) {
                                     EditorWindowButton(window: Wording.Window.kitEditor)
                                 }
                             }
                             #endif
                             // Its effect and sends are set in Effects.
-                            WindowCard(title: Wording.Window.effects, icon: Symbol.effects, line: editor.effects, open: effectsOpen) {
+                            WindowCard(title: Wording.Window.effects, line: editor.effects, open: effectsOpen) {
                                 EffectsButton(send: send) { Text(Wording.Editor.open(Wording.Window.effects)) }
                             }
                         }

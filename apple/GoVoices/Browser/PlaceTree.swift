@@ -62,6 +62,7 @@ struct PlaceTree: View {
     private func heading(_ title: String) -> some View {
         Text(caps: title)
             .goKeys(.label, color: GoKeys.dim)
+            .padding(.bottom, GoKeys.tight)
             .frame(height: GoKeys.row, alignment: .bottom)
             .padding(.horizontal, GoKeys.page)
             .accessibilityAddTraits(.isHeader)

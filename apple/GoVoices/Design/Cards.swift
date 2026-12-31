@@ -353,18 +353,17 @@ extension View {
 }
 
 /// In the Edit panel, what's set in its own window (Layers, Drum Kit,
-/// Effects): its line of what's there, and `opener`, a Quiet button that
+/// Effects): under a plain heading, as the panel's other cards, its line of what's there, and `opener`, a Quiet button that
 /// opens it.
 struct WindowCard<Opener: View>: View {
     let title: String
-    let icon: String
     let line: String
     /// Its window open: the opener lit, as a tab picked.
     var open = false
     @ViewBuilder let opener: Opener
 
     var body: some View {
-        Card(title: title, icon: icon) {
+        Card(title: title) {
             CardRow(title: line) {
                 opener.buttonStyle(QuietButtonStyle(on: open))
             }

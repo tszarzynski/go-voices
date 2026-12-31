@@ -58,6 +58,8 @@ struct ListHeading: View {
     var body: some View {
         Text(caps: title)
             .goKeys(.label, color: GoKeys.dim)
+            // Off the rows that scroll under it while it's held at the top.
+            .padding(.bottom, GoKeys.tight)
             .frame(maxWidth: .infinity, minHeight: GoKeys.row, maxHeight: GoKeys.row, alignment: .bottomLeading)
             .padding(.horizontal, GoKeys.page)
             .background(GoKeys.panel)

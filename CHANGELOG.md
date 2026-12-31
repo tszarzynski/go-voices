@@ -105,6 +105,8 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- Changing the Text Size lays out the Edit panel at once. It used to keep
+  its old width until you resized the window.
 - Spacing is even across the windows: less empty room beside scroll bars
   that are always shown, list headings close to the sounds they head, the
   parts' names in line, and smaller buttons in the Effects and editor

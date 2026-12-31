@@ -81,6 +81,7 @@ a check or an invariant (CLAUDE.md). The first retro counts these for
 | 2026-12-30 | "This does not need a test": I gave ↑ ↓ passing over the Looper's blank rows its own type and test file, and broke it on purpose to prove the test | | Test and type out, the logic two lines in the window; no rule changed yet |
 | 2026-12-30 | "Please think instead of asking random questions": full screen scrolling was sluggish; I shipped three guesses as fixes and asked mouse or trackpad, when the recording already showed 60 frames a second with the app idle | | The cause was the search field's blinking cursor, which holds a full screen window to 10 frames a second (`SteadyCursor`); asking for the full rate did nothing and is out. Found once I measured what the user described (window against full screen, frames on the screen and not callbacks) and changed one thing at a time. Do that first: reproduce it, then fix, and the fix measured the same way before "try it" |
 | 2026-12-30 | "Maybe we should use an existing list component": I wrote `RowList` before timing Apple's | yes (memory: use libraries) | Both of Apple's timed, neither better; ours kept |
+| 2026-12-31 | "we do not have icons in panel (layers, effects) we keep this heading simple": my review of the panel's spacing hadn't noticed that two of its headings had icons and the rest none | | Icons out; design system, Rules |
 
 ## Retros
 

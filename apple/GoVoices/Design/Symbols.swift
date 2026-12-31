@@ -72,10 +72,6 @@ enum Symbol {
     static let close = "xmark"
     /// Something went wrong.
     static let warning = "exclamationmark.triangle.fill"
-    /// A sound's layers, and their editor.
-    static let layers = "square.3.layers.3d"
-    /// A drum kit, and its editor.
-    static let kit = "square.grid.3x3"
     /// A tag in the tree.
     static let tag = "tag"
     /// What the app is: About.
