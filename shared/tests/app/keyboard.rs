@@ -97,7 +97,11 @@ fn only_the_go_keys_and_a_p6_connect_by_themselves() {
     shell.handle(effects);
     // The P-6 for the looper.
     assert_eq!(shell.connects.keys().collect::<Vec<_>>(), ["go", "p6"]);
-    assert_eq!(shell.view().devices.len(), 3, "the other is listed");
+    assert_eq!(
+        shell.view().devices.len(),
+        2,
+        "the other is listed, not the P-6"
+    );
 }
 
 #[test]

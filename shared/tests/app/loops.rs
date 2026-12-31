@@ -1159,6 +1159,47 @@ fn a_p6_is_left_alone_till_external_midi_is_switched_on() {
 }
 
 #[test]
+fn a_p6_is_never_listed_among_the_keyboards() {
+    for external in [false, true] {
+        let mut shell = rig_with(&["go", "p6"], external);
+        let ids = |shell: &Shell| -> Vec<String> {
+            shell.view().devices.into_iter().map(|d| d.id).collect()
+        };
+        assert_eq!(ids(&shell), ["go"]);
+        // Alone, no keyboard's listed: the sheet says how to connect one.
+        shell.list(&["p6"]);
+        assert_eq!(ids(&shell), [""; 0]);
+        assert_eq!(shell.view().looper.connected, external);
+    }
+}
+
+#[test]
+fn a_p6_that_failed_to_connect_is_tried_again_as_external_midi_is_switched_on() {
+    let mut shell = rig();
+    let mut connect = shell.connects.remove("p6").unwrap();
+    let effects = shell
+        .core
+        .resolve(
+            &mut connect,
+            Connection::Failed(shared::midi::MidiError::NotResponding),
+        )
+        .unwrap();
+    shell.handle(effects);
+    assert!(!shell.view().looper.connected);
+    shell.send(Event::SwitchExternalMidi(false));
+    assert!(!shell.connects.contains_key("p6"));
+    shell.send(Event::SwitchExternalMidi(true));
+    let mut connect = shell.connects.remove("p6").expect("tried again");
+    let effects = shell
+        .core
+        .resolve(&mut connect, Connection::Connected)
+        .unwrap();
+    shell.connects.insert("p6".into(), connect);
+    shell.handle(effects);
+    assert!(shell.view().looper.connected);
+}
+
+#[test]
 fn external_midi_switched_off_the_p6_is_let_go_and_the_looper_goes_on() {
     let mut shell = rig();
     shell.record_a_bar();

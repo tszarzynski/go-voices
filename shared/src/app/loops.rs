@@ -805,7 +805,7 @@ fn seen(model: &Model) -> Seen {
 }
 
 /// A MIDI device leading the Looper switched on or off. On, a P-6 plugged in
-/// leads. Off, it's let go, as if unplugged, and the tracks set to it are
+/// leads, tried again if it had failed to connect. Off, it's let go, as if unplugged, and the tracks set to it are
 /// disarmed and their recordings cancelled, so none takes the keys instead.
 pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Event> {
     if model.external_midi == on {
@@ -818,7 +818,20 @@ pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Ev
             .connected()
             .find(|id| from_p6(model, id))
             .map(String::from);
-        p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
+        let failed = model
+            .midi
+            .devices()
+            .iter()
+            .find(|d| is_p6(d) && model.midi.state(&d.id).is_none())
+            .map(|d| d.id.clone());
+        if let Some(id) = p6 {
+            set_p6(model, Some(id))
+        } else if let Some(id) = failed {
+            let update = model.midi.toggle(id);
+            super::update::apply(model, update)
+        } else {
+            Command::done()
+        }
     } else if model.p6.is_some() {
         let mut out = Vec::new();
         let from_p6 =

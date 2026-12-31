@@ -43,7 +43,7 @@ enum Wording {
             tip("\(externalMidi): \(on ? "on" : "off"). Still being tried: it may change. Tested with the Roland P-6, the only one it works with so far.",
                 "\(Wording.tap) to switch it \(on ? "off" : "on").")
         }
-        static let externalMidiHint = "Lets a Roland P-6 on USB control the \(Window.looper): it starts and stops playback and sets the tempo, and its patterns play and record tracks. Its settings are in \(Wording.devices)."
+        static let externalMidiHint = "Lets a Roland P-6 on USB control the \(Window.looper): it starts and stops playback and sets the tempo, and its patterns play and record tracks. \(Wording.devices) shows whether it's connected."
     }
 
     /// What the Mac's MIDI says of a device, before the core words it.

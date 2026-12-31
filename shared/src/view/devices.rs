@@ -9,8 +9,6 @@ use super::*;
 /// The keyboards' connection, for the toolbar: the connected ones by name,
 /// or that one is connecting, or that none is.
 pub(super) fn connection_view(devices: &[DeviceView]) -> ConnectionView {
-    // A P-6 plays the looper, not the sounds.
-    let devices: Vec<&DeviceView> = devices.iter().filter(|d| !is_p6_name(&d.name)).collect();
     let connected: Vec<&str> = devices
         .iter()
         .filter(|d| d.state == DeviceState::Connected)
@@ -35,7 +33,8 @@ pub(super) fn connection_view(devices: &[DeviceView]) -> ConnectionView {
 }
 
 /// The listed devices (and those being connected from a scan), and the
-/// other devices a scan found.
+/// other devices a scan found. Not a P-6: it plays the Looper, not the
+/// sounds, and has a card of its own.
 pub(super) fn device_views(model: &Model) -> (Vec<DeviceView>, Vec<DeviceView>) {
     let midi = &model.midi;
     let listed = |id: &str| midi.devices().iter().any(|d| d.id == id);
@@ -48,9 +47,14 @@ pub(super) fn device_views(model: &Model) -> (Vec<DeviceView>, Vec<DeviceView>) 
         .devices()
         .iter()
         .chain(connecting_from_scan)
+        .filter(|d| !is_p6_name(&d.name))
         .map(|d| device_view(model, d))
         .collect();
-    let found = found.into_iter().map(|d| device_view(model, d)).collect();
+    let found = found
+        .into_iter()
+        .filter(|d| !is_p6_name(&d.name))
+        .map(|d| device_view(model, d))
+        .collect();
     (devices, found)
 }
 

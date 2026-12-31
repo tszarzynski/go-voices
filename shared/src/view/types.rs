@@ -79,7 +79,8 @@ pub struct ViewModel {
     pub channel: u8,
     /// For `SetChannel`: every channel.
     pub channels: Vec<u8>,
-    /// Listed devices, then [`BluetoothView::found`] ones being connected.
+    /// Listed devices, then [`BluetoothView::found`] ones being connected;
+    /// a P-6 has its own state in `looper`.
     pub devices: Vec<DeviceView>,
     /// Pairing or scanning for Bluetooth keyboards.
     pub bluetooth: BluetoothView,

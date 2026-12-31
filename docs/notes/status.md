@@ -89,6 +89,8 @@ One ~20 s step per message; see CLAUDE.md.
 
 ## To check with a P-6
 
+- [ ] External MIDI device (D-81), under way 31 Dec: on, its card says Connected
+      (seen). Then: start, stop, tempo; off while it plays, or waits to record.
 - [ ] A track armed, then another preset recalled, then Play on the P-6
       with a pattern in it: no track is lit, and the keyboard plays
       nothing of the pattern (D-58).
