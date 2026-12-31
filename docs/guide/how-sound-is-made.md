@@ -87,7 +87,7 @@ After its layers, each part's sound goes through the effects. Each part picks **
 
 - **From sound:** Effect 1 or 2 set to From sound plays the effect that comes with the first part set to it.
 - **Effect 3** is on every part. The keyboard's Func button with the red pads switches it on and off without telling the app.
-- **Chorus and reverb** are shared by every part, and each can be switched off. A part's sends scale what its layers send: if a sound's layers send nothing to the chorus, the part's Chorus alone adds none. The app opens the layers' sends when you raise a part's Chorus.
+- **Chorus and reverb** are shared by every part, and each can be switched off. A part's sends scale what its layers send. Many sounds' layers send nothing to the chorus, so when you turn the part's Chorus up, the app sets their chorus sends to full, unless you've set one yourself in the Layers Editor. A layer with its chorus send at 0 adds no chorus, however high the part's send.
 
 See [Effects](effects.md).
 

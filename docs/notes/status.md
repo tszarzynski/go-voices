@@ -43,18 +43,19 @@ One ~20 s step per message; see CLAUDE.md.
       14 Dec 2026, "yeah all works": Fill over the band, then all back,
       and Ending stopping every part (Deep House).
 
-- [ ] How the sound is made, "No sound?" (D-51): a chorus send with every
-      layer sending none; a layer played outside its velocities; an LFO
-      at depth 0. Each silent or unchanged as the page says? Also the
-      page's names checked against the running app.
+- [ ] How the sound is made (D-51): the page's names checked against the
+      running app (its "No sound?" cases heard 31 Dec: chorus "none" with
+      the layers' sends at 0, a layer outside its velocities silent, an LFO
+      at 0 "still").
 
 
 
 - [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
       MIDI-only part, whose zone is parked on note 0? If so, park it
       elsewhere.
-- [ ] The Part tab's Tune group: coarse and fine on a layer, bend range,
-      temperaments. (`plans/go-voices.md` #tune-hardware)
+- [ ] A layer's own coarse and fine tune (Layers Editor, Pitch). The Part
+      tab's Tune heard 31 Dec: Coarse +12 an octave up, Bend range 12 an
+      octave, Just against Equal on C and E "wobbles less". (#tune-hardware)
 
 ## To check with a P-6
 
