@@ -5,10 +5,10 @@ or the P-6, work in progress and parked ideas. Plans in `plans/` are
 finished history; anything still open from them is here. Tick or remove an
 item in the commit that settles it. Last reviewed 16 December 2026.
 
-## After 1.2.0
+## After 1.3.0
 
-1.2.0 released 11 Dec 2026 (`main` pushed, tag `v1.2.0`; its keyboard
-checks were recorded in commit `071621a`; its retro is in `retros.md`).
+1.3.0 released 31 Dec 2026 (`main` pushed, tag `v1.3.0`; its keyboard
+checks in the commits of 31 Dec; its retro to come, in `retros.md`).
 
 - [ ] Optional: a latency probe. Does the GO:KEYS answer an Identity
       Request, and with what round trip? Could become a measuring helper in
@@ -70,14 +70,6 @@ The Looper's Undo (checked in the tests, and on the GO:KEYS without a P-6):
 
 ## In progress
 
-- **`main` not pushed** (29 Dec 2026): 250 commits ahead of GitHub: Safe
-  to change, the Looper's disarm (D-58), Undo's names, the nine new
-  effect types (D-59, heard), mutation testing's tests, the editor checked
-  against the keyboard (D-60), values worded alike (D-61), Compare (D-62),
-  the shell's redraws (D-63), the menu bar (D-70) and narrow part lanes, the star in the list only (D-73), Help on the web and the docs' home page (D-74; live on the site only once pushed), the built-in presets and their groups, the keyboard's tempo (D-71), effects' note values (D-72) and nothing matched by name (`presets` and `by-id`, merged 18 Dec), the design review's fixes and the tempo after a reconnect (`review-fixes`, merged 19 Dec, "merge"; the `ViewStore.take` check sits under invariant 33 unless the user says otherwise); pushed at the user's
-  word. `just` and `just check-nostd` pass on it. The user's own settings (live, 99
-  presets, and the 11 Dec backup) sent, shown and kept the same as before
-  the effect rewrite, checked at 8edfe10 (14 Dec).
 - **Built-in classic presets** (`plans/classic-sounds.md`, merged 18 Dec;
   D-64 to D-69, invariant 34): the Air presets made good gently, none
   removed unheard; then the gaps. To work on: Rip Groove C. Never heard: the released
