@@ -6,7 +6,7 @@ use shared::{
     settings::{ClipSong, TrackSong},
 };
 
-use crate::shell::*;
+use crate::{shell::*, sim::Dice};
 
 /// A tick's length at 120 bpm, in microseconds.
 const TICK: u64 = 20_833;
@@ -1404,4 +1404,33 @@ fn a_preset_with_scene_names_alone_has_no_loops() {
     let id = shell.view().loaded.unwrap().id;
     shell.send(Event::RecallPreset(id));
     assert!(!shell.view().looper.open);
+}
+
+/// Clock ticks at `bpm`, `ticks` of them after `from`, each up to 0.6 ms
+/// early or late, as the P-6's reach a Mac (`docs/notes/p6-midi.md`).
+/// Returns the tempos shown after each, and when the last was due.
+fn unsteady_ticks(shell: &mut Shell, from: u64, bpm: u64, ticks: u64) -> (Vec<u32>, u64) {
+    let mut dice = Dice::new(bpm);
+    let due = |tick: u64| from + tick * 2_500_000 / bpm;
+    let shown = (1..=ticks)
+        .map(|tick| {
+            let late = u64::try_from(dice.below(1_201)).unwrap();
+            shell.p6_sends(due(tick) - 600 + late, &[0xF8]);
+            shell.view().looper.bpm
+        })
+        .collect();
+    (shown, due(ticks))
+}
+
+#[test]
+fn the_p6s_tempo_stays_put_though_its_ticks_come_early_and_late() {
+    let mut shell = rig();
+    shell.p6_sends(1_000_000, &[0xFA]);
+    // Two beats to settle, then 16 bars.
+    let (_, now) = unsteady_ticks(&mut shell, 1_000_000, 166, 48);
+    let (shown, now) = unsteady_ticks(&mut shell, now, 166, 16 * 96);
+    assert!(shown.iter().all(|&bpm| bpm == 166), "{shown:?}");
+    // Changed on the P-6: followed within two beats, and steady again.
+    let (shown, _) = unsteady_ticks(&mut shell, now, 120, 4 * 96);
+    assert!(shown[48..].iter().all(|&bpm| bpm == 120), "{shown:?}");
 }

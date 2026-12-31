@@ -17,6 +17,11 @@ const DEFAULT_BPM: u64 = 120;
 /// the tempo: a quarter of a second is a tick at 10 bpm.
 const CLOCK_LOST_US: u64 = 250_000;
 
+/// How many ticks the tempo's measured over: two beats. Each reaches the app
+/// up to half a millisecond early or late, which over a few of them is a
+/// beat a minute at a fast tempo; over two beats, about a tenth.
+const TEMPO_TICKS: usize = 2 * TICKS_PER_BEAT as usize;
+
 /// Follows the P-6's clock.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transport {
@@ -26,8 +31,16 @@ pub struct Transport {
     last: Option<(u32, u64)>,
     /// The time of the last tick heard, playing or not.
     last_tick_us: Option<u64>,
-    /// The time between ticks, in microseconds × 16, smoothed.
+    /// The time between ticks, in microseconds × 16, smoothed: close behind
+    /// the clock, for when notes are due.
     interval: u64,
+    /// The times of the last [`TEMPO_TICKS`] ticks, each at its count's
+    /// place, round and round, and how many there have been.
+    times: [u64; TEMPO_TICKS],
+    count: usize,
+    /// A beat's length, in microseconds × 16, over those ticks: steadier
+    /// than `interval`, for the tempo.
+    beat: u64,
     /// The last bar's first tick: its position, time and the tick's length
     /// then, in microseconds. Where a screen can count from until the next.
     bar: Option<(u32, u64, u64)>,
@@ -48,6 +61,9 @@ impl Transport {
             last: None,
             last_tick_us: None,
             interval: 60_000_000 / (DEFAULT_BPM * TICKS_PER_BEAT as u64) * 16,
+            times: [0; TEMPO_TICKS],
+            count: 0,
+            beat: 60_000_000 / DEFAULT_BPM * 16,
             bar: None,
         }
     }
@@ -89,9 +105,9 @@ impl Transport {
     /// The tempo, in tenths of a beat a minute.
     #[must_use]
     pub fn bpm_tenths(&self) -> u32 {
-        // The interval is in sixteenths of a microsecond.
-        let per_beat = (self.interval * u64::from(TICKS_PER_BEAT)).max(1);
-        u32::try_from((9_600_000_000 + per_beat / 2) / per_beat).unwrap_or(0)
+        // The beat is in sixteenths of a microsecond.
+        let beat = self.beat.max(1);
+        u32::try_from((9_600_000_000 + beat / 2) / beat).unwrap_or(0)
     }
 
     /// The last tick's position since Start, while playing.
@@ -116,9 +132,13 @@ impl Transport {
                 // An eighth of the way to each new interval: steady against
                 // jitter, and a tempo change is followed within a beat.
                 self.interval = (self.interval * 7 + gap * 16) / 8;
+            } else {
+                // Measured afresh from here: not over the gap.
+                self.count = 0;
             }
         }
         self.last_tick_us = Some(now_us);
+        self.measure(now_us);
         if !self.playing {
             return None;
         }
@@ -128,6 +148,21 @@ impl Transport {
             self.bar = Some((position, now_us, self.tick_us()));
         }
         Some(position)
+    }
+
+    /// Measures the tempo again with a tick at `now_us`: over the last
+    /// [`TEMPO_TICKS`], or as many as there are.
+    fn measure(&mut self, now_us: u64) {
+        let place = self.count % TEMPO_TICKS;
+        let ticks = self.count.min(TEMPO_TICKS);
+        // The oldest is where this one goes, once they're all there.
+        let oldest = self.times[if self.count < TEMPO_TICKS { 0 } else { place }];
+        if ticks > 0 {
+            let us = now_us.saturating_sub(oldest);
+            self.beat = us * 16 * u64::from(TICKS_PER_BEAT) / ticks as u64;
+        }
+        self.times[place] = now_us;
+        self.count += 1;
     }
 
     /// The tick nearest `now_us`, while playing: where a note that arrives
@@ -182,6 +217,16 @@ mod tests {
         transport.start();
         // 90 bpm: a tick every 27.8 ms.
         (0..200).for_each(|i| _ = transport.clock(i * 27_778));
+        assert_eq!(transport.bpm(), 90);
+    }
+
+    #[test]
+    fn the_tempo_is_measured_afresh_after_the_clock_was_lost() {
+        let mut transport = Transport::new();
+        (0..100).for_each(|i| _ = transport.clock(i * TICK));
+        assert_eq!(transport.bpm(), 120);
+        // Unplugged ten seconds, then back at 90 bpm.
+        (0..3).for_each(|i| _ = transport.clock(12_000_000 + i * 27_778));
         assert_eq!(transport.bpm(), 90);
     }
 

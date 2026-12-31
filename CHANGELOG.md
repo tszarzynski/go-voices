@@ -175,6 +175,8 @@ described in `docs/releases/`.
 - The Looper's header no longer starts with GO:KEYS or P-6. It shows the beat
   dots, then Play, then the tempo. With a P-6 connected, "Playback controlled
   by P-6" is in Play's place.
+- The P-6's tempo no longer jumps between two numbers, such as 165 and 166,
+  while it's set to one.
 - **The Looper window is quieter:** no Playing or Stopped beside Play, as
   the beat dots, now next to it, show it; a track says where it records
   from only while a P-6 is connected; and one with no part shows its slots
