@@ -18,12 +18,6 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## To decide with the user
 
-- [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
-      for Loop Mix. Should it be silenced too when the app doesn't play it?
-      Check first whether Loop Mix sets part 8's level itself when it
-      starts (it rewrites its parts' sounds). Kept as it is for the next
-      release (18 Dec, "keep it as it is for this release"); the check
-      waits for the next session at the keyboard.
 - [ ] **EDM Kit 2** stays listed (D-79), but its Clap & Snare keys (D1, E1)
       play only one of their two waves. Fill the other, or leave it?
 - [ ] **↑/↓ on a knob:** a run of presses on one knob is one Undo step, however

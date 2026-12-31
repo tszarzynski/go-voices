@@ -460,3 +460,21 @@ fn unreadable_settings_start_from_the_newest_backup_that_reads() {
         "counting on"
     );
 }
+
+#[test]
+fn started_from_an_older_backup_its_launches_count_on_from_the_newest() {
+    // The newest backup a newer build's, which this one can't read: the
+    // older one opened, the count going on from the newest, so the
+    // newest is replaced last.
+    let mut older: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
+    older["launches"] = 6.into();
+    let newer = format!(r#"{{"format":"{}","launches":8}}"#, schema::FORMAT + 1);
+    let shell = Shell::with_stored([
+        (schema::KEY, Some("{damaged".into())),
+        (&schema::backup_key(6), Some(older.to_string())),
+        (&schema::backup_key(8), Some(newer.clone())),
+    ]);
+    assert_eq!(shell.view().kept, Kept::FromBackup);
+    assert_eq!(kept(&shell, schema::KEY)["launches"], 9);
+    assert_eq!(shell.kept[&schema::backup_key(8)], newer, "the newest kept");
+}

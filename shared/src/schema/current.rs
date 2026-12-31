@@ -538,8 +538,12 @@ const fn playback(once: bool, stops: bool) -> Playback {
 }
 
 fn song_from_v2(song: v2::Song) -> Song {
+    // One the app offers, else a bar (0, as the app keeps one): so the
+    // looper plays it and the preset reads as recalled, not edited.
+    let ticks = u32::from(song.quantise) * looper::transport::TICKS_PER_BEAT;
+    let offered = ticks != looper::transport::TICKS_PER_BAR && looper::QUANTA.contains(&ticks);
     Song {
-        quantise: song.quantise,
+        quantise: if offered { song.quantise } else { 0 },
         scenes: song.scenes,
         tracks: song
             .tracks

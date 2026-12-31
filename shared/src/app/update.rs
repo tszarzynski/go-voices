@@ -1012,16 +1012,8 @@ pub(super) fn backups_read(
         .flatten()
         .filter(|kept| matches!(schema::read(kept), schema::Read::Settings(_)))
         .max_by_key(|kept| schema::launches(kept));
-    if let Some(backup) = readable {
-        let key = schema::unreadable_key(&model.uuids.next());
-        let kept = settings::keep(&key, unreadable.text.clone()).build();
-        model.from_backup = true;
-        let backup = backup.clone();
-        // Written at once over the damaged file, the backup's launch
-        // counted on.
-        let loaded = loaded_now(model, Some(&backup));
-        return kept.and(loaded).and(saved(model, true));
-    }
+    // Launches count on from the newest backup's, read or not, so the
+    // backups go on being replaced oldest first (invariant 6).
     let newest = unreadable
         .backups
         .iter()
@@ -1029,6 +1021,16 @@ pub(super) fn backups_read(
         .map(|kept| schema::launches(kept))
         .max()
         .unwrap_or(0);
+    if let Some(backup) = readable {
+        let key = schema::unreadable_key(&model.uuids.next());
+        let kept = settings::keep(&key, unreadable.text.clone()).build();
+        model.from_backup = true;
+        let backup = backup.clone();
+        let loaded = loaded_now(model, Some(&backup));
+        model.launches = newest.saturating_add(1);
+        // Written at once over the damaged file.
+        return kept.and(loaded).and(saved(model, true));
+    }
     let key = schema::unreadable_key(&model.uuids.next());
     let kept = settings::keep(&key, unreadable.text).build();
     model.stored = Stored::Read;

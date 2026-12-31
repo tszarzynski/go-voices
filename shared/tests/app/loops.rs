@@ -486,6 +486,7 @@ fn a_kept_launch_quantise_the_app_doesn_t_offer_is_a_bar() {
     // What's playing (two bars) differs from it: not saved first.
     relaunched.send(Event::Unsaved(Answer::Discard));
     assert_eq!(relaunched.view().looper.quantise, 4);
+    assert!(!relaunched.view().loaded.unwrap().edited, "as recalled");
 }
 
 #[test]

@@ -35,8 +35,8 @@ Needs the user: the one move out of the preferences in phase 2 (D-76 says no mig
 
 ## Done (`backup-start`, 31 Dec)
 
-- **Unreadable settings start from the newest backup that reads** ("From a backup"), written at once over the damaged file and said so; else fresh, as before. D-77 and invariant 6 say so.
-- **A kept quantise the app doesn't offer is a bar**, not the last song's.
+- **Unreadable settings start from the newest backup that reads** ("From a backup"), written at once over the damaged file and said so; else fresh, as before. Launches count on from the newest backup, read or not (from the review). D-77 and invariant 6 say so.
+- **A kept quantise the app doesn't offer is a bar**, not the last song's: read so (`schema/current.rs`), so the preset reads as recalled, not edited (from the review).
 - **Tidy:** `part::Edit`'s unused derives gone. `LayerEdit` and `KitEdit` stay two types: alike in fields, not in meaning (their blocks, their checks), and one can't be passed for the other.
 - **The Looper's song while it's off:** moot, the Looper is always on (D-81).
 

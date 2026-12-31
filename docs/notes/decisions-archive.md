@@ -12,8 +12,8 @@ force unless marked otherwise. Numbers as there.
   10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
   run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
   keys, so MIDI on their channels plays nothing. **(invariant 4)** Part 8 is
-  only taken off the keys, never silenced: whether that's right is open
-  (`status.md`); kept so for the release after 1.2.0 (18 Dec 2026).
+  only taken off the keys, never silenced, so Loop Mix keeps it: kept so
+  for good (31 Dec 2026, "Keep as is"), no keyboard check needed.
 
 ## Sounds, parts and presets: safe to change (11 Dec 2026)
 

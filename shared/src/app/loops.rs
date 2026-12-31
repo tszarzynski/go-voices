@@ -1082,16 +1082,10 @@ fn kept_tracks(song: &Song) -> Vec<Kept> {
         .collect()
 }
 
-/// A kept session's launch quantise and scene names: a quantise none of
-/// the app's ([`looper::QUANTA`]), or none, is a bar.
+/// A kept session's launch quantise and scene names.
 fn set_song_settings(model: &mut Model, song: &Song) {
-    let ticks = quantum(song.quantise);
-    let ticks = if looper::QUANTA.contains(&ticks) {
-        ticks
-    } else {
-        TICKS_PER_BAR
-    };
-    model.looper.set_quantum(ticks);
+    let beats = if song.quantise == 0 { 4 } else { song.quantise };
+    model.looper.set_quantum(quantum(beats));
     model.scene_names.clone_from(&song.scenes);
 }
 
