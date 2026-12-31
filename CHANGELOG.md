@@ -172,6 +172,8 @@ described in `docs/releases/`.
 - **The Looper is easier to get to:** a Looper button beside Effects in the
   main window. Presets with loops have a loop icon in the list, and picking
   one opens the Looper. The arrow keys still move through the list.
+- The Looper's header names the P-6 while one is connected, and nothing
+  otherwise: it no longer says GO:KEYS.
 - **The Looper window is quieter:** no Playing or Stopped beside Play, as
   the beat dots, now next to it, show it; a track says where it records
   from only while a P-6 is connected; and one with no part shows its slots

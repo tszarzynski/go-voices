@@ -201,10 +201,13 @@ private struct LooperHeader: View, Equatable {
 
     var body: some View {
         WindowHeader {
-            // Apart from the transport, as the settings on the right are
-            // from each other.
-            Text(looper.connected ? Wording.p6 : Wording.goKeys).goKeys(.part)
-                .padding(.trailing, GoKeys.section)
+            // Whose clock it follows, only when not its own: the P-6's, so
+            // there's no Play. Apart from the transport, as the settings on
+            // the right are from each other.
+            if looper.connected {
+                Text(Wording.p6).goKeys(.part)
+                    .padding(.trailing, GoKeys.section)
+            }
             // The app's own clock is started here; a P-6 starts itself.
             if !looper.connected { play }
             // Moving while it plays, resting while stopped: the state's
