@@ -141,6 +141,16 @@ fn the_app_s_groups_are_demo_and_backing_tracks_drafts_last() {
 }
 
 #[test]
+fn every_backing_track_is_published() {
+    let drafts: Vec<&str> = classics()
+        .iter()
+        .filter(|classic| classic.published.is_empty() && classic.id.starts_with("backing-"))
+        .map(|classic| classic.id.as_str())
+        .collect();
+    assert!(drafts.is_empty(), "{drafts:?}");
+}
+
+#[test]
 fn all_presets_lists_them_group_by_group_each_under_its_name() {
     let mut shell = Shell::with_settings(None);
     shell.send(Event::SavePreset { name: "Gig".into() });
@@ -192,6 +202,7 @@ fn drafts_are_marked_and_listed_together_and_a_copy_of_one_is_yours_alone() {
     // A build from source has them: each the app's, not published.
     assert!(names.contains(&"Detuned Piano Stab"));
     assert!(!names.contains(&"Hoover"), "published");
+    assert!(!names.contains(&"Trap in F minor, 140 bpm"), "published");
     assert!(
         drafts.iter().all(|preset| !preset.draft),
         "no label where all are drafts"

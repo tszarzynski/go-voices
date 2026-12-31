@@ -15862,6 +15862,7 @@
    "id": "backing-modal-jazz",
    "name": "Modal Jazz in D, 132 bpm",
    "about": "Modal jazz backing track in D Dorian, 132 bpm: eight bars of Dm7 and eight of E flat m7, the form of \"So What\" and \"Impressions\" (a form, no one's tune). Jazz Kit with a swung ride, a walking Ac Bass 3 and Rich Grand 1 comping now and then; Fat TenorSax on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -17199,6 +17200,7 @@
    "id": "backing-two-five-one",
    "name": "ii–V–I Jazz in four keys, 120 bpm",
    "about": "Jazz backing track of ii-V-I loops, 120 bpm, four bars each in C, F and B flat major and C minor, each in its own scene. Brush Kit, a walking Ac Bass 2 and Mellow Grand's shells on 1 and the and of 2; Pure Vibe on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -18936,6 +18938,7 @@
    "id": "backing-bossa-nova",
    "name": "Bossa Nova in C, 130 bpm",
    "about": "Bossa nova backing track, 130 bpm, straight eighths over Am7 D7 Dm7 G7 Cmaj7. The bossa clave on the Brush Jz Kit's side stick, Snug Bass on roots and fifths, a Nylon Gtr in one scene; Harmon Mute on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -20220,6 +20223,7 @@
    "id": "backing-neo-soul",
    "name": "Neo-Soul in B♭, 85 bpm",
    "about": "Neo-soul backing track, 85 bpm, over E flat maj7 Dm7 Cm7 F7, the sixteenths swung a triplet's and the snare a tick late. HipHop Kit, RichFretless bass and a Rhodes holding the chords in one scene; Pure Wurly 1 on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -21211,6 +21215,7 @@
    "id": "backing-deep-house",
    "name": "Deep House in A minor, 122 bpm",
    "about": "Deep house backing track, 122 bpm, Am9 and Dm9 two bars each, round and soft as Larry Heard's. A 909 with a quiet clap and hats and a rim, Soft SynBass and Pure Wurly 2's ninths on the offbeat eighths, a DJ's Super filter on the red pad; Deep House Chord (Housechord) on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -22992,6 +22997,7 @@
    "id": "backing-techno",
    "name": "Acid Techno in F minor, 130 bpm",
    "about": "Acid techno backing track in F minor, 130 bpm, on one chord. A driving 909 through a Compressor, a two-bar acid line on SC-303, JUNO-106 Str held in one scene, a DJ's Super filter on the red pad; Rave Stab (Ravers Awake) on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -24988,6 +24994,7 @@
    "id": "backing-trance",
    "name": "Trance in A minor, 138 bpm",
    "about": "Trance backing track in A minor, 138 bpm, Am F C G a bar each. EDM Kit 1, a JUNO-106 Bs bass rolling off the kick, Gated Trance Pad in some scenes and a build without the kick; Supersaw Lead on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -26523,6 +26530,7 @@
    "id": "backing-synthwave",
    "name": "Synthwave in A minor, 100 bpm",
    "about": "Synthwave backing track in A minor, 100 bpm, Am F C G two bars each. Dance Kit 1 with a big snare on 2 and 4, Moog Bass in eighths jumping the octave, Warbly Tape Pad through the Juno chorus in some scenes; Model Lead on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -27834,6 +27842,7 @@
    "id": "backing-boom-bap",
    "name": "Boom Bap in C minor, 90 bpm",
    "about": "Boom bap hip hop backing track, 90 bpm, Cm9 and A flat maj7 two bars each. A dusty HipHop Kit through Lo-fi compress, only the hats' sixteenths swung as an MPC's, Finger Bs 1 and a Rhodes held in one scene; Flugel Horn on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -28738,6 +28747,7 @@
    "id": "backing-trap",
    "name": "Trap in F minor, 140 bpm",
    "about": "Trap backing track, 140 bpm in half time, over Fm Fm D flat C. The 808 Kit's kick, a clap on beat 3, sixteenth hats with thirty-second rolls, a gliding Sub Sonic on the kicks and DarknessSide's pad in one scene; Flute on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -30068,6 +30078,7 @@
    "id": "backing-funk",
    "name": "Funk in E, 105 bpm",
    "about": "Funk backing track, 105 bpm: one chord, E9, and a bridge on A9, as James Brown's band did. Pop Kit 1 with ghost snares, Slap Bass, Funk Gtr's sixteenth scratches and a drums-only break; Horny Sax on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -31989,6 +32000,7 @@
    "id": "backing-disco-funk",
    "name": "Disco Funk in A minor, 118 bpm",
    "about": "Disco funk backing track, 118 bpm, Am7 and D7 a bar each. Four on the floor with open hats off the beat on Pop Kit 1, Finger Bs 1 jumping octaves, a Muted Gt. on the offbeats and Solina strings held in one scene; Brass Sect 1 on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -33414,6 +33426,7 @@
    "id": "backing-reggae",
    "name": "Reggae in A minor, 75 bpm",
    "about": "Reggae one drop backing track, 75 bpm, Am and D a bar each. Kick and side stick together on beat 3 only, Finger Bs 1 leaving the one to the drop, Clavi 1's skank on 2 and 4, R&B Organ 1's bubble in one scene; Smoky Organ (Femme Organ) on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -34419,6 +34432,7 @@
    "id": "backing-reggaeton",
    "name": "Reggaeton in A minor, 95 bpm",
    "about": "Reggaeton backing track, 95 bpm, Am F C G a bar each. The dembow on the 808 Kit (kick on every beat, the snare's 3-3-2 against it) through a Compressor, Low Bass with the snare and JUNO SteelDr playing the chords in the snare's rhythm in one scene; JUNO Marimba on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -35761,6 +35775,7 @@
    "id": "backing-blues-shuffle",
    "name": "Blues Shuffle in A, 100 bpm",
    "about": "Blues shuffle backing track in A, 100 bpm: an 8-bar blues, A7 E7 D7 D7 A7 E7 A7 E7, the form of \"Key to the Highway\". Room Kit with the shuffle on the hats, a boogie bass in swung eighths and a piano's shells now and then; Blues harp on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -36903,6 +36918,7 @@
    "id": "backing-motown",
    "name": "Motown in C, 110 bpm",
    "about": "Motown soul backing track, 110 bpm, C Am F G a bar each. A tambourine on every beat over the backbeat on Pop Kit 1, a busy melodic P-Bass in James Jamerson's manner, the piano on every beat in one scene and Pure Vibe holding the chords softly; Brass Sect 2 on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -38335,6 +38351,7 @@
    "id": "backing-rock",
    "name": "Rock in E, 120 bpm",
    "about": "Rock backing track, 120 bpm, E G A A a bar each. The Rock Kit with a crash at the top and a fill, Finger Bs 2 in straight eighths on the root and Crunch Twin power chords in one scene; LP Dist on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -39529,6 +39546,7 @@
    "id": "backing-hard-bop",
    "name": "Hard Bop Shuffle in F minor, 130 bpm",
    "about": "Hard bop backing track, 130 bpm, after Art Blakey's Jazz Messengers: an 8-bar minor blues in F. Jazz Kit with the hi-hat hard on 2 and 4, a swung ride and a quiet triplet pickup into each top, a walking Ac Bass 1 and Dark Grand's shells on the Charleston in one scene; Dark Trumpet on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -41089,6 +41107,7 @@
    "id": "backing-coltrane-pedal",
    "name": "Spiritual Jazz Pedal in F, 112 bpm",
    "about": "Jazz backing track on a pedal point, 112 bpm, after the John Coltrane quartet. The bass holds a low F then A flat while a piano's fourths move above it as McCoy Tyner's, the drums in triplets as Elvin Jones's 6/8 over four; Solo Sop Sax on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -42436,6 +42455,7 @@
    "id": "backing-poinciana",
    "name": "Tom-Tom Trio Groove in F, 120 bpm",
    "about": "A rolling jazz groove, 120 bpm, after Ahmad Jamal's trio with Vernel Fournier. Toms and a rim click turning under a straight cymbal, a bass of a few notes and a lot of space, the piano's chords sparse; Vibraphone on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -43542,6 +43562,7 @@
    "id": "backing-brush-ballad",
    "name": "Brush Ballad in E♭, 64 bpm",
    "about": "Jazz ballad backing track in E flat, 64 bpm, after the Bill Evans trio. Brush Kit swirling, the bass in two, the piano's rootless chords held a bar each; XP TnrBrethy, a breathy tenor, on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -44560,6 +44581,7 @@
    "id": "backing-jazz-boogaloo",
    "name": "Jazz Boogaloo in F, 120 bpm",
    "about": "Jazz boogaloo backing track, 120 bpm, after the Blue Note records of Lee Morgan and Horace Silver: F7 and B flat 7 in straight eighths with a backbeat. Room Kit, a bass that repeats a bar and the piano's stabs off the beat; Fat TenorSax on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -45658,6 +45680,7 @@
    "id": "backing-afro-cuban",
    "name": "Afro-Cuban Jazz in C minor, 180 bpm",
    "about": "Afro-Cuban jazz backing track, 180 bpm, after Dizzy Gillespie and Machito. The 2-3 clave, a cascara on the side stick and congas, Fretless Bs3's tumbao with nothing on the one, a piano montuno on Bright Grand and a swung bridge with a walking bass; Trumpet on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -47033,6 +47056,7 @@
    "id": "backing-organ-soul-jazz",
    "name": "Organ Soul Jazz in B♭, 110 bpm",
    "about": "Organ soul jazz backing track in B flat, 110 bpm, after Jimmy Smith: an 8-bar blues. FullDraw Org walking the bass and FullDrawSlow on a slow rotary comping as Jimmy Smith did (13ths, smears from a semitone below, shouts, held chords) over a swung ride; Jazz Guitar1 on the keys, as Grant Green's or Wes Montgomery's.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -48340,6 +48364,7 @@
    "id": "backing-bebop",
    "name": "Bebop Rhythm Changes in B♭, 220 bpm",
    "about": "Bebop backing track, 220 bpm, after Max Roach with Charlie Parker: the first eight bars of rhythm changes in B flat, two chords a bar. Jazz Kit with a swung ride, snare comping and bombs on the bass drum, a fast walking Ulti Ac Bass; AltoLead Sax on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -49493,6 +49518,7 @@
    "id": "backing-drum-and-bass",
    "name": "Drum and Bass in F minor, 174 bpm",
    "about": "Drum and bass backing track in F minor, 174 bpm, the app's own (once the song Amen Roller). A tight two-step on the Drum&Bs Kit with hard snares and sixteenth hats, Doze Bass 1 on the kicks jumping the octave with R&B Bass 7 an octave under it, Polar Night holding Fm9 D flat maj9 E flat 6/9 Cm9 two bars each, and a Break of hats, ride, sub and pad; DirtyVoltage on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -51552,6 +51578,7 @@
    "id": "backing-piano-house",
    "name": "Piano House in A minor, 124 bpm",
    "about": "90s piano house backing track in A minor, 124 bpm, the app's own (once the song Piano House Groove). SA Dance Pno's short stabs in a two-bar riff over a Dorian vamp, Am9 and D9 over A, Perc Organ 1's bass jumping the octave off the beat, a 909 with congas, shaker and tambourine, VoX Chopper's chopped voices in one scene; 88StageGrand on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -54453,6 +54480,7 @@
    "id": "backing-downtempo",
    "name": "Downtempo in A minor, 84 bpm",
    "about": "Downtempo backing track, 84 bpm, the app's own in Air's way (Moon Safari): a minor line cliché from the 60s French film music Air drew on (Am, Am(maj7), Am7, Am6), then Fmaj7 Dm7 Bm7b5 E7b9. A lazy swung break on the Lo-fi Kit, Femme Bass in a melodic riff as Air's violin bass, Femme Rhodes through its phaser, Solina strings swelling, All I Need Moog gliding down in one scene; Femme MS-20 Lead, flanged, on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -57013,6 +57041,7 @@
    "id": "backing-detroit-techno",
    "name": "Detroit Techno in A, 126 bpm",
    "about": "Detroit techno backing track in A, 126 bpm, after Derrick May's and Kevin Saunderson's chord memories. JUNO-D Maj7 stabbed off the beat from one key on each root (A F D E), SH-101 Bs 1 on the roots and octaves, Stringship in open fifths, a 909 with a ride and a rim; Electrostars on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -59355,6 +59384,7 @@
    "id": "backing-berlin-techno",
    "name": "Berlin Techno in F minor, 132 bpm",
    "about": "Berlin techno backing track in F minor, 132 bpm, in the dub techno way of Basic Channel. A hard kick on Dance Kit 4 with Foundation's low rumble after each beat, JUNO Poly's short minor chord off the beat through a slowly swept band-pass into a long tape echo, Techno Pizz's metallic sixteenths into the echo in two scenes; Periscope on the keys, through the same filter.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -60736,6 +60766,7 @@
    "id": "backing-jungle",
    "name": "Jungle in G minor, 165 bpm",
    "about": "Jungle backing track in G minor, 165 bpm, after Roni Size and Reprazent's \"Sounds Fresh\". Three of the Jazz Kit's sounds only, a kick, a soft rim and the ride's bell rolling fast behind it with a break every eight bars, Downright Bs in a short riff in the kick's gaps over Gm and E flat, Distant Sun's soft pad under it all and a middle eight of bass and pad; Pure Nylon through a reverse delay on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -62087,6 +62118,7 @@
    "id": "backing-90s-house",
    "name": "90s House in D minor, 121 bpm",
    "about": "90s house backing track in D minor, 121 bpm, taking ideas from Crystal Waters's \"Gypsy Woman\". An organ riff on Pop Organ 1 carrying the bass and the chords at once, a low note on the one and stabs after it, dry drums on Dance Kit 2 with a shaker, Sliced Choir's chopped voices in one scene; the same organ on the keys for a riff of your own.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
@@ -63964,6 +63996,7 @@
    "id": "backing-liquid-drum-and-bass",
    "name": "Liquid Funk in F, 172 bpm",
    "about": "Liquid funk backing track in F, 172 bpm, after Takuya Nakamura's \"Liquid Nice\". A soft two-step on the Analog Kit with a steady quiet shaker, Garage Bass2 holding the roots, Stage EP 2's long ninths over Fmaj9 Em7 Dm9 G13 two bars each, FM Chorus EP comping and Tine EP high and soft under them; Mute Tp, a muted trumpet, on the keys.",
+   "published": "1.3.0",
    "kind": "backing",
    "setup": {
     "parts": [
