@@ -89,8 +89,8 @@ One ~20 s step per message; see CLAUDE.md.
 
 ## To check with a P-6
 
-- [ ] External MIDI device (D-81), under way 31 Dec: connected, its card
-      alone (seen). Then: its Disconnect, start, stop, tempo; off while it plays.
+- [x] External MIDI device (D-81), 31 Dec 2026: on, its card and Disconnect
+      ("works"), off as it plays ("stop straight away") or waits to record.
 - [ ] A track armed, then another preset recalled, then Play on the P-6
       with a pattern in it: no track is lit, and the keyboard plays
       nothing of the pattern (D-58).
