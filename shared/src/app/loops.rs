@@ -804,9 +804,8 @@ fn seen(model: &Model) -> Seen {
     }
 }
 
-/// A MIDI device leading the Looper switched on or off. On, a P-6 plugged in
-/// leads, tried again if it had failed to connect. Off, it's let go, as if unplugged, and the tracks set to it are
-/// disarmed and their recordings cancelled, so none takes the keys instead.
+/// A MIDI device leading the Looper switched on or off. On, a P-6 connected
+/// leads. Off, it's let go.
 pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Event> {
     if model.external_midi == on {
         return Command::done();
@@ -818,38 +817,33 @@ pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Ev
             .connected()
             .find(|id| from_p6(model, id))
             .map(String::from);
-        let failed = model
-            .midi
-            .devices()
-            .iter()
-            .find(|d| is_p6(d) && model.midi.state(&d.id).is_none())
-            .map(|d| d.id.clone());
-        if let Some(id) = p6 {
-            set_p6(model, Some(id))
-        } else if let Some(id) = failed {
-            let update = model.midi.toggle(id);
-            super::update::apply(model, update)
-        } else {
-            Command::done()
-        }
-    } else if model.p6.is_some() {
-        let mut out = Vec::new();
-        let from_p6 =
-            core::array::from_fn::<_, { looper::TRACKS }, _>(|t| !model.looper.records_keys(t));
-        let tracks = || (0..looper::TRACKS).filter(|&t| from_p6[t]);
-        for track in tracks() {
-            if model.looper.armed(track) {
-                model.looper.set_armed(track, true, 0, &mut out);
-            }
-        }
-        let let_go = send_out(model, out).and(set_p6(model, None));
-        // Stopped, a recording under way waits to start again: that too.
-        tracks().for_each(|track| model.looper.cancel_armed(track));
-        let_go
+        p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
     } else {
-        Command::done()
+        let_go_of_p6(model)
     };
     led.and(keep(model)).and(render())
+}
+
+/// The P-6 leading let go at the user's word: as if unplugged, and the
+/// tracks set to it are disarmed and their recordings cancelled, so none
+/// takes the keys instead.
+pub(super) fn let_go_of_p6(model: &mut Model) -> Command<Effect, Event> {
+    if model.p6.is_none() {
+        return Command::done();
+    }
+    let mut out = Vec::new();
+    let from_p6 =
+        core::array::from_fn::<_, { looper::TRACKS }, _>(|t| !model.looper.records_keys(t));
+    let tracks = || (0..looper::TRACKS).filter(|&t| from_p6[t]);
+    for track in tracks() {
+        if model.looper.armed(track) {
+            model.looper.set_armed(track, true, 0, &mut out);
+        }
+    }
+    let let_go = send_out(model, out).and(set_p6(model, None));
+    // Stopped, a recording under way waits to start again: that too.
+    tracks().for_each(|track| model.looper.cancel_armed(track));
+    let_go
 }
 
 /// Turns a clip's setting (`is`, set by `set`) the other way.

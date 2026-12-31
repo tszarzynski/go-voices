@@ -1469,8 +1469,13 @@ impl GoVoices {
             Event::ResetChange(change) => reset_change(model, change),
             Event::ResetEditor => reset_editor(model),
             Event::ToggleDevice { device_id } => {
+                let let_go = if model.p6.as_ref() == Some(&device_id) {
+                    loops::let_go_of_p6(model)
+                } else {
+                    Command::done()
+                };
                 let update = model.midi.toggle(device_id);
-                apply(model, update)
+                let_go.and(apply(model, update))
             }
             Event::StartBluetoothScan => {
                 let update = model.midi.start_scan();

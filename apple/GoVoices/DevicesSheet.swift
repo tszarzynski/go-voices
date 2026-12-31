@@ -122,24 +122,24 @@ struct DevicesSheet: View {
         }
     }
 
-    /// The P-6: whether it's connected.
+    /// The P-6: connecting it, as a keyboard, or that none is plugged in.
     private var p6: some View {
-        let looper = view.looper
-        return Card(title: Wording.p6, icon: Symbol.p6) {
+        Card(title: Wording.p6, icon: Symbol.p6) {
             Rows {
                 DeviceRow(
-                    led: (looper.connected ? DeviceState.connected : .disconnected).led,
+                    led: (view.p6?.state ?? .disconnected).led,
                     name: Wording.DevicesSheet.p6,
-                    detail: Wording.DevicesSheet.p6State(connected: looper.connected)
+                    detail: Wording.DevicesSheet.p6State(view.p6),
+                    action: view.p6?.action,
+                    toggle: { if let id = view.p6?.id { send(.toggleDevice(deviceId: id)) } }
                 )
             }
         }
     }
-
 }
 
 /// One device: its LED, name and state, and what tapping does, if
-/// anything (the P-6's row has no button).
+/// anything (with no P-6 plugged in, its row has no button).
 private struct DeviceRow: View {
     let led: Color
     let name: String

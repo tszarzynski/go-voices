@@ -58,6 +58,18 @@ pub(super) fn device_views(model: &Model) -> (Vec<DeviceView>, Vec<DeviceView>) 
     (devices, found)
 }
 
+/// The P-6 for its card, with external MIDI on: the one leading, else one
+/// that's there.
+pub(super) fn p6_view(model: &Model) -> Option<DeviceView> {
+    let devices = model.midi.devices();
+    devices
+        .iter()
+        .find(|d| model.p6.as_ref() == Some(&d.id))
+        .or_else(|| devices.iter().find(|d| is_p6_name(&d.name)))
+        .filter(|_| model.external_midi)
+        .map(|d| device_view(model, d))
+}
+
 /// A device as listed: its name, how it's linked and whether it's
 /// connected.
 pub(super) fn device_view(model: &Model, device: &MidiDevice) -> DeviceView {

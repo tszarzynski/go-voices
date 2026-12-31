@@ -80,8 +80,11 @@ pub struct ViewModel {
     /// For `SetChannel`: every channel.
     pub channels: Vec<u8>,
     /// Listed devices, then [`BluetoothView::found`] ones being connected;
-    /// a P-6 has its own state in `looper`.
+    /// not a P-6.
     pub devices: Vec<DeviceView>,
+    /// The P-6 there, if any, with external MIDI on: `ToggleDevice` connects
+    /// or disconnects it.
+    pub p6: Option<DeviceView>,
     /// Pairing or scanning for Bluetooth keyboards.
     pub bluetooth: BluetoothView,
     /// Why the last connection or scan failed, until `DismissStatus` or

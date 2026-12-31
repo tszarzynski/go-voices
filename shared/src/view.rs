@@ -177,6 +177,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         channel: model.channel,
         channels: CHANNELS.collect(),
         devices,
+        p6: p6_view(model),
         bluetooth: bluetooth_view(model, found),
         status: model.midi.status().cloned(),
         looper: looper_view(model),

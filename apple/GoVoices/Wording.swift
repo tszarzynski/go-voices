@@ -751,8 +751,9 @@ enum Wording {
             tip("\(Item.stopSound): every note on every part stops now, held or not.", "\(Wording.tap) when notes hang.")
         }
         static let p6 = "Roland P-6"
-        static func p6State(connected: Bool) -> String {
-            connected ? "Connected · its clock leads the Looper" : "Connect it with a USB cable for the Looper."
+        static func p6State(_ device: DeviceView?) -> String {
+            guard let device else { return "Connect it with a USB cable for the Looper." }
+            return device.state == .connected ? "Connected · its clock leads the Looper" : device.detail
         }
         static let loopsEarly = "Loops play early"
         static func loopsEarlyHint(p6: Bool) -> String {

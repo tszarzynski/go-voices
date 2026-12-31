@@ -108,6 +108,7 @@ struct ViewStoreTests {
         view.devices = first.devices.isEmpty
             ? [DeviceView(id: "1", name: "GO:KEYS", transport: .bluetooth, state: .connected)]
             : []
+        view.p6 = first.p6 == nil ? DeviceView(id: "2", name: "P-6", transport: .usb, state: .connected) : nil
         view.bluetooth.scanning.toggle()
         view.status = first.status == nil ? .notFound : nil
         view.looper.external.toggle()

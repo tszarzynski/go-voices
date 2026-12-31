@@ -44,6 +44,7 @@ final class ViewStore {
     private(set) var channel: UInt8
     private(set) var channels: [UInt8]
     private(set) var devices: [DeviceView]
+    private(set) var p6: DeviceView?
     private(set) var bluetooth: BluetoothView
     private(set) var status: MidiError?
     private(set) var looper: LooperView
@@ -92,6 +93,7 @@ final class ViewStore {
         channel = view.channel
         channels = view.channels
         devices = view.devices
+        p6 = view.p6
         bluetooth = view.bluetooth
         status = view.status
         looper = view.looper
@@ -150,6 +152,7 @@ final class ViewStore {
             channel: channel,
             channels: channels,
             devices: devices,
+            p6: p6,
             bluetooth: bluetooth,
             status: status,
             looper: looper
@@ -190,6 +193,7 @@ final class ViewStore {
         if view.channel != channel { channel = view.channel }
         if view.channels != channels { channels = view.channels }
         if view.devices != devices { devices = view.devices }
+        if view.p6 != p6 { p6 = view.p6 }
         if view.bluetooth != bluetooth { bluetooth = view.bluetooth }
         if view.status != status { status = view.status }
         if view.looper != looper { looper = view.looper }

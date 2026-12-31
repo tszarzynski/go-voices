@@ -2,7 +2,7 @@
 
 use looper::clip::Playback;
 use shared::{
-    Answer, ClipPlayback, LoopEvent, TrackState,
+    Answer, ClipPlayback, DeviceState, LoopEvent, TrackState,
     settings::{ClipSong, TrackSong},
 };
 
@@ -1174,28 +1174,35 @@ fn a_p6_is_never_listed_among_the_keyboards() {
 }
 
 #[test]
-fn a_p6_that_failed_to_connect_is_tried_again_as_external_midi_is_switched_on() {
+fn a_p6_is_disconnected_and_connected_from_its_card() {
+    let state = |shell: &Shell| shell.view().p6.map(|p6| p6.state);
+    let toggle = |shell: &mut Shell| {
+        shell.send(Event::ToggleDevice {
+            device_id: "p6".into(),
+        });
+    };
+    assert_eq!(state(&rig_with(&["go", "p6"], false)), None, "switched off");
+    assert_eq!(state(&rig_with(&["go"], true)), None, "none plugged in");
     let mut shell = rig();
-    let mut connect = shell.connects.remove("p6").unwrap();
-    let effects = shell
-        .core
-        .resolve(
-            &mut connect,
-            Connection::Failed(shared::midi::MidiError::NotResponding),
-        )
-        .unwrap();
-    shell.handle(effects);
-    assert!(!shell.view().looper.connected);
-    shell.send(Event::SwitchExternalMidi(false));
-    assert!(!shell.connects.contains_key("p6"));
-    shell.send(Event::SwitchExternalMidi(true));
-    let mut connect = shell.connects.remove("p6").expect("tried again");
+    assert_eq!(state(&shell), Some(DeviceState::Connected));
+    // Disconnected, what was to record from it isn't left for the keys.
+    shell.send(Event::Loop(LoopEvent::RecordClip { track: 1, scene: 0 }));
+    toggle(&mut shell);
+    assert_eq!(state(&shell), Some(DeviceState::Disconnected));
+    let looper = shell.view().looper;
+    assert!(!looper.connected && !looper.tracks[1].armed);
+    assert_eq!(looper.tracks[1].clips[0].state, TrackState::Empty);
+    // Connected again, it leads.
+    toggle(&mut shell);
+    assert_eq!(state(&shell), Some(DeviceState::Connecting));
+    let mut connect = shell.connects.remove("p6").expect("connects");
     let effects = shell
         .core
         .resolve(&mut connect, Connection::Connected)
         .unwrap();
     shell.connects.insert("p6".into(), connect);
     shell.handle(effects);
+    assert_eq!(state(&shell), Some(DeviceState::Connected));
     assert!(shell.view().looper.connected);
 }
 
