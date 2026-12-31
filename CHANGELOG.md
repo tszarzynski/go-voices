@@ -105,6 +105,10 @@ described in `docs/releases/`.
   dotted note as the effects do: 1/16. where they showed 1/16D.
 
 ### Fixed
+- Spacing is even across the windows: less empty room beside scroll bars
+  that are always shown, list headings close to the sounds they head, the
+  parts' names in line, and smaller buttons in the Effects and editor
+  windows' headers.
 - Scrolling is smooth in a full screen window. The blinking cursor in the
   search field held it to 10 frames a second, so the cursor no longer blinks
   in full screen.

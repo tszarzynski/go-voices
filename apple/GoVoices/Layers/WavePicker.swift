@@ -109,8 +109,7 @@ struct WavePicker: View {
                                     Text(row.detail).goKeys(.readout, color: GoKeys.dim)
                                 }
                                 .frame(height: GoKeys.row)
-                                .padding(.horizontal, GoKeys.page)
-                                .selectedRim(row.current)
+                                .listRow(current: row.current)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

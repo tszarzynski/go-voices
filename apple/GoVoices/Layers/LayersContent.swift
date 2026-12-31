@@ -61,7 +61,7 @@ struct LayersContent: View {
             }
             // Tied to the lit block.
             .settingsRule()
-            .padding(fullWidth ? GoKeys.page : 0)
+            .scrolledPage(fullWidth)
         }
     }
 }

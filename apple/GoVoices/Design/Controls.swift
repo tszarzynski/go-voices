@@ -240,6 +240,8 @@ struct ChoiceCell: View {
     let control: ControlView
     /// Its label over it; off in a table, whose column says it.
     var labelled = true
+    /// Room under it for a value's line, to match knobs in its card.
+    var valueRoom = true
     let set: (Int16) -> Void
 
     var body: some View {
@@ -285,9 +287,8 @@ struct ChoiceCell: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: Knob.size, maxHeight: Knob.size)
             }
-            // Room for a value's line, as under a knob: a card of choices
-            // alone is as tall as one with knobs.
-            if labelled {
+            // Room for a value's line, as under the knobs beside it.
+            if labelled, valueRoom {
                 Text(verbatim: " ").goKeys(.readout).hidden().accessibilityHidden(true)
             }
         }
@@ -440,6 +441,10 @@ struct ControlGrid: View {
         group.controls.count > 5 || !group.envelope.isEmpty || !group.steps.isEmpty
     }
 
+    private static func hasKnob(_ group: GroupView) -> Bool {
+        group.controls.contains { $0.kind == .knob }
+    }
+
     private func card(_ group: GroupView, fills: Bool = false) -> some View {
         Card(title: group.title, icon: icon(group), fills: fills, minHeight: GoKeys.settingsHeight) {
             // An envelope's shape across the top, its stages under it.
@@ -450,7 +455,11 @@ struct ControlGrid: View {
             }
             // A value's line has room under its digits: a little less
             // below, so the card looks even.
-            GridLayout(minCell: GoKeys.cell, gap: GoKeys.page, lineGap: GoKeys.gap) { cells(group) }
+            // With no knob there's no value's line: its lines a little
+            // further apart instead.
+            GridLayout(
+                minCell: GoKeys.cell, gap: GoKeys.page, lineGap: Self.hasKnob(group) ? GoKeys.gap : GoKeys.page
+            ) { cells(group) }
                 .padding([.horizontal, .top], GoKeys.page)
                 .padding(.bottom, GoKeys.gap)
             // Steps say theirs under their bars, with how to draw them.
@@ -475,7 +484,7 @@ struct ControlGrid: View {
             } else {
                 // A menu takes two cells, room for its value and label; a
                 // two-way pad one.
-                ChoiceCell(control: control) { send(control.set($0)) }
+                ChoiceCell(control: control, valueRoom: Self.hasKnob(group)) { send(control.set($0)) }
                     .inactive(!control.active)
                     .layoutValue(key: GridSpan.self, value: control.span)
                     .layoutValue(key: GridLineStart.self, value: group.lines.contains(control.setting))

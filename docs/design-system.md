@@ -51,8 +51,8 @@ One scale. Every gap and inset is one of these:
 |---|---|---|
 | `joined` | 3 | Pads joined in a group; a line's inset |
 | `tight` | 4 | An icon to its text; a heading to its hint |
-| `gap` | 8 | Between controls in a row; inside wells and cards |
-| `page` | 12 | Every panel's edge; a heading to what it heads |
+| `gap` | 8 | Between controls in a row; a heading to its card; inside wells and cards |
+| `page` | 12 | Every panel's edge; a lane's text from its end |
 | `section` | 24 | Between sections and groups |
 | `frame` | 10 | The red between panels |
 
@@ -133,13 +133,13 @@ its scene.
 | `Knob`, `ChoiceCell`, `ControlGrid`, `CellLabel` | Settings controls in a card |
 | `PadStepper` | − value + on pads: an octave, the P-6's timing |
 | `Card`, `CardRow`, `Well`, `Rows` | Cards and their wells (`minHeight: GoKeys.settingsHeight`) |
-| `WindowHeader`, `SheetHeader`, `WindowCard`, `.stage(inset:)` | Every window's header and layout, the same in each but the main one |
+| `WindowHeader`, `SheetHeader`, `WindowCard`, `.stage(inset:)` | Every window's header and layout, the same in each but the main one. A header's buttons are all compact, a label `gap` from its pads |
 | `PartHeading` | A part's "[n] Sound Category", everywhere a part is named |
 | `SearchBox`, `EmptyMessage`, `Note`, `EditedMark` | Search, an empty state, a footnote, an edited value |
 | `DottedOutline`, `.settingsRule()` | The dotted outline; the vertical dotted rule beside settings panels |
 | `PadFill`, `MiniZones` | A pad's finish; a preset's zones drawn small |
 | `.panel()` | A panel's colour and round corners. Round by drawing, never by masking (`clipShape`) something that scrolls: the mask is redone at every frame |
-| `Scroller` | Every scroll view, so scroll bars change in one place. `fills: true` in the main window: scrolling doesn't have the window measured again |
+| `Scroller` | Every scroll view, so scroll bars change in one place. `fills: true` in the main window: scrolling doesn't have the window measured again. What it holds takes `.scrolledPage()` (or `.listRow`), whose right inset is less where an always-shown scroll bar has room of its own |
 | `RowList` | A long list of equal rows (sounds, presets): draws only those in view and reuses them, so fast scrolling stays smooth. Not a `LazyVStack`, which builds each row anew |
 | `.goKeysWindow(on:)`, `.panel()` | A window's ground; a panel set into the body |
 

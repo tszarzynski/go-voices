@@ -14,7 +14,13 @@ struct Arrangement: View {
         VStack(alignment: .leading, spacing: GoKeys.page + GoKeys.tight) {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
-                EffectsButton(send: send) { Label(Wording.Window.effects, systemImage: Symbol.effects) }
+                EffectsButton(send: send) {
+                    // As Devices beside it: `tight`, not a Label's own gap.
+                    HStack(spacing: GoKeys.tight) {
+                        Image(systemName: Symbol.effects).accessibilityHidden(true)
+                        Text(Wording.Window.effects)
+                    }
+                }
                     // Lit while its window's open, from here or the menu bar.
                     .buttonStyle(QuietButtonStyle(on: view.effectsSheet != nil, compact: true))
                     .fixedSize()

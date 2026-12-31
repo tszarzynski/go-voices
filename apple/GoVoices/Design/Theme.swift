@@ -117,10 +117,10 @@ enum GoKeys {
     @MainActor static var joined: CGFloat { GoKeys.s(3) }
     /// An icon to its text, inside a control; a heading to its hint.
     @MainActor static var tight: CGFloat { GoKeys.s(4) }
-    /// Between controls in a row, lanes and a card's lines; inside
-    /// controls, wells and cards.
+    /// Between controls in a row, lanes and a card's lines; a heading to
+    /// its card; inside controls, wells and cards.
     @MainActor static var gap: CGFloat { GoKeys.s(8) }
-    /// Every panel's edge; a heading to what it heads.
+    /// Every panel's edge; a lane's text from its end.
     @MainActor static var page: CGFloat { GoKeys.s(12) }
     /// Between sections and groups.
     @MainActor static var section: CGFloat { GoKeys.s(24) }

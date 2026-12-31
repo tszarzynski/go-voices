@@ -41,12 +41,12 @@ struct KitWindowContent: View {
         EditorWindowHeader(name: window.name) {
             if window.kit != nil {
                 Button(Wording.Kit.followKeys) { send(.followKeys(!window.follow)) }
-                    .buttonStyle(PadButtonStyle(on: window.follow, choice: true))
+                    .buttonStyle(PadButtonStyle(on: window.follow, size: .compact, choice: true))
                     .help(Wording.Kit.followKeysTip(window.follow))
             }
-            CompareButton(compare: window.compare, what: Wording.Kit.compared, send: send)
+            CompareButton(compare: window.compare, what: Wording.Kit.compared, size: .compact, send: send)
             ResetButton(Tab.layers.resetLabel(kit: true), edited: window.edited,
-                        tip: Wording.Kit.resetTip) { send(.resetKit) }
+                        tip: Wording.Kit.resetTip, size: .compact) { send(.resetKit) }
         }
     }
 }
@@ -66,7 +66,7 @@ struct KitEditor: View {
                 // their lit block.
                 KeySettings(kit: kit, send: send)
                     .settingsRule()
-                    .padding(GoKeys.page)
+                    .scrolledPage()
             }
             .frame(maxWidth: .infinity)
         }

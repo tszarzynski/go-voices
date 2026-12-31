@@ -63,9 +63,9 @@ struct LayersWindowContent: View {
 
     private var header: some View {
         EditorWindowHeader(name: window.name) {
-            CompareButton(compare: window.compare, send: send)
+            CompareButton(compare: window.compare, size: .compact, send: send)
             ResetButton(Tab.layers.resetLabel(kit: false), edited: window.edited,
-                        tip: Wording.Layers.resetTip) { send(.resetLayers) }
+                        tip: Wording.Layers.resetTip, size: .compact) { send(.resetLayers) }
         }
     }
 }

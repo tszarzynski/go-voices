@@ -89,7 +89,7 @@ struct EditorPanel: View {
                         .settingsRule()
                     }
                 }
-                .padding(GoKeys.page)
+                .scrolledPage()
             }
         }
         // Waves are chosen in the editor window, on the Mac.
@@ -184,11 +184,13 @@ struct CompareButton: View {
     let compare: CompareView
     /// `the sound`, `the kit`.
     var what = Wording.Editor.compared
+    /// Compact in a window's header.
+    var size = PadButtonStyle.Size.regular
     let send: (Event) -> Void
 
     var body: some View {
         Button(Wording.Editor.compare) {}
-            .buttonStyle(ComparePadStyle(on: compare.held) { send(.compare($0)) })
+            .buttonStyle(ComparePadStyle(on: compare.held, size: size) { send(.compare($0)) })
             .help(Wording.Editor.compareTip(what))
             .disabled(!compare.available)
             .inactive(!compare.available)
@@ -205,22 +207,25 @@ struct ResetButton: View {
     let title: String
     let edited: Bool
     let help: String
+    /// Compact in a window's header.
+    let size: PadButtonStyle.Size
     let action: () -> Void
 
-    init(_ title: String, edited: Bool, tip: String, action: @escaping () -> Void) {
-        self.init(title, edited: edited, help: edited ? tip : Wording.nothingChanged, action: action)
+    init(_ title: String, edited: Bool, tip: String, size: PadButtonStyle.Size = .regular, action: @escaping () -> Void) {
+        self.init(title, edited: edited, help: edited ? tip : Wording.nothingChanged, size: size, action: action)
     }
 
-    init(_ title: String, edited: Bool, help: String, action: @escaping () -> Void) {
+    init(_ title: String, edited: Bool, help: String, size: PadButtonStyle.Size = .regular, action: @escaping () -> Void) {
         self.title = title
         self.edited = edited
         self.help = help
+        self.size = size
         self.action = action
     }
 
     var body: some View {
         Button(title) { if edited { action() } }
-            .buttonStyle(PadButtonStyle())
+            .buttonStyle(PadButtonStyle(size: size))
             .inactive(!edited)
             .help(help)
     }
@@ -230,10 +235,11 @@ struct ResetButton: View {
 /// release, a cancelled press too, as `isPressed` goes back to false.
 struct ComparePadStyle: ButtonStyle {
     let on: Bool
+    var size = PadButtonStyle.Size.regular
     let pressed: (Bool) -> Void
 
     func makeBody(configuration: Configuration) -> some View {
-        PadButtonStyle(on: on || configuration.isPressed).makeBody(configuration: configuration)
+        PadButtonStyle(on: on || configuration.isPressed, size: size).makeBody(configuration: configuration)
             .onChange(of: configuration.isPressed) { _, isPressed in pressed(isPressed) }
     }
 }

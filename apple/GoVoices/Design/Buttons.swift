@@ -107,8 +107,19 @@ extension View {
     /// clear of the scroll bar on the right), filled lighter while `current`:
     /// the sound, preset and tree rows.
     @MainActor func listRow(current: Bool, indent: CGFloat = 0) -> some View {
-        padding(.leading, GoKeys.page + indent)
-            .padding(.trailing, GoKeys.scrollBarInset)
+        modifier(ListRowInset(current: current, indent: indent))
+    }
+}
+
+private struct ListRowInset: ViewModifier {
+    let current: Bool
+    let indent: CGFloat
+    @Environment(\.scrollBarBeside) private var barBeside
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, GoKeys.page + indent)
+            .padding(.trailing, barBeside ? GoKeys.gap : GoKeys.scrollBarInset)
             .selectedRim(current)
     }
 }

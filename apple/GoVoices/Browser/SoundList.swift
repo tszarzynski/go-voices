@@ -50,16 +50,15 @@ struct ListColumn: View {
 }
 
 /// A heading in the list (a category, a presets' group): small dim
-/// capitals, a little apart from the rows above: markers, the rows carry
-/// the list. A row high, as the rows are.
+/// capitals, low in a row's height, close to what they head, as the
+/// tree's: markers, the rows carry the list.
 struct ListHeading: View {
     let title: String
 
     var body: some View {
         Text(caps: title)
             .goKeys(.label, color: GoKeys.dim)
-            .frame(maxWidth: .infinity, alignment: .bottomLeading)
-            .frame(height: GoKeys.row)
+            .frame(maxWidth: .infinity, minHeight: GoKeys.row, maxHeight: GoKeys.row, alignment: .bottomLeading)
             .padding(.horizontal, GoKeys.page)
             .background(GoKeys.panel)
             .accessibilityAddTraits(.isHeader)

@@ -125,6 +125,9 @@ struct BlockFace<Extra: View>: View {
             HStack(spacing: GoKeys.tight) {
                 Image(systemName: symbol)
                     .icon(.control)
+                    // One size whatever the symbol, so the names line up
+                    // from block to block.
+                    .frame(width: GoKeys.t(18), height: GoKeys.t(16))
                     .foregroundStyle(pad.dim)
                 Text(caps: name).goKeys(.label, color: pad.dim)
                     .lineLimit(1)

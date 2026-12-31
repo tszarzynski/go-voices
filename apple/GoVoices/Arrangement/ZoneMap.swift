@@ -46,7 +46,8 @@ struct AddPartLane: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GoKeys.dim)
-            .padding(.horizontal, GoKeys.gap)
+            // In line with the lanes' names.
+            .padding(.horizontal, GoKeys.page)
             .frame(maxWidth: .infinity, minHeight: GoKeys.row, maxHeight: GoKeys.row)
             .overlay {
                 DottedOutline()
@@ -255,7 +256,7 @@ struct ZoneLane: View {
                     switches(pad, round: false)
                 }
             }
-            .padding(.leading, GoKeys.gap)
+            .padding(.leading, GoKeys.page)
             // Clear of the end's grip.
             .padding(.trailing, GoKeys.gap + GoKeys.tight)
         }
@@ -318,7 +319,7 @@ struct ZoneLane: View {
             }
             mute(pad, round: false)
         }
-        .padding(.leading, GoKeys.gap)
+        .padding(.leading, GoKeys.page)
         // Clear of the end's grip.
         .padding(.trailing, GoKeys.gap)
     }

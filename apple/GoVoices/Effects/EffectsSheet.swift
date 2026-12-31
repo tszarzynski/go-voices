@@ -24,7 +24,11 @@ struct EffectsSheet: View {
                 SheetHeader(title: Wording.Window.effects, done: done)
             }
             WindowHeader {
-                Wiring(control: effects.chain, chained: effects.chained, edited: effects.edited, send: send)
+                Wiring(control: effects.chain, chained: effects.chained, send: send)
+            } trailing: {
+                ResetButton(Wording.Effects.resetEffects, edited: effects.edited,
+                            help: Wording.Effects.resetEffectsTip(effects.edited), size: .compact) { send(.resetEffects) }
+                    .fixedSize()
             }
             Scroller {
                 VStack(alignment: .leading, spacing: 0) {
@@ -32,7 +36,7 @@ struct EffectsSheet: View {
                         .stage()
                     EffectSettings(groups: effects.groups, picked: picked, send: send)
                         .settingsRule()
-                        .padding(GoKeys.page)
+                        .scrolledPage()
                 }
             }
         }
@@ -48,21 +52,20 @@ struct EffectsSheet: View {
 private struct Wiring: View {
     let control: ControlView
     let chained: Bool
-    /// Anything to reset: Reset Effects.
-    let edited: Bool
     let send: (Event) -> Void
 
     var body: some View {
-        HStack(spacing: GoKeys.page) {
+        HStack(spacing: GoKeys.gap) {
             CellLabel(text: control.label)
-            // Its own width: two short choices fit as joined buttons.
-            ChoiceCell(control: control, labelled: false) { send(control.set($0)) }
-                .fixedSize(horizontal: true, vertical: false)
+            ChoicePads(
+                choices: control.choices.map { .init(value: $0.value, label: $0.label) },
+                picked: control.value,
+                size: .compact
+            ) { send(control.set($0)) }
+                .help(control.tooltip(Wording.choose))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(control.label)
             Note(chained ? Wording.Effects.chain : Wording.Effects.split)
-            Spacer(minLength: 0)
-            ResetButton(Wording.Effects.resetEffects, edited: edited,
-                        help: Wording.Effects.resetEffectsTip(edited)) { send(.resetEffects) }
-                .fixedSize()
         }
     }
 }
@@ -79,7 +82,10 @@ struct EffectSettings: View {
         VStack(alignment: .leading, spacing: GoKeys.section) {
             if let type = typeCard {
                 EffectTypeCard(group: type, picked: picked, send: send)
-                ControlGrid(groups: Array(groups.dropFirst()), packed: true, send: send)
+                // No grid with nothing in it: its gap would still show.
+                if groups.count > 1 {
+                    ControlGrid(groups: Array(groups.dropFirst()), packed: true, send: send)
+                }
             } else {
                 ControlGrid(groups: groups, packed: true, send: send)
             }
@@ -228,7 +234,6 @@ private struct EffectFlow: View {
                 .frame(width: GoKeys.s(64))
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, GoKeys.page)
         .backgroundPreferenceValue(BlockBounds.self) { bounds in
             GeometryReader { proxy in
                 lines(bounds: bounds, in: proxy)

@@ -14,7 +14,7 @@ struct SheetHeader: View {
             Text(title).goKeys(.title)
         } trailing: {
             Button(Wording.Item.done, action: done)
-                .buttonStyle(QuietButtonStyle())
+                .buttonStyle(QuietButtonStyle(compact: true))
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -312,7 +312,8 @@ struct PartHeading<Trailing: View>: View {
 
 /// A window's header bar, the same in every window but the main one:
 /// what it's about (in the part's large type where it names one), then
-/// its actions. On the panel, above the window's stage.
+/// its actions, all compact, `gap` apart. On the panel, above the window's
+/// stage.
 struct WindowHeader<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
