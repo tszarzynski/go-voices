@@ -8,6 +8,12 @@ force unless marked otherwise. Numbers as there.
 - **D-2** · **Mac only for now** (2 Dec 2026): iPhone and iPad are parked, their code
   kept but not built. Mobile comes back as a performance app, Android first
   (`status.md`, Parked).
+- **D-3** · **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
+  10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
+  run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
+  keys, so MIDI on their channels plays nothing. **(invariant 4)** Part 8 is
+  only taken off the keys, never silenced: whether that's right is open
+  (`status.md`); kept so for the release after 1.2.0 (18 Dec 2026).
 
 ## Sounds, parts and presets: safe to change (11 Dec 2026)
 

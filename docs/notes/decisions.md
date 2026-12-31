@@ -29,12 +29,7 @@ Settled ones moved out are in `decisions-archive.md`. Open work is in `status.md
   the user can make exceptions (confirmed 10 Dec 2026), so not an invariant.
   - The Looper is the exception, built at the user's ask; always on (D-81).
 - **D-2** (Mac only for now): in `decisions-archive.md`.
-- **D-3** · **Up to 7 parts** (7 Dec 2026, released in 1.1.0; the ceiling confirmed
-  10 Dec 2026): Loop Mix takes parts 8, 9 and 11–16, so 1–7 are the free
-  run. Parts 1–7 the app doesn't play are silenced (level 0) and off the
-  keys, so MIDI on their channels plays nothing. **(invariant 4)** Part 8 is
-  only taken off the keys, never silenced: whether that's right is open
-  (`status.md`); kept so for the release after 1.2.0 (18 Dec 2026).
+- **D-3** (up to 7 parts): in `decisions-archive.md`.
 
 ## How the code is split
 
@@ -143,6 +138,11 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   unreadable file kept for good, the app starting fresh, said so. No sound
   is ever taken out of the catalogue ("drop it, add the catalogue check"):
   hidden instead. Looper settings kept only once changed.
+- **D-80** · **Storage strategy** (31 Dec 2026, "Adopt it, phase 1 next";
+  `plans/storage-review.md`): the core names all that's kept; each shell
+  only reads, writes atomically, deletes and lists by name. The session,
+  the library and a file per preset, only what changed written, held by
+  tests. Phase 2 before Windows, sharing or about 50 presets.
 - **D-59** · **An effect type is one entry, its settings known by number**
   (14 Dec 2026, "make sure to do it in a clean way so we do not have
   issues like previously with array positional references"). Each
