@@ -18,13 +18,10 @@ extension WindowTests {
             let view = try ViewModel.bincodeDeserialize(input: bridge.view())
             #expect(view.editor != nil)
 
-            // The person's own size, kept with the app's settings: put back.
-            let kept = UserDefaults.standard.string(forKey: TextSize.key)
+            // The size drawn, put back (the core keeps the person's own;
+            // setting it here saves nothing).
             let size = Appearance.shared.size
-            defer {
-                Appearance.shared.size = size
-                UserDefaults.standard.set(kept, forKey: TextSize.key)
-            }
+            defer { Appearance.shared.size = size }
 
             for (from, to) in [(TextSize.comfortable, TextSize.compact), (.compact, .comfortable)] {
                 Appearance.shared.size = from
