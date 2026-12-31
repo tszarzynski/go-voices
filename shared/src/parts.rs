@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
 use crate::{
-    app::Model,
+    app::{DEFAULT_SOUND, Model},
     go_keys::{self, Zone},
     kit::Kit,
     layers::Layers,
@@ -83,12 +83,6 @@ impl Part {
             .unwrap_or_default()
     }
 
-    /// Plays every key.
-    const fn play_every_key(&mut self) {
-        self.low = 0;
-        self.high = 127;
-    }
-
     /// Its zone: on, its keys and its octave shift. Off the keys (played
     /// only from MIDI), on over note 0 alone, which no key reaches:
     /// switched off, the keys may play part 1 anyway (heard, 4 December
@@ -120,15 +114,17 @@ pub const fn can_add(model: &Model) -> bool {
 }
 
 /// Adds a part on every key, layered over the others, which stay as they
-/// are: with the part being edited's sound and settings, and edited next.
+/// are: a fresh start, [`DEFAULT_SOUND`] with nothing changed, as New's
+/// (31 Dec 2026, "A fresh start", D-84); Duplicate copies a part. Edited next.
 /// False if there's no room for one.
 pub fn add(model: &mut Model) -> bool {
     if !can_add(model) {
         return false;
     }
-    let new = copy(model, model.editing());
-    new.play_every_key();
-    new.midi_only = false;
+    let (msb, lsb, pc) = DEFAULT_SOUND;
+    let sound = model.catalogue.id(msb, lsb, pc);
+    model.parts.push(Part::new(sound));
+    model.editing = model.parts.len() - 1;
     true
 }
 

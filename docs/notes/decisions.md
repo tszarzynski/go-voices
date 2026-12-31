@@ -117,9 +117,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
 - **D-15** · **Picking a sound keeps the Part tab's settings, and resets the sound's
   layer and drum edits** (the keyboard starts the new sound as made). The
   app says so when edits are replaced, with Undo.
-- **D-16** · **Add Part copies the selected part** (its sound and settings, effect and
-  reverb send included). Broadly right, but the user wants to discuss what it
-  should copy (`status.md`).
+- **D-16** · **Add Part copies the selected part** (replaced by D-84, in the archive).
 - **D-17** · **A preset keeps everything about an arrangement** but the keyboard's Keys
   settings (velocity, curve, master tune, transpose), which belong to the
   keyboard.
@@ -297,3 +295,5 @@ With the reason; also listed in `status.md`.
   switching, a kit preset marked on its lane, Back to One Sound): in the archive.
 - **D-83** · Playing the Looper's scenes in order, and the P-6's USB audio on the Mac
   (heard, recorded, EQ, compression): "really out of scope here for our app" (31 Dec 2026).
+- **D-84** · **Add Part starts fresh:** 88StageGrand with the part's own settings,
+  as New's; Duplicate copies a part (31 Dec 2026, "A fresh start").

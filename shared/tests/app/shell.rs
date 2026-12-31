@@ -1046,7 +1046,10 @@ pub fn classics() -> &'static [Classic] {
 /// Two parts side by side: a copy of the part edited added, the first
 /// from C4 up and the copy below, edited next.
 pub fn split(shell: &mut Shell) {
-    shell.send(Event::AddPart);
+    // The part edited, twice: Add Part starts afresh (31 Dec 2026).
+    let zones = shell.view().layout.zones;
+    let editing = zones.iter().find(|zone| zone.editing).unwrap().part;
+    shell.send(Event::DuplicatePart(editing));
     let last = u8::try_from(shell.view().layout.zones.len() - 1).unwrap();
     shell.send(Event::SetKeys {
         part: 0,

@@ -60,6 +60,8 @@ described in `docs/releases/`.
   MIDI, with diagrams.
 
 ### Changed
+- **Add Part starts fresh,** with 88StageGrand and the keyboard's own
+  settings. It used to copy the selected part; Duplicate still does.
 - Presses of ↑ and ↓ on a knob undo together only until you stop for a
   second. Before, every press on the same knob undid as one step, however
   far apart.

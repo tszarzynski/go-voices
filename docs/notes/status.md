@@ -18,13 +18,14 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## To decide with the user
 
-- [ ] **What Add Part copies:** now the selected part's sound and settings,
-      effect and reverb send included. The user wants to discuss it.
+Nothing open.
 
 ## To check on the GO:KEYS
 
 One ~20 s step per message; see CLAUDE.md.
 
+- [ ] Add Part (31 Dec, "A fresh start"): with Part 1 on another sound,
+      Add Part; the new part plays 88StageGrand, Part 1 unchanged.
 - [ ] ↑/↓ on a knob (31 Dec, "A step per pause"): three presses, a
       second's pause, three more; ⌘Z takes back the last three alone,
       ⌘Z again the first three.

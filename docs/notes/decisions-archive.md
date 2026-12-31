@@ -66,6 +66,9 @@ force unless marked otherwise. Numbers as there.
   (a new setting changes it), each release keeps a file it wrote as a
   fixture instead, which `just invariants` asks for.
 
+- **D-16** · **Add Part copies the selected part** (its sound and settings, effect and
+  reverb send included). Replaced by D-84 (31 Dec 2026, "A fresh start").
+
 ## Undo (10 December 2026)
 
 - **D-20** · **What a preset keeps is undoable; nothing else is.** Undo tracks outcomes,

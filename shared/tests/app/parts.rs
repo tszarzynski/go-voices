@@ -318,23 +318,20 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     shell.set(Control::Level, 90);
     shell.sent.clear();
 
-    // The new part 2 plays every key, over part 1, with the same sound and
-    // settings (its effect, Effect 1, and reverb send, 50, too, though part
-    // 2's own are Effect 2 and 60), and is edited next; part 1 keeps its
-    // keys. Effect 1, left to the sound, still takes part 1's.
+    // The new part 2 plays every key, over part 1, a fresh start: the
+    // default sound with part 2's own settings (Effect 2, reverb send 60),
+    // nothing of part 1's (31 Dec 2026, "A fresh start"); it's edited
+    // next and part 1 keeps its keys. Each effect, left to the sound,
+    // takes its part's.
     shell.send(Event::AddPart);
-    let mut expected = go_keys::part_patch(2, &patch("JUNO Piano 1"));
-    let mut settings = Control::part_controls()
+    let mut expected = go_keys::part_patch(2, &patch("88StageGrand"));
+    let settings = Control::part_controls()
         .filter(|&control| control != Control::Octave)
         .map(|control| (control, control.default(Scope::Part(2))))
         .collect::<Edits>();
-    settings.insert(Control::Level, 90);
-    settings.insert(Control::Effect, 0);
-    settings.insert(Control::ReverbSend, 50);
     expected.extend(go_keys::settings(Scope::Part(2), &settings));
     expected.extend(go_keys::effect_source(Unit::One, 1));
-    // Effect 2: no part through it.
-    expected.extend(go_keys::effect_thru(Unit::Two));
+    expected.extend(go_keys::effect_source(Unit::Two, 2));
     expected.extend(go_keys::zone(1, Zone::FULL));
     expected.extend(go_keys::zone(2, Zone::FULL));
     shell.assert_sent(expected);
@@ -365,7 +362,7 @@ fn a_part_added_layers_on_every_key_and_leaves_the_others_as_they_are() {
     assert_eq!((zones[0].low, zones[0].high), (0, 127));
     assert!(contains(
         &shell.sent[0].1,
-        &go_keys::part_patch(6, &patch("JUNO Piano 1"))
+        &go_keys::part_patch(6, &patch("88StageGrand"))
     ));
     assert!(shell.sent[0].1.ends_with(&off_from(7)));
 }

@@ -981,7 +981,7 @@ fn a_kit_s_check_leaves_another_part_s_sound_read_alone() {
     // for; then the kit's check comes round.
     let mut shell = editing_kit("Pop Kit 1");
     shell.send(Event::ShowTab(Tab::Layers));
-    shell.send(Event::AddPart);
+    shell.send(Event::DuplicatePart(0));
     shell.send(Event::Select(shell.id_of("JUNO Piano 1")));
     shell.send(Event::EditPart(1));
     shell.send(Event::ShowTab(Tab::Layers));

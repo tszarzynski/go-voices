@@ -555,11 +555,12 @@ fn a_part_keeps_its_effect_when_another_is_removed() {
 }
 
 #[test]
-fn an_added_part_takes_the_edited_part_s_effect() {
-    // Part 1 through Effect 1: the new part 2 too, not part 2's default.
+fn an_added_part_takes_its_own_effect_not_the_edited_part_s() {
+    // Part 1 through Effect 1: the new part 2 through its own, Effect 2,
+    // a fresh start (31 Dec 2026, "A fresh start").
     let mut shell = Shell::connected();
     shell.send(Event::AddPart);
-    assert_eq!(route(&mut shell, 1), 0);
+    assert_eq!(route(&mut shell, 1), 1);
 }
 
 #[test]
