@@ -201,27 +201,31 @@ private struct LooperHeader: View, Equatable {
 
     var body: some View {
         WindowHeader {
-            // The app's own clock is started here; a P-6 starts itself.
-            if !looper.connected { play }
-            // Moving while it plays, resting while stopped: the state's
-            // only sign with a P-6, so said to VoiceOver.
-            BeatDots(clock: looper.clock)
-                .accessibilityElement()
-                .accessibilityLabel(Wording.Looper.state(playing: looper.playing))
-            if looper.connected {
-                // The P-6 leads: its tempo, read only.
-                Text(Wording.bpm(looper.bpm)).goKeys(.readout, color: GoKeys.dim)
-                // Why there's no Play, nor a tempo to set.
-                Note(Wording.Looper.controlled)
-            } else {
-                tempo
+            // In the same three places whoever leads, as far apart as the
+            // settings on the right: the beat, what starts it, its tempo.
+            HStack(spacing: GoKeys.section) {
+                // Moving while it plays, resting while stopped: the state's
+                // only sign with a P-6, so said to VoiceOver.
+                BeatDots(clock: looper.clock)
+                    .accessibilityElement()
+                    .accessibilityLabel(Wording.Looper.state(playing: looper.playing))
+                if looper.connected {
+                    // The P-6 leads: where Play would be, why there's none;
+                    // and its tempo, read only.
+                    Note(Wording.Looper.controlled)
+                    Text(Wording.bpm(looper.bpm)).goKeys(.readout, color: GoKeys.dim)
+                } else {
+                    play
+                    tempo
+                }
             }
         } trailing: {
             // Settings, apart from the transport: the P-6's granular sound
             // or the click, then launch.
-            Group { if looper.connected { granular } else { click } }
-                .padding(.trailing, GoKeys.section)
-            Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
+            HStack(spacing: GoKeys.section) {
+                if looper.connected { granular } else { click }
+                Quantise(beats: looper.quantise, choices: looper.quantises) { send(.loop(.setQuantise($0))) }
+            }
         }
     }
 
