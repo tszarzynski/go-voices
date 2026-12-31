@@ -1475,7 +1475,9 @@ impl GoVoices {
                     Command::done()
                 };
                 let update = model.midi.toggle(device_id);
-                let_go.and(apply(model, update))
+                let toggled = apply(model, update);
+                // Of two P-6s, the other leads.
+                let_go.and(toggled).and(loops::next_p6(model))
             }
             Event::StartBluetoothScan => {
                 let update = model.midi.start_scan();

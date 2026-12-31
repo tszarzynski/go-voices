@@ -812,16 +812,24 @@ pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Ev
     }
     model.external_midi = on;
     let led = if on {
-        let p6 = model
-            .midi
-            .connected()
-            .find(|id| from_p6(model, id))
-            .map(String::from);
-        p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
+        next_p6(model)
     } else {
         let_go_of_p6(model)
     };
     led.and(keep(model)).and(render())
+}
+
+/// With none leading, a P-6 connected leads, if one may.
+pub(super) fn next_p6(model: &mut Model) -> Command<Effect, Event> {
+    if !model.external_midi || model.p6.is_some() {
+        return Command::done();
+    }
+    let p6 = model
+        .midi
+        .connected()
+        .find(|id| from_p6(model, id))
+        .map(String::from);
+    p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
 }
 
 /// The P-6 leading let go at the user's word: as if unplugged, and the

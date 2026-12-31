@@ -47,13 +47,7 @@ fn rig_with(ids: &[&str], external: bool) -> Shell {
     }
     shell.list(ids);
     for &id in ids {
-        let mut connect = shell.connects.remove(id).expect("connects by itself");
-        let effects = shell
-            .core
-            .resolve(&mut connect, Connection::Connected)
-            .unwrap();
-        shell.connects.insert(id.into(), connect);
-        shell.handle(effects);
+        shell.link_made(id);
     }
     shell.sent.clear();
     shell
@@ -68,6 +62,17 @@ impl Shell {
             .resolve(&mut watch, MidiDevices(listed(ids)))
             .unwrap();
         self.watch = Some(watch);
+        self.handle(effects);
+    }
+
+    /// The connection asked for to this device is made.
+    fn link_made(&mut self, id: &str) {
+        let mut connect = self.connects.remove(id).expect("connects");
+        let effects = self
+            .core
+            .resolve(&mut connect, Connection::Connected)
+            .unwrap();
+        self.connects.insert(id.into(), connect);
         self.handle(effects);
     }
 
@@ -777,6 +782,7 @@ fn a_p6_back_sets_its_tempo_though_the_last_it_set_was_the_same() {
     // Set here while it was gone.
     shell.set(Control::Tempo, 100);
     shell.list(&["go", "p6"]);
+    shell.link_made("p6");
     shell.sent.clear();
     at_120(&mut shell);
     assert!(
@@ -1195,14 +1201,35 @@ fn a_p6_is_disconnected_and_connected_from_its_card() {
     // Connected again, it leads.
     toggle(&mut shell);
     assert_eq!(state(&shell), Some(DeviceState::Connecting));
-    let mut connect = shell.connects.remove("p6").expect("connects");
-    let effects = shell
-        .core
-        .resolve(&mut connect, Connection::Connected)
-        .unwrap();
-    shell.connects.insert("p6".into(), connect);
-    shell.handle(effects);
+    shell.link_made("p6");
     assert_eq!(state(&shell), Some(DeviceState::Connected));
+    assert!(shell.view().looper.connected);
+}
+
+#[test]
+fn of_two_p6s_one_leads_and_the_other_takes_over() {
+    let mut shell = rig_with(&["go", "p6", "p6-2"], true);
+    let card = |shell: &Shell| shell.view().p6.map(|p6| (p6.id, p6.state));
+    let connected = |id: &str| Some((id.to_owned(), DeviceState::Connected));
+    assert_eq!(card(&shell), connected("p6-2"), "the last to connect");
+    // Only the one leading starts the loops.
+    shell.device_sends("p6", at(0), &[0xFA]);
+    assert!(!shell.view().looper.playing);
+    shell.device_sends("p6-2", at(1), &[0xFA]);
+    assert!(shell.view().looper.playing);
+    // Disconnected, the other leads, as its card says.
+    shell.send(Event::ToggleDevice {
+        device_id: "p6-2".into(),
+    });
+    assert_eq!(card(&shell), connected("p6"));
+    let looper = shell.view().looper;
+    assert!(looper.connected && !looper.playing);
+    shell.device_sends("p6", at(2), &[0xFA]);
+    assert!(shell.view().looper.playing);
+    // The one not leading unplugged, the other leads on.
+    let mut shell = rig_with(&["go", "p6", "p6-2"], true);
+    shell.list(&["go", "p6-2"]);
+    assert_eq!(card(&shell), connected("p6-2"));
     assert!(shell.view().looper.connected);
 }
 

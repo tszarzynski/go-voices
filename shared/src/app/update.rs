@@ -1102,8 +1102,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 at_us,
                 ..
             } if loops::from_p6(model, device_id) => {
-                // The looper's, with when it came; untimed, it's idle.
-                if model.external_midi
+                // The looper's, with when it came; untimed, it's idle. Of
+                // two P-6s, the one leading alone.
+                if model.p6.as_ref() == Some(device_id)
                     && let Some(at_us) = *at_us
                 {
                     let (command, shown) = loops::receive(model, bytes, at_us);
@@ -1138,8 +1139,9 @@ pub(super) fn apply(model: &mut Model, update: Update<Effect, Event>) -> Command
                 asks.extend(received.asks);
             }
             Notice::Released(device_id) if loops::from_p6(model, device_id) => {
-                if model.p6.is_some() {
+                if model.p6.as_ref() == Some(device_id) {
                     looped.push(loops::set_p6(model, None));
+                    looped.push(loops::next_p6(model));
                     changed = true;
                 }
             }
