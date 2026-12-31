@@ -138,7 +138,7 @@ Facts, with how each was checked, are in `../go-keys-midi.md` and
   unreadable file kept for good, the app starting fresh, said so. No sound
   is ever taken out of the catalogue ("drop it, add the catalogue check"):
   hidden instead. Looper settings kept only once changed.
-- **D-80** · **Storage strategy** (31 Dec 2026, "Adopt it, phase 1 next";
+- **D-82** · **Storage strategy** (31 Dec 2026, "Adopt it, phase 1 next";
   `plans/storage-review.md`): the core names all that's kept; each shell
   only reads, writes atomically, deletes and lists by name. The session,
   the library and a file per preset, only what changed written, held by

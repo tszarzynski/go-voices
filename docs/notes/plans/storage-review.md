@@ -10,7 +10,7 @@ Two read-only reviews of how presets, settings, edits and the Looper's tracks ar
 
 Measured on the user's Mac: 9 presets, about 23 KB each; 212 KB a save; the preferences about 980 KB (the settings, three backups of about 212 KB, and 1.2.0's copy under `settings.json`, 127 KB, plus `settings`, 414 bytes).
 
-## The strategy (D-80, 31 Dec, "Adopt it, phase 1 next")
+## The strategy (D-82, 31 Dec, "Adopt it, phase 1 next")
 
 1. **The core owns storage; each platform's shell only reads and writes.** Four operations on names the core gives, relative to the app's data folder (Application Support, AppData, the iOS container): read, write (a temporary file swapped in, never half-written), delete, list. About 30 lines a platform; in the tests an in-memory folder, so the random runs cover storage.
 2. **Kept by how often it changes and how big it grows:** `session.json` (what's playing, the channel, the Looper's settings, Text Size and Theme moved into the core; constantly; about 15 KB); `library.json` (starred, recents, the presets' order, ids and names; sometimes; about 100 bytes a preset); `presets/<id>.json` (one preset, its name, what it plays, its song; when saved; about 23 KB).
