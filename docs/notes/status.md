@@ -43,16 +43,9 @@ One ~20 s step per message; see CLAUDE.md.
       14 Dec 2026, "yeah all works": Fill over the band, then all back,
       and Ending stopping every part (Deep House).
 
-- [ ] How the sound is made (D-51): the page's names checked against the
-      running app (its "No sound?" cases heard 31 Dec: chorus "none" with
-      the layers' sends at 0, a layer outside its velocities silent, an LFO
-      at 0 "still").
 
 
 
-- [ ] With the keyboard's Octave at −3, does the lowest key (note 0) play a
-      MIDI-only part, whose zone is parked on note 0? If so, park it
-      elsewhere.
 
 ## To check with a P-6
 
