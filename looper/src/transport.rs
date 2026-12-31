@@ -151,13 +151,14 @@ impl Transport {
     }
 
     /// Measures the tempo again with a tick at `now_us`: over the last
-    /// [`TEMPO_TICKS`], or as many as there are.
+    /// [`TEMPO_TICKS`], or as many as there are from a beat on; the tempo
+    /// stays as it was until then, as over a few it swings.
     fn measure(&mut self, now_us: u64) {
         let place = self.count % TEMPO_TICKS;
         let ticks = self.count.min(TEMPO_TICKS);
         // The oldest is where this one goes, once they're all there.
         let oldest = self.times[if self.count < TEMPO_TICKS { 0 } else { place }];
-        if ticks > 0 {
+        if ticks >= TICKS_PER_BEAT as usize {
             let us = now_us.saturating_sub(oldest);
             self.beat = us * 16 * u64::from(TICKS_PER_BEAT) / ticks as u64;
         }
@@ -226,7 +227,20 @@ mod tests {
         (0..100).for_each(|i| _ = transport.clock(i * TICK));
         assert_eq!(transport.bpm(), 120);
         // Unplugged ten seconds, then back at 90 bpm.
-        (0..3).for_each(|i| _ = transport.clock(12_000_000 + i * 27_778));
+        (0..=24).for_each(|i| _ = transport.clock(12_000_000 + i * 27_778));
+        assert_eq!(transport.bpm(), 90);
+    }
+
+    #[test]
+    fn the_tempo_waits_for_a_beat_of_ticks() {
+        let mut transport = Transport::new();
+        // The first two at once, the rest at 90 bpm: no tempo from so few.
+        transport.clock(0);
+        for i in 0..23 {
+            transport.clock(i * 27_778);
+            assert_eq!(transport.bpm(), 120, "tick {i}");
+        }
+        (23..60).for_each(|i| _ = transport.clock(i * 27_778));
         assert_eq!(transport.bpm(), 90);
     }
 
