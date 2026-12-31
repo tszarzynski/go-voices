@@ -85,7 +85,7 @@ struct PresetList: View {
             if let empty {
                 Scroller { EmptyMessage(text: empty) }
             } else {
-                RowList(lines: lines, pinned: true) { row($0) }
+                RowList(lines: lines, id: \.id, pinned: true) { row($0) }
             }
         }
         .renamePresetAlert(renaming: $renaming, name: $name, send: send)
@@ -164,12 +164,9 @@ struct PatchList: View, @MainActor Equatable {
         if let empty {
             Scroller { EmptyMessage(text: empty) }
         } else {
-            let lines = lines
             // Each category's heading stays at the top while its sounds
             // scroll under it.
-            RowList(lines: lines, pinned: true, current: lines.firstIndex { line in
-                if case let .row(row) = line { row.id == current } else { false }
-            }) { row in
+            RowList(lines: lines, id: \.id, pinned: true, current: current) { row in
                 PatchRow(row: row, current: row.id == current, narrow: narrow, send: send)
                     .equatable()
             }

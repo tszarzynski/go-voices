@@ -15,6 +15,8 @@ final class SteadyCursor {
     /// That field's cursor in full screen: macOS has it blink again after
     /// each key typed.
     private var blinks: [NSKeyValueObservation] = []
+    /// The cursors made steady, to have blink again: no others are touched.
+    private let steadied = NSHashTable<NSTextInsertionIndicator>.weakObjects()
 
     /// Watches the app's windows, from its start.
     func watch() {
@@ -34,7 +36,12 @@ final class SteadyCursor {
     }
 
     private func update(in window: NSWindow) {
-        set(steady: window.styleMask.contains(.fullScreen), in: window)
+        set(steady: Self.isFullScreen(window), in: window)
+    }
+
+    /// Full screen, or a sheet or popover over a window that is.
+    private static func isFullScreen(_ window: NSWindow) -> Bool {
+        window.styleMask.contains(.fullScreen) || (window.sheetParent ?? window.parent).map(isFullScreen) ?? false
     }
 
     func set(steady: Bool, in window: NSWindow) {
@@ -44,9 +51,14 @@ final class SteadyCursor {
         let field = text.isFieldEditor ? text.delegate as? NSView : text
         let cursors = field.map(Self.cursors) ?? []
         guard steady else {
-            for cursor in cursors { cursor.displayMode = .automatic }
+            for cursor in cursors where steadied.contains(cursor) {
+                steadied.remove(cursor)
+                // One macOS has hidden stays so.
+                if cursor.displayMode == .visible { cursor.displayMode = .automatic }
+            }
             return
         }
+        for cursor in cursors { steadied.add(cursor) }
         blinks = cursors.map { cursor in
             cursor.observe(\.displayMode, options: .initial) { cursor, _ in
                 // Hidden is left alone: macOS hides it over selected text. Not

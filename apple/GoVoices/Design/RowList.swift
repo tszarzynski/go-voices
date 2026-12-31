@@ -12,14 +12,22 @@ enum RowLine<Row> {
 /// fast scroll, and guesses its length, so the scroll bar jumps. Each view
 /// watches only its own line (`Slot`), so a row coming into view redraws
 /// that one and not the list, which would be a late frame a row.
-struct RowList<Row, Content: View>: View {
+struct RowList<Row, ID: Hashable, Content: View>: View {
     let lines: [RowLine<Row>]
+    /// What tells a row from the others, wherever it's listed.
+    let id: KeyPath<Row, ID>
     /// Whether a heading stays at the top while its rows scroll under it.
     var pinned = false
-    /// The line to keep in view: scrolled to as it changes.
-    var current: Int?
+    /// The row to keep in view: scrolled to as another becomes it, not as
+    /// the list changes round it (a search, a star taken off).
+    var current: ID?
+    /// Whether each row has a view of its own, not a reused one: by default,
+    /// while VoiceOver or the keyboard can be on a row, as a reused view
+    /// would take them to another row with it. It's twice the work.
+    var ownViews: Bool?
     @ViewBuilder let content: (Row) -> Content
 
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var place = Place()
     @State private var position = ScrollPosition()
 
@@ -32,8 +40,14 @@ struct RowList<Row, Content: View>: View {
                 .frame(height: CGFloat(lines.count) * height)
                 .overlay(alignment: .top) {
                     ZStack(alignment: .top) {
-                        ForEach(place.slots) { slot in
-                            SlotLine(slot: slot, lines: lines, content: content)
+                        if ownViews ?? (voiceOver || Self.keyboardNavigation) {
+                            ForEach(shown, id: \.id) { line in
+                                LineView(index: line.index, lines: lines, content: content)
+                            }
+                        } else {
+                            ForEach(place.slots) { slot in
+                                SlotLine(slot: slot, lines: lines, content: content)
+                            }
                         }
                         if pinned {
                             PinnedHeading(place: place, lines: lines)
@@ -49,8 +63,41 @@ struct RowList<Row, Content: View>: View {
             place.height = seen.height
             place.show(top: max(Int(seen.minY / height), 0), count: Int(seen.height / height) + 2)
         }
-        .onChange(of: current) { old, line in
-            if let line { show(line, from: old) }
+        .onChange(of: current) { old, id in
+            // Both where they're listed now: the list may have changed too.
+            if let to = index(of: id) { show(to, from: index(of: old)) }
+        }
+    }
+
+    /// Whether Tab goes to buttons too (System Settings ▸ Keyboard).
+    private static var keyboardNavigation: Bool {
+        #if os(macOS)
+        NSApplication.shared.isFullKeyboardAccessEnabled
+        #else
+        false
+        #endif
+    }
+
+    private func index(of id: ID?) -> Int? {
+        guard let id else { return nil }
+        return lines.firstIndex { line in
+            if case let .row(row) = line { row[keyPath: self.id] == id } else { false }
+        }
+    }
+
+    /// The lines drawn, each known by its row, or a heading by the row under
+    /// it (a title can repeat).
+    private var shown: [(id: LineID<ID>, index: Int)] {
+        place.drawn.clamped(to: 0..<lines.count).map { index in
+            switch lines[index] {
+            case let .row(row): (.row(row[keyPath: id]), index)
+            case .heading:
+                if index + 1 < lines.count, case let .row(row) = lines[index + 1] {
+                    (.heading(row[keyPath: id]), index)
+                } else {
+                    (.line(index), index)
+                }
+            }
         }
     }
 
@@ -82,6 +129,12 @@ struct RowList<Row, Content: View>: View {
     }
 }
 
+private enum LineID<ID: Hashable>: Hashable {
+    case row(ID)
+    case heading(ID)
+    case line(Int)
+}
+
 private extension RowLine {
     var isHeading: Bool {
         if case .heading = self { true } else { false }
@@ -101,6 +154,8 @@ private final class Slot: Identifiable {
 private final class Place {
     /// Changed only with the list's height, never as it scrolls.
     private(set) var slots: [Slot] = []
+    /// The lines the slots have.
+    private(set) var drawn = 0..<0
     /// The line at the top.
     private(set) var top = 0
     /// For the next scroll to a line: nothing's drawn from these.
@@ -114,23 +169,37 @@ private final class Place {
     func show(top: Int, count: Int) {
         let first = max(top - Self.spare, 0)
         let needed = count + Self.spare * 2
-        if slots.count != needed { slots = (0..<needed).map { Slot(line: first + $0) } }
+        // The views there are stay, more or fewer of them.
+        if slots.count > needed { slots.removeLast(slots.count - needed) }
+        if slots.count < needed { slots += (slots.count..<needed).map { Slot(line: first + $0) } }
         for (index, slot) in slots.enumerated() {
             let line = first + (index - first % needed + needed) % needed
             if slot.line != line { slot.line = line }
         }
         if self.top != top { self.top = top }
+        let drawn = first..<(first + needed)
+        if self.drawn != drawn { self.drawn = drawn }
     }
 }
 
-/// The line a slot has now, in its place in the list.
+/// The line a slot has now.
 private struct SlotLine<Row, Content: View>: View {
     let slot: Slot
     let lines: [RowLine<Row>]
     let content: (Row) -> Content
 
     var body: some View {
-        let index = slot.line
+        LineView(index: slot.line, lines: lines, content: content)
+    }
+}
+
+/// A line, in its place in the list.
+private struct LineView<Row, Content: View>: View {
+    let index: Int
+    let lines: [RowLine<Row>]
+    let content: (Row) -> Content
+
+    var body: some View {
         Group {
             if index < lines.count {
                 switch lines[index] {
@@ -158,8 +227,10 @@ private struct PinnedHeading<Row>: View {
             HeldHeading(title: title, room: CGFloat(next - index - 1) * GoKeys.row)
                 .equatable()
                 .offset(y: CGFloat(index) * GoKeys.row)
-                // The same heading's in its slot under it, read there.
-                .accessibilityHidden(true)
+                // Read in its own place in the list while that's drawn, and
+                // here once it's scrolled away.
+                .accessibilityHidden(place.drawn.contains(index))
+                .accessibilitySortPriority(-Double(index))
         }
     }
 }

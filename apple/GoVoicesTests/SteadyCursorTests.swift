@@ -6,7 +6,8 @@ import Testing
 struct SteadyCursorTests {
     /// The cursor's blink holds a full screen window to 10 frames a second:
     /// it's kept steady when macOS has it blink again (as after each key),
-    /// left hidden when hidden, and blinks again after.
+    /// left hidden when hidden, and blinks again after. One never made steady
+    /// isn't touched.
     @Test func cursorStaysSteadyUntilPutBack() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -19,12 +20,23 @@ struct SteadyCursorTests {
         field.addSubview(cursor)
 
         let steady = SteadyCursor()
+        for mode in [NSTextInsertionIndicator.DisplayMode.hidden, .visible] {
+            cursor.displayMode = mode
+            steady.set(steady: false, in: window)
+            #expect(cursor.displayMode == mode)
+        }
+        cursor.displayMode = .automatic
         steady.set(steady: true, in: window)
         #expect(cursor.displayMode == .visible)
         cursor.displayMode = .automatic
         #expect(cursor.displayMode == .visible)
         cursor.displayMode = .hidden
         #expect(cursor.displayMode == .hidden)
+        steady.set(steady: false, in: window)
+        #expect(cursor.displayMode == .hidden)
+
+        cursor.displayMode = .automatic
+        steady.set(steady: true, in: window)
         steady.set(steady: false, in: window)
         #expect(cursor.displayMode == .automatic)
     }
