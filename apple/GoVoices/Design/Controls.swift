@@ -72,7 +72,11 @@ struct Knob: View {
         .accessibilityLabel(control.label)
         .accessibilityValue(control.text)
         .accessibilityAdjustableAction { direction in
-            if let value = control.adjusted(direction) { set(value) }
+            // As ↑ or ↓: a run of them one Undo step till a pause.
+            if let value = control.adjusted(direction) {
+                set(value)
+                steps.nudged()
+            }
         }
     }
 

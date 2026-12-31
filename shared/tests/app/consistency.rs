@@ -327,6 +327,14 @@ fn run(seed: u64, changes: usize, undo: bool) -> Shell {
         if undo && n % 3 == 2 {
             shell.send(Event::DragEnded);
         }
+        // And a change taken as a press of ↑ or ↓, its pause passing now
+        // and then: a run of presses one step till a pause.
+        if undo && n % 3 == 1 {
+            shell.send(Event::Nudged);
+        }
+        if undo && n % 7 == 6 {
+            shell.pass_waits_of(core::time::Duration::from_secs(1));
+        }
     }
     shell.pass_time();
     shell.assert_shown_is_held();
