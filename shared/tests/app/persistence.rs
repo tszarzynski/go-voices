@@ -382,12 +382,9 @@ fn a_run_of_changes_is_written_once_a_moment_after_the_last() {
         shell.set(Control::Cutoff, value);
     }
     assert!(shell.saved.is_none(), "not on every step");
-    // Each change waits anew: the first one's wait, run out while the
-    // knob's still turning, writes nothing.
-    shell.pass_oldest_wait();
-    assert_eq!(shell.saves, writes, "not while the run goes on");
-    // The last one's writes the run, once.
-    shell.pass_time();
+    // Each change waits anew, the last one's wait cleared: the last one's
+    // writes the run, once.
+    shell.pass_waits_of(core::time::Duration::from_millis(500));
     assert_eq!(
         shell.saves,
         writes + 1,
@@ -568,4 +565,31 @@ fn a_knob_turned_writes_the_settings_once_and_nothing_else() {
     assert_eq!(changed, [schema::KEY], "and nothing else");
     let size = shell.kept[schema::KEY].len();
     assert!(size < 50_000, "{size} bytes");
+}
+
+#[test]
+fn a_long_run_of_changes_is_written_two_seconds_after_its_first() {
+    // The Looper recording, or a long sweep, changes more often than the
+    // wait: written at the latest 2 s in, and each change clears the last
+    // one's wait rather than adding one.
+    let mut shell = Shell::with_settings(None);
+    shell.saves_late = true;
+    let writes = shell.saves;
+    for value in [20, 30, 40] {
+        shell.set(Control::Cutoff, value);
+    }
+    let waiting = |shell: &Shell, long| {
+        shell
+            .timers
+            .iter()
+            .filter(|timer| core::time::Duration::from(timer.operation.duration) == long)
+            .count()
+    };
+    let wait = core::time::Duration::from_millis(500);
+    let latest = core::time::Duration::from_secs(2);
+    assert_eq!(waiting(&shell, wait), 1, "one wait, the last change's");
+    assert_eq!(waiting(&shell, latest), 1, "and the run's latest");
+    shell.pass_waits_of(latest);
+    assert_eq!(shell.saves, writes + 1, "written while the run goes on");
+    assert_eq!(cutoff(&shell.saved.clone().unwrap()), Some(40));
 }

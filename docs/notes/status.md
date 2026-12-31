@@ -158,7 +158,7 @@ Always on since 31 Dec (D-81); history in `looper-backlog.md`.
   clip to the P-6's pattern (needs a probe).
 
 ## Parked (each needs the user's word to start)
-- **Storage, phase 2** (D-82) before Windows, sharing or about 50 presets, the four file operations with it; the rest of both reviews: `plans/storage-review.md`, `plans/dry-review.md`.
+- **Storage phase 2 and dryness, the rest:** phase 2 (D-82) before Windows, sharing or about 50 presets, the four file operations with it, and the storage review's open items (`plans/storage-review.md`); one read for the kit and the layers, the black keys from `KeyAxis` (`plans/dry-review.md`).
 
 - **Tidier top level** (29 Dec, "park it fr later"): the four Rust crates into `crates/`, `overrides/` into `docs/`, leaving `apple`, `crates`, `docs`, `tools`; right after a merge, with no branch open.
 

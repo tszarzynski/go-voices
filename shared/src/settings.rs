@@ -322,8 +322,9 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         loop_input_delay_ms: changed(model.loop_input_delay_ms, &crate::app::LOOP_DELAY_MS),
         loop_click: changed(model.loop_click, &false),
         external_midi: changed(model.external_midi, &false),
-        text_size: changed(model.text_size, &TextSize::default()),
-        look: changed(model.look, &Look::default()),
+        // Kept with their values, defaults included (invariant 30).
+        text_size: Some(model.text_size),
+        look: Some(model.look),
     }
 }
 

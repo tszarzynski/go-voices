@@ -329,15 +329,17 @@ impl Shell {
         }
     }
 
-    /// Lets only the oldest wait run out, the others still waiting.
-    pub fn pass_oldest_wait(&mut self) {
-        if self.timers.is_empty() {
-            return;
+    /// Lets only the waits this long run out, the others still waiting.
+    pub fn pass_waits_of(&mut self, long: core::time::Duration) {
+        let (due, rest) = core::mem::take(&mut self.timers)
+            .into_iter()
+            .partition(|timer| core::time::Duration::from(timer.operation.duration) == long);
+        self.timers = rest;
+        for mut request in due {
+            let id = request.operation.id;
+            let effects = self.core.resolve(&mut request, id).unwrap();
+            self.handle(effects);
         }
-        let mut request = self.timers.remove(0);
-        let id = request.operation.id;
-        let effects = self.core.resolve(&mut request, id).unwrap();
-        self.handle(effects);
         self.step_checked();
     }
 
@@ -416,6 +418,7 @@ impl Shell {
                 }
                 Effect::ClearTimer(mut request) => {
                     let id = request.operation.id;
+                    self.timers.retain(|timer| timer.operation.id != id);
                     effects.extend(self.core.resolve(&mut request, id).unwrap());
                 }
                 Effect::Render(_) => self.renders += 1,

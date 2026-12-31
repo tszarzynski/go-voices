@@ -120,6 +120,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::PanelTempoLost(_)
         | Event::SaveNow
         | Event::SaveDue(_)
+        | Event::SaveLatest(_)
         | Event::Undo
         | Event::DismissNotice
         | Event::NoticeDue { .. }

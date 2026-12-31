@@ -80,8 +80,9 @@ fn saved_unchanged(mut shell: Shell) -> serde_json::Value {
 #[test]
 fn the_settings_read_are_kept_as_they_were() {
     // Read and saved, the file is as it was, but for what's meant to
-    // change: the launches counted, this build's format, and the Looper's
-    // settings, Text Size and Theme at their defaults kept as none (D-77).
+    // change: the launches counted, this build's format, the Looper's
+    // settings at their defaults kept as none (D-77), and Text Size and
+    // Theme kept with their values (invariant 30).
     let once = saved_unchanged(Shell::with_json(Some(SETTINGS.into())));
     let mut was: serde_json::Value = serde_json::from_str(SETTINGS).unwrap();
     was["launches"] = 1.into();
@@ -92,12 +93,11 @@ fn the_settings_read_are_kept_as_they_were() {
         "loop_input_delay_ms",
         "looper_on",
         "external_midi",
-        "text_size",
-        "look",
     ] {
         was[default] = serde_json::Value::Null;
     }
-    was["format"] = "3".into();
+    was["text_size"] = "comfortable".into();
+    was["look"] = "red".into();
     assert_eq!(once, was);
     // And the next launch keeps it so.
     let mut again = saved_unchanged(Shell::with_json(Some(once.to_string())));

@@ -14,7 +14,7 @@ expression: pretty
   "loaded": {
     "mine": "00000000-0000-4000-8000-000000000001"
   },
-  "look": null,
+  "look": "red",
   "loop_click": null,
   "loop_delay_ms": null,
   "loop_input_delay_ms": null,
@@ -1751,5 +1751,5 @@ expression: pretty
       }
     ]
   },
-  "text_size": null
+  "text_size": "comfortable"
 }

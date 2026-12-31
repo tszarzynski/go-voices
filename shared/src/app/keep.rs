@@ -9,9 +9,15 @@ use super::*;
 /// knob turned is written once, when it stops, not on every step.
 pub const SAVE_DELAY: Duration = Duration::from_millis(500);
 
+/// How long after the first of a run of changes the settings are written
+/// at the latest, however long the run goes on (the Looper recording, a
+/// long sweep): what a quit loses is at most this.
+pub const SAVE_AT_LATEST: Duration = Duration::from_secs(2);
+
 /// Keeps the settings (once they've been read), noting whether the preset
 /// loaded has changed. They're written [`SAVE_DELAY`] after the last
-/// change of a run, or at [`Event::SaveNow`].
+/// change of a run, [`SAVE_AT_LATEST`] after its first, or at
+/// [`Event::SaveNow`].
 pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     // Whose each is (D-76): the person's are sounds, never drafts; only
     // the app's carry a kind and a draft. Checked at every change kept,
@@ -41,12 +47,22 @@ pub(super) fn keep(model: &mut Model) -> Command<Effect, Event> {
     if model.stored != Stored::Read {
         return Command::done();
     }
-    // Each change waits anew: only the last one's wait writes.
-    model.save_waiting = true;
+    // Each change waits anew, the last one's wait cleared: only the
+    // last one's writes. The run's first sets the latest it's written.
     model.changes_kept = model.changes_kept.wrapping_add(1);
     let n = model.changes_kept;
-    let (timer, _) = crux_time::clock::Time::notify_after(SAVE_DELAY);
-    timer.then_send(move |_| Event::SaveDue(n))
+    if let Some(wait) = model.save_wait.take() {
+        wait.clear();
+    }
+    let (timer, wait) = crux_time::clock::Time::notify_after(SAVE_DELAY);
+    model.save_wait = Some(wait);
+    let due = timer.then_send(move |_| Event::SaveDue(n));
+    if core::mem::replace(&mut model.save_waiting, true) {
+        return due;
+    }
+    model.run_from = n;
+    let (latest, _) = crux_time::clock::Time::notify_after(SAVE_AT_LATEST);
+    due.and(latest.then_send(move |_| Event::SaveLatest(n)))
 }
 
 /// Writes the settings kept, if a change waits to be.

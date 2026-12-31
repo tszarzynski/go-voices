@@ -143,9 +143,35 @@ pub fn save(settings: &Settings) -> Option<String> {
 #[derive(Clone, Debug, Default)]
 pub struct PresetsWritten(Option<(Arc<Vec<Preset>>, String)>);
 
-/// Where the presets go in what [`save`] writes, written empty: the one
-/// key `presets`, the setup before it having none.
+/// Where the presets go in what [`save`] writes, written empty: the
+/// settings' own key `presets`, at the top ([`top_level`]), never one
+/// inside the setup.
 const NO_PRESETS: &str = r#""presets":[]"#;
+
+/// Where in `text`, JSON, the top object's own `key` starts: found by
+/// depth, outside strings, so a key of the same name further in never is.
+fn top_level(text: &str, key: &str) -> Option<usize> {
+    let (mut depth, mut in_string, mut escaped) = (0_u32, false, false);
+    for (at, byte) in text.bytes().enumerate() {
+        if in_string {
+            match byte {
+                _ if escaped => escaped = false,
+                b'\\' => escaped = true,
+                b'"' => in_string = false,
+                _ => {}
+            }
+            continue;
+        }
+        match byte {
+            b'"' if depth == 1 && text[at..].starts_with(key) => return Some(at),
+            b'"' => in_string = true,
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    None
+}
 
 /// [`save`], the same text, with the presets written again only when
 /// they're another list than `written` has: a knob turned costs as much
@@ -165,7 +191,9 @@ pub fn save_reusing(settings: &Settings, written: &mut PresetsWritten) -> Option
     });
     rest.presets.clear();
     let text = tagged(&rest)?;
-    let at = text.find(NO_PRESETS)?;
+    let Some(at) = top_level(&text, NO_PRESETS) else {
+        return save(settings);
+    };
     let text = alloc::format!(
         "{}\"presets\":{presets}{}",
         &text[..at],
@@ -498,5 +526,15 @@ mod tests {
     fn where_the_settings_are_kept_never_changes() {
         assert_eq!(KEY, "go-voices.settings");
         assert_eq!(backup_key(4), "go-voices.settings.backup.1");
+    }
+
+    #[test]
+    fn the_presets_go_only_where_the_settings_own_key_is() {
+        let key = r#""presets":[]"#;
+        // Inside the setup, or inside a string, never.
+        let text = r#"{"setup":{"presets":[]},"name":"\"presets\":[]","presets":[]}"#;
+        let at = super::top_level(text, key).unwrap();
+        assert_eq!(&text[at - 1..], r#","presets":[]}"#);
+        assert_eq!(super::top_level(r#"{"setup":{"presets":[]}}"#, key), None);
     }
 }

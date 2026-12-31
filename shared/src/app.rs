@@ -233,6 +233,11 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     SaveDue(u32),
+    /// The run of changes started by change `n` has waited as long as it
+    /// may: written, if it's still waiting.
+    #[serde(skip)]
+    #[facet(skip)]
+    SaveLatest(u32),
     /// Text Size and Theme as the Mac app kept them itself, before the
     /// core did: carried over once, then forgotten.
     #[serde(skip)]
@@ -593,6 +598,11 @@ pub struct Model {
     /// The changes kept so far: the wait after change `n` writes them
     /// only if no change came since ([`Event::SaveDue`]).
     pub(crate) changes_kept: u32,
+    /// The wait after the last change, cleared by the next.
+    pub(crate) save_wait: Option<crux_time::TimerHandle>,
+    /// The change that started the run waiting to be written: its
+    /// [`Event::SaveLatest`] writes it, if it's still waiting.
+    pub(crate) run_from: u32,
     /// The presets as last written, reused while they're the same list.
     pub(crate) presets_written: crate::schema::PresetsWritten,
     /// The changes to undo and redo.
@@ -736,6 +746,8 @@ impl Default for Model {
             launches: 0,
             save_waiting: false,
             changes_kept: 0,
+            save_wait: None,
+            run_from: 0,
             presets_written: crate::schema::PresetsWritten::default(),
             history: crate::history::History::default(),
             cause: crate::history::Cause::new(crate::history::StepName::Change),
@@ -1145,6 +1157,7 @@ impl Event {
             | Self::PanelTempoLost(..)
             | Self::SaveNow
             | Self::SaveDue(..)
+            | Self::SaveLatest(..)
             | Self::ShellLooksRead { .. }
             | Self::NoticeDue(..)
             | Self::DragEnded
@@ -1562,6 +1575,7 @@ impl GoVoices {
             Event::SoundPaced => sound_paced(model),
             Event::SaveNow => save_now(model),
             Event::SaveDue(n) if n == model.changes_kept => save_now(model),
+            Event::SaveLatest(n) if n == model.run_from => save_now(model),
             Event::Undo => undo::undo(model, false),
             Event::Redo => undo::undo(model, true),
             Event::DragEnded => {
@@ -1569,7 +1583,7 @@ impl GoVoices {
                 Command::done()
             }
             Event::OwnClock(step) => loops::own_clock(model, step),
-            Event::SaveDue(_) | Event::Compare(_) => Command::done(),
+            Event::SaveDue(_) | Event::SaveLatest(_) | Event::Compare(_) => Command::done(),
         }
     }
 }
