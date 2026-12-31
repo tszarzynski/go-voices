@@ -610,7 +610,7 @@ enum Wording {
         }
         /// A slot's tooltip: its clip, on a part armed or not, a P-6's clip
         /// ready for it to start.
-        static func slotTip(_ clip: ClipView, armed: Bool, ready: Bool) -> String {
+        static func slotTip(_ clip: ClipView, armed: Bool, ready: Bool, p6: Bool) -> String {
             switch clip.state {
             case .empty where armed: tip("An empty slot, on an armed part.", "\(Wording.tap) to record here from the next bar.")
             case .empty: tip("An empty slot: its part isn't armed.", "\(Wording.tap) to stop the part, at the next bar; arm it to record here.")
@@ -621,7 +621,7 @@ enum Wording {
             case .armed: tip("Records once its line fills: at the next launch point, or the one after if that's under half of one away, to count in. A note played just before counts as on it.", "\(Wording.tap) to cancel.")
             case .recording: tip("Recording: the number is the bar it's on, of how many with a set length.", "\(Wording.tap), or press R, to end it at the next bar line and play it; S to end it and stop.")
             case .playing where clip.overdub: tip("Overdubbing: what you play is added on top.", "Press O, or \(Wording.menu), to stop overdubbing.")
-            case .playing where ready: tip("Ready: plays from the top when the P-6 starts.", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
+            case .playing where ready: tip("Ready: plays from the top when \(p6 ? "the P-6 starts" : "you press Play").", "\(Wording.menuFirst) to stop it, overdub later, double or delete it.")
             case .playing where clip.playback == .stops: tip("Playing once, then its part stops.", "\(Wording.menuFirst) to make it go back to what played instead.")
             case .playing where clip.playback != .loops: tip("Playing once, then its part goes back to what it played.", "Press F, or \(Wording.menu), to keep it looping.")
             case .playing: tip("Playing \(clip.bars) bars.", "Press O, or \(Wording.menu), to overdub; D, or \(Wording.menu), to double it; \(Wording.menu) to record again or delete it.")

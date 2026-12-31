@@ -120,8 +120,8 @@ struct LooperWindow: View {
     /// fill), Q quantises it (or undoes that), C captures what was just
     /// played into it (or the first empty slot), A arms the part (⇧A
     /// with the others), N names the clip, K records the part from the
-    /// GO:KEYS (or the P-6 again), S stops the part (⇧S all), M
-    /// mutes it; G switches the granular sound; Space starts or stops the
+    /// GO:KEYS (or the P-6 again) while one leads, S stops the part (⇧S all), M
+    /// mutes it; G switches its granular sound; Space starts or stops the
     /// app's own clock, with no P-6; Esc selects none.
     private func key(_ press: KeyPress) -> KeyPress.Result {
         let selected = target
@@ -162,7 +162,7 @@ struct LooperWindow: View {
             return loop(.launchScene(UInt8(digit - 1)))
         }
         switch character {
-        case "g": return loop(.setGranular(!looper.granular))
+        case "g" where looper.connected: return loop(.setGranular(!looper.granular))
         case "s" where shift: return loop(.stopAll)
         default: break
         }
@@ -180,7 +180,7 @@ struct LooperWindow: View {
         case "d": return loop(.double(track: selected, scene: UInt8(cursor)))
         case "f": return loop(.playOnce(track: selected, scene: UInt8(cursor)))
         case "q": return loop(.quantise(track: selected, scene: UInt8(cursor)))
-        case "k": return loop(.fromKeys(selected))
+        case "k" where looper.connected: return loop(.fromKeys(selected))
         default: return .ignored
         }
     }
@@ -480,7 +480,7 @@ private struct TrackLane: View, Equatable {
                 ForEach(Array(track.clips.enumerated()), id: \.offset) { scene, clip in
                     ClipSlot(
                         clip: clip, clock: clock, cursor: cursor == scene,
-                        part: part, scene: UInt8(scene), free: track.length == 0, armed: track.armed,
+                        part: part, scene: UInt8(scene), free: track.length == 0, armed: track.armed, p6: p6,
                         pick: { pick(part, scene) }, rename: { rename(UInt8(scene)) }, send: send
                     )
                 }
@@ -643,6 +643,8 @@ private struct ClipSlot: View {
     /// Whether its track's armed: empty, it records when clicked, else
     /// it's the track's stop button.
     let armed: Bool
+    /// Whether a P-6 leads: it starts the loops, not Play.
+    let p6: Bool
     /// Puts the cursor on it.
     let pick: () -> Void
     /// Names it.
@@ -726,7 +728,7 @@ private struct ClipSlot: View {
         if let from = clip.from { return (from, clip.length) }
         return waiting ? (0, clock.quantum) : nil
     }
-    /// Playing, but the P-6 is stopped: it plays again from its Start.
+    /// Playing, but the clock is stopped: it plays again from its start.
     private var ready: Bool { clock == nil && [.playing, .ending].contains(clip.state) }
 
     @ViewBuilder private var fill: some View {
@@ -804,7 +806,7 @@ private struct ClipSlot: View {
         }
     }
 
-    private var help: String { Wording.Looper.slotTip(clip, armed: armed, ready: ready) }
+    private var help: String { Wording.Looper.slotTip(clip, armed: armed, ready: ready, p6: p6) }
 }
 
 /// Its content shown on the beat and faint off it, while the P-6 plays.

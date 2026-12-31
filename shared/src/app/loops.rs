@@ -805,7 +805,8 @@ fn seen(model: &Model) -> Seen {
 }
 
 /// A MIDI device leading the Looper switched on or off. On, a P-6 plugged in
-/// leads. Off, it's let go, as if unplugged.
+/// leads. Off, it's let go, as if unplugged, and the tracks armed for it
+/// are disarmed, so none takes the keys instead.
 pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Event> {
     if model.external_midi == on {
         return Command::done();
@@ -819,7 +820,13 @@ pub(super) fn switch_external(model: &mut Model, on: bool) -> Command<Effect, Ev
             .map(String::from);
         p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
     } else if model.p6.is_some() {
-        set_p6(model, None)
+        let mut out = Vec::new();
+        for track in 0..looper::TRACKS {
+            if model.looper.armed(track) && !model.looper.records_keys(track) {
+                model.looper.set_armed(track, true, 0, &mut out);
+            }
+        }
+        send_out(model, out).and(set_p6(model, None))
     } else {
         Command::done()
     };

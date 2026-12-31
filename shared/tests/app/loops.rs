@@ -1177,6 +1177,23 @@ fn external_midi_switched_off_the_p6_is_let_go_and_the_looper_goes_on() {
 }
 
 #[test]
+fn external_midi_switched_off_a_track_armed_for_the_p6_doesnt_take_the_keys() {
+    let mut shell = with_a_midi_only_part(&["go", "p6"]);
+    arm(&mut shell, 1);
+    shell.sent.clear();
+    shell.send(Event::SwitchExternalMidi(false));
+    let looper = &shell.view().looper;
+    assert!(looper.tracks.iter().all(|track| !track.armed));
+    assert!(!zones_sent(&shell, &[OFF_THE_KEYS, Zone::FULL]));
+    // One armed for the keys stays so.
+    let mut shell = with_a_midi_only_part(&["go", "p6"]);
+    shell.send(Event::Loop(LoopEvent::FromKeys(1)));
+    arm(&mut shell, 1);
+    shell.send(Event::SwitchExternalMidi(false));
+    assert!(shell.view().looper.tracks[1].armed);
+}
+
+#[test]
 fn the_tempos_note_names_the_p6_only_while_one_may_lead() {
     let tempo_note = |shell: &mut Shell| {
         shell.send(Event::ShowKeyboard(true));
@@ -1431,4 +1448,10 @@ fn the_p6s_tempo_stays_put_though_its_ticks_come_early_and_late() {
     // Changed on the P-6: followed within two beats, and steady again.
     let (shown, _) = unsteady_ticks(&mut shell, now, 120, 4 * 96);
     assert!(shown[48..].iter().all(|&bpm| bpm == 120), "{shown:?}");
+}
+
+#[test]
+fn with_no_p6_every_track_records_the_keys_from_launch() {
+    let shell = rig_with(&["go"], false);
+    assert!(shell.view().looper.tracks.iter().all(|t| t.from_keys));
 }

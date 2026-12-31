@@ -18,6 +18,8 @@ checks were recorded in commit `071621a`; its retro is in `retros.md`).
 
 ## To decide with the user
 
+- [ ] **Keys record earlier** is in the P-6's card, hidden without external
+      MIDI, but it's used with the keys alone too. Shown elsewhere, or left?
 - [ ] **Part 8:** the app takes it off the keys but leaves its level alone,
       for Loop Mix. Should it be silenced too when the app doesn't play it?
       Check first whether Loop Mix sets part 8's level itself when it
