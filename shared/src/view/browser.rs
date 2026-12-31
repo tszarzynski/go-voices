@@ -55,6 +55,7 @@ pub(super) fn preset_views(model: &Model, loaded: Option<(&Preset, bool)>) -> Ve
                 detail: describe(model, &preset.setup),
                 current,
                 edited: current && loaded.as_ref().is_some_and(|(_, edited)| *edited),
+                loops: model.looper_on && preset.setup.song.has_loops(),
                 zones: preset
                     .setup
                     .parts

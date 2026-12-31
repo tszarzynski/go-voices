@@ -125,6 +125,14 @@ struct PresetList: View {
                         .lineLimit(1)
                         .layoutPriority(-1)
                 }
+                // However narrow: what tells it from the others.
+                if preset.loops {
+                    Image(systemName: Symbol.looper)
+                        .icon(.inline)
+                        .foregroundStyle(GoKeys.dim)
+                        .help(Wording.Presets.hasLoops)
+                        .accessibilityLabel(Wording.Presets.hasLoops)
+                }
             }
             .frame(height: GoKeys.row)
             .listRow(current: preset.current)

@@ -786,8 +786,21 @@ pub(super) fn revert(model: &mut Model) -> Command<Effect, Event> {
 fn carry_on(model: &mut Model, pending: Pending) -> Command<Effect, Event> {
     match pending {
         Pending::New(sound) => new_preset(model, sound),
-        Pending::Recall(id) => recall(model, id),
+        Pending::Recall(id) => {
+            open_looper(model, &id);
+            recall(model, id)
+        }
     }
+}
+
+/// Asks for the Looper's window, for a preset picked with loops in it: it
+/// plays nothing until it's launched there. Not for Revert or Undo, which
+/// go back to what was there.
+fn open_looper(model: &mut Model, id: &PresetId) {
+    let loops = model
+        .preset(id)
+        .is_some_and(|preset| preset.setup.song.has_loops());
+    model.looper_window |= loops && model.looper_on;
 }
 
 /// Plays a preset. Every setting is written, so nothing is left from

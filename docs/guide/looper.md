@@ -17,7 +17,7 @@ Experimental, switched on in About (D-43): this page is kept off the site
 !!! note "Experimental"
     The Looper is still being tried: it may change, or go. Switch it on in About (Experimental).
 
-The Looper records what you play into clips. There's one track for each part, so track [2] plays part [2]. Open it from the Window menu (⌘⇧L).
+The Looper records what you play into clips. There's one track for each part, so track [2] plays part [2]. Open it with **Looper** at the top of the main window, or from the Window menu (⌘⇧L). A preset with loops has a loop icon in the list, and picking one opens the Looper.
 
 ## Keeping time
 

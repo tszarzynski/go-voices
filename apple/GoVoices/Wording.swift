@@ -45,7 +45,7 @@ enum Wording {
         static let looperHint: String = {
             let what = "Records loops of what you play, from the keys or a P-6 on USB."
             #if os(macOS)
-            return what + " In the Window menu (⇧⌘L)."
+            return what + " Open it with \(Window.looper) in the main window, or ⇧⌘L."
             #else
             return what
             #endif
@@ -677,6 +677,10 @@ enum Wording {
         static var effectsTip: String {
             tip("Every effect, and how each part's sound flows through them.", "\(Wording.tap) to see and set them.")
         }
+        static var looperTip: String {
+            tip("Loops of what you play, a track for each part.", "\(Wording.tap) to record and play them (⇧⌘L).")
+        }
+        static let hasLoops = "Has loops for the Looper"
         static let revertToSaved = "Revert to Saved"
         static let notSaved = "Not saved"
         static var presetTip: String {

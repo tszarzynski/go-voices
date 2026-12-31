@@ -169,6 +169,9 @@ described in `docs/releases/`.
   Rhodes.
 
 ### Behind the Experimental switch (not in release notes)
+- **The Looper is easier to get to:** a Looper button beside Effects in the
+  main window. Presets with loops have a loop icon in the list, and picking
+  one opens the Looper. The arrow keys still move through the list.
 - **The Looper window is quieter:** no Playing or Stopped beside Play, as
   the beat dots, now next to it, show it; a track says where it records
   from only while a P-6 is connected; and one with no part shows its slots

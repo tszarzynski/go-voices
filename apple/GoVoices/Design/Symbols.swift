@@ -28,7 +28,9 @@ enum Symbol {
     /// The app's sound presets.
     static let soundPresets = "waveform"
     /// The app's backing tracks: loops to play over.
-    static let backingTracks = "repeat"
+    static let backingTracks = looper
+    /// The Looper, and a preset with loops for it.
+    static let looper = "repeat"
     /// The app's presets not published yet.
     static let drafts = "pencil.line"
     /// The keyboard's own controls, and its Effect 3.

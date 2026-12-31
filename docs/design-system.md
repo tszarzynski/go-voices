@@ -139,6 +139,7 @@ its scene.
 | `DottedOutline`, `.settingsRule()` | The dotted outline; the vertical dotted rule beside settings panels |
 | `PadFill`, `MiniZones` | A pad's finish; a preset's zones drawn small |
 | `.panel()` | A panel's colour and round corners. Round by drawing, never by masking (`clipShape`) something that scrolls: the mask is redone at every frame |
+| `KeepKey` | Opens a window the user didn't ask for by name (the Looper, for a preset with loops): the one they're in keeps the keyboard |
 | `Scroller` | Every scroll view, so scroll bars change in one place. `fills: true` in the main window: scrolling doesn't have the window measured again. What it holds takes `.scrolledPage()` (or `.listRow`), whose right inset is less where an always-shown scroll bar has room of its own |
 | `RowList` | A long list of equal rows (sounds, presets): draws only those in view and reuses them, so fast scrolling stays smooth. Not a `LazyVStack`, which builds each row anew |
 | `.goKeysWindow(on:)`, `.panel()` | A window's ground; a panel set into the body |

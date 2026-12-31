@@ -1355,3 +1355,53 @@ fn the_keyboard_unplugged_leaves_the_p6_leading() {
     shell.list(&["p6"]);
     assert!(shell.view().looper.playing, "still on the P-6's clock");
 }
+
+/// Whether the one preset of the person's is marked as having loops.
+fn marked(shell: &mut Shell) -> bool {
+    shell.yours()[0].loops
+}
+
+#[test]
+fn a_preset_with_loops_is_marked_and_opens_the_looper_when_picked() {
+    let mut shell = rig();
+    shell.record_a_bar();
+    shell.send(Event::SavePreset {
+        name: "Song".into(),
+    });
+    assert!(marked(&mut shell));
+    let id = shell.view().loaded.unwrap().id;
+    assert!(!shell.view().looper.open, "saving opens nothing");
+    shell.send(Event::RecallPreset(id.clone()));
+    assert!(shell.view().looper.open);
+    // Closed, it stays so for a revert and an undo; not for another pick.
+    shell.send(Event::ShowLooper(false));
+    shell.set(Control::Level, 80);
+    shell.send(Event::Revert);
+    shell.send(Event::Undo);
+    assert!(!shell.view().looper.open);
+    shell.send(Event::Revert);
+    shell.send(Event::RecallPreset(id.clone()));
+    assert!(shell.view().looper.open);
+    // Switched off: closed, nothing marked, and nothing opens it.
+    shell.send(Event::SwitchLooper(false));
+    assert!(!shell.view().looper.open && !marked(&mut shell));
+    shell.send(Event::RecallPreset(id));
+    shell.send(Event::ShowLooper(true));
+    assert!(!shell.view().looper.open);
+}
+
+#[test]
+fn a_preset_with_scene_names_alone_has_no_loops() {
+    let mut shell = rig();
+    shell.send(Event::Loop(LoopEvent::NameScene {
+        scene: 0,
+        name: "Intro".into(),
+    }));
+    shell.send(Event::SavePreset {
+        name: "Named".into(),
+    });
+    assert!(!marked(&mut shell));
+    let id = shell.view().loaded.unwrap().id;
+    shell.send(Event::RecallPreset(id));
+    assert!(!shell.view().looper.open);
+}

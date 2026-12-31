@@ -15,16 +15,18 @@ struct Arrangement: View {
             HStack(spacing: GoKeys.gap) {
                 ArrangementBar(view: view, send: send)
                 EffectsButton(send: send) {
-                    // As Devices beside it: `tight`, not a Label's own gap.
-                    HStack(spacing: GoKeys.tight) {
-                        Image(systemName: Symbol.effects).accessibilityHidden(true)
-                        Text(Wording.Window.effects)
-                    }
+                    HeaderLabel(title: Wording.Window.effects, symbol: Symbol.effects)
                 }
                     // Lit while its window's open, from here or the menu bar.
                     .buttonStyle(QuietButtonStyle(on: view.effectsSheet != nil, compact: true))
                     .fixedSize()
                     .help(Wording.Presets.effectsTip)
+                #if os(macOS)
+                // Only while it's switched on, in About.
+                if view.looper.on {
+                    LooperButton(open: view.looper.open)
+                }
+                #endif
                 KeyboardButton(connection: view.connection, looper: view.looper.on, open: openDevices)
             }
             ZoneMap(layout: view.layout, editorOpen: view.editor != nil, send: send)
@@ -32,6 +34,45 @@ struct Arrangement: View {
         .padding(GoKeys.page)
     }
 }
+
+/// A header button's face: its symbol and its word, as close as Devices' LED
+/// and word (`tight`, not a `Label`'s own gap).
+private struct HeaderLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: GoKeys.tight) {
+            Image(systemName: symbol).accessibilityHidden(true)
+            Text(title)
+        }
+    }
+}
+
+#if os(macOS)
+/// Opens the Looper's window: lit while it's open. The core asks for it to
+/// be opened too, as a preset with loops is picked; the main window keeps
+/// the keyboard then, for ↑ and ↓ to go on down the list.
+private struct LooperButton: View {
+    let open: Bool
+
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button { openWindow(id: LooperWindow.id) } label: {
+            HeaderLabel(title: Wording.Window.looper, symbol: Symbol.looper)
+        }
+        .buttonStyle(QuietButtonStyle(on: open, compact: true))
+        .fixedSize()
+        .help(Wording.Presets.looperTip)
+        .onChange(of: open) { _, open in
+            // Opened by hand (here, the menu), it's there already.
+            guard open, !LooperWindow.isShown else { return }
+            KeepKey.keep { openWindow(id: LooperWindow.id) }
+        }
+    }
+}
+#endif
 
 /// What can be done to a preset, in the bar's menu and a row's right-click
 /// menu: rename it (yours only: one of the app's is never renamed, D-76),

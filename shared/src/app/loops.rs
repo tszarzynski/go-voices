@@ -573,11 +573,14 @@ pub struct ClockView {
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "independent things the header shows: switched on, a P-6 connected, playing, its granular sound, the click"
+    reason = "independent things the header shows: switched on, its window open, a P-6 connected, playing, its granular sound, the click"
 )]
 pub struct LooperView {
     /// Whether it's switched on (in About): off, it's hidden.
     pub on: bool,
+    /// Whether its window is open, or to be opened: a preset with loops was
+    /// picked.
+    pub open: bool,
     /// Whether a P-6 is connected.
     pub connected: bool,
     /// Whether the clock runs: the P-6's, or the app's own.
@@ -818,6 +821,7 @@ pub(super) fn switch(model: &mut Model, on: bool) -> Command<Effect, Event> {
             .map(String::from);
         p6.map_or_else(Command::done, |id| set_p6(model, Some(id)))
     } else {
+        model.looper_window = false;
         // Its songs' groups are hidden: the list goes to All Presets.
         if matches!(model.filters.place, Place::Group(PresetGroup::Backing)) {
             model.filters.place = Place::Presets;
@@ -1153,6 +1157,7 @@ pub fn view(model: &Model) -> LooperView {
         .collect();
     LooperView {
         on: model.looper_on,
+        open: model.looper_window,
         connected: model.p6.is_some(),
         playing: looper.playing(),
         bpm: bpm(model.value(Control::Tempo)),

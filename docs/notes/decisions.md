@@ -172,8 +172,11 @@ D-20 to D-29: in `decisions-archive.md`.
 
 ## The Looper (behind its switch)
 
-- **D-30 to D-34** (the Looper's start, 8 to 10 Dec 2026): in
-  `decisions-archive.md`.
+- **D-30 to D-34, D-58, D-66, D-68** (the Looper's start, its arms and
+  one-shots, the library's first cleanup): in `decisions-archive.md`.
+- **D-80** · **A preset with loops opens the Looper when picked** (31 Dec 2026,
+  "yes, open the looper automatically"), the main window keeping the keyboard;
+  marked in the list; Looper beside Effects. All only while it's on (D-43).
 - **D-76** · **The app's presets are the app's, read-only** (29 Dec 2026,
   replacing D-69's marks and D-75's renames: "app presets are app
   presets. user does not change them. if they do they go to user
@@ -208,7 +211,6 @@ D-20 to D-29: in `decisions-archive.md`.
   "take out empty kits and only keep presets"): 808, 909, EDM Kit 1, Drum&Bs kept
   in the catalogue, in no list. Their presets lose D-75's "Full"/"Rebuilt" ("rename,
   keep all"): 808 Kit, 808 Kit with Long Bass, 909 Kit, EDM Kit 1 (30 Dec).
-- **D-68** (the library's first cleanup, 14 to 15 Dec 2026): in `decisions-archive.md`.
 - **D-67** · **Presets are drafts until published** (14 Dec 2026, option
   A: "i want to have a full control that nothing gets published
   accidentally"): each preset the app comes with is a draft unless it's
@@ -229,8 +231,6 @@ D-20 to D-29: in `decisions-archive.md`.
   never kept; a copy saved is the person's, shown). The four with the records'
   hooks (Good Life, Gypsy Woman, Ride, Can You Feel It) don't ship (16 Dec
   2026, "my own presets"): no Demo Songs; a "demo" kept is the person's.
-- **D-58, D-66** (the Looper's arms and one-shots, 14 Dec 2026): in
-  `decisions-archive.md`.
 
 ## UI
 

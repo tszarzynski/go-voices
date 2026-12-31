@@ -17,6 +17,8 @@ struct LooperWindow: View {
     let send: (Event) -> Void
 
     static let id = "looper"
+    /// Whether it's on the screen, however it was opened.
+    @MainActor static private(set) var isShown = false
 
     @Environment(\.dismissWindow) private var dismissWindow
 
@@ -94,9 +96,15 @@ struct LooperWindow: View {
         .onAppear {
             // Switched off (in About): not shown, as when reopened at launch.
             guard looper.on else { return dismissWindow(id: Self.id) }
+            Self.isShown = true
+            send(.showLooper(true))
             focused = true
             // An armed part to start on, as the P-6 plays it.
             selection = looper.tracks.firstIndex { $0.armed }.map(UInt8.init)
+        }
+        .onDisappear {
+            Self.isShown = false
+            send(.showLooper(false))
         }
         // Its row gone blank (its part removed, say): not selected again
         // when it's back.

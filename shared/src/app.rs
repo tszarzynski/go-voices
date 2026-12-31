@@ -346,6 +346,8 @@ pub enum Event {
     /// The editor window opened, or closed: the part being edited's kit, or
     /// its layers.
     ShowEditorWindow(bool),
+    /// The Looper's window opened, or closed.
+    ShowLooper(bool),
     /// Show this block's settings in the Effects sheet: a part's edits
     /// that part from then on, as `EditPart` does.
     ShowEffectBlock(EffectBlock),
@@ -550,6 +552,8 @@ pub struct Model {
     pub(crate) effects_sheet: bool,
     /// The editor window is open.
     pub(crate) editor_window: bool,
+    /// The Looper's window is open, or to be opened by the shell.
+    pub(crate) looper_window: bool,
     /// The block whose settings the Effects sheet shows; a part's being
     /// the part edited.
     pub(crate) effect_block: EffectBlock,
@@ -694,6 +698,7 @@ impl Default for Model {
             keyboard_sheet: false,
             effects_sheet: false,
             editor_window: false,
+            looper_window: false,
             effect_block: EffectBlock::Unit(Unit::One),
             stored: Stored::Loading,
             put_aside: false,
@@ -1183,6 +1188,7 @@ impl Event {
             | Self::ShowKeyboard(..)
             | Self::ShowEffects(..)
             | Self::ShowEditorWindow(..)
+            | Self::ShowLooper(..)
             | Self::ShowEffectBlock(..)
             | Self::SetControl { .. }
             | Self::ResetControl(..)
@@ -1345,6 +1351,9 @@ impl GoVoices {
                 show(model, play, |model| model.keyboard_sheet = open)
             }
             Event::ShowEffects(open) => show(model, nothing, |model| model.effects_sheet = open),
+            Event::ShowLooper(open) => show(model, nothing, |model| {
+                model.looper_window = open && model.looper_on;
+            }),
             Event::ShowEditorWindow(open) => show(model, nothing, |model| {
                 model.editor_window = open;
                 layers::ask_again(model);

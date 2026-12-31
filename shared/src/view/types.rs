@@ -193,6 +193,10 @@ pub struct CurrentView {
 
 /// One preset in the list.
 #[derive(Facet, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent marks on its row: a draft, playing, edited, with loops"
+)]
 pub struct PresetView {
     /// For `RecallPreset`.
     pub id: PresetId,
@@ -214,6 +218,8 @@ pub struct PresetView {
     pub current: bool,
     /// Loaded, and what's playing has changed since.
     pub edited: bool,
+    /// It has loops for the Looper: marked, only while that's on (D-43).
+    pub loops: bool,
     /// Its parts' keys, in part order, for a small zone map.
     pub zones: Vec<KeysView>,
 }

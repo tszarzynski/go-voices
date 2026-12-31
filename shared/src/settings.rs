@@ -91,6 +91,16 @@ pub struct Song {
     pub tracks: Vec<TrackSong>,
 }
 
+impl Song {
+    /// Whether anything's recorded in it: scene names and track settings
+    /// alone aren't loops.
+    #[must_use]
+    pub fn has_loops(&self) -> bool {
+        let mut clips = self.tracks.iter().flat_map(|track| &track.clips);
+        clips.any(|clip| !clip.notes.is_empty())
+    }
+}
+
 /// A track of the looper, as kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrackSong {

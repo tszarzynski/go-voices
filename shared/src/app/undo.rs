@@ -137,6 +137,7 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::ShowKeyboard { .. }
         | Event::ShowEffects { .. }
         | Event::ShowEditorWindow { .. }
+        | Event::ShowLooper { .. }
         | Event::ShowEffectBlock { .. }
         | Event::Compare { .. }
         | Event::ToggleDevice { .. }
