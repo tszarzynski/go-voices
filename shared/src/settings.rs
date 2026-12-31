@@ -27,6 +27,7 @@ use crate::{
     layers::Layers,
     part::{self, Edit, Scope},
     parts::{self, Part},
+    view::{Look, TextSize},
 };
 
 /// The user's choices, as the app holds them. Patches by address
@@ -65,6 +66,10 @@ pub struct Settings {
     pub loop_click: Option<bool>,
     /// Whether a MIDI device may lead the Looper; none, off.
     pub external_midi: Option<bool>,
+    /// The View menu's Text Size; none, the default.
+    pub text_size: Option<TextSize>,
+    /// The View menu's Theme; none, the default.
+    pub look: Option<Look>,
 }
 
 /// What the keyboard plays: its parts, and every changed setting.
@@ -317,6 +322,8 @@ pub(crate) fn snapshot(model: &Model) -> Settings {
         loop_input_delay_ms: changed(model.loop_input_delay_ms, &crate::app::LOOP_DELAY_MS),
         loop_click: changed(model.loop_click, &false),
         external_midi: changed(model.external_midi, &false),
+        text_size: changed(model.text_size, &TextSize::default()),
+        look: changed(model.look, &Look::default()),
     }
 }
 
@@ -446,6 +453,8 @@ pub(crate) fn restore(model: &mut Model, settings: &Settings) -> bool {
     model.loop_input_delay_ms = delay(settings.loop_input_delay_ms);
     model.loop_click = settings.loop_click.unwrap_or(false);
     model.external_midi = settings.external_midi.unwrap_or(false);
+    model.text_size = settings.text_size.unwrap_or_default();
+    model.look = settings.look.unwrap_or_default();
     crate::app::set_delays(model);
     model.loaded = settings
         .loaded

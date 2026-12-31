@@ -3,7 +3,7 @@
 //! app's types, so the app can change without changing what's kept
 //! (D-54, invariant 30).
 //!
-//! - [`v2`]: what this build keeps, under [`KEY`], with `"format": "3"`.
+//! - [`v2`]: what this build keeps, under [`KEY`], with `"format": "4"`.
 //! - [`current`]: the app's types to and from it: the one place the app's
 //!   types meet the file.
 //!
@@ -36,6 +36,31 @@ pub const BACKUPS: u32 = 3;
 /// (`settings`). At the user's word, 30 Dec 2026 ("Delete both").
 pub const GONE: [&str; 2] = ["settings.json", "settings"];
 
+/// Where the Mac app kept Text Size and Theme itself, before the core
+/// did: carried over once, then forgotten (31 Dec 2026, "carry them
+/// over").
+pub const SHELL_LOOKS: [&str; 2] = ["textSize", "look"];
+
+/// Text Size as the Mac app kept it.
+#[must_use]
+pub fn shell_text_size(text: &str) -> Option<crate::view::TextSize> {
+    match text {
+        "comfortable" => Some(crate::view::TextSize::Comfortable),
+        "compact" => Some(crate::view::TextSize::Compact),
+        _ => None,
+    }
+}
+
+/// Theme as the Mac app kept it.
+#[must_use]
+pub fn shell_look(text: &str) -> Option<crate::view::Look> {
+    match text {
+        "red" => Some(crate::view::Look::Red),
+        "dark" => Some(crate::view::Look::Dark),
+        _ => None,
+    }
+}
+
 /// Where settings this build couldn't read are kept for good, each under a
 /// key of its own, before it saves its own (invariant 6).
 #[must_use]
@@ -52,7 +77,7 @@ pub fn backup_key(launch: u32) -> String {
 
 /// The format this build saves: it reads this one and every one before it
 /// back to [`OLDEST`].
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 
 /// The oldest format this build reads.
 pub const OLDEST: u32 = 2;
@@ -212,9 +237,10 @@ mod tests {
 
     /// Each format's frozen schema. A new number's is written by
     /// `just freeze-schema`, once; never edited.
-    const FROZEN: [(u32, &str); 2] = [
+    const FROZEN: [(u32, &str); 3] = [
         (2, include_str!("frozen/format-2.json")),
         (3, include_str!("frozen/format-3.json")),
+        (4, include_str!("frozen/format-4.json")),
     ];
 
     /// This build's schema: every type inlined, so only what's in the file

@@ -106,6 +106,8 @@ described in `docs/releases/`.
   numbers. Settings from 1.2.0 don't carry over, so this version starts
   without your favourites, recent sounds or presets. 1.2.0's copy is
   deleted, so going back to 1.2.0 starts it empty too.
+- Text Size and Theme are kept with the rest of your settings, so the
+  copies below keep them too. Your choices carry over.
 - The app keeps copies of your settings from the last three times it
   saved them, so a problem with them can be undone. If it can't read your
   settings, it keeps that copy for good, starts fresh and says so, then

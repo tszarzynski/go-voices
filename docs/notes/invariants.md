@@ -137,7 +137,10 @@ knows is a newer build's. A later format's are opened without saving, and
 the app says so. Nothing is converted (D-76, D-77). Older builds' own
 copies, read by nothing, are forgotten at each launch: 1.2.0's
 (`settings.json`) and the first build's (`settings`), at the user's word,
-30 Dec 2026 ("Delete both"), knowing 1.2.0 then finds none.
+30 Dec 2026 ("Delete both"), knowing 1.2.0 then finds none. Text Size
+and Theme are in them (format 3); what the Mac app kept itself before
+(`textSize`, `look`) is carried over once, then forgotten (31 Dec 2026,
+"carry them over"), and left while a newer build's settings are kept.
 
 - **Why:** the settings hold the user's presets and edits; a launch must
   not wipe them, nor an older build opened after a newer one (D-54).
@@ -147,7 +150,9 @@ copies, read by nothing, are forgotten at each launch: 1.2.0's
   `a_later_format_or_one_this_build_can_t_make_out_is_a_newer_build_s`,
   `a_newer_build_s_settings_are_never_saved_over_and_the_app_says_so`,
   `an_unreadable_file_is_kept_for_good_and_the_backups_go_on`,
-  `older_builds_settings_are_forgotten_at_launch`;
+  `older_builds_settings_are_forgotten_at_launch`,
+  `text_size_and_theme_the_mac_app_kept_are_carried_over_once`,
+  `the_mac_app_s_text_size_and_theme_stay_while_a_newer_build_s_settings_are_kept`;
   `just invariants`: no sound's address ever leaves the catalogue;
   `schema::tests::where_the_settings_are_kept_never_changes`;
   `settings::tests::a_field_or_setting_this_build_doesn_t_know_is_left_out`,

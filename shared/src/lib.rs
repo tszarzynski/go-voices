@@ -62,8 +62,8 @@ pub use view::{
     CompareView, ConnectionView, ControlKind, ControlView, CurrentView, DeviceState, DeviceView,
     EditorView, EditorWindowView, EffectBlockView, EffectPartView, EffectsView, FlowStop,
     FollowView, GroupView, Kept, KeyPadView, KeyWaveView, KeysView, KitView, KitWindowView,
-    LayerCardView, LayersStatus, LayersView, LayersWindowView, LayoutView, LoadedView, NoteTick,
-    PartName, PasteView, PlaceView, PointView, PresetView, RouteTargetView, RouteView, RowView,
-    SectionView, Setting, SettingText, ShowTexts, TabView, ViewModel, WavePickerView, WaveRowView,
-    WaveView, ZoneView,
+    LayerCardView, LayersStatus, LayersView, LayersWindowView, LayoutView, LoadedView, Look,
+    NoteTick, PartName, PasteView, PlaceView, PointView, PresetView, RouteTargetView, RouteView,
+    RowView, SectionView, Setting, SettingText, ShowTexts, TabView, TextSize, ViewModel,
+    WavePickerView, WaveRowView, WaveView, ZoneView,
 };

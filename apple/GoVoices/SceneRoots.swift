@@ -62,7 +62,7 @@ struct AboutRoot: View {
 struct AppCommands: Commands {
     let store: ViewStore
     let field: FieldUndo
-    @Bindable var appearance: Appearance
+    let appearance: Appearance
 
     var body: some Commands {
         // File: the preset, not documents or windows. ⌘N starts a new
@@ -88,18 +88,24 @@ struct AppCommands: Commands {
                 .help(Wording.stopAllHint)
         }
         CommandGroup(after: .toolbar) {
-            Picker(Wording.MenuBar.textSize, selection: $appearance.size) {
+            Picker(Wording.MenuBar.textSize, selection: Binding(
+                get: { appearance.size },
+                set: { store.send(.setTextSize($0)) }
+            )) {
                 ForEach(TextSize.allCases) { Text($0.label).tag($0) }
             }
-            Button(Wording.MenuBar.smaller) { appearance.size = .compact }
+            Button(Wording.MenuBar.smaller) { store.send(.setTextSize(.compact)) }
                 .keyboardShortcut("-", modifiers: .command)
                 .disabled(appearance.size == .compact)
-            Button(Wording.MenuBar.bigger) { appearance.size = .comfortable }
+            Button(Wording.MenuBar.bigger) { store.send(.setTextSize(.comfortable)) }
                 // ⌘= and ⌘+ alike, as in other Mac apps.
                 .keyboardShortcut("=", modifiers: .command)
                 .disabled(appearance.size == .comfortable)
             Divider()
-            Picker(Wording.MenuBar.theme, selection: $appearance.look) {
+            Picker(Wording.MenuBar.theme, selection: Binding(
+                get: { appearance.look },
+                set: { store.send(.setLook($0)) }
+            )) {
                 ForEach(Look.allCases) { Text($0.label).tag($0) }
             }
             Divider()

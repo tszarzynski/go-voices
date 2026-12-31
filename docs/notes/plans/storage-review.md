@@ -25,7 +25,7 @@ What it gives: Windows or iOS get the same files and format, only the four opera
 | Phase | What | When |
 |---|---|---|
 | 0, done | saved once a run stops, presets reused as written, older builds' keys deleted | `lighter-saves` |
-| 1 | the four operations; Text Size and Theme into the core; the bytes-a-save test | next (a spec first) |
+| 1, done | Text Size and Theme into the core (format 3), the Mac app's carried over once ("carry them over"); the test of what a knob turn writes. The four operations moved to phase 2, built with the files that use them | `core-looks` |
 | 2 | session, library and a file per preset, trash and backups; presets moved out of the preferences once | before Windows, before sharing, or past about 50 presets |
 | 3 | a preset read only when recalled | only if the list gets slow |
 
@@ -35,7 +35,6 @@ Needs the user: the one move out of the preferences in phase 2 (D-76 says no mig
 
 1. **The Looper's song rides along while the Looper is off**: a preset recalled loads its song (`app/update.rs`, `replace`), and every preset saved after keeps it (`settings.rs`, `setup`). Load and keep songs only while it's on, or as now. Small.
 2. **Settings that can't be read start empty** even when a backup reads (`app/update.rs`, around the backups). Start from the newest backup that reads, and say so: changes D-77's "starts fresh". Small.
-3. **Text Size and Theme are kept by the shell** (`Design/Theme.swift`, `Appearance`), under their Swift cases' names, outside the core's settings and backups: into the core in phase 1.
-4. **A kept quantise the app doesn't offer keeps the last song's** (`app/loops.rs`, `set_song_settings`; `looper`, `set_quantum`): fall back to a bar. Tiny.
-5. **Tidy:** `LayerEdit` and `KitEdit` the same struct twice (`settings.rs`); `part::Edit` derives Serialize, never used.
-8. Parked by the user's stance on versions: an older build opened after a newer one drops a newer build's effect types or sounds from presets, and cuts a clip longer than it allows.
+3. **A kept quantise the app doesn't offer keeps the last song's** (`app/loops.rs`, `set_song_settings`; `looper`, `set_quantum`): fall back to a bar. Tiny.
+4. **Tidy:** `LayerEdit` and `KitEdit` the same struct twice (`settings.rs`); `part::Edit` derives Serialize, never used.
+5. Parked by the user's stance on versions: an older build opened after a newer one drops a newer build's effect types or sounds from presets, and cuts a clip longer than it allows.

@@ -181,5 +181,7 @@ pub fn view_model(model: &Model) -> ViewModel {
         bluetooth: bluetooth_view(model, found),
         status: model.midi.status().cloned(),
         looper: looper_view(model),
+        text_size: model.text_size,
+        look: model.look,
     }
 }

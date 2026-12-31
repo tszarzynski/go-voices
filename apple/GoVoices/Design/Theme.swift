@@ -214,33 +214,31 @@ extension Font {
     }
 }
 
-/// The Mac's View menu's choices, Text Size and Theme, kept between
-/// launches. Views read them through `GoKeys`, so a change draws them
-/// again as they are, state and all.
+/// The Mac's View menu's choices, Text Size and Theme, as the core keeps
+/// them: changed by sending `setTextSize` and `setLook`, taken from each
+/// view. Views read them through `GoKeys`, so a change draws them again
+/// as they are, state and all.
 @MainActor
 @Observable
 final class Appearance {
     static let shared = Appearance()
 
-    var size = TextSize(rawValue: UserDefaults.standard.string(forKey: TextSize.key) ?? "") ?? .comfortable {
-        didSet { UserDefaults.standard.set(size.rawValue, forKey: TextSize.key) }
-    }
+    /// Set only from a view (`take`), but by the tests, which draw each.
+    var size: TextSize = .comfortable
+    var look: Look = .red
 
-    var look = Look(rawValue: UserDefaults.standard.string(forKey: Look.key) ?? "") ?? .red {
-        didSet { UserDefaults.standard.set(look.rawValue, forKey: Look.key) }
+    func take(_ view: ViewModel) {
+        if view.textSize != size { size = view.textSize }
+        if view.look != look { look = view.look }
     }
 }
 
 /// The frame round the panels: the GO:KEYS red, or dark, easier on the
 /// eyes for long sessions. The Mac's View menu's Theme.
-enum Look: String, CaseIterable, Identifiable {
-    case red
-    case dark
+extension Look: @retroactive Identifiable {
+    static let allCases: [Self] = [.red, .dark]
 
-    /// Where it's kept.
-    static let key = "look"
-
-    var id: Self { self }
+    public var id: Self { self }
 
     var label: String {
         switch self {
@@ -267,17 +265,13 @@ enum Look: String, CaseIterable, Identifiable {
 }
 
 /// How big the Mac draws everything: its View menu's Text Size.
-enum TextSize: String, CaseIterable, Identifiable {
-    /// As the iPad app looks on a Mac: iPad sizes at 77%.
-    case compact
-    /// A little under the iPad's: spacing at 90%, and text at 93% so a row
-    /// is the Mac's 13 points and nothing is under 9.
-    case comfortable
+/// Compact: as the iPad app looks on a Mac, iPad sizes at 77%.
+/// Comfortable: a little under the iPad's, spacing at 90% and text at 93%,
+/// so a row is the Mac's 13 points and nothing is under 9.
+extension TextSize: @retroactive Identifiable {
+    static let allCases: [Self] = [.compact, .comfortable]
 
-    /// Where it's kept.
-    static let key = "textSize"
-
-    var id: Self { self }
+    public var id: Self { self }
 
     var label: String {
         switch self {

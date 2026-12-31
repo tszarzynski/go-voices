@@ -105,6 +105,7 @@ final class ViewStore {
     convenience init(core: Core) {
         self.init(core.view)
         self.core = core
+        Appearance.shared.take(core.view)
         follow()
     }
 
@@ -200,6 +201,7 @@ final class ViewStore {
         if view.looper.external != externalMidi { externalMidi = view.looper.external }
         let parts = PartItem.items(view.layout)
         if parts != self.parts { self.parts = parts }
+        Appearance.shared.take(view)
     }
 
     /// Renders the core starts itself (MIDI answers, timers, the Looper's

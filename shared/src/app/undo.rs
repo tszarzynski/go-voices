@@ -126,6 +126,9 @@ pub(super) fn cause(event: &Event, model: &Model) -> Cause {
         | Event::Redo
         | Event::DragEnded
         | Event::FollowKeys { .. }
+        | Event::SetTextSize(_)
+        | Event::SetLook(_)
+        | Event::ShellLooksRead { .. }
         | Event::CopyKey { .. }
         | Event::ChooseKeyWave { .. }
         | Event::SoloLayer { .. }

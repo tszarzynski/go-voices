@@ -1,0 +1,2004 @@
+{
+  "properties": {
+    "channel": {
+      "default": 0,
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_midi": {
+      "default": null,
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "favourites": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "keys_still": {
+      "default": false,
+      "type": "boolean"
+    },
+    "launches": {
+      "default": 0,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "loaded": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "mine": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mine"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "app": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "app"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "look": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "const": "red",
+              "type": "string"
+            },
+            {
+              "const": "dark",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "loop_click": {
+      "default": null,
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "loop_delay_ms": {
+      "default": null,
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "loop_input_delay_ms": {
+      "default": null,
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "looper_on": {
+      "default": null,
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "presets": {
+      "default": [],
+      "items": {
+        "properties": {
+          "id": {
+            "default": "00000000-0000-0000-0000-000000000000",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "setup": {
+            "default": {
+              "keyboard": [],
+              "parts": []
+            },
+            "properties": {
+              "keyboard": {
+                "default": [],
+                "items": {
+                  "properties": {
+                    "setting": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "level",
+                            "pan",
+                            "mono",
+                            "legato",
+                            "glide",
+                            "glide-time",
+                            "velocity-sensitivity",
+                            "cutoff",
+                            "resonance",
+                            "attack",
+                            "decay",
+                            "release",
+                            "vibrato-rate",
+                            "vibrato-depth",
+                            "vibrato-delay",
+                            "reverb-send",
+                            "chorus-send",
+                            "reverb-switch",
+                            "chorus-switch",
+                            "reverb-level",
+                            "chorus-level",
+                            "octave",
+                            "coarse-tune",
+                            "fine-tune",
+                            "bend-range",
+                            "temperament",
+                            "tuning-key",
+                            "reverb-type",
+                            "reverb-time",
+                            "reverb-feedback",
+                            "tempo",
+                            "chorus-type",
+                            "chorus-depth",
+                            "chorus-rate",
+                            "chorus-feedback",
+                            "analog-feel",
+                            "stretch-tune",
+                            "legato-retrigger",
+                            "glide-mode",
+                            "glide-type",
+                            "glide-start",
+                            "effect-chain",
+                            "juno-depth",
+                            "juno-pre-delay",
+                            "juno-rate"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "const": "effect",
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-type": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-type"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-setting": {
+                              "properties": {
+                                "slot": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "slot"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-setting"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-reverb": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-reverb"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-chorus": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-chorus"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-source": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-source"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-target": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-target"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-amount": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-amount"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "format": "int16",
+                      "maximum": 32767,
+                      "minimum": -32768,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "setting",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "parts": {
+                "default": [],
+                "items": {
+                  "properties": {
+                    "high": {
+                      "default": 127,
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "kit": {
+                      "default": [],
+                      "items": {
+                        "properties": {
+                          "block": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "common"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "format": "uint8",
+                                    "maximum": 255,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "key"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "index": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "value": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "was": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "block",
+                          "index",
+                          "value",
+                          "was"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "layers": {
+                      "default": [],
+                      "items": {
+                        "properties": {
+                          "block": {
+                            "enum": [
+                              "mix",
+                              "tone-1",
+                              "tone-2",
+                              "tone-3",
+                              "tone-4",
+                              "common"
+                            ],
+                            "type": "string"
+                          },
+                          "index": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "value": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "was": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "block",
+                          "index",
+                          "value",
+                          "was"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "low": {
+                      "default": 0,
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "midi_only": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "muted": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "sound": {
+                      "default": null,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "values": {
+                      "default": [],
+                      "items": {
+                        "properties": {
+                          "setting": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "level",
+                                  "pan",
+                                  "mono",
+                                  "legato",
+                                  "glide",
+                                  "glide-time",
+                                  "velocity-sensitivity",
+                                  "cutoff",
+                                  "resonance",
+                                  "attack",
+                                  "decay",
+                                  "release",
+                                  "vibrato-rate",
+                                  "vibrato-depth",
+                                  "vibrato-delay",
+                                  "reverb-send",
+                                  "chorus-send",
+                                  "reverb-switch",
+                                  "chorus-switch",
+                                  "reverb-level",
+                                  "chorus-level",
+                                  "octave",
+                                  "coarse-tune",
+                                  "fine-tune",
+                                  "bend-range",
+                                  "temperament",
+                                  "tuning-key",
+                                  "reverb-type",
+                                  "reverb-time",
+                                  "reverb-feedback",
+                                  "tempo",
+                                  "chorus-type",
+                                  "chorus-depth",
+                                  "chorus-rate",
+                                  "chorus-feedback",
+                                  "analog-feel",
+                                  "stretch-tune",
+                                  "legato-retrigger",
+                                  "glide-mode",
+                                  "glide-type",
+                                  "glide-start",
+                                  "effect-chain",
+                                  "juno-depth",
+                                  "juno-pre-delay",
+                                  "juno-rate"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect",
+                                "type": "string"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-type": {
+                                    "properties": {
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-type"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-setting": {
+                                    "properties": {
+                                      "slot": {
+                                        "format": "uint8",
+                                        "maximum": 255,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit",
+                                      "slot"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-setting"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-reverb": {
+                                    "properties": {
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-reverb"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-chorus": {
+                                    "properties": {
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-chorus"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-control-source": {
+                                    "properties": {
+                                      "control": {
+                                        "format": "uint8",
+                                        "maximum": 255,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit",
+                                      "control"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-control-source"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-control-target": {
+                                    "properties": {
+                                      "control": {
+                                        "format": "uint8",
+                                        "maximum": 255,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit",
+                                      "control"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-control-target"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect-control-amount": {
+                                    "properties": {
+                                      "control": {
+                                        "format": "uint8",
+                                        "maximum": 255,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "unit": {
+                                        "oneOf": [
+                                          {
+                                            "const": "effect-1",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "effect-2",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "keyboard-effect",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "unit",
+                                      "control"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "effect-control-amount"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "value": {
+                            "format": "int16",
+                            "maximum": 32767,
+                            "minimum": -32768,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "setting",
+                          "value"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "song": {
+                "properties": {
+                  "quantise": {
+                    "default": 0,
+                    "format": "uint8",
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "scenes": {
+                    "default": [],
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "tracks": {
+                    "default": [],
+                    "items": {
+                      "properties": {
+                        "clips": {
+                          "default": [],
+                          "items": {
+                            "properties": {
+                              "bars": {
+                                "default": 1,
+                                "format": "uint8",
+                                "maximum": 255,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "default": [],
+                                "items": {
+                                  "maxItems": 3,
+                                  "minItems": 3,
+                                  "prefixItems": [
+                                    {
+                                      "format": "uint32",
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "format": "uint8",
+                                      "maximum": 255,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "format": "uint8",
+                                      "maximum": 255,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  ],
+                                  "type": "array"
+                                },
+                                "type": "array"
+                              },
+                              "once": {
+                                "type": "boolean"
+                              },
+                              "stops": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "from_keys": {
+                          "default": false,
+                          "type": "boolean"
+                        },
+                        "length": {
+                          "default": 0,
+                          "format": "uint8",
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "muted": {
+                          "default": false,
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "recents": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "setup": {
+      "default": {
+        "keyboard": [],
+        "parts": []
+      },
+      "properties": {
+        "keyboard": {
+          "default": [],
+          "items": {
+            "properties": {
+              "setting": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "level",
+                      "pan",
+                      "mono",
+                      "legato",
+                      "glide",
+                      "glide-time",
+                      "velocity-sensitivity",
+                      "cutoff",
+                      "resonance",
+                      "attack",
+                      "decay",
+                      "release",
+                      "vibrato-rate",
+                      "vibrato-depth",
+                      "vibrato-delay",
+                      "reverb-send",
+                      "chorus-send",
+                      "reverb-switch",
+                      "chorus-switch",
+                      "reverb-level",
+                      "chorus-level",
+                      "octave",
+                      "coarse-tune",
+                      "fine-tune",
+                      "bend-range",
+                      "temperament",
+                      "tuning-key",
+                      "reverb-type",
+                      "reverb-time",
+                      "reverb-feedback",
+                      "tempo",
+                      "chorus-type",
+                      "chorus-depth",
+                      "chorus-rate",
+                      "chorus-feedback",
+                      "analog-feel",
+                      "stretch-tune",
+                      "legato-retrigger",
+                      "glide-mode",
+                      "glide-type",
+                      "glide-start",
+                      "effect-chain",
+                      "juno-depth",
+                      "juno-pre-delay",
+                      "juno-rate"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "const": "effect",
+                    "type": "string"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-type": {
+                        "properties": {
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-type"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-setting": {
+                        "properties": {
+                          "slot": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit",
+                          "slot"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-setting"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-reverb": {
+                        "properties": {
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-reverb"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-chorus": {
+                        "properties": {
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-chorus"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-control-source": {
+                        "properties": {
+                          "control": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit",
+                          "control"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-control-source"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-control-target": {
+                        "properties": {
+                          "control": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit",
+                          "control"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-control-target"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "effect-control-amount": {
+                        "properties": {
+                          "control": {
+                            "format": "uint8",
+                            "maximum": 255,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "oneOf": [
+                              {
+                                "const": "effect-1",
+                                "type": "string"
+                              },
+                              {
+                                "const": "effect-2",
+                                "type": "string"
+                              },
+                              {
+                                "const": "keyboard-effect",
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "unit",
+                          "control"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "effect-control-amount"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "value": {
+                "format": "int16",
+                "maximum": 32767,
+                "minimum": -32768,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "setting",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "parts": {
+          "default": [],
+          "items": {
+            "properties": {
+              "high": {
+                "default": 127,
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kit": {
+                "default": [],
+                "items": {
+                  "properties": {
+                    "block": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "common"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "key": {
+                              "format": "uint8",
+                              "maximum": 255,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "key"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "index": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "value": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "was": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "block",
+                    "index",
+                    "value",
+                    "was"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "layers": {
+                "default": [],
+                "items": {
+                  "properties": {
+                    "block": {
+                      "enum": [
+                        "mix",
+                        "tone-1",
+                        "tone-2",
+                        "tone-3",
+                        "tone-4",
+                        "common"
+                      ],
+                      "type": "string"
+                    },
+                    "index": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "value": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "was": {
+                      "format": "uint8",
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "block",
+                    "index",
+                    "value",
+                    "was"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "low": {
+                "default": 0,
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "midi_only": {
+                "default": false,
+                "type": "boolean"
+              },
+              "muted": {
+                "default": false,
+                "type": "boolean"
+              },
+              "sound": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "values": {
+                "default": [],
+                "items": {
+                  "properties": {
+                    "setting": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "level",
+                            "pan",
+                            "mono",
+                            "legato",
+                            "glide",
+                            "glide-time",
+                            "velocity-sensitivity",
+                            "cutoff",
+                            "resonance",
+                            "attack",
+                            "decay",
+                            "release",
+                            "vibrato-rate",
+                            "vibrato-depth",
+                            "vibrato-delay",
+                            "reverb-send",
+                            "chorus-send",
+                            "reverb-switch",
+                            "chorus-switch",
+                            "reverb-level",
+                            "chorus-level",
+                            "octave",
+                            "coarse-tune",
+                            "fine-tune",
+                            "bend-range",
+                            "temperament",
+                            "tuning-key",
+                            "reverb-type",
+                            "reverb-time",
+                            "reverb-feedback",
+                            "tempo",
+                            "chorus-type",
+                            "chorus-depth",
+                            "chorus-rate",
+                            "chorus-feedback",
+                            "analog-feel",
+                            "stretch-tune",
+                            "legato-retrigger",
+                            "glide-mode",
+                            "glide-type",
+                            "glide-start",
+                            "effect-chain",
+                            "juno-depth",
+                            "juno-pre-delay",
+                            "juno-rate"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "const": "effect",
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-type": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-type"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-setting": {
+                              "properties": {
+                                "slot": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "slot"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-setting"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-reverb": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-reverb"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-chorus": {
+                              "properties": {
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-chorus"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-source": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-source"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-target": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-target"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "effect-control-amount": {
+                              "properties": {
+                                "control": {
+                                  "format": "uint8",
+                                  "maximum": 255,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "unit": {
+                                  "oneOf": [
+                                    {
+                                      "const": "effect-1",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "effect-2",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "keyboard-effect",
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "unit",
+                                "control"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "effect-control-amount"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "format": "int16",
+                      "maximum": 32767,
+                      "minimum": -32768,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "setting",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "song": {
+          "properties": {
+            "quantise": {
+              "default": 0,
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "scenes": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "tracks": {
+              "default": [],
+              "items": {
+                "properties": {
+                  "clips": {
+                    "default": [],
+                    "items": {
+                      "properties": {
+                        "bars": {
+                          "default": 1,
+                          "format": "uint8",
+                          "maximum": 255,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "notes": {
+                          "default": [],
+                          "items": {
+                            "maxItems": 3,
+                            "minItems": 3,
+                            "prefixItems": [
+                              {
+                                "format": "uint32",
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "format": "uint8",
+                                "maximum": 255,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "format": "uint8",
+                                "maximum": 255,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            ],
+                            "type": "array"
+                          },
+                          "type": "array"
+                        },
+                        "once": {
+                          "type": "boolean"
+                        },
+                        "stops": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "from_keys": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "length": {
+                    "default": 0,
+                    "format": "uint8",
+                    "maximum": 255,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "muted": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "text_size": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "const": "comfortable",
+              "type": "string"
+            },
+            {
+              "const": "compact",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "type": "object"
+}

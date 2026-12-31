@@ -23,6 +23,7 @@ use crate::{
         ClipSong, Kind, KitEdit, LayerEdit, PartSetup, Preset, PresetId, Settings, Setup, Song,
         TrackSong,
     },
+    view::{Look, TextSize},
 };
 
 /// The presets as they're kept: only the person's (D-76).
@@ -60,6 +61,14 @@ pub fn to_v2(settings: &Settings) -> v2::Settings {
         loop_click: settings.loop_click,
         looper_on: None,
         external_midi: settings.external_midi,
+        text_size: settings.text_size.map(|size| match size {
+            TextSize::Comfortable => v2::TextSize::Comfortable,
+            TextSize::Compact => v2::TextSize::Compact,
+        }),
+        look: settings.look.map(|look| match look {
+            Look::Red => v2::Look::Red,
+            Look::Dark => v2::Look::Dark,
+        }),
     }
 }
 
@@ -87,6 +96,14 @@ pub fn from_v2(kept: v2::Settings) -> Settings {
         loop_input_delay_ms: kept.loop_input_delay_ms,
         loop_click: kept.loop_click,
         external_midi: kept.external_midi,
+        text_size: kept.text_size.map(|size| match size {
+            v2::TextSize::Comfortable => TextSize::Comfortable,
+            v2::TextSize::Compact => TextSize::Compact,
+        }),
+        look: kept.look.map(|look| match look {
+            v2::Look::Red => Look::Red,
+            v2::Look::Dark => Look::Dark,
+        }),
     }
 }
 

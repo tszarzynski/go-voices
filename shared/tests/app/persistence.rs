@@ -1,6 +1,7 @@
 //! What survives a relaunch, and settings read leniently.
 
 use crate::shell::*;
+use shared::{Look, TextSize};
 
 #[test]
 fn settings_survive_a_relaunch() {
@@ -491,4 +492,80 @@ fn older_builds_settings_are_forgotten_at_launch() {
         "the first build's forgotten"
     );
     assert!(shell.kept.contains_key(schema::KEY), "this build's kept");
+}
+
+#[test]
+fn text_size_and_theme_survive_a_relaunch() {
+    let mut shell = Shell::with_settings(None);
+    assert_eq!(shell.view().text_size, TextSize::Comfortable);
+    assert_eq!(shell.view().look, Look::Red);
+    shell.send(Event::SetTextSize(TextSize::Compact));
+    shell.send(Event::SetLook(Look::Dark));
+    shell.send(Event::SaveNow);
+    let relaunched = shell.relaunched();
+    assert_eq!(relaunched.view().text_size, TextSize::Compact);
+    assert_eq!(relaunched.view().look, Look::Dark);
+}
+
+#[test]
+fn text_size_and_theme_the_mac_app_kept_are_carried_over_once() {
+    // As the Mac app kept them itself before the core did (31 Dec,
+    // "carry them over"): read once, saved, then forgotten.
+    let shell = Shell::with_stored([
+        (schema::KEY, Some(Settings::default().to_json())),
+        ("textSize", Some("compact".into())),
+        ("look", Some("dark".into())),
+    ]);
+    assert_eq!(shell.view().text_size, TextSize::Compact);
+    assert_eq!(shell.view().look, Look::Dark);
+    assert!(
+        !shell.kept.contains_key("textSize"),
+        "forgotten once carried"
+    );
+    assert!(!shell.kept.contains_key("look"), "forgotten once carried");
+    let relaunched = shell.relaunched();
+    assert_eq!(
+        relaunched.view().text_size,
+        TextSize::Compact,
+        "kept as the core's"
+    );
+    assert_eq!(relaunched.view().look, Look::Dark, "kept as the core's");
+}
+
+#[test]
+fn the_mac_app_s_text_size_and_theme_stay_while_a_newer_build_s_settings_are_kept() {
+    // Opened without saving: carrying them over would lose them.
+    let newer = r#"{"format":"99"}"#.to_owned();
+    let shell = Shell::with_stored([
+        (schema::KEY, Some(newer)),
+        ("textSize", Some("compact".into())),
+    ]);
+    assert_eq!(
+        shell.kept.get("textSize").map(String::as_str),
+        Some("compact")
+    );
+}
+
+#[test]
+fn a_knob_turned_writes_the_settings_once_and_nothing_else() {
+    // What a save costs is held here: a run of turns writes one key,
+    // once, and the settings with no presets of the person's stay small.
+    let mut shell = Shell::with_settings(None);
+    shell.saves_late = true;
+    let before = shell.kept.clone();
+    let writes = shell.saves;
+    for value in [20, 30, 40] {
+        shell.set(Control::Cutoff, value);
+    }
+    shell.pass_time();
+    assert_eq!(shell.saves, writes + 1, "once");
+    let changed: Vec<_> = shell
+        .kept
+        .iter()
+        .filter(|&(key, value)| before.get(key) != Some(value))
+        .map(|(key, _)| key.as_str())
+        .collect();
+    assert_eq!(changed, [schema::KEY], "and nothing else");
+    let size = shell.kept[schema::KEY].len();
+    assert!(size < 50_000, "{size} bytes");
 }

@@ -92,6 +92,32 @@ pub struct ViewModel {
     pub status: Option<MidiError>,
     /// The looper: a P-6's loops on parts 1–7.
     pub looper: LooperView,
+    /// How big the app draws everything (`SetTextSize`).
+    pub text_size: TextSize,
+    /// The frame round the panels (`SetLook`).
+    pub look: Look,
+}
+
+/// How big the app draws everything: the View menu's Text Size.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum TextSize {
+    /// A little under the iPad's.
+    #[default]
+    Comfortable,
+    /// As the iPad app looks on a Mac.
+    Compact,
+}
+
+/// The frame round the panels: the View menu's Theme.
+#[derive(Facet, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub enum Look {
+    /// The GO:KEYS red.
+    #[default]
+    Red,
+    /// Dark, easier on the eyes for long sessions.
+    Dark,
 }
 
 /// Whether changes are kept.

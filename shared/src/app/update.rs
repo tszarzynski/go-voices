@@ -902,6 +902,42 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     forget_old().and(loaded_now(model, json))
 }
 
+/// Text Size and Theme as the Mac app kept them itself
+/// ([`schema::SHELL_LOOKS`]), read once the settings are: only then, so
+/// never beside the backups' reads.
+fn read_shell_looks() -> Command<Effect, Event> {
+    Command::new(|ctx| async move {
+        let [size, look] = schema::SHELL_LOOKS;
+        let StoredSettings(text_size) = settings::load(size).into_future(ctx.clone()).await;
+        let StoredSettings(look) = settings::load(look).into_future(ctx.clone()).await;
+        ctx.send_event(Event::ShellLooksRead { text_size, look });
+    })
+}
+
+/// Text Size and Theme the Mac app kept itself: carried over into the
+/// settings, saved at once, then forgotten. Only once the settings read
+/// can be saved; else left for a launch that can.
+pub(super) fn shell_looks_read(
+    model: &mut Model,
+    text_size: Option<&str>,
+    look: Option<&str>,
+) -> Command<Effect, Event> {
+    if model.stored != Stored::Read || (text_size.is_none() && look.is_none()) {
+        return Command::done();
+    }
+    if let Some(size) = text_size.and_then(schema::shell_text_size) {
+        model.text_size = size;
+    }
+    if let Some(chosen) = look.and_then(schema::shell_look) {
+        model.look = chosen;
+    }
+    let forget = Command::all(
+        schema::SHELL_LOOKS
+            .map(|key| Command::notify_shell(ForgetSettings { key: key.into() }).build()),
+    );
+    saved(model, true).and(forget).and(render())
+}
+
 /// Older builds' settings forgotten ([`schema::GONE`]), whatever this
 /// build's are.
 fn forget_old() -> Command<Effect, Event> {
@@ -916,7 +952,7 @@ fn loaded_now(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
         model.stored = Stored::Read;
         model.launches = 1;
         start_history(model);
-        return saved(model, true).and(render());
+        return saved(model, true).and(read_shell_looks()).and(render());
     };
     let settings = match schema::read(json) {
         schema::Read::Settings(settings) => settings,
@@ -941,6 +977,7 @@ fn loaded_now(model: &mut Model, json: Option<&str>) -> Command<Effect, Event> {
     bytes.extend(layers::reads(model));
     backup
         .and(save)
+        .and(read_shell_looks())
         .and(p6)
         .and(send(model, &bytes))
         .and(render())

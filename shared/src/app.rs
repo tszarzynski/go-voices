@@ -41,7 +41,7 @@ use crate::{
         self, ForgetSettings, LoadSettings, PartSetup, Preset, PresetId, SaveSettings, Setup,
         StoredSettings, Uuid,
     },
-    view::{self, Change, ShowTexts, ViewModel},
+    view::{self, Change, Look, ShowTexts, TextSize, ViewModel},
 };
 
 mod keep;
@@ -233,6 +233,16 @@ pub enum Event {
     #[serde(skip)]
     #[facet(skip)]
     SaveDue(u32),
+    /// Text Size and Theme as the Mac app kept them itself, before the
+    /// core did: carried over once, then forgotten.
+    #[serde(skip)]
+    #[facet(skip)]
+    ShellLooksRead {
+        /// Text Size's: `compact` or `comfortable`.
+        text_size: Option<String>,
+        /// Theme's: `red` or `dark`.
+        look: Option<String>,
+    },
     /// The notice `n` has shown long enough.
     #[serde(skip)]
     #[facet(skip)]
@@ -244,6 +254,10 @@ pub enum Event {
     DragEnded,
     /// Show each key hit on the keyboard (or keep the key shown).
     FollowKeys(bool),
+    /// Draw everything this big: the View menu's Text Size.
+    SetTextSize(TextSize),
+    /// The frame round the panels: the View menu's Theme.
+    SetLook(Look),
     /// Copy this key (a MIDI note) of the part's kit: all of it.
     CopyKey(u8),
     /// Make this key (a MIDI note) of the part's kit the key copied.
@@ -682,6 +696,10 @@ pub struct Model {
     pub(crate) loop_click: bool,
     /// Whether a P-6 leads the Looper ([`Event::SwitchExternalMidi`]).
     pub(crate) external_midi: bool,
+    /// How big the app draws everything.
+    pub(crate) text_size: TextSize,
+    /// The frame round the panels.
+    pub(crate) look: Look,
     /// The app's own clock while it runs, with no P-6.
     pub(crate) own_clock: Option<OwnClock>,
     /// Counts the own clock's runs: a step from one stopped since is
@@ -763,6 +781,8 @@ impl Default for Model {
             loop_input_delay_ms: LOOP_DELAY_MS,
             loop_click: false,
             external_midi: false,
+            text_size: TextSize::default(),
+            look: Look::default(),
             own_clock: None,
             clock_runs: 0,
         }
@@ -1114,6 +1134,7 @@ impl Event {
     /// Where it comes from. Each named: a new event is placed here, never
     /// taken for the user's by default.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "every event named, one a line")]
     pub const fn origin(&self) -> Origin {
         match self {
             // The keyboard, or the looper's own clock.
@@ -1124,6 +1145,7 @@ impl Event {
             | Self::PanelTempoLost(..)
             | Self::SaveNow
             | Self::SaveDue(..)
+            | Self::ShellLooksRead { .. }
             | Self::NoticeDue(..)
             | Self::DragEnded
             | Self::Loaded(..)
@@ -1170,6 +1192,8 @@ impl Event {
             | Self::DismissNotice
             | Self::Redo
             | Self::FollowKeys(..)
+            | Self::SetTextSize(..)
+            | Self::SetLook(..)
             | Self::CopyKey(..)
             | Self::PasteKey(..)
             | Self::StepKeyWave { .. }
@@ -1445,6 +1469,17 @@ impl GoVoices {
             Event::FollowKeys(on) => {
                 model.kit_follow = on;
                 commit(model, Vec::new())
+            }
+            Event::SetTextSize(size) => {
+                model.text_size = size;
+                keep(model).and(render())
+            }
+            Event::SetLook(look) => {
+                model.look = look;
+                keep(model).and(render())
+            }
+            Event::ShellLooksRead { text_size, look } => {
+                update::shell_looks_read(model, text_size.as_deref(), look.as_deref())
             }
             Event::CopyKey(key) => {
                 model.copied_key = kit::copy_key(model, key);

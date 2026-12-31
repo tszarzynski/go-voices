@@ -75,6 +75,34 @@ pub struct Settings {
     /// Whether a MIDI device may lead the Looper (format 3).
     #[serde_as(as = "DefaultOnError")]
     pub external_midi: Option<bool>,
+    /// The View menu's Text Size (format 4).
+    #[serde_as(as = "DefaultOnError")]
+    pub text_size: Option<TextSize>,
+    /// The View menu's Theme (format 4).
+    #[serde_as(as = "DefaultOnError")]
+    pub look: Option<Look>,
+}
+
+/// How big the app draws everything: `"comfortable"` or `"compact"`.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum TextSize {
+    /// A little under the iPad's.
+    Comfortable,
+    /// As the iPad app looks on a Mac.
+    Compact,
+}
+
+/// The frame round the panels: `"red"` or `"dark"`.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum Look {
+    /// The GO:KEYS red.
+    Red,
+    /// Dark.
+    Dark,
 }
 
 /// Which preset was recalled or saved last: `{"mine": "3f2a…"}` or
