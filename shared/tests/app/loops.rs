@@ -1207,6 +1207,21 @@ fn a_p6_is_disconnected_and_connected_from_its_card() {
 }
 
 #[test]
+fn a_p6_connected_before_the_settings_have_loaded_leads() {
+    let kept = rig().kept;
+    let mut shell = Shell::start_on(Platform::Android);
+    shell.kept = kept;
+    shell.list(&["go", "p6"]);
+    shell.link_made("go");
+    shell.link_made("p6");
+    assert!(!shell.view().looper.connected, "not known to be on yet");
+    shell.answer_loads();
+    assert!(shell.view().looper.connected);
+    shell.p6_sends(at(0), &[0xFA]);
+    assert!(shell.view().looper.playing);
+}
+
+#[test]
 fn of_two_p6s_one_leads_and_the_other_takes_over() {
     let mut shell = rig_with(&["go", "p6", "p6-2"], true);
     let card = |shell: &Shell| shell.view().p6.map(|p6| (p6.id, p6.state));

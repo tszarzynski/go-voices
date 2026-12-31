@@ -920,11 +920,17 @@ pub(super) fn loaded(model: &mut Model, json: Option<&str>) -> Command<Effect, E
     let changed = settings::restore(model, &settings);
     start_history(model);
     let save = saved(model, changed);
-    // A keyboard may have connected while they loaded: it gets them, and
-    // sounds holding part of a value are read to make them whole.
+    // A P-6 may have connected while they loaded: it leads, if it may.
+    let p6 = loops::next_p6(model);
+    // A keyboard may have too: it gets them, and sounds holding part of a
+    // value are read to make them whole.
     let mut bytes = state(model);
     bytes.extend(layers::reads(model));
-    backup.and(save).and(send(model, &bytes)).and(render())
+    backup
+        .and(save)
+        .and(p6)
+        .and(send(model, &bytes))
+        .and(render())
 }
 
 /// Settings kept that couldn't be read, `text`: the backups read first.
