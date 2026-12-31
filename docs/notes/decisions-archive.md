@@ -92,7 +92,8 @@ force unless marked otherwise. Numbers as there.
   control (ranges, a part's keys, step bars: option A, 11 Dec 2026). A
   stroke across the step LFO's or an effect pattern's bars is one step
   (11 Dec 2026). ↑/↓ on a knob: one step until a second without a press
-  (31 Dec 2026, "A step per pause").
+  (31 Dec 2026, "A step per pause"; checked on the GO:KEYS: "works, first undo
+  back to 3, then 0").
 - **D-27** · Unavailable while the Looper records, counts in or overdubs.
 - **D-28** · A solo stays only while its part is clearly the same part; otherwise it
   ends.

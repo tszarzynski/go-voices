@@ -24,12 +24,6 @@ Nothing open.
 
 One ~20 s step per message; see CLAUDE.md.
 
-- [ ] Add Part (31 Dec, "A fresh start"): with Part 1 on another sound,
-      Add Part; the new part plays 88StageGrand, Part 1 unchanged.
-- [ ] ↑/↓ on a knob (31 Dec, "A step per pause"): three presses, a
-      second's pause, three more; ⌘Z takes back the last three alone,
-      ⌘Z again the first three.
-
 - [ ] Looper Stop (own clock, a held pad playing): nothing rings on (29 Dec,
       `looper-stop-filters`). Part › Stop Sound from Effects too.
 

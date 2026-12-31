@@ -296,4 +296,5 @@ With the reason; also listed in `status.md`.
 - **D-83** · Playing the Looper's scenes in order, and the P-6's USB audio on the Mac
   (heard, recorded, EQ, compression): "really out of scope here for our app" (31 Dec 2026).
 - **D-84** · **Add Part starts fresh:** 88StageGrand with the part's own settings,
-  as New's; Duplicate copies a part (31 Dec 2026, "A fresh start").
+  as New's; Duplicate copies a part (31 Dec 2026, "A fresh start"; heard: "grand on
+  the new part").
