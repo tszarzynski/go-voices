@@ -296,5 +296,5 @@ With the reason; also listed in `status.md`.
 - **D-46** · Different bend up and down: "sounds niche" (5 Dec 2026).
 - **D-47 to D-50** (the kit's own effect, seamless switching, a kit preset marked on
   its lane, Back to One Sound): in `decisions-archive.md`.
-- **D-83** · Playing the Looper's scenes in order, and hearing the P-6 through the
-  Mac: "really out of scope here for our app" (31 Dec 2026).
+- **D-83** · Playing the Looper's scenes in order, and the P-6's USB audio on the Mac
+  (heard, recorded, EQ, compression): "really out of scope here for our app" (31 Dec 2026).
