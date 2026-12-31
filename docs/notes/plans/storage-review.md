@@ -25,7 +25,7 @@ What it gives: Windows or iOS get the same files and format, only the four opera
 | Phase | What | When |
 |---|---|---|
 | 0, done | saved once a run stops, presets reused as written, older builds' keys deleted | `lighter-saves` |
-| 1, done | Text Size and Theme into the core (format 3), the Mac app's carried over once ("carry them over"); the test of what a knob turn writes. The four operations moved to phase 2, built with the files that use them | `core-looks` |
+| 1, done | Text Size and Theme into the core (format 4), the Mac app's carried over once ("carry them over"); the test of what a knob turn writes. The four operations moved to phase 2, built with the files that use them | `core-looks` |
 | 2 | session, library and a file per preset, trash and backups; presets moved out of the preferences once | before Windows, before sharing, or past about 50 presets |
 | 3 | a preset read only when recalled | only if the list gets slow |
 

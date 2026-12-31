@@ -138,7 +138,7 @@ the app says so. Nothing is converted (D-76, D-77). Older builds' own
 copies, read by nothing, are forgotten at each launch: 1.2.0's
 (`settings.json`) and the first build's (`settings`), at the user's word,
 30 Dec 2026 ("Delete both"), knowing 1.2.0 then finds none. Text Size
-and Theme are in them (format 3); what the Mac app kept itself before
+and Theme are in them (format 4); what the Mac app kept itself before
 (`textSize`, `look`) is carried over once, then forgotten (31 Dec 2026,
 "carry them over"), and left while a newer build's settings are kept.
 
