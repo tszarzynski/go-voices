@@ -20,6 +20,10 @@ done).
    - **Approach:** the shape of it, the files it touches, what's reused.
    - **Invariants and decisions it touches:** by number (invariants 1–34,
      D-n); say if any would have to change.
+   - **Design check:** for anything kept, identifying or copied across the
+     app: what it's kept by (an id, never a name or a place); what a rename,
+     a reorder or an older build does to it; which library or Apple part
+     already does it. A fresh-context review of this before any code.
    - **Saved data:** what it changes in what's kept or sent, and what it
      does to settings and presets kept before it (none, or how they're
      converted, once); the snapshots it changes (D-57).

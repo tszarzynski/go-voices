@@ -7,6 +7,11 @@
 #   Published: <why>       the snapshot of the presets a release comes
 #                          with (invariant 34)
 #
+# And every commit made here says whether it fixes work already in `main`
+# (the 1.3.0 retro, 1 Jan 2027: bugs found after merge, counted from git):
+#   Fixes-main: none | <commit it fixes>
+# Checked as a commit is made, not in CI, as older commits don't have it.
+#
 #   says-why.sh MESSAGE_FILE        the commit being made (commit-msg hook)
 #   says-why.sh REVISION...         each commit they name, as git rev-list
 #                                   takes them (CI)
@@ -44,6 +49,11 @@ check() { # files message name
 
 if [ -f "$1" ]; then
     check "$(git diff --cached --name-only)" "$(cat "$1")" "This commit"
+    if ! grep -qE '^Fixes-main: *(none|[0-9a-f]{7,40})( |$)' "$1"; then
+        echo "Say whether this fixes work already in main. Add to its message:"
+        echo "  Fixes-main: none            (or the commit it fixes, e.g. Fixes-main: 1a2b3c4)"
+        exit 1
+    fi
 else
     failed=0
     for commit in $(git rev-list --no-merges "$@"); do

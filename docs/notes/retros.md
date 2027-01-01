@@ -104,9 +104,37 @@ rule, a check or a skill added, or one removed that isn't earning its cost.
 
 ### Next retro: agenda
 
-- Making shortcuts (the user's topic, 15 Dec): where a quick way in turned
-  into a pattern copied too far, as the whole view model read from the
-  app's body was (D-63).
+(none yet)
+
+### 1.3.0 (31 December 2026; retro 1 January 2027)
+
+- **Corrections repeated:** 68 logged since 1.2.0; four came back three or
+  more times: questions in code terms, not plain words (about 6); building
+  more than asked (about 5); full checks and builds nobody asked for
+  (about 4); guessing at sounds instead of asking (about 5).
+- **Bugs found after merge:** about 4 in `main` (the renamed presets, the
+  sidebar's groups lost again, "i still see 117", the Looper's blank
+  rows). Not exact: no commit said it fixed `main`, as 1.2.0's retro asked.
+- **Questions per feature:** never counted; dropped as a measure.
+- **Time to release:** 20 days (11 to 31 Dec), 367 commits.
+
+What slowed us, in the user's words: "we spent loads of time because of
+your shortcuts and bad design decisions. last release i feel was mostly
+about fixing things and refactoring more than adding new features" (effects
+by list position, D-59; presets by name, then the renames bug; the whole
+view model read, D-63; UUIDs and a list written by hand; the saved format
+redone). The agenda's topic, making shortcuts, is the same one. What went
+wrong: "slow iterations, too many full checks in places that weren't
+necessary and made me wait a lot. w want good quality and safety but time
+is precious too".
+
+Changed ("adopt all four"): checks by stage in CLAUDE.md (iterating, only
+the tests of what changed; a merge, `just` once; a push or tag, `just` and
+the Mac build); a design check, reviewed fresh before code, for anything
+kept, identifying or copied (CLAUDE.md and `/feature`); every commit says
+`Fixes-main: none` or the commit it fixes, checked by the commit-msg hook
+(`tools/checks/says-why.sh`), so bugs after merge are counted from git;
+"questions per feature" dropped.
 
 ### 1.2.0 (11 December 2026)
 

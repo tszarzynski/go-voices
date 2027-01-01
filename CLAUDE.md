@@ -92,18 +92,20 @@ A change isn't done until:
    case, a changed default, an older or a newer build do to data kept?
 
 Scale it: a spec (`/feature`) for work over an hour; a review per merge.
+**Design check first** for anything kept, identifying or copied: kept by an id
+(never a name or place)? A rename, reorder, older build? Which library or Apple
+part does it? Reviewed fresh, then code.
 
 **Every report ends with:** *Verified* (and how), *Not verified*, *Decided
 without you* (anything from the first two columns above), *Needs you*.
 
 ## How to work here
 
-- **Before a push or a tag:** `just` (it runs `check-nostd` too) passes. A
-  notes-only commit: `just check` alone (seconds); code commits: `just`.
-- **Mac build only when it can matter** (Swift, or types the shell sees:
-  `Event`, `LoopEvent`, `ViewModel` and view types, effect operations); say
-  when you skipped it. One the user asks for is always done. Before they
-  look, `just apple run` (`just apple build` doesn't update their copy).
+- **Checks by stage:** iterating, only the tests of what changed (no `just`,
+  no Mac build, no commit a step); a merge, `just` once (it runs
+  `check-nostd`); a push or tag, `just` and the Mac build. Notes: `just check`.
+- **Mac build only when it can matter** (Swift, or shell-facing types); say
+  so when skipped; always when asked. Before they look, `just apple run`.
 - **Quit and reopen the app yourself;** never ask the user to. **But never
   take over the laptop unasked:** pointer, keys or focus (`click`, `drag`,
   `scroll`, `type`, the app brought to the front): say what and for how long,
@@ -113,11 +115,10 @@ without you* (anything from the first two columns above), *Needs you*.
   UI written twice becomes a component. Sweep the whole app, not just the
   spot in hand.
 - **The core works in values; the shell words them.**
-- **Git:** features on branches, merged into `main` by fast-forward at the
-  user's word, no pull requests. Commit messages are sentences saying what
-  changed. Never push or tag without being asked (the settings make Claude
-  Code ask the user first). Release notes are `docs/releases/vX.Y.Z.md`,
-  written from `CHANGELOG.md` (`/release`).
+- **Git:** features on branches, fast-forwarded into `main` at the user's
+  word. Commits are sentences saying what changed, with `Fixes-main: none`
+  or the commit fixed (hook-checked). Never push or tag unasked. Release
+  notes: `docs/releases/vX.Y.Z.md`, from `CHANGELOG.md` (`/release`).
 - **Keyboard tests with the user:** one exact ~20 s step a message; wait for go.
 - **The P-6 is behind a switch** (About › Experimental › External MIDI
   device, off by default): while it's off, nothing in the app shows it. The
@@ -134,10 +135,9 @@ without you* (anything from the first two columns above), *Needs you*.
   `status.md` 200, `decisions.md` 300. Move finished items out (`status.md`
   keeps only what's open); archive old decisions rather than grow the files.
 - **A retro after each release,** five minutes with the user: what slowed us,
-  what went wrong, what to change; and four measures: corrections repeated,
-  bugs found after merge, questions asked per feature (and how many were
-  real decisions), time to release. Each answer changes a rule, a check or a
-  skill, or removes one that isn't earning its cost.
+  what went wrong, what to change; and three measures: corrections repeated,
+  bugs found after merge (`Fixes-main:`), time to release. Each answer
+  changes a rule, a check or a skill, or removes one not earning its cost.
 
 ## Skills (`.claude/skills/`)
 
